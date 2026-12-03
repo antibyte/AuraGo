@@ -58,6 +58,114 @@
           "type": "power",
           "ref": "TI SLLS047N, Figure 4-1 and Table 4-1 (page 3)"
         }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual RS-232 driver/receiver with charge pump, 5 V supply",
+          "ref": "TI SLLS047N p. 1, title"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 30,
+          "text": "",
+          "ref": "TI SLLS047N p. 4, 5.1, VI"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 6,
+          "text": "",
+          "ref": "TI SLLS047N p. 4, 5.1 Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLLS047N p. 4, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLLS047N p. 4, 5.2 ESD Ratings, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.5,
+          "typ": 5,
+          "max": 5.5,
+          "text": "",
+          "ref": "TI SLLS047N p. 4, 5.3 Recommended Operating Conditions, VCC"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.008,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI SLLS047N p. 5, 5.5 Electrical Characteristics, Device, ICC"
+        },
+        {
+          "param": "vout",
+          "cond": "driver high-level output voltage VOH, RL = 3 kΩ to GND",
+          "min": 5,
+          "typ": 7,
+          "max": null,
+          "text": "",
+          "ref": "TI SLLS047N p. 5, 5.6 Electrical Characteristics, Driver, VOH"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": 0.01,
+          "max": null,
+          "text": "",
+          "ref": "TI SLLS047N p. 5, 5.6, IOS"
+        },
+        {
+          "param": "slew",
+          "min": null,
+          "typ": null,
+          "max": 30000000,
+          "text": "",
+          "ref": "TI SLLS047N p. 5, 5.8 Switching Characteristics, SR"
+        },
+        {
+          "param": "rate",
+          "min": null,
+          "typ": 120000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLLS047N p. 5, 5.8, data rate"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 60.6,
+          "max": null,
+          "text": "",
+          "ref": "TI SLLS047N p. 4, 5.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLLS047N p. 4, 5.3, TA"
+        }
       ]
     }
   ]

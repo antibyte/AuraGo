@@ -5,8 +5,8 @@ Ergebnisse nebeneinander und rechnet schon während du tippst. Du gibst die Wert
 Rest. Bei Widerständen schlägt es außerdem den nächsten Normwert aus einer E-Reihe vor, und der Rechner **Kombination von
 Normwerten** findet Normwerte, die in Reihe oder parallel einen Zielwiderstand erreichen.
 
-ECalc enthält 118 Rechner in zwölf Kategorien, 49 Nachschlagetabellen (siehe [Tabellen](#tabellen)), sieben Bauteilcode-Seiten (siehe
-[Bauteilcodes](#bauteilcodes)) und 318 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen und ICs (siehe [Pinbelegungen](#pinbelegungen)).
+ECalc enthält 118 Rechner in zwölf Kategorien, 53 Nachschlagetabellen (siehe [Tabellen](#tabellen)), sieben Bauteilcode-Seiten (siehe
+[Bauteilcodes](#bauteilcodes)) und 467 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, ICs, Displays und Transistoren (siehe [Pinbelegungen](#pinbelegungen)).
 Der Agent kann mit denselben Formeln rechnen, Tabellen, Codes und Pinbelegungen lesen und für dich einen
 Rechner öffnen (siehe [ECalc mit dem Agenten nutzen](#ecalc-mit-dem-agenten-nutzen)). ECalc läuft in deinem Browser. Es braucht keinen Provider und hat keinen
 eigenen Schalter unter **Config**.
@@ -22,10 +22,11 @@ eigenen Schalter unter **Config**.
 8. [Tabellen](#tabellen)
 9. [Bauteilcodes](#bauteilcodes)
 10. [Pinbelegungen](#pinbelegungen)
-11. [Quellen und Grenzen](#quellen-und-grenzen)
-12. [ECalc mit dem Agenten nutzen](#ecalc-mit-dem-agenten-nutzen)
-13. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
-14. [Wenn etwas schiefgeht](#wenn-etwas-schiefgeht)
+11. [Kenndaten und Ersatztypen](#kenndaten-und-ersatztypen)
+12. [Quellen und Grenzen](#quellen-und-grenzen)
+13. [ECalc mit dem Agenten nutzen](#ecalc-mit-dem-agenten-nutzen)
+14. [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
+15. [Wenn etwas schiefgeht](#wenn-etwas-schiefgeht)
 
 ---
 
@@ -354,7 +355,7 @@ unter **Erklärung**; deshalb steht sie nicht in den Tabellen.
 
 ## Tabellen
 
-Die Kategorie **Tabellen** enthält 49 Nachschlagetabellen. 45 sind aus Normen und veröffentlichten Quellen übertragen. Die anderen 4 erzeugt ECalc aus Formeln: die AWG-Leitergrößen, die Leiterbahnbreite nach IPC-2221 und die beiden E-Reihen-Tabellen. Öffne eine Tabelle aus der Kategorie. Die Liste ist in die Gruppen **Leiter und Kabel**, **Bauteile**, **Werkstoffe** und **Allgemein** gegliedert.
+Die Kategorie **Tabellen** enthält 55 Nachschlagetabellen. 45 sind aus Normen und veröffentlichten Quellen übertragen. 4 erzeugt ECalc aus Formeln: die AWG-Leitergrößen, die Leiterbahnbreite nach IPC-2221 und die beiden E-Reihen-Tabellen. Die übrigen 6 sind Ersatztypen-Vergleiche von Bauteilen, eigene Auswertungen der Datenblätter (siehe [Kenndaten und Ersatztypen](#kenndaten-und-ersatztypen)). Öffne eine Tabelle aus der Kategorie. Die Liste ist in die Gruppen **Leiter und Kabel**, **Bauteile**, **Werkstoffe** und **Allgemein** gegliedert.
 
 Auf der Tabellenseite:
 
@@ -452,7 +453,7 @@ Widerstandsfarben folgen IEC 60062:2016. Wo Hersteller noch eine ältere Toleran
 
 ## Pinbelegungen
 
-Die Kategorie **Pinbelegungen** enthält 318 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die acht Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Debug und Schnittstellen**, **ICs** und **Fahrzeug und Netz** gegliedert; die Gruppen stehen am Ende dieses Abschnitts.
+Die Kategorie **Pinbelegungen** enthält 467 Pinbelegungen von Steckverbindern, Stiftleisten, Modulen, IC-Gehäusen, Displays, Transistoren, Dioden und anderen Bauteilen mit Anschlüssen. Öffne eine Pinbelegung aus der Kategorie. Die Liste ist in die zehn Gruppen **Daten und Video**, **Audio**, **PC-Netzteil und Lüfter**, **Boards**, **Module und Sensoren**, **Displays und Anzeigen**, **Debug und Schnittstellen**, **ICs**, **Transistoren und Dioden** und **Fahrzeug und Netz** gegliedert. Die Gruppen **Displays und Anzeigen** sowie **Transistoren und Dioden** erklärt der Abschnitt [Kenndaten und Ersatztypen](#kenndaten-und-ersatztypen); die übrigen stehen am Ende dieses Abschnitts.
 
 Eine Pinbelegungsseite zeigt:
 
@@ -465,7 +466,7 @@ Eine Pinbelegungsseite zeigt:
 - **Pin-Tabelle:** die Spalten **Pin**, **Name**, **Funktion**, **Typ**, **Ader** und **Hinweise**. Die Spalte Ader erscheint nur, wenn ein Pin der Variante eine Aderfarbe hat.
 - **Hinweise und Quelle:** unten auf der Seite die Hinweise der Pinbelegung und die Quelle, aus der sie stammt.
 
-**Zwei Ansichten.** 104 der 318 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
+**Zwei Ansichten.** 113 der 467 Pinbelegungen haben die Auswahl **Ansicht**. Ihre beiden Ansichten tragen die Namen der Pinbelegung, zum Beispiel *Stecker (Kabelende)* und *Buchse (am Host oder Hub)*. Die Zeichnung zeigt die Kontakte so, wie man sie sieht, wenn man auf die Steckseite schaut, also die Seite, an der das Gegenstück ansteckt. Stecker und Buchse liegen sich beim Stecken gegenüber. Von ihren Steckseiten gesehen sind sie deshalb spiegelbildlich: links und rechts vertauschen sich. ECalc zeichnet die gezeichnete Ansicht der Pinbelegung unverändert und die andere als Spiegelbild. Zahlen und Namen bleiben lesbar, aber die Kontakte wechseln die Seite der Zeichnung. Boards und ICs haben eine feste Ansicht ohne Auswahl; einzige Ausnahme ist die 40-polige Stiftleiste des Raspberry Pi, die eine Auswahl hat.
 
 **SOT-Gehäuse.** Die beiden SOT-Beispiele sind von oben gezeichnet, mit der Beschriftung nach oben, wie die Datenblätter sie zeigen. Bei SOT-23 liegt Pin 1 unten links, Pin 2 unten rechts und Pin 3 allein oben. Bei SOT-223 laufen die Pins 1 bis 3 unten von links nach rechts, und die Fahne ist Pin 4 oben. Wie die TO-92-Seite listen die SOT-Seiten nur Beispiele. Sie haben eine feste Ansicht ohne Auswahl.
 
@@ -482,7 +483,7 @@ Eine Pinbelegungsseite zeigt:
 
 **Aderfarben.** Eine Aderfarbe steht nur dort, wo ein Standard oder eine Anleitung sie nennt, zum Beispiel bei USB Type-A, RJ45, ATX, FTDI, Qwiic, Grove und dem Servokabel. Manche Kabel weichen von diesen Farben ab. Die Hinweise zur ATX-Belegung sagen, dass man nach der Position geht, nicht nach der Farbe.
 
-**Varianten.** Zweiundzwanzig Pinbelegungen haben Varianten. RJ45 (8P8C) hat T568A und T568B, die sich nur in den Aderfarben des grünen und des orangen Paars unterscheiden. Die 3,5-mm-Headset-Klinke (TRRS) hat CTIA (AHJ) und OMTP. DisplayPort hat die Quellseite (Ausgang) und die Senkenseite (Monitoreingang), die die Pins 1 bis 12 anders nummerieren. Die 6,35-mm-Klinke hat die Varianten symmetrisch mono, unsymmetrisch Stereo und Insert. Die D-Sub-25-Buchse hat die Varianten paralleler Port (IEEE 1284, PC-Seite) und RS-232. RJ11 / RJ12 hat RJ11 (6P4C, Positionen 2 bis 5) und RJ12 (6P6C), und die microSD-Karte hat den SD-Modus und den SPI-Modus. TO-92: Beispiele hat dreizehn Bauteilbeispiele: BC337, BC547, BC557, PN2222A, 2N3904, 2N3906, 2N7000, BS170, LM35, 78L05, TL431, DS18B20 und TMP36. SOT-23: Beispiele hat vier (BC847, MMBT3904, 2N7002 und BSS84), SOT-223: Beispiele hat zwei (LM1117 und BCP56). Zwei dieser Beispiele sind Fallen. Der BS170 ist umgekehrt belegt wie der 2N7000: Drain links, Source rechts. Der DS18B20 hat Masse links und die Versorgung rechts, umgekehrt zum LM35. Die zwölf Varianten der neuen Pinbelegungen sind: der LOLIN C3 mini in V2.1.0 (mit RGB-LED) und V1.0.0 (mit blauer LED), bei dem die Belegung von GPIO0 bis GPIO3 an J2 abweicht; der ST-Link-V2-Nachbau mit dem Aufdruck RST / SWDIO oder RST / SWCLK in der ersten Reihe; das 0,96-Zoll-OLED-Modul mit I2C, mit VCC und GND in beiden Reihenfolgen; das Nokia-5110-LCD in der Reihenfolge RST-first und VCC-first; die 7-Segment-Anzeigen mit einer und mit vier Stellen sowie die LED-Matrix 8×8 1088AS und 1088BS, jeweils mit gemeinsamer Kathode oder gemeinsamer Anode (bei der Matrix mit Zeilenkathoden oder Zeilenanoden); die Schrittmotortreiber A4988, DRV8825 und TMC2208; der TB6612FNG in der SparkFun- und in der Pololu-Anordnung; das DHT11-Modul mit dem Aufdruck + OUT - oder das KY-015; der MQ-2 als blaue Platine oder als Joy-IT SEN-MQ2; und die Module ESP32-WROOM-32E und ESP32-WROOM-32D, deren Pads 17 bis 22 sich unterscheiden.
+**Varianten.** 66 Pinbelegungen haben Varianten. RJ45 (8P8C) hat T568A und T568B, die sich nur in den Aderfarben des grünen und des orangen Paars unterscheiden. Die 3,5-mm-Headset-Klinke (TRRS) hat CTIA (AHJ) und OMTP. DisplayPort hat die Quellseite (Ausgang) und die Senkenseite (Monitoreingang), die die Pins 1 bis 12 anders nummerieren. Die 6,35-mm-Klinke hat die Varianten symmetrisch mono, unsymmetrisch Stereo und Insert. Die D-Sub-25-Buchse hat die Varianten paralleler Port (IEEE 1284, PC-Seite) und RS-232. RJ11 / RJ12 hat RJ11 (6P4C, Positionen 2 bis 5) und RJ12 (6P6C), und die microSD-Karte hat den SD-Modus und den SPI-Modus. TO-92: Beispiele hat dreizehn Bauteilbeispiele: BC337, BC547, BC557, PN2222A, 2N3904, 2N3906, 2N7000, BS170, LM35, 78L05, TL431, DS18B20 und TMP36. SOT-23: Beispiele hat vier (BC847, MMBT3904, 2N7002 und BSS84), SOT-223: Beispiele hat zwei (LM1117 und BCP56). Zwei dieser Beispiele sind Fallen. Der BS170 ist umgekehrt belegt wie der 2N7000: Drain links, Source rechts. Der DS18B20 hat Masse links und die Versorgung rechts, umgekehrt zum LM35. Die zwölf Varianten der neuen Pinbelegungen sind: der LOLIN C3 mini in V2.1.0 (mit RGB-LED) und V1.0.0 (mit blauer LED), bei dem die Belegung von GPIO0 bis GPIO3 an J2 abweicht; der ST-Link-V2-Nachbau mit dem Aufdruck RST / SWDIO oder RST / SWCLK in der ersten Reihe; das 0,96-Zoll-OLED-Modul mit I2C, mit VCC und GND in beiden Reihenfolgen; das Nokia-5110-LCD in der Reihenfolge RST-first und VCC-first; die 7-Segment-Anzeigen mit einer und mit vier Stellen sowie die LED-Matrix 8×8 1088AS und 1088BS, jeweils mit gemeinsamer Kathode oder gemeinsamer Anode (bei der Matrix mit Zeilenkathoden oder Zeilenanoden); die Schrittmotortreiber A4988, DRV8825 und TMC2208; der TB6612FNG in der SparkFun- und in der Pololu-Anordnung; das DHT11-Modul mit dem Aufdruck + OUT - oder das KY-015; der MQ-2 als blaue Platine oder als Joy-IT SEN-MQ2; und die Module ESP32-WROOM-32E und ESP32-WROOM-32D, deren Pads 17 bis 22 sich unterscheiden.
 
 **Pin-kompatible Bauteile.** Manche Bauteile haben dieselbe Belegung wie ein aufgeführter Eintrag. Sie stehen in den Hinweisen dieses Eintrags, nicht als eigener Eintrag, und die Suche findet sie über ihren Namen: der TLC555 am NE555 (in den 8-poligen Gehäusen), der TL072 und der NE5532 am LM358 (in den 8-poligen Gehäusen), der MAX3232 am MAX232 und der AMS1117 mit denselben Anschlüssen 1 bis 3 wie der LM1117 in SOT-223. Der TMP36 hat eine eigene Variante auf der Seite TO-92: Beispiele. Lies die Hinweise, bevor du ein Bauteil ersetzt: Das Datenblatt des AMS1117 sagt nicht, womit seine Fahne im SOT-223 verbunden ist; prüfe die Fahne am Bauteil.
 
@@ -841,6 +842,25 @@ Eine Pinbelegungsseite zeigt:
 - Ladestecker Typ 2 (IEC 62196-2)
 - Autoradio-Stecker ISO 10487, Teil A (Versorgung)
 - Autoradio-Stecker ISO 10487, Teil B (Lautsprecher)
+
+## Kenndaten und Ersatztypen
+
+**Kenndaten.** Viele Bauteile mit Datenblatt, also Transistoren, Dioden, Regler, ICs, Displays und Module, zeigen auf ihrer Pinbelegungsseite zwischen Zeichnung und Hinweisen einen Block **Kenndaten**. Er hat Tabellen für **Allgemein** (Typ, Gegenstück und ähnliche Angaben), **Grenzwerte** und **Kennwerte**. Die **Grenzwerte** sind Belastungsgrenzen: Das Bauteil darf sie auch kurzzeitig nicht überschreiten. Es sind keine Betriebswerte, mit denen man auslegen soll. Bei den **Kennwerten** stehen Minimum, Typ und Maximum, jeweils mit den Bedingungen, unter denen sie gelten, zum Beispiel *IC = 2 mA, VCE = 5 V*. Eine Spalte **Bedingung** erscheint nur, wenn ein Wert eine hat. Bei Varianten zeigt der Block die Werte der gewählten Variante.
+
+**Quelle.** Die Werte stammen aus dem Datenblatt des Herstellers, das unter **Quelle** unten auf der Seite genannt ist. Ein Wert, der dort nicht steht, fehlt im Block. Ein Wert, der aus anderen Angaben des Datenblatts abgeleitet ist und nicht gedruckt steht, ist in der Bedingung als abgeleitet gekennzeichnet. Prüfe wichtige Werte am Datenblatt deines Bauteils.
+
+**Zwei neue Gruppen.** Die Gruppe **Displays und Anzeigen** enthält Zeichen- und Grafik-LCDs, OLED-, TFT- und E-Paper-Anzeigen, LED-Matrizen, Siebensegment-Anzeigen und Nextion-Panels. Die Gruppe **Transistoren und Dioden** enthält Klein- und Leistungstransistoren, MOSFETs, Thyristoren und Triacs, Dioden, Brückengleichrichter und LEDs sowie die Beispiele TO-92, SOT-23 und SOT-223.
+
+**Ersatztypen.** Die Tabellen **Ersatztypen** in der Kategorie **Tabellen** vergleichen Bauteile einer Klasse, etwa Kleinsignal-Transistoren, Leistungstransistoren, MOSFETs, Dioden, Spannungsregler oder Operationsverstärker. Jede Zeile ist ein Bauteil des Katalogs, jede Variante eine eigene Zeile. Die Spalte **Pins, von links nach rechts** nennt die Anschlüsse in der Zeichnung der Pinbelegungsseite, zum Beispiel C-B-E. Die Spalte **Ersatztypen** nennt die Bauteile, die es ersetzen können, mit einem dieser Begriffe:
+
+- **pinkompatibel:** gleiches Gehäuse, gleiche Pinfolge, und die Grenzwerte sind mindestens so hoch. Ein direkter Tausch ist möglich, sofern Verstärkung und Geschwindigkeit passen.
+- **andere Pinfolge:** gleiches Gehäuse, aber die Anschlüsse liegen anders. Beide Folgen stehen dabei, zum Beispiel „2N3904 – andere Pinfolge (E-B-C statt C-B-E)“. Beim Tausch die Anschlüsse drehen oder die Platine prüfen.
+- **anderes Gehäuse:** ein Bauteil in einem anderen Gehäuse, das nur auf eine andere Platine passt.
+- **geringerer Grenzwert:** gleiches Gehäuse und gleiche Pinfolge, aber mindestens ein Grenzwert ist niedriger.
+
+**Pinfolge vor dem Tausch prüfen.** Gleiches Gehäuse heißt nicht gleiche Anschlüsse. Wird ein BC547 (C-B-E) durch einen 2N3904 (E-B-C) ersetzt, ohne die Anschlüsse zu drehen, sind Kollektor und Emitter vertauscht. Vergleiche deshalb vor jedem Tausch die Pinfolge beider Bauteile in der jeweiligen Pinbelegung und achte auf die gezeichnete Ansicht.
+
+**Eigener Vergleich.** Die Tabellen sind der Vergleich der Autoren auf Grundlage von Datenblattwerten, keine Aussage eines Herstellers. Verstärkungsgruppen, Schaltgeschwindigkeit, Kapazitäten, sicherer Arbeitsbereich und Wärmeverhalten können sich unterscheiden, auch wenn die Grenzwerte passen. Die Hinweise jeder Zeile nennen die Fallen. Maßgeblich ist das Datenblatt deines Bauteils.
 
 ## Quellen und Grenzen
 

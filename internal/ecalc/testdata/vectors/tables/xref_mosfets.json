@@ -1,0 +1,84 @@
+{
+  "_doc": "Vectors of xref_mosfets. The values restate the key data of the pinout items named in each ref; pins are the pin names left to right as listed on the pinout page. Numbers are SI (V, A, W, Hz, ohm, s); text cells are the English text; null is an empty cell.",
+  "table": "xref_mosfets",
+  "cells": [
+    {
+      "key": "2N7000",
+      "column": "pins",
+      "want": "S-G-D",
+      "ref": "2N7000 source on the left (S-G-D): pinout item q2n7000 (onsemi 2N7000/D Rev. 8 (April 2011), PDF page 2 (case 29 style 22, marking diagram and pin assignment: 1 Source, 2 Gate, 3 Drain), page 3 (electrical characteristics))"
+    },
+    {
+      "key": "BS170",
+      "column": "pins",
+      "want": "D-G-S",
+      "ref": "BS170 drain on the left (D-G-S): pinout item bs170 (onsemi BS170/D Rev. 7 (November 2017), PDF page 1 (case 29 style 30, marking diagram and pin assignment: 1 Drain, 2 Gate, 3 Source), page 2 (electrical characteristics))"
+    },
+    {
+      "key": "2N7000",
+      "column": "imax",
+      "want": 0.2,
+      "ref": "2N7000 ID 200 mA: pinout item q2n7000 (onsemi 2N7000/D Rev. 8 (April 2011), PDF page 2 (case 29 style 22, marking diagram and pin assignment: 1 Source, 2 Gate, 3 Drain), page 3 (electrical characteristics))"
+    },
+    {
+      "key": "BSS138",
+      "column": "vgs_th",
+      "want": 1.5,
+      "ref": "BSS138 VGS(th) 0.8 to 1.5 V: pinout item bss138 (onsemi BSS138/D Rev. 7 (April 2024), PDF page 1 (SOT-23-3 case 318-08, marking SS, pin table 1 Gate, 2 Source, 3 Drain), pages 2 and 3 (ratings and electrical characteristics))"
+    },
+    {
+      "key": "BS170",
+      "column": "logic",
+      "want": "no",
+      "ref": "BS170 RDS(on) is given at 10 V only: pinout item bs170 (onsemi BS170/D Rev. 7 (November 2017), PDF page 1 (case 29 style 30, marking diagram and pin assignment: 1 Drain, 2 Gate, 3 Source), page 2 (electrical characteristics))"
+    },
+    {
+      "key": "IRLZ44N",
+      "column": "logic",
+      "want": "yes",
+      "ref": "IRLZ44N RDS(on) given at 5 V and 4 V: pinout item irlz44n (Infineon IRLZ44NPbF datasheet Rev. 2.1 (12 August 2026), page 1 (pin legend Gate, Drain, Source and TO-220 picture, absolute maximum ratings), page 2 (electrical characteristics))"
+    },
+    {
+      "key": "IRFZ44N",
+      "column": "logic",
+      "want": "no",
+      "ref": "IRFZ44N RDS(on) given at 10 V only: pinout item irfz44n (Infineon IRFZ44NPbF datasheet Rev. 2.1 (11 August 2026), page 1 (pin legend Gate, Drain, Source and TO-220 picture, absolute maximum ratings), page 2 (electrical characteristics))"
+    },
+    {
+      "key": "IRF3205",
+      "column": "imax",
+      "want": 110,
+      "ref": "IRF3205 110 A calculated, package limit 75 A: pinout item irf3205 (Infineon IRF3205PbF datasheet Rev. 2.1 (21 July 2026), page 1 (pin legend Gate, Drain, Source and TO-220 picture, absolute maximum ratings), page 2 (electrical characteristics))"
+    },
+    {
+      "key": "AO3400A",
+      "column": "vmax",
+      "want": 30,
+      "ref": "AO3400A VDS 30 V: pinout item ao3400 (Alpha & Omega Semiconductor AO3400A datasheet Rev 3.1 (July 2023), page 1 (SOT23 top and bottom view, D, G, S, maximum ratings), page 2 (electrical characteristics))"
+    },
+    {
+      "key": "AOD4184A",
+      "column": "pins",
+      "want": "G-S-D",
+      "ref": "AOD4184A G-S-D with the drain tab: pinout item aod4184 (Alpha & Omega Semiconductor AOD4184A datasheet Rev1.0 (September 2023), page 1 (TO252 DPAK top and bottom view, D, S, G, absolute maximum ratings), page 2 (electrical characteristics))"
+    },
+    {
+      "key": "IRF540N",
+      "column": "vmax",
+      "want": 100,
+      "ref": "IRF540N VDS 100 V: pinout item irf540n (Infineon IRF540NPbF datasheet Rev. 2.1 (24 July 2026), page 1 (symbol, TO-220 picture, legend) and page 8 (TO-220 package outline))"
+    },
+    {
+      "key": "IRF540N",
+      "column": "logic",
+      "want": "no",
+      "ref": "IRF540N RDS(on) is given at 10 V only: pinout item irf540n (Infineon IRF540NPbF datasheet Rev. 2.1 (24 July 2026), page 1 (symbol, TO-220 picture, legend) and page 8 (TO-220 package outline))"
+    },
+    {
+      "key": "2N7000",
+      "column": "substitutes",
+      "want": "BS170 – pins differ (D-G-S instead of S-G-D)",
+      "ref": "2N7000 BS170 runs D-G-S: pinout item q2n7000 (onsemi 2N7000/D Rev. 8 (April 2011), PDF page 2 (case 29 style 22, marking diagram and pin assignment: 1 Source, 2 Gate, 3 Drain), page 3 (electrical characteristics))"
+    }
+  ]
+}

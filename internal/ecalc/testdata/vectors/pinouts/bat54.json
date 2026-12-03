@@ -1,0 +1,278 @@
+{
+  "pinout": "bat54",
+  "variants": [
+    {
+      "variant": "bat54",
+      "counts": {
+        "nc": 1,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        },
+        {
+          "number": "2",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        },
+        {
+          "number": "3",
+          "name": "K",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Schottky diode, single",
+          "ref": "p. 1, circuit diagrams"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "Average rectified output current IO",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 0.1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.24,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 10 mA through IR = 10 mA to IR = 1 mA, RL = 100 Ω",
+          "min": null,
+          "typ": null,
+          "max": 5e-09,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bat54a",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "K1",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        },
+        {
+          "number": "2",
+          "name": "K2",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        },
+        {
+          "number": "3",
+          "name": "A",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Schottky diode pair, common anode",
+          "ref": "p. 1, circuit diagrams"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "Average rectified output current IO",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 0.1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.24,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 10 mA through IR = 10 mA to IR = 1 mA, RL = 100 Ω",
+          "min": null,
+          "typ": null,
+          "max": 5e-09,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bat54c",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        },
+        {
+          "number": "2",
+          "name": "A2",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        },
+        {
+          "number": "3",
+          "name": "K",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Schottky diode pair, common cathode",
+          "ref": "p. 1, circuit diagrams"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "Average rectified output current IO",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 0.1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.24,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 10 mA through IR = 10 mA to IR = 1 mA, RL = 100 Ω",
+          "min": null,
+          "typ": null,
+          "max": 5e-09,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bat54s",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        },
+        {
+          "number": "2",
+          "name": "K2",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        },
+        {
+          "number": "3",
+          "name": "K1/A2",
+          "type": "signal",
+          "ref": "Diotec BAT54 data sheet 2026-05-22, page 1 (pin diagrams with numbers) and Diodes DS11005 Rev. 35-2, page 1 (circuit diagrams)"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Schottky diode pair in series",
+          "ref": "p. 1, circuit diagrams"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "Average rectified output current IO",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 0.1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.24,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 10 mA through IR = 10 mA to IR = 1 mA, RL = 100 Ω",
+          "min": null,
+          "typ": null,
+          "max": 5e-09,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

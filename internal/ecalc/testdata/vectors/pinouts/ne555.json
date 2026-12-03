@@ -57,6 +57,108 @@
           "type": "power",
           "ref": "TI SLFS022K, Table 4-1, column D/P/PS/PW/JG"
         }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Precision timer (bipolar), monostable and astable",
+          "ref": "TI SLFS022K p. 1, Features and Description"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 18,
+          "text": "",
+          "ref": "TI SLFS022K p. 4, 5.1 Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLFS022K p. 4, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLFS022K p. 4, 5.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.5,
+          "typ": null,
+          "max": 16,
+          "text": "",
+          "ref": "TI SLFS022K p. 4, 5.3 Recommended Operating Conditions, VCC"
+        },
+        {
+          "param": "icc",
+          "cond": "output low, no load, VCC = 5 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.003,
+          "max": 0.006,
+          "text": "",
+          "ref": "TI SLFS022K p. 6, 5.5 Electrical Characteristics (continued), supply current"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI SLFS022K p. 4, 5.3 Recommended Operating Conditions, IO; p. 1 Features"
+        },
+        {
+          "param": "fmax",
+          "min": null,
+          "typ": null,
+          "max": 100000,
+          "text": "",
+          "ref": "TI SLFS022K p. 10, 6.1 Overview (up to 100 kHz); p. 12, astable operation"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 98.5,
+          "max": null,
+          "text": "",
+          "ref": "TI SLFS022K p. 5, 5.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLFS022K p. 4, 5.3, TA"
+        },
+        {
+          "param": "icc",
+          "cond": "output high, no load, VCC = 5 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.002,
+          "max": 0.005,
+          "text": "",
+          "ref": "TI SLFS022K p. 6, 5.5 (continued)"
+        },
+        {
+          "param": "icc",
+          "cond": "output low, no load, VCC = 15 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.01,
+          "max": 0.015,
+          "text": "",
+          "ref": "TI SLFS022K p. 6, 5.5 (continued)"
+        }
       ]
     }
   ]

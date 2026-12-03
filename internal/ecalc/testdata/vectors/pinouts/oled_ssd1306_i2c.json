@@ -1,10 +1,259 @@
-{"pinout": "oled_ssd1306_i2c", "variants": [{"variant": "vcc_gnd", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
-  {"number": "1", "name": "VCC", "type": "power", "ref": "LCDWiki MC096VX interface definition 1 = VCC and schematic Header 4 pin 1 = VCC; Velleman WPI438 manual page 3 figure, leftmost pin VCC (red wire to 5V)"},
-  {"number": "2", "name": "GND", "type": "ground", "ref": "LCDWiki MC096VX interface definition 2 = GND and schematic pin 2 = GND; Velleman page 3 figure, second pin GND (black wire)"},
-  {"number": "3", "name": "SCL", "type": "data", "ref": "LCDWiki MC096VX interface definition 3 = SCL, schematic pin 3 = SCL; Velleman page 3 figure; Solomon SSD1306 Rev 1.1 section 8.1.5, SCL (D0)"},
-  {"number": "4", "name": "SDA", "type": "data", "ref": "LCDWiki MC096VX interface definition 4 = SDA, schematic pin 4 = SDA; Velleman page 3 figure; Solomon section 8.1.5, SDA"}]},
- {"variant": "gnd_vcc", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
-  {"number": "1", "name": "GND", "type": "ground", "ref": "LCDWiki MC096GX interface definition 1 = GND; Joy-IT SBC-OLED01 manual 2024-03-22 page 3 figure, leftmost pin GND"},
-  {"number": "2", "name": "VCC", "type": "power", "ref": "LCDWiki MC096GX interface definition 2 = VCC (3.3V~5V); Joy-IT manual page 3 figure, second pin VCC"},
-  {"number": "3", "name": "SCL", "type": "data", "ref": "LCDWiki MC096GX interface definition 3 = SCL; Joy-IT manual page 3 figure and table; Last Minute Engineers pin list"},
-  {"number": "4", "name": "SDA", "type": "data", "ref": "LCDWiki MC096GX interface definition 4 = SDA; Joy-IT manual page 3 figure and table; Last Minute Engineers pin list"}]}]}
+{
+  "pinout": "oled_ssd1306_i2c",
+  "variants": [
+    {
+      "variant": "vcc_gnd",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "LCDWiki MC096VX interface definition 1 = VCC and schematic Header 4 pin 1 = VCC; Velleman WPI438 manual page 3 figure, leftmost pin VCC (red wire to 5V)"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LCDWiki MC096VX interface definition 2 = GND and schematic pin 2 = GND; Velleman page 3 figure, second pin GND (black wire)"
+        },
+        {
+          "number": "3",
+          "name": "SCL",
+          "type": "data",
+          "ref": "LCDWiki MC096VX interface definition 3 = SCL, schematic pin 3 = SCL; Velleman page 3 figure; Solomon SSD1306 Rev 1.1 section 8.1.5, SCL (D0)"
+        },
+        {
+          "number": "4",
+          "name": "SDA",
+          "type": "data",
+          "ref": "LCDWiki MC096VX interface definition 4 = SDA, schematic pin 4 = SDA; Velleman page 3 figure; Solomon section 8.1.5, SDA"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "SSD1306",
+          "ref": "LCDWiki MC096VX wiki page, product parameters, OLED driver chip SSD1306"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "128 × 64",
+          "ref": "LCDWiki MC096VX wiki page, resolution 128*64 (Pixel)"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "0.96 inch",
+          "ref": "LCDWiki MC096VX wiki page, size 0.96 (inch)"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "I²C",
+          "ref": "LCDWiki MC096VX wiki page, Module interface IIC, 4PIN"
+        },
+        {
+          "param": "i2c_addr",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "0x3C (0x78 in 8-bit notation) as delivered, 0x3D (0x7A) with the resistor moved",
+          "ref": "Solomon SSD1306 Rev 1.1 section 8.1.5, 0111100 or 0111101; Joy-IT SBC-OLED01 manual section 2, 0x3C and 0x3D; LCDWiki 0x78 or 0x7A"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "White, blue, or yellow and blue (monochrome)",
+          "ref": "LCDWiki MC096VX wiki page, display color white, blue, blue and yellow"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module with regulator",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki MC096VX wiki page, working voltage 3.3V / 5V; Velleman WPI438 manual page 3: 3 to 5 V"
+        },
+        {
+          "param": "vsupply",
+          "cond": "SSD1306 chip alone, logic supply VDD",
+          "min": 1.65,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Solomon SSD1306 Rev 1.1 section 2, VDD = 1.65 V to 3.3 V for IC logic"
+        },
+        {
+          "param": "pcons",
+          "cond": "normal display",
+          "min": null,
+          "typ": 0.06,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki MC096VX wiki page, features: it's 0.06w in normal condition"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 253.15,
+          "typ": null,
+          "max": 333.15,
+          "text": "",
+          "ref": "LCDWiki MC096VX wiki page, working temperature -20℃~60℃"
+        }
+      ]
+    },
+    {
+      "variant": "gnd_vcc",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LCDWiki MC096GX interface definition 1 = GND; Joy-IT SBC-OLED01 manual 2024-03-22 page 3 figure, leftmost pin GND"
+        },
+        {
+          "number": "2",
+          "name": "VCC",
+          "type": "power",
+          "ref": "LCDWiki MC096GX interface definition 2 = VCC (3.3V~5V); Joy-IT manual page 3 figure, second pin VCC"
+        },
+        {
+          "number": "3",
+          "name": "SCL",
+          "type": "data",
+          "ref": "LCDWiki MC096GX interface definition 3 = SCL; Joy-IT manual page 3 figure and table; Last Minute Engineers pin list"
+        },
+        {
+          "number": "4",
+          "name": "SDA",
+          "type": "data",
+          "ref": "LCDWiki MC096GX interface definition 4 = SDA; Joy-IT manual page 3 figure and table; Last Minute Engineers pin list"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "SSD1306",
+          "ref": "LCDWiki MC096VX wiki page, product parameters, OLED driver chip SSD1306"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "128 × 64",
+          "ref": "LCDWiki MC096VX wiki page, resolution 128*64 (Pixel)"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "0.96 inch",
+          "ref": "LCDWiki MC096VX wiki page, size 0.96 (inch)"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "I²C",
+          "ref": "LCDWiki MC096VX wiki page, Module interface IIC, 4PIN"
+        },
+        {
+          "param": "i2c_addr",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "0x3C (0x78 in 8-bit notation) as delivered, 0x3D (0x7A) with the resistor moved",
+          "ref": "Solomon SSD1306 Rev 1.1 section 8.1.5, 0111100 or 0111101; Joy-IT SBC-OLED01 manual section 2, 0x3C and 0x3D; LCDWiki 0x78 or 0x7A"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "White, blue, or yellow and blue (monochrome)",
+          "ref": "LCDWiki MC096VX wiki page, display color white, blue, blue and yellow"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module with regulator",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki MC096VX wiki page, working voltage 3.3V / 5V; Velleman WPI438 manual page 3: 3 to 5 V"
+        },
+        {
+          "param": "vsupply",
+          "cond": "SSD1306 chip alone, logic supply VDD",
+          "min": 1.65,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Solomon SSD1306 Rev 1.1 section 2, VDD = 1.65 V to 3.3 V for IC logic"
+        },
+        {
+          "param": "pcons",
+          "cond": "normal display",
+          "min": null,
+          "typ": 0.06,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki MC096VX wiki page, features: it's 0.06w in normal condition"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 253.15,
+          "typ": null,
+          "max": 333.15,
+          "text": "",
+          "ref": "LCDWiki MC096VX wiki page, working temperature -20℃~60℃"
+        }
+      ]
+    }
+  ]
+}

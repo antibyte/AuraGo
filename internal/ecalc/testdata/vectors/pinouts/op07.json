@@ -1,0 +1,117 @@
+{
+  "pinout": "op07",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 5,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OFFSET N1",
+          "type": "signal",
+          "ref": "TI SLOS099H, Figure 5-1 and Table 5-1 (D, P and PS package, top view), p. 3"
+        },
+        {
+          "number": "4",
+          "name": "V-",
+          "type": "power",
+          "ref": "TI SLOS099H, Figure 5-1 and Table 5-1 (D, P and PS package, top view), p. 3"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "TI SLOS099H, Figure 5-1 and Table 5-1 (D, P and PS package, top view), p. 3"
+        },
+        {
+          "number": "8",
+          "name": "OFFSET N2",
+          "type": "signal",
+          "ref": "TI SLOS099H, Figure 5-1 and Table 5-1 (D, P and PS package, top view), p. 3"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Precision operational amplifier, low offset",
+          "ref": "TI SLOS099H (March 2023), p. 1 title and description"
+        },
+        {
+          "param": "vsupply",
+          "min": 6.0,
+          "typ": null,
+          "max": 36.0,
+          "ref": "TI SLOS099H (March 2023), p. 4, section 6.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 44.0,
+          "ref": "TI SLOS099H (March 2023), p. 4, section 6.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "TI SLOS099H (March 2023), p. 4, section 6.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "gbw",
+          "min": 400000.0,
+          "typ": 600000.0,
+          "max": null,
+          "ref": "TI SLOS099H (March 2023), p. 6, section 6.5 Electrical Characteristics, Frequency Response"
+        },
+        {
+          "param": "slew",
+          "min": null,
+          "typ": 300000.0,
+          "max": null,
+          "ref": "TI SLOS099H (March 2023), p. 6, section 6.5 Electrical Characteristics, Frequency Response"
+        },
+        {
+          "param": "vos",
+          "cond": "magnitude; OP07C, VS = ±15 V, TA = 25 °C",
+          "min": null,
+          "typ": 6e-05,
+          "max": null,
+          "ref": "TI SLOS099H (March 2023), p. 5, section 6.5 Electrical Characteristics, Offset Voltage"
+        },
+        {
+          "param": "vos",
+          "cond": "magnitude; OP07D, VS = ±15 V, TA = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 0.00015,
+          "ref": "TI SLOS099H (March 2023), p. 5, section 6.5 Electrical Characteristics, Offset Voltage"
+        },
+        {
+          "param": "ib",
+          "cond": "magnitude; OP07C, VS = ±15 V, TA = 25 °C",
+          "min": null,
+          "typ": 1.8e-09,
+          "max": null,
+          "ref": "TI SLOS099H (March 2023), p. 5, section 6.5 Electrical Characteristics, Input Bias Current"
+        },
+        {
+          "param": "ib",
+          "cond": "magnitude; OP07D, VS = ±15 V, TA = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.2e-08,
+          "ref": "TI SLOS099H (March 2023), p. 5, section 6.5 Electrical Characteristics, Input Bias Current"
+        }
+      ]
+    }
+  ]
+}

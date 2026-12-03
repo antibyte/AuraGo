@@ -105,6 +105,108 @@
           "type": "signal",
           "ref": "TI SLRS027T, Table 4-1"
         }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Seven-channel Darlington sink driver array (ULN2003A)",
+          "ref": "TI SLRS027T p. 1, title"
+        },
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 50,
+          "text": "",
+          "ref": "TI SLRS027T p. 4, 5.1 Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 30,
+          "text": "",
+          "ref": "TI SLRS027T p. 4, 5.1, VI"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLRS027T p. 4, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLRS027T p. 4, 5.1, Tstg"
+        },
+        {
+          "param": "iout_pk",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "TI SLRS027T p. 4, 5.1, IOUT peak collector current"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "ULN2003A, II = 250 µA, IC = 100 mA",
+          "min": null,
+          "typ": 0.9,
+          "max": 1.1,
+          "text": "",
+          "ref": "TI SLRS027T p. 5, 5.6 Electrical Characteristics: ULN2003A and ULN2004A, VCE(sat)"
+        },
+        {
+          "param": "vf",
+          "min": null,
+          "typ": 1.7,
+          "max": 2,
+          "text": "",
+          "ref": "TI SLRS027T p. 6, 5.6 (continued), VF"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 66.7,
+          "max": null,
+          "text": "",
+          "ref": "TI SLRS027T p. 4, 5.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 233.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLRS027T p. 4, 5.1, TA"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "ULN2003A, II = 350 µA, IC = 200 mA",
+          "min": null,
+          "typ": 1,
+          "max": 1.3,
+          "text": "",
+          "ref": "TI SLRS027T p. 5, 5.6, VCE(sat)"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "ULN2003A, II = 500 µA, IC = 350 mA",
+          "min": null,
+          "typ": 1.2,
+          "max": 1.6,
+          "text": "",
+          "ref": "TI SLRS027T p. 5, 5.6, VCE(sat)"
+        }
       ]
     }
   ]

@@ -19,7 +19,7 @@ import (
 const pinoutsCategory = "pinouts"
 
 // PinoutGroups are the list sections of the pinout rail, in display order.
-var PinoutGroups = []string{"data", "audio", "pc_power", "boards", "modules", "debug", "ics", "vehicle_mains"}
+var PinoutGroups = []string{"data", "audio", "pc_power", "boards", "modules", "displays", "debug", "ics", "discretes", "vehicle_mains"}
 
 // PinoutOutlines are the outlines of a "rows" shape (sorted); the page draws every one of them.
 var PinoutOutlines = []string{
@@ -32,9 +32,62 @@ var (
 	pinoutDrawn      = []string{"plug", "socket"}
 	pinoutRowKeys    = []string{"none", "top", "bottom", "left", "right"}
 	pinoutConnectors = []string{"top", "bottom", "left", "right", "none"}
-	pinoutPackages   = []string{"to92", "to220", "sot23", "sot223"}
-	pinoutShapeTypes = []string{"rows", "dip", "to", "circular", "jack", "board"}
+	pinoutShapeTypes = []string{"rows", "dip", "to", "circular", "jack", "board", "soic"}
 )
+
+// toPackage is the rule of one package of a "to" shape: the allowed pin counts, the view that the page draws and, for a
+// package with a mark (cathode band, flat side, chamfer), the values of the shape's key field. A package without keys has
+// no key field.
+type toPackage struct {
+	min, max int
+	drawn    string
+	keys     []string
+}
+
+// pinoutToPackages are the packages of a "to" shape. The order is the order of the error message.
+var pinoutToPackages = []struct {
+	id   string
+	rule toPackage
+}{
+	{"to92", toPackage{2, 5, "front", nil}},
+	{"to220", toPackage{2, 5, "front", nil}},
+	{"sot23", toPackage{3, 3, "top", nil}},
+	{"sot223", toPackage{4, 4, "top", nil}},
+	{"to126", toPackage{3, 3, "front", nil}},
+	{"to247", toPackage{3, 3, "front", nil}},
+	{"to3", toPackage{3, 3, "bottom", nil}},
+	{"to252", toPackage{3, 6, "top", nil}},
+	{"to263", toPackage{3, 8, "top", nil}},
+	{"sot23_5", toPackage{5, 5, "top", nil}},
+	{"sot23_6", toPackage{6, 6, "top", nil}},
+	{"do35", toPackage{2, 2, "side", []string{"right", "none"}}},
+	{"do41", toPackage{2, 2, "side", []string{"right", "none"}}},
+	{"do15", toPackage{2, 2, "side", []string{"right", "none"}}},
+	{"do201", toPackage{2, 2, "side", []string{"right", "none"}}},
+	{"sod123", toPackage{2, 2, "top", []string{"right", "none"}}},
+	{"sma", toPackage{2, 2, "top", []string{"right", "none"}}},
+	{"smb", toPackage{2, 2, "top", []string{"right", "none"}}},
+	{"smc", toPackage{2, 2, "top", []string{"right", "none"}}},
+	{"led5", toPackage{2, 4, "front", []string{"left", "right", "none"}}},
+	{"sip", toPackage{3, 5, "front", []string{"left", "right", "none"}}},
+}
+
+func toPackageRule(id string) (toPackage, bool) {
+	for _, p := range pinoutToPackages {
+		if p.id == id {
+			return p.rule, true
+		}
+	}
+	return toPackage{}, false
+}
+
+func toPackageIDs() []string {
+	ids := make([]string, len(pinoutToPackages))
+	for i, p := range pinoutToPackages {
+		ids[i] = p.id
+	}
+	return ids
+}
 
 const (
 	maxPinNumberLen = 8
@@ -53,6 +106,9 @@ type PinoutVariant struct {
 	ID   string
 	Name Text
 	Pins []Pin
+	// Specs are the key data of the variant alone; EffectiveSpecs are the item's specs with these merged in (the variant's
+	// replace those with the same parameter and condition, the rest is added), both in dictionary order.
+	Specs, EffectiveSpecs []Spec
 }
 
 // PinoutRow is one row of a "rows" shape or of an inner header, as seen looking at the mating face: Pins are the pin
@@ -79,10 +135,12 @@ type PinoutInner struct {
 //
 //	rows:     Outline, Contact, Drawn (plug|socket), Rows, Key (none|top|bottom|left|right, none unless the outline is rect)
 //	dip:      DipPins (even, 4 to 64; the pins are "1" ... "N")
-//	to:       Package (to92|to220|sot23|sot223), ToPins. to92/to220 list the pins left to right as seen from the front.
-//	          The SOT packages are seen from above (marking side up): sot23 lists [pin 1 lower left, pin 2 lower right,
-//	          pin 3 top centre] (exactly 3); sot223 lists [pins 1, 2, 3 along the bottom from left to right, then the
-//	          tab = pin 4 at the top] (exactly 4, the tab is the last entry).
+//	soic:     DipPins (even, 4 to 64), drawn like a dip with gull-wing pads
+//	to:       Package (see pinoutToPackages), ToPins, Key (only for a package with a mark, "" otherwise). to92/to220/to126/
+//	          to247 list the pins left to right as seen from the front. The SOT packages are seen from above (marking side
+//	          up): sot23 lists [pin 1 lower left, pin 2 lower right, pin 3 top centre] (exactly 3); sot223 lists [pins 1, 2,
+//	          3 along the bottom from left to right, then the tab = pin 4 at the top] (exactly 4, the tab is the last
+//	          entry). The other packages and their key rules are in pinoutToPackages and AGENTS.md.
 //	circular: Contact, Drawn (plug|socket), KeyAngle (nil = no notch), Positions
 //	jack:     Segments (tip to sleeve, 2 to 5)
 //	board:    Left, Right (top to bottom), Top, Bottom (left to right), "" = a gap of one pitch; Connector, Inner
@@ -118,7 +176,7 @@ func (s PinoutShape) Numbers() []string {
 	switch s.Type {
 	case "rows":
 		rows(s.Rows)
-	case "dip":
+	case "dip", "soic":
 		for i := 1; i <= s.DipPins; i++ {
 			out = append(out, strconv.Itoa(i))
 		}
@@ -153,6 +211,7 @@ type Pinout struct {
 	Shape               PinoutShape
 	Pins                []Pin
 	Variants            []PinoutVariant
+	Specs               []Spec // the key data of the item, in dictionary order; see SpecsOf for the effective list of a variant
 }
 
 // PinsOf returns the pins of a variant, "" meaning the pins of the item or the first variant, together with the id of the
@@ -220,9 +279,10 @@ type rawPin struct {
 }
 
 type rawVariant struct {
-	ID   string   `yaml:"id"`
-	Name Text     `yaml:"name"`
-	Pins []rawPin `yaml:"pins"`
+	ID    string    `yaml:"id"`
+	Name  Text      `yaml:"name"`
+	Pins  []rawPin  `yaml:"pins"`
+	Specs []rawSpec `yaml:"specs"`
 }
 
 type rawPinout struct {
@@ -239,13 +299,15 @@ type rawPinout struct {
 	Shape    rawPinoutShape  `yaml:"shape"`
 	Pins     []rawPin        `yaml:"pins"`
 	Variants []rawVariant    `yaml:"variants"`
+	Specs    []rawSpec       `yaml:"specs"`
 }
 
 // shapeFields are the fields of a shape that each type uses.
 var shapeFields = map[string][]string{
 	"rows":     {"outline", "contact", "drawn", "key", "rows"},
 	"dip":      {"pins"},
-	"to":       {"package", "pins"},
+	"soic":     {"pins"},
+	"to":       {"package", "key", "pins"},
 	"circular": {"contact", "drawn", "key", "positions"},
 	"jack":     {"segments"},
 	"board":    {"left", "right", "top", "bottom", "connector", "inner"},
@@ -372,8 +434,19 @@ func (l *loader) pinout(file string, r *rawPinout, cat *Catalog) *Pinout {
 			seen[rv.ID] = true
 			text(what+": name", rv.Name, docLocales)
 			v := PinoutVariant{ID: rv.ID, Name: rv.Name, Pins: l.pins(fail, text, what+": pins", rv.Pins, cat)}
+			v.Specs = l.specs(fail, text, what+": specs", rv.Specs, cat)
 			p.Variants = append(p.Variants, v)
 			pinLists, listNames = append(pinLists, v.Pins), append(listNames, what)
+		}
+	}
+
+	// The effective key data of every variant: the item's specs with the variant's merged in.
+	p.Specs = l.specs(fail, text, "specs", r.Specs, cat)
+	for i := range p.Variants {
+		v := &p.Variants[i]
+		v.EffectiveSpecs = cat.mergeSpecs(p.Specs, v.Specs)
+		if len(v.EffectiveSpecs) > maxSpecs {
+			fail("variant %s: the specs of the item and the variant are %d, at most %d", v.ID, len(v.EffectiveSpecs), maxSpecs)
 		}
 	}
 
@@ -539,13 +612,13 @@ func buildShape(raw *rawPinoutShape, fail func(string, ...any)) (PinoutShape, []
 		if need("rows") {
 			s.Rows = shapeRows(fail, "rows", raw.Rows)
 		}
-	case "dip":
+	case "dip", "soic":
 		if need("pins") {
 			var n int
 			if raw.Pins.Kind != yaml.ScalarNode || raw.Pins.Decode(&n) != nil {
-				fail("shape: pins of a dip must be the number of pins")
+				fail("shape: pins of a %s must be the number of pins", raw.Type)
 			} else if n < 4 || n > 64 || n%2 != 0 {
-				fail("shape: a dip has an even number of pins from 4 to 64, got %d", n)
+				fail("shape: a %s has an even number of pins from 4 to 64, got %d", raw.Type, n)
 			} else {
 				s.DipPins = n
 			}
@@ -553,22 +626,41 @@ func buildShape(raw *rawPinoutShape, fail func(string, ...any)) (PinoutShape, []
 		s.Drawn = "top"
 	case "to":
 		s.Drawn = "front"
+		rule, known := toPackage{}, false
 		if need("package") {
-			s.Package = oneOf("package", raw.Package, pinoutPackages)
+			oneOf("package", raw.Package, toPackageIDs())
+			rule, known = toPackageRule(raw.Package)
+			s.Package = raw.Package
+			if known {
+				s.Drawn = rule.drawn
+			}
 		}
-		if strings.HasPrefix(raw.Package, "sot") {
-			s.Drawn = "top" // the SOT packages are drawn from above, marking side up
+		if set["key"] {
+			var key string
+			switch {
+			case !known:
+			case len(rule.keys) == 0:
+				fail("shape: key is not used by package %s", raw.Package)
+			case raw.Key.Kind != yaml.ScalarNode || raw.Key.Decode(&key) != nil:
+				fail("shape: key must be one of %s", strings.Join(rule.keys, ", "))
+			default:
+				s.Key = oneOf("key", key, rule.keys)
+			}
+		} else if known && len(rule.keys) > 0 {
+			fail("shape: package %s needs key (one of %s)", raw.Package, strings.Join(rule.keys, ", "))
 		}
-		sotPins := map[string]int{"sot23": 3, "sot223": 4}[raw.Package]
 		if need("pins") {
 			var list []string
 			switch {
 			case raw.Pins.Kind != yaml.SequenceNode || raw.Pins.Decode(&list) != nil:
 				fail("shape: pins of a to shape must be the list of pin numbers, left to right")
-			case sotPins > 0 && len(list) != sotPins:
-				fail("shape: a %s shape has exactly %d pins, got %d", raw.Package, sotPins, len(list))
-			case sotPins == 0 && (len(list) < 2 || len(list) > 5):
-				fail("shape: a to shape has 2 to 5 pins, got %d", len(list))
+			case !known:
+			case rule.min == rule.max && len(list) != rule.min:
+				fail("shape: a %s shape has exactly %d pins, got %d", raw.Package, rule.min, len(list))
+			case rule.min != rule.max && (raw.Package == "to92" || raw.Package == "to220") && (len(list) < rule.min || len(list) > rule.max):
+				fail("shape: a to shape has %d to %d pins, got %d", rule.min, rule.max, len(list))
+			case rule.min != rule.max && (len(list) < rule.min || len(list) > rule.max):
+				fail("shape: a %s shape has %d to %d pins, got %d", raw.Package, rule.min, rule.max, len(list))
 			default:
 				for _, n := range list {
 					if n == "" {
@@ -702,9 +794,10 @@ type pinoutPinJSON struct {
 }
 
 type pinoutVariantJSON struct {
-	ID   string          `json:"id"`
-	Name string          `json:"name"`
-	Pins []pinoutPinJSON `json:"pins"`
+	ID    string          `json:"id"`
+	Name  string          `json:"name"`
+	Pins  []pinoutPinJSON `json:"pins"`
+	Specs []specJSON      `json:"specs"` // the effective key data of the variant
 }
 
 type pinoutRowJSON struct {
@@ -757,6 +850,7 @@ type pinoutJSON struct {
 	Shape    pinoutShapeJSON     `json:"shape"`
 	Pins     []pinoutPinJSON     `json:"pins"`
 	Variants []pinoutVariantJSON `json:"variants"`
+	Specs    []specJSON          `json:"specs"` // the key data of the item (variants carry the effective list)
 }
 
 // gapList writes a list of pin numbers with null for a gap; the list is never null.
@@ -786,17 +880,18 @@ func pinsJSON(in []Pin, lang string) []pinoutPinJSON {
 	return out
 }
 
-func (p *Pinout) json(lang string) pinoutJSON {
+func (p *Pinout) json(c *Catalog, lang string) pinoutJSON {
 	out := pinoutJSON{
 		Kind: "pinout", ID: p.ID, Category: p.Category, Group: p.Group, Name: p.Name.in(lang), NameEN: p.Name.in("en"),
 		Doc: p.Doc.in(lang), Notes: p.Notes.in(lang), Tags: orEmpty(p.Tags), Source: p.Source,
 		Pins: pinsJSON(p.Pins, lang), Variants: make([]pinoutVariantJSON, 0, len(p.Variants)),
+		Specs: c.specsJSON(p.Specs, lang),
 	}
 	if p.Views != nil {
 		out.Views = &pinoutViewsJSON{Plug: p.Views["plug"].in(lang), Socket: p.Views["socket"].in(lang)}
 	}
 	for _, v := range p.Variants {
-		out.Variants = append(out.Variants, pinoutVariantJSON{ID: v.ID, Name: v.Name.in(lang), Pins: pinsJSON(v.Pins, lang)})
+		out.Variants = append(out.Variants, pinoutVariantJSON{ID: v.ID, Name: v.Name.in(lang), Pins: pinsJSON(v.Pins, lang), Specs: c.specsJSON(v.EffectiveSpecs, lang)})
 	}
 	s := p.Shape
 	sj := pinoutShapeJSON{
@@ -812,10 +907,13 @@ func (p *Pinout) json(lang string) pinoutJSON {
 		if s.KeyAngle != nil {
 			sj.Key = *s.KeyAngle
 		}
-	case "dip":
+	case "dip", "soic":
 		sj.Pins = s.DipPins
 	case "to":
 		sj.Pins = s.ToPins
+		if s.Key != "" {
+			sj.Key = s.Key
+		}
 	}
 	for i, pos := range s.Positions {
 		sj.Positions[i] = pinoutPositionJSON{Pin: pos.Pin, Angle: pos.Angle, Radius: pos.Radius}

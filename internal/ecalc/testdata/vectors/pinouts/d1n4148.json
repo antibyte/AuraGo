@@ -1,0 +1,129 @@
+{
+  "pinout": "d1n4148",
+  "variants": [
+    {
+      "variant": "d1n4148",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 81857 Rev. 1.6, page 3 (package dimensions, cathode identification) and page 1 (mechanical data)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 81857 Rev. 1.6, page 3 (package dimensions, cathode identification) and page 1 (mechanical data)"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Small-signal fast switching diode",
+          "ref": "p. 1, parts table"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "ref": "p. 1, absolute maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "VR = 0",
+          "min": null,
+          "typ": null,
+          "max": 0.15,
+          "ref": "p. 1, absolute maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 10 mA",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = IR = 10 mA, iR = 1 mA",
+          "min": null,
+          "typ": null,
+          "max": 8e-09,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "d1n914",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 81857 Rev. 1.6, page 3 (package dimensions, cathode identification) and page 1 (mechanical data)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 81857 Rev. 1.6, page 3 (package dimensions, cathode identification) and page 1 (mechanical data)"
+        }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Small-signal fast switching diode",
+          "ref": "p. 1 (doc 85622), title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "ref": "p. 1 (85622), absolute maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "Half-wave rectification, resistive load, f > 50 MHz",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "ref": "p. 1 (85622), absolute maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 10 mA",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2 (85622), electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 10 mA, iR = 1 mA, VR = 6 V, RL = 100 Ω",
+          "min": null,
+          "typ": null,
+          "max": 4e-09,
+          "ref": "p. 2 (85622), electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

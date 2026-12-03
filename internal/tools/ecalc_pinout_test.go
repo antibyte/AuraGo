@@ -336,3 +336,126 @@ func TestECalcPinoutPagesStayWithinTheBound(t *testing.T) {
 		t.Errorf("the next page = %v", next)
 	}
 }
+
+// An item with 40 specs describes within the budget: the key data is cut, then dropped, and the summary stays.
+func TestECalcDescribePinoutWithKeyDataStaysWithinTheBudget(t *testing.T) {
+	fsys := fstest.MapFS{}
+	for _, name := range []string{"units.yaml", "categories.yaml", "pinstyles.yaml", "specparams.yaml"} {
+		data, err := os.ReadFile("../ecalc/catalog/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fsys[name] = &fstest.MapFile{Data: data}
+	}
+	var specs strings.Builder
+	specs.WriteString("  specs:\n    - {param: type, text: \"NPN\"}\n    - {param: vceo, max: \"45 V\"}\n")
+	for i := 0; i < 38; i++ {
+		fmt.Fprintf(&specs, "    - {param: rds_on, typ: \"%d mΩ\", cond: \"A long condition text for the measurement %d with VGS, ID and temperature\"}\n", i+1, i)
+	}
+	pins := ""
+	for _, n := range []string{"B", "C", "E"} {
+		pins += `    - {number: "` + n + `", name: ` + n + `, function: {en: "Pin ` + n + `", de: "Pin ` + n + `"}, type: signal}` + "\n"
+	}
+	item := strings.Replace(`- id: t_specs
+  kind: pinout
+  category: pinouts
+  group: data
+  name: NAME
+  doc: {en: "Doc.", de: "Doku."}
+  tags: [test]
+  source: "Datasheet"
+  shape:
+    type: to
+    package: to92
+    pins: ["B", "C", "E"]
+  pins:
+`+pins+specs.String(), "NAME", ecalcPinoutName("Spec part"), 1)
+	fsys["pinouts/p.yaml"] = &fstest.MapFile{Data: []byte(item)}
+	cat, err := ecalc.Load(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d, _ := cat.DescribePinout("t_specs"); len(d.KeyData) != 40 {
+		t.Fatalf("%d key data lines, want 40", len(d.KeyData))
+	}
+	full, _ := ecalcRunOn(t, cat, ECalcRequest{Operation: "describe", ID: "t_specs", OutputBudget: 1 << 20})
+	if len(full["key_data"].([]any)) != 40 {
+		t.Errorf("a large budget keeps all key data, got %v", len(full["key_data"].([]any)))
+	}
+	for _, ob := range []int{0, 6000, 3000, 2100, 1} {
+		budget := ecalcBudget(ob)
+		out, exec := ecalcRunOn(t, cat, ECalcRequest{Operation: "describe", ID: "t_specs", OutputBudget: ob})
+		if out["status"] != "ok" || len(exec.Output) > budget {
+			t.Errorf("budget %d: %d bytes, status %v: %.200s", budget, len(exec.Output), out["status"], exec.Output)
+		}
+		if out["summary"] != "NPN, 45 V, 1 mΩ" {
+			t.Errorf("budget %d: summary = %v", budget, out["summary"])
+		}
+	}
+}
+
+// An item with 13 variants of 30 specs each (a zener series) describes within every budget, keeps the item summary and says
+// how many variants it left out.
+func TestECalcDescribePinoutWithManyVariantsStaysWithinTheBudget(t *testing.T) {
+	fsys := fstest.MapFS{}
+	for _, name := range []string{"units.yaml", "categories.yaml", "pinstyles.yaml", "specparams.yaml"} {
+		data, err := os.ReadFile("../ecalc/catalog/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fsys[name] = &fstest.MapFile{Data: data}
+	}
+	var b strings.Builder
+	b.WriteString(`- id: t_series
+  kind: pinout
+  category: pinouts
+  group: data
+  name: ` + ecalcPinoutName("Series part") + `
+  doc: {en: "Doc.", de: "Doku."}
+  tags: [test]
+  source: "Datasheet"
+  shape:
+    type: to
+    package: to92
+    pins: ["B", "C", "E"]
+  specs:
+    - {param: type, text: "Zener diode"}
+  variants:
+`)
+	for v := 0; v < 13; v++ {
+		fmt.Fprintf(&b, "    - id: v%d\n      name: {en: \"Variant %d with a longer name\", de: \"Variante %d\"}\n      pins:\n", v, v, v)
+		for _, n := range []string{"B", "C", "E"} {
+			fmt.Fprintf(&b, `        - {number: "%s", name: %s, function: {en: "Pin %s", de: "Pin %s"}, type: signal}`+"\n", n, n, n, n)
+		}
+		b.WriteString("      specs:\n")
+		fmt.Fprintf(&b, "        - {param: vz, typ: \"%d V\"}\n", v+3)
+		for i := 0; i < 29; i++ {
+			fmt.Fprintf(&b, "        - {param: rds_on, typ: \"%d mΩ\", cond: \"A long condition text for the measurement %d at IZ and temperature\"}\n", i+1, i)
+		}
+	}
+	fsys["pinouts/p.yaml"] = &fstest.MapFile{Data: []byte(b.String())}
+	cat, err := ecalc.Load(fsys)
+	if err != nil {
+		t.Fatal(err)
+	}
+	full, _ := ecalcRunOn(t, cat, ECalcRequest{Operation: "describe", ID: "t_series", OutputBudget: 1 << 20})
+	if len(full["variants"].([]any)) != 13 || full["more_variants"] != nil {
+		t.Errorf("a large budget lists all 13 variants: %v, more_variants %v", len(full["variants"].([]any)), full["more_variants"])
+	}
+	want := full["summary"]
+	for _, ob := range []int{0, 6000, 3000, 2100, 1} {
+		budget := ecalcBudget(ob)
+		out, exec := ecalcRunOn(t, cat, ECalcRequest{Operation: "describe", ID: "t_series", OutputBudget: ob})
+		if out["status"] != "ok" || len(exec.Output) > budget {
+			t.Errorf("budget %d: %d bytes, status %v: %.200s", budget, len(exec.Output), out["status"], exec.Output)
+			continue
+		}
+		if out["summary"] != want || want == "" {
+			t.Errorf("budget %d: summary = %v, want %v", budget, out["summary"], want)
+		}
+		listed, _ := out["variants"].([]any)
+		if more, _ := out["more_variants"].(float64); int(more)+len(listed) != 13 && len(listed) != 13 {
+			t.Errorf("budget %d: %d variants listed, more_variants %v", budget, len(listed), out["more_variants"])
+		}
+	}
+}

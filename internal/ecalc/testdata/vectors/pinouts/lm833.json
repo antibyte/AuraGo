@@ -1,0 +1,105 @@
+{
+  "pinout": "lm833",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1OUT",
+          "type": "signal",
+          "ref": "TI SLOS481B, section 6 figure D/DGK/P package top view and Pin Functions table (p. 3)"
+        },
+        {
+          "number": "4",
+          "name": "VCC-",
+          "type": "power",
+          "ref": "TI SLOS481B, section 6 figure D/DGK/P package top view and Pin Functions table (p. 3)"
+        },
+        {
+          "number": "7",
+          "name": "2OUT",
+          "type": "signal",
+          "ref": "TI SLOS481B, section 6 figure D/DGK/P package top view and Pin Functions table (p. 3)"
+        },
+        {
+          "number": "8",
+          "name": "VCC+",
+          "type": "power",
+          "ref": "TI SLOS481B, section 6 figure D/DGK/P package top view and Pin Functions table (p. 3)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual low-noise audio operational amplifier",
+          "ref": "TI SLOS481B (October 2014), p. 1 title and description"
+        },
+        {
+          "param": "vsupply",
+          "min": 10.0,
+          "typ": null,
+          "max": 36.0,
+          "ref": "TI SLOS481B (October 2014), p. 4, section 7.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 36.0,
+          "ref": "TI SLOS481B (October 2014), p. 4, section 7.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "TI SLOS481B (October 2014), p. 4, section 7.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "gbw",
+          "min": 10000000.0,
+          "typ": 16000000.0,
+          "max": null,
+          "ref": "TI SLOS481B (October 2014), p. 5, section 7.6 Operating Characteristics"
+        },
+        {
+          "param": "slew",
+          "min": 5000000.0,
+          "typ": 7000000.0,
+          "max": null,
+          "ref": "TI SLOS481B (October 2014), p. 5, section 7.6 Operating Characteristics"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.00015,
+          "max": 0.002,
+          "ref": "TI SLOS481B (October 2014), p. 5, section 7.5 Electrical Characteristics"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 3e-07,
+          "max": 7.5e-07,
+          "ref": "TI SLOS481B (October 2014), p. 5, section 7.5 Electrical Characteristics"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.00205,
+          "max": 0.0025,
+          "ref": "TI SLOS481B (October 2014), p. 5, section 7.5 Electrical Characteristics"
+        }
+      ]
+    }
+  ]
+}

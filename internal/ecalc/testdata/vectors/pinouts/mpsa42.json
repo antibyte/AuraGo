@@ -1,0 +1,77 @@
+{
+  "pinout": "mpsa42",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 300.0,
+          "text": "",
+          "ref": "onsemi MPSA42/D Rev. 8 (February 2013), p. 1 Maximum ratings, MPSA42"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "onsemi MPSA42/D Rev. 8 (February 2013), p. 1 Maximum ratings, IC continuous"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 10 mA, VCE = 10 V",
+          "min": 40.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi MPSA42/D Rev. 8 (February 2013), p. 2 ON CHARACTERISTICS, hFE (no maximum printed)"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 20 V, f = 100 MHz",
+          "min": 50000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi MPSA42/D Rev. 8 (February 2013), p. 2 SMALL-SIGNAL CHARACTERISTICS, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 20 mA, IB = 2 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "onsemi MPSA42/D Rev. 8 (February 2013), p. 2 ON CHARACTERISTICS, VCE(sat), MPSA42"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi MPSA42/D Rev. 8, page 1 symbol (1 EMITTER, 2 BASE, 3 COLLECTOR) with TO-92 (TO-226AA) case 29-11 drawing; Diotec MPSA42 | MPSA44 page 1 symbol E (1), B (2), C (3)"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi MPSA42/D Rev. 8, page 1 symbol (1 EMITTER, 2 BASE, 3 COLLECTOR) with TO-92 (TO-226AA) case 29-11 drawing; Diotec MPSA42 | MPSA44 page 1 symbol E (1), B (2), C (3)"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi MPSA42/D Rev. 8, page 1 symbol (1 EMITTER, 2 BASE, 3 COLLECTOR) with TO-92 (TO-226AA) case 29-11 drawing; Diotec MPSA42 | MPSA44 page 1 symbol E (1), B (2), C (3)"
+        }
+      ]
+    }
+  ]
+}

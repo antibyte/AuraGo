@@ -1,0 +1,139 @@
+{
+  "pinout": "oled_sh1106_spi",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "power": 1,
+        "data": 2,
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LCDWiki MSP130X user manual page 3, 1 = GND; schematic header P1 pin 1 GND; product photo silkscreen GND VCC CLK MOSI RES DC CS"
+        },
+        {
+          "number": "3",
+          "name": "CLK",
+          "type": "data",
+          "ref": "LCDWiki MSP130X user manual page 3, 3 = CLK OLED SPI bus clock signal; schematic D0"
+        },
+        {
+          "number": "4",
+          "name": "MOSI",
+          "type": "data",
+          "ref": "LCDWiki MSP130X user manual page 3, 4 = MOSI OLED SPI bus write data signal; schematic D1"
+        },
+        {
+          "number": "6",
+          "name": "DC",
+          "type": "signal",
+          "ref": "LCDWiki MSP130X user manual page 3, 6 = DC command/data select"
+        },
+        {
+          "number": "7",
+          "name": "CS",
+          "type": "signal",
+          "ref": "LCDWiki MSP130X user manual page 3, 7 = CS chip select"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "SH1106",
+          "ref": "LCDWiki MSP130X user manual CR2018-MI2155 page 3, driver chip SH1106"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "128 × 64",
+          "ref": "LCDWiki manual page 3, Resolution 128*64; SH1106 V2.3 page 1, Embedded 132 X 64 bits SRAM"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "1.3 inch",
+          "ref": "LCDWiki manual page 3, Screen Size 1.3 (inch)"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "White or blue (monochrome)",
+          "ref": "LCDWiki manual page 3, Display Color black white / black blue (I2C: MC130GW, MC130GB, MC130VW, MC130VB) or white/blue (SPI: MSP130W, MSP130B)"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4-wire SPI",
+          "ref": "LCDWiki MSP130X user manual page 3, Module Interface 4-wire SPI interface; schematic: SPI/IIC select"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module with regulator",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki MSP130X user manual page 3, Operating voltage 3.3V / 5V; schematic U1 XC6206"
+        },
+        {
+          "param": "vsupply",
+          "cond": "SH1106 chip alone, logic supply VDD1",
+          "min": 1.65,
+          "typ": null,
+          "max": 3.5,
+          "text": "",
+          "ref": "SH1106 V2.3 page 1, Logic voltage supply: VDD1 = 1.65V - 3.5V"
+        },
+        {
+          "param": "icc",
+          "cond": "all pixels on",
+          "min": null,
+          "typ": 0.025,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki MSP130X user manual page 3, power: about 25 mA all on"
+        },
+        {
+          "param": "icc",
+          "cond": "all pixels off",
+          "min": null,
+          "typ": 0.0015,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki MSP130X user manual page 3, power: about 1.5 mA all off"
+        },
+        {
+          "param": "top",
+          "cond": "per the user manual (the wiki page says -20 °C to 70 °C)",
+          "min": 233.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "LCDWiki MSP130X user manual page 3, working temperature -40℃~70℃"
+        }
+      ]
+    }
+  ]
+}

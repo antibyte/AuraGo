@@ -1,0 +1,335 @@
+{
+  "pinout": "bt151",
+  "variants": [
+    {
+      "variant": "bt151_500r",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "K",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        },
+        {
+          "number": "2",
+          "name": "A",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Thyristor (SCR)",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 1, 1. General description"
+        },
+        {
+          "param": "vrrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 500.0,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "vdrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 500.0,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "it_rms",
+          "cond": "half sine wave, Tmb ≤ 109 °C (IT(AV) max 7.5 A)",
+          "min": null,
+          "typ": null,
+          "max": 12.0,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "itsm",
+          "cond": "half sine wave, Tj(init) = 25 °C, tp = 10 ms",
+          "min": null,
+          "typ": null,
+          "max": 120.0,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, IT = 0.1 A, Tj = 25 °C",
+          "min": null,
+          "typ": 0.002,
+          "max": 0.015,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        },
+        {
+          "param": "vgt",
+          "cond": "VD = 12 V, IT = 0.1 A, Tj = 25 °C",
+          "min": null,
+          "typ": 0.6,
+          "max": 1.5,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        },
+        {
+          "param": "ih",
+          "cond": "VD = 12 V, Tj = 25 °C",
+          "min": null,
+          "typ": 0.007,
+          "max": 0.02,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bt151_650r",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "K",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        },
+        {
+          "number": "2",
+          "name": "A",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Thyristor (SCR)",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 1, 1. General description"
+        },
+        {
+          "param": "vrrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 650.0,
+          "text": "",
+          "ref": "WeEn BT151-650R (24 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "vdrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 650.0,
+          "text": "",
+          "ref": "WeEn BT151-650R (24 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "it_rms",
+          "cond": "half sine wave, Tmb ≤ 109 °C (IT(AV) max 7.5 A)",
+          "min": null,
+          "typ": null,
+          "max": 12.0,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "itsm",
+          "cond": "half sine wave, Tj(init) = 25 °C, tp = 10 ms",
+          "min": null,
+          "typ": null,
+          "max": 120.0,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, IT = 0.1 A, Tj = 25 °C",
+          "min": null,
+          "typ": 0.002,
+          "max": 0.015,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        },
+        {
+          "param": "vgt",
+          "cond": "VD = 12 V, IT = 0.1 A, Tj = 25 °C",
+          "min": null,
+          "typ": 0.6,
+          "max": 1.5,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        },
+        {
+          "param": "ih",
+          "cond": "VD = 12 V, Tj = 25 °C",
+          "min": null,
+          "typ": 0.007,
+          "max": 0.02,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bt151_800r",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "K",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        },
+        {
+          "number": "2",
+          "name": "A",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 2, Table 2 Pinning information (1 K, 2 A, 3 G, mb A) and simplified outline; identical in the 650R and 800R sheets"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Thyristor (SCR)",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 1, 1. General description"
+        },
+        {
+          "param": "vrrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "WeEn BT151-800R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "vdrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "WeEn BT151-800R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "it_rms",
+          "cond": "half sine wave, Tmb ≤ 109 °C (IT(AV) max 7.5 A)",
+          "min": null,
+          "typ": null,
+          "max": 12.0,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "itsm",
+          "cond": "half sine wave, Tj(init) = 25 °C, tp = 10 ms",
+          "min": null,
+          "typ": null,
+          "max": 120.0,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 3, Table 4 Limiting values"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, IT = 0.1 A, Tj = 25 °C",
+          "min": null,
+          "typ": 0.002,
+          "max": 0.015,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        },
+        {
+          "param": "vgt",
+          "cond": "VD = 12 V, IT = 0.1 A, Tj = 25 °C",
+          "min": null,
+          "typ": 0.6,
+          "max": 1.5,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        },
+        {
+          "param": "ih",
+          "cond": "VD = 12 V, Tj = 25 °C",
+          "min": null,
+          "typ": 0.007,
+          "max": 0.02,
+          "text": "",
+          "ref": "WeEn BT151-500R (22 Feb 2018), page 7, Table 6 Characteristics"
+        }
+      ]
+    }
+  ]
+}

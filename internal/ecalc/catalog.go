@@ -169,6 +169,7 @@ type Catalog struct {
 
 	PinTypeStyles []*PinType
 	Wires         []*Wire
+	SpecParams    []*SpecParam // the key-data dictionary of specparams.yaml, in file order
 
 	byID        map[string]*Calculator
 	tableByID   map[string]*Table
@@ -176,6 +177,7 @@ type Catalog struct {
 	pinoutByID  map[string]*Pinout
 	pinTypeByID map[string]*PinType
 	wireByID    map[string]*Wire
+	specByID    map[string]*SpecParam
 	kinds       map[string]string // item id -> "calculator", "table", "code" or "pinout"
 
 	locMu sync.Mutex
@@ -295,7 +297,7 @@ func Load(fsys fs.FS) (*Catalog, error) {
 	}
 	l := &loader{units: units, cats: map[string]bool{}, ids: map[string]string{}}
 	cat := &Catalog{Units: units, byID: map[string]*Calculator{}, tableByID: map[string]*Table{}, codeByID: map[string]*Code{}, kinds: map[string]string{},
-		pinoutByID: map[string]*Pinout{}, pinTypeByID: map[string]*PinType{}, wireByID: map[string]*Wire{}}
+		pinoutByID: map[string]*Pinout{}, pinTypeByID: map[string]*PinType{}, wireByID: map[string]*Wire{}, specByID: map[string]*SpecParam{}}
 
 	catData, err := fs.ReadFile(fsys, "categories.yaml")
 	if err != nil {
@@ -329,6 +331,7 @@ func Load(fsys fs.FS) (*Catalog, error) {
 	}
 	pinoutFiles, _ := fs.Glob(fsys, "pinouts/*.yaml")
 	l.pinstyles(fsys, cat, len(pinoutFiles) > 0) // before the pinouts: they refer to the wire colours
+	l.specParams(fsys, cat)                      // before the pinouts: their specs refer to the dictionary
 	if err := l.pinouts(fsys, cat); err != nil {
 		return nil, err
 	}

@@ -1,0 +1,151 @@
+{
+  "pinout": "q2n3055",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi 2N3055/D Rev. 7, PDF page 4, case 1-07 bottom view and STYLE 1 (PIN 1 BASE, 2 EMITTER, CASE COLLECTOR)"
+        },
+        {
+          "number": "2",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi 2N3055/D Rev. 7, PDF page 4, case 1-07 bottom view and STYLE 1 (PIN 1 BASE, 2 EMITTER, CASE COLLECTOR)"
+        },
+        {
+          "number": "case",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi 2N3055/D Rev. 7, PDF page 4, case 1-07 bottom view and STYLE 1 (PIN 1 BASE, 2 EMITTER, CASE COLLECTOR)"
+        }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "NPN power transistor",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), page 1, Maximum Ratings"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "MJ2955",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), page 1, Maximum Ratings"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), page 1, Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "datasheet symbol VCB",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), page 1, Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 7.0,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), page 1, Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "continuous",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), page 1, Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 115.0,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), page 1, Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "operating and storage junction temperature range up to +200 °C",
+          "min": null,
+          "typ": null,
+          "max": 473.15,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), page 1, Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 4 A, VCE = 4 V",
+          "min": 20.0,
+          "typ": null,
+          "max": 70.0,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 10 A, VCE = 4 V",
+          "min": 5.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 4 A, IB = 400 mA",
+          "min": null,
+          "typ": null,
+          "max": 1.1,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 A, IB = 3.3 A",
+          "min": null,
+          "typ": null,
+          "max": 3.0,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 0.5 A, VCE = 10 V, f = 1 MHz",
+          "min": 2500000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi 2N3055/D Rev. 7 (October 2024), PDF page 2, Electrical Characteristics"
+        }
+      ]
+    }
+  ]
+}

@@ -41,3 +41,40 @@ The two Vishay sheets (two families, two document numbers) draw the identical pi
 | 6 | `Base` | signal | Vishay 81181 Rev. 1.2 (4N35) and 83725 Rev. 1.8 (4N25) page 1 pin figure: pin 6 B (both sheets) |
 
 UNVERIFIED: a second maker's datasheet (onsemi, Lite-On) was not read; the base-resistor advice is not from the sheets.
+
+## Specs
+
+Key data (Kenndaten) for the item's `specs`, added 2026-12. Every value is from the datasheet(s) below; page numbers are PDF/printed pages of that revision. Limits have no typ.
+
+Datasheet used:
+- Vishay Semiconductors, 4N35, 4N36, 4N37 Optocoupler, Phototransistor Output, with Base Connection, document number 81181 Rev. 1.2 (07-Jan-10). https://www.vishay.com/docs/81181/4n35.pdf, accessed 2026-12.
+
+| Param | Value | Condition | Page/table |
+| --- | --- | --- | --- |
+| type | Phototransistor optocoupler with base connection (4N35, 4N36, 4N37) |  | p. 1, title and description |
+| vceo | max 70 V | absolute maximum rating of the sheet (JEDEC breakdown test minimum below) | p. 1, ABSOLUTE MAXIMUM RATINGS, VCEO |
+| vceo | min 30 V | breakdown voltage BVCEO, IC = 1 mA, test minimum | p. 2, ELECTRICAL CHARACTERISTICS, BVCEO |
+| vebo | max 7 V |  | p. 1, ABSOLUTE MAXIMUM RATINGS, VEBO |
+| ic | max 50 mA |  | p. 1, ABSOLUTE MAXIMUM RATINGS, IC |
+| vr | max 6 V | LED reverse voltage | p. 1, ABSOLUTE MAXIMUM RATINGS, VR |
+| if_dc | max 50 mA | continuous forward current IF of the LED | p. 1, ABSOLUTE MAXIMUM RATINGS, IF |
+| viso | max 5000 V | isolation test voltage, rms | p. 1, ABSOLUTE MAXIMUM RATINGS, VISO |
+| tj | max 100 °C |  | p. 2, ABSOLUTE MAXIMUM RATINGS, Tj |
+| tstg | min -55 °C; max 150 °C |  | p. 2, ABSOLUTE MAXIMUM RATINGS, Tstg |
+| vf | typ 1.3 V; max 1.5 V | LED, IF = 10 mA | p. 2, ELECTRICAL CHARACTERISTICS, VF |
+| ctr | min 100 % | 4N35, 4N36, 4N37, VCE = 10 V, IF = 10 mA | p. 3, CURRENT TRANSFER RATIO |
+| ctr | min 40 %; typ 50 % | 4N35, 4N36, 4N37, VCE = 10 V, IF = 10 mA, TA = -55 °C to +100 °C | p. 3, CURRENT TRANSFER RATIO |
+| top | min -55 °C; max 100 °C |  | p. 2, ABSOLUTE MAXIMUM RATINGS, Tamb |
+
+Further datasheet values without a dictionary param (not in the YAML):
+
+| Quantity | Value | Condition | Page/table |
+| --- | --- | --- | --- |
+| ton, toff switching time | typ 10 µs | VCC = 10 V, IC = 2 mA, RL = 100 Ω | p. 3, SWITCHING CHARACTERISTICS |
+| ICEO leakage | typ 5 nA, max 50 nA | VCE = 10 V, IF = 0 | p. 2 |
+
+Notes, choices and open points:
+- Specs are for the 4N35 family (4N35/4N36/4N37, sheet 81181). The item also covers the 4N25 to 4N28 (sheet 83725), which was NOT read for specs: CTR 20 % (4N25/4N26) and 10 % (4N27/4N28) and IF 60 mA appear only in the item text. No 4N25 values are mixed in.
+- Inside the sheet: the absolute maximum VCEO is 70 V (p. 1) while the guaranteed breakdown BVCEO is only 30 V minimum (p. 2, JEDEC value; BVCBO min 70 V). Both are stored with their conditions, and the item notes now say 70 V is a rating, not a guaranteed breakdown voltage.
+- VISO 5000 VRMS is called 'isolation test voltage' (p. 1), a type test and not a working voltage (the item already says so).
+- Switching time ton, toff typ 10 µs (VCC = 10 V, IC = 2 mA, RL = 100 Ω, p. 3): no dictionary param (record only).

@@ -1,0 +1,330 @@
+{
+  "pinout": "tft_st7796_spi",
+  "variants": [
+    {
+      "variant": "resistive_14p",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 6,
+        "data": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "LCDWiki MSP4021 user manual page 3, 1 = VCC LCD power supply is positive (3.3V~5V), and the pin silkscreen picture"
+        },
+        {
+          "number": "5",
+          "name": "DC",
+          "type": "signal",
+          "ref": "LCDWiki MSP4021 user manual page 3, 5 = DC/RS (high level: data, low level: command)"
+        },
+        {
+          "number": "6",
+          "name": "SDI(MOSI)",
+          "type": "data",
+          "ref": "LCDWiki MSP4021 user manual page 3, 6 = SDI(MOSI)"
+        },
+        {
+          "number": "8",
+          "name": "LED",
+          "type": "signal",
+          "ref": "LCDWiki MSP4021 user manual page 3, 8 = LED backlight control"
+        },
+        {
+          "number": "11",
+          "name": "T_CS",
+          "type": "signal",
+          "ref": "LCDWiki 4.0inch SPI Module wiki page, 11 = T_CS touch screen chip select"
+        },
+        {
+          "number": "14",
+          "name": "T_IRQ",
+          "type": "signal",
+          "ref": "LCDWiki 4.0inch SPI Module wiki page, 14 = T_IRQ touch screen interrupt"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "ST7796S",
+          "ref": "LCDWiki MSP4021 user manual page 2, Driver IC ST7796S; MSP3525 user manual page 5, Introduction to ST7796S Controller"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "480 × 320",
+          "ref": "LCDWiki MSP4021 user manual page 2, Resolution 480*320; LCDWiki wiki page MSP3525, 320xRGBx480"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4-wire SPI",
+          "ref": "LCDWiki MSP4021 user manual page 2 and MSP3525 wiki page, 4-wire SPI interface"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RGB 65K colours (LCDWiki); the ST7796S supports 262K and 16.7M",
+          "ref": "LCDWiki MSP4021 user manual page 2, Display Color RGB 65K color; MSP3525 user manual page 5"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ST7796S chip alone, VDD",
+          "min": 2.5,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Sitronix ST7796S V1.0 page 9, Voltage for Digital Circuit (VDD to DGND): 2.5V ~ 3.3V"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ST7796S chip alone, I/O supply VDDI",
+          "min": 1.65,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Sitronix ST7796S V1.0 page 9, I/O Voltage (VDDI to DGND): 1.65V ~ 3.3V"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4.0 inch",
+          "ref": "LCDWiki MSP4021 user manual page 2, Screen Size 4.0 (inch)"
+        },
+        {
+          "param": "touch",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Resistive (XPT2046) on MSP4021, none on MSP4020",
+          "ref": "LCDWiki MSP4021 user manual pages 2 and 3, SKU, Touch IC XPT2046"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC, module with regulator",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki MSP4021 user manual page 3, Operating Voltage 3.3V / 5V; schematic U1 XC6206"
+        },
+        {
+          "param": "pcons",
+          "cond": "with touch (MSP4021)",
+          "min": null,
+          "typ": 0.78,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki 4.0inch SPI Module wiki page, Power Consumption 0.78W(have touch)"
+        },
+        {
+          "param": "pcons",
+          "cond": "without touch (MSP4020)",
+          "min": null,
+          "typ": 0.93,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki 4.0inch SPI Module wiki page, 0.93W(no touch)"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 263.15,
+          "typ": null,
+          "max": 333.15,
+          "text": "",
+          "ref": "LCDWiki MSP4021 user manual page 3, Operating Temperature -10℃~60℃"
+        }
+      ]
+    },
+    {
+      "variant": "capacitive_14p",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 7,
+        "data": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "LCDWiki MSP3525/MSP3526 user manual page 4, 1 = VCC LCD power positive, and the module picture (VCC at the bottom of the left header)"
+        },
+        {
+          "number": "3",
+          "name": "LCD_CS",
+          "type": "signal",
+          "ref": "LCDWiki MSP3525/MSP3526 user manual page 4, 3 = LCD_CS low level active"
+        },
+        {
+          "number": "5",
+          "name": "LCD_RS",
+          "type": "signal",
+          "ref": "LCDWiki MSP3525/MSP3526 user manual page 4, 5 = LCD_RS (high level: data, low level: command)"
+        },
+        {
+          "number": "10",
+          "name": "CTP_SCL",
+          "type": "data",
+          "ref": "LCDWiki MSP3525/MSP3526 user manual page 4, 10 = CTP_SCL capacitive touch IIC clock"
+        },
+        {
+          "number": "12",
+          "name": "CTP_SDA",
+          "type": "data",
+          "ref": "LCDWiki MSP3525/MSP3526 user manual page 4, 12 = CTP_SDA"
+        },
+        {
+          "number": "14",
+          "name": "SD_CS",
+          "type": "signal",
+          "ref": "LCDWiki MSP3525/MSP3526 user manual page 5, 14 = SD_CS SD card selection, low level active"
+        }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "ST7796S",
+          "ref": "LCDWiki MSP4021 user manual page 2, Driver IC ST7796S; MSP3525 user manual page 5, Introduction to ST7796S Controller"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "480 × 320",
+          "ref": "LCDWiki MSP4021 user manual page 2, Resolution 480*320; LCDWiki wiki page MSP3525, 320xRGBx480"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4-wire SPI",
+          "ref": "LCDWiki MSP4021 user manual page 2 and MSP3525 wiki page, 4-wire SPI interface"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RGB 65K colours (LCDWiki); the ST7796S supports 262K and 16.7M",
+          "ref": "LCDWiki MSP4021 user manual page 2, Display Color RGB 65K color; MSP3525 user manual page 5"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ST7796S chip alone, VDD",
+          "min": 2.5,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Sitronix ST7796S V1.0 page 9, Voltage for Digital Circuit (VDD to DGND): 2.5V ~ 3.3V"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ST7796S chip alone, I/O supply VDDI",
+          "min": 1.65,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Sitronix ST7796S V1.0 page 9, I/O Voltage (VDDI to DGND): 1.65V ~ 3.3V"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "3.5 inch (IPS)",
+          "ref": "LCDWiki 3.5inch IPS SPI Module wiki page, Screen Size 3.5 inch, Screen Type IPS"
+        },
+        {
+          "param": "touch",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Capacitive (FT6336U, I²C) on MSP3526, none on MSP3525",
+          "ref": "LCDWiki 3.5inch IPS SPI Module wiki page, Touch Screen Parameters; SKU"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC, 5 V recommended",
+          "min": 3.3,
+          "typ": 5.0,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki MSP3525/MSP3526 user manual page 7, 4.2: VCC can be connected to 5V or 3.3V, recommended 5V; wiki page Working Voltage 5.0 V"
+        },
+        {
+          "param": "vio",
+          "cond": "on-board level conversion",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki 3.5inch IPS SPI Module wiki page, On board level conversion circuit, compatible with 5V and 3.3V MCU; schematic 74LVC245PW"
+        },
+        {
+          "param": "ibl",
+          "cond": "",
+          "min": null,
+          "typ": 0.095,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki 3.5inch IPS SPI Module wiki page, Backlight Current 95 mA"
+        },
+        {
+          "param": "pcons",
+          "cond": "",
+          "min": null,
+          "typ": 0.5,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki 3.5inch IPS SPI Module wiki page, Power 0.5 W"
+        },
+        {
+          "param": "top",
+          "cond": "LCD panel",
+          "min": 243.15,
+          "typ": null,
+          "max": 353.15,
+          "text": "",
+          "ref": "LCDWiki 3.5inch IPS SPI Module wiki page, LCD Parameters, Operation Temperature -30 ~ 80 °C"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "_doc": "Vectors of xref_bjt_power. The values restate the key data of the pinout items named in each ref; pins are the pin names left to right as listed on the pinout page. Numbers are SI (V, A, W, Hz, ohm, s); text cells are the English text; null is an empty cell.",
+  "table": "xref_bjt_power",
+  "cells": [
+    {
+      "key": "TIP31C",
+      "column": "vmax",
+      "want": 100,
+      "ref": "TIP31C VCEO 100 V: pinout item tip31c (onsemi TIP31C/D Rev. 2 (November 2017), PDF page 2 (TO-220 picture: 1.Base 2.Collector 3.Emitter), absolute maximum ratings, electrical characteristics and thermal characteristics (PDF pages 2 and 3))"
+    },
+    {
+      "key": "TIP31C",
+      "column": "pins",
+      "want": "B-C-E",
+      "ref": "TIP31C B-C-E: pinout item tip31c (onsemi TIP31C/D Rev. 2 (November 2017), PDF page 2 (TO-220 picture: 1.Base 2.Collector 3.Emitter), absolute maximum ratings, electrical characteristics and thermal characteristics (PDF pages 2 and 3))"
+    },
+    {
+      "key": "BD139",
+      "column": "pins",
+      "want": "E-C-B",
+      "ref": "BD139 E-C-B from the left: pinout item bd139 variant bd139 (onsemi BD139/D Rev. 3 (April 2026), PDF page 1 (legend 1. Emitter 2.Collector 3.Base, TO-126-3LD case 340AS, absolute maximum ratings), PDF page 2 (electrical characteristics))"
+    },
+    {
+      "key": "BD139",
+      "column": "vmax",
+      "want": 80,
+      "ref": "BD139 VCEO 80 V: pinout item bd139 variant bd139 (onsemi BD139/D Rev. 3 (April 2026), PDF page 1 (legend 1. Emitter 2.Collector 3.Base, TO-126-3LD case 340AS, absolute maximum ratings), PDF page 2 (electrical characteristics))"
+    },
+    {
+      "key": "2N3055",
+      "column": "pins",
+      "want": "B-E-case",
+      "ref": "2N3055 pin 1 base, pin 2 emitter, case collector: pinout item q2n3055 (onsemi 2N3055/D Rev. 7 (October 2024), page 1 (ratings, ordering: TO-204AA CASE 1-07 STYLE 1), PDF page 4 (case outline 1-07 with bottom view, STYLE 1: pin 1 base, pin 2 emitter, case collector), PDF page 2 (electrical characte...)"
+    },
+    {
+      "key": "2N3055",
+      "column": "ptot",
+      "want": 115,
+      "ref": "2N3055 115 W at TC = 25 degC: pinout item q2n3055 (onsemi 2N3055/D Rev. 7 (October 2024), page 1 (ratings, ordering: TO-204AA CASE 1-07 STYLE 1), PDF page 4 (case outline 1-07 with bottom view, STYLE 1: pin 1 base, pin 2 emitter, case collector), PDF page 2 (electrical characte...)"
+    },
+    {
+      "key": "TIP120",
+      "column": "vmax",
+      "want": 60,
+      "ref": "TIP120 VCEO 60 V (NPN Darlington): pinout item tip120 variant tip120 (onsemi TIP120/D Rev. 10 (June 2024), page 1 (picture and legend, TO-220AB CASE 221A STYLE 1) and PDF page 8 (case 221A outline))"
+    },
+    {
+      "key": "TIP122",
+      "column": "vmax",
+      "want": 100,
+      "ref": "TIP122 VCEO 100 V: pinout item tip120 variant tip122 (onsemi TIP120/D Rev. 10 (June 2024), page 1 (picture and legend, TO-220AB CASE 221A STYLE 1) and PDF page 8 (case 221A outline))"
+    },
+    {
+      "key": "TIP125",
+      "column": "type",
+      "want": "PNP Darlington",
+      "ref": "TIP125 PNP Darlington: pinout item tip125 variant tip125 (onsemi TIP120/D Rev. 10 (June 2024), page 1 (picture and legend, TO-220AB CASE 221A STYLE 1: 1 Base, 2 Collector, 3 Emitter, 4 Collector), PDF page 2 (maximum ratings, electrical characteristics))"
+    },
+    {
+      "key": "TIP127",
+      "column": "vmax",
+      "want": 100,
+      "ref": "TIP127 VCEO 100 V: pinout item tip125 variant tip127 (onsemi TIP120/D Rev. 10 (June 2024), page 1 (picture and legend, TO-220AB CASE 221A STYLE 1: 1 Base, 2 Collector, 3 Emitter, 4 Collector), PDF page 2 (maximum ratings, electrical characteristics))"
+    },
+    {
+      "key": "MJE13005",
+      "column": "vmax",
+      "want": 400,
+      "ref": "MJE13005 VCEO 400 V (sustaining): pinout item mje13005 (onsemi MJE13005/D Rev. 9 (August 2010), page 1 (maximum ratings, marking diagram, case 221A-09 style 1), PDF page 2 (electrical characteristics))"
+    },
+    {
+      "key": "2SC5200",
+      "column": "package",
+      "want": "TO-264",
+      "ref": "2SC5200 TO-264 case named on the pinout page: pinout item q2sc5200 (ST 2SC5200 Doc ID 16310 Rev 1 (September 2009, preliminary data, obsolete), page 1 (Figure 1 internal schematic with lead numbers and TO-264 picture), page 2 (Table 2), page 3 (Table 4))"
+    },
+    {
+      "key": "TIP3055",
+      "column": "substitutes",
+      "want": "2N3055 – other package (TO-3, B-E-case)",
+      "ref": "TIP3055 the 2N3055 has the same ratings in a TO-3 case: pinout item tip3055 (onsemi TIP3055/D Rev. 8 (June 2024), page 1 (maximum ratings, marking diagrams with legend 1 BASE 2 COLLECTOR 3 EMITTER for TO-218 case 340D and TO-247 case 340L), PDF page 2 (electrical characteristics))"
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+{
+  "pinout": "tft_ili9488_spi",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 7,
+        "data": 9
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "LCDWiki MSP3520 user manual page 3, 1 = VCC LCD power supply is positive (3.3V~5V), and the pin silkscreen picture (VCC at the bottom of the left header)"
+        },
+        {
+          "number": "5",
+          "name": "DC",
+          "type": "signal",
+          "ref": "LCDWiki MSP3520 user manual page 3, 5 = DC/RS LCD register / data selection control signal"
+        },
+        {
+          "number": "6",
+          "name": "SDI(MOSI)",
+          "type": "data",
+          "ref": "LCDWiki MSP3520 user manual page 3, 6 = SDI(MOSI) LCD SPI bus write data signal"
+        },
+        {
+          "number": "9",
+          "name": "SDO(MISO)",
+          "type": "data",
+          "ref": "LCDWiki MSP3520 user manual page 3, 9 = SDO(MISO) (can not be connected if not needed)"
+        },
+        {
+          "number": "11",
+          "name": "T_CS",
+          "type": "signal",
+          "ref": "LCDWiki MSP3520 user manual page 4, 11 = T_CS touch screen chip select"
+        },
+        {
+          "number": "14",
+          "name": "T_IRQ",
+          "type": "signal",
+          "ref": "LCDWiki MSP3520 user manual page 4, 14 = T_IRQ touch screen interrupt detection pin"
+        },
+        {
+          "number": "SD_CS",
+          "name": "SD_CS",
+          "type": "signal",
+          "ref": "LCDWiki MSP3520 schematic: SD_CS with 1K in series; pin silkscreen picture, pad SD_CS (square)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "ILI9488",
+          "ref": "LCDWiki MSP3520 user manual page 2, Driver IC ILI9488"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "480 × 320",
+          "ref": "LCDWiki MSP3520 user manual page 2, Resolution 480*320; Ilitek ILI9488 page 17, 320 (RGB) x 480"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "3.5 inch",
+          "ref": "LCDWiki MSP3520 user manual page 2, Screen Size 3.5 (inch)"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4-wire SPI",
+          "ref": "LCDWiki MSP3520 user manual page 2, Module Interface 4-wire SPI interface; page 3 and 4 pin table"
+        },
+        {
+          "param": "touch",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Resistive (XPT2046) on MSP3520, none on MSP3521",
+          "ref": "LCDWiki MSP3520 user manual page 2, SKU: have touch screen MSP3520, no touch screen MSP3521; schematic U2 XPT2046"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RGB 65K colours (LCDWiki); over SPI the ILI9488 takes 18 bit per pixel (262K)",
+          "ref": "LCDWiki MSP3520 user manual page 2, Display Color RGB 65K color; Ilitek ILI9488 pages 119 to 122, SPI data for 3-bit and 18-bit/pixel"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC, module with regulator",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki MSP3520 user manual page 3, 1 VCC LCD power supply is positive (3.3V~5V); schematic U1 XC6206, J1"
+        },
+        {
+          "param": "vio",
+          "cond": "logic I/O level (TTL)",
+          "min": null,
+          "typ": 3.3,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki wiki page MSP3520, Logic IO port voltage 3.3V(TTL)"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ILI9488 chip alone, analog supply VCI",
+          "min": 2.5,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Ilitek ILI9488 page 17 (VCI = 2.5 to 3.3V) and page 26 pin description"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ILI9488 chip alone, I/O supply IOVCC",
+          "min": 1.65,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Ilitek ILI9488 page 17 (IOVCC = 1.65 to 3.3V) and page 26 pin description"
+        },
+        {
+          "param": "pcons",
+          "cond": "",
+          "min": null,
+          "typ": 0.62,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki MSP3520 user manual page 3, Power Consumption 0.62w"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 253.15,
+          "typ": null,
+          "max": 333.15,
+          "text": "",
+          "ref": "LCDWiki MSP3520 user manual page 3, Operating Temperature -20℃~60℃"
+        }
+      ]
+    }
+  ]
+}

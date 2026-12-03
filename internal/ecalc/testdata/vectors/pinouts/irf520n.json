@@ -1,0 +1,115 @@
+{
+  "pinout": "irf520n",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "Infineon IRF520NPbF Rev. 2.1 (24 July 2026), PDF page 1: pin legend G, D, S (Gate, Drain, Source) under the TO-220 picture"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "Infineon IRF520NPbF Rev. 2.1 (24 July 2026), PDF page 1: pin legend G, D, S (Gate, Drain, Source) under the TO-220 picture"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "Infineon IRF520NPbF Rev. 2.1 (24 July 2026), PDF page 1: pin legend G, D, S (Gate, Drain, Source) under the TO-220 picture"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET",
+          "ref": "PDF p1 (HEXFET N-channel)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "text": "",
+          "ref": "Infineon IRF520N Rev. 2.1 (24 July 2026), PDF page 1, Absolute Maximum Ratings / PDF p2 V(BR)DSS"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "Infineon IRF520N Rev. 2.1 (24 July 2026), PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C, VGS = 10 V",
+          "min": null,
+          "typ": null,
+          "max": 9.7,
+          "text": "",
+          "ref": "Infineon IRF520N Rev. 2.1 (24 July 2026), PDF page 1, Absolute Maximum Ratings (ID @ TC = 25 °C)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 48.0,
+          "text": "",
+          "ref": "Infineon IRF520N Rev. 2.1 (24 July 2026), PDF page 1, Absolute Maximum Ratings (PD @ TC = 25 °C)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "Infineon IRF520N Rev. 2.1 (24 July 2026), PDF page 1, Absolute Maximum Ratings (TJ, TSTG -55 to +175 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 250 µA",
+          "min": 2.0,
+          "typ": null,
+          "max": 4.0,
+          "text": "",
+          "ref": "Infineon IRF520N Rev. 2.1 (24 July 2026), PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 5.7 A",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "text": "",
+          "ref": "Infineon IRF520N Rev. 2.1 (24 July 2026), PDF page 2, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "ID = 5.7 A, VDS = 80 V, VGS = 10 V",
+          "min": null,
+          "typ": null,
+          "max": 2.5e-08,
+          "text": "",
+          "ref": "Infineon IRF520N Rev. 2.1 (24 July 2026), PDF page 2, Electrical Characteristics (Qg)"
+        }
+      ]
+    }
+  ]
+}

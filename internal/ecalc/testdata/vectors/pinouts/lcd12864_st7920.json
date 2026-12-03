@@ -1,0 +1,137 @@
+{
+  "pinout": "lcd12864_st7920",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "power": 3,
+        "signal": 6,
+        "data": 8,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Crystalfontz CFAG12864S-TMI-VT page 6, 1 = VSS 0v Power Supply (GND), and page 5 drawing"
+        },
+        {
+          "number": "4",
+          "name": "RS",
+          "type": "signal",
+          "ref": "Crystalfontz page 6, 4 = RS H/L Data / Instruction"
+        },
+        {
+          "number": "7",
+          "name": "DB0",
+          "type": "data",
+          "ref": "Crystalfontz page 6, 7 = DB0 Data Bus Line"
+        },
+        {
+          "number": "15",
+          "name": "PSB",
+          "type": "signal",
+          "ref": "Crystalfontz page 6, 15 = NC (level H); ST7920 V4.0 page 7, PSB parallel/serial select"
+        },
+        {
+          "number": "18",
+          "name": "VOUT",
+          "type": "power",
+          "ref": "Crystalfontz page 6, 18 = VOUT Positive Voltage Output"
+        },
+        {
+          "number": "20",
+          "name": "LED-",
+          "type": "ground",
+          "ref": "Crystalfontz page 6, 20 = K Power Supply for LED Backlight (-)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "ST7920",
+          "ref": "Crystalfontz CFAG12864S-TMI-VT page 4, Module Description; ST7920 V4.0 page 1"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "128 × 64",
+          "ref": "Crystalfontz CFAG12864S-TMI-VT page 4, Features, 128*64 Dot Matrix"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Parallel or serial (PSB)",
+          "ref": "ST7920 V4.0 page 1 (8-bit, 4-bit and serial bus MPU interface) and page 7 (PSB); Crystalfontz page 4: this module 8-bit parallel"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Blue (STN negative, transmissive), white backlight (CFAG12864S-TMI-VT)",
+          "ref": "Crystalfontz CFAG12864S-TMI-VT page 4, Module Description and Features"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module logic supply VDD - VSS (CFAG12864S-TMI-VT)",
+          "min": 4.5,
+          "typ": 5.0,
+          "max": 5.5,
+          "text": "",
+          "ref": "Crystalfontz CFAG12864S-TMI-VT page 7, 9. Electrical Characteristics"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ST7920 chip alone",
+          "min": 2.7,
+          "typ": null,
+          "max": 5.5,
+          "text": "",
+          "ref": "ST7920 V4.0 page 1, Operation Voltage Range, and page 7, VDD"
+        },
+        {
+          "param": "icc",
+          "cond": "VDD = 5.0 V",
+          "min": 0.0017,
+          "typ": 0.002,
+          "max": 0.0023,
+          "text": "",
+          "ref": "Crystalfontz CFAG12864S-TMI-VT page 7, Supply Current IDD"
+        },
+        {
+          "param": "ibl",
+          "cond": "white backlight, V = 5.0 V",
+          "min": 0.015,
+          "typ": 0.048,
+          "max": 0.06,
+          "text": "",
+          "ref": "Crystalfontz CFAG12864S-TMI-VT page 8, 11. Backlight Information"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 253.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "Crystalfontz CFAG12864S-TMI-VT page 4, Features, Operating Temperature, and page 7, Absolute Maximum Ratings"
+        }
+      ]
+    }
+  ]
+}

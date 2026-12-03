@@ -1,0 +1,72 @@
+{
+  "_doc": "Vectors of xref_opamps. The values restate the key data of the pinout items named in each ref; pins are the pin names left to right as listed on the pinout page. Numbers are SI (V, A, W, Hz, ohm, s); text cells are the English text; null is an empty cell.",
+  "table": "xref_opamps",
+  "cells": [
+    {
+      "key": "LM358",
+      "column": "pins",
+      "want": "OUT1 IN1- IN1+ V- IN2+ IN2- OUT2 V+",
+      "ref": "LM358 pin 1 to 8: output 1, inverting input 1, noninverting input 1, V-, ... V+: pinout item lm358 (Texas Instruments LM158, LM258, LM2904, LM358 datasheet SLOS068AB (October 2024), section 4, Figure 4-1 and Table 4-1)"
+    },
+    {
+      "key": "LM358",
+      "column": "vmin",
+      "want": 3,
+      "ref": "LM358 3 V minimum supply: pinout item lm358 (Texas Instruments LM158, LM258, LM2904, LM358 datasheet SLOS068AB (October 2024), section 4, Figure 4-1 and Table 4-1)"
+    },
+    {
+      "key": "LM358",
+      "column": "vmax",
+      "want": 30,
+      "ref": "LM358 30 V maximum supply: pinout item lm358 (Texas Instruments LM158, LM258, LM2904, LM358 datasheet SLOS068AB (October 2024), section 4, Figure 4-1 and Table 4-1)"
+    },
+    {
+      "key": "LM324",
+      "column": "pins",
+      "want": "OUT1 IN1- IN1+ V+ IN2+ IN2- OUT2 OUT3 IN3- IN3+ V- IN4+ IN4- OUT4",
+      "ref": "LM324 V+ at pin 4, V- at pin 11: pinout item lm324 (Texas Instruments LM124, LM224, LM324, LM2902 datasheet SLOS066AE (September 2025), section 5, Figure 5-1 and Table 5-1)"
+    },
+    {
+      "key": "OP07",
+      "column": "pins",
+      "want": "N1 IN- IN+ V- NC OUT V+ N2",
+      "ref": "OP07 offset null at pins 1 and 8, pin 5 not connected: pinout item op07 (Texas Instruments OP07, OP07C, OP07D datasheet SLOS099H (March 2023), section 5 Pin Configuration and Functions, Figure 5-1 and Table 5-1 (D, P, PS package top view, p. 3))"
+    },
+    {
+      "key": "LM741",
+      "column": "pins",
+      "want": "N1 IN- IN+ V- N2 OUT V+ NC",
+      "ref": "LM741 offset null at pins 1 and 5, pin 8 not connected: pinout item lm741 (Texas Instruments LM741 datasheet SNOSC25D (October 2015), section 5, NAB package figure and Pin Functions table)"
+    },
+    {
+      "key": "TL072",
+      "column": "gbw",
+      "want": 5250000,
+      "ref": "TL072 5.25 MHz typical: pinout item tl072 (Texas Instruments TL07xx datasheet SLOS080W (July 2025), section 4, Figure 4-5 and Table 4-3)"
+    },
+    {
+      "key": "NE5532",
+      "column": "vmax",
+      "want": 15,
+      "ref": "NE5532 15 V per rail of the split supply: pinout item ne5532 (Texas Instruments NE5532x, SA5532x datasheet SLOS075K (December 2025), section 4, Figure 4-1 and Pin Functions, sections 5.1 and 5.3)"
+    },
+    {
+      "key": "TL071",
+      "column": "slew",
+      "want": 20,
+      "ref": "TL071 20 V/us typical: pinout item tl071 (Texas Instruments TL07xx datasheet SLOS080W (July 2025), section 4, Figure 4-3 and Table 4-1 (TL071x D and P), Figure 4-4 and Table 4-2 (TL071C PS, offset pins))"
+    },
+    {
+      "key": "MCP6002",
+      "column": "vmin",
+      "want": 1.8,
+      "ref": "MCP6002 1.8 V minimum supply: pinout item mcp6002 (Microchip MCP6001/1R/1U/2/4 datasheet DS20001733L (2020), page 1 Package Types (MCP6002, 8-lead PDIP, SOIC, MSOP))"
+    },
+    {
+      "key": "NE5534",
+      "column": "pins",
+      "want": "BALANCE IN- IN+ V- COMP OUT V+ COMP/BAL",
+      "ref": "NE5534 balance, compensation and balance/compensation pins: pinout item ne5534 (Texas Instruments NE5534, NE5534A, SA5534, SA5534A datasheet SLOS070D (November 2014), section 6 Pin Configuration and Functions (D, P, PS package top view, p. 3))"
+    }
+  ]
+}

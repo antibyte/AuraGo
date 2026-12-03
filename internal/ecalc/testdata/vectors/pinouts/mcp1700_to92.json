@@ -1,0 +1,159 @@
+{
+  "pinout": "mcp1700_to92",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Microchip MCP1700 DS20001826E, page 1 (3-Pin TO-92 figure) and Table 3-1 (page 11)"
+        },
+        {
+          "number": "2",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Microchip MCP1700 DS20001826E, page 1 (3-Pin TO-92 figure) and Table 3-1 (page 11)"
+        },
+        {
+          "number": "3",
+          "name": "VOUT",
+          "type": "power",
+          "ref": "Microchip MCP1700 DS20001826E, page 1 (3-Pin TO-92 figure) and Table 3-1 (page 11)"
+        }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed low-quiescent-current LDO regulator, 250 mA",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "VDD",
+          "min": null,
+          "typ": null,
+          "max": 6.5,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), absolute maximum ratings, page 3"
+        },
+        {
+          "param": "tj",
+          "cond": "maximum junction temperature",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), absolute maximum ratings, page 3"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), absolute maximum ratings, page 3"
+        },
+        {
+          "param": "vin",
+          "cond": "input operating voltage",
+          "min": 2.3,
+          "typ": null,
+          "max": 6.0,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), section 1.0 DC characteristics, page 3"
+        },
+        {
+          "param": "iq",
+          "cond": "IL = 0 mA, VIN = VR + 1 V",
+          "min": null,
+          "typ": 1.6e-06,
+          "max": 4e-06,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 3 (input quiescent current)"
+        },
+        {
+          "param": "vout",
+          "cond": "factory-set versions 1.2 V to 5.0 V (standard options 1.2, 1.8, 2.5, 2.8, 2.9, 3.0, 3.3, 5.0 V)",
+          "min": 1.2,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 1 (features)"
+        },
+        {
+          "param": "iout",
+          "cond": "VR ≥ 2.5 V",
+          "min": 0.25,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 3 (maximum output current)"
+        },
+        {
+          "param": "iout",
+          "cond": "VR < 2.5 V",
+          "min": 0.2,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 3 (maximum output current)"
+        },
+        {
+          "param": "ilim",
+          "cond": "short-circuit (peak) current, VIN = VR + 1 V, VOUT = GND, 10 ms after the short",
+          "min": null,
+          "typ": 0.40800000000000003,
+          "max": null,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 3 (output short circuit current)"
+        },
+        {
+          "param": "vdo",
+          "cond": "IL = 250 mA, VR ≥ 2.5 V",
+          "min": null,
+          "typ": 0.178,
+          "max": 0.35000000000000003,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 3 (dropout voltage)"
+        },
+        {
+          "param": "vdo",
+          "cond": "IL = 200 mA, VR < 2.5 V",
+          "min": null,
+          "typ": 0.15,
+          "max": 0.35000000000000003,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 3 (dropout voltage)"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-92, JESD51-7",
+          "min": null,
+          "typ": 92.0,
+          "max": null,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 5 (temperature specifications)"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "Microchip MCP1700 datasheet DS20001826E (2018), page 3"
+        }
+      ]
+    }
+  ]
+}

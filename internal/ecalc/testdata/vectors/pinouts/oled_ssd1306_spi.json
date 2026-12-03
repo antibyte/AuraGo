@@ -1,7 +1,127 @@
-{"pinout": "oled_ssd1306_spi", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 3, "data": 2}, "pins": [
-  {"number": "1", "name": "GND", "type": "ground", "ref": "LCDWiki 0.96inch SPI OLED Module interface definition 1 = GND, schematic Header 7 pin 1 = GND; Last Minute Engineers SPI pinout figure, pin 1 GND"},
-  {"number": "3", "name": "D0", "type": "data", "ref": "LCDWiki interface definition 3 = D0 (clock), schematic pin 3 = D0; Last Minute Engineers figure, pin 3 D0 / CLK; Solomon SSD1306 Rev 1.1 section 8.1.3, D0 acts as SCLK"},
-  {"number": "4", "name": "D1", "type": "data", "ref": "LCDWiki interface definition 4 = D1 (data), schematic pin 4 = D1; Last Minute Engineers figure, pin 4 D1 / MOSI; Solomon: D1 acts as SDIN"},
-  {"number": "5", "name": "RES", "type": "signal", "ref": "LCDWiki interface definition 5 = RES, schematic pin 5 = RESET; Last Minute Engineers figure, pin 5 RES"},
-  {"number": "6", "name": "DC", "type": "signal", "ref": "LCDWiki interface definition 6 = DC (high data, low command), schematic pin 6 = DC; Last Minute Engineers figure, pin 6 DC"},
-  {"number": "7", "name": "CS", "type": "signal", "ref": "LCDWiki interface definition 7 = CS, schematic pin 7 = CS; Last Minute Engineers figure, pin 7 CS; components101 pin 7 Chip Select"}]}]}
+{
+  "pinout": "oled_ssd1306_spi",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 3,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LCDWiki 0.96inch SPI OLED Module interface definition 1 = GND, schematic Header 7 pin 1 = GND; Last Minute Engineers SPI pinout figure, pin 1 GND"
+        },
+        {
+          "number": "3",
+          "name": "D0",
+          "type": "data",
+          "ref": "LCDWiki interface definition 3 = D0 (clock), schematic pin 3 = D0; Last Minute Engineers figure, pin 3 D0 / CLK; Solomon SSD1306 Rev 1.1 section 8.1.3, D0 acts as SCLK"
+        },
+        {
+          "number": "4",
+          "name": "D1",
+          "type": "data",
+          "ref": "LCDWiki interface definition 4 = D1 (data), schematic pin 4 = D1; Last Minute Engineers figure, pin 4 D1 / MOSI; Solomon: D1 acts as SDIN"
+        },
+        {
+          "number": "5",
+          "name": "RES",
+          "type": "signal",
+          "ref": "LCDWiki interface definition 5 = RES, schematic pin 5 = RESET; Last Minute Engineers figure, pin 5 RES"
+        },
+        {
+          "number": "6",
+          "name": "DC",
+          "type": "signal",
+          "ref": "LCDWiki interface definition 6 = DC (high data, low command), schematic pin 6 = DC; Last Minute Engineers figure, pin 6 DC"
+        },
+        {
+          "number": "7",
+          "name": "CS",
+          "type": "signal",
+          "ref": "LCDWiki interface definition 7 = CS, schematic pin 7 = CS; Last Minute Engineers figure, pin 7 CS; components101 pin 7 Chip Select"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "SSD1306",
+          "ref": "LCDWiki 0.96inch SPI OLED Module page, Driver IC SSD1306"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "128 × 64",
+          "ref": "LCDWiki 0.96inch SPI OLED Module page, Resolution 128*64 (Pixel)"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "0.96 inch",
+          "ref": "LCDWiki 0.96inch SPI OLED Module page, Screen Size 0.96 (inch)"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4-wire SPI",
+          "ref": "LCDWiki 0.96inch SPI OLED Module page, Module Interface and bus mode resistors R1 to R8"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "White, blue, or yellow and blue (monochrome)",
+          "ref": "LCDWiki 0.96inch SPI OLED Module page, Display Color White, blue, yellow and blue (MSP096W, B, Y)"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module with regulator",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki 0.96inch SPI OLED Module page, Operating Voltage 3.3V ~ 5V; schematic XC6206"
+        },
+        {
+          "param": "vsupply",
+          "cond": "SSD1306 chip alone, logic supply VDD",
+          "min": 1.65,
+          "typ": null,
+          "max": 3.3,
+          "text": "",
+          "ref": "Solomon SSD1306 Rev 1.1 section 2, VDD = 1.65 V to 3.3 V for IC logic"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 253.15,
+          "typ": null,
+          "max": 333.15,
+          "text": "",
+          "ref": "LCDWiki 0.96inch SPI OLED Module page, Operating Temperature -20℃~60℃"
+        }
+      ]
+    }
+  ]
+}

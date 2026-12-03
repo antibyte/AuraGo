@@ -12,19 +12,123 @@
           "number": "1",
           "name": "GROUND",
           "type": "ground",
-          "ref": "TI SNOSBQ7C, Figure 1 (TO-220 front view), bottom lead GROUND, rotated to leads down; ST DocID2149 Rev 22, Figure 2, GND; onsemi MC7900/D Rev. 21, page 1, Pin 1 Ground"
+          "ref": "TI SNOSBQ7C, Figure 1 (TO-220 front view), bottom lead GROUND, rotated to leads down; ST DS0428 Rev 24, Figure 2, GND; onsemi MC7900/D Rev. 21, page 1, Pin 1 Ground"
         },
         {
           "number": "2",
           "name": "INPUT",
           "type": "power",
-          "ref": "TI SNOSBQ7C, Figure 1, middle lead INPUT and tab INPUT; ST DocID2149 Rev 22, Figure 2, IN on the middle lead and at the tab; onsemi MC7900/D, Pin 2 Input, heatsink surface connected to Pin 2"
+          "ref": "TI SNOSBQ7C, Figure 1, middle lead INPUT and tab INPUT; ST DS0428 Rev 24, Figure 2, IN on the middle lead and at the tab; onsemi MC7900/D, Pin 2 Input, heatsink surface connected to Pin 2"
         },
         {
           "number": "3",
           "name": "OUTPUT",
           "type": "power",
-          "ref": "TI SNOSBQ7C, Figure 1, top lead OUTPUT, rotated to leads down; ST DocID2149 Rev 22, Figure 2, OUT; onsemi MC7900/D, Pin 3 Output"
+          "ref": "TI SNOSBQ7C, Figure 1, top lead OUTPUT, rotated to leads down; ST DS0428 Rev 24, Figure 2, OUT; onsemi MC7900/D, Pin 3 Output"
+        }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed negative voltage regulator (L79xx series)",
+          "ref": "ST DS0428 Rev 24 p. 1, title and features"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": -35,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 4, Table 1, VI = -35 V"
+        },
+        {
+          "param": "tj",
+          "cond": "operating, L79xxC",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 4, Table 1, TOP (0 to 150 °C)"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 4, Table 1, TSTG"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": null,
+          "max": 0.003,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 6, 8, 10, Tables 4, 7, 9, Id"
+        },
+        {
+          "param": "vout",
+          "cond": "L7905C, TJ = 25 °C, VI = -10 V, IO = 500 mA",
+          "min": -5.2,
+          "typ": -5,
+          "max": -4.8,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 6, Table 4 (L7905C); ST lists Min -4.8 / Max -5.2 V"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 1, Features (output current up to 1.5 A)"
+        },
+        {
+          "param": "vdo",
+          "cond": "L7905C, IO = 1 A, TJ = 25 °C, ΔVO = 100 mV",
+          "min": null,
+          "typ": 1.4,
+          "max": null,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 6/7, Table 4, Vd"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": null,
+          "max": 50,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 4, Table 2, RthJA"
+        },
+        {
+          "param": "rth_jc",
+          "min": null,
+          "typ": null,
+          "max": 5,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 4, Table 2 Thermal data, RthJC"
+        },
+        {
+          "param": "tj",
+          "cond": "operating, L79xxAC",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 4, Table 1, TOP (0 to 125 °C)"
+        },
+        {
+          "param": "vout",
+          "cond": "L7912C, TJ = 25 °C, VI = -19 V, IO = 500 mA",
+          "min": -12.5,
+          "typ": -12,
+          "max": -11.5,
+          "text": "",
+          "ref": "ST DS0428 Rev 24 p. 8, Table 7 (L7912C); ST lists Min -11.5 / Max -12.5 V"
         }
       ]
     }

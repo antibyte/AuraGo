@@ -31,9 +31,14 @@
      makes the gradient ids unique (several windows can show the same drawing); the same spec gives the same markup. The first
      child is the <defs> of the materials. One g.ec-pin per contact (data-pin, data-type, data-num="in" | "out"); the page toggles
      data-hover, data-selected and data-dim on it. Over the body of a contact (the fill of its type) lies a soft ec-pin-sheen.
-   The shape `to` draws four packages: to92 and to220 seen from the front (leads down), sot23 and sot223 seen from above (marking
-     side up, `drawn` is 'top'): epoxy body, tin gull-wing leads as filled shapes, the feet as contacts, a pin-1 dot (recess); the
-     tab of the sot223 is the last pin and is drawn in tin at the top.
+   The shape `to` draws the packages of pinoutToPackages (internal/ecalc/pinouts.go): from the front with the leads down to92,
+     to220, to247, to126, led5 (clear dome, `key` is the flat side) and sip (flat body, `key` is the chamfer); to3 from the pin side
+     (flange with two holes, pins 1 and 2 in the can, the case as a contact on the flange); from above with the marking side up sot23,
+     sot23_5, sot23_6 (counter-clockwise from the lower left), sot223, to252 and to263 (leads left to right, then the tab as the last
+     pin in tin at the top); the two-lead diodes [left, right] with `key` right (cathode band at the right end) or none: do35
+     (glass), do41, do15, do201 from the side, sod123, sma, smb, smc from above. Epoxy body, tin leads as filled shapes, the feet as
+     contacts, a pin-1 dot (recess). The shape `soic` is drawn like `dip` (notch at the top, pin 1 at the upper left, counter-clockwise)
+     with a narrower body and gull-wing pads.
    ECalcPinoutDraw.OUTLINES -> the twenty outlines of `rows` (the list of ecalc.PinoutOutlines).
    ECalcPinoutDraw.fitNumber(text, kind, width, height) -> the font size (11, 10 or 9) at which the number fits inside a contact
      of that kind, or 0 when it does not: the page and the tests use the same rule as the drawing.
@@ -466,24 +471,29 @@
         return { width, height, shellBox: [cx - rim, cy - rim, cx + rim, cy + rim], shell, face: 'pbt', texts: [], contacts, mirrorable: true };
     }
 
-    // ---- dip --------------------------------------------------------------------------------------------------------------
+    // ---- dip and soic -----------------------------------------------------------------------------------------------------
 
+    // dip: legs that reach 6 units under the body; soic: a narrower body with gull-wing pads (a tin lead from the body to the pad).
+    // Both are seen from above, pin 1 at the upper left, counter-clockwise, the notch at the top.
     function layoutDip(shape, map) {
-        const n = Math.max(4, Number(shape.pins) || 0), half = n / 2, pitch = 24, leg = { w: 26, h: 16 }, bodyW = 64;
+        const soic = shape.type === 'soic';
+        const n = Math.max(4, Number(shape.pins) || 0), half = n / 2, pitch = soic ? 20 : 24, leg = soic ? { w: 22, h: 14 } : { w: 26, h: 16 }, bodyW = soic ? 46 : 64;
+        const reach = soic ? leg.w + 8 : leg.w - 6; // from the edge of the body to the outer edge of the contact
         const names = i => (map.get(String(i)) || {}).name || '';
         let leftW = 0, rightW = 0;
         for (let i = 1; i <= half; i++) leftW = Math.max(leftW, textWidth(names(i), NAME_FS) + 14);
         for (let i = half + 1; i <= n; i++) rightW = Math.max(rightW, textWidth(names(i), NAME_FS) + 14);
-        const bx = MARGIN + leftW + leg.w - 6, by = MARGIN + 6, bodyH = half * pitch + 8;
-        const width = bx + bodyW + leg.w - 6 + rightW + MARGIN, height = by + bodyH + MARGIN + 6;
-        const cx = bx + bodyW / 2, r = 9;
-        const contacts = [];
+        const bx = MARGIN + leftW + reach, by = MARGIN + 6, bodyH = half * pitch + 8;
+        const width = bx + bodyW + reach + rightW + MARGIN, height = by + bodyH + MARGIN + 6;
+        const cx = bx + bodyW / 2, r = soic ? 7 : 9;
+        const contacts = [], leads = [];
         for (let i = 1; i <= n; i++) {
             const left = i <= half, row = left ? i - 1 : n - i;
-            const x = left ? bx - leg.w / 2 + 6 : bx + bodyW + leg.w / 2 - 6, y = by + 4 + pitch / 2 + row * pitch;
+            const x = left ? bx - reach + leg.w / 2 : bx + bodyW + reach - leg.w / 2, y = by + 4 + pitch / 2 + row * pitch;
             const c = inside(contact(map, i, { shape: 'rect', kind: 'square', x, y, w: leg.w, h: leg.h, r: 1.5 }), fitNumber(String(i), 'square', leg.w, leg.h) || 9);
-            c.label = left ? { x: bx - leg.w + 6 - 6, y: y + NAME_FS * 0.36, anchor: 'end', rotate: 0 } : { x: bx + bodyW + leg.w - 6 + 6, y: y + NAME_FS * 0.36, anchor: 'start', rotate: 0 };
+            c.label = left ? { x: bx - reach - 6, y: y + NAME_FS * 0.36, anchor: 'end', rotate: 0 } : { x: bx + bodyW + reach + 6, y: y + NAME_FS * 0.36, anchor: 'start', rotate: 0 };
             contacts.push(c);
+            if (soic) leads.push(solid('ec-shell-lead', left ? 'M' + round(x) + ' ' + round(y - 3.5) + 'H' + (bx + 3) + 'V' + round(y + 3.5) + 'H' + round(x) + 'Z' : 'M' + (bx + bodyW - 3) + ' ' + round(y - 3.5) + 'H' + round(x) + 'V' + round(y + 3.5) + 'H' + (bx + bodyW - 3) + 'Z', 'tin'));
         }
         markFirst(contacts);
         const body = 'M' + bx + ' ' + by + 'H' + (cx - r) + 'A' + r + ' ' + r + ' 0 0 0 ' + (cx + r) + ' ' + by + 'H' + (bx + bodyW) + 'V' + (by + bodyH) + 'H' + bx + 'Z';
@@ -491,9 +501,9 @@
         // the outline and filled with the dark recess, and so is the dimple at pin 1.
         const main = solid('ec-shell', body, 'epoxy'), strip = (x0, x1) => layer('ec-shell-detail', roundRect(x0, by + 2, x1 - x0, 1.5, 0.75), 'glint', { fx: true });
         const notch = 'M' + (cx - r) + ' ' + by + 'A' + r + ' ' + r + ' 0 0 0 ' + (cx + r) + ' ' + by + 'Z';
-        const shell = [cast(main), main, layer('ec-shell-detail', notch, 'recess'),
+        const shell = [cast(main), ...leads, main, layer('ec-shell-detail', notch, 'recess'),
             strip(bx + 4, cx - r - 3), strip(cx + r + 3, bx + bodyW - 4), layer('ec-shell-detail', circle(bx + 11, by + 15, 3), 'recess')];
-        return { width, height, shellBox: [bx - leg.w + 6, by, bx + bodyW + leg.w - 6, by + bodyH], shell, face: '', texts: [], contacts, mirrorable: false };
+        return { width, height, shellBox: [bx - reach, by, bx + bodyW + reach, by + bodyH], shell, face: '', texts: [], contacts, mirrorable: false };
     }
 
     // ---- staggered names under leads (to, jack) ---------------------------------------------------------------------------
@@ -514,17 +524,26 @@
 
     // ---- to ---------------------------------------------------------------------------------------------------------------
 
-    // The surface-mount packages sot23 and sot223, seen from above with the marking side up (the pin order is in pinouts.go): the
-    // epoxy body, tin gull-wing leads (filled rectangles that run under the body to the foot) and the feet as contacts. sot23 lists
-    // [1 lower left, 2 lower right, 3 top centre]; sot223 lists [1, 2, 3 along the bottom, then the tab (pin 4) at the top, in tin
-    // with its contact in the middle]. The names of the bottom row are staggered under the feet like the TO leads, the name of the
-    // top pin stands to the right of it. The dot at the lower left corner marks pin 1.
+    // The surface-mount packages seen from above with the marking side up (the pin order is in pinouts.go): the epoxy body, tin
+    // gull-wing leads (filled rectangles that run under the body to the foot) and the feet as contacts. sot23 lists [1 lower left,
+    // 2 lower right, 3 top centre]; the packages with a tab (sot223, to252, to263) list the leads along the bottom from left to
+    // right, then the tab as the last pin at the top, in tin with its contact in the middle (a cut middle lead of a DPAK or D2PAK
+    // is not drawn: two leads stand twice as far apart). The names of the bottom row are staggered under the feet like the TO
+    // leads, the name of the top pin stands to the right of it. The dot at the lower left corner marks pin 1.
+    const SOT = {
+        sot23: { bodyW: 76, bodyH: 40, gap: 50, tabW: 0, tabH: 0 },
+        sot223: { bodyW: 100, bodyH: 54, gap: 34, tabW: 68, tabH: 30 },
+        to252: { bodyW: 92, bodyH: 58, gap: 30, tabW: 62, tabH: 32, cut: true },
+        to263: { bodyW: 120, bodyH: 70, gap: 28, tabW: 96, tabH: 38, cut: true }
+    };
     function layoutSot(shape, map) {
-        const numbers = (Array.isArray(shape.pins) ? shape.pins : []).map(String), is223 = shape.package === 'sot223';
-        const nb = Math.max(numbers.length - 1, 1), bodyW = is223 ? 100 : 76, bodyH = is223 ? 54 : 40, gap = is223 ? 34 : 50;
-        const foot = { w: 24, h: 18 }, leadLen = 14, tabW = 68, tabH = 30;
+        const cfg = SOT[shape.package] || SOT.sot23, hasTab = cfg.tabW > 0;
+        const numbers = (Array.isArray(shape.pins) ? shape.pins : []).map(String);
+        const nb = Math.max(numbers.length - 1, 1), gap = cfg.cut && nb === 2 ? cfg.gap * 2 : cfg.gap;
+        const foot = { w: 24, h: 18 }, leadLen = 14, tabW = cfg.tabW, tabH = cfg.tabH;
+        const bodyW = Math.max(cfg.bodyW, (nb - 1) * gap + foot.w + 24), bodyH = cfg.bodyH;
         const x0 = MARGIN, y0 = MARGIN, cx = x0 + bodyW / 2;
-        const by = y0 + (is223 ? tabH : foot.h + leadLen), footY = by + bodyH + leadLen + foot.h / 2;
+        const by = y0 + (hasTab ? tabH : foot.h + leadLen), footY = by + bodyH + leadLen + foot.h / 2;
         const body = solid('ec-shell', roundRect(x0, by, bodyW, bodyH, 3), 'epoxy');
         const shell = [cast(body)], contacts = [];
         const lead = (x, ya, yb) => solid('ec-shell-lead', 'M' + round(x - 3) + ' ' + round(ya) + 'h6V' + round(yb) + 'h-6Z', 'tin', { across: 'x' });
@@ -538,7 +557,7 @@
         let upperRight = cx + foot.w / 2;
         if (upper !== undefined) {
             let c;
-            if (is223) {
+            if (hasTab) {
                 const tab = solid('ec-shell-tab', roundRect(cx - tabW / 2, y0, tabW, tabH + 2, 3), 'tin', { across: 'x' });
                 shell.splice(1, 0, cast(tab));
                 shell.push(tab);
@@ -562,17 +581,167 @@
         return { width, height, shellBox: [x0, by, x0 + bodyW, by + bodyH], shell, face: '', texts: [], contacts, mirrorable: false };
     }
 
+    // sot23_5 and sot23_6, seen from above: pins 1 to 3 along the bottom from the left, then counter-clockwise along the top from the
+    // right (sot23_5: 4 above the right foot, 5 above the left one; sot23_6: 4, 5, 6 from the right). The names of the bottom row hang
+    // below the feet and those of the top row stand above them, each on a leader of its own length (the pin farthest from the corner
+    // that its name runs towards has the longest one), so that no name crosses a leader.
+    function layoutSot6(shape, map) {
+        const numbers = (Array.isArray(shape.pins) ? shape.pins : []).map(String), upper = numbers.slice(3);
+        const columns = upper.length === 2 ? [2, 0] : [2, 1, 0];
+        const gap = 34, foot = { w: 24, h: 18 }, leadLen = 14, bodyW = 2 * gap + foot.w + 12, bodyH = 44;
+        const room = upper.length ? 8 + upper.length * 16 + 6 : 0;
+        const x0 = MARGIN, cx = x0 + bodyW / 2, topFootY = MARGIN + room + foot.h / 2, by = topFootY + foot.h / 2 + leadLen, footY = by + bodyH + leadLen + foot.h / 2;
+        const colX = col => cx + (col - 1) * gap;
+        const body = solid('ec-shell', roundRect(x0, by, bodyW, bodyH, 3), 'epoxy');
+        const shell = [cast(body)], bottom = [], top = [];
+        const lead = (x, ya, yb) => solid('ec-shell-lead', 'M' + round(x - 3) + ' ' + round(ya) + 'h6V' + round(yb) + 'h-6Z', 'tin', { across: 'x' });
+        numbers.slice(0, 3).forEach((number, i) => {
+            shell.push(lead(colX(i), by + bodyH - 2, footY));
+            bottom.push(inside(contact(map, number, { shape: 'rect', kind: 'square', x: colX(i), y: footY, w: foot.w, h: foot.h, r: 2 }), fitNumber(number, 'square', foot.w, foot.h) || 9));
+        });
+        upper.forEach((number, j) => {
+            shell.push(lead(colX(columns[j]), topFootY, by + 2));
+            top.push(inside(contact(map, number, { shape: 'rect', kind: 'square', x: colX(columns[j]), y: topFootY, w: foot.w, h: foot.h, r: 2 }), fitNumber(number, 'square', foot.w, foot.h) || 9));
+        });
+        shell.push(body, layer('ec-shell-detail', roundRect(x0 + 4, by + 2, bodyW - 8, 1.5, 0.75), 'glint', { fx: true }),
+            layer('ec-shell-detail', circle(x0 + 9, by + bodyH - 9, 2.6), 'recess'));
+        // The top names: from the left, each one lies 16 units lower than the one before it.
+        const sorted = top.slice().sort((a, b) => a.x - b.x);
+        let reach = 0;
+        sorted.forEach((c, index) => {
+            const level = topFootY - foot.h / 2 - 10 - (sorted.length - 1 - index) * 16;
+            c.leader = { x1: c.x, y1: c.y - c.h / 2, x2: c.x, y2: level + 4 };
+            c.label = { x: c.x + 6, y: level + NAME_FS * 0.3, anchor: 'start', rotate: 0 };
+            reach = Math.max(reach, c.x + 6 + textWidth(c.name, NAME_FS));
+        });
+        const contacts = bottom.concat(top);
+        markFirst(contacts);
+        const names = staggerNames(bottom, footY + foot.h / 2 + 6, 16);
+        const width = Math.max(x0 + bodyW, names.reach, reach) + MARGIN, height = names.bottom + MARGIN;
+        return { width, height, shellBox: [x0, by, x0 + bodyW, by + bodyH], shell, face: '', texts: [], contacts, mirrorable: false };
+    }
+
+    // TO-3 seen from the pin side: the steel flange (a stadium with a mounting hole at each end), the can on it, pins 1 and 2 side
+    // by side in the can and the case as a contact on the flange below it. The list order is [pin 1, pin 2, case]; which of the two
+    // pins stands on the left is fixed by the maker's figure and written in the doc of the item. Names stand beside the flange.
+    function layoutTo3(shape, map) {
+        const numbers = (Array.isArray(shape.pins) ? shape.pins : []).map(String);
+        const W = 104, H = 200, canR = 40, y0 = MARGIN;
+        const name = i => (map.get(numbers[i]) || {}).name || '';
+        const leftW = textWidth(name(0), NAME_FS) + 14, rightW = Math.max(textWidth(name(1), NAME_FS), textWidth(name(2), NAME_FS)) + 14;
+        const fx = MARGIN + leftW, cx = fx + W / 2, cy = y0 + 100;
+        const flange = solid('ec-shell-flange', roundRect(fx, y0, W, H, W / 2), STEEL);
+        const can = solid('ec-shell-tongue', circle(cx, cy, canR), STEEL);
+        const hole = y => [layer('ec-shell-detail', circle(cx, y, 8), 'recess'), { cls: 'ec-shell-hole', d: circle(cx, y, 6) }];
+        const shell = [cast(flange), flange, ...hole(y0 + 24), ...hole(y0 + H - 24), can, layer('ec-shell-detail', circle(cx, cy, canR - 6), 'glint', { fx: true })];
+        const spec = [[numbers[0], cx - 20, cy, 'circle', 22, 22], [numbers[1], cx + 20, cy, 'circle', 22, 22], [numbers[2], cx, y0 + 156, 'rect', 36, 20]];
+        const contacts = spec.filter(entry => entry[0] !== undefined).map((entry, i) => {
+            const c = contact(map, entry[0], { shape: entry[3], kind: entry[3] === 'circle' ? 'round' : 'square', x: entry[1], y: entry[2], w: entry[4], h: entry[5], r: 3 });
+            inside(c, fitNumber(c.number, c.kind, c.w, c.h) || 9);
+            const left = i === 0;
+            c.label = { x: left ? fx - 8 : fx + W + 8, y: c.y + NAME_FS * 0.36, anchor: left ? 'end' : 'start', rotate: 0 };
+            c.leader = { x1: left ? c.x - c.w / 2 : c.x + c.w / 2, y1: c.y, x2: left ? fx - 5 : fx + W + 5, y2: c.y };
+            return c;
+        });
+        markFirst(contacts);
+        const width = fx + W + rightW + MARGIN, height = y0 + H + MARGIN;
+        return { width, height, shellBox: [fx, y0, fx + W, y0 + H], shell, face: STEEL, texts: [], contacts, mirrorable: false };
+    }
+
+    // Two-lead parts, one view for every package: leads horizontal, [left, right]. An axial diode (do35, do41, do15, do201) is seen
+    // from the side: a body on two wire leads, the contacts at the lead ends; an SMD diode (sod123, sma, smb, smc) from above: the
+    // body with a short tin pad on each end. The key is the cathode band: `right` or `left` puts the band at that end, `none` (a
+    // bidirectional part) draws none. The names hang below the contacts on leaders of different length.
+    const TWO_LEAD = {
+        do35: { w: 56, h: 22, mat: 'glass', band: 'epoxy', bw: 9, lead: 24, wire: 4 },
+        do41: { w: 78, h: 32, mat: 'epoxy', band: 'tin', bw: 11, lead: 22, wire: 5 },
+        do15: { w: 92, h: 38, mat: 'epoxy', band: 'tin', bw: 12, lead: 22, wire: 6 },
+        do201: { w: 104, h: 44, mat: 'epoxy', band: 'tin', bw: 13, lead: 22, wire: 7 },
+        sod123: { w: 60, h: 28, mat: 'epoxy', band: 'tin', bw: 9, lead: 6, wire: 20 },
+        sma: { w: 80, h: 34, mat: 'epoxy', band: 'tin', bw: 10, lead: 6, wire: 26 },
+        smb: { w: 92, h: 40, mat: 'epoxy', band: 'tin', bw: 11, lead: 6, wire: 30 },
+        smc: { w: 108, h: 46, mat: 'epoxy', band: 'tin', bw: 12, lead: 6, wire: 34 }
+    };
+    function layoutTwoLead(shape, map) {
+        const cfg = TWO_LEAD[shape.package], numbers = (Array.isArray(shape.pins) ? shape.pins : []).map(String);
+        const size = { w: 26, h: 20 }, x0 = MARGIN, cy = MARGIN + cfg.h / 2 + 4;
+        const bx = x0 + size.w + cfg.lead, bw = cfg.w, right = bx + bw + cfg.lead, centreL = x0 + size.w / 2, centreR = right + size.w / 2;
+        const body = solid('ec-shell', roundRect(bx, cy - cfg.h / 2, bw, cfg.h, cfg.mat === 'glass' ? 8 : 4), cfg.mat);
+        const wire = (xa, xb) => solid('ec-shell-lead', 'M' + round(xa) + ' ' + round(cy - cfg.wire / 2) + 'H' + round(xb) + 'V' + round(cy + cfg.wire / 2) + 'H' + round(xa) + 'Z', 'tin');
+        const shell = [cast(body), wire(centreL, bx + 3), wire(bx + bw - 3, centreR), body];
+        if (shape.key === 'right' || shape.key === 'left') {
+            const bandX = shape.key === 'right' ? bx + bw - cfg.bw - 7 : bx + 7;
+            shell.push(layer('ec-shell-detail', roundRect(bandX, cy - cfg.h / 2, cfg.bw, cfg.h, 0), cfg.band));
+        }
+        shell.push(layer('ec-shell-detail', roundRect(bx + 8, cy - cfg.h / 2 + 2, bw - 16, 1.5, 0.75), 'glint', { fx: true }));
+        const contacts = numbers.slice(0, 2).map((number, i) => inside(contact(map, number, { shape: 'rect', kind: 'square', x: i ? centreR : centreL, y: cy, w: size.w, h: size.h, r: 2 }), fitNumber(number, 'square', size.w, size.h) || 9));
+        markFirst(contacts);
+        const names = staggerNames(contacts, cy + Math.max(size.h, cfg.h) / 2 + 6, 16);
+        const width = Math.max(centreR + size.w / 2, names.reach) + MARGIN, height = names.bottom + MARGIN;
+        return { width, height, shellBox: [bx, cy - cfg.h / 2, bx + bw, cy + cfg.h / 2], shell, face: '', texts: [], contacts, mirrorable: false };
+    }
+
+    // led5 (the 3 mm and the 5 mm LED), seen from the front with the leads down: the clear dome on a straight shaft and the rim at
+    // its foot. The key is the flat side of the rim: `left` or `right` cuts the rim off flush with the shaft on that side.
+    function layoutLed(shape, map) {
+        const numbers = (Array.isArray(shape.pins) ? shape.pins : []).map(String), n = Math.max(numbers.length, 2), gap = 30;
+        const W = Math.max(76, (n - 1) * gap + 40), x0 = MARGIN + 6, y0 = MARGIN, r = W / 2, shaft = 30, rimH = 7, cx = x0 + r;
+        const flat = shape.key === 'left' || shape.key === 'right' ? shape.key : '';
+        const rimY = y0 + r + shaft, leadTop = rimY + rimH;
+        const dome = solid('ec-shell', 'M' + x0 + ' ' + (y0 + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x0 + W) + ' ' + (y0 + r) + 'V' + rimY + 'H' + x0 + 'Z', 'lens');
+        const rimL = flat === 'left' ? x0 : x0 - 6, rimR = flat === 'right' ? x0 + W : x0 + W + 6;
+        const rim = solid('ec-shell-flange', roundRect(rimL, rimY, rimR - rimL, rimH, 1.5), 'lens');
+        const shell = [cast(rim), cast(dome), rim, dome, layer('ec-shell-detail', roundRect(cx - 10, y0 + r - 6, 20, shaft + 6, 3), 'tin', { across: 'x' }),
+            layer('ec-shell-detail', circle(x0 + r * 0.55, y0 + r * 0.6, 5), 'glint', { fx: true })];
+        const size = { w: 26, h: 20 }, leadLen = 14;
+        const contacts = numbers.map((number, i) => {
+            const x = cx + (i - (numbers.length - 1) / 2) * gap, y = leadTop + leadLen + size.h / 2;
+            shell.push(solid('ec-shell-lead', 'M' + round(x - 3) + ' ' + round(leadTop - 1) + 'h6V' + round(y) + 'h-6Z', 'tin', { across: 'x' }));
+            return inside(contact(map, number, { shape: 'rect', kind: 'square', x, y, w: size.w, h: size.h, r: 2 }), fitNumber(number, 'square', size.w, size.h) || 9);
+        });
+        markFirst(contacts);
+        const names = staggerNames(contacts, leadTop + leadLen + size.h + 6, 16);
+        const width = Math.max(rimR, names.reach) + MARGIN, height = names.bottom + MARGIN;
+        return { width, height, shellBox: [rimL, y0, rimR, leadTop], shell, face: '', texts: [], contacts, mirrorable: false };
+    }
+
+    // The packages seen from the front with the leads down: to92 (half-round body), to220 and to247 (steel tab with its hole over the
+    // epoxy body), to126 (plastic body with its hole) and sip (a flat body with the chamfer as key: `left` or `right` marks the upper
+    // corner, `none` has none, as the bridge rectifiers KBP and GBU are).
+    const FRONT = {
+        to92: { gap: 28 }, to220: { gap: 28, min: 76, pad: 40 }, to126: { gap: 28, min: 64, pad: 36 },
+        to247: { gap: 36, min: 104, pad: 44 }, sip: { gap: 28, min: 96, pad: 48 }
+    };
     function layoutTo(shape, map) {
-        if (shape.package === 'sot23' || shape.package === 'sot223') return layoutSot(shape, map);
-        const numbers = (Array.isArray(shape.pins) ? shape.pins : []).map(String), n = Math.max(numbers.length, 2), gap = 28;
-        const is220 = shape.package === 'to220';
-        const bodyW = Math.max(is220 ? 76 : 64, (n - 1) * gap + (is220 ? 40 : 36));
+        const pkg = shape.package;
+        if (SOT[pkg]) return layoutSot(shape, map);
+        if (pkg === 'sot23_5' || pkg === 'sot23_6') return layoutSot6(shape, map);
+        if (pkg === 'to3') return layoutTo3(shape, map);
+        if (TWO_LEAD[pkg]) return layoutTwoLead(shape, map);
+        if (pkg === 'led5') return layoutLed(shape, map);
+        const cfg = FRONT[pkg] || FRONT.to92, gap = cfg.gap;
+        const numbers = (Array.isArray(shape.pins) ? shape.pins : []).map(String), n = Math.max(numbers.length, 2);
+        const bodyW = Math.max(cfg.min || 64, (n - 1) * gap + (cfg.pad || 36));
         const x0 = MARGIN, y0 = MARGIN, cx = x0 + bodyW / 2;
-        const shell = [], leadTop = is220 ? y0 + 86 : y0 + bodyW / 2 + 24;
-        // The TO-220 has a steel tab (its hole on a thin dark ring) over the epoxy body; the TO-92 is the half-round epoxy body.
-        if (is220) {
-            const tab = solid('ec-shell-tab', roundRect(x0, y0, bodyW, 40, 3), STEEL), body = solid('ec-shell', roundRect(x0, y0 + 40, bodyW, 46, 2), 'epoxy');
-            shell.push(cast(tab), cast(body), tab, layer('ec-shell-detail', circle(cx, y0 + 17, 7.6), 'recess'), { cls: 'ec-shell-hole', d: circle(cx, y0 + 17, 6) }, body);
+        const shell = [];
+        let leadTop = y0 + bodyW / 2 + 24;
+        // The steel tab (its hole on a thin dark ring) over the epoxy body; the TO-92 is the half-round epoxy body.
+        const tabbed = (tabH, bodyH, holeY, holeR) => {
+            const tab = solid('ec-shell-tab', roundRect(x0, y0, bodyW, tabH, 3), STEEL), body = solid('ec-shell', roundRect(x0, y0 + tabH, bodyW, bodyH, 2), 'epoxy');
+            shell.push(cast(tab), cast(body), tab, layer('ec-shell-detail', circle(cx, y0 + holeY, holeR + 1.6), 'recess'), { cls: 'ec-shell-hole', d: circle(cx, y0 + holeY, holeR) }, body);
+            leadTop = y0 + tabH + bodyH;
+        };
+        if (pkg === 'to220') tabbed(40, 46, 17, 6);
+        else if (pkg === 'to247') tabbed(46, 54, 21, 8);
+        else if (pkg === 'to126' || pkg === 'sip') {
+            const flatH = pkg === 'to126' ? 62 : 60, c = 14;
+            const d = pkg === 'sip' && (shape.key === 'left' || shape.key === 'right')
+                ? (shape.key === 'left' ? points([[x0 + c, y0], [x0 + bodyW, y0], [x0 + bodyW, y0 + flatH], [x0, y0 + flatH], [x0, y0 + c]]) : points([[x0, y0], [x0 + bodyW - c, y0], [x0 + bodyW, y0 + c], [x0 + bodyW, y0 + flatH], [x0, y0 + flatH]]))
+                : roundRect(x0, y0, bodyW, flatH, 3);
+            const body = solid('ec-shell', d, 'epoxy');
+            shell.push(cast(body), body, layer('ec-shell-detail', roundRect(x0 + 6, y0 + (pkg === 'sip' ? 5 : 3), bodyW - 12, 1.5, 0.75), 'glint', { fx: true }));
+            if (pkg === 'to126') shell.push(layer('ec-shell-detail', circle(cx, y0 + 20, 7.6), 'recess'), { cls: 'ec-shell-hole', d: circle(cx, y0 + 20, 6) });
+            leadTop = y0 + flatH;
         } else {
             const r = bodyW / 2, body = solid('ec-shell', 'M' + x0 + ' ' + (y0 + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x0 + bodyW) + ' ' + (y0 + r) + 'V' + (y0 + r + 24) + 'H' + x0 + 'Z', 'epoxy');
             shell.push(cast(body), body);
@@ -711,7 +880,7 @@
 
     // ---- layout and mirror image ------------------------------------------------------------------------------------------
 
-    const LAYOUTS = { rows: layoutRows, circular: layoutCircular, dip: layoutDip, to: layoutTo, jack: layoutJack, board: layoutBoard };
+    const LAYOUTS = { rows: layoutRows, circular: layoutCircular, dip: layoutDip, soic: layoutDip, to: layoutTo, jack: layoutJack, board: layoutBoard };
 
     function mirror(result) {
         const width = result.width, flip = x => width - x;

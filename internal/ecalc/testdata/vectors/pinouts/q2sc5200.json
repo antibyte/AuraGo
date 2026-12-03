@@ -1,0 +1,142 @@
+{
+  "pinout": "q2sc5200",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1, page 1, Figure 1 (B = 1, C = 2, E = 3; TO-264 picture numbered 1 2 3 from the left)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1, page 1, Figure 1 (B = 1, C = 2, E = 3; TO-264 picture numbered 1 2 3 from the left)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1, page 1, Figure 1 (B = 1, C = 2, E = 3; TO-264 picture numbered 1 2 3 from the left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "NPN audio power transistor",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 1"
+        },
+        {
+          "param": "marking",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "2SC5200",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 1, Table 1 Device summary"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 230.0,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 2, Table 2 Absolute maximum ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 230.0,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 2, Table 2 Absolute maximum ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 2, Table 2 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "continuous",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 2, Table 2 Absolute maximum ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 150.0,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 2, Table 2 Absolute maximum ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 2, Table 2 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 1 A, VCE = 5 V",
+          "min": 55.0,
+          "typ": 80.0,
+          "max": 120.0,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 3, Table 4 Electrical characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 7 A, VCE = 5 V",
+          "min": 35.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 3, Table 4 Electrical characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 8 A, IB = 800 mA",
+          "min": null,
+          "typ": null,
+          "max": 3.0,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 3, Table 4 Electrical characteristics"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 1 A, VCE = 5 V",
+          "min": null,
+          "typ": 30000000.0,
+          "max": null,
+          "text": "",
+          "ref": "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009), page 3, Table 4 Electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

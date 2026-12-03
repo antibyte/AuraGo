@@ -1,0 +1,112 @@
+{
+  "pinout": "lm1875",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+IN",
+          "type": "signal",
+          "ref": "TI SNAS524A, page 1 Figure 1 Connection Diagram (front view, pins 5 to 1 from top to bottom with the leads to the right)"
+        },
+        {
+          "number": "3",
+          "name": "-VEE",
+          "type": "power",
+          "ref": "TI SNAS524A, page 1 Figure 1 Connection Diagram (front view, pins 5 to 1 from top to bottom with the leads to the right)"
+        },
+        {
+          "number": "4",
+          "name": "OUTPUT",
+          "type": "signal",
+          "ref": "TI SNAS524A, page 1 Figure 1 Connection Diagram (front view, pins 5 to 1 from top to bottom with the leads to the right)"
+        },
+        {
+          "number": "5",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SNAS524A, page 1 Figure 1 Connection Diagram (front view, pins 5 to 1 from top to bottom with the leads to the right)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "20 W audio power amplifier",
+          "ref": "TI SNAS524A (May 2004), p. 1 title and description"
+        },
+        {
+          "param": "vsupply",
+          "min": 16.0,
+          "typ": null,
+          "max": 60.0,
+          "ref": "TI SNAS524A (May 2004), p. 1 features: Wide Supply Range 16V-60V"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "ref": "TI SNAS524A (May 2004), p. 2, Absolute Maximum Ratings: Supply Voltage"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "TI SNAS524A (May 2004), p. 2, Absolute Maximum Ratings: Junction Temperature"
+        },
+        {
+          "param": "pout",
+          "min": null,
+          "typ": 25.0,
+          "max": null,
+          "ref": "TI SNAS524A (May 2004), p. 3, Electrical Characteristics: Output Power"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.07,
+          "max": 0.1,
+          "ref": "TI SNAS524A (May 2004), p. 3, Electrical Characteristics: Supply Current"
+        },
+        {
+          "param": "gbw",
+          "min": null,
+          "typ": 5500000.0,
+          "max": null,
+          "ref": "TI SNAS524A (May 2004), p. 3, Electrical Characteristics: Gain-Bandwidth Product"
+        },
+        {
+          "param": "slew",
+          "min": null,
+          "typ": 8000000.0,
+          "max": null,
+          "ref": "TI SNAS524A (May 2004), p. 3, Electrical Characteristics: Max Slew Rate"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.001,
+          "max": 0.015,
+          "ref": "TI SNAS524A (May 2004), p. 3, Electrical Characteristics: Offset Voltage"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 2e-07,
+          "max": 2e-06,
+          "ref": "TI SNAS524A (May 2004), p. 3, Electrical Characteristics: Input Bias Current"
+        }
+      ]
+    }
+  ]
+}

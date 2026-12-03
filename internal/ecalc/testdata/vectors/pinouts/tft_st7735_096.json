@@ -1,0 +1,118 @@
+{
+  "pinout": "tft_st7735_096",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "power": 1,
+        "data": 2,
+        "signal": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LCDWiki MSP0961 user manual page 4, 1 = GND LCD power ground; page 3 picture silkscreen GND VCC SCL SDA RES DC CS BLK"
+        },
+        {
+          "number": "2",
+          "name": "VCC",
+          "type": "power",
+          "ref": "LCDWiki MSP0961 user manual page 4, 2 = VCC (3.3V)"
+        },
+        {
+          "number": "4",
+          "name": "SDA",
+          "type": "data",
+          "ref": "LCDWiki MSP0961 user manual page 4, 4 = SDA LCD SPI bus write data signal"
+        },
+        {
+          "number": "6",
+          "name": "DC",
+          "type": "signal",
+          "ref": "LCDWiki MSP0961 user manual page 4, 6 = DC (low level: register, high level: data)"
+        },
+        {
+          "number": "7",
+          "name": "CS",
+          "type": "signal",
+          "ref": "LCDWiki MSP0961 user manual page 4, 7 = CS (low level enable); schematic J1 pin 7 /CS"
+        },
+        {
+          "number": "8",
+          "name": "BLK",
+          "type": "signal",
+          "ref": "LCDWiki MSP0961 user manual page 4, 8 = BLK backlight control (high level lighting)"
+        }
+      ],
+      "spec_count": 7,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "ST7735S",
+          "ref": "LCDWiki MSP0961 user manual page 2, Driver IC ST7735S"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "80 × 160",
+          "ref": "LCDWiki MSP0961 user manual page 2, Resolution 80*160 (Pixel)"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "0.96 inch (IPS)",
+          "ref": "LCDWiki MSP0961 user manual page 2, Screen Size 0.96 (inch); Product Description IPS"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4-wire SPI",
+          "ref": "LCDWiki MSP0961 user manual page 2, Module Interface 4-line SPI interface; pin table without MISO"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RGB 65K colours (IPS)",
+          "ref": "LCDWiki MSP0961 user manual page 2, Display Color RGB 65K color"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC, 3.3 V only (no regulator)",
+          "min": null,
+          "typ": 3.3,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki MSP0961 user manual page 3, Operating Voltage 3.3V and page 4 note 2: the IPS display module can only be connected to 3.3V; schematic without regulator"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 263.15,
+          "typ": null,
+          "max": 333.15,
+          "text": "",
+          "ref": "LCDWiki MSP0961 user manual page 3, Operating Temperature -10℃~60℃"
+        }
+      ]
+    }
+  ]
+}

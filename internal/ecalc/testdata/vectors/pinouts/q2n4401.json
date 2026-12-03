@@ -1,0 +1,77 @@
+{
+  "pinout": "q2n4401",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "onsemi 2N4401/D Rev. 4 (February 2010), p. 1 Maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.6,
+          "text": "",
+          "ref": "onsemi 2N4401/D Rev. 4 (February 2010), p. 1 Maximum ratings, IC continuous"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 150 mA, VCE = 1 V",
+          "min": 100.0,
+          "typ": null,
+          "max": 300.0,
+          "text": "",
+          "ref": "onsemi 2N4401/D Rev. 4 (February 2010), p. 2 ON CHARACTERISTICS, hFE"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 20 mA, VCE = 10 V, f = 100 MHz",
+          "min": 250000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi 2N4401/D Rev. 4 (February 2010), p. 2 SMALL-SIGNAL CHARACTERISTICS, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 150 mA, IB = 15 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.4,
+          "text": "",
+          "ref": "onsemi 2N4401/D Rev. 4 (February 2010), p. 2 ON CHARACTERISTICS, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi 2N4401/D Rev. 4, page 1 symbol (1 EMITTER, 2 BASE, 3 COLLECTOR) and TO-92 case 29 style 1 drawing; Diotec 2N4401 page 1 symbol E (1), B (2), C (3)"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi 2N4401/D Rev. 4, page 1 symbol (1 EMITTER, 2 BASE, 3 COLLECTOR) and TO-92 case 29 style 1 drawing; Diotec 2N4401 page 1 symbol E (1), B (2), C (3)"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi 2N4401/D Rev. 4, page 1 symbol (1 EMITTER, 2 BASE, 3 COLLECTOR) and TO-92 case 29 style 1 drawing; Diotec 2N4401 page 1 symbol E (1), B (2), C (3)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1031 @@
+{
+  "pinout": "lm2940",
+  "variants": [
+    {
+      "variant": "lm2940_5",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940-N, 100 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940C, 1 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 6.25,
+          "typ": null,
+          "max": 26.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, input voltage"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VOUT + 2 V ≤ VIN ≤ 26 V, IOUT = 5 mA",
+          "min": null,
+          "typ": 0.01,
+          "max": 0.02,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VIN = VOUT + 5 V, IOUT = 1 A",
+          "min": null,
+          "typ": 0.03,
+          "max": 0.06,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 4.75,
+          "typ": 5.0,
+          "max": 5.25,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C",
+          "min": 4.85,
+          "typ": 5.0,
+          "max": 5.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "iout",
+          "cond": "output current in excess of 1 A",
+          "min": 1.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1 (features)"
+        },
+        {
+          "param": "ilim",
+          "cond": "short-circuit current, TJ = 25 °C",
+          "min": 1.6,
+          "typ": 1.9,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5 (continued), page 6"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 1 A",
+          "min": null,
+          "typ": 0.5,
+          "max": 1.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 100 mA",
+          "min": null,
+          "typ": 0.11,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 (NDE)",
+          "min": null,
+          "typ": 23.3,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.4 thermal information, page 5"
+        },
+        {
+          "param": "top",
+          "cond": "LM2940-N and LM2940C, TO-220 (NDE)",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.3 recommended operating conditions, page 4"
+        }
+      ]
+    },
+    {
+      "variant": "lm2940_8",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940-N, 100 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940C, 1 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 9.4,
+          "typ": null,
+          "max": 26.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, input voltage"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VOUT + 2 V ≤ VIN ≤ 26 V, IOUT = 5 mA",
+          "min": null,
+          "typ": 0.01,
+          "max": 0.02,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VIN = VOUT + 5 V, IOUT = 1 A",
+          "min": null,
+          "typ": 0.03,
+          "max": 0.06,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 7.6,
+          "typ": 8.0,
+          "max": 8.4,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C",
+          "min": 7.76,
+          "typ": 8.0,
+          "max": 8.24,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "iout",
+          "cond": "output current in excess of 1 A",
+          "min": 1.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1 (features)"
+        },
+        {
+          "param": "ilim",
+          "cond": "short-circuit current, TJ = 25 °C",
+          "min": 1.6,
+          "typ": 1.9,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5 (continued), page 6"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 1 A",
+          "min": null,
+          "typ": 0.5,
+          "max": 1.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 100 mA",
+          "min": null,
+          "typ": 0.11,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 (NDE)",
+          "min": null,
+          "typ": 23.3,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.4 thermal information, page 5"
+        },
+        {
+          "param": "top",
+          "cond": "LM2940-N and LM2940C, TO-220 (NDE)",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.3 recommended operating conditions, page 4"
+        }
+      ]
+    },
+    {
+      "variant": "lm2940_9",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940-N, 100 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940C, 1 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 10.5,
+          "typ": null,
+          "max": 26.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, input voltage"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VOUT + 2 V ≤ VIN ≤ 26 V, IOUT = 5 mA",
+          "min": null,
+          "typ": 0.01,
+          "max": 0.02,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VIN = VOUT + 5 V, IOUT = 1 A",
+          "min": null,
+          "typ": 0.03,
+          "max": 0.06,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 8.55,
+          "typ": 9.0,
+          "max": 9.45,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C",
+          "min": 8.73,
+          "typ": 9.0,
+          "max": 9.27,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "iout",
+          "cond": "output current in excess of 1 A",
+          "min": 1.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1 (features)"
+        },
+        {
+          "param": "ilim",
+          "cond": "short-circuit current, TJ = 25 °C",
+          "min": 1.6,
+          "typ": 1.9,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5 (continued), page 6"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 1 A",
+          "min": null,
+          "typ": 0.5,
+          "max": 1.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 100 mA",
+          "min": null,
+          "typ": 0.11,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 (NDE)",
+          "min": null,
+          "typ": 23.3,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.4 thermal information, page 5"
+        },
+        {
+          "param": "top",
+          "cond": "LM2940-N and LM2940C, TO-220 (NDE)",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.3 recommended operating conditions, page 4"
+        }
+      ]
+    },
+    {
+      "variant": "lm2940_10",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940-N, 100 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940C, 1 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 11.5,
+          "typ": null,
+          "max": 26.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, input voltage"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VOUT + 2 V ≤ VIN ≤ 26 V, IOUT = 5 mA",
+          "min": null,
+          "typ": 0.01,
+          "max": 0.02,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VIN = VOUT + 5 V, IOUT = 1 A",
+          "min": null,
+          "typ": 0.03,
+          "max": 0.06,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 9.5,
+          "typ": 10.0,
+          "max": 10.5,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C",
+          "min": 9.7,
+          "typ": 10.0,
+          "max": 10.3,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "iout",
+          "cond": "output current in excess of 1 A",
+          "min": 1.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1 (features)"
+        },
+        {
+          "param": "ilim",
+          "cond": "short-circuit current, TJ = 25 °C",
+          "min": 1.6,
+          "typ": 1.9,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5 (continued), page 6"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 1 A",
+          "min": null,
+          "typ": 0.5,
+          "max": 1.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 100 mA",
+          "min": null,
+          "typ": 0.11,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 (NDE)",
+          "min": null,
+          "typ": 23.3,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.4 thermal information, page 5"
+        },
+        {
+          "param": "top",
+          "cond": "LM2940-N and LM2940C, TO-220 (NDE)",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.3 recommended operating conditions, page 4"
+        }
+      ]
+    },
+    {
+      "variant": "lm2940_12",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940-N, 100 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940C, 1 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 13.6,
+          "typ": null,
+          "max": 26.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, input voltage"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VOUT + 2 V ≤ VIN ≤ 26 V, IOUT = 5 mA",
+          "min": null,
+          "typ": 0.01,
+          "max": 0.02,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VIN = VOUT + 5 V, IOUT = 1 A",
+          "min": null,
+          "typ": 0.03,
+          "max": 0.06,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 11.4,
+          "typ": 12.0,
+          "max": 12.6,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C",
+          "min": 11.64,
+          "typ": 12.0,
+          "max": 12.36,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "iout",
+          "cond": "output current in excess of 1 A",
+          "min": 1.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1 (features)"
+        },
+        {
+          "param": "ilim",
+          "cond": "short-circuit current, TJ = 25 °C",
+          "min": 1.6,
+          "typ": 1.9,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5 (continued), page 6"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 1 A",
+          "min": null,
+          "typ": 0.5,
+          "max": 1.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 100 mA",
+          "min": null,
+          "typ": 0.11,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 (NDE)",
+          "min": null,
+          "typ": 23.3,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.4 thermal information, page 5"
+        },
+        {
+          "param": "top",
+          "cond": "LM2940-N and LM2940C, TO-220 (NDE)",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.3 recommended operating conditions, page 4"
+        }
+      ]
+    },
+    {
+      "variant": "lm2940_15",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "type": "power",
+          "ref": "TI LM2940-N/LM2940C SNVS769J, section 5, NDE (TO-220) front view figure and Pin Functions table (IN 1, GND 2, OUT 3, GND 4 = tab)"
+        }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940-N, 100 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "vin_max",
+          "cond": "LM2940C, 1 ms transient",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.1, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 16.75,
+          "typ": null,
+          "max": 26.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, input voltage"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VOUT + 2 V ≤ VIN ≤ 26 V, IOUT = 5 mA",
+          "min": null,
+          "typ": 0.01,
+          "max": 0.02,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "iq",
+          "cond": "LM2940-N, VIN = VOUT + 5 V, IOUT = 1 A",
+          "min": null,
+          "typ": 0.03,
+          "max": 0.06,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, quiescent current, page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A",
+          "min": 14.25,
+          "typ": 15.0,
+          "max": 15.75,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "vout",
+          "cond": "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C",
+          "min": 14.55,
+          "typ": 15.0,
+          "max": 15.45,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), electrical characteristics for that voltage, output voltage"
+        },
+        {
+          "param": "iout",
+          "cond": "output current in excess of 1 A",
+          "min": 1.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), page 1 (features)"
+        },
+        {
+          "param": "ilim",
+          "cond": "short-circuit current, TJ = 25 °C",
+          "min": 1.6,
+          "typ": 1.9,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5 (continued), page 6"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 1 A",
+          "min": null,
+          "typ": 0.5,
+          "max": 1.0,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 100 mA",
+          "min": null,
+          "typ": 0.11,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.5, dropout voltage, page 5"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 (NDE)",
+          "min": null,
+          "typ": 23.3,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.4 thermal information, page 5"
+        },
+        {
+          "param": "top",
+          "cond": "LM2940-N and LM2940C, TO-220 (NDE)",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM2940-N/LM2940C SNVS769J (December 2014), 6.3 recommended operating conditions, page 4"
+        }
+      ]
+    }
+  ]
+}

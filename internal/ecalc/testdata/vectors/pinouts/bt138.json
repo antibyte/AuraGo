@@ -1,0 +1,133 @@
+{
+  "pinout": "bt138",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T1",
+          "type": "signal",
+          "ref": "WeEn BT138-600 Rev.01, page 2, Table 2 Pinning information (1 T1, 2 T2, 3 G, mb T2) and simplified outline"
+        },
+        {
+          "number": "2",
+          "name": "T2",
+          "type": "signal",
+          "ref": "WeEn BT138-600 Rev.01, page 2, Table 2 Pinning information (1 T1, 2 T2, 3 G, mb T2) and simplified outline"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "WeEn BT138-600 Rev.01, page 2, Table 2 Pinning information (1 T1, 2 T2, 3 G, mb T2) and simplified outline"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Four-quadrant triac",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 1, 1. General description"
+        },
+        {
+          "param": "vdrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 3, Table 5 Limiting values"
+        },
+        {
+          "param": "it_rms",
+          "cond": "full sine wave, Tmb ≤ 99 °C",
+          "min": null,
+          "typ": null,
+          "max": 12.0,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 3, Table 5 Limiting values"
+        },
+        {
+          "param": "itsm",
+          "cond": "full sine wave, Tj(init) = 25 °C, tp = 20 ms",
+          "min": null,
+          "typ": null,
+          "max": 95.0,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 3, Table 5 Limiting values"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 3, Table 5 Limiting values"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, IT = 0.1 A, T2+ G+, Tj = 25 °C",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.035,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 7, Table 7 Characteristics"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, IT = 0.1 A, T2+ G-, Tj = 25 °C",
+          "min": null,
+          "typ": 0.008,
+          "max": 0.035,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 7, Table 7 Characteristics"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, IT = 0.1 A, T2- G-, Tj = 25 °C",
+          "min": null,
+          "typ": 0.01,
+          "max": 0.035,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 7, Table 7 Characteristics"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, IT = 0.1 A, T2- G+, Tj = 25 °C",
+          "min": null,
+          "typ": 0.022,
+          "max": 0.07,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 7, Table 7 Characteristics"
+        },
+        {
+          "param": "vgt",
+          "cond": "VD = 12 V, IT = 0.1 A, Tj = 25 °C",
+          "min": null,
+          "typ": 0.7,
+          "max": 1.0,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 7, Table 7 Characteristics"
+        },
+        {
+          "param": "ih",
+          "cond": "VD = 12 V, Tj = 25 °C",
+          "min": null,
+          "typ": 0.006,
+          "max": 0.03,
+          "text": "",
+          "ref": "WeEn BT138-600 Rev.01 (16 March 2018), page 7, Table 7 Characteristics"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,811 @@
+{
+  "pinout": "zener_bzx79",
+  "variants": [
+    {
+      "variant": "bzx79_c5v1",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 4.8,
+          "typ": null,
+          "max": 5.4,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 2 V",
+          "min": null,
+          "typ": null,
+          "max": 2e-06,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c2v4",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 2.2,
+          "typ": null,
+          "max": 2.6,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 1 V",
+          "min": null,
+          "typ": null,
+          "max": 0.0001,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c3v3",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 3.1,
+          "typ": null,
+          "max": 3.5,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 1 V",
+          "min": null,
+          "typ": null,
+          "max": 2.5e-05,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c3v9",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 3.7,
+          "typ": null,
+          "max": 4.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 1 V",
+          "min": null,
+          "typ": null,
+          "max": 1e-05,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c4v7",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 4.4,
+          "typ": null,
+          "max": 5.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 2 V",
+          "min": null,
+          "typ": null,
+          "max": 3e-06,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c5v6",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 5.2,
+          "typ": null,
+          "max": 6.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 2 V",
+          "min": null,
+          "typ": null,
+          "max": 1e-06,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c6v2",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 5.8,
+          "typ": null,
+          "max": 6.6,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 4 V",
+          "min": null,
+          "typ": null,
+          "max": 3e-06,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c6v8",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 6.4,
+          "typ": null,
+          "max": 7.2,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 4 V",
+          "min": null,
+          "typ": null,
+          "max": 2e-06,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c9v1",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 8.5,
+          "typ": null,
+          "max": 9.6,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 6 V",
+          "min": null,
+          "typ": null,
+          "max": 5e-07,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c10",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 9.4,
+          "typ": null,
+          "max": 10.6,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 7 V",
+          "min": null,
+          "typ": null,
+          "max": 2e-07,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c12",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 11.4,
+          "typ": null,
+          "max": 12.7,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 8 V",
+          "min": null,
+          "typ": null,
+          "max": 1e-07,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c15",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 13.8,
+          "typ": null,
+          "max": 15.6,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 10.5 V",
+          "min": null,
+          "typ": null,
+          "max": 5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bzx79_c18",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi BZX79C2V4/D Rev. 5, page 1 (axial lead case 017AG); cathode band per the axial Zener convention (see record)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zener diode, 500 mW",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "ptot",
+          "cond": "TL ≤ 75 °C, lead length 3/8\"",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vz",
+          "cond": "IZ = 5 mA",
+          "min": 16.8,
+          "typ": null,
+          "max": 19.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "izt",
+          "min": null,
+          "typ": 0.005,
+          "max": null,
+          "ref": "p. 2, electrical characteristics (IZ column)"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 12.6 V",
+          "min": null,
+          "typ": null,
+          "max": 5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

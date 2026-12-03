@@ -1,0 +1,106 @@
+{
+  "pinout": "bs170",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D",
+          "type": "signal",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 1: marking diagram and pin assignment (1 Drain, 2 Gate, 3 Source), case 29 style 30"
+        },
+        {
+          "number": "2",
+          "name": "G",
+          "type": "signal",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 1: marking diagram and pin assignment (1 Drain, 2 Gate, 3 Source), case 29 style 30"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 1: marking diagram and pin assignment (1 Drain, 2 Gate, 3 Source), case 29 style 30"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET",
+          "ref": "PDF p1 title (N-channel)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 1, Maximum Ratings (VDS)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 1, Maximum Ratings (VGS continuous)"
+        },
+        {
+          "param": "id",
+          "cond": "continuous, package dissipation may limit it (sheet note)",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 1, Maximum Ratings (ID, Note)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 0.35,
+          "text": "",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 1, Maximum Ratings (PD)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 1, Maximum Ratings (TJ, Tstg -55 to +150 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 1 mA",
+          "min": 0.8,
+          "typ": 2.0,
+          "max": 3.0,
+          "text": "",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 200 mA",
+          "min": null,
+          "typ": 1.8,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi BS170/D Rev. 7, PDF page 2, Electrical Characteristics (rDS(on))"
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@
   doc: {en: "Fixed negative voltage regulators of the 79xx family such as the 7905 (−5 V) and 7912 (−12 V), drawn from the front: label side towards you, leads pointing down. The lead order is not that of the 78xx: ground, input, output from left to right, and the tab is the input.", de: "Negative Festspannungsregler der 79xx-Familie wie 7905 (−5 V) und 7912 (−12 V), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten. Die Anschlussfolge ist nicht die des 78xx: von links nach rechts Masse, Eingang, Ausgang, und die Metallfahne ist der Eingang."}
   notes: {en: "Not the 78xx order: from left to right the 79xx has ground, input, output, where the 78xx has input, ground, output. A board or a habit made for a 7805 therefore connects a 79xx wrongly. The metal tab is connected to the input (pin 2), the most negative voltage of the circuit, and not to ground: a heat sink on the tab carries the unregulated negative input voltage, so insulate it from the chassis, from ground and from the heat sink of a 78xx. Input voltage at most −35 V (TI: −25 V for the LM7905). The regulators need a capacitor at the input and at the output, close to the pins; TI names 2.2 µF and 1 µF as ceramic or solid tantalum, and 10 µF or more if aluminium electrolytics are used. The rails are negative, so the positive lead of a polarized capacitor goes to ground. ST and TI name the leads without numbering them: the numbers here are positions from left to right, and onsemi numbers its MC79xx the same way (1 ground, 2 input, 3 output). ST's TO-220FP has the same lead order.", de: "Nicht die Reihenfolge des 78xx: Von links nach rechts hat der 79xx Masse, Eingang, Ausgang, der 78xx dagegen Eingang, Masse, Ausgang. Eine Platine oder eine Gewohnheit für den 7805 schließt einen 79xx deshalb falsch an. Die Metallfahne ist mit dem Eingang (Pin 2) verbunden, der negativsten Spannung der Schaltung, und nicht mit Masse: Ein Kühlkörper an der Fahne führt die ungeregelte negative Eingangsspannung, also gegen Gehäuse, Masse und den Kühlkörper eines 78xx isolieren. Eingangsspannung höchstens −35 V (TI: −25 V beim LM7905). Die Regler brauchen je einen Kondensator am Eingang und am Ausgang, dicht an den Pins; TI nennt 2,2 µF und 1 µF als Keramik oder Tantal und 10 µF oder mehr bei Aluminium-Elkos. Die Schienen sind negativ, deshalb liegt der Pluspol eines gepolten Kondensators an Masse. ST und TI benennen die Anschlüsse, ohne sie zu nummerieren: Die Nummern hier sind Positionen von links nach rechts, und onsemi nummeriert seinen MC79xx genauso (1 Masse, 2 Eingang, 3 Ausgang). Das TO-220FP von ST hat dieselbe Anschlussfolge."}
   tags: ["l79xx", "l79", "l7905", "l7912", "l7915", "lm79xx", "lm7905", "lm7912", "lm7915", "7905", "7912", "7915", "79xx", "mc79xx", "mc7905", "negative regulator", "negativregler", "negativer spannungsregler", "regulator", "spannungsregler", "festspannungsregler", "to220", "to-220", "pinout", "belegung"]
-  source: "STMicroelectronics L79 datasheet DocID2149 Rev 22 (June 2014), Figure 2 Pin connections (top view); Texas Instruments LM79XX datasheet SNOSBQ7C (May 2013), Figure 1 TO-220 Package Front View; cross-checked against onsemi MC7900/D Rev. 21 (October 2021), page 1"
+  source: "STMicroelectronics L79 datasheet DS0428 Rev 24 (January 2019; Rev 22 of June 2014 read earlier), Figure 2 Pin connections (top view); Texas Instruments LM79XX datasheet SNOSBQ7C (May 2013), Figure 1 TO-220 Package Front View; cross-checked against onsemi MC7900/D Rev. 21 (October 2021), page 1"
   shape:
     type: to
     package: to220
@@ -19,6 +19,21 @@
     - {number: "1", name: "GROUND", function: {en: "Ground", de: "Masse"}, type: ground}
     - {number: "2", name: "INPUT", function: {en: "Unregulated negative input voltage, also on the tab", de: "Ungeregelte negative Eingangsspannung, auch an der Metallfahne"}, type: power}
     - {number: "3", name: "OUTPUT", function: {en: "Regulated negative fixed output", de: "Geregelter negativer Festspannungsausgang"}, type: power}
+  specs:
+    - {param: type, text: {en: "Fixed negative voltage regulator (L79xx series)", de: "Festspannungsregler, negativ (Serie L79xx)"}}
+    - {param: vin_max, max: "-35 V", cond: {en: "input is negative: down to -35 V", de: "Eingang negativ: bis -35 V"}}
+    - {param: tj, max: "150 °C", cond: {en: "operating, L79xxC", de: "Betrieb, L79xxC"}}
+    - {param: tj, max: "125 °C", cond: {en: "operating, L79xxAC", de: "Betrieb, L79xxAC"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: iq, max: "3 mA", cond: "L7905C, L7912C, L7915C, TJ = 25 °C"}
+    - {param: vout, min: "-5.2 V", typ: "-5 V", max: "-4.8 V", cond: "L7905C, TJ = 25 °C, VI = -10 V, IO = 500 mA"}
+    - {param: vout, min: "-12.5 V", typ: "-12 V", max: "-11.5 V", cond: "L7912C, TJ = 25 °C, VI = -19 V, IO = 500 mA"}
+    - {param: vout, min: "-15.6 V", typ: "-15 V", max: "-14.4 V", cond: "L7915C, TJ = 25 °C, VI = -23 V, IO = 500 mA"}
+    - {param: iout, max: "1.5 A", cond: {en: "with adequate heat sinking", de: "mit ausreichender Kühlung"}}
+    - {param: vdo, typ: "1.4 V", cond: "L7905C, IO = 1 A, TJ = 25 °C, ΔVO = 100 mV"}
+    - {param: vdo, typ: "1.1 V", cond: "L7912C and L7915C, IO = 1 A, TJ = 25 °C, ΔVO = 100 mV"}
+    - {param: rth_ja, max: "50 °C/W", cond: "TO-220"}
+    - {param: rth_jc, max: "5 °C/W", cond: "TO-220"}
 
 - id: lm337
   kind: pinout
@@ -37,6 +52,21 @@
     - {number: "1", name: "ADJUSTMENT", function: {en: "Sets the output voltage through a resistor divider", de: "Stellt die Ausgangsspannung über einen Spannungsteiler ein"}, type: signal}
     - {number: "2", name: "INPUT", function: {en: "Unregulated negative input voltage, also on the tab", de: "Ungeregelte negative Eingangsspannung, auch an der Metallfahne"}, type: power}
     - {number: "3", name: "OUTPUT", function: {en: "Regulated negative output", de: "Geregelter negativer Ausgang"}, type: power}
+  specs:
+    - {param: type, text: {en: "Adjustable negative voltage regulator", de: "Einstellbarer Spannungsregler, negativ"}}
+    - {param: vin_max, max: "-40 V", cond: {en: "input-to-output differential VI − VO (the sheet gives no absolute input voltage)", de: "Spannungsdifferenz Eingang-Ausgang VI − VO (das Datenblatt nennt keine absolute Eingangsspannung)"}}
+    - {param: tj, max: "150 °C", cond: {en: "operating virtual junction", de: "Sperrschicht im Betrieb"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vout, min: "-37 V", max: "-1.2 V", cond: {en: "adjustable range", de: "einstellbarer Bereich"}}
+    - {param: iout, min: "10 mA", max: "1.5 A", cond: "|VI − VO| ≤ 40 V, P ≤ 15 W"}
+    - {param: iload_min, typ: "2.5 mA", max: "10 mA", cond: {en: "LM337, |VI − VO| ≤ 40 V (typ 1.5 mA, max 6 mA at ≤ 10 V)", de: "LM337, |VI − VO| ≤ 40 V (typ 1,5 mA, max 6 mA bei ≤ 10 V)"}}
+    - {param: ilim, min: "1.5 A", typ: "2.2 A", cond: {en: "peak output current, LM337, |VI − VO| ≤ 15 V", de: "Spitzen-Ausgangsstrom, LM337, |VI − VO| ≤ 15 V"}}
+    - {param: ilim, min: "150 mA", typ: "400 mA", cond: {en: "peak output current, LM337, |VI − VO| ≤ 40 V, TJ = 25 °C", de: "Spitzen-Ausgangsstrom, LM337, |VI − VO| ≤ 40 V, TJ = 25 °C"}}
+    - {param: vdo, max: "2.5 V", cond: {en: "minimum |VI − VO| of the recommended range (derived: the sheet has no dropout row)", de: "kleinster Betrag |VI − VO| des empfohlenen Bereichs (abgeleitet: das Datenblatt hat keine Dropout-Zeile)"}}
+    - {param: vref, min: "-1.287 V", typ: "-1.25 V", max: "-1.213 V", cond: {en: "OUTPUT to ADJUSTMENT, LM337, TJ = 25 °C, VI − VO = −3 V to −40 V, IO = 10 mA to 1.5 A", de: "OUTPUT gegen ADJUSTMENT, LM337, TJ = 25 °C, VI − VO = −3 V bis −40 V, IO = 10 mA bis 1,5 A"}}
+    - {param: vref, min: "-1.3 V", typ: "-1.25 V", max: "-1.2 V", cond: {en: "OUTPUT to ADJUSTMENT, LM337, TJ = MIN to MAX", de: "OUTPUT gegen ADJUSTMENT, LM337, TJ = MIN bis MAX"}}
+    - {param: rth_ja, typ: "24.8 °C/W", cond: "TO-220 KCS"}
+    - {param: top, min: "0 °C", max: "125 °C", cond: {en: "junction, LM337", de: "Sperrschicht, LM337"}}
 
 - id: lm2596
   kind: pinout
@@ -57,6 +87,24 @@
     - {number: "3", name: "Ground", function: {en: "Circuit ground, also on the tab", de: "Schaltungsmasse, auch an der Metallfahne"}, type: ground}
     - {number: "4", name: "Feedback", function: {en: "Senses the regulated output voltage, directly or through the divider of the adjustable version", de: "Misst die geregelte Ausgangsspannung, direkt oder über den Spannungsteiler der einstellbaren Version"}, type: signal}
     - {number: "5", name: "ON/OFF", function: {en: "Shutdown input: low or open = on, above about 1.3 V = off", de: "Abschalteingang: low oder offen = ein, über etwa 1,3 V = aus"}, type: signal, notes: {en: "At most 25 V on TI's part.", de: "Beim Baustein von TI höchstens 25 V."}}
+  specs:
+    - {param: type, text: {en: "Step-down (buck) switching regulator, 150 kHz, 3 A", de: "Abwärts-Schaltregler (Buck), 150 kHz, 3 A"}}
+    - {param: vin_max, max: "45 V"}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "4.5 V", max: "40 V"}
+    - {param: iq, typ: "5 mA", max: "10 mA", cond: {en: "operating, TJ = 25 °C; feedback pin forced to switch the output transistor off", de: "Betrieb, TJ = 25 °C; Feedback-Pin zwingt den Ausgangstransistor in Sperrung"}}
+    - {param: iq, typ: "80 µA", max: "200 µA", cond: {en: "standby, ON/OFF pin = 5 V, TJ = 25 °C", de: "Standby, ON/OFF-Pin = 5 V, TJ = 25 °C"}}
+    - {param: vout, min: "3.168 V", typ: "3.3 V", max: "3.432 V", cond: {en: "3.3 V version, TJ = 25 °C, VIN = 4.75 V to 40 V, ILOAD = 0.2 A to 3 A", de: "3,3-V-Version, TJ = 25 °C, VIN = 4,75 V bis 40 V, ILOAD = 0,2 A bis 3 A"}}
+    - {param: vout, min: "4.8 V", typ: "5 V", max: "5.2 V", cond: {en: "5 V version, TJ = 25 °C, VIN = 7 V to 40 V, ILOAD = 0.2 A to 3 A", de: "5-V-Version, TJ = 25 °C, VIN = 7 V bis 40 V, ILOAD = 0,2 A bis 3 A"}}
+    - {param: vout, min: "11.52 V", typ: "12 V", max: "12.48 V", cond: {en: "12 V version, TJ = 25 °C, VIN = 15 V to 40 V, ILOAD = 0.2 A to 3 A", de: "12-V-Version, TJ = 25 °C, VIN = 15 V bis 40 V, ILOAD = 0,2 A bis 3 A"}}
+    - {param: iout, max: "3 A", cond: {en: "load current ILOAD", de: "Laststrom ILOAD"}}
+    - {param: ilim, min: "3.6 A", typ: "4.5 A", max: "6.9 A", cond: {en: "peak current, TJ = 25 °C; no diode, inductor or capacitor on the output", de: "Spitzenstrom, TJ = 25 °C; ohne Diode, Spule und Kondensator am Ausgang"}}
+    - {param: vref, min: "1.193 V", typ: "1.23 V", max: "1.267 V", cond: {en: "adjustable version, feedback voltage VFB, TJ = 25 °C, VOUT programmed for 3 V", de: "einstellbare Version, Rückführspannung VFB, TJ = 25 °C, VOUT auf 3 V eingestellt"}}
+    - {param: fsw, min: "127 kHz", typ: "150 kHz", max: "173 kHz", cond: {en: "oscillator frequency fO, TJ = 25 °C, ILOAD = 500 mA (110 kHz to 173 kHz over temperature)", de: "Oszillatorfrequenz fO, TJ = 25 °C, ILOAD = 500 mA (110 kHz bis 173 kHz über Temperatur)"}}
+    - {param: rth_ja, typ: "50 °C/W", cond: {en: "TO-220 NDZ, no heat sink, mounted vertically", de: "TO-220 NDZ, ohne Kühlkörper, senkrecht montiert"}}
+    - {param: rth_jc, typ: "2 °C/W", cond: {en: "TO-220 NDZ, junction to case (top)", de: "TO-220 NDZ, Sperrschicht zum Gehäuse (oben)"}}
+    - {param: top, min: "-40 °C", max: "125 °C"}
 
 - id: tl072
   kind: pinout
@@ -64,7 +112,7 @@
   group: ics
   name: {cs: "TL072 / TL082 (DIP-8)", da: "TL072 / TL082 (DIP-8)", de: "TL072 / TL082 (DIP-8)", el: "TL072 / TL082 (DIP-8)", en: "TL072 / TL082 (DIP-8)", es: "TL072 / TL082 (DIP-8)", fr: "TL072 / TL082 (DIP-8)", hi: "TL072 / TL082 (DIP-8)", it: "TL072 / TL082 (DIP-8)", ja: "TL072 / TL082 (DIP-8)", nl: "TL072 / TL082 (DIP-8)", no: "TL072 / TL082 (DIP-8)", pl: "TL072 / TL082 (DIP-8)", pt: "TL072 / TL082 (DIP-8)", sv: "TL072 / TL082 (DIP-8)", zh: "TL072 / TL082 (DIP-8)"}
   doc: {en: "Dual operational amplifiers with JFET inputs, TL072 (low noise) and TL082, drawn as the 8-pin PDIP from above. The pin assignment is the standard dual op-amp one, the same as the LM358.", de: "Doppel-Operationsverstärker mit JFET-Eingängen, TL072 (rauscharm) und TL082, gezeichnet als 8-poliges PDIP von oben. Die Belegung ist die übliche der Doppel-Operationsverstärker, dieselbe wie beim LM358."}
-  notes: {en: "Same pins as the LM358 and the NE5532, but not the same behaviour: the inputs do not work down to the negative supply. TI specifies an input voltage of at least VCC− + 4 V (VCC− + 2 V on the older die), so on a single supply the signal has to be biased to about half the supply, and a circuit drawn for an LM358 with inputs at ground does not work with a TL072. Supply between VCC+ and VCC−: 4.5 V to 40 V (±2.25 V to ±20 V) on TI's current parts in PDIP, absolute maximum 42 V; 10 V to 30 V and an absolute maximum of 36 V on the older die (TI names the SO packages PS and NS and the M versions). For a part of unknown age or of another maker keep to ±15 V and check its own datasheet. With a split supply pin 4 is the negative rail, not ground. The other 8-pin packages of both datasheets (SOIC, SO, TSSOP and others) have the same pin numbers. The single TL071 and the quad TL074 are different packages; the TL074 has the pin assignment of the LM324.", de: "Dieselben Pins wie LM358 und NE5532, aber nicht dasselbe Verhalten: Die Eingänge arbeiten nicht bis zur negativen Versorgung. TI gibt eine Eingangsspannung von mindestens VCC− + 4 V an (VCC− + 2 V beim älteren Chip), bei Einfachversorgung muss das Signal also auf etwa die halbe Versorgung vorgespannt werden, und eine für den LM358 gezeichnete Schaltung mit Eingängen an Masse funktioniert mit einem TL072 nicht. Versorgung zwischen VCC+ und VCC−: 4,5 V bis 40 V (±2,25 V bis ±20 V) bei den aktuellen TI-Bausteinen im PDIP, absolutes Maximum 42 V; 10 V bis 30 V und ein absolutes Maximum von 36 V beim älteren Chip (TI nennt die SO-Gehäuse PS und NS und die M-Versionen). Bei einem Baustein unbekannten Alters oder eines anderen Herstellers bei ±15 V bleiben und dessen eigenes Datenblatt prüfen. Bei geteilter Versorgung ist Pin 4 die negative Schiene, nicht Masse. Die übrigen 8-poligen Gehäuse beider Datenblätter (SOIC, SO, TSSOP und andere) haben dieselben Pin-Nummern. Der einfache TL071 und der vierfache TL074 sind andere Gehäuse; der TL074 hat die Belegung des LM324."}
+  notes: {en: "Same pins as the LM358 and the NE5532, but not the same behaviour: the inputs do not work down to the negative supply. TI specifies an input voltage of at least VCC− + 4 V (VCC− + 2 V on the older die), so on a single supply the signal has to be biased to about half the supply, and a circuit drawn for an LM358 with inputs at ground does not work with a TL072. Supply between VCC+ and VCC−: 4.5 V to 40 V (±2.25 V to ±20 V) on TI's current parts in PDIP, absolute maximum 42 V; 10 V to 30 V and an absolute maximum of 36 V for the PS and NS packages and the TL07xM versions (TI's tables split the ranges by package and version, not by die). For a part of unknown age or of another maker keep to ±15 V and check its own datasheet. With a split supply pin 4 is the negative rail, not ground. The other 8-pin packages of both datasheets (SOIC, SO, TSSOP and others) have the same pin numbers. The single TL071 and the quad TL074 are different packages; the TL074 has the pin assignment of the LM324.", de: "Dieselben Pins wie LM358 und NE5532, aber nicht dasselbe Verhalten: Die Eingänge arbeiten nicht bis zur negativen Versorgung. TI gibt eine Eingangsspannung von mindestens VCC− + 4 V an (VCC− + 2 V beim älteren Chip), bei Einfachversorgung muss das Signal also auf etwa die halbe Versorgung vorgespannt werden, und eine für den LM358 gezeichnete Schaltung mit Eingängen an Masse funktioniert mit einem TL072 nicht. Versorgung zwischen VCC+ und VCC−: 4,5 V bis 40 V (±2,25 V bis ±20 V) bei den aktuellen TI-Bausteinen im PDIP, absolutes Maximum 42 V; 10 V bis 30 V und ein absolutes Maximum von 36 V bei den Gehäusen PS und NS und den M-Versionen (TI trennt die Bereiche nach Gehäuse und Version, nicht nach Chip). Bei einem Baustein unbekannten Alters oder eines anderen Herstellers bei ±15 V bleiben und dessen eigenes Datenblatt prüfen. Bei geteilter Versorgung ist Pin 4 die negative Schiene, nicht Masse. Die übrigen 8-poligen Gehäuse beider Datenblätter (SOIC, SO, TSSOP und andere) haben dieselben Pin-Nummern. Der einfache TL071 und der vierfache TL074 sind andere Gehäuse; der TL074 hat die Belegung des LM324."}
   tags: ["tl072", "tl082", "tl072cp", "tl082cp", "tl07x", "tl08x", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "jfet", "fet-input", "bifet", "dual", "doppel", "audio", "low noise", "rauscharm", "dip8", "dip-8", "pinout", "belegung"]
   source: "Texas Instruments TL07xx datasheet SLOS080W (July 2025), section 4, Figure 4-5 and Table 4-3; Texas Instruments TL08xx datasheet SLOS081O (September 2025), section 4, Figure 4-5 and Table 4-3"
   shape:
@@ -79,6 +127,24 @@
     - {number: "6", name: "2IN-", function: {en: "Inverting input of amplifier 2", de: "Invertierender Eingang von Verstärker 2"}, type: signal}
     - {number: "7", name: "2OUT", function: {en: "Output of amplifier 2", de: "Ausgang von Verstärker 2"}, type: signal}
     - {number: "8", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+  specs:
+    - {param: type, text: {en: "Dual JFET-input operational amplifier, low noise", de: "Doppel-Operationsverstärker mit JFET-Eingang, rauscharm"}}
+    - {param: vcc_max, max: "42 V", cond: {en: "all devices except NS, PS packages and TL07xM (VCC+ to VCC−)", de: "alle Typen außer NS-, PS-Gehäuse und TL07xM (VCC+ bis VCC−)"}}
+    - {param: vcc_max, max: "36 V", cond: {en: "NS and PS packages and TL07xM", de: "NS- und PS-Gehäuse sowie TL07xM"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "4.5 V", max: "40 V", cond: {en: "all devices except NS, PS packages and TL07xM (VCC+ to VCC−)", de: "alle Typen außer NS-, PS-Gehäuse und TL07xM (VCC+ bis VCC−)"}}
+    - {param: vsupply, min: "10 V", max: "30 V", cond: {en: "NS and PS packages and TL07xM", de: "NS- und PS-Gehäuse sowie TL07xM"}}
+    - {param: icc, typ: "1.4 mA", max: "2.5 mA", cond: {en: "per amplifier, VO = 0 V, no load, VS = ±15 V, TA = 25 °C", de: "je Verstärker, VO = 0 V, ohne Last, VS = ±15 V, TA = 25 °C"}}
+    - {param: gbw, typ: "5.25 MHz", cond: {en: "TL07xC, all devices other than NS, PS packages, VS = ±15 V, TA = 25 °C", de: "TL07xC, alle Typen außer NS-, PS-Gehäuse, VS = ±15 V, TA = 25 °C"}}
+    - {param: gbw, typ: "3 MHz", cond: {en: "TL07xC, NS and PS packages, VS = ±15 V, TA = 25 °C", de: "TL07xC, NS- und PS-Gehäuse, VS = ±15 V, TA = 25 °C"}}
+    - {param: slew, min: "8 V/µs", typ: "20 V/µs", cond: "TL07xC, VI = 10 V, CL = 100 pF, RL = 2 kΩ, VS = ±15 V, TA = 25 °C"}
+    - {param: vos, typ: "3 mV", max: "10 mV", cond: "TL07xC (TL072), RS = 50 Ω, VS = ±15 V, TA = 25 °C"}
+    - {param: vos, typ: "3 mV", max: "6 mV", cond: "TL07xAC (TL072A), RS = 50 Ω, VS = ±15 V, TA = 25 °C"}
+    - {param: vos, typ: "2 mV", max: "3 mV", cond: "TL07xBC (TL072B), RS = 50 Ω, VS = ±15 V, TA = 25 °C"}
+    - {param: ib, typ: "65 pA", max: "200 pA", cond: "TL07xC, VO = 0 V, VS = ±15 V, TA = 25 °C"}
+    - {param: rth_ja, typ: "85 °C/W", cond: {en: "TL072 in PDIP (P), 8 pins", de: "TL072 im PDIP (P), 8 Pins"}}
+    - {param: top, min: "0 °C", max: "70 °C", cond: "TL07xC"}
 
 - id: ne5532
   kind: pinout
@@ -101,6 +167,19 @@
     - {number: "6", name: "2IN-", function: {en: "Inverting input of amplifier 2", de: "Invertierender Eingang von Verstärker 2"}, type: signal}
     - {number: "7", name: "2OUT", function: {en: "Output of amplifier 2", de: "Ausgang von Verstärker 2"}, type: signal}
     - {number: "8", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+  specs:
+    - {param: type, text: {en: "Dual low-noise bipolar operational amplifier", de: "Doppel-Operationsverstärker, bipolar, rauscharm"}}
+    - {param: vcc_max, max: "18 V", cond: {en: "each rail (VCC+ and |VCC−|)", de: "je Schiene (VCC+ und |VCC−|)"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-60 °C", max: "125 °C"}
+    - {param: vsupply, min: "5 V", max: "15 V", cond: {en: "each rail of the split supply, VCC+ and |VCC−|", de: "je Schiene der symmetrischen Versorgung, VCC+ und |VCC−|"}}
+    - {param: icc, typ: "6 mA", max: "16 mA", cond: {en: "total supply current (both amplifiers), VO = 0, no load, VCC± = ±15 V, TA = 25 °C", de: "Gesamtstrom (beide Verstärker), VO = 0, ohne Last, VCC± = ±15 V, TA = 25 °C"}}
+    - {param: gbw, typ: "12 MHz", cond: {en: "unity-gain bandwidth B1, VCC± = ±15 V, TA = 25 °C", de: "Einheitsverstärkungs-Bandbreite B1, VCC± = ±15 V, TA = 25 °C"}}
+    - {param: slew, typ: "5 V/µs", cond: {en: "unity gain, VCC± = ±15 V, TA = 25 °C", de: "Verstärkung 1, VCC± = ±15 V, TA = 25 °C"}}
+    - {param: vos, typ: "0.5 mV", max: "4 mV", cond: "VO = 0, VCC± = ±15 V, TA = 25 °C"}
+    - {param: ib, typ: "200 nA", max: "800 nA", cond: "VCC± = ±15 V, TA = 25 °C"}
+    - {param: rth_ja, typ: "85 °C/W", cond: "PDIP (P), 8 pins"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: "NE5532, NE5532A"}
 
 - id: lm311
   kind: pinout
@@ -123,6 +202,20 @@
     - {number: "6", name: "BAL/STRB", function: {en: "Offset balancing and strobe", de: "Offsetabgleich und Strobe"}, type: signal, notes: {en: "Never connect it straight to ground: the strobe is driven with a current of 3 mA to 5 mA.", de: "Nie direkt an Masse legen: Der Strobe wird mit einem Strom von 3 mA bis 5 mA angesteuert."}}
     - {number: "7", name: "COL OUT", function: {en: "Output, open collector of the output transistor", de: "Ausgang, offener Kollektor des Ausgangstransistors"}, type: signal, notes: {en: "Needs a pull-up resistor: the output only pulls low.", de: "Braucht einen Pull-up-Widerstand: Der Ausgang zieht nur nach low."}}
     - {number: "8", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+  specs:
+    - {param: type, text: {en: "Single voltage comparator, uncommitted output transistor with strobe", de: "Einzelner Spannungskomparator, freier Ausgangstransistor mit Strobe"}}
+    - {param: vceo, max: "40 V", cond: {en: "output collector to VCC−, LM311", de: "Ausgangs-Kollektor gegen VCC−, LM311"}}
+    - {param: vcc_max, max: "36 V", cond: "VCC+ − VCC−"}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "3.5 V", max: "30 V", cond: "VCC+ − VCC−"}
+    - {param: icc, typ: "5.1 mA", max: "7.5 mA", cond: {en: "positive supply current ICC+, output low, no load, VCC± = ±15 V, TA = 25 °C", de: "positiver Versorgungsstrom ICC+, Ausgang low, ohne Last, VCC± = ±15 V, TA = 25 °C"}}
+    - {param: icc, typ: "4.1 mA", max: "5 mA", cond: {en: "negative supply current ICC−, output high, no load, VCC± = ±15 V, TA = 25 °C; magnitude", de: "negativer Versorgungsstrom ICC−, Ausgang high, ohne Last, VCC± = ±15 V, TA = 25 °C; Betrag"}}
+    - {param: tresp, typ: "115 ns", cond: {en: "low-to-high output, 100 mV input step with 5 mV overdrive, RC = 500 Ω to 5 V, CL = 5 pF, VCC± = ±15 V, TA = 25 °C", de: "Ausgang low nach high, 100-mV-Eingangssprung mit 5 mV Übersteuerung, RC = 500 Ω an 5 V, CL = 5 pF, VCC± = ±15 V, TA = 25 °C"}}
+    - {param: tresp, typ: "165 ns", cond: {en: "high-to-low output, 100 mV input step with 5 mV overdrive, RC = 500 Ω to 5 V, CL = 5 pF, VCC± = ±15 V, TA = 25 °C", de: "Ausgang high nach low, 100-mV-Eingangssprung mit 5 mV Übersteuerung, RC = 500 Ω an 5 V, CL = 5 pF, VCC± = ±15 V, TA = 25 °C"}}
+    - {param: vos, typ: "2 mV", max: "7.5 mV", cond: "LM311, TA = 25 °C, VCC± = ±15 V"}
+    - {param: ib, typ: "100 nA", max: "250 nA", cond: "LM311, 1 V ≤ VO ≤ 14 V, TA = 25 °C"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: "LM311"}
 
 - id: mc34063
   kind: pinout
@@ -145,6 +238,23 @@
     - {number: "6", name: "VCC", function: {en: "Supply, 3 V to 40 V", de: "Versorgung, 3 V bis 40 V"}, type: power}
     - {number: "7", name: "Ipk Sense", function: {en: "Peak current sense, to the sense resistor at VCC", de: "Spitzenstrommessung, zum Messwiderstand an VCC"}, type: signal, notes: {en: "Connect it to pin 6 if no current limiting is used.", de: "Ohne Strombegrenzung mit Pin 6 verbinden."}}
     - {number: "8", name: "Driver Collector", function: {en: "Collector of the driver transistor of the Darlington switch", de: "Kollektor des Treibertransistors des Darlington-Schalters"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Switching regulator control circuit with 1.5 A switch (step-down, step-up, inverting)", de: "Schaltregler-Steuerschaltung mit 1,5-A-Schalter (Abwärts-, Aufwärts-, invertierender Wandler)"}}
+    - {param: vcc_max, max: "40 V"}
+    - {param: ptot, max: "1.25 W", cond: {en: "plastic DIP (P, P1), TA = 25 °C", de: "Kunststoff-DIP (P, P1), TA = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "3 V", max: "40 V"}
+    - {param: icc, max: "4 mA", cond: "VCC = 5 V to 40 V, CT = 1 nF, pin 7 = VCC, VPin5 > Vth, pin 2 = GND, remaining pins open"}
+    - {param: iout, max: "1.5 A", cond: {en: "switch current ISW", de: "Schalterstrom ISW"}}
+    - {param: vref, min: "1.225 V", typ: "1.25 V", max: "1.275 V", cond: {en: "comparator threshold, TA = 25 °C", de: "Komparatorschwelle, TA = 25 °C"}}
+    - {param: vref, min: "1.21 V", max: "1.29 V", cond: {en: "comparator threshold, TA = Tlow to Thigh", de: "Komparatorschwelle, TA = Tlow bis Thigh"}}
+    - {param: hfe, min: "50", typ: "75", cond: {en: "output switch, ISW = 1 A, VCE = 5 V, TA = 25 °C", de: "Ausgangsschalter, ISW = 1 A, VCE = 5 V, TA = 25 °C"}}
+    - {param: vce_sat, typ: "1 V", max: "1.3 V", cond: {en: "output switch, Darlington connection (pins 1 and 8 connected), ISW = 1 A", de: "Ausgangsschalter, Darlington-Schaltung (Pins 1 und 8 verbunden), ISW = 1 A"}}
+    - {param: fmax, max: "100 kHz", cond: {en: "frequency operation up to", de: "Betriebsfrequenz bis"}}
+    - {param: fsw, min: "24 kHz", typ: "33 kHz", max: "42 kHz", cond: {en: "oscillator frequency fosc, VPin5 = 0 V, CT = 1 nF, TA = 25 °C", de: "Oszillatorfrequenz fosc, VPin5 = 0 V, CT = 1 nF, TA = 25 °C"}}
+    - {param: rth_ja, typ: "115 °C/W", cond: {en: "plastic DIP (P, P1)", de: "Kunststoff-DIP (P, P1)"}}
+    - {param: top, min: "0 °C", max: "70 °C", cond: {en: "ambient, MC34063A", de: "Umgebung, MC34063A"}}
 
 - id: tl494
   kind: pinout
@@ -175,6 +285,21 @@
     - {number: "14", name: "REF", function: {en: "5 V reference output", de: "5-V-Referenzausgang"}, type: signal}
     - {number: "15", name: "2IN-", function: {en: "Inverting input of error amplifier 2", de: "Invertierender Eingang von Fehlerverstärker 2"}, type: signal}
     - {number: "16", name: "2IN+", function: {en: "Non-inverting input of error amplifier 2", de: "Nichtinvertierender Eingang von Fehlerverstärker 2"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Pulse-width-modulation control circuit, two error amplifiers, two output transistors", de: "PWM-Steuerschaltung, zwei Fehlerverstärker, zwei Ausgangstransistoren"}}
+    - {param: vceo, max: "41 V", cond: {en: "collector output voltage (absolute maximum), recommended 40 V", de: "Kollektor-Ausgangsspannung (Absolutwert), empfohlen 40 V"}}
+    - {param: vcc_max, max: "41 V"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "7 V", max: "40 V"}
+    - {param: icc, typ: "1.62 mA", max: "10 mA", cond: {en: "standby, RT = Vref, other inputs and outputs open, VCC = 15 V", de: "Standby, RT = Vref, andere Ein- und Ausgänge offen, VCC = 15 V"}}
+    - {param: icc, typ: "1.68 mA", max: "15 mA", cond: {en: "standby, RT = Vref, other inputs and outputs open, VCC = 40 V", de: "Standby, RT = Vref, andere Ein- und Ausgänge offen, VCC = 40 V"}}
+    - {param: iout, max: "200 mA", cond: {en: "collector output current of each output transistor, recommended (absolute maximum 250 mA)", de: "Kollektor-Ausgangsstrom je Ausgangstransistor, empfohlen (Absolutwert 250 mA)"}}
+    - {param: vref, min: "4.75 V", typ: "5 V", max: "5.25 V", cond: {en: "reference output REF, IO = 1 mA, VCC = 15 V", de: "Referenzausgang REF, IO = 1 mA, VCC = 15 V"}}
+    - {param: vce_sat, typ: "0.5 V", max: "1.3 V", cond: {en: "common-source (C1E1, C2E2), VE = 0, IC = 200 mA", de: "Emitter an Masse (C1E1, C2E2), VE = 0, IC = 200 mA"}}
+    - {param: vce_sat, typ: "1.65 V", max: "2.5 V", cond: {en: "source follower, VO(C1 or C2) = 15 V, IE = −200 mA", de: "Emitterfolger, VO(C1 oder C2) = 15 V, IE = −200 mA"}}
+    - {param: fmax, max: "300 kHz", cond: {en: "oscillator frequency, recommended operating range 1 kHz to 300 kHz", de: "Oszillatorfrequenz, empfohlener Bereich 1 kHz bis 300 kHz"}}
+    - {param: rth_ja, typ: "73.8 °C/W", cond: "PDIP (N), 16 pins"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: {en: "TL494C (TL494I: -40 °C to 85 °C)", de: "TL494C (TL494I: -40 °C bis 85 °C)"}}
 
 - id: uc3842
   kind: pinout
@@ -197,6 +322,21 @@
     - {number: "6", name: "OUTPUT", function: {en: "Gate drive output for the external MOSFET, up to 1 A peak", de: "Gate-Treiberausgang für den externen MOSFET, bis 1 A Spitze"}, type: signal}
     - {number: "7", name: "VCC", function: {en: "Supply of the controller and of the gate driver", de: "Versorgung des Reglers und des Gate-Treibers"}, type: power}
     - {number: "8", name: "VREF", function: {en: "5 V reference output", de: "5-V-Referenzausgang"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Current-mode PWM controller (UC3842: 16 V start, up to 100 % duty cycle)", de: "Current-Mode-PWM-Controller (UC3842: Start bei 16 V, bis 100 % Tastgrad)"}}
+    - {param: vcc_max, max: "30 V", cond: {en: "low-impedance source; self limiting for IVCC < 30 mA", de: "niederohmige Quelle; selbstbegrenzend bei IVCC < 30 mA"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "12 V", max: "28 V", cond: "VVCC"}
+    - {param: icc, typ: "0.5 mA", max: "1 mA", cond: {en: "start-up current", de: "Anlaufstrom"}}
+    - {param: icc, typ: "11 mA", max: "17 mA", cond: {en: "operating supply current, VVFB = VISENSE = 0 V", de: "Betriebsstrom, VVFB = VISENSE = 0 V"}}
+    - {param: iout, max: "200 mA", cond: {en: "average output current, recommended", de: "mittlerer Ausgangsstrom, empfohlen"}}
+    - {param: iout_pk, max: "1 A", cond: {en: "output drive current (±1 A absolute maximum)", de: "Ausgangsstrom (±1 A Absolutwert)"}}
+    - {param: vref, min: "4.9 V", typ: "5 V", max: "5.1 V", cond: "UC384x, IVREF = 1 mA, TJ = 25 °C"}
+    - {param: fmax, max: "500 kHz", cond: {en: "oscillator frequency, recommended operating range (typical 100 kHz)", de: "Oszillatorfrequenz, empfohlener Bereich (typisch 100 kHz)"}}
+    - {param: fsw, min: "47 kHz", typ: "52 kHz", max: "57 kHz", cond: {en: "UC3842 and UC3843: switching frequency equals the oscillator frequency fOSC (initial accuracy, TJ = 25 °C, RRT = 10 kΩ, CCT = 3.3 nF); UC3844 and UC3845 switch at half of it", de: "UC3842 und UC3843: Schaltfrequenz gleich Oszillatorfrequenz fOSC (Anfangsgenauigkeit, TJ = 25 °C, RRT = 10 kΩ, CCT = 3,3 nF); UC3844 und UC3845 schalten mit der Hälfte"}}
+    - {param: rth_ja, typ: "74.1 °C/W", cond: "PDIP (P), 8 pins"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: "UC384x"}
 
 - id: ir2110
   kind: pinout
@@ -225,6 +365,22 @@
     - {number: "12", name: "LIN", function: {en: "Logic input for the low side output LO, in phase", de: "Logikeingang für den Low-Side-Ausgang LO, gleichphasig"}, type: signal}
     - {number: "13", name: "VSS", function: {en: "Logic ground", de: "Logikmasse"}, type: ground}
     - {number: "14", name: "NC", function: {en: "No lead at this position", de: "An dieser Position ist kein Anschluss"}, type: nc}
+  specs:
+    - {param: type, text: {en: "High and low side gate driver for N-channel MOSFET and IGBT (IR2110)", de: "High- und Low-Side-Gate-Treiber für N-Kanal-MOSFET und IGBT (IR2110)"}}
+    - {param: vcc_max, max: "25 V", cond: {en: "VCC, low side fixed supply", de: "VCC, feste Low-Side-Versorgung"}}
+    - {param: voffset_max, max: "500 V", cond: {en: "IR2110, high side floating supply offset voltage VS, recommended (IR2113: 600 V)", de: "IR2110, High-Side-Offsetspannung VS, empfohlen (IR2113: 600 V)"}}
+    - {param: ptot, max: "1.6 W", cond: {en: "14-lead DIP, TA ≤ 25 °C", de: "14-Pin-DIP, TA ≤ 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-55 °C", max: "150 °C"}
+    - {param: vsupply, min: "10 V", max: "20 V", cond: {en: "VCC, low side fixed supply", de: "VCC, feste Low-Side-Versorgung"}}
+    - {param: vsupply, min: "3 V", max: "20 V", cond: {en: "VDD, logic supply, referenced to VSS", de: "VDD, Logikversorgung, bezogen auf VSS"}}
+    - {param: iq, typ: "180 µA", max: "340 µA", cond: {en: "quiescent VCC supply current, VIN = 0 V or VDD", de: "Ruhestrom VCC, VIN = 0 V oder VDD"}}
+    - {param: iout_pk, min: "2 A", typ: "2.5 A", cond: {en: "source current per channel, output high short-circuit pulsed current, VO = 0 V, VIN = VDD, PW ≤ 10 µs", de: "Quellstrom je Kanal, Kurzschluss-Spitzenstrom Ausgang high, VO = 0 V, VIN = VDD, PW ≤ 10 µs"}}
+    - {param: iout_pk, min: "2 A", typ: "2.5 A", cond: {en: "sink current per channel, output low short-circuit pulsed current, VO = 15 V, VIN = 0 V, PW ≤ 10 µs", de: "Senkenstrom je Kanal, Kurzschluss-Spitzenstrom Ausgang low, VO = 15 V, VIN = 0 V, PW ≤ 10 µs"}}
+    - {param: tpd, typ: "120 ns", max: "150 ns", cond: {en: "turn-on propagation delay, VS = 0 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C", de: "Einschaltverzögerung, VS = 0 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C"}}
+    - {param: tpd, typ: "94 ns", max: "125 ns", cond: {en: "turn-off propagation delay, VS = 500 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C", de: "Ausschaltverzögerung, VS = 500 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C"}}
+    - {param: rth_ja, max: "75 °C/W", cond: {en: "14-lead DIP", de: "14-Pin-DIP"}}
+    - {param: top, min: "-40 °C", max: "125 °C", cond: {en: "ambient", de: "Umgebung"}}
 
 - id: ir2104
   kind: pinout
@@ -247,6 +403,22 @@
     - {number: "6", name: "VS", function: {en: "High side floating supply return (source of the high side transistor, load node)", de: "Rückleiter der schwimmenden High-Side-Versorgung (Source des High-Side-Transistors, Lastknoten)"}, type: power, notes: {en: "Not a ground: this node swings up to 600 V. The bootstrap capacitor goes between VB and VS.", de: "Keine Masse: Dieser Knoten schwingt bis 600 V. Der Bootstrap-Kondensator liegt zwischen VB und VS."}}
     - {number: "7", name: "HO", function: {en: "High side gate drive output, referenced to VS", de: "Gate-Treiberausgang der High-Side, auf VS bezogen"}, type: signal}
     - {number: "8", name: "VB", function: {en: "High side floating supply, 10 V to 20 V above VS", de: "Schwimmende High-Side-Versorgung, 10 V bis 20 V über VS"}, type: power}
+  specs:
+    - {param: type, text: {en: "Half-bridge gate driver for N-channel MOSFET and IGBT, one input with dead time", de: "Halbbrücken-Gate-Treiber für N-Kanal-MOSFET und IGBT, ein Eingang mit Totzeit"}}
+    - {param: vcc_max, max: "25 V", cond: {en: "VCC, low side and logic fixed supply", de: "VCC, feste Low-Side- und Logikversorgung"}}
+    - {param: voffset_max, max: "600 V", cond: {en: "high side floating supply offset voltage VS, recommended", de: "High-Side-Offsetspannung VS, empfohlen"}}
+    - {param: ptot, max: "1 W", cond: {en: "8-lead PDIP, TA ≤ 25 °C", de: "8-Pin-PDIP, TA ≤ 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-55 °C", max: "150 °C"}
+    - {param: vsupply, min: "10 V", max: "20 V", cond: {en: "VCC, low side and logic fixed supply", de: "VCC, feste Low-Side- und Logikversorgung"}}
+    - {param: iq, typ: "150 µA", max: "270 µA", cond: {en: "quiescent VCC supply current, VIN = 0 V or 5 V", de: "Ruhestrom VCC, VIN = 0 V oder 5 V"}}
+    - {param: iout_pk, min: "130 mA", typ: "210 mA", cond: {en: "source current per channel, output high short-circuit pulsed current, VO = 0 V, VIN = 5 V, PW ≤ 10 µs", de: "Quellstrom je Kanal, Kurzschluss-Spitzenstrom Ausgang high, VO = 0 V, VIN = 5 V, PW ≤ 10 µs"}}
+    - {param: iout_pk, min: "270 mA", typ: "360 mA", cond: {en: "sink current per channel, output low short-circuit pulsed current, VO = 15 V, VIN = 0 V, PW ≤ 10 µs", de: "Senkenstrom je Kanal, Kurzschluss-Spitzenstrom Ausgang low, VO = 15 V, VIN = 0 V, PW ≤ 10 µs"}}
+    - {param: tpd, typ: "680 ns", max: "820 ns", cond: {en: "turn-on propagation delay, VS = 0 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C", de: "Einschaltverzögerung, VS = 0 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C"}}
+    - {param: tpd, typ: "150 ns", max: "220 ns", cond: {en: "turn-off propagation delay, VS = 600 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C", de: "Ausschaltverzögerung, VS = 600 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C"}}
+    - {param: tdead, min: "400 ns", typ: "520 ns", max: "650 ns", cond: {en: "LS turn-off to HS turn-on and HS turn-off to LS turn-on, VBIAS = 15 V, CL = 1000 pF, TA = 25 °C", de: "LS-Ausschaltung bis HS-Einschaltung und HS-Ausschaltung bis LS-Einschaltung, VBIAS = 15 V, CL = 1000 pF, TA = 25 °C"}}
+    - {param: rth_ja, max: "125 °C/W", cond: {en: "8-lead PDIP", de: "8-Pin-PDIP"}}
+    - {param: top, min: "-40 °C", max: "125 °C", cond: {en: "ambient", de: "Umgebung"}}
 
 - id: opto_6n137
   kind: pinout
@@ -254,9 +426,9 @@
   group: ics
   name: {cs: "6N137 (DIP-8)", da: "6N137 (DIP-8)", de: "6N137 (DIP-8)", el: "6N137 (DIP-8)", en: "6N137 (DIP-8)", es: "6N137 (DIP-8)", fr: "6N137 (DIP-8)", hi: "6N137 (DIP-8)", it: "6N137 (DIP-8)", ja: "6N137 (DIP-8)", nl: "6N137 (DIP-8)", "no": "6N137 (DIP-8)", pl: "6N137 (DIP-8)", pt: "6N137 (DIP-8)", sv: "6N137 (DIP-8)", zh: "6N137 (DIP-8)"}
   doc: {en: "High-speed 10 MBd logic-output optocoupler (LED with an integrated photodiode and gate IC), single channel, drawn as the 8-pin DIP from above, notch at the top, pin 1 at the top left.", de: "Schneller 10-MBd-Optokoppler mit Logikausgang (LED mit integriertem Fotodioden-Gatter-IC), ein Kanal, gezeichnet als 8-poliges DIP von oben, Kerbe oben, Pin 1 oben links."}
-  notes: {en: "Input side: LED anode (pin 2) and cathode (pin 3), pins 1 and 4 are not connected; the LED needs a series resistor for 5 mA to 15 mA (absolute maximum 20 mA average, reverse voltage 5 V). Output side: VCC (pin 8) and GND (pin 5) with a 0.1 µF bypass capacitor right at the pins, VO (pin 6) and the enable VE (pin 7). Supply 4.5 V to 5.5 V recommended, absolute maximum 7 V. The output is an open-drain stage in Vishay's part (open collector in other makers' versions): it only pulls low and needs a pull-up resistor of 330 Ω to 4 kΩ to VCC. It inverts: LED on gives output low, LED off gives output high. Enable (pin 7): high or left open the output works; a low level (0.8 V or less) forces the output high whatever the LED does. For a plain optocoupler leave pin 7 open or tie it to VCC; do not put it at ground. The 2.0 V minimum high level of VE is taken up to VCC (absolute maximum VCC + 0.5 V). Isolation: 5300 Vrms for one minute (UL1577) and 890 V peak working voltage (VDE 0884-5, option 1 parts); the sheet limits 'safe electrical insulation' to its safety ratings, so a mains-side signal needs its own creepage and clearance planning. The same single-channel pinout is printed for the VO2601 and VO2611; the dual-channel types of the sheet (VO2630, VO2631, VO4661) have a different pinout and are not shown. The SMD-8 options have the same pin numbers.", de: "Eingangsseite: LED-Anode (Pin 2) und -Kathode (Pin 3), Pin 1 und 4 sind nicht angeschlossen; die LED braucht einen Vorwiderstand für 5 mA bis 15 mA (absolutes Maximum 20 mA im Mittel, Sperrspannung 5 V). Ausgangsseite: VCC (Pin 8) und GND (Pin 5) mit einem 0,1-µF-Stützkondensator direkt an den Pins, VO (Pin 6) und der Enable-Eingang VE (Pin 7). Versorgung 4,5 V bis 5,5 V empfohlen, absolutes Maximum 7 V. Der Ausgang ist beim Baustein von Vishay eine Open-Drain-Stufe (bei anderen Herstellern ein offener Kollektor): Er zieht nur nach low und braucht einen Pull-up-Widerstand von 330 Ω bis 4 kΩ nach VCC. Er invertiert: LED an ergibt Ausgang low, LED aus ergibt Ausgang high. Enable (Pin 7): bei high oder offen arbeitet der Ausgang; ein Low-Pegel (0,8 V oder weniger) zwingt den Ausgang auf high, egal was die LED tut. Für einen einfachen Optokoppler Pin 7 offen lassen oder an VCC legen, nicht an Masse. Der Mindest-High-Pegel von VE ist 2,0 V bis VCC (absolutes Maximum VCC + 0,5 V). Isolation: 5300 Veff für eine Minute (UL1577) und 890 V Spitze Arbeitsspannung (VDE 0884-5, Option 1); das Datenblatt beschränkt die „sichere elektrische Isolierung“ auf seine Sicherheitswerte, ein netzseitiges Signal braucht also eigene Planung von Kriech- und Luftstrecken. Dieselbe Einkanal-Belegung ist für VO2601 und VO2611 gedruckt; die Zweikanal-Typen des Datenblatts (VO2630, VO2631, VO4661) haben eine andere Belegung und sind nicht gezeichnet. Die SMD-8-Optionen haben dieselben Pin-Nummern."}
+  notes: {en: "Input side: LED anode (pin 2) and cathode (pin 3), pins 1 and 4 are not connected; the LED needs a series resistor for 5 mA to 15 mA (absolute maximum 20 mA average, reverse voltage 5 V). Output side: VCC (pin 8) and GND (pin 5) with a 0.1 µF bypass capacitor right at the pins, VO (pin 6) and the enable VE (pin 7). Supply 4.5 V to 5.5 V recommended, absolute maximum 7 V. The output is an open-drain stage in Vishay's part (open collector in other makers' versions): it only pulls low and needs a pull-up resistor of 330 Ω to 4 kΩ to VCC. It inverts: LED on gives output low, LED off gives output high. Enable (pin 7): high or left open the output works; a low level (0.8 V or less) forces the output high whatever the LED does. For a plain optocoupler leave pin 7 open or tie it to VCC; do not put it at ground. The 2.0 V minimum high level of VE is taken up to VCC (absolute maximum VCC + 0.5 V). Isolation: 5000 Vrms for one minute (UL1577) and 630 V peak repetitive isolation voltage VIORM (DIN EN 60747-5-5, VDE 0884-5, option 1 parts); the sheet limits 'safe electrical insulation' to its safety ratings, so a mains-side signal needs its own creepage and clearance planning. The same single-channel pinout is printed for the VO2601 and VO2611; the dual-channel types of the earlier sheet revision (VO2630, VO2631, VO4661) have a different pinout and are not shown. The SMD-8 options have the same pin numbers.", de: "Eingangsseite: LED-Anode (Pin 2) und -Kathode (Pin 3), Pin 1 und 4 sind nicht angeschlossen; die LED braucht einen Vorwiderstand für 5 mA bis 15 mA (absolutes Maximum 20 mA im Mittel, Sperrspannung 5 V). Ausgangsseite: VCC (Pin 8) und GND (Pin 5) mit einem 0,1-µF-Stützkondensator direkt an den Pins, VO (Pin 6) und der Enable-Eingang VE (Pin 7). Versorgung 4,5 V bis 5,5 V empfohlen, absolutes Maximum 7 V. Der Ausgang ist beim Baustein von Vishay eine Open-Drain-Stufe (bei anderen Herstellern ein offener Kollektor): Er zieht nur nach low und braucht einen Pull-up-Widerstand von 330 Ω bis 4 kΩ nach VCC. Er invertiert: LED an ergibt Ausgang low, LED aus ergibt Ausgang high. Enable (Pin 7): bei high oder offen arbeitet der Ausgang; ein Low-Pegel (0,8 V oder weniger) zwingt den Ausgang auf high, egal was die LED tut. Für einen einfachen Optokoppler Pin 7 offen lassen oder an VCC legen, nicht an Masse. Der Mindest-High-Pegel von VE ist 2,0 V bis VCC (absolutes Maximum VCC + 0,5 V). Isolation: 5000 Veff für eine Minute (UL1577) und 630 V Spitze Wiederholspitzen-Isolationsspannung VIORM (DIN EN 60747-5-5, VDE 0884-5, Option 1); das Datenblatt beschränkt die „sichere elektrische Isolierung“ auf seine Sicherheitswerte, ein netzseitiges Signal braucht also eigene Planung von Kriech- und Luftstrecken. Dieselbe Einkanal-Belegung ist für VO2601 und VO2611 gedruckt; die Zweikanal-Typen der früheren Datenblattfassung (VO2630, VO2631, VO4661) haben eine andere Belegung und sind nicht gezeichnet. Die SMD-8-Optionen haben dieselben Pin-Nummern."}
   tags: ["6n137", "6n137m", "vo2601", "vo2611", "optocoupler", "optokoppler", "photocoupler", "high speed", "schnell", "10 mbd", "logic gate optocoupler", "logik-optokoppler", "open collector", "open drain", "enable", "vishay", "dip8", "dip-8", "pinout", "belegung"]
-  source: "Vishay Semiconductors 6N137, VO2601, VO2611, VO2630, VO2631, VO4661 data sheet, document number 84732, Rev. 2.2 (15 March 2023), page 1 pin figure 'Single channel' (6N137, VO2601, VO2611), truth table and tables of page 2 to 3, safety and insulation ratings"
+  source: "Vishay Semiconductors 6N137, VO2601, VO2611 data sheet, document number 84732, Rev. 2.3 (23 April 2024), page 1 pin figure (single channel), truth table page 3, absolute maximum ratings page 2, recommended operating and electrical characteristics page 3, safety and insulation ratings page 5"
   shape:
     type: dip
     pins: 8
@@ -269,6 +441,21 @@
     - {number: "6", name: "VO", function: {en: "Output, open drain, inverting: LED on = low", de: "Ausgang, Open-Drain, invertierend: LED an = low"}, type: signal, notes: {en: "Needs a pull-up resistor to VCC, 330 Ω to 4 kΩ.", de: "Braucht einen Pull-up-Widerstand nach VCC, 330 Ω bis 4 kΩ."}}
     - {number: "7", name: "VE", function: {en: "Enable input: high or open = output active, low = output forced high", de: "Enable-Eingang: high oder offen = Ausgang aktiv, low = Ausgang auf high gezwungen"}, type: signal, notes: {en: "Left open it counts as enabled (truth table, ENABLE NC).", de: "Offen gilt er als aktiviert (Wahrheitstabelle, ENABLE NC)."}}
     - {number: "8", name: "VCC", function: {en: "Output side supply, 4.5 V to 5.5 V", de: "Versorgung der Ausgangsseite, 4,5 V bis 5,5 V"}, type: power}
+  specs:
+    - {param: type, text: {en: "High-speed logic-gate optocoupler, 10 MBd, single channel", de: "Schneller Logik-Optokoppler, 10 MBd, einkanalig"}}
+    - {param: vr, max: "5 V", cond: {en: "LED reverse voltage", de: "Sperrspannung der LED"}}
+    - {param: if_dc, max: "20 mA", cond: {en: "input forward current IF of the LED", de: "Eingangs-Durchlassstrom IF der LED"}}
+    - {param: vcc_max, max: "7 V"}
+    - {param: viso, max: "5000 V", cond: {en: "rms, according to UL1577, t = 1 min", de: "Effektivwert, nach UL1577, t = 1 min"}}
+    - {param: tstg, min: "-55 °C", max: "125 °C"}
+    - {param: vsupply, min: "4.5 V", max: "5.5 V", cond: {en: "recommended operating", de: "empfohlener Betrieb"}}
+    - {param: icc, typ: "3.5 mA", max: "5 mA", cond: {en: "low level (LED on), IF = 10 mA, VCC = 5.5 V, VE = 0.5 V", de: "Low-Pegel (LED an), IF = 10 mA, VCC = 5,5 V, VE = 0,5 V"}}
+    - {param: icc, typ: "3.7 mA", max: "5 mA", cond: {en: "high level (LED off), IF = 0 mA, VCC = 5.5 V, VE = 0.5 V", de: "High-Pegel (LED aus), IF = 0 mA, VCC = 5,5 V, VE = 0,5 V"}}
+    - {param: iout, max: "50 mA", cond: {en: "output current IO (absolute maximum)", de: "Ausgangsstrom IO (Absolutwert)"}}
+    - {param: vf, typ: "1.38 V", max: "1.7 V", cond: "LED, IF = 10 mA"}
+    - {param: tpd, typ: "50 ns", max: "90 ns", cond: {en: "low-to-high output, RL = 350 Ω, CL = 15 pF, IF = 7.5 mA, VCC = 5 V, Tamb = 25 °C (max 100 ns over temperature)", de: "Ausgang low nach high, RL = 350 Ω, CL = 15 pF, IF = 7,5 mA, VCC = 5 V, Tamb = 25 °C (max 100 ns über Temperatur)"}}
+    - {param: tpd, typ: "40 ns", max: "90 ns", cond: {en: "high-to-low output, RL = 350 Ω, CL = 15 pF, IF = 7.5 mA, VCC = 5 V, Tamb = 25 °C (max 100 ns over temperature)", de: "Ausgang high nach low, RL = 350 Ω, CL = 15 pF, IF = 7,5 mA, VCC = 5 V, Tamb = 25 °C (max 100 ns über Temperatur)"}}
+    - {param: top, min: "-40 °C", max: "100 °C"}
 
 - id: opto_4n35
   kind: pinout
@@ -276,7 +463,7 @@
   group: ics
   name: {cs: "4N25 / 4N35 (DIP-6)", da: "4N25 / 4N35 (DIP-6)", de: "4N25 / 4N35 (DIP-6)", el: "4N25 / 4N35 (DIP-6)", en: "4N25 / 4N35 (DIP-6)", es: "4N25 / 4N35 (DIP-6)", fr: "4N25 / 4N35 (DIP-6)", hi: "4N25 / 4N35 (DIP-6)", it: "4N25 / 4N35 (DIP-6)", ja: "4N25 / 4N35 (DIP-6)", nl: "4N25 / 4N35 (DIP-6)", "no": "4N25 / 4N35 (DIP-6)", pl: "4N25 / 4N35 (DIP-6)", pt: "4N25 / 4N35 (DIP-6)", sv: "4N25 / 4N35 (DIP-6)", zh: "4N25 / 4N35 (DIP-6)"}
   doc: {en: "Phototransistor optocouplers of the 4N25 family (4N25 to 4N28) and the 4N35 family (4N35 to 4N37) with a base connection, drawn as the 6-pin DIP from above, notch at the top, pin 1 at the top left.", de: "Fototransistor-Optokoppler der 4N25-Familie (4N25 bis 4N28) und der 4N35-Familie (4N35 bis 4N37) mit Basisanschluss, gezeichnet als 6-poliges DIP von oben, Kerbe oben, Pin 1 oben links."}
-  notes: {en: "Input side (LED) on pins 1 and 2, output side (NPN phototransistor) on pins 4, 5 and 6; the two sides are isolated from each other. Pin 3 is not connected. The base (pin 6) is brought out and usually left open or tied to the emitter with a resistor to speed the part up and to keep it from switching on by noise or leakage; it is not needed to use the part as a plain optocoupler. The LED needs a series resistor; absolute maximum forward current is 60 mA for the 4N25 family and 50 mA for the 4N35 family, reverse voltage 5 V (4N25 family) and 6 V (4N35 family). Output absolute maxima: collector-emitter 70 V, emitter-base 7 V, collector current 50 mA. Current transfer ratio: more than 100 % for 4N35, 4N36 and 4N37, more than 20 % for the 4N25 and 4N26 and more than 10 % for the 4N27 and 4N28, so the 4N35 family switches with much less LED current. The sheets list 5000 V rms as isolation test voltage; that is a type test, not a working voltage. For mains work use only parts and distances that are specified for it. The SMD versions have the same pin numbers. The other DIP-6 optocouplers (MOC30xx triac drivers) have a different internal circuit.", de: "Eingangsseite (LED) an Pin 1 und 2, Ausgangsseite (NPN-Fototransistor) an Pin 4, 5 und 6; beide Seiten sind voneinander isoliert. Pin 3 ist nicht angeschlossen. Die Basis (Pin 6) ist herausgeführt und wird meist offen gelassen oder über einen Widerstand an den Emitter gelegt, damit das Bauteil schneller wird und nicht durch Störungen oder Leckstrom einschaltet; als einfacher Optokoppler wird sie nicht gebraucht. Die LED braucht einen Vorwiderstand; der absolute Maximalstrom ist 60 mA bei der 4N25-Familie und 50 mA bei der 4N35-Familie, die Sperrspannung 5 V (4N25-Familie) und 6 V (4N35-Familie). Maximalwerte am Ausgang: Kollektor-Emitter 70 V, Emitter-Basis 7 V, Kollektorstrom 50 mA. Stromübertragungsverhältnis: über 100 % beim 4N35, 4N36 und 4N37, über 20 % beim 4N25 und 4N26 und über 10 % beim 4N27 und 4N28; die 4N35-Familie schaltet also mit viel weniger LED-Strom. Die Datenblätter nennen 5000 V eff als Isolationsprüfspannung; das ist eine Typprüfung, keine Betriebsspannung. Bei Netzspannung nur Bauteile und Abstände verwenden, die dafür spezifiziert sind. Die SMD-Versionen haben dieselben Pin-Nummern. Die übrigen DIP-6-Optokoppler (MOC30xx-Triac-Treiber) haben eine andere interne Schaltung."}
+  notes: {en: "Input side (LED) on pins 1 and 2, output side (NPN phototransistor) on pins 4, 5 and 6; the two sides are isolated from each other. Pin 3 is not connected. The base (pin 6) is brought out and usually left open or tied to the emitter with a resistor to speed the part up and to keep it from switching on by noise or leakage; it is not needed to use the part as a plain optocoupler. The LED needs a series resistor; absolute maximum forward current is 60 mA for the 4N25 family and 50 mA for the 4N35 family, reverse voltage 5 V (4N25 family) and 6 V (4N35 family). Output absolute maxima: collector-emitter 70 V (a rating, not a guaranteed breakdown voltage: the sheet guarantees only 30 V minimum), emitter-base 7 V, collector current 50 mA. Current transfer ratio: more than 100 % for 4N35, 4N36 and 4N37, more than 20 % for the 4N25 and 4N26 and more than 10 % for the 4N27 and 4N28, so the 4N35 family switches with much less LED current. The sheets list 5000 V rms as isolation test voltage; that is a type test, not a working voltage. For mains work use only parts and distances that are specified for it. The SMD versions have the same pin numbers. The other DIP-6 optocouplers (MOC30xx triac drivers) have a different internal circuit.", de: "Eingangsseite (LED) an Pin 1 und 2, Ausgangsseite (NPN-Fototransistor) an Pin 4, 5 und 6; beide Seiten sind voneinander isoliert. Pin 3 ist nicht angeschlossen. Die Basis (Pin 6) ist herausgeführt und wird meist offen gelassen oder über einen Widerstand an den Emitter gelegt, damit das Bauteil schneller wird und nicht durch Störungen oder Leckstrom einschaltet; als einfacher Optokoppler wird sie nicht gebraucht. Die LED braucht einen Vorwiderstand; der absolute Maximalstrom ist 60 mA bei der 4N25-Familie und 50 mA bei der 4N35-Familie, die Sperrspannung 5 V (4N25-Familie) und 6 V (4N35-Familie). Maximalwerte am Ausgang: Kollektor-Emitter 70 V (ein Grenzwert, keine garantierte Durchbruchspannung: das Datenblatt garantiert nur mindestens 30 V), Emitter-Basis 7 V, Kollektorstrom 50 mA. Stromübertragungsverhältnis: über 100 % beim 4N35, 4N36 und 4N37, über 20 % beim 4N25 und 4N26 und über 10 % beim 4N27 und 4N28; die 4N35-Familie schaltet also mit viel weniger LED-Strom. Die Datenblätter nennen 5000 V eff als Isolationsprüfspannung; das ist eine Typprüfung, keine Betriebsspannung. Bei Netzspannung nur Bauteile und Abstände verwenden, die dafür spezifiziert sind. Die SMD-Versionen haben dieselben Pin-Nummern. Die übrigen DIP-6-Optokoppler (MOC30xx-Triac-Treiber) haben eine andere interne Schaltung."}
   tags: ["4n25", "4n26", "4n27", "4n28", "4n35", "4n36", "4n37", "optocoupler", "optokoppler", "photocoupler", "phototransistor", "fototransistor", "opto-isolator", "isolator", "base", "basis", "vishay", "dip6", "dip-6", "pinout", "belegung"]
   source: "Vishay Semiconductors 4N25, 4N26, 4N27, 4N28 data sheet document number 83725 Rev. 1.8 (07-Jan-10) and 4N35, 4N36, 4N37 data sheet document number 81181 Rev. 1.2 (07-Jan-10), page 1 pin figure, order information and absolute maximum ratings"
   shape:
@@ -289,6 +476,21 @@
     - {number: "4", name: "Emitter", function: {en: "Emitter of the output phototransistor", de: "Emitter des Ausgangs-Fototransistors"}, type: signal}
     - {number: "5", name: "Collector", function: {en: "Collector of the output phototransistor", de: "Kollektor des Ausgangs-Fototransistors"}, type: signal}
     - {number: "6", name: "Base", function: {en: "Base of the output phototransistor, usually left open", de: "Basis des Ausgangs-Fototransistors, meist offen gelassen"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Phototransistor optocoupler with base connection (4N35, 4N36, 4N37)", de: "Fototransistor-Optokoppler mit Basisanschluss (4N35, 4N36, 4N37)"}}
+    - {param: vceo, max: "70 V", cond: {en: "absolute maximum rating of the sheet (JEDEC breakdown test minimum below)", de: "Absolutwert laut Datenblatt (JEDEC-Durchbruchstest-Minimum siehe unten)"}}
+    - {param: vceo, min: "30 V", cond: {en: "breakdown voltage BVCEO, IC = 1 mA, test minimum", de: "Durchbruchspannung BVCEO, IC = 1 mA, Mindestwert beim Test"}}
+    - {param: vebo, max: "7 V"}
+    - {param: ic, max: "50 mA"}
+    - {param: vr, max: "6 V", cond: {en: "LED reverse voltage", de: "Sperrspannung der LED"}}
+    - {param: if_dc, max: "50 mA", cond: {en: "continuous forward current IF of the LED", de: "Dauer-Durchlassstrom IF der LED"}}
+    - {param: viso, max: "5000 V", cond: {en: "isolation test voltage, rms", de: "Isolationsprüfspannung, Effektivwert"}}
+    - {param: tj, max: "100 °C"}
+    - {param: tstg, min: "-55 °C", max: "150 °C"}
+    - {param: vf, typ: "1.3 V", max: "1.5 V", cond: "LED, IF = 10 mA"}
+    - {param: ctr, min: "100 %", cond: "4N35, 4N36, 4N37, VCE = 10 V, IF = 10 mA"}
+    - {param: ctr, min: "40 %", typ: "50 %", cond: "4N35, 4N36, 4N37, VCE = 10 V, IF = 10 mA, TA = -55 °C to +100 °C"}
+    - {param: top, min: "-55 °C", max: "100 °C"}
 
 - id: moc3021
   kind: pinout
@@ -309,6 +511,20 @@
     - {number: "4", name: "MT", function: {en: "Main terminal of the output triac (mains side)", de: "Hauptanschluss des Ausgangs-Triacs (Netzseite)"}, type: signal, notes: {en: "May carry mains voltage; lethal danger.", de: "Kann Netzspannung führen; Lebensgefahr."}}
     - {number: "5", name: "NC*", function: {en: "Do not connect (triac substrate)", de: "Nicht anschließen (Triac-Substrat)"}, type: nc}
     - {number: "6", name: "MT", function: {en: "Main terminal of the output triac (mains side)", de: "Hauptanschluss des Ausgangs-Triacs (Netzseite)"}, type: signal, notes: {en: "May carry mains voltage; lethal danger.", de: "Kann Netzspannung führen; Lebensgefahr."}}
+  specs:
+    - {param: type, text: {en: "Random-phase optocoupled triac driver (MOC3021M)", de: "Optokoppler-Triac-Treiber mit Zufallsphase (MOC3021M)"}}
+    - {param: vr, max: "3 V", cond: {en: "LED reverse voltage", de: "Sperrspannung der LED"}}
+    - {param: if_dc, max: "60 mA", cond: {en: "continuous forward current IF of the LED", de: "Dauer-Durchlassstrom IF der LED"}}
+    - {param: vdrm, max: "400 V", cond: "MOC3020M, MOC3021M, MOC3022M, MOC3023M"}
+    - {param: itsm, max: "1 A", cond: {en: "peak repetitive surge current, PW = 100 µs, 120 pps", de: "periodischer Spitzenstoßstrom, PW = 100 µs, 120 pps"}}
+    - {param: viso, max: "4170 V", cond: {en: "AC rms, t = 1 min; internal dielectric breakdown test, not a working voltage", de: "AC-Effektivwert, t = 1 min; interner Durchschlagtest, keine Betriebsspannung"}}
+    - {param: ptot, max: "330 mW", cond: {en: "total device, TA = 25 °C", de: "Gesamtbauteil, TA = 25 °C"}}
+    - {param: tj, max: "100 °C"}
+    - {param: tstg, min: "-40 °C", max: "125 °C"}
+    - {param: vf, typ: "1.15 V", max: "1.5 V", cond: "LED, IF = 10 mA, TA = 25 °C"}
+    - {param: ih, typ: "100 µA", cond: {en: "holding current, either direction", de: "Haltestrom, beide Richtungen"}}
+    - {param: ift, max: "15 mA", cond: {en: "MOC3021M, voltage 3 V", de: "MOC3021M, Spannung 3 V"}}
+    - {param: top, min: "-40 °C", max: "85 °C"}
 
 - id: tda2030
   kind: pinout
@@ -329,6 +545,23 @@
     - {number: "3", name: "-VS", function: {en: "Negative supply (ground with a single supply), also on the tab", de: "Negative Versorgung (bei einfacher Versorgung Masse), auch an der Metallfahne"}, type: power}
     - {number: "4", name: "OUT", function: {en: "Amplifier output, to the loudspeaker", de: "Verstärkerausgang, zum Lautsprecher"}, type: signal}
     - {number: "5", name: "+VS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+  specs:
+    - {param: type, text: {en: "Audio power amplifier, class AB (TDA2030, Pentawatt)", de: "Audio-Leistungsverstärker, Klasse AB (TDA2030, Pentawatt)"}}
+    - {param: vcc_max, max: "18 V", cond: {en: "split supply, each rail (±18 V)", de: "symmetrische Versorgung, je Schiene (±18 V)"}}
+    - {param: vcc_max, max: "36 V", cond: {en: "single supply", de: "Einzelversorgung"}}
+    - {param: ptot, max: "20 W", cond: "Tcase = 90 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-40 °C", max: "150 °C"}
+    - {param: vsupply, min: "6 V", max: "18 V", cond: {en: "split supply, each rail (±6 V to ±18 V)", de: "symmetrische Versorgung, je Schiene (±6 V bis ±18 V)"}}
+    - {param: vsupply, min: "12 V", max: "36 V", cond: {en: "single supply", de: "Einzelversorgung"}}
+    - {param: iq, typ: "40 mA", max: "60 mA", cond: {en: "quiescent drain current Id, Vs = ±18 V (36 V)", de: "Ruhestrom Id, Vs = ±18 V (36 V)"}}
+    - {param: iout_pk, max: "3.5 A", cond: {en: "internally limited", de: "intern begrenzt"}}
+    - {param: vos, typ: "2 mV", max: "20 mV", cond: {en: "magnitude (±), Vs = ±18 V (36 V)", de: "Betrag (±), Vs = ±18 V (36 V)"}}
+    - {param: ib, typ: "0.2 µA", max: "2 µA", cond: "Vs = ±18 V (36 V)"}
+    - {param: pout, min: "12 W", typ: "14 W", cond: {en: "RL = 4 Ω, d = 0.5 %, Gv = 30 dB, f = 40 Hz to 15 kHz, Vs = ±14 V", de: "RL = 4 Ω, d = 0,5 %, Gv = 30 dB, f = 40 Hz bis 15 kHz, Vs = ±14 V"}}
+    - {param: pout, min: "8 W", typ: "9 W", cond: {en: "RL = 8 Ω, d = 0.5 %, Gv = 30 dB, f = 40 Hz to 15 kHz, Vs = ±14 V", de: "RL = 8 Ω, d = 0,5 %, Gv = 30 dB, f = 40 Hz bis 15 kHz, Vs = ±14 V"}}
+    - {param: pout, typ: "18 W", cond: "RL = 4 Ω, d = 10 %, Gv = 30 dB, f = 1 kHz, Vs = ±14 V"}
+    - {param: rth_jc, max: "3 °C/W"}
 
 - id: icl7660
   kind: pinout
@@ -351,6 +584,20 @@
     - {number: "6", name: "LV", function: {en: "Low-voltage input: tie to ground for V+ below 3.5 V, open above", de: "Niederspannungs-Eingang: bei V+ unter 3,5 V an Masse, darüber offen"}, type: signal, notes: {en: "Do not tie to ground at higher input voltages (latch-up).", de: "Bei höheren Eingangsspannungen nicht an Masse legen (Latch-up)."}}
     - {number: "7", name: "OSC", function: {en: "Oscillator terminal: capacitor to lower the frequency, or external clock input", de: "Oszillatoranschluss: Kondensator senkt die Frequenz, oder Eingang für externen Takt"}, type: signal}
     - {number: "8", name: "V+", function: {en: "Positive supply, 1.5 V to 10 V (ICL7660) or 12 V (ICL7660A)", de: "Positive Versorgung, 1,5 V bis 10 V (ICL7660) oder 12 V (ICL7660A)"}, type: power}
+  specs:
+    - {param: type, text: {en: "CMOS charge-pump voltage converter (positive to negative)", de: "CMOS-Ladungspumpen-Spannungswandler (positiv nach negativ)"}}
+    - {param: vcc_max, max: "10.5 V", cond: "ICL7660"}
+    - {param: vcc_max, max: "13 V", cond: "ICL7660A"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "1.5 V", max: "10 V", cond: {en: "ICL7660, V+; 1.5 V to 3.5 V with LV tied to GND, 3 V to 10 V with LV open", de: "ICL7660, V+; 1,5 V bis 3,5 V mit LV an GND, 3 V bis 10 V mit offenem LV"}}
+    - {param: vsupply, min: "1.5 V", max: "12 V", cond: {en: "ICL7660A, V+; 1.5 V to 3.5 V with LV tied to GND, 3 V to 12 V with LV open", de: "ICL7660A, V+; 1,5 V bis 3,5 V mit LV an GND, 3 V bis 12 V mit offenem LV"}}
+    - {param: icc, typ: "170 µA", max: "500 µA", cond: "ICL7660, V+ = 5 V, RL = ∞, TA = 25 °C, COSC = 0"}
+    - {param: icc, typ: "80 µA", max: "165 µA", cond: "ICL7660A, V+ = 5 V, RL = ∞, TA = 25 °C, COSC = 0"}
+    - {param: rout, typ: "55 Ω", max: "100 Ω", cond: "ICL7660, IOUT = 20 mA, V+ = 5 V, TA = 25 °C"}
+    - {param: rout, typ: "60 Ω", max: "100 Ω", cond: "ICL7660A, IOUT = 20 mA, V+ = 5 V, TA = 25 °C"}
+    - {param: fosc, typ: "10 kHz", cond: "V+ = 5 V, TA = 25 °C, COSC = 0"}
+    - {param: rth_ja, typ: "110 °C/W", cond: {en: "PDIP package", de: "PDIP-Gehäuse"}}
+    - {param: top, min: "0 °C", max: "70 °C", cond: "ICL7660C, ICL7660AC"}
 
 - id: lm3914
   kind: pinout

@@ -1,0 +1,149 @@
+{
+  "pinout": "ss9012",
+  "variants": [
+    {
+      "variant": "ss9012",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "Fairchild SS9012 Rev. A4 (November 2002), p. 1 Absolute maximum ratings (magnitude)"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "Fairchild SS9012 Rev. A4 (November 2002), p. 1 Absolute maximum ratings (magnitude)"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 50 mA, VCE = 1 V; ranks D 64 to 91, E 78 to 112, F 96 to 135, G 112 to 166, H 144 to 202",
+          "min": 64.0,
+          "typ": null,
+          "max": 202.0,
+          "text": "",
+          "ref": "Fairchild SS9012 Rev. A4 (November 2002), p. 1 Electrical characteristics, hFE1, and hFE classification"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 500 mA, IB = 50 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.6,
+          "text": "",
+          "ref": "Fairchild SS9012 Rev. A4 (November 2002), p. 1 Electrical characteristics, VCE(sat)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 0.625,
+          "text": "",
+          "ref": "Fairchild SS9012 Rev. A4 (November 2002), p. 1 Absolute maximum ratings, PC"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Fairchild SS9012 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9012 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "Fairchild SS9012 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9012 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Fairchild SS9012 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9012 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        }
+      ]
+    },
+    {
+      "variant": "s9012",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 25.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang S9012 TO-92 sheet Rev. 2.1, p. 1 Maximum ratings (magnitude)"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "Fairchild SS9012 Rev. A4 (November 2002), p. 1 Absolute maximum ratings (magnitude)"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 50 mA, VCE = 1 V; ranks D 64 to 91 ... J 300 to 400",
+          "min": 64.0,
+          "typ": null,
+          "max": 400.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang S9012 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, hFE, and classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 20 mA, VCE = 6 V, f = 30 MHz",
+          "min": 150000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Jiangsu Changjiang S9012 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 500 mA, IB = 50 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.6,
+          "text": "",
+          "ref": "Fairchild SS9012 Rev. A4 (November 2002), p. 1 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Fairchild SS9012 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9012 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "Fairchild SS9012 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9012 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Fairchild SS9012 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9012 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        }
+      ]
+    }
+  ]
+}

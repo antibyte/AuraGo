@@ -51,6 +51,108 @@
           "type": "power",
           "ref": "TI SLRS008D, pin figure and Pin Functions table (page 3)"
         }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Quadruple half-H driver with clamp diodes (L293D)",
+          "ref": "TI SLRS008D p. 1, title"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 7,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.1, VI"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 36,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC1, logic supply",
+          "min": 4.5,
+          "typ": null,
+          "max": 7,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "icc",
+          "cond": "logic supply ICC1, all outputs high, IO = 0",
+          "min": null,
+          "typ": 0.013,
+          "max": 0.022,
+          "text": "",
+          "ref": "TI SLRS008D p. 5, 6.5 Electrical Characteristics, ICC1"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.6,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.1, IO continuous: L293D"
+        },
+        {
+          "param": "iout_pk",
+          "min": null,
+          "typ": null,
+          "max": 1.2,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.1, IO peak: L293D"
+        },
+        {
+          "param": "tpd",
+          "cond": "L293DNE (PDIP), low-to-high output from A input, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C",
+          "min": null,
+          "typ": 8e-07,
+          "max": null,
+          "text": "",
+          "ref": "TI SLRS008D p. 5, 6.6 Switching Characteristics, tPLH"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 36.4,
+          "max": null,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLRS008D p. 4, 6.3, TA"
+        }
       ]
     }
   ]

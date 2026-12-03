@@ -1,0 +1,77 @@
+{
+  "pinout": "q2n5551",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 160.0,
+          "text": "",
+          "ref": "Diotec 2N5551 (version 2025-01-17), p. 1 Maximum ratings, VCEO"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.6,
+          "text": "",
+          "ref": "Diotec 2N5551 (version 2025-01-17), p. 1 Maximum ratings, IC"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 10 mA, VCE = 5 V",
+          "min": 80.0,
+          "typ": null,
+          "max": 250.0,
+          "text": "",
+          "ref": "Diotec 2N5551 (version 2025-01-17), p. 2 Characteristics, hFE (IC = 10 mA: 80 min, 250 max)"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 10 V, f = 100 MHz",
+          "min": 100000000.0,
+          "typ": null,
+          "max": 300000000.0,
+          "text": "",
+          "ref": "Diotec 2N5551 (version 2025-01-17), p. 2 Characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.15,
+          "text": "",
+          "ref": "Diotec 2N5551 (version 2025-01-17), p. 2 Characteristics, VCEsat"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Diotec 2N5551 page 1 picture (leads 1 2 3) and symbol C (3), B (2), E (1); Jiangsu Changjiang 2N5551 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking E B C"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "Diotec 2N5551 page 1 picture (leads 1 2 3) and symbol C (3), B (2), E (1); Jiangsu Changjiang 2N5551 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking E B C"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Diotec 2N5551 page 1 picture (leads 1 2 3) and symbol C (3), B (2), E (1); Jiangsu Changjiang 2N5551 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking E B C"
+        }
+      ]
+    }
+  ]
+}

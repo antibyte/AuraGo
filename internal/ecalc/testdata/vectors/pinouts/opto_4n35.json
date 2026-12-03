@@ -44,6 +44,107 @@
           "type": "signal",
           "ref": "Vishay 81181 Rev. 1.2 (4N35) and 83725 Rev. 1.8 (4N25) page 1 pin figure: pin 6 B (both sheets)"
         }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Phototransistor optocoupler with base connection (4N35, 4N36, 4N37)",
+          "ref": "Vishay 81181 Rev. 1.2 p. 1, title and description"
+        },
+        {
+          "param": "vceo",
+          "cond": "absolute maximum rating of the sheet (JEDEC breakdown test minimum below)",
+          "min": null,
+          "typ": null,
+          "max": 70,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 1, ABSOLUTE MAXIMUM RATINGS, VCEO"
+        },
+        {
+          "param": "vebo",
+          "min": null,
+          "typ": null,
+          "max": 7,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 1, ABSOLUTE MAXIMUM RATINGS, VEBO"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 1, ABSOLUTE MAXIMUM RATINGS, IC"
+        },
+        {
+          "param": "vr",
+          "min": null,
+          "typ": null,
+          "max": 6,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 1, ABSOLUTE MAXIMUM RATINGS, VR"
+        },
+        {
+          "param": "if_dc",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 1, ABSOLUTE MAXIMUM RATINGS, IF"
+        },
+        {
+          "param": "viso",
+          "min": null,
+          "typ": null,
+          "max": 5000,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 1, ABSOLUTE MAXIMUM RATINGS, VISO"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 373.15,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 2, ABSOLUTE MAXIMUM RATINGS, Tj"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 2, ABSOLUTE MAXIMUM RATINGS, Tstg"
+        },
+        {
+          "param": "vf",
+          "min": null,
+          "typ": 1.3,
+          "max": 1.5,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 2, ELECTRICAL CHARACTERISTICS, VF"
+        },
+        {
+          "param": "ctr",
+          "cond": "4N35, 4N36, 4N37, VCE = 10 V, IF = 10 mA",
+          "min": 1,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 3, CURRENT TRANSFER RATIO"
+        },
+        {
+          "param": "top",
+          "min": 218.15,
+          "typ": null,
+          "max": 373.15,
+          "text": "",
+          "ref": "Vishay 81181 Rev. 1.2 p. 2, ABSOLUTE MAXIMUM RATINGS, Tamb"
+        }
       ]
     }
   ]

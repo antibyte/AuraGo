@@ -1,0 +1,160 @@
+{
+  "pinout": "mje13007",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi MJE13007/D Rev. 10, page 1, legend 1 BASE 3 EMITTER 2,4 COLLECTOR (case 221A style 1)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi MJE13007/D Rev. 10, page 1, legend 1 BASE 3 EMITTER 2,4 COLLECTOR (case 221A style 1)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi MJE13007/D Rev. 10, page 1, legend 1 BASE 3 EMITTER 2,4 COLLECTOR (case 221A style 1)"
+        }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "NPN switching power transistor",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), page 1"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "MJE5850 to MJE5852 series (as named in the sheet)",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), page 1, Features"
+        },
+        {
+          "param": "vceo",
+          "cond": "datasheet symbol VCEO, sustaining",
+          "min": null,
+          "typ": null,
+          "max": 400.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), page 1, Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "datasheet symbol VCES, listed as collector-base breakdown voltage",
+          "min": null,
+          "typ": null,
+          "max": 700.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), page 1, Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 9.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), page 1, Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "continuous",
+          "min": null,
+          "typ": null,
+          "max": 8.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), page 1, Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 80.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), page 1, Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), page 1, Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 A, VCE = 5 V",
+          "min": 8.0,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), PDF page 2, On Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 5 A, VCE = 5 V",
+          "min": 5.0,
+          "typ": null,
+          "max": 30.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), PDF page 2, On Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 2 A, IB = 0.4 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), PDF page 2, On Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 5 A, IB = 1 A",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), PDF page 2, On Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 8 A, IB = 2 A",
+          "min": null,
+          "typ": null,
+          "max": 3.0,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), PDF page 2, On Characteristics"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 500 mA, VCE = 10 V, f = 1 MHz",
+          "min": 4000000.0,
+          "typ": 14000000.0,
+          "max": null,
+          "text": "",
+          "ref": "onsemi MJE13007/D Rev. 10 (April 2025), PDF page 2, Dynamic Characteristics"
+        }
+      ]
+    }
+  ]
+}

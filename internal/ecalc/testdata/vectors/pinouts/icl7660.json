@@ -58,6 +58,112 @@
           "type": "power",
           "ref": "Renesas (Intersil) FN3072 Rev.7.00 page 1 Pinouts, ICL7660, ICL7660A 8 LD PDIP, SOIC top view: pin 8 V+; absolute maximum ratings page 2 (10.5 V and 13 V)"
         }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "CMOS charge-pump voltage converter (positive to negative)",
+          "ref": "Renesas FN3072 Rev.7.00 p. 1, description"
+        },
+        {
+          "param": "vcc_max",
+          "cond": "ICL7660",
+          "min": null,
+          "typ": null,
+          "max": 10.5,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Absolute Maximum Ratings, supply voltage"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Thermal Information, maximum storage temperature range"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ICL7660, V+; 1.5 V to 3.5 V with LV tied to GND, 3 V to 10 V with LV open",
+          "min": 1.5,
+          "typ": null,
+          "max": 10,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Electrical Specifications, VL+ and VH+; p. 1 Features"
+        },
+        {
+          "param": "icc",
+          "cond": "ICL7660, V+ = 5 V, RL = ∞, TA = 25 °C, COSC = 0",
+          "min": null,
+          "typ": 0.00017,
+          "max": 0.0005,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Electrical Specifications, I+"
+        },
+        {
+          "param": "rout",
+          "cond": "ICL7660, IOUT = 20 mA, V+ = 5 V, TA = 25 °C",
+          "min": null,
+          "typ": 55,
+          "max": 100,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Electrical Specifications, ROUT"
+        },
+        {
+          "param": "fosc",
+          "min": null,
+          "typ": 10000,
+          "max": null,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Electrical Specifications, fOSC; p. 1 description"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 110,
+          "max": null,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Thermal Information, θJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Operating Conditions, temperature range"
+        },
+        {
+          "param": "vcc_max",
+          "cond": "ICL7660A",
+          "min": null,
+          "typ": null,
+          "max": 13,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Absolute Maximum Ratings, supply voltage"
+        },
+        {
+          "param": "vsupply",
+          "cond": "ICL7660A, V+; 1.5 V to 3.5 V with LV tied to GND, 3 V to 12 V with LV open",
+          "min": 1.5,
+          "typ": null,
+          "max": 12,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Electrical Specifications, VL+ and VH+; p. 1 Features"
+        },
+        {
+          "param": "icc",
+          "cond": "ICL7660A, V+ = 5 V, RL = ∞, TA = 25 °C, COSC = 0",
+          "min": null,
+          "typ": 8e-05,
+          "max": 0.000165,
+          "text": "",
+          "ref": "Renesas FN3072 Rev.7.00 p. 3, Electrical Specifications, I+"
+        }
       ]
     }
   ]

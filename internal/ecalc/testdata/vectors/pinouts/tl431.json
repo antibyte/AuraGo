@@ -1,0 +1,122 @@
+{
+  "pinout": "tl431",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "REF",
+          "type": "signal",
+          "ref": "TI SLVS543S, section 5, LP package figure and Table 5-1 (cathode 1, anode 2, REF 3, seen from the other side); onsemi TL431/D Rev. 45, page 1 (Pin 1 Reference, 2 Anode, 3 Cathode); ST DocID4467 Rev 17, Figure 1"
+        },
+        {
+          "number": "2",
+          "name": "ANODE",
+          "type": "ground",
+          "ref": "TI SLVS543S, section 5, LP package figure and Table 5-1 (cathode 1, anode 2, REF 3, seen from the other side); onsemi TL431/D Rev. 45, page 1 (Pin 1 Reference, 2 Anode, 3 Cathode); ST DocID4467 Rev 17, Figure 1"
+        },
+        {
+          "number": "3",
+          "name": "CATHODE",
+          "type": "signal",
+          "ref": "TI SLVS543S, section 5, LP package figure and Table 5-1 (cathode 1, anode 2, REF 3, seen from the other side); onsemi TL431/D Rev. 45, page 1 (Pin 1 Reference, 2 Anode, 3 Cathode); ST DocID4467 Rev 17, Figure 1"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Adjustable precision shunt regulator (2.495 V reference)",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "cathode voltage VKA",
+          "min": null,
+          "typ": null,
+          "max": 37.0,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.1 absolute maximum ratings, page 5"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.1, page 5"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.1, page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "programmable cathode voltage VKA, from Vref to 36 V (recommended)",
+          "min": 2.495,
+          "typ": null,
+          "max": 36.0,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.4 recommended operating conditions, page 5"
+        },
+        {
+          "param": "ika",
+          "cond": "recommended continuous cathode current range",
+          "min": 0.001,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.4, page 5"
+        },
+        {
+          "param": "ika",
+          "cond": "minimum cathode current for regulation (Imin), VKA = Vref",
+          "min": null,
+          "typ": 0.0004,
+          "max": 0.001,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.5, page 6"
+        },
+        {
+          "param": "vref",
+          "cond": "TL431 (C, I and Q grades, ±2 %), VKA = Vref, IKA = 10 mA, TA = 25 °C",
+          "min": 2.44,
+          "typ": 2.495,
+          "max": 2.55,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.5 electrical characteristics TL431C, page 6"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-92 (LP)",
+          "min": null,
+          "typ": 140.0,
+          "max": null,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.3 thermal information, page 5"
+        },
+        {
+          "param": "top",
+          "cond": "operating free-air temperature, TL431C (TL431I: -40 °C to 85 °C, TL431Q: -40 °C to 125 °C)",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI TL431/TL432 SLVS543S (May 2024), 6.4, page 5"
+        }
+      ]
+    }
+  ]
+}

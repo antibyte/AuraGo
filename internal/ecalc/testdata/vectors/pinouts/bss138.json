@@ -1,0 +1,133 @@
+{
+  "pinout": "bss138",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "onsemi BSS138/D Rev. 7, PDF page 1: pin table (1 Gate, 2 Source, 3 Drain) and marking diagram"
+        },
+        {
+          "number": "2",
+          "name": "S",
+          "type": "signal",
+          "ref": "onsemi BSS138/D Rev. 7, PDF page 1: pin table (1 Gate, 2 Source, 3 Drain) and marking diagram"
+        },
+        {
+          "number": "3",
+          "name": "D",
+          "type": "signal",
+          "ref": "onsemi BSS138/D Rev. 7, PDF page 1: pin table (1 Gate, 2 Source, 3 Drain) and marking diagram"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p1 title (Logic Level)"
+        },
+        {
+          "param": "marking",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "SS",
+          "ref": "PDF p1 marking diagram (SS = specific device code)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 50.0,
+          "text": "",
+          "ref": "onsemi BSS138/D Rev. 7, PDF page 2, Absolute Maximum Ratings (VDSS)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "onsemi BSS138/D Rev. 7, PDF page 2, Absolute Maximum Ratings (VGSS)"
+        },
+        {
+          "param": "id",
+          "cond": "TA = 25 °C, continuous, minimum pad (note 1)",
+          "min": null,
+          "typ": null,
+          "max": 0.22,
+          "text": "",
+          "ref": "onsemi BSS138/D Rev. 7, PDF page 2, Absolute Maximum Ratings (ID)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C, minimum pad (note 1)",
+          "min": null,
+          "typ": null,
+          "max": 0.36,
+          "text": "",
+          "ref": "onsemi BSS138/D Rev. 7, PDF page 2, Absolute Maximum Ratings (PD)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi BSS138/D Rev. 7, PDF page 2, Absolute Maximum Ratings (TJ, TSTG -55 to +150 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 1 mA",
+          "min": 0.8,
+          "typ": 1.3,
+          "max": 1.5,
+          "text": "",
+          "ref": "PDF p2 ON CHARACTERISTICS (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 0.22 A",
+          "min": null,
+          "typ": 0.7,
+          "max": 3.5,
+          "text": "",
+          "ref": "PDF p2 ON CHARACTERISTICS (RDS(on))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 4.5 V, ID = 0.22 A",
+          "min": null,
+          "typ": 1.0,
+          "max": 6.0,
+          "text": "",
+          "ref": "PDF p2 ON CHARACTERISTICS (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 10 V, VDS = 25 V, ID = 0.22 A",
+          "min": null,
+          "typ": 1.7e-09,
+          "max": 2.4e-09,
+          "text": "",
+          "ref": "PDF p3 SWITCHING CHARACTERISTICS (Qg)"
+        }
+      ]
+    }
+  ]
+}

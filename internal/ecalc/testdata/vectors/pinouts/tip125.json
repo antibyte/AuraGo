@@ -1,0 +1,416 @@
+{
+  "pinout": "tip125",
+  "variants": [
+    {
+      "variant": "tip125",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "PNP Darlington transistor",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "TIP120",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "continuous",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 0.5 A, VCE = 3 V",
+          "min": 1000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 3 A, VCE = 3 V",
+          "min": 1000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 3 A, IB = 12 mA",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 5 A, IB = 20 mA",
+          "min": null,
+          "typ": null,
+          "max": 4.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "tip126",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "PNP Darlington transistor",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "TIP121",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 80.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 80.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "continuous",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 0.5 A, VCE = 3 V",
+          "min": 1000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 3 A, VCE = 3 V",
+          "min": 1000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 3 A, IB = 12 mA",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 5 A, IB = 20 mA",
+          "min": null,
+          "typ": null,
+          "max": 4.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "tip127",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi TIP120/D Rev. 10, page 1, legend 1. Base 2. Collector 3. Emitter 4. Collector (CASE 221A STYLE 1)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "PNP Darlington transistor",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "TIP122",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "continuous",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 0.5 A, VCE = 3 V",
+          "min": 1000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 3 A, VCE = 3 V",
+          "min": 1000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 3 A, IB = 12 mA",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 5 A, IB = 20 mA",
+          "min": null,
+          "typ": null,
+          "max": 4.0,
+          "text": "",
+          "ref": "onsemi TIP120/D Rev. 10 (June 2024), PDF page 2, Electrical Characteristics"
+        }
+      ]
+    }
+  ]
+}

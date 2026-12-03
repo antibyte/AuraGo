@@ -6,6 +6,8 @@
 // width - x, the same y, the names change their side); the markup has one g.ec-pin per contact with the hex of its type as the
 // fill attribute and the ink of its type on the number inside, escapes what the data holds, and never puts a transform with
 // a scale on a text. fitNumber is the rule that keeps a number inside its contact.
+// The key data of the page (value composition, decimal comma, condition column) and the packages of the shape `to` (every package
+// id and key value is drawn by a fixture) are checked at the end.
 // Run: node scripts/test-ecalc-pinouts.mjs   (npm run test:ecalc)
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -38,13 +40,13 @@ const items = fixtures.concat(real);
 // Every outline of rows is drawn by some fixture, and so is every shape type.
 const outlines = new Set(fixtures.filter(item => item.shape.type === 'rows').map(item => item.shape.outline));
 assert.deepEqual([...outlines].sort(), [...Draw.OUTLINES].sort(), 'the fixtures draw every outline');
-assert.deepEqual([...new Set(fixtures.map(item => item.shape.type))].sort(), ['board', 'circular', 'dip', 'jack', 'rows', 'to']);
+assert.deepEqual([...new Set(fixtures.map(item => item.shape.type))].sort(), ['board', 'circular', 'dip', 'jack', 'rows', 'soic', 'to']);
 
 const EPS = 0.51; // the layout rounds contacts to 0.01 and the width up to a whole unit
 const shapeNumbers = shape => {
     const list = [];
     if (shape.type === 'rows') shape.rows.forEach(row => row.pins.forEach(n => { if (n !== null) list.push(n); }));
-    else if (shape.type === 'dip') for (let i = 1; i <= shape.pins; i++) list.push(String(i));
+    else if (shape.type === 'dip' || shape.type === 'soic') for (let i = 1; i <= shape.pins; i++) list.push(String(i));
     else if (shape.type === 'to') list.push(...shape.pins);
     else if (shape.type === 'circular') shape.positions.forEach(p => list.push(p.pin));
     else if (shape.type === 'jack') list.push(...shape.segments);
@@ -164,7 +166,7 @@ for (const item of items) {
         }
     }
 }
-assert.ok(checked >= 60, `checked ${checked} layouts`);
+assert.ok(checked >= 100, `checked ${checked} layouts`);
 
 // Escaping: nothing of the data reaches the markup unescaped, and a colour that is no hex falls back.
 {
@@ -205,4 +207,101 @@ for (const item of items.filter(entry => entry.shape.type === 'rows')) {
 assert.ok(Draw.fitNumber('12', 'round', 20, 20) > 0, 'two digits fit a round contact of 20');
 assert.equal(Draw.fitNumber('A12', 'blade', 13, 16), 0, 'a three-character number does not fit a blade');
 assert.equal(Draw.fitNumber('10', 'blade', 12, 16), 0, 'two digits do not fit a thin blade');
+
+// Every package id of the shape `to` (pinoutToPackages in internal/ecalc/pinouts.go) is drawn by a fixture, and so is every key value of
+// the packages that carry a mark.
+{
+    const PACKAGES = {
+        to92: [], to220: [], sot23: [], sot223: [], to126: [], to247: [], to3: [], to252: [], to263: [], sot23_5: [], sot23_6: [],
+        do35: ['right', 'none'], do41: ['right', 'none'], do15: ['right', 'none'], do201: ['right', 'none'],
+        sod123: ['right', 'none'], sma: ['right', 'none'], smb: ['right', 'none'], smc: ['right', 'none'],
+        led5: ['left', 'right', 'none'], sip: ['left', 'right', 'none']
+    };
+    const drawn = new Map();
+    for (const item of fixtures.filter(entry => entry.shape.type === 'to')) {
+        if (!drawn.has(item.shape.package)) drawn.set(item.shape.package, new Set());
+        drawn.get(item.shape.package).add(item.shape.key);
+    }
+    assert.deepEqual([...drawn.keys()].sort(), Object.keys(PACKAGES).sort(), 'every package id is drawn by a fixture');
+    for (const [id, keys] of Object.entries(PACKAGES)) {
+        for (const key of keys) assert.ok(drawn.get(id).has(key), id + ': a fixture draws the key ' + key);
+        if (!keys.length) assert.ok([...drawn.get(id)].every(key => key === null), id + ': a package without a mark has no key');
+    }
+    // the key changes the drawing (the band, the flat side, the chamfer), a part without one draws the same for 'none' and null
+    const probe = (pkg, key, pins) => JSON.stringify(plain(Draw.layout({ type: 'to', drawn: 'front', package: pkg, pins, key }, pins.map(number => ({ number, name: number, type: 'signal', wire: '' })), {})).shell.map(part => part.d));
+    for (const [pkg, pins] of [['do41', ['A', 'K']], ['sma', ['A', 'K']], ['led5', ['A', 'K']], ['sip', ['1', '2', '3', '4']]]) {
+        assert.notEqual(probe(pkg, 'right', pins), probe(pkg, 'none', pins), pkg + ': the key right draws a mark');
+        assert.equal(probe(pkg, 'none', pins), probe(pkg, null, pins), pkg + ': none and null draw no mark');
+    }
+    assert.notEqual(probe('led5', 'left', ['A', 'K']), probe('led5', 'right', ['A', 'K']), 'led5: the flat side moves with the key');
+    assert.notEqual(probe('sip', 'left', ['1', '2', '3', '4']), probe('sip', 'right', ['1', '2', '3', '4']), 'sip: the chamfer moves with the key');
+    // a SOIC is drawn like a DIP with gull-wing pads: narrower, the contacts outside the body, the same pin order
+    const dipLayout = plain(Draw.layout({ type: 'dip', drawn: 'top', pins: 8 }, range8(), {})), soicLayout = plain(Draw.layout({ type: 'soic', drawn: 'top', pins: 8 }, range8(), {}));
+    const bodyWidth = layout => { const d = layout.shell.find(part => part.cls === 'ec-shell').d, h = [...d.matchAll(/H(-?[\d.]+)/g)].map(match => Number(match[1])); return Math.max(...h) - Number(d.match(/^M(-?[\d.]+)/)[1]); };
+    assert.ok(bodyWidth(soicLayout) < bodyWidth(dipLayout), 'the SOIC body is narrower than the DIP');
+    assert.ok(soicLayout.shell.some(part => part.cls === 'ec-shell-lead'), 'the SOIC has gull-wing leads');
+    const at = (layout, number) => layout.contacts.find(c => c.number === number);
+    assert.ok(at(soicLayout, '1').x < at(soicLayout, '5').x && at(soicLayout, '1').y < at(soicLayout, '4').y && at(soicLayout, '5').y > at(soicLayout, '8').y, 'pin 1 at the upper left, counter-clockwise');
+    function range8() { return Array.from({ length: 8 }, (_, i) => ({ number: String(i + 1), name: 'P' + (i + 1), type: 'signal', wire: '' })); }
+}
+
+// The key data of a part (ecalc-pinout-page.js): the composition of a value, the decimal comma, the condition column.
+{
+    const context = vm.createContext({ window: { ECalcCore: {} } });
+    for (const file of ['ecalc-expr.js', 'ecalc-units.js', 'ecalc-typeset.js', 'ecalc-pinout-page.js']) vm.runInContext(read('ui/js/desktop/apps/ecalc/' + file), context);
+    const Page = context.window.ECalcPinoutPage, units = context.window.ECalcCore.units.create(snapshot.units);
+    assert.ok(Page && typeof Page.specValue === 'function' && typeof Page.specGroups === 'function' && Page.SPEC_SIG === 9, 'the page publishes the spec helpers');
+    const words = { 'desktop.ecalc_spec_min': 'min.', 'desktop.ecalc_spec_typ': 'typ.', 'desktop.ecalc_spec_max': 'max.' };
+    const t = key => words[key] || key;
+    const spec = extra => Object.assign({ param: 'x', section: 'char', symbol: '', name: 'X', dim: 'voltage', unit: '', min: null, typ: null, max: null, text: '', cond: '' }, extra);
+    const formatter = comma => (value, s) => {
+        const text = units.format(value, s.dim, s.unit || '', Page.SPEC_SIG) || units.format(value, s.dim, '', Page.SPEC_SIG) || String(value);
+        return comma ? text.replace(/(\d)\.(\d)/g, '$1,$2') : text;
+    };
+    const value = (extra, comma) => Page.specValue(spec(extra), formatter(comma), t);
+    // a limit is plain, whichever bound it has
+    assert.equal(value({ section: 'limit', max: 45 }), '45 V');
+    assert.equal(value({ section: 'limit', min: -5 }), '-5 V');
+    assert.equal(value({ section: 'limit', dim: 'temperature', unit: 'degC', min: 208.15, max: 423.15 }), '-65 … 150 °C');
+    // a characteristic: one bound carries its prefix, min and max a range, typ is added in brackets
+    assert.equal(value({ dim: 'number', max: 800 }), 'max. 800');
+    assert.equal(value({ dim: 'number', min: 110 }), 'min. 110');
+    assert.equal(value({ dim: 'number', typ: 290 }), 'typ. 290');
+    assert.equal(value({ dim: 'number', min: 110, max: 800 }), '110 … 800');
+    assert.equal(value({ dim: 'number', min: 110, typ: 290, max: 800 }), '110 … 800 (typ. 290)');
+    assert.equal(value({ dim: 'number', min: 110, typ: 290 }), 'min. 110, typ. 290');
+    assert.equal(value({ dim: 'number', typ: 290, max: 800 }), 'typ. 290, max. 800');
+    assert.equal(value({ min: 0.5, max: 2 }), '500 mV … 2 V', 'different prefixes keep both units');
+    assert.equal(value({ min: 1, max: 2 }), '1 … 2 V', 'the unit is written once');
+    assert.equal(value({ dim: 'resistance', typ: 0.044, max: 0.056 }), 'typ. 44 mΩ, max. 56 mΩ');
+    assert.equal(value({ dim: 'ratio', unit: 'pct', min: 0.5, max: 6 }), '50 … 600 %');
+    // a transcribed number keeps its digits: 9 significant digits, the shortest decimal prints
+    assert.equal(value({ section: 'limit', dim: 'frequency', max: 434790000 }), '434.79 MHz');
+    // the decimal comma of the table pages
+    assert.equal(value({ typ: 0.5 }, true), 'typ. 500 mV');
+    assert.equal(value({ typ: 1.5 }, true), 'typ. 1,5 V');
+    assert.equal(value({ min: 1.5, max: 2.5 }, true), '1,5 … 2,5 V');
+    assert.equal(value({ dim: 'text', text: 'NPN, 1.5 A' }, true), 'NPN, 1.5 A', 'a text is shown as it is');
+    // the sections and the condition column
+    const list = [
+        spec({ param: 'type', section: 'info', dim: 'text', text: 'NPN' }),
+        spec({ param: 'vceo', section: 'limit', max: 45 }),
+        spec({ param: 'tj', section: 'limit', max: 150, dim: 'number' }),
+        spec({ param: 'hfe', section: 'char', dim: 'number', min: 110, max: 800, cond: 'IC = 2 mA' }),
+        spec({ param: 'vf', section: 'char', typ: 0.7 })
+    ];
+    const groups = plain(Page.specGroups(list, formatter(false), t));
+    assert.deepEqual(groups.map(group => [group.section, group.conditions, group.rows.length]), [['info', false, 1], ['limit', false, 2], ['char', true, 2]], 'sections in order, the condition column only where a spec has a condition');
+    assert.deepEqual(plain(Page.specGroups([list[1]], formatter(false), t)).map(group => group.section), ['limit'], 'an empty section has no table');
+    assert.deepEqual(plain(Page.specGroups([], formatter(false), t)), [], 'no spec, no table');
+    assert.deepEqual(plain(Page.specGroups([spec({ section: 'bogus', max: 1 })], formatter(false), t)), [], 'a section that is none of the three has no table');
+    // the fixture with the key data: the list of every variant is shown as it comes
+    const fixture = fixtures.find(item => item.id === 'fx_pin_specs');
+    assert.ok(fixture && fixture.variants.length >= 3, 'fx_pin_specs has variants');
+    const first = plain(Page.specGroups(fixture.variants[0].specs, formatter(false), t)), second = plain(Page.specGroups(fixture.variants[1].specs, formatter(false), t));
+    assert.deepEqual(first.map(group => group.section), ['info', 'limit', 'char'], 'the first variant has all three sections');
+    assert.ok(first.find(group => group.section === 'char').conditions, 'the first variant has conditions');
+    assert.ok(!second.find(group => group.section === 'char').conditions, 'the second variant has none in its characteristics');
+    assert.equal(Object.keys(fixture.variants[0].specs[2]).sort().join(), 'cond,dim,max,min,name,param,section,symbol,text,typ,unit', 'a spec has exactly the eleven keys');
+}
 console.log(`ecalc pinouts: ${items.length} items (${fixtures.length} fixtures, ${real.length} of the catalog), ${checked} layouts checked`);

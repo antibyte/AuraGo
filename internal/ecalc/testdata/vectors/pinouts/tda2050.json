@@ -1,0 +1,124 @@
+{
+  "pinout": "tda2050",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "IN+",
+          "type": "signal",
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3, Figure 2 Pin connections (top view), p. 2"
+        },
+        {
+          "number": "3",
+          "name": "-VS",
+          "type": "power",
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3, Figure 2 Pin connections (top view), p. 2"
+        },
+        {
+          "number": "4",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3, Figure 2 Pin connections (top view), p. 2"
+        },
+        {
+          "number": "5",
+          "name": "+VS",
+          "type": "power",
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3, Figure 2 Pin connections (top view), p. 2"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "32 W hi-fi audio power amplifier",
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 1 title and description"
+        },
+        {
+          "param": "vsupply",
+          "min": 9.0,
+          "typ": null,
+          "max": 50.0,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 3, Table 4: Vs supply voltage range"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 50.0,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 2, Table 2 Absolute maximum ratings: Vs"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 25.0,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 2, Table 2 Absolute maximum ratings: Ptot"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 2, Table 2 Absolute maximum ratings: Tstg, Tj"
+        },
+        {
+          "param": "pout",
+          "cond": "d = 0.5 %, VS = ±22 V, RL = 8 Ω, f = 1 kHz, Tamb = 25 °C",
+          "min": 22.0,
+          "typ": 25.0,
+          "max": null,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 3, Table 4: Po output power"
+        },
+        {
+          "param": "pout",
+          "cond": "d = 10 %, VS = ±22 V, RL = 8 Ω, f = 1 kHz, Tamb = 25 °C",
+          "min": null,
+          "typ": 32.0,
+          "max": null,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 3, Table 4: Po output power"
+        },
+        {
+          "param": "pout",
+          "cond": "d = 0.5 %, VS = ±18 V, RL = 4 Ω, f = 1 kHz, Tamb = 25 °C",
+          "min": 24.0,
+          "typ": 28.0,
+          "max": null,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 3, Table 4: Po output power"
+        },
+        {
+          "param": "icc",
+          "cond": "quiescent drain current, VS = ±25 V",
+          "min": null,
+          "typ": 0.055,
+          "max": 0.09,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 3, Table 4: Id quiescent drain current"
+        },
+        {
+          "param": "icc",
+          "cond": "quiescent drain current, VS = ±4.5 V",
+          "min": null,
+          "typ": 0.03,
+          "max": 0.05,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 3, Table 4: Id quiescent drain current"
+        },
+        {
+          "param": "rth_jc",
+          "min": null,
+          "typ": null,
+          "max": 3.0,
+          "ref": "ST TDA2050 Doc ID 1461 Rev 3 (August 2011), p. 2, Table 3 Thermal data: Rth j-case"
+        }
+      ]
+    }
+  ]
+}

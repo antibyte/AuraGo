@@ -44,6 +44,105 @@
           "type": "power",
           "ref": "TI SLOS075K, Figure 4-1 and table Pin Functions (VCC+ 8); onsemi NE5532/D, V+ 8"
         }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual low-noise bipolar operational amplifier",
+          "ref": "TI SLOS075K p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 18,
+          "text": "",
+          "ref": "TI SLOS075K p. 3, 5.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLOS075K p. 3, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 213.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI SLOS075K p. 3, 5.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 5,
+          "typ": null,
+          "max": 15,
+          "text": "",
+          "ref": "TI SLOS075K p. 3, 5.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.006,
+          "max": 0.016,
+          "text": "",
+          "ref": "TI SLOS075K p. 4, 5.5, ICC"
+        },
+        {
+          "param": "gbw",
+          "min": null,
+          "typ": 12000000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS075K p. 4, 5.5 Electrical Characteristics, B1"
+        },
+        {
+          "param": "slew",
+          "min": null,
+          "typ": 5000000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS075K p. 4, 5.6 Operating Characteristics, SR"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.0005,
+          "max": 0.004,
+          "text": "",
+          "ref": "TI SLOS075K p. 4, 5.5, VIO"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 2e-07,
+          "max": 8e-07,
+          "text": "",
+          "ref": "TI SLOS075K p. 4, 5.5, IIB"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 85,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS075K p. 3, 5.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLOS075K p. 3, 5.3, TA"
+        }
       ]
     }
   ]

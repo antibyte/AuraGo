@@ -1,0 +1,586 @@
+{
+  "pinout": "kbp206",
+  "variants": [
+    {
+      "variant": "kbp206",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "2",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "3",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "4",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, 2 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TC = 105 °C, resistive or inductive load",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave on rated load",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "Per element, IF = 2 A, TJ = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 5 µA",
+          "min": 600.0,
+          "typ": null,
+          "max": null,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "kbp2005",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "2",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "3",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "4",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, 2 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 50.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TC = 105 °C, resistive or inductive load",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave on rated load",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "Per element, IF = 2 A, TJ = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 5 µA",
+          "min": 50.0,
+          "typ": null,
+          "max": null,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "kbp201",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "2",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "3",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "4",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, 2 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TC = 105 °C, resistive or inductive load",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave on rated load",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "Per element, IF = 2 A, TJ = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 5 µA",
+          "min": 100.0,
+          "typ": null,
+          "max": null,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "kbp202",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "2",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "3",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "4",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, 2 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 200.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TC = 105 °C, resistive or inductive load",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave on rated load",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "Per element, IF = 2 A, TJ = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 5 µA",
+          "min": 200.0,
+          "typ": null,
+          "max": null,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "kbp204",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "2",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "3",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "4",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, 2 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 400.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TC = 105 °C, resistive or inductive load",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave on rated load",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "Per element, IF = 2 A, TJ = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 5 µA",
+          "min": 400.0,
+          "typ": null,
+          "max": null,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "kbp208",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "2",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "3",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "4",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, 2 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 800.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TC = 105 °C, resistive or inductive load",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave on rated load",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "Per element, IF = 2 A, TJ = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 5 µA",
+          "min": 800.0,
+          "typ": null,
+          "max": null,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "kbp210",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "2",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "3",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        },
+        {
+          "number": "4",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diodes DS21205 Rev. 12-2, page 4 (package outline, front view: + ~ ~ - left to right, chamfer top left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, 2 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 1000.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TC = 105 °C, resistive or inductive load",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave on rated load",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "Per element, IF = 2 A, TJ = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.1,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 5 µA",
+          "min": 1000.0,
+          "typ": null,
+          "max": null,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

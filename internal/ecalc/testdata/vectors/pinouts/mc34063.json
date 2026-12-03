@@ -51,6 +51,122 @@
           "type": "signal",
           "ref": "onsemi MC34063A/D Rev. 27, Figure 2 (Driver Collector 8); TI SLLS636N, section 6 (Driver Collector 8)"
         }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Switching regulator control circuit with 1.5 A switch (step-down, step-up, inverting)",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 1"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 40,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 2, MAXIMUM RATINGS, VCC"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 1.25,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 2, MAXIMUM RATINGS"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 2, MAXIMUM RATINGS, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 2, MAXIMUM RATINGS, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 3,
+          "typ": null,
+          "max": 40,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 1, Features (operation from 3.0 V to 40 V input)"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": null,
+          "max": 0.004,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 3, ELECTRICAL CHARACTERISTICS, supply current"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 2, MAXIMUM RATINGS, ISW; p. 1 Features"
+        },
+        {
+          "param": "vref",
+          "cond": "comparator threshold, TA = 25 °C",
+          "min": 1.225,
+          "typ": 1.25,
+          "max": 1.275,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 3, ELECTRICAL CHARACTERISTICS, Vth"
+        },
+        {
+          "param": "hfe",
+          "min": 50,
+          "typ": 75,
+          "max": null,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 3, OUTPUT SWITCH, DC current gain"
+        },
+        {
+          "param": "vce_sat",
+          "min": null,
+          "typ": 1,
+          "max": 1.3,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 3, OUTPUT SWITCH"
+        },
+        {
+          "param": "fmax",
+          "min": null,
+          "typ": null,
+          "max": 100000,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 1, Features"
+        },
+        {
+          "param": "fsw",
+          "min": 24000,
+          "typ": 33000,
+          "max": 42000,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 3, ELECTRICAL CHARACTERISTICS, OSCILLATOR, fosc"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 115,
+          "max": null,
+          "text": "",
+          "ref": "onsemi MC34063A/D Rev. 27 p. 2, MAXIMUM RATINGS, RθJA"
+        }
       ]
     }
   ]

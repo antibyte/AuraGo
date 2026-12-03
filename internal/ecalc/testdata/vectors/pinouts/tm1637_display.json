@@ -1,5 +1,114 @@
-{"pinout": "tm1637_display", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "data": 2}, "pins": [
-  {"number": "CLK", "name": "CLK", "type": "data", "ref": "Last Minute Engineers pinout figure, top pin CLK; Random Nerd Tutorials photo of the back, top pin CLK; Titan Micro TM1637 V2.4, CLK clock input"},
-  {"number": "DIO", "name": "DIO", "type": "data", "ref": "Last Minute Engineers figure, second pin DIO; Random Nerd Tutorials photo, second pin DIO; Titan Micro, DIO data input/output"},
-  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers figure, third pin VCC (3.3V to 5V); Random Nerd Tutorials photo, third pin VCC; Titan Micro, VDD 5 V"},
-  {"number": "GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure, bottom pin GND; Random Nerd Tutorials photo, bottom pin GND with the square pad"}]}]}
+{
+  "pinout": "tm1637_display",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "CLK",
+          "name": "CLK",
+          "type": "data",
+          "ref": "Last Minute Engineers pinout figure, top pin CLK; Random Nerd Tutorials photo of the back, top pin CLK; Titan Micro TM1637 V2.4, CLK clock input"
+        },
+        {
+          "number": "DIO",
+          "name": "DIO",
+          "type": "data",
+          "ref": "Last Minute Engineers figure, second pin DIO; Random Nerd Tutorials photo, second pin DIO; Titan Micro, DIO data input/output"
+        },
+        {
+          "number": "VCC",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Last Minute Engineers figure, third pin VCC (3.3V to 5V); Random Nerd Tutorials photo, third pin VCC; Titan Micro, VDD 5 V"
+        },
+        {
+          "number": "GND",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Last Minute Engineers figure, bottom pin GND; Random Nerd Tutorials photo, bottom pin GND with the square pad"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "TM1637",
+          "ref": "Titan Micro TM1637 V2.4, function features"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4 digits × 7 segments",
+          "ref": "Last Minute Engineers TM1637 tutorial, 4-digit 7-segment display; Rajguru Electronics, 4 Bits Red Digital Tube"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "2-wire serial (CLK, DIO)",
+          "ref": "Titan Micro TM1637 V2.4, two-wire serial interface CLK, DIO; Last Minute Engineers, not a standard protocol like I2C"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Red (Rajguru Electronics module)",
+          "ref": "Rajguru Electronics, TM1637 Based 4 Bits Red Digital Tube LED Display Module"
+        },
+        {
+          "param": "vsupply",
+          "cond": "TM1637 chip, electrical characteristics",
+          "min": 4.5,
+          "typ": 5.0,
+          "max": 5.5,
+          "text": "",
+          "ref": "Titan Micro TM1637 V2.4 page 9, Normal working range VDD 5 V; Electrical character VDD = 4.5 - 5.5 V"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module as stated by Last Minute Engineers",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "Last Minute Engineers TM1637 tutorial, VCC: connect it to a 3.3V to 5V power source"
+        },
+        {
+          "param": "icc",
+          "cond": "module, all segments at full brightness",
+          "min": null,
+          "typ": 0.08,
+          "max": null,
+          "text": "",
+          "ref": "Last Minute Engineers TM1637 tutorial, about 80 mA at full brightness"
+        },
+        {
+          "param": "top",
+          "cond": "TM1637 chip",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "text": "",
+          "ref": "Titan Micro TM1637 V2.4 page 9, Work temperature Topt -40 ~ +85 °C"
+        }
+      ]
+    }
+  ]
+}

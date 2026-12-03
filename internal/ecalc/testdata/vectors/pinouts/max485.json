@@ -1,0 +1,96 @@
+{
+  "pinout": "max485",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 2,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "RO",
+          "type": "data",
+          "ref": "Maxim 19-0122 Rev. 9, Pin Description table (page 7): MAX481/MAX483/MAX485/MAX487/MAX1487 DIP/SO column"
+        },
+        {
+          "number": "2",
+          "name": "RE",
+          "type": "signal",
+          "ref": "Maxim 19-0122 Rev. 9, Pin Description table (page 7): MAX481/MAX483/MAX485/MAX487/MAX1487 DIP/SO column"
+        },
+        {
+          "number": "6",
+          "name": "A",
+          "type": "data",
+          "ref": "Maxim 19-0122 Rev. 9, Pin Description table (page 7): MAX481/MAX483/MAX485/MAX487/MAX1487 DIP/SO column"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Maxim 19-0122 Rev. 9, Pin Description table (page 7): MAX481/MAX483/MAX485/MAX487/MAX1487 DIP/SO column"
+        }
+      ],
+      "spec_count": 7,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Half-duplex RS-485 / RS-422 transceiver, 1 driver and 1 receiver",
+          "ref": "Maxim 19-0122 Rev. 9 (9/09), p. 1 general description"
+        },
+        {
+          "param": "interface",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RS-485 / RS-422 differential bus, TTL/CMOS logic side",
+          "ref": "Maxim 19-0122 Rev. 9 (9/09), p. 1 general description"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.75,
+          "typ": null,
+          "max": 5.25,
+          "ref": "Maxim 19-0122 Rev. 9 (9/09), p. 7, Pin Description (VCC); p. 2, DC Electrical Characteristics header"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 12.0,
+          "ref": "Maxim 19-0122 Rev. 9 (9/09), p. 2, Absolute Maximum Ratings: Supply Voltage (VCC)"
+        },
+        {
+          "param": "rate",
+          "min": 2500000.0,
+          "typ": null,
+          "max": null,
+          "ref": "Maxim 19-0122 Rev. 9 (9/09), p. 3, Switching Characteristics MAX481/MAX485: Maximum Data Rate fMAX"
+        },
+        {
+          "param": "icc",
+          "cond": "no load, DE = VCC, RE = 0 V or VCC, VCC = 5 V",
+          "min": null,
+          "typ": 0.0005,
+          "max": 0.0009,
+          "ref": "Maxim 19-0122 Rev. 9 (9/09), p. 3, DC Electrical Characteristics: No-Load Supply Current, MAX481/MAX485"
+        },
+        {
+          "param": "icc",
+          "cond": "no load, DE = 0 V, RE = 0 V or VCC, VCC = 5 V",
+          "min": null,
+          "typ": 0.0003,
+          "max": 0.0005,
+          "ref": "Maxim 19-0122 Rev. 9 (9/09), p. 3, DC Electrical Characteristics: No-Load Supply Current, MAX481/MAX485"
+        }
+      ]
+    }
+  ]
+}

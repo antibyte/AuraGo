@@ -488,10 +488,13 @@ type ecalcDescribePinoutOut struct {
 	Operation string `json:"operation"`
 	ecalc.PinoutDescription
 	Truncated bool `json:"truncated,omitempty"`
+	// MoreVariants is the number of variants left out of the list to fit the budget (the item has them all).
+	MoreVariants int `json:"more_variants,omitempty"`
 }
 
 // ecalcDescribePinout answers what a pinout is, without its pins. A long description loses its optional text first (the
-// texts are clipped, then the per-variant counts, then the texts go), the view last.
+// texts are clipped, then the per-variant counts, then the key data is cut to its first lines, then the texts go, then the
+// key data (the summary stays), the view last.
 func ecalcDescribePinout(cat *ecalc.Catalog, id string, budget int) VirtualDesktopExecution {
 	d, err := cat.DescribePinout(id)
 	if err != nil {
@@ -509,9 +512,33 @@ func ecalcDescribePinout(cat *ecalc.Catalog, id string, budget int) VirtualDeskt
 			}
 			out.Variants = variants
 		},
+		// The key data goes late: first only its first lines (the summary line stays), then the texts, then the rest.
+		func() { out.KeyData = out.KeyData[:min(len(out.KeyData), 12)] },
 		func() { out.Doc, out.Notes, out.Source = "", "", "" },
+		func() { out.KeyData = nil },
+		// An item with many variants: the first few keep their summary, then lose it, then the list goes (the summary of the
+		// item itself stays; more_variants says how many were left out).
+		func() { out.Variants, out.MoreVariants = ecalcKeepVariants(out.Variants, 4, true) },
+		func() { out.Variants, out.MoreVariants = ecalcKeepVariants(d.Variants, 2, false) },
+		func() { out.Variants, out.MoreVariants = nil, len(d.Variants) },
 		func() { out.View = "" },
 	)
+}
+
+// ecalcKeepVariants lists the first n variants (id and name, with the summary when asked) and how many were left out.
+func ecalcKeepVariants(all []ecalc.PinoutVariantInfo, n int, summary bool) ([]ecalc.PinoutVariantInfo, int) {
+	if len(all) <= n && summary {
+		return all, 0
+	}
+	kept := make([]ecalc.PinoutVariantInfo, 0, min(n, len(all)))
+	for _, v := range all[:min(n, len(all))] {
+		v.Counts = nil
+		if !summary {
+			v.Summary = ""
+		}
+		kept = append(kept, v)
+	}
+	return kept, len(all) - len(kept)
 }
 
 type ecalcPinoutOut struct {

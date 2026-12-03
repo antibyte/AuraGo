@@ -44,6 +44,113 @@
           "type": "signal",
           "ref": "onsemi MOC3023M/D Rev. 3 (MOC3021M) and MOC3043M/D Rev. 4 (MOC3041M) page 1 schematic: pin 6 MAIN TERM. (both sheets)"
         }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Random-phase optocoupled triac driver (MOC3021M)",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 1, title"
+        },
+        {
+          "param": "vr",
+          "min": null,
+          "typ": null,
+          "max": 3,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 3, ABSOLUTE MAXIMUM RATINGS, VR"
+        },
+        {
+          "param": "if_dc",
+          "min": null,
+          "typ": null,
+          "max": 0.06,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 3, ABSOLUTE MAXIMUM RATINGS, IF"
+        },
+        {
+          "param": "vdrm",
+          "min": null,
+          "typ": null,
+          "max": 400,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 3, ABSOLUTE MAXIMUM RATINGS, VDRM"
+        },
+        {
+          "param": "itsm",
+          "min": null,
+          "typ": null,
+          "max": 1,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 3, ABSOLUTE MAXIMUM RATINGS, ITSM"
+        },
+        {
+          "param": "viso",
+          "min": null,
+          "typ": null,
+          "max": 4170,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 4, ISOLATION CHARACTERISTICS, VISO"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 0.33,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 3, ABSOLUTE MAXIMUM RATINGS, PD"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 373.15,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 3, ABSOLUTE MAXIMUM RATINGS, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 3, ABSOLUTE MAXIMUM RATINGS, TSTG"
+        },
+        {
+          "param": "vf",
+          "min": null,
+          "typ": 1.15,
+          "max": 1.5,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 4, INDIVIDUAL COMPONENT CHARACTERISTICS, VF"
+        },
+        {
+          "param": "ih",
+          "min": null,
+          "typ": 0.0001,
+          "max": null,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 4, TRANSFER CHARACTERISTICS, IH"
+        },
+        {
+          "param": "ift",
+          "min": null,
+          "typ": null,
+          "max": 0.015,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 4, TRANSFER CHARACTERISTICS, IFT"
+        },
+        {
+          "param": "top",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "text": "",
+          "ref": "onsemi MOC3023M/D Rev. 3 p. 3, ABSOLUTE MAXIMUM RATINGS, TOPR"
+        }
       ]
     }
   ]

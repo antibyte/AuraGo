@@ -1,0 +1,141 @@
+{
+  "pinout": "db3",
+  "variants": [
+    {
+      "variant": "db3",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "type": "signal",
+          "ref": "ST DS2125 Rev 3, page 1, DO-35 picture and Description (bidirectional trigger diode: two terminals, no polarity)"
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "type": "signal",
+          "ref": "ST DS2125 Rev 3, page 1, DO-35 picture and Description (bidirectional trigger diode: two terminals, no polarity)"
+        }
+      ],
+      "spec_count": 5,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Diac (bidirectional trigger diode)",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 1, Description"
+        },
+        {
+          "param": "tj",
+          "cond": "operating range -40 to +125 °C",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "tstg",
+          "cond": "",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 0.5 x VBO max",
+          "min": null,
+          "typ": null,
+          "max": 1e-05,
+          "text": "",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 2, Table 2 Electrical characteristics"
+        },
+        {
+          "param": "vbo",
+          "cond": "C = 10 nF, both directions",
+          "min": 28.0,
+          "typ": 32.0,
+          "max": 36.0,
+          "text": "",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 2, Table 2 Electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "db4",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1",
+          "type": "signal",
+          "ref": "ST DS2125 Rev 3, page 1, DO-35 picture and Description (bidirectional trigger diode: two terminals, no polarity)"
+        },
+        {
+          "number": "2",
+          "name": "2",
+          "type": "signal",
+          "ref": "ST DS2125 Rev 3, page 1, DO-35 picture and Description (bidirectional trigger diode: two terminals, no polarity)"
+        }
+      ],
+      "spec_count": 5,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Diac (bidirectional trigger diode)",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 1, Description"
+        },
+        {
+          "param": "tj",
+          "cond": "operating range -40 to +125 °C",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "tstg",
+          "cond": "",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ir",
+          "cond": "VR = 0.5 x VBO max",
+          "min": null,
+          "typ": null,
+          "max": 1e-05,
+          "text": "",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 2, Table 2 Electrical characteristics"
+        },
+        {
+          "param": "vbo",
+          "cond": "C = 10 nF, both directions",
+          "min": 35.0,
+          "typ": 40.0,
+          "max": 45.0,
+          "text": "",
+          "ref": "ST DB3, DB4, SMDB3 DS2125 Rev 3 (December 2018), page 2, Table 2 Electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

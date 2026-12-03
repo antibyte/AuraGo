@@ -1,0 +1,164 @@
+{
+  "pinout": "ap2112k",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 1,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Diodes AP2112 DS39724 Rev. 2-2, page 1, Pin Assignments (SOT25 top view) and page 2 Pin Descriptions"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Diodes AP2112 DS39724 Rev. 2-2, page 1, Pin Assignments (SOT25 top view) and page 2 Pin Descriptions"
+        },
+        {
+          "number": "3",
+          "name": "EN",
+          "type": "signal",
+          "ref": "Diodes AP2112 DS39724 Rev. 2-2, page 1, Pin Assignments (SOT25 top view) and page 2 Pin Descriptions"
+        },
+        {
+          "number": "4",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Diodes AP2112 DS39724 Rev. 2-2, page 1, Pin Assignments (SOT25 top view) and page 2 Pin Descriptions"
+        },
+        {
+          "number": "5",
+          "name": "VOUT",
+          "type": "power",
+          "ref": "Diodes AP2112 DS39724 Rev. 2-2, page 1, Pin Assignments (SOT25 top view) and page 2 Pin Descriptions"
+        }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "600 mA CMOS LDO regulator with enable",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "power supply voltage VCC",
+          "min": null,
+          "typ": null,
+          "max": 6.5,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), absolute maximum ratings, page 3"
+        },
+        {
+          "param": "tj",
+          "cond": "operating junction temperature",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), page 3"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), page 3"
+        },
+        {
+          "param": "vin",
+          "cond": "supply voltage",
+          "min": 2.5,
+          "typ": null,
+          "max": 6.0,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), recommended operating conditions, page 3"
+        },
+        {
+          "param": "iq",
+          "cond": "AP2112K-3.3, VIN = 4.3 V, IOUT = 0 mA",
+          "min": null,
+          "typ": 5.4999999999999995e-05,
+          "max": 7.999999999999999e-05,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), AP2112-3.3 electrical characteristics, page 8"
+        },
+        {
+          "param": "vout",
+          "cond": "AP2112K-3.3, ±1.5 %, VIN = 4.3 V, 1 mA ≤ IOUT ≤ 30 mA (other versions: 1.2, 1.8, 2.5, 2.6 V)",
+          "min": null,
+          "typ": 3.3,
+          "max": null,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), AP2112-3.3 electrical characteristics, page 8"
+        },
+        {
+          "param": "iout",
+          "cond": "AP2112K-3.3, VIN = 4.3 V, VOUT = 3.251 V to 3.350 V",
+          "min": 0.6,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), AP2112-3.3 electrical characteristics, page 8 (IOUT(MAX))"
+        },
+        {
+          "param": "ilim",
+          "cond": "foldback short-circuit current, VOUT = 0 V",
+          "min": null,
+          "typ": 0.05,
+          "max": null,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), page 8 (ISHORT) and page 1 (features)"
+        },
+        {
+          "param": "vdo",
+          "cond": "AP2112K-3.3, IOUT = 600 mA",
+          "min": null,
+          "typ": 0.25,
+          "max": 0.4,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), AP2112-3.3 electrical characteristics, page 8"
+        },
+        {
+          "param": "vdo",
+          "cond": "AP2112K-3.3, IOUT = 300 mA",
+          "min": null,
+          "typ": 0.125,
+          "max": 0.2,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), AP2112-3.3 electrical characteristics, page 8"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "SOT25, no heatsink",
+          "min": null,
+          "typ": 184.0,
+          "max": null,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), absolute maximum ratings, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "ambient operation temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "text": "",
+          "ref": "Diodes AP2112 datasheet DS39724 Rev. 2-2 (June 2017), recommended operating conditions, page 3"
+        }
+      ]
+    }
+  ]
+}

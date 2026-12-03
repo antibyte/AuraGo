@@ -1,0 +1,820 @@
+- id: bc547
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BC547 (TO-92)", da: "BC547 (TO-92)", de: "BC547 (TO-92)", el: "BC547 (TO-92)", en: "BC547 (TO-92)", es: "BC547 (TO-92)", fr: "BC547 (TO-92)", hi: "BC547 (TO-92)", it: "BC547 (TO-92)", ja: "BC547 (TO-92)", nl: "BC547 (TO-92)", "no": "BC547 (TO-92)", pl: "BC547 (TO-92)", pt: "BC547 (TO-92)", sv: "BC547 (TO-92)", zh: "BC547 (TO-92)"}
+  doc: {en: "NPN small-signal transistors of the BC546 to BC550 family in the TO-92 case, headline part BC547 (45 V, 100 mA), switch the variant for BC546 (65 V), BC548 and BC549 (30 V) and BC550 (45 V, low noise), drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Kleinsignaltransistoren der Reihe BC546 bis BC550 im TO-92-Gehäuse, Hauptteil BC547 (45 V, 100 mA); über die Varianten sind BC546 (65 V), BC548 und BC549 (30 V) und BC550 (45 V, rauscharm) wählbar, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Collector on the left, emitter on the right (C-B-E). The 2N3904, the PN2222A and many other TO-92 NPN types run the other way (E-B-C), so swapping a BC547 for a 2N3904 reverses collector and emitter. The letter behind the type is the gain group: A 110 to 220, B 200 to 450, C 420 to 800. BC549 and BC550 are the low-noise versions. The complementary PNP types are BC556 to BC560 (BC547 with BC557). The maker documents disagree in places: the older onsemi BC546/D lists 625 mW and 6 V emitter-base voltage for BC548, the current onsemi BC550/D lists 500 mW and 5 V, Diotec lists 500 mW and 5 V for BC546 and BC547; the page shows BC550/D, the lower value is the safe one.", de: "Kollektor links, Emitter rechts (C-B-E). Der 2N3904, der PN2222A und viele andere NPN-Typen im TO-92 sind umgekehrt belegt (E-B-C); wer einen BC547 gegen einen 2N3904 tauscht, vertauscht also Kollektor und Emitter. Der Buchstabe hinter der Typnummer ist die Verstärkungsgruppe: A 110 bis 220, B 200 bis 450, C 420 bis 800. BC549 und BC550 sind die rauscharmen Ausführungen. Komplementäre PNP-Typen sind BC556 bis BC560 (BC547 mit BC557). Die Herstellerdokumente weichen teils voneinander ab: Das ältere onsemi BC546/D nennt 625 mW und 6 V Emitter-Basis-Spannung beim BC548, das aktuelle onsemi BC550/D 500 mW und 5 V, Diotec nennt 500 mW und 5 V für BC546 und BC547; die Seite zeigt BC550/D, der niedrigere Wert ist der sichere."}
+  tags: ["bc547", "bc546", "bc548", "bc549", "bc550", "bc547b", "bc547c", "npn", "transistor", "kleinsignal", "small signal", "to92", "to-92", "universaltransistor", "collector", "kollektor", "base", "basis", "emitter", "low noise", "rauscharm", "c-b-e"]
+  source: "onsemi BC550/D Rev. 6 (February 2026), page 1 (TO-92 drawing, '1. Collector 2. Base 3. Emitter', Absolute Maximum Ratings) and page 2 (Electrical Characteristics, hFE classification); cross-check onsemi BC546/D Rev. 8 (August 2021) page 1 and Diotec BC546 ... BC549 (version 2026-03-30) page 1"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: ic, max: "100 mA"}
+    - {param: ptot, max: "500 mW", cond: {en: "onsemi BC550/D, PC (no temperature printed); BC546/D: 625 mW at TA = 25 °C", de: "onsemi BC550/D, PC (keine Temperatur angegeben); BC546/D: 625 mW bei TA = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: vce_sat, typ: "90 mV", max: "250 mV", cond: "IC = 10 mA, IB = 0.5 mA"}
+    - {param: vce_sat, typ: "250 mV", max: "600 mV", cond: "IC = 100 mA, IB = 5 mA"}
+    - {param: ft, typ: "300 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 100 MHz"}
+  variants:
+    - id: bc547
+      name: {en: "BC547", de: "BC547"}
+      specs:
+        - {param: complement, text: "BC557"}
+        - {param: vceo, max: "45 V"}
+        - {param: vcbo, max: "50 V"}
+        - {param: vebo, max: "6 V"}
+        - {param: hfe, min: "110", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800", de: "IC = 2 mA, VCE = 5 V; Verstärkungsgruppen A 110 bis 220, B 200 bis 450, C 420 bis 800"}}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc546
+      name: {en: "BC546", de: "BC546"}
+      specs:
+        - {param: complement, text: "BC556"}
+        - {param: vceo, max: "65 V"}
+        - {param: vcbo, max: "80 V"}
+        - {param: vebo, max: "6 V"}
+        - {param: hfe, min: "110", max: "450", cond: {en: "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220 and B 200 to 450", de: "IC = 2 mA, VCE = 5 V; Verstärkungsgruppen A 110 bis 220 und B 200 bis 450"}}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc548
+      name: {en: "BC548", de: "BC548"}
+      specs:
+        - {param: complement, text: "BC558"}
+        - {param: vceo, max: "30 V"}
+        - {param: vcbo, max: "30 V"}
+        - {param: vebo, max: "5 V"}
+        - {param: hfe, min: "110", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800", de: "IC = 2 mA, VCE = 5 V; Verstärkungsgruppen A 110 bis 220, B 200 bis 450, C 420 bis 800"}}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc549
+      name: {en: "BC549", de: "BC549"}
+      specs:
+        - {param: complement, text: "BC559"}
+        - {param: vceo, max: "30 V"}
+        - {param: vcbo, max: "30 V"}
+        - {param: vebo, max: "5 V"}
+        - {param: hfe, min: "110", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800", de: "IC = 2 mA, VCE = 5 V; Verstärkungsgruppen A 110 bis 220, B 200 bis 450, C 420 bis 800"}}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc550
+      name: {en: "BC550", de: "BC550"}
+      specs:
+        - {param: complement, text: "BC560"}
+        - {param: vceo, max: "45 V"}
+        - {param: vcbo, max: "50 V"}
+        - {param: vebo, max: "5 V"}
+        - {param: hfe, min: "110", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800", de: "IC = 2 mA, VCE = 5 V; Verstärkungsgruppen A 110 bis 220, B 200 bis 450, C 420 bis 800"}}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+
+- id: bc557
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BC557 (TO-92)", da: "BC557 (TO-92)", de: "BC557 (TO-92)", el: "BC557 (TO-92)", en: "BC557 (TO-92)", es: "BC557 (TO-92)", fr: "BC557 (TO-92)", hi: "BC557 (TO-92)", it: "BC557 (TO-92)", ja: "BC557 (TO-92)", nl: "BC557 (TO-92)", "no": "BC557 (TO-92)", pl: "BC557 (TO-92)", pt: "BC557 (TO-92)", sv: "BC557 (TO-92)", zh: "BC557 (TO-92)"}
+  doc: {en: "PNP small-signal transistors of the BC556 to BC560 family in the TO-92 case, headline part BC557 (45 V, 100 mA), variants BC556 (65 V), BC558 and BC559 (30 V) and BC560 (45 V, low noise), drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "PNP-Kleinsignaltransistoren der Reihe BC556 bis BC560 im TO-92-Gehäuse, Hauptteil BC557 (45 V, 100 mA), Varianten BC556 (65 V), BC558 und BC559 (30 V) und BC560 (45 V, rauscharm), von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Collector on the left, emitter on the right (C-B-E), the same order as the NPN BC547 even though the polarity is reversed; the 2N3906 and 2N5401 run E-B-C. Voltages and currents are magnitudes (the sheet prints them negative). Suffix A, B, C is the gain group (A 120 to 220, B 180 to 460, C 420 to 800). The BC556 and BC558 appear as B types only in the onsemi sheet, the BC560 as C type only. The BC559 and BC560 sheet of onsemi is marked obsolete; Diotec still lists BC556 to BC559 (500 mW).", de: "Kollektor links, Emitter rechts (C-B-E), dieselbe Reihenfolge wie beim NPN BC547, obwohl die Polarität umgekehrt ist; 2N3906 und 2N5401 sind E-B-C belegt. Spannungen und Ströme sind Beträge (das Datenblatt druckt sie negativ). Der Zusatz A, B, C ist die Verstärkungsgruppe (A 120 bis 220, B 180 bis 460, C 420 bis 800). BC556 und BC558 gibt es im onsemi-Datenblatt nur als B-Typen, den BC560 nur als C-Typ. Das onsemi-Datenblatt für BC559 und BC560 ist als obsolet gekennzeichnet; Diotec führt BC556 bis BC559 weiter (500 mW)."}
+  tags: ["bc557", "bc556", "bc558", "bc559", "bc560", "bc557b", "pnp", "transistor", "kleinsignal", "small signal", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter", "low noise", "rauscharm", "c-b-e"]
+  source: "onsemi BC556B/D Rev. 3 (March 2007), page 1 (pins 1 Collector, 2 Base, 3 Emitter; case 29 style 17; maximum ratings) and page 2 (electrical characteristics); onsemi BC559/D Rev. 3 (August 2006, obsolete) pages 1 to 3 (BC559, BC560); cross-check Diotec BC556 ... BC559 (version 2026-03-30) page 1"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "100 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vce_sat, typ: "75 mV", max: "300 mV", cond: "IC = 10 mA, IB = 0.5 mA"}
+    - {param: vce_sat, typ: "250 mV", max: "650 mV", cond: "IC = 100 mA, IB = 5 mA"}
+  variants:
+    - id: bc557
+      name: {en: "BC557", de: "BC557"}
+      specs:
+        - {param: complement, text: "BC547"}
+        - {param: vceo, max: "45 V"}
+        - {param: vcbo, max: "50 V"}
+        - {param: hfe, min: "120", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; gain groups A 120 to 220, B 180 to 460, C 420 to 800", de: "IC = 2 mA, VCE = 5 V; Verstärkungsgruppen A 120 bis 220, B 180 bis 460, C 420 bis 800"}}
+        - {param: ft, typ: "320 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 100 MHz"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc556
+      name: {en: "BC556", de: "BC556"}
+      specs:
+        - {param: complement, text: "BC546"}
+        - {param: vceo, max: "65 V"}
+        - {param: vcbo, max: "80 V"}
+        - {param: hfe, min: "180", max: "460", cond: {en: "IC = 2 mA, VCE = 5 V; B group only (BC556B, BC558B)", de: "IC = 2 mA, VCE = 5 V; nur Gruppe B (BC556B, BC558B)"}}
+        - {param: ft, typ: "280 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 100 MHz"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc558
+      name: {en: "BC558", de: "BC558"}
+      specs:
+        - {param: complement, text: "BC548"}
+        - {param: vceo, max: "30 V"}
+        - {param: vcbo, max: "30 V"}
+        - {param: hfe, min: "180", max: "460", cond: {en: "IC = 2 mA, VCE = 5 V; B group only (BC556B, BC558B)", de: "IC = 2 mA, VCE = 5 V; nur Gruppe B (BC556B, BC558B)"}}
+        - {param: ft, typ: "360 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 100 MHz"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc559
+      name: {en: "BC559", de: "BC559"}
+      specs:
+        - {param: complement, text: "BC549"}
+        - {param: vceo, max: "30 V"}
+        - {param: vcbo, max: "30 V"}
+        - {param: hfe, min: "120", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; BC559 (B and C groups)", de: "IC = 2 mA, VCE = 5 V; BC559 (Gruppen B und C)"}}
+        - {param: ft, typ: "250 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 100 MHz"}
+        - {param: vce_sat, typ: "75 mV", max: "250 mV", cond: "IC = 10 mA, IB = 0.5 mA"}
+        - {param: vce_sat, typ: "250 mV", cond: "IC = 100 mA, IB = 5 mA"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc560
+      name: {en: "BC560", de: "BC560"}
+      specs:
+        - {param: complement, text: "BC550"}
+        - {param: vceo, max: "45 V"}
+        - {param: vcbo, max: "50 V"}
+        - {param: hfe, min: "380", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; BC560C only", de: "IC = 2 mA, VCE = 5 V; nur BC560C"}}
+        - {param: ft, typ: "250 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 100 MHz"}
+        - {param: vce_sat, typ: "75 mV", max: "250 mV", cond: "IC = 10 mA, IB = 0.5 mA"}
+        - {param: vce_sat, typ: "250 mV", cond: "IC = 100 mA, IB = 5 mA"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+
+- id: bc337
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BC337 (TO-92)", da: "BC337 (TO-92)", de: "BC337 (TO-92)", el: "BC337 (TO-92)", en: "BC337 (TO-92)", es: "BC337 (TO-92)", fr: "BC337 (TO-92)", hi: "BC337 (TO-92)", it: "BC337 (TO-92)", ja: "BC337 (TO-92)", nl: "BC337 (TO-92)", "no": "BC337 (TO-92)", pl: "BC337 (TO-92)", pt: "BC337 (TO-92)", sv: "BC337 (TO-92)", zh: "BC337 (TO-92)"}
+  doc: {en: "NPN medium-current transistors BC337 (45 V) and BC338 (25 V) in the TO-92 case, 800 mA, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Transistoren für mittlere Ströme, BC337 (45 V) und BC338 (25 V) im TO-92-Gehäuse, 800 mA, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Collector on the left, emitter on the right (C-B-E), the same order as the BC547. The gain group is the suffix: BC337-16, -25, -40 (hFE 100 to 250, 160 to 400, 250 to 630 at 100 mA). The Diotec sheet gives VCES (50 V, 30 V) next to VCEO but no VCBO. The complements are the PNP BC327 and BC328.", de: "Kollektor links, Emitter rechts (C-B-E), dieselbe Reihenfolge wie beim BC547. Die Verstärkungsgruppe ist das Suffix: BC337-16, -25, -40 (hFE 100 bis 250, 160 bis 400, 250 bis 630 bei 100 mA). Das Diotec-Datenblatt nennt neben VCEO auch VCES (50 V, 30 V), aber keine VCBO. Die Komplementärtypen sind die PNP BC327 und BC328."}
+  tags: ["bc337", "bc338", "bc337-25", "bc337-40", "npn", "transistor", "mittlere leistung", "medium current", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter", "c-b-e", "800 ma"]
+  source: "Diotec BC337 ... BC338 (version 2026-03-30), page 1 (TO-92 picture with leads 1 2 3, symbol C (1), B (2), E (3), maximum ratings) and page 2 (characteristics); cross-check onsemi BC327-FCS/D Rev. 2 (January 2024) for the complementary pair"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "800 mA"}
+    - {param: ptot, max: "625 mW", cond: {en: "TA = 25 °C, leads kept at ambient temperature 2 mm from the case", de: "TA = 25 °C, Anschlussdrähte im Abstand von 2 mm vom Gehäuse auf Umgebungstemperatur"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "630", cond: {en: "IC = 100 mA, VCE = 1 V; gain groups -16 (100 to 250), -25 (160 to 400), -40 (250 to 630)", de: "IC = 100 mA, VCE = 1 V; Verstärkungsgruppen -16 (100 bis 250), -25 (160 bis 400), -40 (250 bis 630)"}}
+    - {param: vce_sat, max: "700 mV", cond: "IC = 500 mA, IB = 50 mA"}
+    - {param: ft, typ: "100 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 50 MHz"}
+  variants:
+    - id: bc337
+      name: {en: "BC337", de: "BC337"}
+      specs:
+        - {param: complement, text: "BC327"}
+        - {param: vceo, max: "45 V"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc338
+      name: {en: "BC338", de: "BC338"}
+      specs:
+        - {param: complement, text: "BC328"}
+        - {param: vceo, max: "25 V"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+
+- id: bc327
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BC327 (TO-92)", da: "BC327 (TO-92)", de: "BC327 (TO-92)", el: "BC327 (TO-92)", en: "BC327 (TO-92)", es: "BC327 (TO-92)", fr: "BC327 (TO-92)", hi: "BC327 (TO-92)", it: "BC327 (TO-92)", ja: "BC327 (TO-92)", nl: "BC327 (TO-92)", "no": "BC327 (TO-92)", pl: "BC327 (TO-92)", pt: "BC327 (TO-92)", sv: "BC327 (TO-92)", zh: "BC327 (TO-92)"}
+  doc: {en: "PNP medium-current transistors BC327 (45 V) and BC328 (25 V) in the TO-92 case, 800 mA, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "PNP-Transistoren für mittlere Ströme, BC327 (45 V) und BC328 (25 V) im TO-92-Gehäuse, 800 mA, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Collector on the left, emitter on the right (C-B-E), like the BC337 and the BC547. Voltages and currents are magnitudes. The gain group is the suffix (-16, -25, -40). The onsemi BC327 sheet lists only BC327-25 and BC327-40 as orderable and prints no VCBO; the complements are the NPN BC337 and BC338.", de: "Kollektor links, Emitter rechts (C-B-E), wie beim BC337 und beim BC547. Spannungen und Ströme sind Beträge. Die Verstärkungsgruppe ist das Suffix (-16, -25, -40). Das onsemi-Datenblatt zum BC327 führt nur BC327-25 und BC327-40 und nennt keine VCBO; die Komplementärtypen sind die NPN BC337 und BC338."}
+  tags: ["bc327", "bc328", "bc327-25", "bc327-40", "pnp", "transistor", "mittlere leistung", "medium current", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter", "c-b-e", "800 ma"]
+  source: "Diotec BC327 ... BC328 (version 2026-03-03), page 1 (TO-92 picture, symbol C (1), B (2), E (3), maximum ratings) and page 2 (characteristics); onsemi BC327-FCS/D Rev. 2 (January 2024) page 1 (1. Collector 2. Base 3. Emitter) and page 2"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "800 mA"}
+    - {param: ptot, max: "625 mW", cond: {en: "TA = 25 °C, leads kept at ambient temperature 2 mm from the case", de: "TA = 25 °C, Anschlussdrähte im Abstand von 2 mm vom Gehäuse auf Umgebungstemperatur"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "630", cond: {en: "IC = 100 mA, VCE = 1 V; gain groups -16 (100 to 250), -25 (160 to 400), -40 (250 to 630)", de: "IC = 100 mA, VCE = 1 V; Verstärkungsgruppen -16 (100 bis 250), -25 (160 bis 400), -40 (250 bis 630)"}}
+    - {param: vce_sat, max: "700 mV", cond: "IC = 500 mA, IB = 50 mA"}
+    - {param: ft, typ: "100 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 50 MHz"}
+  variants:
+    - id: bc327
+      name: {en: "BC327", de: "BC327"}
+      specs:
+        - {param: complement, text: "BC337"}
+        - {param: vceo, max: "45 V"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - id: bc328
+      name: {en: "BC328", de: "BC328"}
+      specs:
+        - {param: complement, text: "BC338"}
+        - {param: vceo, max: "25 V"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+
+- id: pn2222a
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "PN2222A / P2N2222A (TO-92)", da: "PN2222A / P2N2222A (TO-92)", de: "PN2222A / P2N2222A (TO-92)", el: "PN2222A / P2N2222A (TO-92)", en: "PN2222A / P2N2222A (TO-92)", es: "PN2222A / P2N2222A (TO-92)", fr: "PN2222A / P2N2222A (TO-92)", hi: "PN2222A / P2N2222A (TO-92)", it: "PN2222A / P2N2222A (TO-92)", ja: "PN2222A / P2N2222A (TO-92)", nl: "PN2222A / P2N2222A (TO-92)", "no": "PN2222A / P2N2222A (TO-92)", pl: "PN2222A / P2N2222A (TO-92)", pt: "PN2222A / P2N2222A (TO-92)", sv: "PN2222A / P2N2222A (TO-92)", zh: "PN2222A / P2N2222A (TO-92)"}
+  doc: {en: "NPN switching and amplifier transistor 2N2222A type in the TO-92 case; two variants with different pin orders: PN2222A (Fairchild origin, E-B-C) and P2N2222A (onsemi origin, C-B-E), drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Schalt- und Verstärkertransistor vom Typ 2N2222A im TO-92-Gehäuse; zwei Varianten mit unterschiedlicher Pinfolge: PN2222A (Fairchild-Ursprung, E-B-C) und P2N2222A (onsemi-Ursprung, C-B-E), von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "The TO-92 PN2222A runs E-B-C (emitter on the left) but the similarly named P2N2222A runs C-B-E (collector on the left): the two onsemi datasheets draw opposite orders, so check the marking (PN2222A or P2N2222A) before inserting. The metal-can 2N2222A (TO-18) has a different, triangular pin layout and is not drawn here. The PN2222A is rated 1 A, the P2N2222A 600 mA. Diotec's 2N2222A in TO-92 is E-B-C like the PN2222A. Complement: 2N2907A (Diotec's recommendation for its 2N2222A).", de: "Der PN2222A im TO-92 ist E-B-C belegt (Emitter links), der ähnlich benannte P2N2222A dagegen C-B-E (Kollektor links): Die beiden onsemi-Datenblätter zeichnen entgegengesetzte Folgen; prüfe also den Aufdruck (PN2222A oder P2N2222A), bevor du einsetzt. Der 2N2222A im Metallgehäuse (TO-18) hat eine andere, dreieckige Anschlussanordnung und ist hier nicht gezeichnet. Der PN2222A ist für 1 A ausgelegt, der P2N2222A für 600 mA. Diotecs 2N2222A im TO-92 ist wie der PN2222A E-B-C belegt. Komplementärtyp: 2N2907A (Empfehlung von Diotec für den 2N2222A)."}
+  tags: ["pn2222a", "p2n2222a", "2n2222a", "2n2222", "pn2222", "p2n2222", "npn", "transistor", "schalttransistor", "switching", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter", "e-b-c", "c-b-e"]
+  source: "onsemi/Fairchild PN2222A Rev. 1.1.0 (July 2014), PDF page 2 (sheet page 1: TO-92 picture 'E B C', absolute maximum ratings) and PDF pages 3 and 4; onsemi P2N2222A/D Rev. 7 (January 2013), page 1 (symbol 1 COLLECTOR, 2 BASE, 3 EMITTER; TO-92 case 29 style 17) and page 2; cross-check Diotec 2N2222A (version 2026-03-10) page 1"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "2N2907A"}
+    - {param: vceo, max: "40 V"}
+    - {param: vcbo, max: "75 V"}
+    - {param: vebo, max: "6 V"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: hfe, min: "100", max: "300", cond: "IC = 150 mA, VCE = 10 V"}
+    - {param: vce_sat, max: "300 mV", cond: "IC = 150 mA, IB = 15 mA"}
+    - {param: vce_sat, max: "1 V", cond: "IC = 500 mA, IB = 50 mA"}
+    - {param: ft, min: "300 MHz", cond: "IC = 20 mA, VCE = 20 V, f = 100 MHz"}
+  variants:
+    - id: pn2222a
+      name: {en: "PN2222A", de: "PN2222A"}
+      specs:
+        - {param: ic, max: "1 A"}
+        - {param: tj, max: "150 °C"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal, notes: {en: "For the TO-92 PN2222A. Not for the metal-can 2N2222A or the P2N2222A.", de: "Für den PN2222A im TO-92. Nicht für den 2N2222A im Metallgehäuse oder den P2N2222A."}}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: p2n2222a
+      name: {en: "P2N2222A", de: "P2N2222A"}
+      specs:
+        - {param: ic, max: "600 mA"}
+        - {param: tj, max: "150 °C"}
+      pins:
+        - {number: "1", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal, notes: {en: "Collector on the left: the P2N2222A has collector and emitter swapped against the PN2222A.", de: "Kollektor links: Beim P2N2222A sind Kollektor und Emitter gegenüber dem PN2222A vertauscht."}}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+
+- id: q2n3904
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N3904 (TO-92)", da: "2N3904 (TO-92)", de: "2N3904 (TO-92)", el: "2N3904 (TO-92)", en: "2N3904 (TO-92)", es: "2N3904 (TO-92)", fr: "2N3904 (TO-92)", hi: "2N3904 (TO-92)", it: "2N3904 (TO-92)", ja: "2N3904 (TO-92)", nl: "2N3904 (TO-92)", "no": "2N3904 (TO-92)", pl: "2N3904 (TO-92)", pt: "2N3904 (TO-92)", sv: "2N3904 (TO-92)", zh: "2N3904 (TO-92)"}
+  doc: {en: "NPN general-purpose transistor 2N3904 (40 V, 200 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Universaltransistor 2N3904 (40 V, 200 mA) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C): the opposite of the BC547 and BC337 (C-B-E), so a BC547 replaced by a 2N3904 needs the pins reversed. The sheet 2N3903/D covers the 2N3903 as well (lower gain). Complement: 2N3906. The SMD relative MMBT3904 in SOT-23 has base, emitter, collector.", de: "Emitter links, Kollektor rechts (E-B-C): umgekehrt wie beim BC547 und BC337 (C-B-E); wer einen BC547 durch einen 2N3904 ersetzt, muss die Anschlüsse vertauschen. Das Datenblatt 2N3903/D behandelt auch den 2N3903 (geringere Verstärkung). Komplementärtyp: 2N3906. Der SMD-Verwandte MMBT3904 im SOT-23 hat Basis, Emitter, Kollektor."}
+  tags: ["2n3904", "q2n3904", "npn", "universaltransistor", "general purpose", "e-b-c", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "onsemi 2N3903/D Rev. 9 (August 2021), page 1 (TO-92 case 29 style 1, symbol 1 EMITTER, 2 BASE, 3 COLLECTOR, maximum ratings) and page 2 (electrical characteristics); cross-check Diotec 2N3904 (version 2026-03-10) and Jiangsu Changjiang 2N3904"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "2N3906"}
+    - {param: vceo, max: "40 V"}
+    - {param: vcbo, max: "60 V"}
+    - {param: vebo, max: "6 V"}
+    - {param: ic, max: "200 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "300", cond: "IC = 10 mA, VCE = 1 V"}
+    - {param: vce_sat, max: "200 mV", cond: "IC = 10 mA, IB = 1 mA"}
+    - {param: vce_sat, max: "300 mV", cond: "IC = 50 mA, IB = 5 mA"}
+    - {param: ft, min: "300 MHz", cond: "IC = 10 mA, VCE = 20 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: q2n3906
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N3906 (TO-92)", da: "2N3906 (TO-92)", de: "2N3906 (TO-92)", el: "2N3906 (TO-92)", en: "2N3906 (TO-92)", es: "2N3906 (TO-92)", fr: "2N3906 (TO-92)", hi: "2N3906 (TO-92)", it: "2N3906 (TO-92)", ja: "2N3906 (TO-92)", nl: "2N3906 (TO-92)", "no": "2N3906 (TO-92)", pl: "2N3906 (TO-92)", pt: "2N3906 (TO-92)", sv: "2N3906 (TO-92)", zh: "2N3906 (TO-92)"}
+  doc: {en: "PNP general-purpose transistor 2N3906 (40 V, 200 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "PNP-Universaltransistor 2N3906 (40 V, 200 mA) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C), the same as the 2N3904 but the opposite of the BC557 (C-B-E). Voltages and currents are magnitudes. Complement: 2N3904. The SMD relative MMBT3906 in SOT-23 has base, emitter, collector.", de: "Emitter links, Kollektor rechts (E-B-C), wie beim 2N3904, aber umgekehrt wie beim BC557 (C-B-E). Spannungen und Ströme sind Beträge. Komplementärtyp: 2N3904. Der SMD-Verwandte MMBT3906 im SOT-23 hat Basis, Emitter, Kollektor."}
+  tags: ["2n3906", "q2n3906", "pnp", "universaltransistor", "general purpose", "e-b-c", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "onsemi 2N3906/D Rev. 4 (February 2010), page 1 (TO-92 case 29 style 1, symbol 1 EMITTER, 2 BASE, 3 COLLECTOR, maximum ratings) and page 2 (electrical characteristics); cross-check Diotec 2N3906 (version 2026-03-30) and Jiangsu Changjiang 2N3906"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: complement, text: "2N3904"}
+    - {param: vceo, max: "40 V"}
+    - {param: vcbo, max: "40 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "200 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "300", cond: "IC = 10 mA, VCE = 1 V"}
+    - {param: vce_sat, max: "250 mV", cond: "IC = 10 mA, IB = 1 mA"}
+    - {param: vce_sat, max: "400 mV", cond: "IC = 50 mA, IB = 5 mA"}
+    - {param: ft, min: "250 MHz", cond: "IC = 10 mA, VCE = 20 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: q2n4401
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N4401 (TO-92)", da: "2N4401 (TO-92)", de: "2N4401 (TO-92)", el: "2N4401 (TO-92)", en: "2N4401 (TO-92)", es: "2N4401 (TO-92)", fr: "2N4401 (TO-92)", hi: "2N4401 (TO-92)", it: "2N4401 (TO-92)", ja: "2N4401 (TO-92)", nl: "2N4401 (TO-92)", "no": "2N4401 (TO-92)", pl: "2N4401 (TO-92)", pt: "2N4401 (TO-92)", sv: "2N4401 (TO-92)", zh: "2N4401 (TO-92)"}
+  doc: {en: "NPN switching transistor 2N4401 (40 V, 600 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Schalttransistor 2N4401 (40 V, 600 mA) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C), like the 2N3904 and the PN2222A. Higher current than the 2N3904 (600 mA). Complement: 2N4403 (Diotec's recommendation).", de: "Emitter links, Kollektor rechts (E-B-C), wie 2N3904 und PN2222A. Höherer Strom als der 2N3904 (600 mA). Komplementärtyp: 2N4403 (Empfehlung von Diotec)."}
+  tags: ["2n4401", "q2n4401", "npn", "switching", "schalttransistor", "e-b-c", "2n4403", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "onsemi 2N4401/D Rev. 4 (February 2010), page 1 (TO-92 case 29 style 1, symbol 1 EMITTER 2 BASE 3 COLLECTOR, maximum ratings) and page 2 (electrical characteristics); cross-check Diotec 2N4401 (version 2026-03-30) and Jiangsu Changjiang 2N4401"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "2N4403"}
+    - {param: vceo, max: "40 V"}
+    - {param: vcbo, max: "60 V"}
+    - {param: vebo, max: "6 V"}
+    - {param: ic, max: "600 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "300", cond: "IC = 150 mA, VCE = 1 V"}
+    - {param: vce_sat, max: "400 mV", cond: "IC = 150 mA, IB = 15 mA"}
+    - {param: vce_sat, max: "750 mV", cond: "IC = 500 mA, IB = 50 mA"}
+    - {param: ft, min: "250 MHz", cond: "IC = 20 mA, VCE = 10 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: q2n5551
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N5551 (TO-92)", da: "2N5551 (TO-92)", de: "2N5551 (TO-92)", el: "2N5551 (TO-92)", en: "2N5551 (TO-92)", es: "2N5551 (TO-92)", fr: "2N5551 (TO-92)", hi: "2N5551 (TO-92)", it: "2N5551 (TO-92)", ja: "2N5551 (TO-92)", nl: "2N5551 (TO-92)", "no": "2N5551 (TO-92)", pl: "2N5551 (TO-92)", pt: "2N5551 (TO-92)", sv: "2N5551 (TO-92)", zh: "2N5551 (TO-92)"}
+  doc: {en: "NPN high-voltage transistor 2N5551 (160 V, 600 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Hochspannungstransistor 2N5551 (160 V, 600 mA) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C), the same as the 2N3904. Used for high-voltage amplifiers and gas-discharge or nixie drivers. Complement: 2N5401. The data come from Diotec; the Jiangsu Changjiang sheet lists hFE 100 to 300 at 10 mA and the maker-specific values differ slightly.", de: "Emitter links, Kollektor rechts (E-B-C), wie beim 2N3904. Verwendet für Hochspannungsverstärker und Treiber für Gasentladungsanzeigen. Komplementärtyp: 2N5401. Die Werte stammen von Diotec; das Datenblatt von Jiangsu Changjiang nennt hFE 100 bis 300 bei 10 mA, die herstellerspezifischen Werte weichen also leicht ab."}
+  tags: ["2n5551", "q2n5551", "npn", "hochspannung", "high voltage", "e-b-c", "2n5401", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Diotec 2N5551 (version 2025-01-17), page 1 (TO-92 picture 1 2 3, symbol C (3), B (2), E (1), maximum ratings) and page 2 (characteristics); cross-check Jiangsu Changjiang 2N5551 (page 1: 1. EMITTER, 2. BASE, 3. COLLECTOR)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "2N5401"}
+    - {param: vceo, max: "160 V"}
+    - {param: vcbo, max: "180 V"}
+    - {param: vebo, max: "6 V"}
+    - {param: ic, max: "600 mA"}
+    - {param: ptot, max: "625 mW", cond: {en: "TA = 25 °C, leads kept at ambient temperature 2 mm from the case", de: "TA = 25 °C, Anschlussdrähte im Abstand von 2 mm vom Gehäuse auf Umgebungstemperatur"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "80", max: "250", cond: "IC = 10 mA, VCE = 5 V"}
+    - {param: vce_sat, max: "150 mV", cond: "IC = 10 mA, IB = 1 mA"}
+    - {param: vce_sat, max: "200 mV", cond: "IC = 50 mA, IB = 5 mA"}
+    - {param: ft, min: "100 MHz", max: "300 MHz", cond: "IC = 10 mA, VCE = 10 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: q2n5401
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N5401 (TO-92)", da: "2N5401 (TO-92)", de: "2N5401 (TO-92)", el: "2N5401 (TO-92)", en: "2N5401 (TO-92)", es: "2N5401 (TO-92)", fr: "2N5401 (TO-92)", hi: "2N5401 (TO-92)", it: "2N5401 (TO-92)", ja: "2N5401 (TO-92)", nl: "2N5401 (TO-92)", "no": "2N5401 (TO-92)", pl: "2N5401 (TO-92)", pt: "2N5401 (TO-92)", sv: "2N5401 (TO-92)", zh: "2N5401 (TO-92)"}
+  doc: {en: "PNP high-voltage transistor 2N5401 (150 V, 600 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "PNP-Hochspannungstransistor 2N5401 (150 V, 600 mA) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C). The sheet notes a suffix '-C' for a centre-collector version with the pins 1 Emitter, 2 Collector, 3 Base: that is not the standard part drawn here. Voltages and currents are magnitudes. Complement: 2N5551.", de: "Emitter links, Kollektor rechts (E-B-C). Das Datenblatt erwähnt ein Suffix '-C' für eine Version mit mittlerem Kollektor (Pin 1 Emitter, Pin 2 Kollektor, Pin 3 Basis): Das ist nicht das hier gezeichnete Standardteil. Spannungen und Ströme sind Beträge. Komplementärtyp: 2N5551."}
+  tags: ["2n5401", "q2n5401", "pnp", "hochspannung", "high voltage", "e-b-c", "2n5551", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "onsemi/Fairchild 2N5401 Rev. 2.1 (May 2016), page 1 (TO-92 picture '1. Emitter 2. Base 3. Collector', absolute maximum ratings) and page 2 (thermal and electrical characteristics); cross-check Jiangsu Changjiang 2N5401 page 1"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: complement, text: "2N5551"}
+    - {param: vceo, max: "150 V"}
+    - {param: vcbo, max: "160 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "600 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "60", max: "240", cond: "IC = 10 mA, VCE = 5 V; standard class 60 to 240, Y class 120 to 240"}
+    - {param: vce_sat, max: "200 mV", cond: "IC = 10 mA, IB = 1 mA"}
+    - {param: vce_sat, max: "500 mV", cond: "IC = 50 mA, IB = 5 mA"}
+    - {param: ft, min: "100 MHz", max: "400 MHz", cond: "IC = 10 mA, VCE = 10 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: mpsa42
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "MPSA42 (TO-92)", da: "MPSA42 (TO-92)", de: "MPSA42 (TO-92)", el: "MPSA42 (TO-92)", en: "MPSA42 (TO-92)", es: "MPSA42 (TO-92)", fr: "MPSA42 (TO-92)", hi: "MPSA42 (TO-92)", it: "MPSA42 (TO-92)", ja: "MPSA42 (TO-92)", nl: "MPSA42 (TO-92)", "no": "MPSA42 (TO-92)", pl: "MPSA42 (TO-92)", pt: "MPSA42 (TO-92)", sv: "MPSA42 (TO-92)", zh: "MPSA42 (TO-92)"}
+  doc: {en: "NPN high-voltage transistor MPSA42 (300 V, 500 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Hochspannungstransistor MPSA42 (300 V, 500 mA) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C). The onsemi sheet covers the MPSA42 (300 V) and the MPSA43 (200 V); this page lists the MPSA42 only. Complement: MPSA92. Typical use: nixie, vacuum-fluorescent and video drivers.", de: "Emitter links, Kollektor rechts (E-B-C). Das onsemi-Datenblatt behandelt MPSA42 (300 V) und MPSA43 (200 V); diese Seite zeigt nur den MPSA42. Komplementärtyp: MPSA92. Typische Anwendung: Treiber für Nixie-, Vakuumfluoreszenz- und Videoanwendungen."}
+  tags: ["mpsa42", "mpsa43", "mps a42", "npn", "hochspannung", "high voltage", "e-b-c", "mpsa92", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "onsemi MPSA42/D Rev. 8 (February 2013), page 1 (TO-92 case 29-11, symbol 1 EMITTER 2 BASE 3 COLLECTOR, maximum ratings) and page 2 (electrical characteristics); cross-check Diotec MPSA42 | MPSA44 (version 2026-03-30) page 1"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "MPSA92"}
+    - {param: vceo, max: "300 V"}
+    - {param: vcbo, max: "300 V"}
+    - {param: vebo, max: "6 V"}
+    - {param: ic, max: "500 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "40", cond: "IC = 10 mA, VCE = 10 V"}
+    - {param: vce_sat, max: "500 mV", cond: "IC = 20 mA, IB = 2 mA"}
+    - {param: ft, min: "50 MHz", cond: "IC = 10 mA, VCE = 20 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: mpsa92
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "MPSA92 (TO-92)", da: "MPSA92 (TO-92)", de: "MPSA92 (TO-92)", el: "MPSA92 (TO-92)", en: "MPSA92 (TO-92)", es: "MPSA92 (TO-92)", fr: "MPSA92 (TO-92)", hi: "MPSA92 (TO-92)", it: "MPSA92 (TO-92)", ja: "MPSA92 (TO-92)", nl: "MPSA92 (TO-92)", "no": "MPSA92 (TO-92)", pl: "MPSA92 (TO-92)", pt: "MPSA92 (TO-92)", sv: "MPSA92 (TO-92)", zh: "MPSA92 (TO-92)"}
+  doc: {en: "PNP high-voltage transistor MPSA92 (300 V, 500 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "PNP-Hochspannungstransistor MPSA92 (300 V, 500 mA) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C). The onsemi sheet covers the MPSA92 (300 V) and the MPSA93 (200 V); this page lists the MPSA92 only. Voltages and currents are magnitudes. Complement: MPSA42.", de: "Emitter links, Kollektor rechts (E-B-C). Das onsemi-Datenblatt behandelt MPSA92 (300 V) und MPSA93 (200 V); diese Seite zeigt nur den MPSA92. Spannungen und Ströme sind Beträge. Komplementärtyp: MPSA42."}
+  tags: ["mpsa92", "mpsa93", "mps a92", "pnp", "hochspannung", "high voltage", "e-b-c", "mpsa42", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "onsemi MPSA92/D Rev. 6 (July 2010), page 1 (TO-92 case 29-11, symbol 1 EMITTER 2 BASE 3 COLLECTOR, maximum ratings) and page 2 (electrical characteristics); cross-check Diotec MPSA92 (version 2026-03-30) page 1"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: complement, text: "MPSA42"}
+    - {param: vceo, max: "300 V"}
+    - {param: vcbo, max: "300 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "500 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "40", cond: "IC = 10 mA, VCE = 10 V"}
+    - {param: vce_sat, max: "500 mV", cond: "IC = 20 mA, IB = 2 mA"}
+    - {param: ft, min: "50 MHz", cond: "IC = 10 mA, VCE = 20 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: s8050
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "S8050 (TO-92)", da: "S8050 (TO-92)", de: "S8050 (TO-92)", el: "S8050 (TO-92)", en: "S8050 (TO-92)", es: "S8050 (TO-92)", fr: "S8050 (TO-92)", hi: "S8050 (TO-92)", it: "S8050 (TO-92)", ja: "S8050 (TO-92)", nl: "S8050 (TO-92)", "no": "S8050 (TO-92)", pl: "S8050 (TO-92)", pt: "S8050 (TO-92)", sv: "S8050 (TO-92)", zh: "S8050 (TO-92)"}
+  doc: {en: "NPN medium-power transistor S8050 (25 V, 500 mA) in the TO-92 case, with the onsemi/Fairchild SS8050 (1.5 A rating) as a second variant, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Transistor mittlerer Leistung S8050 (25 V, 500 mA) im TO-92-Gehäuse, mit dem SS8050 von onsemi/Fairchild (1,5 A) als zweiter Variante, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C), the same as the 2N3904 and the opposite of the BC337. Both maker documents read agree on the pins, but the ratings differ: the Changjiang S8050 is a 500 mA, 625 mW part with 5 V emitter-base voltage, the onsemi SS8050 a 1.5 A part with 1 W (on a PCB) and 6 V; its gain groups B, C, D are 85 to 160, 120 to 200, 160 to 300. The suffix letter behind S8050 on the case is the gain group. Complement: S8550 / SS8550. Other makers of the S8050 exist; check your maker's sheet. A SOT-23 version exists (see the separate S8050 SOT-23 page, marking J3Y).", de: "Emitter links, Kollektor rechts (E-B-C), wie beim 2N3904 und umgekehrt wie beim BC337. Beide gelesenen Herstellerdokumente stimmen in den Pins überein, die Grenzwerte weichen aber ab: Der S8050 von Changjiang ist ein Typ mit 500 mA, 625 mW und 5 V Emitter-Basis-Spannung, der SS8050 von onsemi ein Typ mit 1,5 A, 1 W (auf Leiterplatte) und 6 V; seine Gruppen B, C, D sind 85 bis 160, 120 bis 200, 160 bis 300. Der Buchstabe hinter S8050 auf dem Gehäuse ist die Verstärkungsgruppe. Komplementärtyp: S8550 / SS8550. Weitere Hersteller des S8050 existieren; prüfe das Datenblatt deines Herstellers. Es gibt eine SOT-23-Version (siehe die eigene Seite S8050 SOT-23, Aufdruck J3Y)."}
+  tags: ["s8050", "ss8050", "8050", "s8050d", "npn", "transistor", "push-pull", "endstufe", "e-b-c", "j3y", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Jiangsu Changjiang Electronics Technology S8050 TO-92 sheet Rev. 2.1, page 1 (1. EMITTER 2. BASE 3. COLLECTOR, marking E B C, maximum ratings) and page 2 (electrical characteristics, hFE rank); onsemi SS8050/D Rev. 2 (February 2022), page 1 (1. Emitter 2. Base 3. Collector, ratings) and page 2"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: vceo, max: "25 V"}
+    - {param: vcbo, max: "40 V"}
+    - {param: tj, max: "150 °C"}
+  variants:
+    - id: s8050
+      name: {en: "S8050", de: "S8050"}
+      specs:
+        - {param: complement, text: "S8550"}
+        - {param: vebo, max: "5 V"}
+        - {param: ic, max: "500 mA"}
+        - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+        - {param: hfe, min: "85", max: "400", cond: {en: "IC = 50 mA, VCE = 1 V; ranks B 85 to 160, C 120 to 200, D 160 to 300, D3 300 to 400", de: "IC = 50 mA, VCE = 1 V; Gruppen B 85 bis 160, C 120 bis 200, D 160 bis 300, D3 300 bis 400"}}
+        - {param: vce_sat, max: "600 mV", cond: "IC = 500 mA, IB = 50 mA"}
+        - {param: ft, min: "150 MHz", cond: "IC = 20 mA, VCE = 6 V, f = 30 MHz"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: ss8050
+      name: {en: "SS8050", de: "SS8050"}
+      specs:
+        - {param: complement, text: "SS8550"}
+        - {param: vebo, max: "6 V"}
+        - {param: ic, max: "1.5 A"}
+        - {param: ptot, max: "1 W", cond: {en: "on a 76 x 114 x 1.57 mm FR-4 board", de: "auf einer FR-4-Platine 76 x 114 x 1,57 mm"}}
+        - {param: tj, max: "150 °C"}
+        - {param: hfe, min: "85", max: "300", cond: {en: "IC = 100 mA, VCE = 1 V; classes B 85 to 160, C 120 to 200, D 160 to 300", de: "IC = 100 mA, VCE = 1 V; Klassen B 85 bis 160, C 120 bis 200, D 160 bis 300"}}
+        - {param: vce_sat, max: "500 mV", cond: "IC = 800 mA, IB = 80 mA"}
+        - {param: ft, min: "100 MHz", cond: "IC = 50 mA, VCE = 10 V"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: s8550
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "S8550 (TO-92)", da: "S8550 (TO-92)", de: "S8550 (TO-92)", el: "S8550 (TO-92)", en: "S8550 (TO-92)", es: "S8550 (TO-92)", fr: "S8550 (TO-92)", hi: "S8550 (TO-92)", it: "S8550 (TO-92)", ja: "S8550 (TO-92)", nl: "S8550 (TO-92)", "no": "S8550 (TO-92)", pl: "S8550 (TO-92)", pt: "S8550 (TO-92)", sv: "S8550 (TO-92)", zh: "S8550 (TO-92)"}
+  doc: {en: "PNP medium-power transistor S8550 (25 V, 500 mA) in the TO-92 case, with the onsemi/Fairchild SS8550 (1.5 A rating) as a second variant, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "PNP-Transistor mittlerer Leistung S8550 (25 V, 500 mA) im TO-92-Gehäuse, mit dem SS8550 von onsemi/Fairchild (1,5 A) als zweiter Variante, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C), the same as the S8050 and the 2N3906. Voltages and currents are magnitudes. The Changjiang S8550 is a 500 mA, 625 mW part with 5 V emitter-base voltage, the onsemi SS8550 a 1.5 A part with 1 W (on a PCB) and 6 V. Complement: S8050 / SS8050. Other makers exist; check your maker's sheet. A SOT-23 version exists (see the separate S8550 SOT-23 page, marking 2TY).", de: "Emitter links, Kollektor rechts (E-B-C), wie beim S8050 und beim 2N3906. Spannungen und Ströme sind Beträge. Der S8550 von Changjiang ist ein Typ mit 500 mA, 625 mW und 5 V Emitter-Basis-Spannung, der SS8550 von onsemi ein Typ mit 1,5 A, 1 W (auf Leiterplatte) und 6 V. Komplementärtyp: S8050 / SS8050. Weitere Hersteller existieren; prüfe das Datenblatt deines Herstellers. Es gibt eine SOT-23-Version (siehe die eigene Seite S8550 SOT-23, Aufdruck 2TY)."}
+  tags: ["s8550", "ss8550", "8550", "pnp", "transistor", "push-pull", "endstufe", "e-b-c", "2ty", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Jiangsu Changjiang Electronics Technology S8550 TO-92 sheet Rev. 2.1, page 1 (1. EMITTER 2. BASE 3. COLLECTOR, marking E B C, maximum ratings) and page 2 (electrical characteristics); onsemi SS8550/D Rev. 3 (August 2021), page 1 (1. Emitter 2. Base 3. Collector, ratings) and page 2"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: vceo, max: "25 V"}
+    - {param: vcbo, max: "40 V"}
+    - {param: tj, max: "150 °C"}
+  variants:
+    - id: s8550
+      name: {en: "S8550", de: "S8550"}
+      specs:
+        - {param: complement, text: "S8050"}
+        - {param: vebo, max: "5 V"}
+        - {param: ic, max: "500 mA"}
+        - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+        - {param: hfe, min: "85", max: "400", cond: {en: "IC = 50 mA, VCE = 1 V; ranks B 85 to 160, C 120 to 200, D 160 to 300, D3 300 to 400", de: "IC = 50 mA, VCE = 1 V; Gruppen B 85 bis 160, C 120 bis 200, D 160 bis 300, D3 300 bis 400"}}
+        - {param: vce_sat, max: "600 mV", cond: "IC = 500 mA, IB = 50 mA"}
+        - {param: ft, min: "150 MHz", cond: "IC = 20 mA, VCE = 6 V, f = 30 MHz"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: ss8550
+      name: {en: "SS8550", de: "SS8550"}
+      specs:
+        - {param: complement, text: "SS8050"}
+        - {param: vebo, max: "6 V"}
+        - {param: ic, max: "1.5 A"}
+        - {param: ptot, max: "1 W", cond: {en: "on a 76 x 114 x 1.57 mm FR-4 board", de: "auf einer FR-4-Platine 76 x 114 x 1,57 mm"}}
+        - {param: tj, max: "150 °C"}
+        - {param: hfe, min: "85", max: "300", cond: {en: "IC = 100 mA, VCE = 1 V; classes C 120 to 200, D 160 to 300", de: "IC = 100 mA, VCE = 1 V; Klassen C 120 bis 200, D 160 bis 300"}}
+        - {param: vce_sat, max: "500 mV", cond: "IC = 800 mA, IB = 80 mA"}
+        - {param: ft, min: "100 MHz", cond: "IC = 50 mA, VCE = 10 V"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: ss9012
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "SS9012 / S9012 (TO-92)", da: "SS9012 / S9012 (TO-92)", de: "SS9012 / S9012 (TO-92)", el: "SS9012 / S9012 (TO-92)", en: "SS9012 / S9012 (TO-92)", es: "SS9012 / S9012 (TO-92)", fr: "SS9012 / S9012 (TO-92)", hi: "SS9012 / S9012 (TO-92)", it: "SS9012 / S9012 (TO-92)", ja: "SS9012 / S9012 (TO-92)", nl: "SS9012 / S9012 (TO-92)", "no": "SS9012 / S9012 (TO-92)", pl: "SS9012 / S9012 (TO-92)", pt: "SS9012 / S9012 (TO-92)", sv: "SS9012 / S9012 (TO-92)", zh: "SS9012 / S9012 (TO-92)"}
+  doc: {en: "PNP low-power transistor SS9012 / S9012 (500 mA) in the TO-92 case; the Fairchild SS9012 is a 20 V type, the Changjiang S9012 a 25 V type, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "PNP-Transistor SS9012 / S9012 (500 mA) im TO-92-Gehäuse; der SS9012 von Fairchild ist ein 20-V-Typ, der S9012 von Changjiang ein 25-V-Typ, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C) in both documents read. The collector-emitter voltage is maker-dependent: 20 V in the Fairchild (now onsemi) SS9012 sheet, 25 V in the Changjiang S9012 sheet; also only the Changjiang sheet gives fT (150 MHz minimum). The gain rank is a letter on the case: D 64 to 91, E 78 to 112, F 96 to 135, G 112 to 166, H 144 to 202 (Fairchild; Changjiang adds I 190 to 300 and J 300 to 400). Voltages and currents are magnitudes. Complement: SS9013 / S9013. Other makers exist; check your maker's sheet.", de: "Emitter links, Kollektor rechts (E-B-C) in beiden gelesenen Dokumenten. Die Kollektor-Emitter-Spannung ist herstellerabhängig: 20 V im Datenblatt des SS9012 von Fairchild (jetzt onsemi), 25 V im Datenblatt des S9012 von Changjiang; nur das Changjiang-Datenblatt nennt außerdem fT (mindestens 150 MHz). Der Verstärkungsrang ist ein Buchstabe auf dem Gehäuse: D 64 bis 91, E 78 bis 112, F 96 bis 135, G 112 bis 166, H 144 bis 202 (Fairchild; Changjiang ergänzt I 190 bis 300 und J 300 bis 400). Spannungen und Ströme sind Beträge. Komplementärtyp: SS9013 / S9013. Weitere Hersteller existieren; prüfe das Datenblatt deines Herstellers."}
+  tags: ["ss9012", "s9012", "9012", "pnp", "transistor", "1w", "endstufe", "e-b-c", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Fairchild (now onsemi) SS9012 Rev. A4 (November 2002), PDF page 2 (1. Emitter 2. Base 3. Collector, absolute maximum ratings, electrical characteristics, hFE classification); Jiangsu Changjiang S9012 TO-92 sheet Rev. 2.1, pages 1 and 2"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: vcbo, max: "40 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "500 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vce_sat, max: "600 mV", cond: "IC = 500 mA, IB = 50 mA"}
+  variants:
+    - id: ss9012
+      name: {en: "SS9012", de: "SS9012"}
+      specs:
+        - {param: complement, text: "SS9013"}
+        - {param: vceo, max: "20 V"}
+        - {param: hfe, min: "64", max: "202", cond: {en: "IC = 50 mA, VCE = 1 V; ranks D 64 to 91, E 78 to 112, F 96 to 135, G 112 to 166, H 144 to 202", de: "IC = 50 mA, VCE = 1 V; Ränge D 64 bis 91, E 78 bis 112, F 96 bis 135, G 112 bis 166, H 144 bis 202"}}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: s9012
+      name: {en: "S9012", de: "S9012"}
+      specs:
+        - {param: complement, text: "S9013"}
+        - {param: vceo, max: "25 V"}
+        - {param: vebo, max: "5 V"}
+        - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+        - {param: tj, max: "150 °C"}
+        - {param: hfe, min: "64", max: "400", cond: {en: "IC = 50 mA, VCE = 1 V; ranks D 64 to 91 ... J 300 to 400", de: "IC = 50 mA, VCE = 1 V; Ränge D 64 bis 91 ... J 300 bis 400"}}
+        - {param: ft, min: "150 MHz", cond: "IC = 20 mA, VCE = 6 V, f = 30 MHz"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: ss9013
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "SS9013 / S9013 (TO-92)", da: "SS9013 / S9013 (TO-92)", de: "SS9013 / S9013 (TO-92)", el: "SS9013 / S9013 (TO-92)", en: "SS9013 / S9013 (TO-92)", es: "SS9013 / S9013 (TO-92)", fr: "SS9013 / S9013 (TO-92)", hi: "SS9013 / S9013 (TO-92)", it: "SS9013 / S9013 (TO-92)", ja: "SS9013 / S9013 (TO-92)", nl: "SS9013 / S9013 (TO-92)", "no": "SS9013 / S9013 (TO-92)", pl: "SS9013 / S9013 (TO-92)", pt: "SS9013 / S9013 (TO-92)", sv: "SS9013 / S9013 (TO-92)", zh: "SS9013 / S9013 (TO-92)"}
+  doc: {en: "NPN low-power transistor S9013 / SS9013 (25 V, 500 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Transistor S9013 / SS9013 (25 V, 500 mA) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C) in the Changjiang S9013 sheet, the same order as the Fairchild SS9012 and SS9014 sheets of the family. This page rests on the Changjiang S9013 sheet only: the Fairchild/onsemi SS9013 sheet could not be fetched, and the Fairchild SS9012 differs from the Changjiang S9012 in its VCEO (20 V against 25 V), so the SS9013 may differ as well. The gain rank is a letter on the case: D 64 to 91 ... J 300 to 400. Complement: SS9012 / S9012.", de: "Emitter links, Kollektor rechts (E-B-C) im S9013-Datenblatt von Changjiang, dieselbe Reihenfolge wie in den Fairchild-Datenblättern SS9012 und SS9014 der Familie. Diese Seite stützt sich nur auf das S9013-Datenblatt von Changjiang: Das Datenblatt des SS9013 von Fairchild/onsemi ließ sich nicht abrufen, und der SS9012 von Fairchild weicht beim S9012 von Changjiang in der VCEO ab (20 V statt 25 V), der SS9013 kann also ebenfalls abweichen. Der Verstärkungsrang ist ein Buchstabe auf dem Gehäuse: D 64 bis 91 ... J 300 bis 400. Komplementärtyp: SS9012 / S9012."}
+  tags: ["ss9013", "s9013", "9013", "npn", "1w", "endstufe", "e-b-c", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Jiangsu Changjiang Electronics Technology S9013 TO-92 sheet Rev. 2.1, page 1 (1. EMITTER 2. BASE 3. COLLECTOR, marking E B C, maximum ratings) and page 2 (electrical characteristics, hFE classification)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "S9012"}
+    - {param: vceo, max: "25 V"}
+    - {param: vcbo, max: "40 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "500 mA"}
+    - {param: ptot, max: "625 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "64", max: "400", cond: {en: "IC = 50 mA, VCE = 1 V; ranks D 64 to 91 ... J 300 to 400", de: "IC = 50 mA, VCE = 1 V; Ränge D 64 bis 91 ... J 300 bis 400"}}
+    - {param: vce_sat, max: "600 mV", cond: "IC = 500 mA, IB = 50 mA"}
+    - {param: ft, min: "150 MHz", cond: "IC = 20 mA, VCE = 6 V, f = 30 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: ss9014
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "SS9014 / S9014 (TO-92)", da: "SS9014 / S9014 (TO-92)", de: "SS9014 / S9014 (TO-92)", el: "SS9014 / S9014 (TO-92)", en: "SS9014 / S9014 (TO-92)", es: "SS9014 / S9014 (TO-92)", fr: "SS9014 / S9014 (TO-92)", hi: "SS9014 / S9014 (TO-92)", it: "SS9014 / S9014 (TO-92)", ja: "SS9014 / S9014 (TO-92)", nl: "SS9014 / S9014 (TO-92)", "no": "SS9014 / S9014 (TO-92)", pl: "SS9014 / S9014 (TO-92)", pt: "SS9014 / S9014 (TO-92)", sv: "SS9014 / S9014 (TO-92)", zh: "SS9014 / S9014 (TO-92)"}
+  doc: {en: "NPN low-noise pre-amplifier transistor SS9014 / S9014 (45 V, 100 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Vorverstärkertransistor SS9014 / S9014 (45 V, 100 mA), rauscharm, im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Emitter on the left, collector on the right (E-B-C) in both documents read, the opposite of the BC547. Small-signal part with high gain (hFE up to 1000) and 450 mW; the rank letter on the case is the gain group (A 60 to 150, B 100 to 300, C 200 to 600, D 400 to 1000). Fairchild and Changjiang agree on the ratings. Complement: SS9015 / S9015 (not in the catalog). Other makers exist; check your maker's sheet.", de: "Emitter links, Kollektor rechts (E-B-C) in beiden gelesenen Dokumenten, umgekehrt wie beim BC547. Kleinsignaltyp mit hoher Verstärkung (hFE bis 1000) und 450 mW; der Rangbuchstabe auf dem Gehäuse ist die Verstärkungsgruppe (A 60 bis 150, B 100 bis 300, C 200 bis 600, D 400 bis 1000). Fairchild und Changjiang stimmen in den Grenzwerten überein. Komplementärtyp: SS9015 / S9015 (nicht im Katalog). Weitere Hersteller existieren; prüfe das Datenblatt deines Herstellers."}
+  tags: ["ss9014", "s9014", "9014", "npn", "rauscharm", "low noise", "vorverstärker", "e-b-c", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Fairchild (now onsemi) SS9014 Rev. A4 (November 2002), PDF page 2 (1. Emitter 2. Base 3. Collector, absolute maximum ratings, electrical characteristics, hFE classification); Jiangsu Changjiang S9014 TO-92 sheet Rev. 2.1, pages 1 and 2"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "SS9015"}
+    - {param: vceo, max: "45 V"}
+    - {param: vcbo, max: "50 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "100 mA"}
+    - {param: ptot, max: "450 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "60", max: "1000", cond: {en: "IC = 1 mA, VCE = 5 V; ranks A 60 to 150, B 100 to 300, C 200 to 600, D 400 to 1000", de: "IC = 1 mA, VCE = 5 V; Ränge A 60 bis 150, B 100 bis 300, C 200 bis 600, D 400 bis 1000"}}
+    - {param: vce_sat, typ: "140 mV", max: "300 mV", cond: "IC = 100 mA, IB = 5 mA"}
+  variants:
+    - id: ss9014
+      name: {en: "SS9014", de: "SS9014"}
+      specs:
+        - {param: ft, min: "150 MHz", typ: "270 MHz", cond: "IC = 10 mA, VCE = 5 V"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: s9014
+      name: {en: "S9014", de: "S9014"}
+      specs:
+        - {param: complement, text: "S9015"}
+        - {param: ft, min: "150 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 30 MHz"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "2", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: q2sc1815
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2SC1815 (TO-92)", da: "2SC1815 (TO-92)", de: "2SC1815 (TO-92)", el: "2SC1815 (TO-92)", en: "2SC1815 (TO-92)", es: "2SC1815 (TO-92)", fr: "2SC1815 (TO-92)", hi: "2SC1815 (TO-92)", it: "2SC1815 (TO-92)", ja: "2SC1815 (TO-92)", nl: "2SC1815 (TO-92)", "no": "2SC1815 (TO-92)", pl: "2SC1815 (TO-92)", pt: "2SC1815 (TO-92)", sv: "2SC1815 (TO-92)", zh: "2SC1815 (TO-92)"}
+  doc: {en: "NPN low-noise general-purpose transistor 2SC1815 (50 V, 150 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Universaltransistor 2SC1815 (50 V, 150 mA), rauscharm, im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Pin order E-C-B: emitter on the left, collector in the middle, base on the right. The middle pin is the collector, unlike the BC547 (C-B-E) and the 2N3904 (E-B-C), so the 2SC1815 can be wired wrongly by habit. The gain rank is a letter on the case (O 70 to 140, Y 120 to 240, GR 200 to 400, BL 350 to 700). Complement: 2SA1015. The data follow the Jiangsu Changjiang sheet; the Toshiba original could not be fetched.", de: "Pinfolge E-C-B: Emitter links, Kollektor in der Mitte, Basis rechts. Der mittlere Anschluss ist der Kollektor, anders als beim BC547 (C-B-E) und beim 2N3904 (E-B-C); der 2SC1815 wird aus Gewohnheit leicht falsch verdrahtet. Der Verstärkungsrang ist ein Buchstabe auf dem Gehäuse (O 70 bis 140, Y 120 bis 240, GR 200 bis 400, BL 350 bis 700). Komplementärtyp: 2SA1015. Die Daten folgen dem Datenblatt von Jiangsu Changjiang; das Toshiba-Original ließ sich nicht abrufen."}
+  tags: ["2sc1815", "c1815", "q2sc1815", "npn", "rauscharm", "low noise", "e-c-b", "2sa1015", "toshiba", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Jiangsu Changjiang Electronics Technology 2SC1815 TO-92 sheet Rev. 2.1, page 1 (1.EMITTER 2.COLLECTOR 3.BASE, maximum ratings) and page 2 (electrical characteristics, hFE classification)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "2SA1015"}
+    - {param: vceo, max: "50 V"}
+    - {param: vcbo, max: "60 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "150 mA"}
+    - {param: ptot, max: "400 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "70", max: "700", cond: {en: "IC = 2 mA, VCE = 6 V; ranks O 70 to 140, Y 120 to 240, GR 200 to 400, BL 350 to 700", de: "IC = 2 mA, VCE = 6 V; Ränge O 70 bis 140, Y 120 bis 240, GR 200 bis 400, BL 350 bis 700"}}
+    - {param: vce_sat, max: "250 mV", cond: "IC = 100 mA, IB = 10 mA"}
+    - {param: ft, min: "80 MHz", cond: "IC = 1 mA, VCE = 10 V, f = 30 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+
+- id: q2sa1015
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2SA1015 (TO-92)", da: "2SA1015 (TO-92)", de: "2SA1015 (TO-92)", el: "2SA1015 (TO-92)", en: "2SA1015 (TO-92)", es: "2SA1015 (TO-92)", fr: "2SA1015 (TO-92)", hi: "2SA1015 (TO-92)", it: "2SA1015 (TO-92)", ja: "2SA1015 (TO-92)", nl: "2SA1015 (TO-92)", "no": "2SA1015 (TO-92)", pl: "2SA1015 (TO-92)", pt: "2SA1015 (TO-92)", sv: "2SA1015 (TO-92)", zh: "2SA1015 (TO-92)"}
+  doc: {en: "PNP low-noise general-purpose transistor 2SA1015 (50 V, 150 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "PNP-Universaltransistor 2SA1015 (50 V, 150 mA), rauscharm, im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Pin order E-C-B: emitter on the left, collector in the middle, base on the right, the same as the 2SC1815. Voltages and currents are magnitudes. The gain rank is a letter on the case (O, Y, GR, BL). Complement: 2SC1815. The data follow the Jiangsu Changjiang sheet; the Toshiba original could not be fetched.", de: "Pinfolge E-C-B: Emitter links, Kollektor in der Mitte, Basis rechts, wie beim 2SC1815. Spannungen und Ströme sind Beträge. Der Verstärkungsrang ist ein Buchstabe auf dem Gehäuse (O, Y, GR, BL). Komplementärtyp: 2SC1815. Die Daten folgen dem Datenblatt von Jiangsu Changjiang; das Toshiba-Original ließ sich nicht abrufen."}
+  tags: ["2sa1015", "a1015", "q2sa1015", "pnp", "rauscharm", "low noise", "e-c-b", "2sc1815", "toshiba", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Jiangsu Changjiang Electronics Technology 2SA1015 TO-92 sheet Rev. 2.1, page 1 (1.EMITTER 2.COLLECTOR 3.BASE, maximum ratings) and page 2 (electrical characteristics, hFE classification)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: complement, text: "2SC1815"}
+    - {param: vceo, max: "50 V"}
+    - {param: vcbo, max: "50 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "150 mA"}
+    - {param: ptot, max: "400 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "70", max: "700", cond: {en: "IC = 2 mA, VCE = 6 V; ranks O 70 to 140, Y 120 to 240, GR 200 to 400, BL 350 to 700", de: "IC = 2 mA, VCE = 6 V; Ränge O 70 bis 140, Y 120 bis 240, GR 200 bis 400, BL 350 bis 700"}}
+    - {param: vce_sat, max: "300 mV", cond: "IC = 100 mA, IB = 10 mA"}
+    - {param: ft, min: "80 MHz", cond: "IC = 1 mA, VCE = 10 V, f = 30 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+
+- id: q2sc945
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2SC945 (TO-92)", da: "2SC945 (TO-92)", de: "2SC945 (TO-92)", el: "2SC945 (TO-92)", en: "2SC945 (TO-92)", es: "2SC945 (TO-92)", fr: "2SC945 (TO-92)", hi: "2SC945 (TO-92)", it: "2SC945 (TO-92)", ja: "2SC945 (TO-92)", nl: "2SC945 (TO-92)", "no": "2SC945 (TO-92)", pl: "2SC945 (TO-92)", pt: "2SC945 (TO-92)", sv: "2SC945 (TO-92)", zh: "2SC945 (TO-92)"}
+  doc: {en: "NPN low-noise transistor 2SC945 (50 V, 150 mA) in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, pins numbered left to right.", de: "NPN-Transistor 2SC945 (50 V, 150 mA), rauscharm, im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pins von links nach rechts nummeriert."}
+  notes: {en: "Pin order E-C-B: emitter on the left, collector in the middle, base on the right. This is the trap of the type: most NPN transistors in TO-92 have the base in the middle (BC547 C-B-E, 2N3904 E-B-C), the 2SC945 and the 2SC1815 have the collector there, so the part is easily wired with collector and base swapped. The gain rank is a letter on the case (O 70 to 140, Y 120 to 240, GR 200 to 400, BL 350 to 700). Complement: 2SA733 (A733). The data follow the Jiangsu Changjiang sheet (printed as C945).", de: "Pinfolge E-C-B: Emitter links, Kollektor in der Mitte, Basis rechts. Das ist die Falle bei diesem Typ: Die meisten NPN-Transistoren im TO-92 haben die Basis in der Mitte (BC547 C-B-E, 2N3904 E-B-C), beim 2SC945 und beim 2SC1815 liegt dort der Kollektor; Kollektor und Basis werden daher leicht vertauscht. Der Verstärkungsrang ist ein Buchstabe auf dem Gehäuse (O 70 bis 140, Y 120 bis 240, GR 200 bis 400, BL 350 bis 700). Komplementärtyp: 2SA733 (A733). Die Daten folgen dem Datenblatt von Jiangsu Changjiang (dort als C945 gedruckt)."}
+  tags: ["2sc945", "c945", "q2sc945", "npn", "rauscharm", "low noise", "e-c-b", "a733", "2sa733", "transistor", "to92", "to-92", "collector", "kollektor", "base", "basis", "emitter"]
+  source: "Jiangsu Changjiang Electronics Technology C945 TO-92 sheet Rev. 2.1, page 1 (1.EMITTER 2.COLLECTOR 3. BASE, marking E C B, maximum ratings) and page 2 (electrical characteristics, hFE classification)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "A733"}
+    - {param: vceo, max: "50 V"}
+    - {param: vcbo, max: "60 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "150 mA"}
+    - {param: ptot, max: "400 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "70", max: "700", cond: {en: "IC = 1 mA, VCE = 6 V; ranks O 70 to 140, Y 120 to 240, GR 200 to 400, BL 350 to 700", de: "IC = 1 mA, VCE = 6 V; Ränge O 70 bis 140, Y 120 bis 240, GR 200 bis 400, BL 350 bis 700"}}
+    - {param: vce_sat, max: "300 mV", cond: "IC = 100 mA, IB = 10 mA"}
+    - {param: ft, min: "200 MHz", cond: "IC = 10 mA, VCE = 6 V, f = 30 MHz"}
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "B", function: {en: "Base", de: "Basis"}, type: signal}

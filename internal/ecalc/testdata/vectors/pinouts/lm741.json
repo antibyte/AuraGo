@@ -39,6 +39,119 @@
           "type": "nc",
           "ref": "TI SNOSC25D, NAB figure and Pin Functions (page 3)"
         }
+      ],
+      "spec_count": 19,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "General-purpose operational amplifier (LM741, LM741A, LM741C)",
+          "ref": "TI SNOSC25D p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "cond": "LM741C, each rail (±)",
+          "min": null,
+          "typ": null,
+          "max": 18,
+          "text": "",
+          "ref": "TI SNOSC25D p. 4, 6.1 Absolute Maximum Ratings, supply voltage"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "TI SNOSC25D p. 4, 6.1, power dissipation"
+        },
+        {
+          "param": "tj",
+          "cond": "LM741C",
+          "min": null,
+          "typ": null,
+          "max": 373.15,
+          "text": "",
+          "ref": "TI SNOSC25D p. 4, 6.1, junction temperature"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SNOSC25D p. 4, 6.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "cond": "LM741C, each rail of the split supply (±10 V to ±18 V)",
+          "min": 10,
+          "typ": null,
+          "max": 18,
+          "text": "",
+          "ref": "TI SNOSC25D p. 4, 6.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.0017,
+          "max": 0.0028,
+          "text": "",
+          "ref": "TI SNOSC25D p. 5 and 6, 6.5 / 6.7, supply current"
+        },
+        {
+          "param": "gbw",
+          "min": null,
+          "typ": 1500000,
+          "max": null,
+          "text": "",
+          "ref": "TI SNOSC25D p. 6, 6.6 Electrical Characteristics, LM741A (continued), Bandwidth"
+        },
+        {
+          "param": "slew",
+          "cond": "LM741, LM741C, TA = 25 °C, unity gain",
+          "min": null,
+          "typ": 500000,
+          "max": null,
+          "text": "",
+          "ref": "TI SNOSC25D p. 5, 6.5 (LM741); p. 6, 6.7 (LM741C), slew rate"
+        },
+        {
+          "param": "vos",
+          "cond": "LM741C, RS ≤ 10 kΩ, TA = 25 °C",
+          "min": null,
+          "typ": 0.002,
+          "max": 0.006,
+          "text": "",
+          "ref": "TI SNOSC25D p. 6, 6.7 Electrical Characteristics, LM741C, input offset voltage"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 8e-08,
+          "max": 5e-07,
+          "text": "",
+          "ref": "TI SNOSC25D p. 5 and 6, 6.5 / 6.7, input bias current"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 100,
+          "max": null,
+          "text": "",
+          "ref": "TI SNOSC25D p. 4, 6.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "cond": "LM741C",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SNOSC25D p. 4, 6.3, temperature"
+        }
       ]
     }
   ]

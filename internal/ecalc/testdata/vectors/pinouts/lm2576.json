@@ -1,0 +1,403 @@
+{
+  "pinout": "lm2576",
+  "variants": [
+    {
+      "variant": "lm2576",
+      "counts": {
+        "power": 1,
+        "signal": 3,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "signal",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        },
+        {
+          "number": "3",
+          "name": "GROUND",
+          "type": "ground",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        },
+        {
+          "number": "4",
+          "name": "FEEDBACK",
+          "type": "signal",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        },
+        {
+          "number": "5",
+          "name": "ON/OFF",
+          "type": "signal",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        }
+      ],
+      "spec_count": 19,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Step-down switching regulator, 3 A",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.1, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.1, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "recommended supply voltage",
+          "min": null,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.3 recommended operating conditions, page 4"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10, quiescent current, page 7"
+        },
+        {
+          "param": "vout",
+          "cond": "adjustable version, output voltage range",
+          "min": 1.23,
+          "typ": null,
+          "max": 37.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), page 1 (features)"
+        },
+        {
+          "param": "vout",
+          "cond": "LM2576-3.3, 6 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C",
+          "min": 3.168,
+          "typ": 3.3,
+          "max": 3.432,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.5 (3.3 V), page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "LM2576-5.0, 8 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C",
+          "min": 4.8,
+          "typ": 5.0,
+          "max": 5.2,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.6 (5 V), page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "LM2576-12, 15 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C",
+          "min": 11.52,
+          "typ": 12.0,
+          "max": 12.48,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.7 (12 V), page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "LM2576-15, 18 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C",
+          "min": 14.4,
+          "typ": 15.0,
+          "max": 15.6,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.8 (15 V), page 6"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 3.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), page 1 (features: specified 3-A output current)"
+        },
+        {
+          "param": "ilim",
+          "cond": "TJ = 25 °C",
+          "min": 4.2,
+          "typ": 5.8,
+          "max": 6.9,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10, current limit, page 7"
+        },
+        {
+          "param": "ilim",
+          "cond": "full operating temperature range",
+          "min": 3.5,
+          "typ": null,
+          "max": 7.5,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10, current limit, page 7"
+        },
+        {
+          "param": "vref",
+          "cond": "adjustable version (feedback voltage), VOUT = 5 V, 8 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C",
+          "min": 1.193,
+          "typ": 1.23,
+          "max": 1.267,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.9 (adjustable), page 6"
+        },
+        {
+          "param": "fsw",
+          "cond": "TJ = 25 °C",
+          "min": 47000.0,
+          "typ": 52000.0,
+          "max": 58000.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10 all output voltage versions, oscillator frequency, page 6"
+        },
+        {
+          "param": "fsw",
+          "cond": "full operating temperature range",
+          "min": 42000.0,
+          "typ": null,
+          "max": 63000.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10, oscillator frequency, page 6"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 (KC), 4-layer JEDEC board simulation",
+          "min": null,
+          "typ": 32.4,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.4 thermal information, page 4"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.3, page 4"
+        }
+      ]
+    },
+    {
+      "variant": "lm2576hv",
+      "counts": {
+        "power": 1,
+        "signal": 3,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "signal",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        },
+        {
+          "number": "3",
+          "name": "GROUND",
+          "type": "ground",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        },
+        {
+          "number": "4",
+          "name": "FEEDBACK",
+          "type": "signal",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        },
+        {
+          "number": "5",
+          "name": "ON/OFF",
+          "type": "signal",
+          "ref": "TI LM2576/LM2576HV SNVS107G, section 5, Figure 5-1 (KC TO-220, 5 pins) and Table 5-1"
+        }
+      ],
+      "spec_count": 17,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Step-down switching regulator, 3 A",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 63.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.1 absolute maximum ratings, page 4"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.1, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.1, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "recommended supply voltage",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.3 recommended operating conditions, page 4"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10, quiescent current, page 7"
+        },
+        {
+          "param": "vout",
+          "cond": "adjustable version, output voltage range",
+          "min": 1.23,
+          "typ": null,
+          "max": 57.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), page 1 (features)"
+        },
+        {
+          "param": "vout",
+          "cond": "LM2576HV-3.3, 6 V ≤ VIN ≤ 60 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C",
+          "min": 3.168,
+          "typ": 3.3,
+          "max": 3.45,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.5 (3.3 V), page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "LM2576HV-12, 15 V ≤ VIN ≤ 60 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C",
+          "min": 11.52,
+          "typ": 12.0,
+          "max": 12.54,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.7 (12 V), page 5"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 3.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), page 1 (features: specified 3-A output current)"
+        },
+        {
+          "param": "ilim",
+          "cond": "TJ = 25 °C",
+          "min": 4.2,
+          "typ": 5.8,
+          "max": 6.9,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10, current limit, page 7"
+        },
+        {
+          "param": "ilim",
+          "cond": "full operating temperature range",
+          "min": 3.5,
+          "typ": null,
+          "max": 7.5,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10, current limit, page 7"
+        },
+        {
+          "param": "vref",
+          "cond": "adjustable version (feedback voltage), VOUT = 5 V, 8 V ≤ VIN ≤ 60 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C",
+          "min": 1.193,
+          "typ": 1.23,
+          "max": 1.273,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.9 (adjustable), page 6"
+        },
+        {
+          "param": "fsw",
+          "cond": "TJ = 25 °C",
+          "min": 47000.0,
+          "typ": 52000.0,
+          "max": 58000.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10 all output voltage versions, oscillator frequency, page 6"
+        },
+        {
+          "param": "fsw",
+          "cond": "full operating temperature range",
+          "min": 42000.0,
+          "typ": null,
+          "max": 63000.0,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.10, oscillator frequency, page 6"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 (KC), 4-layer JEDEC board simulation",
+          "min": null,
+          "typ": 32.4,
+          "max": null,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.4 thermal information, page 4"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM2576/LM2576HV SNVS107G (March 2023), 6.3, page 4"
+        }
+      ]
+    }
+  ]
+}

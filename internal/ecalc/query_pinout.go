@@ -35,7 +35,12 @@ func plural(n int, one, many string) string {
 }
 
 // pinoutPackageNames are the display names of the packages of a "to" shape.
-var pinoutPackageNames = map[string]string{"to92": "TO-92", "to220": "TO-220", "sot23": "SOT-23", "sot223": "SOT-223"}
+var pinoutPackageNames = map[string]string{
+	"to92": "TO-92", "to220": "TO-220", "sot23": "SOT-23", "sot223": "SOT-223", "to126": "TO-126", "to247": "TO-247", "to3": "TO-3",
+	"to252": "TO-252 (DPAK)", "to263": "TO-263 (D2PAK)", "sot23_5": "SOT-23-5", "sot23_6": "SOT-23-6", "do35": "DO-35", "do41": "DO-41",
+	"do15": "DO-15", "do201": "DO-201", "sod123": "SOD-123", "sma": "SMA (DO-214AC)", "smb": "SMB (DO-214AA)", "smc": "SMC (DO-214AB)",
+	"led5": "LED 3 mm / 5 mm", "sip": "SIP bridge rectifier",
+}
 
 func packageName(id string) string {
 	if n := pinoutPackageNames[id]; n != "" {
@@ -57,6 +62,8 @@ func pinoutConnector(p *Pinout, pinCount int) string {
 		return fmt.Sprintf("%s connector, %s, %s contacts, %s", name, plural(len(s.Rows), "row", "rows"), s.Contact, pins)
 	case "dip":
 		return "DIP package, " + pins
+	case "soic":
+		return "SOIC package, " + pins
 	case "to":
 		return packageName(s.Package) + " package, " + pins
 	case "circular":
@@ -100,18 +107,33 @@ func pinoutView(p *Pinout) string {
 		return face("Pin positions")
 	case "dip":
 		return "Package seen from above: notch at the top, pin 1 at the top left, numbers run counter-clockwise."
+	case "soic":
+		return "SOIC seen from above: notch at the top, pin 1 at the top left, numbers run counter-clockwise, gull-wing pads on both long sides."
 	case "to":
-		side := "flat side"
-		if s.Package == "to220" {
-			side = "label side"
-		}
+		name := packageName(s.Package)
 		switch s.Package {
 		case "sot23":
 			return "SOT-23 seen from above, marking side up: pin 1 at the lower left, pin 2 at the lower right, pin 3 at the top centre."
 		case "sot223":
 			return "SOT-223 seen from above, marking side up: pins 1, 2 and 3 along the bottom from left to right, the tab (pin 4) at the top."
+		case "to126", "to247":
+			return name + " seen from the front (label side), leads pointing down, pins left to right."
+		case "to3":
+			return "TO-3 seen from the pin side: pin 1, pin 2, then the case (the metal can is the third connection)."
+		case "to252", "to263":
+			return name + " seen from above, marking side up: the pins along the bottom from left to right, the tab last (a cut middle lead is not drawn)."
+		case "sot23_5", "sot23_6":
+			return name + " seen from above, marking side up: pin 1 at the lower left, numbers run counter-clockwise."
+		case "do35", "do41", "do15", "do201":
+			return name + " seen from the side, leads horizontal: [left, right]" + markSentence(s.Key, cathode)
+		case "sod123", "sma", "smb", "smc":
+			return name + " seen from above: [left pad, right pad]" + markSentence(s.Key, cathode)
+		case "led5":
+			return name + " seen from the front, leads pointing down, pins left to right" + markSentence(s.Key, map[string]string{"left": "the flat side is on the left", "right": "the flat side is on the right", "none": "no flat side"})
+		case "sip":
+			return name + " seen from the front (label side), leads pointing down, pins left to right" + markSentence(s.Key, map[string]string{"left": "the chamfer is on the left", "right": "the chamfer is on the right", "none": "no chamfer"})
 		}
-		return fmt.Sprintf("%s seen from the front (%s), leads pointing down, pins left to right.", packageName(s.Package), side)
+		return fmt.Sprintf("%s seen from the front (%s), leads pointing down, pins left to right.", name, map[bool]string{true: "label side", false: "flat side"}[s.Package == "to220"])
 	case "jack":
 		return "Plug seen from the side, tip at the left, segments from tip to sleeve."
 	case "board":
@@ -121,6 +143,17 @@ func pinoutView(p *Pinout) string {
 		return fmt.Sprintf("Board seen from the component side, portrait, main connector at the %s.", s.Connector)
 	}
 	return ""
+}
+
+// cathode is the mark text of the diode packages.
+var cathode = map[string]string{"right": "the cathode band is on the right", "none": "no polarity band (bidirectional)"}
+
+// markSentence ends the view sentence of a package with a mark: "; <what the key means>." or just ".".
+func markSentence(key string, texts map[string]string) string {
+	if t := texts[key]; t != "" {
+		return "; " + t + "."
+	}
+	return "."
 }
 
 // typeCounts counts the pins of every type (types without a pin are left out).
@@ -151,9 +184,21 @@ func (c *Catalog) lookupPinout(id string) (*Pinout, error) {
 
 // PinoutVariantInfo is one variant in a PinoutDescription: its id, its name and the number of pins of every type.
 type PinoutVariantInfo struct {
-	ID     string         `json:"id"`
-	Name   string         `json:"name"`
-	Counts map[string]int `json:"counts"`
+	ID      string         `json:"id"`
+	Name    string         `json:"name"`
+	Counts  map[string]int `json:"counts"`
+	Summary string         `json:"summary,omitempty"` // the one-line key data of the variant, see SpecSummary
+}
+
+// KeyDatum is one line of the key data of a PinoutDescription: the section (info, limit, char), the parameter id, its name
+// and symbol, the value in one line and the condition it holds under.
+type KeyDatum struct {
+	Section   string `json:"section"`
+	Param     string `json:"param"`
+	Name      string `json:"name"`
+	Symbol    string `json:"symbol,omitempty"`
+	Value     string `json:"value"`
+	Condition string `json:"condition,omitempty"`
 }
 
 // PinoutDescription is what DescribePinout returns: everything but the pins. Connector says what the shape is, View what
@@ -170,12 +215,14 @@ type PinoutDescription struct {
 	PinCount  int                 `json:"pin_count"`
 	Counts    map[string]int      `json:"counts"`
 	Variants  []PinoutVariantInfo `json:"variants,omitempty"`
+	Summary   string              `json:"summary,omitempty"`
+	KeyData   []KeyDatum          `json:"key_data,omitempty"`
 	Notes     string              `json:"notes,omitempty"`
 	Source    string              `json:"source"`
 }
 
 // DescribePinout returns what a pinout is: its group, connector, view, number of pins, variants, the pin counts per type,
-// the notes and the source. The pins themselves are read with QueryPinout.
+// the key data (of the first variant for an item with variants; Summary is its one line), the notes and the source. The pins themselves are read with QueryPinout.
 func (c *Catalog) DescribePinout(id string) (PinoutDescription, error) {
 	p, err := c.lookupPinout(id)
 	if err != nil {
@@ -188,7 +235,15 @@ func (c *Catalog) DescribePinout(id string) (PinoutDescription, error) {
 		Notes: p.Notes.in("en"), Source: p.Source,
 	}
 	for _, v := range p.Variants {
-		d.Variants = append(d.Variants, PinoutVariantInfo{ID: v.ID, Name: v.Name.in("en"), Counts: typeCounts(v.Pins)})
+		d.Variants = append(d.Variants, PinoutVariantInfo{ID: v.ID, Name: v.Name.in("en"), Counts: typeCounts(v.Pins), Summary: c.SpecSummary(p, v.ID, "en")})
+	}
+	d.Summary = c.SpecSummary(p, "", "en")
+	for _, sp := range p.SpecsOf("") {
+		param := c.specByID[sp.Param]
+		d.KeyData = append(d.KeyData, KeyDatum{
+			Section: param.Section, Param: param.ID, Name: param.Name.in("en"), Symbol: param.Symbol,
+			Value: c.specValueText(sp, param, "en"), Condition: sp.Cond.in("en"),
+		})
 	}
 	return d, nil
 }

@@ -57,6 +57,114 @@
           "type": "signal",
           "ref": "TI SLUS223H, Figure 5-1 and Table 5-1 (VREF 8); onsemi UC3842B/D, Vref 8"
         }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Current-mode PWM controller (UC3842: 16 V start, up to 100 % duty cycle)",
+          "ref": "TI SLUS223H p. 1; 6.5 (UVLO, DMAX)"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 30,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.1 Absolute Maximum Ratings, VVCC"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 12,
+          "typ": null,
+          "max": 28,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "icc",
+          "cond": "start-up current",
+          "min": null,
+          "typ": 0.0005,
+          "max": 0.001,
+          "text": "",
+          "ref": "TI SLUS223H p. 8, 6.5 (continued), total standby current, IVCC"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.3 Recommended Operating Conditions, IOUTPUT"
+        },
+        {
+          "param": "iout_pk",
+          "min": null,
+          "typ": null,
+          "max": 1,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.1 Absolute Maximum Ratings, IOUTPUT"
+        },
+        {
+          "param": "vref",
+          "min": 4.9,
+          "typ": 5,
+          "max": 5.1,
+          "text": "",
+          "ref": "TI SLUS223H p. 7, 6.5 Electrical Characteristics, VVREF"
+        },
+        {
+          "param": "fmax",
+          "min": null,
+          "typ": null,
+          "max": 500000,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.3, fOSC"
+        },
+        {
+          "param": "fsw",
+          "min": 47000,
+          "typ": 52000,
+          "max": 57000,
+          "text": "",
+          "ref": "TI SLUS223H p. 7, 6.5, fOSC; p. 8, note (5)"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 74.1,
+          "max": null,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLUS223H p. 6, 6.3, TA"
+        }
       ]
     }
   ]

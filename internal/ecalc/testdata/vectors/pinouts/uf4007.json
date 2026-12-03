@@ -1,0 +1,439 @@
+{
+  "pinout": "uf4007",
+  "variants": [
+    {
+      "variant": "uf4007",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Ultrafast rectifier diode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 1000.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "0.375\" (9.5 mm) lead length, TA = 55 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 A",
+          "min": null,
+          "typ": null,
+          "max": 1.7,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 0.5 A, IR = 1 A, Irr = 0.25 A",
+          "min": null,
+          "typ": null,
+          "max": 7.5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "uf4001",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Ultrafast rectifier diode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 50.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "0.375\" (9.5 mm) lead length, TA = 55 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 0.5 A, IR = 1 A, Irr = 0.25 A",
+          "min": null,
+          "typ": null,
+          "max": 5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "uf4002",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Ultrafast rectifier diode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "0.375\" (9.5 mm) lead length, TA = 55 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 0.5 A, IR = 1 A, Irr = 0.25 A",
+          "min": null,
+          "typ": null,
+          "max": 5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "uf4003",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Ultrafast rectifier diode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 200.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "0.375\" (9.5 mm) lead length, TA = 55 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 0.5 A, IR = 1 A, Irr = 0.25 A",
+          "min": null,
+          "typ": null,
+          "max": 5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "uf4004",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Ultrafast rectifier diode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 400.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "0.375\" (9.5 mm) lead length, TA = 55 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 0.5 A, IR = 1 A, Irr = 0.25 A",
+          "min": null,
+          "typ": null,
+          "max": 5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "uf4005",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Ultrafast rectifier diode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "0.375\" (9.5 mm) lead length, TA = 55 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 A",
+          "min": null,
+          "typ": null,
+          "max": 1.7,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 0.5 A, IR = 1 A, Irr = 0.25 A",
+          "min": null,
+          "typ": null,
+          "max": 7.5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "uf4006",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 88755, page 1 (polarity: color band denotes cathode end)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Ultrafast rectifier diode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 800.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "0.375\" (9.5 mm) lead length, TA = 55 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 A",
+          "min": null,
+          "typ": null,
+          "max": 1.7,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = 0.5 A, IR = 1 A, Irr = 0.25 A",
+          "min": null,
+          "typ": null,
+          "max": 7.5e-08,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

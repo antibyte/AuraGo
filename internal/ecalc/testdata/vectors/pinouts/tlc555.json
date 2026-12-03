@@ -1,0 +1,78 @@
+{
+  "pinout": "tlc555",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SLFS043K, Figure 4-1 and Table 4-1 (D, P, PS and JG packages, 8-pin, top view), p. 3"
+        },
+        {
+          "number": "5",
+          "name": "CONT",
+          "type": "signal",
+          "ref": "TI SLFS043K, Figure 4-1 and Table 4-1 (D, P, PS and JG packages, 8-pin, top view), p. 3"
+        },
+        {
+          "number": "7",
+          "name": "DISCH",
+          "type": "signal",
+          "ref": "TI SLFS043K, Figure 4-1 and Table 4-1 (D, P, PS and JG packages, 8-pin, top view), p. 3"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SLFS043K, Figure 4-1 and Table 4-1 (D, P, PS and JG packages, 8-pin, top view), p. 3"
+        }
+      ],
+      "spec_count": 5,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "CMOS timer (low-power 555)",
+          "ref": "TI SLFS043K (January 2026), p. 1 title and features"
+        },
+        {
+          "param": "vsupply",
+          "min": 2.0,
+          "typ": null,
+          "max": 15.0,
+          "ref": "TI SLFS043K (January 2026), p. 4, section 5.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 18.0,
+          "ref": "TI SLFS043K (January 2026), p. 4, section 5.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.00018,
+          "max": 0.00035,
+          "ref": "TI SLFS043K (January 2026), p. 8, section 5.6 Electrical Characteristics: VDD = 5 V (continued), IDD"
+        },
+        {
+          "param": "fmax",
+          "min": 1200000.0,
+          "typ": 2100000.0,
+          "max": null,
+          "ref": "TI SLFS043K (January 2026), p. 10, section 5.8 Timing Characteristics, fmax"
+        }
+      ]
+    }
+  ]
+}

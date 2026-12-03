@@ -1,0 +1,103 @@
+{
+  "pinout": "max3232",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 6,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "C1+",
+          "type": "signal",
+          "ref": "TI SLLS410O, Figure 5-1 (D, DB, DW, PW packages, 16-pin, top view) and Table 5-1, page 3"
+        },
+        {
+          "number": "7",
+          "name": "DOUT2",
+          "type": "data",
+          "ref": "TI SLLS410O, Figure 5-1 (D, DB, DW, PW packages, 16-pin, top view) and Table 5-1, page 3"
+        },
+        {
+          "number": "15",
+          "name": "GND",
+          "type": "ground",
+          "ref": "TI SLLS410O, Figure 5-1 (D, DB, DW, PW packages, 16-pin, top view) and Table 5-1, page 3"
+        },
+        {
+          "number": "16",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SLLS410O, Figure 5-1 (D, DB, DW, PW packages, 16-pin, top view) and Table 5-1, page 3"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RS-232 line driver and receiver with charge pump, 2 drivers, 2 receivers",
+          "ref": "TI SLLS410O (June 2021), p. 1 title and features"
+        },
+        {
+          "param": "interface",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RS-232 / TIA-232, logic side 3.3 V or 5 V",
+          "ref": "TI SLLS410O (June 2021), p. 1 title and features"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC = 3.3 V ±0.3 V",
+          "min": 3.0,
+          "typ": null,
+          "max": 3.6,
+          "ref": "TI SLLS410O (June 2021), p. 4, section 6.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC = 5 V ±0.5 V",
+          "min": 4.5,
+          "typ": null,
+          "max": 5.5,
+          "ref": "TI SLLS410O (June 2021), p. 4, section 6.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 6.0,
+          "ref": "TI SLLS410O (June 2021), p. 4, section 6.1 Absolute Maximum Ratings: VCC"
+        },
+        {
+          "param": "rate",
+          "min": 150000.0,
+          "typ": 250000.0,
+          "max": null,
+          "ref": "TI SLLS410O (June 2021), p. 6, section 6.8 Switching Characteristics: Maximum data rate"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.0003,
+          "max": 0.001,
+          "ref": "TI SLLS410O (June 2021), p. 5, section 6.5 Electrical Characteristics - Device"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "TI SLLS410O (June 2021), p. 4, section 6.1 Absolute Maximum Ratings"
+        }
+      ]
+    }
+  ]
+}

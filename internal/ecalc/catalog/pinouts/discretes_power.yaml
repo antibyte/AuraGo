@@ -1,0 +1,820 @@
+- id: tip31c
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TIP31C (TO-220)", da: "TIP31C (TO-220)", de: "TIP31C (TO-220)", el: "TIP31C (TO-220)", en: "TIP31C (TO-220)", es: "TIP31C (TO-220)", fr: "TIP31C (TO-220)", hi: "TIP31C (TO-220)", it: "TIP31C (TO-220)", ja: "TIP31C (TO-220)", nl: "TIP31C (TO-220)", no: "TIP31C (TO-220)", pl: "TIP31C (TO-220)", pt: "TIP31C (TO-220)", sv: "TIP31C (TO-220)", zh: "TIP31C (TO-220)"}
+  doc: {en: "NPN medium-power transistor, 100 V and 3 A, drawn from the front: label side towards you, leads pointing down.", de: "NPN-Mittelleistungstransistor, 100 V und 3 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The order is base, collector, emitter from the left, as for the TIP32C, TIP41C, TIP42C and TIP120 in TO-220. The sheet does not say what the metal tab is connected to: measure it (normally it is the collector) before mounting it without insulation. The sheet also covers the TIP31A (60 V). The TIP32C is the PNP complement and has the same pin order. fT is only about 3 MHz and hFE falls to 10 at 3 A, so it is a slow linear and low-frequency switching type.", de: "Die Reihenfolge ist von links Basis, Kollektor, Emitter, wie beim TIP32C, TIP41C, TIP42C und TIP120 im TO-220. Das Datenblatt sagt nicht, womit die Metallfahne verbunden ist: vor dem Montieren ohne Isolierung nachmessen (üblicherweise ist es der Kollektor). Das Datenblatt behandelt auch den TIP31A (60 V). Der TIP32C ist das PNP-Gegenstück mit derselben Pinfolge. fT beträgt nur etwa 3 MHz und hFE sinkt bei 3 A auf 10: ein langsamer Linear- und Niederfrequenz-Schalttyp."}
+  tags: ["tip31c", "tip31", "tip31a", "npn", "transistor", "power transistor", "leistungstransistor", "mittelleistung", "base", "basis", "collector", "kollektor", "emitter", "to220", "to-220", "onsemi", "fairchild"]
+  source: "onsemi TIP31C/D Rev. 2 (November 2017), PDF page 2 (TO-220 picture: 1.Base 2.Collector 3.Emitter), absolute maximum ratings, electrical characteristics and thermal characteristics (PDF pages 2 and 3)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "NPN transistor, medium power", de: "NPN-Transistor, Mittelleistung"}}
+    - {param: complement, text: {en: "TIP32C", de: "TIP32C"}}
+    - {param: vceo, max: "100 V"}
+    - {param: vcbo, max: "100 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "3 A", cond: {en: "DC", de: "DC"}}
+    - {param: ptot, max: "40 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "25", cond: {en: "IC = 1 A, VCE = 4 V", de: "IC = 1 A, VCE = 4 V"}}
+    - {param: hfe, min: "10", max: "50", cond: {en: "IC = 3 A, VCE = 4 V", de: "IC = 3 A, VCE = 4 V"}}
+    - {param: vce_sat, max: "1.2 V", cond: {en: "IC = 3 A, IB = 375 mA", de: "IC = 3 A, IB = 375 mA"}}
+    - {param: ft, min: "3 MHz", cond: {en: "VCE = 10 V, IC = 500 mA, f = 1 MHz", de: "VCE = 10 V, IC = 500 mA, f = 1 MHz"}}
+
+- id: tip32c
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TIP32C (TO-220)", da: "TIP32C (TO-220)", de: "TIP32C (TO-220)", el: "TIP32C (TO-220)", en: "TIP32C (TO-220)", es: "TIP32C (TO-220)", fr: "TIP32C (TO-220)", hi: "TIP32C (TO-220)", it: "TIP32C (TO-220)", ja: "TIP32C (TO-220)", nl: "TIP32C (TO-220)", no: "TIP32C (TO-220)", pl: "TIP32C (TO-220)", pt: "TIP32C (TO-220)", sv: "TIP32C (TO-220)", zh: "TIP32C (TO-220)"}
+  doc: {en: "PNP medium-power transistor, 100 V and 3 A, drawn from the front: label side towards you, leads pointing down.", de: "PNP-Mittelleistungstransistor, 100 V und 3 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The order is base, collector, emitter from the left, the same as the NPN complement TIP31C. The sheet does not say what the metal tab is connected to: measure it (normally it is the collector) before mounting it without insulation. The sheet also covers the TIP32 (40 V) and TIP32A (60 V). All voltages and currents of a PNP are negative in the sheet; the key data here are magnitudes.", de: "Die Reihenfolge ist von links Basis, Kollektor, Emitter, wie beim NPN-Gegenstück TIP31C. Das Datenblatt sagt nicht, womit die Metallfahne verbunden ist: vor dem Montieren ohne Isolierung nachmessen (üblicherweise ist es der Kollektor). Das Datenblatt behandelt auch den TIP32 (40 V) und TIP32A (60 V). Spannungen und Ströme eines PNP sind im Datenblatt negativ; die Kenndaten hier sind Beträge."}
+  tags: ["tip32c", "tip32", "tip32a", "pnp", "transistor", "power transistor", "leistungstransistor", "mittelleistung", "base", "basis", "collector", "kollektor", "emitter", "to220", "to-220", "onsemi", "fairchild"]
+  source: "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 2 (TO-220 picture: 1.Base 2.Collector 3.Emitter), absolute maximum ratings, electrical characteristics and thermal characteristics (PDF pages 2 and 3)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "PNP transistor, medium power", de: "PNP-Transistor, Mittelleistung"}}
+    - {param: complement, text: {en: "TIP31C", de: "TIP31C"}}
+    - {param: vceo, max: "100 V"}
+    - {param: vcbo, max: "100 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "3 A", cond: {en: "DC", de: "DC"}}
+    - {param: ptot, max: "40 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "25", cond: {en: "IC = 1 A, VCE = 4 V", de: "IC = 1 A, VCE = 4 V"}}
+    - {param: hfe, min: "10", max: "50", cond: {en: "IC = 3 A, VCE = 4 V", de: "IC = 3 A, VCE = 4 V"}}
+    - {param: vce_sat, max: "1.2 V", cond: {en: "IC = 3 A, IB = 375 mA", de: "IC = 3 A, IB = 375 mA"}}
+    - {param: ft, min: "3 MHz", cond: {en: "VCE = 10 V, IC = 500 mA, f = 1 MHz", de: "VCE = 10 V, IC = 500 mA, f = 1 MHz"}}
+
+- id: tip41c
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TIP41C (TO-220)", da: "TIP41C (TO-220)", de: "TIP41C (TO-220)", el: "TIP41C (TO-220)", en: "TIP41C (TO-220)", es: "TIP41C (TO-220)", fr: "TIP41C (TO-220)", hi: "TIP41C (TO-220)", it: "TIP41C (TO-220)", ja: "TIP41C (TO-220)", nl: "TIP41C (TO-220)", no: "TIP41C (TO-220)", pl: "TIP41C (TO-220)", pt: "TIP41C (TO-220)", sv: "TIP41C (TO-220)", zh: "TIP41C (TO-220)"}
+  doc: {en: "NPN medium-power transistor, 100 V and 6 A, drawn from the front: label side towards you, leads pointing down.", de: "NPN-Mittelleistungstransistor, 100 V und 6 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The order is base, collector, emitter from the left, the same as the TIP31C and the PNP complement TIP42C. The sheet does not say what the metal tab is connected to: measure it (normally it is the collector) before mounting it without insulation. The sheet also covers the TIP41A (60 V) and TIP41B (80 V). Compared with the TIP31C it carries 6 A and 65 W instead of 3 A and 40 W, but fT is again only about 3 MHz.", de: "Die Reihenfolge ist von links Basis, Kollektor, Emitter, wie beim TIP31C und beim PNP-Gegenstück TIP42C. Das Datenblatt sagt nicht, womit die Metallfahne verbunden ist: vor dem Montieren ohne Isolierung nachmessen (üblicherweise ist es der Kollektor). Das Datenblatt behandelt auch den TIP41A (60 V) und TIP41B (80 V). Gegenüber dem TIP31C verträgt er 6 A und 65 W statt 3 A und 40 W, fT liegt aber ebenfalls nur bei etwa 3 MHz."}
+  tags: ["tip41c", "tip41", "tip41a", "tip41b", "npn", "transistor", "power transistor", "leistungstransistor", "mittelleistung", "base", "basis", "collector", "kollektor", "emitter", "to220", "to-220", "onsemi", "fairchild"]
+  source: "onsemi TIP41C/D Rev. 2 (November 2017), PDF page 1 (TO-220 picture: 1.Base 2.Collector 3.Emitter, absolute maximum ratings), PDF page 2 (thermal and electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "NPN transistor, medium power", de: "NPN-Transistor, Mittelleistung"}}
+    - {param: complement, text: {en: "TIP42C", de: "TIP42C"}}
+    - {param: vceo, max: "100 V"}
+    - {param: vcbo, max: "100 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "6 A", cond: {en: "DC", de: "DC"}}
+    - {param: ptot, max: "65 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "30", cond: {en: "IC = 0.3 A, VCE = 4 V", de: "IC = 0,3 A, VCE = 4 V"}}
+    - {param: hfe, min: "15", max: "75", cond: {en: "IC = 3 A, VCE = 4 V", de: "IC = 3 A, VCE = 4 V"}}
+    - {param: vce_sat, max: "1.5 V", cond: {en: "IC = 6 A, IB = 600 mA", de: "IC = 6 A, IB = 600 mA"}}
+    - {param: ft, min: "3 MHz", cond: {en: "VCE = 10 V, IC = 500 mA, f = 1 MHz", de: "VCE = 10 V, IC = 500 mA, f = 1 MHz"}}
+
+- id: tip42c
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TIP42C (TO-220)", da: "TIP42C (TO-220)", de: "TIP42C (TO-220)", el: "TIP42C (TO-220)", en: "TIP42C (TO-220)", es: "TIP42C (TO-220)", fr: "TIP42C (TO-220)", hi: "TIP42C (TO-220)", it: "TIP42C (TO-220)", ja: "TIP42C (TO-220)", nl: "TIP42C (TO-220)", no: "TIP42C (TO-220)", pl: "TIP42C (TO-220)", pt: "TIP42C (TO-220)", sv: "TIP42C (TO-220)", zh: "TIP42C (TO-220)"}
+  doc: {en: "PNP medium-power transistor, 100 V and 6 A, drawn from the front: label side towards you, leads pointing down.", de: "PNP-Mittelleistungstransistor, 100 V und 6 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The order is base, collector, emitter from the left, the same as the NPN complement TIP41C. The sheet does not say what the metal tab is connected to: measure it (normally it is the collector) before mounting it without insulation. The sheet also covers the TIP42 (40 V). The sheet prints PNP voltages and currents negative; the key data here are magnitudes.", de: "Die Reihenfolge ist von links Basis, Kollektor, Emitter, wie beim NPN-Gegenstück TIP41C. Das Datenblatt sagt nicht, womit die Metallfahne verbunden ist: vor dem Montieren ohne Isolierung nachmessen (üblicherweise ist es der Kollektor). Das Datenblatt behandelt auch den TIP42 (40 V). Das Datenblatt druckt Spannungen und Ströme des PNP negativ; die Kenndaten hier sind Beträge."}
+  tags: ["tip42c", "tip42", "pnp", "transistor", "power transistor", "leistungstransistor", "mittelleistung", "base", "basis", "collector", "kollektor", "emitter", "to220", "to-220", "onsemi", "fairchild"]
+  source: "onsemi TIP42C/D Rev. 2 (November 2017), PDF page 2 (TO-220 picture: 1.Base 2.Collector 3.Emitter, absolute maximum ratings), PDF page 3 (thermal and electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "PNP transistor, medium power", de: "PNP-Transistor, Mittelleistung"}}
+    - {param: complement, text: {en: "TIP41C", de: "TIP41C"}}
+    - {param: vceo, max: "100 V"}
+    - {param: vcbo, max: "100 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "6 A", cond: {en: "DC", de: "DC"}}
+    - {param: ptot, max: "65 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "30", cond: {en: "IC = 0.3 A, VCE = 4 V", de: "IC = 0,3 A, VCE = 4 V"}}
+    - {param: hfe, min: "15", max: "75", cond: {en: "IC = 3 A, VCE = 4 V", de: "IC = 3 A, VCE = 4 V"}}
+    - {param: vce_sat, max: "1.5 V", cond: {en: "IC = 6 A, IB = 600 mA", de: "IC = 6 A, IB = 600 mA"}}
+    - {param: ft, min: "3 MHz", cond: {en: "VCE = 10 V, IC = 500 mA, f = 1 MHz", de: "VCE = 10 V, IC = 500 mA, f = 1 MHz"}}
+
+- id: tip125
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TIP125 (TO-220)", da: "TIP125 (TO-220)", de: "TIP125 (TO-220)", el: "TIP125 (TO-220)", en: "TIP125 (TO-220)", es: "TIP125 (TO-220)", fr: "TIP125 (TO-220)", hi: "TIP125 (TO-220)", it: "TIP125 (TO-220)", ja: "TIP125 (TO-220)", nl: "TIP125 (TO-220)", no: "TIP125 (TO-220)", pl: "TIP125 (TO-220)", pt: "TIP125 (TO-220)", sv: "TIP125 (TO-220)", zh: "TIP125 (TO-220)"}
+  doc: {en: "PNP Darlington power transistor, 60 to 100 V and 5 A, drawn from the front: label side towards you, leads pointing down.", de: "PNP-Darlington-Leistungstransistor, 60 bis 100 V und 5 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the collector (pin 2): a heat sink on the tab carries the collector voltage, so insulate it from metal at any other potential. The NPN complements are the TIP120, TIP121 and TIP122 (page tip120), with the same pin order. A Darlington needs far more base-emitter voltage and saturates higher than a single transistor: VCE(sat) is up to 2 V at 3 A. The sheet prints PNP values negative; the key data here are magnitudes. The sheet gives no fT.", de: "Die Metallfahne ist mit dem Kollektor (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Kollektorspannung, also gegen Metall mit anderem Potenzial isolieren. Die NPN-Gegenstücke sind TIP120, TIP121 und TIP122 (Seite tip120) mit derselben Pinfolge. Ein Darlington braucht deutlich mehr Basis-Emitter-Spannung und sättigt höher als ein Einzeltransistor: VCE(sat) liegt bei 3 A bis 2 V. Das Datenblatt druckt PNP-Werte negativ; die Kenndaten hier sind Beträge. Das Datenblatt nennt keine fT."}
+  tags: ["tip125", "tip126", "tip127", "darlington", "pnp", "transistor", "power transistor", "leistungstransistor", "base", "basis", "collector", "kollektor", "emitter", "to220", "to-220", "onsemi"]
+  source: "onsemi TIP120/D Rev. 10 (June 2024), page 1 (picture and legend, TO-220AB CASE 221A STYLE 1: 1 Base, 2 Collector, 3 Emitter, 4 Collector), PDF page 2 (maximum ratings, electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  variants:
+    - id: tip125
+      name: {en: "TIP125", de: "TIP125"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector, also on the tab", de: "Kollektor, auch an der Metallfahne"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "TIP120", de: "TIP120"}}
+        - {param: vceo, max: "60 V"}
+        - {param: vcbo, max: "60 V"}
+    - id: tip126
+      name: {en: "TIP126", de: "TIP126"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector, also on the tab", de: "Kollektor, auch an der Metallfahne"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "TIP121", de: "TIP121"}}
+        - {param: vceo, max: "80 V"}
+        - {param: vcbo, max: "80 V"}
+    - id: tip127
+      name: {en: "TIP127", de: "TIP127"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector, also on the tab", de: "Kollektor, auch an der Metallfahne"}, type: signal}
+        - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "TIP122", de: "TIP122"}}
+        - {param: vceo, max: "100 V"}
+        - {param: vcbo, max: "100 V"}
+  specs:
+    - {param: type, text: {en: "PNP Darlington transistor", de: "PNP-Darlington-Transistor"}}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "5 A", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "65 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "1000", cond: {en: "IC = 0.5 A, VCE = 3 V", de: "IC = 0,5 A, VCE = 3 V"}}
+    - {param: hfe, min: "1000", cond: {en: "IC = 3 A, VCE = 3 V", de: "IC = 3 A, VCE = 3 V"}}
+    - {param: vce_sat, max: "2 V", cond: {en: "IC = 3 A, IB = 12 mA", de: "IC = 3 A, IB = 12 mA"}}
+    - {param: vce_sat, max: "4 V", cond: {en: "IC = 5 A, IB = 20 mA", de: "IC = 5 A, IB = 20 mA"}}
+
+- id: tip3055
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TIP3055 (TO-247)", da: "TIP3055 (TO-247)", de: "TIP3055 (TO-247)", el: "TIP3055 (TO-247)", en: "TIP3055 (TO-247)", es: "TIP3055 (TO-247)", fr: "TIP3055 (TO-247)", hi: "TIP3055 (TO-247)", it: "TIP3055 (TO-247)", ja: "TIP3055 (TO-247)", nl: "TIP3055 (TO-247)", no: "TIP3055 (TO-247)", pl: "TIP3055 (TO-247)", pt: "TIP3055 (TO-247)", sv: "TIP3055 (TO-247)", zh: "TIP3055 (TO-247)"}
+  doc: {en: "NPN power transistor, 60 V and 15 A, in TO-247 (the TO-218 case has the same order), drawn from the front: label side towards you, leads pointing down.", de: "NPN-Leistungstransistor, 60 V und 15 A, im TO-247 (das TO-218-Gehäuse hat dieselbe Reihenfolge), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The sheet lists two cases with the same lead order: TO-247 (case 340L) and TO-218 (SOT-93, case 340D); onsemi states that the device has been available only in TO-247 since June 2012 (FPCN 16827). The page draws the TO-247 body. The sheet does not say what the tab is connected to: measure it (normally the collector) before mounting it without insulation. The TIP2955 is the PNP complement. The TIP3055 is a 15 A type with fT only 2.5 MHz and hFE 20 to 70 at 4 A, so it is a slow linear and switching transistor. One table serves both polarities, printed with positive values; the key data are magnitudes.", de: "Das Datenblatt nennt zwei Gehäuse mit gleicher Pinfolge: TO-247 (Case 340L) und TO-218 (SOT-93, Case 340D); onsemi gibt an, dass das Bauteil seit Juni 2012 nur noch im TO-247 lieferbar ist (FPCN 16827). Die Seite zeichnet den TO-247-Körper. Das Datenblatt sagt nicht, womit die Metallfahne verbunden ist: vor dem Montieren ohne Isolierung nachmessen (üblicherweise der Kollektor). Der TIP2955 ist das PNP-Gegenstück. Der TIP3055 ist ein 15-A-Typ mit nur 2,5 MHz fT und hFE 20 bis 70 bei 4 A, also ein langsamer Linear- und Schalttransistor. Eine Tabelle gilt für beide Polaritäten (positive Werte); die Kenndaten sind Beträge."}
+  tags: ["tip3055", "tip3055", "tip2955", "npn", "transistor", "power transistor", "leistungstransistor", "base", "basis", "collector", "kollektor", "emitter", "to247", "to-247", "to218", "to-218", "sot-93", "onsemi"]
+  source: "onsemi TIP3055/D Rev. 8 (June 2024), page 1 (maximum ratings, marking diagrams with legend 1 BASE 2 COLLECTOR 3 EMITTER for TO-218 case 340D and TO-247 case 340L), PDF page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to247
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "NPN power transistor", de: "NPN-Leistungstransistor"}}
+    - {param: complement, text: {en: "TIP2955", de: "TIP2955"}}
+    - {param: vceo, max: "60 V"}
+    - {param: vcbo, max: "100 V", cond: {en: "datasheet symbol VCB", de: "Symbol im Datenblatt: VCB"}}
+    - {param: vebo, max: "7 V"}
+    - {param: ic, max: "15 A", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "90 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C", cond: {en: "operating and storage junction temperature range up to +150 °C", de: "Betriebs- und Lagertemperatur bis +150 °C"}}
+    - {param: hfe, min: "20", max: "70", cond: {en: "IC = 4 A, VCE = 4 V", de: "IC = 4 A, VCE = 4 V"}}
+    - {param: hfe, min: "5", cond: {en: "IC = 10 A, VCE = 4 V", de: "IC = 10 A, VCE = 4 V"}}
+    - {param: vce_sat, max: "1.1 V", cond: {en: "IC = 4 A, IB = 400 mA", de: "IC = 4 A, IB = 400 mA"}}
+    - {param: vce_sat, max: "3 V", cond: {en: "IC = 10 A, IB = 3.3 A", de: "IC = 10 A, IB = 3,3 A"}}
+    - {param: ft, min: "2.5 MHz", cond: {en: "IC = 0.5 A, VCE = 10 V, f = 1 MHz", de: "IC = 0,5 A, VCE = 10 V, f = 1 MHz"}}
+
+- id: tip2955
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "TIP2955 (TO-247)", da: "TIP2955 (TO-247)", de: "TIP2955 (TO-247)", el: "TIP2955 (TO-247)", en: "TIP2955 (TO-247)", es: "TIP2955 (TO-247)", fr: "TIP2955 (TO-247)", hi: "TIP2955 (TO-247)", it: "TIP2955 (TO-247)", ja: "TIP2955 (TO-247)", nl: "TIP2955 (TO-247)", no: "TIP2955 (TO-247)", pl: "TIP2955 (TO-247)", pt: "TIP2955 (TO-247)", sv: "TIP2955 (TO-247)", zh: "TIP2955 (TO-247)"}
+  doc: {en: "PNP power transistor, 60 V and 15 A, in TO-247 (the TO-218 case has the same order), drawn from the front: label side towards you, leads pointing down.", de: "PNP-Leistungstransistor, 60 V und 15 A, im TO-247 (das TO-218-Gehäuse hat dieselbe Reihenfolge), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The sheet lists two cases with the same lead order: TO-247 (case 340L) and TO-218 (SOT-93, case 340D); onsemi states that the device has been available only in TO-247 since June 2012 (FPCN 16827). The page draws the TO-247 body. The sheet does not say what the tab is connected to: measure it (normally the collector) before mounting it without insulation. The TIP3055 is the NPN complement. The TIP3055 is a 15 A type with fT only 2.5 MHz and hFE 20 to 70 at 4 A, so it is a slow linear and switching transistor. One table serves both polarities, printed with positive values; the key data are magnitudes.", de: "Das Datenblatt nennt zwei Gehäuse mit gleicher Pinfolge: TO-247 (Case 340L) und TO-218 (SOT-93, Case 340D); onsemi gibt an, dass das Bauteil seit Juni 2012 nur noch im TO-247 lieferbar ist (FPCN 16827). Die Seite zeichnet den TO-247-Körper. Das Datenblatt sagt nicht, womit die Metallfahne verbunden ist: vor dem Montieren ohne Isolierung nachmessen (üblicherweise der Kollektor). Der TIP3055 ist das NPN-Gegenstück. Der TIP3055 ist ein 15-A-Typ mit nur 2,5 MHz fT und hFE 20 bis 70 bei 4 A, also ein langsamer Linear- und Schalttransistor. Eine Tabelle gilt für beide Polaritäten (positive Werte); die Kenndaten sind Beträge."}
+  tags: ["tip2955", "tip3055", "tip2955", "pnp", "transistor", "power transistor", "leistungstransistor", "base", "basis", "collector", "kollektor", "emitter", "to247", "to-247", "to218", "to-218", "sot-93", "onsemi"]
+  source: "onsemi TIP3055/D Rev. 8 (June 2024), page 1 (maximum ratings, marking diagrams with legend 1 BASE 2 COLLECTOR 3 EMITTER for TO-218 case 340D and TO-247 case 340L), PDF page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to247
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "PNP power transistor", de: "PNP-Leistungstransistor"}}
+    - {param: complement, text: {en: "TIP3055", de: "TIP3055"}}
+    - {param: vceo, max: "60 V"}
+    - {param: vcbo, max: "100 V", cond: {en: "datasheet symbol VCB", de: "Symbol im Datenblatt: VCB"}}
+    - {param: vebo, max: "7 V"}
+    - {param: ic, max: "15 A", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "90 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C", cond: {en: "operating and storage junction temperature range up to +150 °C", de: "Betriebs- und Lagertemperatur bis +150 °C"}}
+    - {param: hfe, min: "20", max: "70", cond: {en: "IC = 4 A, VCE = 4 V", de: "IC = 4 A, VCE = 4 V"}}
+    - {param: hfe, min: "5", cond: {en: "IC = 10 A, VCE = 4 V", de: "IC = 10 A, VCE = 4 V"}}
+    - {param: vce_sat, max: "1.1 V", cond: {en: "IC = 4 A, IB = 400 mA", de: "IC = 4 A, IB = 400 mA"}}
+    - {param: vce_sat, max: "3 V", cond: {en: "IC = 10 A, IB = 3.3 A", de: "IC = 10 A, IB = 3,3 A"}}
+    - {param: ft, min: "2.5 MHz", cond: {en: "IC = 0.5 A, VCE = 10 V, f = 1 MHz", de: "IC = 0,5 A, VCE = 10 V, f = 1 MHz"}}
+
+- id: bd139
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BD139 (TO-126)", da: "BD139 (TO-126)", de: "BD139 (TO-126)", el: "BD139 (TO-126)", en: "BD139 (TO-126)", es: "BD139 (TO-126)", fr: "BD139 (TO-126)", hi: "BD139 (TO-126)", it: "BD139 (TO-126)", ja: "BD139 (TO-126)", nl: "BD139 (TO-126)", no: "BD139 (TO-126)", pl: "BD139 (TO-126)", pt: "BD139 (TO-126)", sv: "BD139 (TO-126)", zh: "BD139 (TO-126)"}
+  doc: {en: "NPN medium-power transistor family, 45 to 80 V and 1.5 A, in TO-126 (SOT-32), drawn from the front: label side towards you, leads pointing down. The leads run emitter, collector, base from the left.", de: "NPN-Mittelleistungstransistor-Familie, 45 bis 80 V und 1,5 A, im TO-126 (SOT-32), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten. Die Anschlüsse sind von links Emitter, Kollektor, Basis."}
+  notes: {en: "The pin order of the BD13x is E-C-B from the left, the opposite of the TO-220 types such as the TIP31C (B-C-E). onsemi numbers the leads 1 = emitter, 2 = collector, 3 = base, ST 1 = base, 2 = collector, 3 = emitter: the physical order is the same, only the numbers differ, and this page numbers by position from the left (onsemi's way). The sheets do not state the tab connection: measure it before mounting without insulation. The page covers BD140, BD136 and BD138 with the same pins; variants carry their own voltages. Gain groups -10 (63 to 160) and -16 (100 to 250) are marked on the part. The sheets give no fT. onsemi's BD135/D (Rev. 18, BD135G/BD137G/BD139G) prints a collector-base voltage of 100 V for the BD139, whereas BD139/D (Rev. 3) and ST print 80 V; this page uses 80 V.", de: "Die Pinfolge der BD13x ist von links E-C-B, umgekehrt zu den TO-220-Typen wie dem TIP31C (B-C-E). onsemi nummeriert 1 = Emitter, 2 = Kollektor, 3 = Basis, ST 1 = Basis, 2 = Kollektor, 3 = Emitter: Die physische Reihenfolge ist gleich, nur die Nummern unterscheiden sich; diese Seite nummeriert nach Position von links (wie onsemi). Die Datenblätter nennen die Fahnenverbindung nicht: vor dem Montieren ohne Isolierung nachmessen. Die Seite deckt BD140, BD136 und BD138 mit denselben Pins ab; die Varianten tragen ihre eigenen Spannungen. Die Verstärkungsgruppen -10 (63 bis 160) und -16 (100 bis 250) stehen auf dem Bauteil. Die Datenblätter nennen keine fT. onsemis BD135/D (Rev. 18, BD135G/BD137G/BD139G) druckt für den BD139 eine Kollektor-Basis-Spannung von 100 V, BD139/D (Rev. 3) und ST dagegen 80 V; diese Seite verwendet 80 V."}
+  tags: ["bd139", "bd139", "bd135", "bd137", "bd140", "bd136", "bd138", "npn", "transistor", "to126", "to-126", "sot-32", "emitter", "collector", "kollektor", "base", "basis", "audio", "treiber", "driver", "onsemi", "st"]
+  source: "onsemi BD139/D Rev. 3 (April 2026), PDF page 1 (legend 1. Emitter 2.Collector 3.Base, TO-126-3LD case 340AS, absolute maximum ratings), PDF page 2 (electrical characteristics); ST BD135-BD136-BD139-BD140 Rev 5 (May 2008), page 1 Figure 1, page 3 Table 2, page 4 Table 4"
+  shape:
+    type: to
+    package: to126
+    pins: ["1", "2", "3"]
+  variants:
+    - id: bd139
+      name: {en: "BD139", de: "BD139"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter (ST number 3)", de: "Emitter (ST-Nummer 3)"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector (ST number 2)", de: "Kollektor (ST-Nummer 2)"}, type: signal}
+        - {number: "3", name: "B", function: {en: "Base (ST number 1)", de: "Basis (ST-Nummer 1)"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "BD140", de: "BD140"}}
+        - {param: vceo, max: "80 V"}
+        - {param: vcbo, max: "80 V"}
+    - id: bd135
+      name: {en: "BD135", de: "BD135"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter (ST number 3)", de: "Emitter (ST-Nummer 3)"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector (ST number 2)", de: "Kollektor (ST-Nummer 2)"}, type: signal}
+        - {number: "3", name: "B", function: {en: "Base (ST number 1)", de: "Basis (ST-Nummer 1)"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "BD136", de: "BD136"}}
+        - {param: vceo, max: "45 V"}
+        - {param: vcbo, max: "45 V"}
+    - id: bd137
+      name: {en: "BD137", de: "BD137"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter (ST number 3)", de: "Emitter (ST-Nummer 3)"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector (ST number 2)", de: "Kollektor (ST-Nummer 2)"}, type: signal}
+        - {number: "3", name: "B", function: {en: "Base (ST number 1)", de: "Basis (ST-Nummer 1)"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "BD138", de: "BD138"}}
+        - {param: vceo, max: "60 V"}
+        - {param: vcbo, max: "60 V"}
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "1.5 A", cond: {en: "DC", de: "DC"}}
+    - {param: ptot, max: "12.5 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "25", cond: {en: "IC = 5 mA, VCE = 2 V", de: "IC = 5 mA, VCE = 2 V"}}
+    - {param: hfe, min: "25", cond: {en: "IC = 0.5 A, VCE = 2 V", de: "IC = 0,5 A, VCE = 2 V"}}
+    - {param: hfe, min: "40", max: "250", cond: {en: "IC = 150 mA, VCE = 2 V, all gain groups", de: "IC = 150 mA, VCE = 2 V, alle Verstärkungsgruppen"}}
+    - {param: vce_sat, max: "0.5 V", cond: {en: "IC = 500 mA, IB = 50 mA", de: "IC = 500 mA, IB = 50 mA"}}
+
+- id: bd140
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BD140 (TO-126)", da: "BD140 (TO-126)", de: "BD140 (TO-126)", el: "BD140 (TO-126)", en: "BD140 (TO-126)", es: "BD140 (TO-126)", fr: "BD140 (TO-126)", hi: "BD140 (TO-126)", it: "BD140 (TO-126)", ja: "BD140 (TO-126)", nl: "BD140 (TO-126)", no: "BD140 (TO-126)", pl: "BD140 (TO-126)", pt: "BD140 (TO-126)", sv: "BD140 (TO-126)", zh: "BD140 (TO-126)"}
+  doc: {en: "PNP medium-power transistor family, 45 to 80 V and 1.5 A, in TO-126 (SOT-32), drawn from the front: label side towards you, leads pointing down. The leads run emitter, collector, base from the left.", de: "PNP-Mittelleistungstransistor-Familie, 45 bis 80 V und 1,5 A, im TO-126 (SOT-32), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten. Die Anschlüsse sind von links Emitter, Kollektor, Basis."}
+  notes: {en: "The pin order of the BD13x is E-C-B from the left, the opposite of the TO-220 types such as the TIP31C (B-C-E). onsemi numbers the leads 1 = emitter, 2 = collector, 3 = base, ST 1 = base, 2 = collector, 3 = emitter: the physical order is the same, only the numbers differ, and this page numbers by position from the left (onsemi's way). The sheets do not state the tab connection: measure it before mounting without insulation. The page covers BD139, BD135 and BD137 with the same pins; variants carry their own voltages. Gain groups -10 (63 to 160) and -16 (100 to 250) are marked on the part. The sheets give no fT. onsemi's BD135/D (Rev. 18, BD135G/BD137G/BD139G) prints a collector-base voltage of 100 V for the BD139, whereas BD139/D (Rev. 3) and ST print 80 V; this page uses 80 V.", de: "Die Pinfolge der BD13x ist von links E-C-B, umgekehrt zu den TO-220-Typen wie dem TIP31C (B-C-E). onsemi nummeriert 1 = Emitter, 2 = Kollektor, 3 = Basis, ST 1 = Basis, 2 = Kollektor, 3 = Emitter: Die physische Reihenfolge ist gleich, nur die Nummern unterscheiden sich; diese Seite nummeriert nach Position von links (wie onsemi). Die Datenblätter nennen die Fahnenverbindung nicht: vor dem Montieren ohne Isolierung nachmessen. Die Seite deckt BD139, BD135 und BD137 mit denselben Pins ab; die Varianten tragen ihre eigenen Spannungen. Die Verstärkungsgruppen -10 (63 bis 160) und -16 (100 bis 250) stehen auf dem Bauteil. Die Datenblätter nennen keine fT. onsemis BD135/D (Rev. 18, BD135G/BD137G/BD139G) druckt für den BD139 eine Kollektor-Basis-Spannung von 100 V, BD139/D (Rev. 3) und ST dagegen 80 V; diese Seite verwendet 80 V."}
+  tags: ["bd140", "bd139", "bd135", "bd137", "bd140", "bd136", "bd138", "pnp", "transistor", "to126", "to-126", "sot-32", "emitter", "collector", "kollektor", "base", "basis", "audio", "treiber", "driver", "onsemi", "st"]
+  source: "onsemi BD136 / BD138 / BD140 Rev. 3 (July 2025), PDF page 2 (legend 1. Emitter 2.Collector 3.Base), PDF page 3 (absolute maximum ratings, electrical characteristics); ST BD135-BD136-BD139-BD140 Rev 5 (May 2008), page 1 Figure 1, page 3 Table 2, page 4 Table 4"
+  shape:
+    type: to
+    package: to126
+    pins: ["1", "2", "3"]
+  variants:
+    - id: bd140
+      name: {en: "BD140", de: "BD140"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter (ST number 3)", de: "Emitter (ST-Nummer 3)"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector (ST number 2)", de: "Kollektor (ST-Nummer 2)"}, type: signal}
+        - {number: "3", name: "B", function: {en: "Base (ST number 1)", de: "Basis (ST-Nummer 1)"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "BD139", de: "BD139"}}
+        - {param: vceo, max: "80 V"}
+        - {param: vcbo, max: "80 V"}
+    - id: bd136
+      name: {en: "BD136", de: "BD136"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter (ST number 3)", de: "Emitter (ST-Nummer 3)"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector (ST number 2)", de: "Kollektor (ST-Nummer 2)"}, type: signal}
+        - {number: "3", name: "B", function: {en: "Base (ST number 1)", de: "Basis (ST-Nummer 1)"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "BD135", de: "BD135"}}
+        - {param: vceo, max: "45 V"}
+        - {param: vcbo, max: "45 V"}
+    - id: bd138
+      name: {en: "BD138", de: "BD138"}
+      pins:
+        - {number: "1", name: "E", function: {en: "Emitter (ST number 3)", de: "Emitter (ST-Nummer 3)"}, type: signal}
+        - {number: "2", name: "C", function: {en: "Collector (ST number 2)", de: "Kollektor (ST-Nummer 2)"}, type: signal}
+        - {number: "3", name: "B", function: {en: "Base (ST number 1)", de: "Basis (ST-Nummer 1)"}, type: signal}
+      specs:
+        - {param: complement, text: {en: "BD137", de: "BD137"}}
+        - {param: vceo, max: "60 V"}
+        - {param: vcbo, max: "60 V"}
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "1.5 A", cond: {en: "DC", de: "DC"}}
+    - {param: ptot, max: "12.5 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "25", cond: {en: "IC = 5 mA, VCE = 2 V", de: "IC = 5 mA, VCE = 2 V"}}
+    - {param: hfe, min: "25", cond: {en: "IC = 0.5 A, VCE = 2 V", de: "IC = 0,5 A, VCE = 2 V"}}
+    - {param: hfe, min: "40", max: "250", cond: {en: "IC = 150 mA, VCE = 2 V, all gain groups", de: "IC = 150 mA, VCE = 2 V, alle Verstärkungsgruppen"}}
+    - {param: vce_sat, max: "0.5 V", cond: {en: "IC = 500 mA, IB = 50 mA", de: "IC = 500 mA, IB = 50 mA"}}
+
+- id: q2sd882
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2SD882 (TO-126)", da: "2SD882 (TO-126)", de: "2SD882 (TO-126)", el: "2SD882 (TO-126)", en: "2SD882 (TO-126)", es: "2SD882 (TO-126)", fr: "2SD882 (TO-126)", hi: "2SD882 (TO-126)", it: "2SD882 (TO-126)", ja: "2SD882 (TO-126)", nl: "2SD882 (TO-126)", no: "2SD882 (TO-126)", pl: "2SD882 (TO-126)", pt: "2SD882 (TO-126)", sv: "2SD882 (TO-126)", zh: "2SD882 (TO-126)"}
+  doc: {en: "NPN medium-power transistor, 30 V and 3 A, in TO-126 (SOT-32), drawn from the front: label side towards you, leads pointing down. The leads run emitter, collector, base from the left.", de: "NPN-Mittelleistungstransistor, 30 V und 3 A, im TO-126 (SOT-32), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten. Die Anschlüsse sind von links Emitter, Kollektor, Basis."}
+  notes: {en: "The order is E-C-B from the left, like the BD139 in the same case and the opposite of the TO-92 and TO-220 types that run B-C-E. ST numbers the leads 1 = base, 2 = collector, 3 = emitter; this page numbers by position from the left, so number 1 is the emitter. The complement is the 2SB772. Marking D882. The values are those of ST's sheet; other makers' 2SD882 parts may carry other voltage grades, so check the sheet of the maker on your part. The sheet does not state the tab connection: measure it before mounting without insulation.", de: "Die Reihenfolge ist von links E-C-B, wie beim BD139 im selben Gehäuse und umgekehrt zu den TO-92- und TO-220-Typen mit B-C-E. ST nummeriert 1 = Basis, 2 = Kollektor, 3 = Emitter; diese Seite nummeriert nach Position von links, Nummer 1 ist also der Emitter. Das Gegenstück ist der 2SB772. Aufdruck D882. Die Werte sind die aus ST-Datenblatt; 2SD882 anderer Hersteller können andere Spannungsklassen haben, prüfe also das Datenblatt des Herstellers deines Bauteils. Das Datenblatt nennt die Fahnenverbindung nicht: vor dem Montieren ohne Isolierung nachmessen."}
+  tags: ["q2sd882", "2sd882", "d882", "d882", "npn", "transistor", "to126", "to-126", "sot-32", "emitter", "collector", "kollektor", "base", "basis", "audio", "st"]
+  source: "ST 2SD882 Rev 3 (October 2007), page 1 (Figure 1 internal schematic with lead numbers and SOT-32 (TO-126) picture), page 2 (Table 2), page 3 (Table 4)"
+  shape:
+    type: to
+    package: to126
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter (ST number 3)", de: "Emitter (ST-Nummer 3)"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector (ST number 2)", de: "Kollektor (ST-Nummer 2)"}, type: signal}
+    - {number: "3", name: "B", function: {en: "Base (ST number 1)", de: "Basis (ST-Nummer 1)"}, type: signal}
+  specs:
+    - {param: type, text: {en: "NPN medium power transistor", de: "NPN-Mittelleistungstransistor"}}
+    - {param: complement, text: {en: "2SB772", de: "2SB772"}}
+    - {param: marking, text: {en: "D882", de: "D882"}}
+    - {param: vceo, max: "30 V"}
+    - {param: vcbo, max: "60 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "3 A"}
+    - {param: ptot, max: "12.5 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "300", cond: {en: "IC = 100 mA, VCE = 2 V", de: "IC = 100 mA, VCE = 2 V"}}
+    - {param: hfe, min: "80", cond: {en: "IC = 1 A, VCE = 2 V", de: "IC = 1 A, VCE = 2 V"}}
+    - {param: hfe, min: "30", cond: {en: "IC = 3 A, VCE = 2 V", de: "IC = 3 A, VCE = 2 V"}}
+    - {param: vce_sat, max: "0.4 V", cond: {en: "IC = 1 A, IB = 50 mA", de: "IC = 1 A, IB = 50 mA"}}
+    - {param: vce_sat, max: "0.7 V", cond: {en: "IC = 2 A, IB = 100 mA", de: "IC = 2 A, IB = 100 mA"}}
+    - {param: vce_sat, max: "1.1 V", cond: {en: "IC = 3 A, IB = 150 mA", de: "IC = 3 A, IB = 150 mA"}}
+    - {param: ft, typ: "100 MHz", cond: {en: "IC = 0.1 A, VCE = 10 V", de: "IC = 0,1 A, VCE = 10 V"}}
+
+- id: q2sb772
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2SB772 (TO-126)", da: "2SB772 (TO-126)", de: "2SB772 (TO-126)", el: "2SB772 (TO-126)", en: "2SB772 (TO-126)", es: "2SB772 (TO-126)", fr: "2SB772 (TO-126)", hi: "2SB772 (TO-126)", it: "2SB772 (TO-126)", ja: "2SB772 (TO-126)", nl: "2SB772 (TO-126)", no: "2SB772 (TO-126)", pl: "2SB772 (TO-126)", pt: "2SB772 (TO-126)", sv: "2SB772 (TO-126)", zh: "2SB772 (TO-126)"}
+  doc: {en: "PNP medium-power transistor, 30 V and 3 A, in TO-126 (SOT-32), drawn from the front: label side towards you, leads pointing down. The leads run emitter, collector, base from the left.", de: "PNP-Mittelleistungstransistor, 30 V und 3 A, im TO-126 (SOT-32), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten. Die Anschlüsse sind von links Emitter, Kollektor, Basis."}
+  notes: {en: "The order is E-C-B from the left, like the BD139 in the same case and the opposite of the TO-92 and TO-220 types that run B-C-E. ST numbers the leads 1 = base, 2 = collector, 3 = emitter; this page numbers by position from the left, so number 1 is the emitter. The complement is the 2SD882. Marking B772. The values are those of ST's sheet; other makers' 2SB772 parts may carry other voltage grades, so check the sheet of the maker on your part. The sheet does not state the tab connection: measure it before mounting without insulation. The sheet prints PNP values negative; the key data are magnitudes.", de: "Die Reihenfolge ist von links E-C-B, wie beim BD139 im selben Gehäuse und umgekehrt zu den TO-92- und TO-220-Typen mit B-C-E. ST nummeriert 1 = Basis, 2 = Kollektor, 3 = Emitter; diese Seite nummeriert nach Position von links, Nummer 1 ist also der Emitter. Das Gegenstück ist der 2SD882. Aufdruck B772. Die Werte sind die aus ST-Datenblatt; 2SB772 anderer Hersteller können andere Spannungsklassen haben, prüfe also das Datenblatt des Herstellers deines Bauteils. Das Datenblatt nennt die Fahnenverbindung nicht: vor dem Montieren ohne Isolierung nachmessen. Das Datenblatt druckt PNP-Werte negativ; die Kenndaten sind Beträge."}
+  tags: ["q2sb772", "2sb772", "b772", "b772", "pnp", "transistor", "to126", "to-126", "sot-32", "emitter", "collector", "kollektor", "base", "basis", "audio", "st"]
+  source: "ST 2SB772 Rev 3 (October 2007), page 1 (Figure 1 internal schematic with lead numbers and SOT-32 (TO-126) picture), page 2 (Table 2), page 3 (Table 4)"
+  shape:
+    type: to
+    package: to126
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "E", function: {en: "Emitter (ST number 3)", de: "Emitter (ST-Nummer 3)"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector (ST number 2)", de: "Kollektor (ST-Nummer 2)"}, type: signal}
+    - {number: "3", name: "B", function: {en: "Base (ST number 1)", de: "Basis (ST-Nummer 1)"}, type: signal}
+  specs:
+    - {param: type, text: {en: "PNP medium power transistor", de: "PNP-Mittelleistungstransistor"}}
+    - {param: complement, text: {en: "2SD882", de: "2SD882"}}
+    - {param: marking, text: {en: "B772", de: "B772"}}
+    - {param: vceo, max: "30 V"}
+    - {param: vcbo, max: "60 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "3 A"}
+    - {param: ptot, max: "12.5 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "300", cond: {en: "IC = 100 mA, VCE = 2 V", de: "IC = 100 mA, VCE = 2 V"}}
+    - {param: hfe, min: "80", cond: {en: "IC = 1 A, VCE = 2 V", de: "IC = 1 A, VCE = 2 V"}}
+    - {param: hfe, min: "30", cond: {en: "IC = 3 A, VCE = 2 V", de: "IC = 3 A, VCE = 2 V"}}
+    - {param: vce_sat, max: "0.4 V", cond: {en: "IC = 1 A, IB = 50 mA", de: "IC = 1 A, IB = 50 mA"}}
+    - {param: vce_sat, max: "0.7 V", cond: {en: "IC = 2 A, IB = 100 mA", de: "IC = 2 A, IB = 100 mA"}}
+    - {param: vce_sat, max: "1.1 V", cond: {en: "IC = 3 A, IB = 150 mA", de: "IC = 3 A, IB = 150 mA"}}
+    - {param: ft, typ: "100 MHz", cond: {en: "IC = 0.1 A, VCE = 10 V", de: "IC = 0,1 A, VCE = 10 V"}}
+
+- id: mje13005
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "MJE13005 (TO-220)", da: "MJE13005 (TO-220)", de: "MJE13005 (TO-220)", el: "MJE13005 (TO-220)", en: "MJE13005 (TO-220)", es: "MJE13005 (TO-220)", fr: "MJE13005 (TO-220)", hi: "MJE13005 (TO-220)", it: "MJE13005 (TO-220)", ja: "MJE13005 (TO-220)", nl: "MJE13005 (TO-220)", no: "MJE13005 (TO-220)", pl: "MJE13005 (TO-220)", pt: "MJE13005 (TO-220)", sv: "MJE13005 (TO-220)", zh: "MJE13005 (TO-220)"}
+  doc: {en: "NPN high-voltage switching transistor, 400 V and 4 A, for 115 and 220 V switch-mode supplies, drawn from the front: label side towards you, leads pointing down.", de: "NPN-Hochvolt-Schalttransistor, 400 V und 4 A, für Schaltnetzteile an 115 und 220 V, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The sheet names case 221A-09 style 1 but prints no lead names; the order base, collector, emitter is the style 1 order of the same case in the MJE13007 and TIP120 sheets. Measure the tab (normally the collector) before mounting it without insulation. The pin order is B-C-E like the TIP31C, not the E-C-B of the BD139. These are slow switching types (fT 4 MHz minimum, typical 14 MHz in the MJE13007 sheet) with a high VCEO: the part found in cheap switch-mode supplies and electronic ballasts, not an audio or linear transistor. hFE falls to 8 at 2 A. The sheet gives no collector-base voltage; the 700 V rating is VCEV (V(BE(off)) = 1.5 V), which is not stored.", de: "Das Datenblatt nennt Case 221A-09 Style 1, druckt aber keine Anschlussnamen; die Reihenfolge Basis, Kollektor, Emitter ist die Style-1-Reihenfolge desselben Gehäuses in den Datenblättern MJE13007 und TIP120. Die Fahne (üblicherweise der Kollektor) vor dem Montieren ohne Isolierung nachmessen. Die Pinfolge ist B-C-E wie beim TIP31C, nicht das E-C-B des BD139. Es sind langsame Schalttypen (fT mindestens 4 MHz, im MJE13007-Datenblatt typisch 14 MHz) mit hoher VCEO: das Bauteil aus billigen Schaltnetzteilen und elektronischen Vorschaltgeräten, kein Audio- oder Linear-Transistor. hFE sinkt bei 2 A auf 8. Das Datenblatt nennt keine Kollektor-Basis-Spannung; die 700 V sind VCEV (V(BE(aus)) = 1,5 V) und werden nicht gespeichert."}
+  tags: ["mje13005", "mje13005", "mje13007", "e13005", "e13007", "npn", "transistor", "switching", "schalttransistor", "high voltage", "hochvolt", "switch-mode", "schaltnetzteil", "base", "basis", "collector", "kollektor", "emitter", "to220", "to-220", "onsemi"]
+  source: "onsemi MJE13005/D Rev. 9 (August 2010), page 1 (maximum ratings, marking diagram, case 221A-09 style 1), PDF page 2 (electrical characteristics); lead order from case 221A style 1 as printed in onsemi MJE13007/D Rev. 10 and TIP120/D Rev. 10"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "NPN switching power transistor", de: "NPN-Schalt-Leistungstransistor"}}
+    - {param: vceo, max: "400 V", cond: {en: "sustaining, IC = 10 mA, IB = 0", de: "Haltespannung, IC = 10 mA, IB = 0"}}
+    - {param: vebo, max: "9 V"}
+    - {param: ic, max: "4 A", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "75 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "10", max: "60", cond: {en: "IC = 1 A, VCE = 5 V", de: "IC = 1 A, VCE = 5 V"}}
+    - {param: hfe, min: "8", max: "40", cond: {en: "IC = 2 A, VCE = 5 V", de: "IC = 2 A, VCE = 5 V"}}
+    - {param: vce_sat, max: "0.5 V", cond: {en: "IC = 1 A, IB = 0.2 A", de: "IC = 1 A, IB = 0,2 A"}}
+    - {param: vce_sat, max: "0.6 V", cond: {en: "IC = 2 A, IB = 0.5 A", de: "IC = 2 A, IB = 0,5 A"}}
+    - {param: vce_sat, max: "1 V", cond: {en: "IC = 4 A, IB = 1 A", de: "IC = 4 A, IB = 1 A"}}
+    - {param: ft, min: "4 MHz", cond: {en: "IC = 500 mA, VCE = 10 V, f = 1 MHz", de: "IC = 500 mA, VCE = 10 V, f = 1 MHz"}}
+
+- id: mje13007
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "MJE13007 (TO-220)", da: "MJE13007 (TO-220)", de: "MJE13007 (TO-220)", el: "MJE13007 (TO-220)", en: "MJE13007 (TO-220)", es: "MJE13007 (TO-220)", fr: "MJE13007 (TO-220)", hi: "MJE13007 (TO-220)", it: "MJE13007 (TO-220)", ja: "MJE13007 (TO-220)", nl: "MJE13007 (TO-220)", no: "MJE13007 (TO-220)", pl: "MJE13007 (TO-220)", pt: "MJE13007 (TO-220)", sv: "MJE13007 (TO-220)", zh: "MJE13007 (TO-220)"}
+  doc: {en: "NPN high-voltage switching transistor, 400 V and 8 A, for 115 and 220 V switch-mode supplies, drawn from the front: label side towards you, leads pointing down.", de: "NPN-Hochvolt-Schalttransistor, 400 V und 8 A, für Schaltnetzteile an 115 und 220 V, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is the collector (pins 2 and 4 in the sheet's legend): insulate the heat sink. The pin order is B-C-E like the TIP31C, not the E-C-B of the BD139. These are slow switching types (fT 4 MHz minimum, typical 14 MHz in the MJE13007 sheet) with a high VCEO: the part found in cheap switch-mode supplies and electronic ballasts, not an audio or linear transistor. hFE falls to 8 at 2 A.", de: "Die Metallfahne ist der Kollektor (Pins 2 und 4 in der Legende des Datenblatts): Kühlkörper isolieren. Die Pinfolge ist B-C-E wie beim TIP31C, nicht das E-C-B des BD139. Es sind langsame Schalttypen (fT mindestens 4 MHz, im MJE13007-Datenblatt typisch 14 MHz) mit hoher VCEO: das Bauteil aus billigen Schaltnetzteilen und elektronischen Vorschaltgeräten, kein Audio- oder Linear-Transistor. hFE sinkt bei 2 A auf 8."}
+  tags: ["mje13007", "mje13005", "mje13007", "e13005", "e13007", "npn", "transistor", "switching", "schalttransistor", "high voltage", "hochvolt", "switch-mode", "schaltnetzteil", "base", "basis", "collector", "kollektor", "emitter", "to220", "to-220", "onsemi"]
+  source: "onsemi MJE13007/D Rev. 10 (April 2025), page 1 (maximum ratings, legend 1 BASE 2,4 COLLECTOR 3 EMITTER, case 221A style 1), PDF page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector, also on the tab", de: "Kollektor, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "NPN switching power transistor", de: "NPN-Schalt-Leistungstransistor"}}
+    - {param: complement, text: {en: "MJE5850 to MJE5852 series (as named in the sheet)", de: "Serie MJE5850 bis MJE5852 (wie im Datenblatt genannt)"}}
+    - {param: vceo, max: "400 V", cond: {en: "datasheet symbol VCEO, sustaining", de: "Symbol im Datenblatt: VCEO, Haltespannung"}}
+    - {param: vcbo, max: "700 V", cond: {en: "datasheet symbol VCES, listed as collector-base breakdown voltage", de: "Symbol im Datenblatt: VCES, dort als Kollektor-Basis-Durchbruchspannung aufgeführt"}}
+    - {param: vebo, max: "9 V"}
+    - {param: ic, max: "8 A", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "80 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "8", max: "40", cond: {en: "IC = 2 A, VCE = 5 V", de: "IC = 2 A, VCE = 5 V"}}
+    - {param: hfe, min: "5", max: "30", cond: {en: "IC = 5 A, VCE = 5 V", de: "IC = 5 A, VCE = 5 V"}}
+    - {param: vce_sat, max: "1 V", cond: {en: "IC = 2 A, IB = 0.4 A", de: "IC = 2 A, IB = 0,4 A"}}
+    - {param: vce_sat, max: "2 V", cond: {en: "IC = 5 A, IB = 1 A", de: "IC = 5 A, IB = 1 A"}}
+    - {param: vce_sat, max: "3 V", cond: {en: "IC = 8 A, IB = 2 A", de: "IC = 8 A, IB = 2 A"}}
+    - {param: ft, min: "4 MHz", typ: "14 MHz", cond: {en: "IC = 500 mA, VCE = 10 V, f = 1 MHz", de: "IC = 500 mA, VCE = 10 V, f = 1 MHz"}}
+
+- id: q2n3055
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N3055 (TO-3)", da: "2N3055 (TO-3)", de: "2N3055 (TO-3)", el: "2N3055 (TO-3)", en: "2N3055 (TO-3)", es: "2N3055 (TO-3)", fr: "2N3055 (TO-3)", hi: "2N3055 (TO-3)", it: "2N3055 (TO-3)", ja: "2N3055 (TO-3)", nl: "2N3055 (TO-3)", no: "2N3055 (TO-3)", pl: "2N3055 (TO-3)", pt: "2N3055 (TO-3)", sv: "2N3055 (TO-3)", zh: "2N3055 (TO-3)"}
+  doc: {en: "NPN power transistor, 60 V and 15 A, in the metal TO-3 (TO-204AA) case, drawn from the pin side (looking at the two leads and the flange from below).", de: "NPN-Leistungstransistor, 60 V und 15 A, im Metallgehäuse TO-3 (TO-204AA), von der Anschlussseite gezeichnet (Blick von unten auf die zwei Anschlüsse und den Flansch)."}
+  notes: {en: "Only two pins exist: pin 1 is the base, pin 2 the emitter (onsemi case 1-07, style 1), and the collector is the metal case and the mounting flange. The case therefore carries the collector voltage: insulate it from the heat sink (mica washer and insulating bushes for the screws). In the maker's bottom-view drawing the flange runs left to right with the two leads on the vertical centre line, pin 2 above pin 1. The MJ2955 is the PNP complement with the same lead assignment (same style 1). Tj may reach 200 °C, but hFE is only 20 to 70 at 4 A and fT is 2.5 MHz minimum: a slow, rugged linear type.", de: "Es gibt nur zwei Pins: Pin 1 ist die Basis, Pin 2 der Emitter (onsemi Case 1-07, Style 1), und der Kollektor ist das Metallgehäuse samt Befestigungsflansch. Das Gehäuse führt daher die Kollektorspannung: gegen den Kühlkörper isolieren (Glimmerscheibe und Isolierbuchsen für die Schrauben). In der Unteransicht des Herstellers verläuft der Flansch von links nach rechts, die zwei Anschlüsse liegen auf der senkrechten Mittellinie, Pin 2 über Pin 1. Der MJ2955 ist das PNP-Gegenstück mit derselben Anschlussbelegung (derselbe Style 1). Tj darf 200 °C erreichen, aber hFE beträgt bei 4 A nur 20 bis 70 und fT mindestens 2,5 MHz: ein langsamer, robuster Linear-Typ."}
+  tags: ["q2n3055", "2n3055", "mj2955", "3055", "2955", "npn", "transistor", "power transistor", "leistungstransistor", "to3", "to-3", "to-204", "to-204aa", "case", "gehäuse", "base", "basis", "emitter", "collector", "kollektor", "onsemi"]
+  source: "onsemi 2N3055/D Rev. 7 (October 2024), page 1 (ratings, ordering: TO-204AA CASE 1-07 STYLE 1), PDF page 4 (case outline 1-07 with bottom view, STYLE 1: pin 1 base, pin 2 emitter, case collector), PDF page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to3
+    pins: ["1", "2", "case"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "case", name: "C", function: {en: "Collector: the metal case and flange", de: "Kollektor: das Metallgehäuse und der Flansch"}, type: signal}
+  specs:
+    - {param: type, text: {en: "NPN power transistor", de: "NPN-Leistungstransistor"}}
+    - {param: complement, text: {en: "MJ2955", de: "MJ2955"}}
+    - {param: vceo, max: "60 V"}
+    - {param: vcbo, max: "100 V", cond: {en: "datasheet symbol VCB", de: "Symbol im Datenblatt: VCB"}}
+    - {param: vebo, max: "7 V"}
+    - {param: ic, max: "15 A", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "115 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "200 °C", cond: {en: "operating and storage junction temperature range up to +200 °C", de: "Betriebs- und Lagertemperatur bis +200 °C"}}
+    - {param: hfe, min: "20", max: "70", cond: {en: "IC = 4 A, VCE = 4 V", de: "IC = 4 A, VCE = 4 V"}}
+    - {param: hfe, min: "5", cond: {en: "IC = 10 A, VCE = 4 V", de: "IC = 10 A, VCE = 4 V"}}
+    - {param: vce_sat, max: "1.1 V", cond: {en: "IC = 4 A, IB = 400 mA", de: "IC = 4 A, IB = 400 mA"}}
+    - {param: vce_sat, max: "3 V", cond: {en: "IC = 10 A, IB = 3.3 A", de: "IC = 10 A, IB = 3,3 A"}}
+    - {param: ft, min: "2.5 MHz", cond: {en: "IC = 0.5 A, VCE = 10 V, f = 1 MHz", de: "IC = 0,5 A, VCE = 10 V, f = 1 MHz"}}
+
+- id: mj2955
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "MJ2955 (TO-3)", da: "MJ2955 (TO-3)", de: "MJ2955 (TO-3)", el: "MJ2955 (TO-3)", en: "MJ2955 (TO-3)", es: "MJ2955 (TO-3)", fr: "MJ2955 (TO-3)", hi: "MJ2955 (TO-3)", it: "MJ2955 (TO-3)", ja: "MJ2955 (TO-3)", nl: "MJ2955 (TO-3)", no: "MJ2955 (TO-3)", pl: "MJ2955 (TO-3)", pt: "MJ2955 (TO-3)", sv: "MJ2955 (TO-3)", zh: "MJ2955 (TO-3)"}
+  doc: {en: "PNP power transistor, 60 V and 15 A, in the metal TO-3 (TO-204AA) case, drawn from the pin side (looking at the two leads and the flange from below).", de: "PNP-Leistungstransistor, 60 V und 15 A, im Metallgehäuse TO-3 (TO-204AA), von der Anschlussseite gezeichnet (Blick von unten auf die zwei Anschlüsse und den Flansch)."}
+  notes: {en: "Only two pins exist: pin 1 is the base, pin 2 the emitter (onsemi case 1-07, style 1), and the collector is the metal case and the mounting flange. The case therefore carries the collector voltage: insulate it from the heat sink (mica washer and insulating bushes for the screws). In the maker's bottom-view drawing the flange runs left to right with the two leads on the vertical centre line, pin 2 above pin 1. The 2N3055 is the NPN complement with the same lead assignment (same style 1). Tj may reach 200 °C, but hFE is only 20 to 70 at 4 A and fT is 2.5 MHz minimum: a slow, rugged linear type.", de: "Es gibt nur zwei Pins: Pin 1 ist die Basis, Pin 2 der Emitter (onsemi Case 1-07, Style 1), und der Kollektor ist das Metallgehäuse samt Befestigungsflansch. Das Gehäuse führt daher die Kollektorspannung: gegen den Kühlkörper isolieren (Glimmerscheibe und Isolierbuchsen für die Schrauben). In der Unteransicht des Herstellers verläuft der Flansch von links nach rechts, die zwei Anschlüsse liegen auf der senkrechten Mittellinie, Pin 2 über Pin 1. Der 2N3055 ist das NPN-Gegenstück mit derselben Anschlussbelegung (derselbe Style 1). Tj darf 200 °C erreichen, aber hFE beträgt bei 4 A nur 20 bis 70 und fT mindestens 2,5 MHz: ein langsamer, robuster Linear-Typ."}
+  tags: ["mj2955", "2n3055", "mj2955", "3055", "2955", "pnp", "transistor", "power transistor", "leistungstransistor", "to3", "to-3", "to-204", "to-204aa", "case", "gehäuse", "base", "basis", "emitter", "collector", "kollektor", "onsemi"]
+  source: "onsemi 2N3055/D Rev. 7 (October 2024), page 1 (ratings, ordering: TO-204AA CASE 1-07 STYLE 1), PDF page 4 (case outline 1-07 with bottom view, STYLE 1: pin 1 base, pin 2 emitter, case collector), PDF page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to3
+    pins: ["1", "2", "case"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "case", name: "C", function: {en: "Collector: the metal case and flange", de: "Kollektor: das Metallgehäuse und der Flansch"}, type: signal}
+  specs:
+    - {param: type, text: {en: "PNP power transistor", de: "PNP-Leistungstransistor"}}
+    - {param: complement, text: {en: "2N3055", de: "2N3055"}}
+    - {param: vceo, max: "60 V"}
+    - {param: vcbo, max: "100 V", cond: {en: "datasheet symbol VCB", de: "Symbol im Datenblatt: VCB"}}
+    - {param: vebo, max: "7 V"}
+    - {param: ic, max: "15 A", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "115 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "200 °C", cond: {en: "operating and storage junction temperature range up to +200 °C", de: "Betriebs- und Lagertemperatur bis +200 °C"}}
+    - {param: hfe, min: "20", max: "70", cond: {en: "IC = 4 A, VCE = 4 V", de: "IC = 4 A, VCE = 4 V"}}
+    - {param: hfe, min: "5", cond: {en: "IC = 10 A, VCE = 4 V", de: "IC = 10 A, VCE = 4 V"}}
+    - {param: vce_sat, max: "1.1 V", cond: {en: "IC = 4 A, IB = 400 mA", de: "IC = 4 A, IB = 400 mA"}}
+    - {param: vce_sat, max: "3 V", cond: {en: "IC = 10 A, IB = 3.3 A", de: "IC = 10 A, IB = 3,3 A"}}
+    - {param: ft, min: "2.5 MHz", cond: {en: "IC = 0.5 A, VCE = 10 V, f = 1 MHz", de: "IC = 0,5 A, VCE = 10 V, f = 1 MHz"}}
+
+- id: q2sc5200
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2SC5200 (TO-264)", da: "2SC5200 (TO-264)", de: "2SC5200 (TO-264)", el: "2SC5200 (TO-264)", en: "2SC5200 (TO-264)", es: "2SC5200 (TO-264)", fr: "2SC5200 (TO-264)", hi: "2SC5200 (TO-264)", it: "2SC5200 (TO-264)", ja: "2SC5200 (TO-264)", nl: "2SC5200 (TO-264)", no: "2SC5200 (TO-264)", pl: "2SC5200 (TO-264)", pt: "2SC5200 (TO-264)", sv: "2SC5200 (TO-264)", zh: "2SC5200 (TO-264)"}
+  doc: {en: "NPN audio power transistor, 230 V and 15 A, in the large TO-264 case (drawn with the TO-247 / TO-3P body), drawn from the front: label side towards you, leads pointing down.", de: "NPN-Audio-Leistungstransistor, 230 V und 15 A, im großen TO-264-Gehäuse (mit dem Körper des TO-247 / TO-3P gezeichnet), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The order is base, collector, emitter from the left. The values are from ST's sheet, which is marked preliminary and, at ST, obsolete; the part is sold by several makers (Toshiba originated it) in TO-3P(L) and TO-264 cases, and their ratings and gain groups can differ, so check the sheet of the maker on your part. The sheet does not state the tab connection: measure it before mounting without insulation. Clones and re-marked parts are common on this type.", de: "Die Reihenfolge ist von links Basis, Kollektor, Emitter. Die Werte stammen aus dem ST-Datenblatt, das als vorläufig und bei ST als obsolet gekennzeichnet ist; das Bauteil wird von mehreren Herstellern (Toshiba hat es eingeführt) in TO-3P(L)- und TO-264-Gehäusen verkauft, deren Werte und Verstärkungsgruppen abweichen können, prüfe also das Datenblatt des Herstellers deines Bauteils. Das Datenblatt nennt die Fahnenverbindung nicht: vor dem Montieren ohne Isolierung nachmessen. Nachbauten und umgelabelte Teile sind bei diesem Typ häufig."}
+  tags: ["2sc5200", "c5200", "npn", "transistor", "audio", "power transistor", "leistungstransistor", "endstufe", "to264", "to-264", "to3p", "to-3p", "to247", "to-247", "base", "basis", "collector", "kollektor", "emitter", "st", "toshiba"]
+  source: "ST 2SC5200 Doc ID 16310 Rev 1 (September 2009, preliminary data, obsolete), page 1 (Figure 1 internal schematic with lead numbers and TO-264 picture), page 2 (Table 2), page 3 (Table 4)"
+  shape:
+    type: to
+    package: to247
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - {number: "3", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+  specs:
+    - {param: type, text: {en: "NPN audio power transistor", de: "NPN-Audio-Leistungstransistor"}}
+    - {param: marking, text: {en: "2SC5200", de: "2SC5200"}}
+    - {param: vceo, max: "230 V"}
+    - {param: vcbo, max: "230 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "15 A", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "150 W", cond: {en: "TC = 25 °C", de: "TC = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "55", typ: "80", max: "120", cond: {en: "IC = 1 A, VCE = 5 V", de: "IC = 1 A, VCE = 5 V"}}
+    - {param: hfe, min: "35", cond: {en: "IC = 7 A, VCE = 5 V", de: "IC = 7 A, VCE = 5 V"}}
+    - {param: vce_sat, max: "3 V", cond: {en: "IC = 8 A, IB = 800 mA", de: "IC = 8 A, IB = 800 mA"}}
+    - {param: ft, typ: "30 MHz", cond: {en: "IC = 1 A, VCE = 5 V", de: "IC = 1 A, VCE = 5 V"}}
+
+- id: bt137
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BT137 (TO-220)", da: "BT137 (TO-220)", de: "BT137 (TO-220)", el: "BT137 (TO-220)", en: "BT137 (TO-220)", es: "BT137 (TO-220)", fr: "BT137 (TO-220)", hi: "BT137 (TO-220)", it: "BT137 (TO-220)", ja: "BT137 (TO-220)", nl: "BT137 (TO-220)", no: "BT137 (TO-220)", pl: "BT137 (TO-220)", pt: "BT137 (TO-220)", sv: "BT137 (TO-220)", zh: "BT137 (TO-220)"}
+  doc: {en: "4-quadrant triac BT137-600, 600 V and 8 A, in SOT78 (TO-220AB), drawn from the front: label side towards you, leads pointing down.", de: "Vierquadranten-Triac BT137-600, 600 V und 8 A, im SOT78 (TO-220AB), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to T2 (pin 2), which usually carries mains voltage: never touch it in operation and insulate the heat sink. The sheet covers the BT137-600 only; other voltage grades have their own sheets. The pin order T1, T2, G is the same as for the existing `bt136`. Gate currents differ per quadrant (the T2- G+ quadrant needs the most), see the key data. Not for the isolated full-pack versions, which are other parts.", de: "Die Metallfahne ist mit T2 (Pin 2) verbunden, das meist Netzspannung führt: im Betrieb nie berühren und den Kühlkörper isolieren. Das Datenblatt deckt nur den BT137-600 ab; andere Spannungsklassen haben eigene Datenblätter. Die Pinfolge T1, T2, G ist dieselbe wie beim vorhandenen `bt136`. Die Gate-Ströme unterscheiden sich je Quadrant (T2- G+ braucht am meisten), siehe Kenndaten. Gilt nicht für die isolierten Vollkunststoff-Versionen, das sind andere Bauteile."}
+  tags: ["bt137", "bt137-600", "triac", "thyristor", "ween", "nxp", "nexperia", "mt1", "mt2", "t1", "t2", "gate", "sot78", "to220", "to-220", "to-220ab", "4q", "vierquadranten"]
+  source: "WeEn Semiconductors BT137-600 4Q Triac product data sheet Rev.01 (14 March 2018), section 5 Table 2 Pinning information, simplified outline and symbol (page 2); sections 8 and 10 (pages 3 and 7)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "T1", function: {en: "Main terminal 1 (MT1), the reference for the gate", de: "Hauptanschluss 1 (MT1), Bezug für das Gate"}, type: signal}
+    - {number: "2", name: "T2", function: {en: "Main terminal 2 (MT2), also on the tab", de: "Hauptanschluss 2 (MT2), auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Four-quadrant triac", de: "Vierquadranten-Triac"}}
+    - {param: vdrm, max: "600 V"}
+    - {param: it_rms, max: "8 A", cond: {en: "full sine wave, Tmb ≤ 102 °C", de: "full sine wave, Tmb ≤ 102 °C"}}
+    - {param: itsm, max: "65 A", cond: {en: "full sine wave, Tj(init) = 25 °C, tp = 20 ms", de: "full sine wave, Tj(init) = 25 °C, tp = 20 ms"}}
+    - {param: tj, max: "125 °C"}
+    - {param: igt, typ: "5 mA", max: "35 mA", cond: {en: "VD = 12 V, IT = 0.1 A, T2+ G+, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, T2+ G+, Tj = 25 °C"}}
+    - {param: igt, typ: "8 mA", max: "35 mA", cond: {en: "VD = 12 V, IT = 0.1 A, T2+ G-, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, T2+ G-, Tj = 25 °C"}}
+    - {param: igt, typ: "11 mA", max: "35 mA", cond: {en: "VD = 12 V, IT = 0.1 A, T2- G-, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, T2- G-, Tj = 25 °C"}}
+    - {param: igt, typ: "30 mA", max: "70 mA", cond: {en: "VD = 12 V, IT = 0.1 A, T2- G+, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, T2- G+, Tj = 25 °C"}}
+    - {param: vgt, typ: "0.7 V", max: "1 V", cond: {en: "VD = 12 V, IT = 0.1 A, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, Tj = 25 °C"}}
+    - {param: ih, typ: "5 mA", max: "20 mA", cond: {en: "VD = 12 V, Tj = 25 °C", de: "VD = 12 V, Tj = 25 °C"}}
+
+- id: bt138
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BT138 (TO-220)", da: "BT138 (TO-220)", de: "BT138 (TO-220)", el: "BT138 (TO-220)", en: "BT138 (TO-220)", es: "BT138 (TO-220)", fr: "BT138 (TO-220)", hi: "BT138 (TO-220)", it: "BT138 (TO-220)", ja: "BT138 (TO-220)", nl: "BT138 (TO-220)", no: "BT138 (TO-220)", pl: "BT138 (TO-220)", pt: "BT138 (TO-220)", sv: "BT138 (TO-220)", zh: "BT138 (TO-220)"}
+  doc: {en: "4-quadrant triac BT138-600, 600 V and 12 A, in SOT78 (TO-220AB), drawn from the front: label side towards you, leads pointing down.", de: "Vierquadranten-Triac BT138-600, 600 V und 12 A, im SOT78 (TO-220AB), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to T2 (pin 2), which usually carries mains voltage: never touch it in operation and insulate the heat sink. The sheet covers the BT138-600 only; other voltage grades have their own sheets. The pin order T1, T2, G is the same as for the existing `bt136`. Gate currents differ per quadrant (the T2- G+ quadrant needs the most), see the key data. Not for the isolated full-pack versions, which are other parts.", de: "Die Metallfahne ist mit T2 (Pin 2) verbunden, das meist Netzspannung führt: im Betrieb nie berühren und den Kühlkörper isolieren. Das Datenblatt deckt nur den BT138-600 ab; andere Spannungsklassen haben eigene Datenblätter. Die Pinfolge T1, T2, G ist dieselbe wie beim vorhandenen `bt136`. Die Gate-Ströme unterscheiden sich je Quadrant (T2- G+ braucht am meisten), siehe Kenndaten. Gilt nicht für die isolierten Vollkunststoff-Versionen, das sind andere Bauteile."}
+  tags: ["bt138", "bt138-600", "triac", "thyristor", "ween", "nxp", "nexperia", "mt1", "mt2", "t1", "t2", "gate", "sot78", "to220", "to-220", "to-220ab", "4q", "vierquadranten"]
+  source: "WeEn Semiconductors BT138-600 4Q Triac product data sheet Rev.01 (16 March 2018), section 5 Table 2 Pinning information, simplified outline and symbol (page 2); sections 8 and 10 (pages 3 and 7)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "T1", function: {en: "Main terminal 1 (MT1), the reference for the gate", de: "Hauptanschluss 1 (MT1), Bezug für das Gate"}, type: signal}
+    - {number: "2", name: "T2", function: {en: "Main terminal 2 (MT2), also on the tab", de: "Hauptanschluss 2 (MT2), auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Four-quadrant triac", de: "Vierquadranten-Triac"}}
+    - {param: vdrm, max: "600 V"}
+    - {param: it_rms, max: "12 A", cond: {en: "full sine wave, Tmb ≤ 99 °C", de: "full sine wave, Tmb ≤ 99 °C"}}
+    - {param: itsm, max: "95 A", cond: {en: "full sine wave, Tj(init) = 25 °C, tp = 20 ms", de: "full sine wave, Tj(init) = 25 °C, tp = 20 ms"}}
+    - {param: tj, max: "125 °C"}
+    - {param: igt, typ: "5 mA", max: "35 mA", cond: {en: "VD = 12 V, IT = 0.1 A, T2+ G+, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, T2+ G+, Tj = 25 °C"}}
+    - {param: igt, typ: "8 mA", max: "35 mA", cond: {en: "VD = 12 V, IT = 0.1 A, T2+ G-, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, T2+ G-, Tj = 25 °C"}}
+    - {param: igt, typ: "10 mA", max: "35 mA", cond: {en: "VD = 12 V, IT = 0.1 A, T2- G-, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, T2- G-, Tj = 25 °C"}}
+    - {param: igt, typ: "22 mA", max: "70 mA", cond: {en: "VD = 12 V, IT = 0.1 A, T2- G+, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, T2- G+, Tj = 25 °C"}}
+    - {param: vgt, typ: "0.7 V", max: "1 V", cond: {en: "VD = 12 V, IT = 0.1 A, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, Tj = 25 °C"}}
+    - {param: ih, typ: "6 mA", max: "30 mA", cond: {en: "VD = 12 V, Tj = 25 °C", de: "VD = 12 V, Tj = 25 °C"}}
+
+- id: bta16
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BTA16 (TO-220)", da: "BTA16 (TO-220)", de: "BTA16 (TO-220)", el: "BTA16 (TO-220)", en: "BTA16 (TO-220)", es: "BTA16 (TO-220)", fr: "BTA16 (TO-220)", hi: "BTA16 (TO-220)", it: "BTA16 (TO-220)", ja: "BTA16 (TO-220)", nl: "BTA16 (TO-220)", no: "BTA16 (TO-220)", pl: "BTA16 (TO-220)", pt: "BTA16 (TO-220)", sv: "BTA16 (TO-220)", zh: "BTA16 (TO-220)"}
+  doc: {en: "16 A triac BTA16 with insulated tab, 600 or 800 V, in TO-220AB Ins., drawn from the front: label side towards you, leads pointing down.", de: "16-A-Triac BTA16 mit isolierter Fahne, 600 oder 800 V, im TO-220AB Ins., von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "BTA means an insulated tab (rated 2500 V rms): the tab is not connected to A2 and can sit on a grounded heat sink. The BTB16 in the same sheet has a non-insulated tab (connected to A2) and is not covered by this page. The suffix says the gate type: B and C are standard 4-quadrant parts (50 and 25 mA), CW is Snubberless 3-quadrant (35 mA), SW logic level (10 mA); the page shows the 600 and 800 V parts with suffix B and CW. The ST sheet draws the leads A1, A2, G from the left and does not number them; this page numbers them 1, 2, 3 from the left. The ratings on the insulated TO-220AB are lower than for the non-insulated one (16 A at a case temperature of 86 °C instead of 100 °C).", de: "BTA bedeutet isolierte Fahne (2500 V eff): Die Fahne ist nicht mit A2 verbunden und darf auf einem geerdeten Kühlkörper sitzen. Der BTB16 im selben Datenblatt hat eine nicht isolierte Fahne (mit A2 verbunden) und wird von dieser Seite nicht abgedeckt. Das Suffix nennt den Gate-Typ: B und C sind Standard-Vierquadrantentypen (50 und 25 mA), CW ist Snubberless mit drei Quadranten (35 mA), SW Logic Level (10 mA); die Seite zeigt die 600- und 800-V-Typen mit Suffix B und CW. ST zeichnet die Anschlüsse A1, A2, G von links und nummeriert sie nicht; diese Seite nummeriert sie von links mit 1, 2, 3. Beim isolierten TO-220AB sind die Grenzwerte niedriger als beim nicht isolierten (16 A bei 86 °C Gehäusetemperatur statt 100 °C)."}
+  tags: ["bta16", "bta16-600b", "bta16-800b", "bta16-600cw", "bta16-800cw", "btb16", "triac", "thyristor", "st", "a1", "a2", "gate", "mt1", "mt2", "snubberless", "to220", "to-220", "to-220ab", "to-220ab ins", "isolierte fahne", "insulated tab"]
+  source: "ST BTA16 / BTB16 / T1610 / T1635 / T1650 datasheet DS2114 Rev 11 (May 2018), page 1 (picture of TO-220AB Ins. with A1, A2, G; product summary), pages 2 and 3 (Tables 1, 3, 4), page 13 (ordering scheme)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  variants:
+    - id: bta16_600b
+      name: {en: "BTA16-600B", de: "BTA16-600B"}
+      pins:
+        - {number: "1", name: "A1", function: {en: "Main terminal A1 (MT1), the reference for the gate", de: "Hauptanschluss A1 (MT1), Bezug für das Gate"}, type: signal}
+        - {number: "2", name: "A2", function: {en: "Main terminal A2 (MT2); the tab of the insulated BTA is not connected to it", de: "Hauptanschluss A2 (MT2); die Fahne des isolierten BTA ist nicht damit verbunden"}, type: signal}
+        - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+      specs:
+        - {param: type, text: {en: "Four-quadrant triac, standard gate (B)", de: "Vierquadranten-Triac, Standard-Gate (B)"}}
+        - {param: vdrm, max: "600 V"}
+        - {param: igt, max: "50 mA", cond: {en: "VD = 12 V, RL = 33 Ω, quadrants I-II-III", de: "VD = 12 V, RL = 33 Ω, Quadranten I-II-III"}}
+        - {param: igt, max: "100 mA", cond: {en: "VD = 12 V, RL = 33 Ω, quadrant IV", de: "VD = 12 V, RL = 33 Ω, Quadrant IV"}}
+        - {param: ih, max: "50 mA", cond: {en: "IT = 500 mA", de: "IT = 500 mA"}}
+    - id: bta16_800b
+      name: {en: "BTA16-800B", de: "BTA16-800B"}
+      pins:
+        - {number: "1", name: "A1", function: {en: "Main terminal A1 (MT1), the reference for the gate", de: "Hauptanschluss A1 (MT1), Bezug für das Gate"}, type: signal}
+        - {number: "2", name: "A2", function: {en: "Main terminal A2 (MT2); the tab of the insulated BTA is not connected to it", de: "Hauptanschluss A2 (MT2); die Fahne des isolierten BTA ist nicht damit verbunden"}, type: signal}
+        - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+      specs:
+        - {param: type, text: {en: "Four-quadrant triac, standard gate (B)", de: "Vierquadranten-Triac, Standard-Gate (B)"}}
+        - {param: vdrm, max: "800 V"}
+        - {param: igt, max: "50 mA", cond: {en: "VD = 12 V, RL = 33 Ω, quadrants I-II-III", de: "VD = 12 V, RL = 33 Ω, Quadranten I-II-III"}}
+        - {param: igt, max: "100 mA", cond: {en: "VD = 12 V, RL = 33 Ω, quadrant IV", de: "VD = 12 V, RL = 33 Ω, Quadrant IV"}}
+        - {param: ih, max: "50 mA", cond: {en: "IT = 500 mA", de: "IT = 500 mA"}}
+    - id: bta16_600cw
+      name: {en: "BTA16-600CW", de: "BTA16-600CW"}
+      pins:
+        - {number: "1", name: "A1", function: {en: "Main terminal A1 (MT1), the reference for the gate", de: "Hauptanschluss A1 (MT1), Bezug für das Gate"}, type: signal}
+        - {number: "2", name: "A2", function: {en: "Main terminal A2 (MT2); the tab of the insulated BTA is not connected to it", de: "Hauptanschluss A2 (MT2); die Fahne des isolierten BTA ist nicht damit verbunden"}, type: signal}
+        - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+      specs:
+        - {param: type, text: {en: "Three-quadrant Snubberless triac, 35 mA gate (CW)", de: "Dreiquadranten-Snubberless-Triac, 35-mA-Gate (CW)"}}
+        - {param: vdrm, max: "600 V"}
+        - {param: igt, max: "35 mA", cond: {en: "VD = 12 V, RL = 30 Ω, quadrants I-II-III", de: "VD = 12 V, RL = 30 Ω, Quadranten I-II-III"}}
+        - {param: ih, max: "35 mA", cond: {en: "IT = 500 mA", de: "IT = 500 mA"}}
+    - id: bta16_800cw
+      name: {en: "BTA16-800CW", de: "BTA16-800CW"}
+      pins:
+        - {number: "1", name: "A1", function: {en: "Main terminal A1 (MT1), the reference for the gate", de: "Hauptanschluss A1 (MT1), Bezug für das Gate"}, type: signal}
+        - {number: "2", name: "A2", function: {en: "Main terminal A2 (MT2); the tab of the insulated BTA is not connected to it", de: "Hauptanschluss A2 (MT2); die Fahne des isolierten BTA ist nicht damit verbunden"}, type: signal}
+        - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+      specs:
+        - {param: type, text: {en: "Three-quadrant Snubberless triac, 35 mA gate (CW)", de: "Dreiquadranten-Snubberless-Triac, 35-mA-Gate (CW)"}}
+        - {param: vdrm, max: "800 V"}
+        - {param: igt, max: "35 mA", cond: {en: "VD = 12 V, RL = 30 Ω, quadrants I-II-III", de: "VD = 12 V, RL = 30 Ω, Quadranten I-II-III"}}
+        - {param: ih, max: "35 mA", cond: {en: "IT = 500 mA", de: "IT = 500 mA"}}
+  specs:
+    - {param: it_rms, max: "16 A", cond: {en: "full sine wave, TO-220AB insulated, Tc = 86 °C", de: "volle Sinuswelle, TO-220AB isoliert, Tc = 86 °C"}}
+    - {param: itsm, max: "160 A", cond: {en: "full cycle, F = 50 Hz, tp = 20 ms, Tj initial = 25 °C", de: "volle Periode, F = 50 Hz, tp = 20 ms, Tj Anfang = 25 °C"}}
+    - {param: tj, max: "125 °C", cond: {en: "operating range -40 to +125 °C", de: "Betriebsbereich -40 bis +125 °C"}}
+    - {param: vgt, max: "1.3 V", cond: {en: "VD = 12 V, all quadrants", de: "VD = 12 V, alle Quadranten"}}
+
+- id: bt151
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BT151 (TO-220)", da: "BT151 (TO-220)", de: "BT151 (TO-220)", el: "BT151 (TO-220)", en: "BT151 (TO-220)", es: "BT151 (TO-220)", fr: "BT151 (TO-220)", hi: "BT151 (TO-220)", it: "BT151 (TO-220)", ja: "BT151 (TO-220)", nl: "BT151 (TO-220)", no: "BT151 (TO-220)", pl: "BT151 (TO-220)", pt: "BT151 (TO-220)", sv: "BT151 (TO-220)", zh: "BT151 (TO-220)"}
+  doc: {en: "12 A thyristor (SCR) BT151 for 500, 650 and 800 V, in SOT78 (TO-220AB), drawn from the front: label side towards you, leads pointing down.", de: "12-A-Thyristor (SCR) BT151 für 500, 650 und 800 V, im SOT78 (TO-220AB), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the anode (pin 2), not to the cathode: insulate the heat sink if the anode carries mains or other high voltage. The order is cathode, anode, gate from the left, the same lead positions as the triacs in this case (T1, T2, gate): pin 2 and the tab are the main terminal on the load side in both. The sheets give 12 A RMS and 7.5 A average on-state current (half sine, Tmb 109 °C); the page stores the RMS value. The R in BT151-500R is the maker's type suffix; the three types differ in voltage only.", de: "Die Metallfahne ist mit der Anode (Pin 2) verbunden, nicht mit der Kathode: Kühlkörper isolieren, wenn die Anode Netz- oder andere Hochspannung führt. Die Reihenfolge ist von links Kathode, Anode, Gate, also dieselben Anschlusspositionen wie bei den Triacs in diesem Gehäuse (T1, T2, Gate): Pin 2 und die Fahne sind in beiden Fällen der lastseitige Hauptanschluss. Die Datenblätter nennen 12 A Effektivwert und 7,5 A Mittelwert (Halbsinus, Tmb 109 °C); die Seite speichert den Effektivwert. Das R in BT151-500R ist das Typsuffix des Herstellers; die drei Typen unterscheiden sich nur in der Spannung."}
+  tags: ["bt151", "bt151-500r", "bt151-650r", "bt151-800r", "scr", "thyristor", "ween", "nxp", "nexperia", "anode", "cathode", "kathode", "gate", "sot78", "to220", "to-220", "to-220ab"]
+  source: "WeEn BT151-500R SCR product data sheet (22 February 2018), BT151-650R (24 February 2018) and BT151-800R (22 February 2018): section 5 Table 2 Pinning information and simplified outline (page 2), Table 4 limiting values (page 3), Table 6 characteristics (page 7)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  variants:
+    - id: bt151_500r
+      name: {en: "BT151-500R", de: "BT151-500R"}
+      pins:
+        - {number: "1", name: "K", function: {en: "Cathode", de: "Kathode"}, type: signal}
+        - {number: "2", name: "A", function: {en: "Anode, also on the tab", de: "Anode, auch an der Metallfahne"}, type: signal}
+        - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+      specs:
+        - {param: vrrm, max: "500 V"}
+        - {param: vdrm, max: "500 V"}
+    - id: bt151_650r
+      name: {en: "BT151-650R", de: "BT151-650R"}
+      pins:
+        - {number: "1", name: "K", function: {en: "Cathode", de: "Kathode"}, type: signal}
+        - {number: "2", name: "A", function: {en: "Anode, also on the tab", de: "Anode, auch an der Metallfahne"}, type: signal}
+        - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+      specs:
+        - {param: vrrm, max: "650 V"}
+        - {param: vdrm, max: "650 V"}
+    - id: bt151_800r
+      name: {en: "BT151-800R", de: "BT151-800R"}
+      pins:
+        - {number: "1", name: "K", function: {en: "Cathode", de: "Kathode"}, type: signal}
+        - {number: "2", name: "A", function: {en: "Anode, also on the tab", de: "Anode, auch an der Metallfahne"}, type: signal}
+        - {number: "3", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+      specs:
+        - {param: vrrm, max: "800 V"}
+        - {param: vdrm, max: "800 V"}
+  specs:
+    - {param: type, text: {en: "Thyristor (SCR)", de: "Thyristor (SCR)"}}
+    - {param: it_rms, max: "12 A", cond: {en: "half sine wave, Tmb ≤ 109 °C (IT(AV) max 7.5 A)", de: "halbe Sinuswelle, Tmb ≤ 109 °C (IT(AV) max 7,5 A)"}}
+    - {param: itsm, max: "120 A", cond: {en: "half sine wave, Tj(init) = 25 °C, tp = 10 ms", de: "halbe Sinuswelle, Tj(Anfang) = 25 °C, tp = 10 ms"}}
+    - {param: tj, max: "125 °C"}
+    - {param: igt, typ: "2 mA", max: "15 mA", cond: {en: "VD = 12 V, IT = 0.1 A, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, Tj = 25 °C"}}
+    - {param: vgt, typ: "0.6 V", max: "1.5 V", cond: {en: "VD = 12 V, IT = 0.1 A, Tj = 25 °C", de: "VD = 12 V, IT = 0,1 A, Tj = 25 °C"}}
+    - {param: ih, typ: "7 mA", max: "20 mA", cond: {en: "VD = 12 V, Tj = 25 °C", de: "VD = 12 V, Tj = 25 °C"}}
+
+- id: bt169
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BT169 (TO-92)", da: "BT169 (TO-92)", de: "BT169 (TO-92)", el: "BT169 (TO-92)", en: "BT169 (TO-92)", es: "BT169 (TO-92)", fr: "BT169 (TO-92)", hi: "BT169 (TO-92)", it: "BT169 (TO-92)", ja: "BT169 (TO-92)", nl: "BT169 (TO-92)", no: "BT169 (TO-92)", pl: "BT169 (TO-92)", pt: "BT169 (TO-92)", sv: "BT169 (TO-92)", zh: "BT169 (TO-92)"}
+  doc: {en: "Sensitive-gate thyristor (SCR) BT169D, 400 V and 0.8 A, in TO-92 (SOT54), drawn from the front: flat side towards you, leads pointing down. From the left the leads are cathode, gate, anode.", de: "Thyristor (SCR) BT169D mit empfindlichem Gate, 400 V und 0,8 A, im TO-92 (SOT54), von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten. Von links sind die Anschlüsse Kathode, Gate, Anode."}
+  notes: {en: "WeEn numbers the leads 1 = anode, 2 = gate, 3 = cathode and draws them 3 2 1 from the left: the numbers on this page are positions from the left, so number 1 is the cathode (WeEn pin 3). Do not read the order as that of a small bipolar transistor. The gate is sensitive (IGT up to 200 microamperes at 12 V) and can be driven by a microcontroller pin through a resistor; above 110 °C WeEn says a gate-cathode resistor of 1 kilohm or less may be needed. The sheet covers the BT169D (400 V); the letters for other voltages are separate sheets.", de: "WeEn nummeriert die Anschlüsse 1 = Anode, 2 = Gate, 3 = Kathode und zeichnet sie von links als 3 2 1: Die Nummern auf dieser Seite sind Positionen von links, Nummer 1 ist also die Kathode (WeEn-Pin 3). Die Reihenfolge nicht mit der eines Kleinsignal-Bipolartransistors verwechseln. Das Gate ist empfindlich (IGT bis 200 Mikroampere bei 12 V) und lässt sich über einen Widerstand von einem Mikrocontroller-Pin ansteuern; über 110 °C kann nach WeEn ein Gate-Kathode-Widerstand von höchstens 1 Kiloohm nötig sein. Das Datenblatt deckt den BT169D (400 V) ab; die Buchstaben für andere Spannungen sind eigene Datenblätter."}
+  tags: ["bt169", "bt169d", "scr", "thyristor", "sensitive gate", "empfindliches gate", "ween", "nxp", "anode", "cathode", "kathode", "gate", "sot54", "to92", "to-92", "mcr100", "microcontroller"]
+  source: "WeEn BT169D SCR product data sheet Rev.04 (16 September 2025), section 5 Table 2 Pinning information and simplified outline TO-92 (SOT54) (page 2), Table 5 limiting values (page 3), Table 7 characteristics (page 7)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "K", function: {en: "Cathode (WeEn pin 3)", de: "Kathode (WeEn-Pin 3)"}, type: signal}
+    - {number: "2", name: "G", function: {en: "Gate (WeEn pin 2)", de: "Gate (WeEn-Pin 2)"}, type: signal}
+    - {number: "3", name: "A", function: {en: "Anode (WeEn pin 1)", de: "Anode (WeEn-Pin 1)"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Sensitive-gate thyristor (SCR)", de: "Thyristor (SCR) mit empfindlichem Gate"}}
+    - {param: vrrm, max: "400 V"}
+    - {param: vdrm, max: "400 V"}
+    - {param: it_rms, max: "0.8 A", cond: {en: "half sine wave, Tlead ≤ 83 °C (IT(AV) max 0.5 A)", de: "halbe Sinuswelle, Tlead ≤ 83 °C (IT(AV) max 0,5 A)"}}
+    - {param: itsm, max: "8 A", cond: {en: "half sine wave, Tj(init) = 25 °C, tp = 10 ms", de: "halbe Sinuswelle, Tj(Anfang) = 25 °C, tp = 10 ms"}}
+    - {param: tj, max: "125 °C", cond: {en: "above 110 °C a gate-cathode resistor of 1 kΩ or less may be required", de: "über 110 °C kann ein Gate-Kathode-Widerstand von höchstens 1 kΩ nötig sein"}}
+    - {param: igt, max: "200 µA", cond: {en: "VD = 12 V, IT = 10 mA, Tj = 25 °C", de: "VD = 12 V, IT = 10 mA, Tj = 25 °C"}}
+    - {param: vgt, typ: "0.5 V", max: "0.8 V", cond: {en: "VD = 12 V, IT = 10 mA, Tj = 25 °C", de: "VD = 12 V, IT = 10 mA, Tj = 25 °C"}}
+    - {param: ih, max: "5 mA", cond: {en: "VD = 12 V, Tj = 25 °C", de: "VD = 12 V, Tj = 25 °C"}}
+
+- id: db3
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "DB3 (DO-35)", da: "DB3 (DO-35)", de: "DB3 (DO-35)", el: "DB3 (DO-35)", en: "DB3 (DO-35)", es: "DB3 (DO-35)", fr: "DB3 (DO-35)", hi: "DB3 (DO-35)", it: "DB3 (DO-35)", ja: "DB3 (DO-35)", nl: "DB3 (DO-35)", no: "DB3 (DO-35)", pl: "DB3 (DO-35)", pt: "DB3 (DO-35)", sv: "DB3 (DO-35)", zh: "DB3 (DO-35)"}
+  doc: {en: "Diac (bidirectional trigger diode) DB3 with a breakover voltage of 28 to 36 V, in the glass DO-35 case, drawn from the side with the leads horizontal. There is no polarity.", de: "Diac (bidirektionale Triggerdiode) DB3 mit 28 bis 36 V Kippspannung im Glasgehäuse DO-35, von der Seite gezeichnet, Anschlüsse waagerecht. Es gibt keine Polarität."}
+  notes: {en: "A diac conducts in both directions once the voltage across it exceeds the breakover voltage VBO, so the two leads are interchangeable and the body carries no cathode band. It is the usual trigger for the gate of a triac in dimmers and in lamp ballasts. The DB3 has a breakover voltage of 28 to 36 V (typically 32 V), the DB4 35 to 45 V (typically 40 V); the SMDB3 in the same sheet is a SOT-23 part and is not covered by this page. VBO is measured with 10 nF in parallel.", de: "Ein Diac leitet in beiden Richtungen, sobald die Spannung über ihm die Kippspannung VBO übersteigt: Die beiden Anschlüsse sind austauschbar und das Gehäuse trägt keinen Kathodenring. Er ist der übliche Auslöser für das Gate eines Triacs in Dimmern und Lampenvorschaltgeräten. Der DB3 hat 28 bis 36 V Kippspannung (typisch 32 V), der DB4 35 bis 45 V (typisch 40 V); der SMDB3 im selben Datenblatt ist ein SOT-23-Bauteil und wird von dieser Seite nicht abgedeckt. VBO wird mit 10 nF parallel gemessen."}
+  tags: ["db3", "db4", "diac", "trigger diode", "triggerdiode", "kippdiode", "breakover", "kippspannung", "dimmer", "triac", "do35", "do-35", "glass", "glas", "st", "bidirectional", "bidirektional"]
+  source: "ST DB3, DB4, SMDB3 datasheet DS2125 Rev 3 (December 2018), page 1 (DO-35 picture, product summary), page 2 (Tables 1 and 2)"
+  shape:
+    type: to
+    package: do35
+    key: none
+    pins: ["1", "2"]
+  variants:
+    - id: db3
+      name: {en: "DB3", de: "DB3"}
+      pins:
+        - {number: "1", name: "1", function: {en: "Terminal 1 (either end; the diac has no polarity)", de: "Anschluss 1 (beide Enden gleichwertig; der Diac hat keine Polarität)"}, type: signal}
+        - {number: "2", name: "2", function: {en: "Terminal 2 (either end)", de: "Anschluss 2 (beide Enden gleichwertig)"}, type: signal}
+      specs:
+        - {param: vbo, min: "28 V", typ: "32 V", max: "36 V", cond: {en: "C = 10 nF, both directions", de: "C = 10 nF, beide Richtungen"}}
+    - id: db4
+      name: {en: "DB4", de: "DB4"}
+      pins:
+        - {number: "1", name: "1", function: {en: "Terminal 1 (either end; the diac has no polarity)", de: "Anschluss 1 (beide Enden gleichwertig; der Diac hat keine Polarität)"}, type: signal}
+        - {number: "2", name: "2", function: {en: "Terminal 2 (either end)", de: "Anschluss 2 (beide Enden gleichwertig)"}, type: signal}
+      specs:
+        - {param: vbo, min: "35 V", typ: "40 V", max: "45 V", cond: {en: "C = 10 nF, both directions", de: "C = 10 nF, beide Richtungen"}}
+  specs:
+    - {param: type, text: {en: "Diac (bidirectional trigger diode)", de: "Diac (bidirektionale Triggerdiode)"}}
+    - {param: tj, max: "125 °C", cond: {en: "operating range -40 to +125 °C", de: "Betriebsbereich -40 bis +125 °C"}}
+    - {param: tstg, min: "-40 °C", max: "125 °C"}
+    - {param: ir, max: "10 µA", cond: {en: "VR = 0.5 x VBO max", de: "VR = 0,5 x VBO max"}}

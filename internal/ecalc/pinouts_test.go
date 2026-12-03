@@ -10,16 +10,18 @@ import (
 	"testing/fstest"
 )
 
-// pinTreeFS is treeFS plus the real pinstyles.yaml (a catalog with pinouts needs it) and the given files.
+// pinTreeFS is treeFS plus the real pinstyles.yaml (a catalog with pinouts needs it) and specparams.yaml and the given files.
 func pinTreeFS(t *testing.T, files map[string]string) fstest.MapFS {
 	t.Helper()
 	fsys := treeFS(t, files)
-	data, err := os.ReadFile("catalog/pinstyles.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, ok := fsys["pinstyles.yaml"]; !ok {
-		fsys["pinstyles.yaml"] = &fstest.MapFile{Data: data}
+	for _, name := range []string{"pinstyles.yaml", "specparams.yaml"} {
+		data, err := os.ReadFile("catalog/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := fsys[name]; !ok {
+			fsys[name] = &fstest.MapFile{Data: data}
+		}
 	}
 	return fsys
 }
@@ -106,7 +108,7 @@ func TestLoadPinoutItem(t *testing.T) {
 	if _, _, ok := p.PinsOf("x"); ok {
 		t.Error("PinsOf(x) must fail for an item without variants")
 	}
-	if !reflect.DeepEqual(PinoutGroups, []string{"data", "audio", "pc_power", "boards", "modules", "debug", "ics", "vehicle_mains"}) {
+	if !reflect.DeepEqual(PinoutGroups, []string{"data", "audio", "pc_power", "boards", "modules", "displays", "debug", "ics", "discretes", "vehicle_mains"}) {
 		t.Errorf("PinoutGroups = %v", PinoutGroups)
 	}
 	if !sort.StringsAreSorted(PinoutOutlines) || len(PinoutOutlines) != 20 || !reflect.DeepEqual(PinTypes, []string{"power", "ground", "signal", "data", "io", "nc"}) {
@@ -179,7 +181,7 @@ func TestLoadRejectsBrokenPinouts(t *testing.T) {
 		// item fields
 		{"wrong kind", mutate(t, basePinout, "kind: pinout", "kind: table"), "kind must be pinout in pinouts/"},
 		{"wrong category", mutate(t, basePinout, "category: pinouts", "category: tables"), "category must be pinouts"},
-		{"unknown group", mutate(t, basePinout, "group: data", "group: wires"), "group must be one of data, audio, pc_power, boards, modules, debug, ics, vehicle_mains"},
+		{"unknown group", mutate(t, basePinout, "group: data", "group: wires"), "group must be one of data, audio, pc_power, boards, modules, displays, debug, ics, discretes, vehicle_mains"},
 		{"bad id", mutate(t, basePinout, "id: t_conn", "id: T-conn"), "id must match"},
 		{"missing name locale", mutate(t, basePinout, `, zh: "T"}`, `}`), `missing "zh" text`},
 		{"doc without german", mutate(t, basePinout, `doc: {en: "Doc.", de: "Doku."}`, `doc: {en: "Doc."}`), `doc: missing "de" text`},
@@ -219,7 +221,7 @@ func TestLoadRejectsBrokenPinouts(t *testing.T) {
 		{"variants with other numbers", variantsOf(three, otherThree), "variant bb has other pin numbers than variant aa (missing 3; extra 9)"},
 		{"variant pin broken", variantsOf(three, strings.Replace(three, "type: data", "type: bus", 1)), "variant bb: pins: pin \"3\": type must be one of"},
 		// shapes
-		{"unknown shape type", mutate(t, basePinout, "type: rows", "type: ring"), "shape: type must be one of rows, dip, to, circular, jack, board"},
+		{"unknown shape type", mutate(t, basePinout, "type: rows", "type: ring"), "shape: type must be one of rows, dip, to, circular, jack, board, soic"},
 		{"field of another type", mutate(t, basePinout, "    key: top", "    key: top\n    segments: [a, b]"), "shape: field segments is not used by type rows"},
 		{"rows without outline", mutate(t, basePinout, "    outline: rect\n", ""), "shape: type rows needs outline"},
 		{"unknown outline", mutate(t, basePinout, "outline: rect", "outline: oval"), `shape: outline must be one of card, displayport, dsub,`},
@@ -236,7 +238,7 @@ func TestLoadRejectsBrokenPinouts(t *testing.T) {
 		{"dip too large", dipFixture(66), "an even number of pins from 4 to 64"},
 		{"dip not numbered 1..N", strings.Replace(dipFixture(4), `number: "4"`, `number: "A4"`, 1), `shape: pin "A4" is not drawn`},
 		{"dip with a package", strings.Replace(dipFixture(4), "    pins: 4\n", "    pins: 4\n    package: to92\n", 1), "field package is not used by type dip"},
-		{"to bad package", toFixture("to247", `["B", "C", "E"]`), "shape: package must be one of to92, to220, sot23, sot223"},
+		{"to bad package", toFixture("to999", `["B", "C", "E"]`), "shape: package must be one of to92, to220, sot23, sot223, to126,"},
 		{"sot23 with two pins", toFixture("sot23", `["B", "C"]`), "a sot23 shape has exactly 3 pins, got 2"},
 		{"sot223 with three pins", toFixture("sot223", `["B", "C", "E"]`), "a sot223 shape has exactly 4 pins, got 3"},
 		{"to one pin", toFixture("to92", `["B"]`), "a to shape has 2 to 5 pins"},
@@ -418,8 +420,8 @@ func TestPinoutJSONShapes(t *testing.T) {
 	}
 	for _, it := range items {
 		id := it["id"].(string)
-		if len(it) != 14 {
-			t.Errorf("%s has %d keys, want 14: %v", id, len(it), it)
+		if len(it) != 15 {
+			t.Errorf("%s has %d keys, want 15: %v", id, len(it), it)
 		}
 		if it["kind"] != "pinout" || it["category"] != "pinouts" || it["group"] != "data" || it["name"] != "T" || it["name_en"] != "T" ||
 			it["doc"] != "Doku." || it["notes"] != "Hinweis." || it["source"] != "Datasheet" || !reflect.DeepEqual(it["tags"], []any{"test"}) {
@@ -427,6 +429,9 @@ func TestPinoutJSONShapes(t *testing.T) {
 		}
 		if !reflect.DeepEqual(it["shape"], any(want[id])) {
 			t.Errorf("%s: shape = %#v\nwant %#v", id, it["shape"], want[id])
+		}
+		if !reflect.DeepEqual(it["specs"], []any{}) {
+			t.Errorf("%s: specs = %#v, want []", id, it["specs"])
 		}
 		if !reflect.DeepEqual(it["variants"], []any{}) {
 			t.Errorf("%s: variants = %#v, want []", id, it["variants"])

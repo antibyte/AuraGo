@@ -1,0 +1,1001 @@
+{
+  "pinout": "ams1117",
+  "variants": [
+    {
+      "variant": "ams1117_33",
+      "counts": {
+        "signal": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ/GND",
+          "type": "signal",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "3",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "4",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "iq",
+          "cond": "fixed versions, VIN - VOUT = 1.5 V",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.011,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, quiescent current, page 3"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 4.8 V, IOUT = 0 mA, TJ = 25 °C",
+          "min": 3.251,
+          "typ": 3.3,
+          "max": 3.349,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, page 2"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 4.8 V, IOUT = 0 mA, full temperature range",
+          "min": 3.201,
+          "typ": 3.3,
+          "max": 3.399,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, bold values, page 2"
+        },
+        {
+          "param": "iout",
+          "cond": "rated output current; dropout and regulation are specified up to 0.8 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1 (features) and page 3 notes 4 and 5"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN - VOUT = 1.5 V",
+          "min": 0.9,
+          "typ": 1.1,
+          "max": 1.5,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, current limit, page 3"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 0.8 A, ΔVOUT = 1 %",
+          "min": null,
+          "typ": 1.1,
+          "max": 1.3,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, dropout voltage, page 3"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "SOT-223, soldered to copper over a ground plane (46 °C/W to above 90 °C/W depending on the copper area)",
+          "min": null,
+          "typ": 90.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings (thermal resistance), page 2"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "all packages",
+          "min": null,
+          "typ": 15.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        }
+      ]
+    },
+    {
+      "variant": "ams1117_50",
+      "counts": {
+        "signal": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ/GND",
+          "type": "signal",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "3",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "4",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "iq",
+          "cond": "fixed versions, VIN - VOUT = 1.5 V",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.011,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, quiescent current, page 3"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 6.5 V, IOUT = 0 mA, TJ = 25 °C",
+          "min": 4.925,
+          "typ": 5.0,
+          "max": 5.075,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, page 2"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 6.5 V, IOUT = 0 mA, full temperature range",
+          "min": 4.85,
+          "typ": 5.0,
+          "max": 5.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, bold values, page 2"
+        },
+        {
+          "param": "iout",
+          "cond": "rated output current; dropout and regulation are specified up to 0.8 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1 (features) and page 3 notes 4 and 5"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN - VOUT = 1.5 V",
+          "min": 0.9,
+          "typ": 1.1,
+          "max": 1.5,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, current limit, page 3"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 0.8 A, ΔVOUT = 1 %",
+          "min": null,
+          "typ": 1.1,
+          "max": 1.3,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, dropout voltage, page 3"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "SOT-223, soldered to copper over a ground plane (46 °C/W to above 90 °C/W depending on the copper area)",
+          "min": null,
+          "typ": 90.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings (thermal resistance), page 2"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "all packages",
+          "min": null,
+          "typ": 15.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        }
+      ]
+    },
+    {
+      "variant": "ams1117_25",
+      "counts": {
+        "signal": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ/GND",
+          "type": "signal",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "3",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "4",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "iq",
+          "cond": "fixed versions, VIN - VOUT = 1.5 V",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.011,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, quiescent current, page 3"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 4 V, IOUT = 0 mA, TJ = 25 °C",
+          "min": 2.463,
+          "typ": 2.5,
+          "max": 2.537,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, page 2"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 4 V, IOUT = 0 mA, full temperature range",
+          "min": 2.425,
+          "typ": 2.5,
+          "max": 2.575,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, bold values, page 2"
+        },
+        {
+          "param": "iout",
+          "cond": "rated output current; dropout and regulation are specified up to 0.8 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1 (features) and page 3 notes 4 and 5"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN - VOUT = 1.5 V",
+          "min": 0.9,
+          "typ": 1.1,
+          "max": 1.5,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, current limit, page 3"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 0.8 A, ΔVOUT = 1 %",
+          "min": null,
+          "typ": 1.1,
+          "max": 1.3,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, dropout voltage, page 3"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "SOT-223, soldered to copper over a ground plane (46 °C/W to above 90 °C/W depending on the copper area)",
+          "min": null,
+          "typ": 90.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings (thermal resistance), page 2"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "all packages",
+          "min": null,
+          "typ": 15.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        }
+      ]
+    },
+    {
+      "variant": "ams1117_18",
+      "counts": {
+        "signal": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ/GND",
+          "type": "signal",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "3",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "4",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "iq",
+          "cond": "fixed versions, VIN - VOUT = 1.5 V",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.011,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, quiescent current, page 3"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 3.3 V, IOUT = 0 mA, TJ = 25 °C",
+          "min": 1.773,
+          "typ": 1.8,
+          "max": 1.827,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, page 2"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 3.3 V, IOUT = 0 mA, full temperature range",
+          "min": 1.746,
+          "typ": 1.8,
+          "max": 1.854,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, bold values, page 2"
+        },
+        {
+          "param": "iout",
+          "cond": "rated output current; dropout and regulation are specified up to 0.8 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1 (features) and page 3 notes 4 and 5"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN - VOUT = 1.5 V",
+          "min": 0.9,
+          "typ": 1.1,
+          "max": 1.5,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, current limit, page 3"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 0.8 A, ΔVOUT = 1 %",
+          "min": null,
+          "typ": 1.1,
+          "max": 1.3,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, dropout voltage, page 3"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "SOT-223, soldered to copper over a ground plane (46 °C/W to above 90 °C/W depending on the copper area)",
+          "min": null,
+          "typ": 90.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings (thermal resistance), page 2"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "all packages",
+          "min": null,
+          "typ": 15.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        }
+      ]
+    },
+    {
+      "variant": "ams1117_15",
+      "counts": {
+        "signal": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ/GND",
+          "type": "signal",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "3",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "4",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "iq",
+          "cond": "fixed versions, VIN - VOUT = 1.5 V",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.011,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, quiescent current, page 3"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 3 V, IOUT = 0 mA, TJ = 25 °C",
+          "min": 1.478,
+          "typ": 1.5,
+          "max": 1.522,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, page 2"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 3 V, IOUT = 0 mA, full temperature range",
+          "min": 1.455,
+          "typ": 1.5,
+          "max": 1.545,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, bold values, page 2"
+        },
+        {
+          "param": "iout",
+          "cond": "rated output current; dropout and regulation are specified up to 0.8 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1 (features) and page 3 notes 4 and 5"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN - VOUT = 1.5 V",
+          "min": 0.9,
+          "typ": 1.1,
+          "max": 1.5,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, current limit, page 3"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 0.8 A, ΔVOUT = 1 %",
+          "min": null,
+          "typ": 1.1,
+          "max": 1.3,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, dropout voltage, page 3"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "SOT-223, soldered to copper over a ground plane (46 °C/W to above 90 °C/W depending on the copper area)",
+          "min": null,
+          "typ": 90.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings (thermal resistance), page 2"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "all packages",
+          "min": null,
+          "typ": 15.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        }
+      ]
+    },
+    {
+      "variant": "ams1117_285",
+      "counts": {
+        "signal": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ/GND",
+          "type": "signal",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "3",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "4",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive low-dropout linear regulator",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "iq",
+          "cond": "fixed versions, VIN - VOUT = 1.5 V",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.011,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, quiescent current, page 3"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 4.35 V, IOUT = 0 mA, TJ = 25 °C",
+          "min": 2.808,
+          "typ": 2.85,
+          "max": 2.892,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, page 2"
+        },
+        {
+          "param": "vout",
+          "cond": "VIN = 4.35 V, IOUT = 0 mA, full temperature range",
+          "min": 2.7645,
+          "typ": 2.85,
+          "max": 2.9355,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, output voltage, bold values, page 2"
+        },
+        {
+          "param": "iout",
+          "cond": "rated output current; dropout and regulation are specified up to 0.8 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1 (features) and page 3 notes 4 and 5"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN - VOUT = 1.5 V",
+          "min": 0.9,
+          "typ": 1.1,
+          "max": 1.5,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, current limit, page 3"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 0.8 A, ΔVOUT = 1 %",
+          "min": null,
+          "typ": 1.1,
+          "max": 1.3,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, dropout voltage, page 3"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "SOT-223, soldered to copper over a ground plane (46 °C/W to above 90 °C/W depending on the copper area)",
+          "min": null,
+          "typ": 90.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings (thermal resistance), page 2"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "all packages",
+          "min": null,
+          "typ": 15.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        }
+      ]
+    },
+    {
+      "variant": "ams1117_adj",
+      "counts": {
+        "signal": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ/GND",
+          "type": "signal",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "2",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "3",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        },
+        {
+          "number": "4",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems), page 1, Pin Connections (SOT-223 Top View: 1 Ground/Adjust, 2 VOUT, 3 VIN)"
+        }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Adjustable positive low-dropout linear regulator",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        },
+        {
+          "param": "iq",
+          "cond": "fixed versions, VIN - VOUT = 1.5 V",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.011,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, quiescent current, page 3"
+        },
+        {
+          "param": "iout",
+          "cond": "rated output current; dropout and regulation are specified up to 0.8 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), page 1 (features) and page 3 notes 4 and 5"
+        },
+        {
+          "param": "iload_min",
+          "cond": "1.5 V ≤ VIN - VOUT ≤ 12 V (guaranteed to regulate above 10 mA)",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.01,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), minimum load current and Note 5, page 3"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN - VOUT = 1.5 V",
+          "min": 0.9,
+          "typ": 1.1,
+          "max": 1.5,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, current limit, page 3"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 0.8 A, ΔVOUT = 1 %",
+          "min": null,
+          "typ": 1.1,
+          "max": 1.3,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, dropout voltage, page 3"
+        },
+        {
+          "param": "vref",
+          "cond": "IOUT = 10 mA, TJ = 25 °C",
+          "min": 1.232,
+          "typ": 1.25,
+          "max": 1.268,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, reference voltage, page 2"
+        },
+        {
+          "param": "vref",
+          "cond": "IOUT = 10 mA, 1.5 V ≤ VIN - VOUT ≤ 12 V, full temperature range",
+          "min": 1.2125,
+          "typ": 1.25,
+          "max": 1.2875,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, reference voltage, bold values, page 2"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "SOT-223, soldered to copper over a ground plane (46 °C/W to above 90 °C/W depending on the copper area)",
+          "min": null,
+          "typ": 90.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings (thermal resistance), page 2"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "all packages",
+          "min": null,
+          "typ": 15.0,
+          "max": null,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), electrical characteristics, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "AMS1117 datasheet (Advanced Monolithic Systems, undated), absolute maximum ratings, page 2"
+        }
+      ]
+    }
+  ]
+}

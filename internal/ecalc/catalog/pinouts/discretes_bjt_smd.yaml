@@ -1,0 +1,247 @@
+- id: bc847
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BC847 (SOT-23)", da: "BC847 (SOT-23)", de: "BC847 (SOT-23)", el: "BC847 (SOT-23)", en: "BC847 (SOT-23)", es: "BC847 (SOT-23)", fr: "BC847 (SOT-23)", hi: "BC847 (SOT-23)", it: "BC847 (SOT-23)", ja: "BC847 (SOT-23)", nl: "BC847 (SOT-23)", "no": "BC847 (SOT-23)", pl: "BC847 (SOT-23)", pt: "BC847 (SOT-23)", sv: "BC847 (SOT-23)", zh: "BC847 (SOT-23)"}
+  doc: {en: "NPN small-signal transistors of the BC846 to BC848 family in the SOT-23 case, headline part BC847 (45 V, 100 mA); variants BC846 (65 V) and BC848 (30 V), drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "NPN-Kleinsignaltransistoren der Reihe BC846 bis BC848 im SOT-23-Gehäuse, Hauptteil BC847 (45 V, 100 mA); Varianten BC846 (65 V) und BC848 (30 V), von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Pin 1 is the base, pin 2 the emitter, pin 3 (alone at the top) the collector (B-E-C), a different order from the BC547 in TO-92 (C-B-E): the SOT-23 version is not a pin-for-pin copy of the leaded part. The marking is a device code, not the type number, and it depends on the maker: onsemi prints 1E, 1F, 1G for BC847A, B, C, Diodes Incorporated prints K1Q, K1R, K1M (the same codes for the BC846 and BC848). The suffix letter is the gain group A 110 to 220, B 200 to 450, C 420 to 800. Complementary PNP types: BC856 to BC858. Power depends on the board: 225 mW on FR-5, 300 mW on alumina.", de: "Pin 1 ist die Basis, Pin 2 der Emitter, Pin 3 (allein oben) der Kollektor (B-E-C), anders als beim BC547 im TO-92 (C-B-E): Die SOT-23-Version ist keine pingleiche Kopie des bedrahteten Teils. Der Aufdruck ist ein Gerätecode, nicht die Typnummer, und er hängt vom Hersteller ab: onsemi druckt 1E, 1F, 1G für BC847A, B, C, Diodes Incorporated druckt K1Q, K1R, K1M (für BC846 und BC848 dieselben Codes). Der Zusatzbuchstabe ist die Verstärkungsgruppe A 110 bis 220, B 200 bis 450, C 420 bis 800. Komplementäre PNP-Typen: BC856 bis BC858. Die Verlustleistung hängt von der Platine ab: 225 mW auf FR-5, 300 mW auf Aluminiumoxid."}
+  tags: ["bc847", "bc846", "bc848", "bc847a", "bc847b", "bc847c", "1e", "1f", "1g", "k1q", "k1r", "k1m", "npn", "kleinsignal", "small signal", "transistor", "smd", "sot23", "sot-23", "to-236", "base", "basis", "emitter", "collector", "kollektor", "b-e-c"]
+  source: "onsemi BC846ALT1/D Rev. 21 (September 2026), page 1 (SOT-23 case 318 style 6, symbol 1 BASE, 2 EMITTER, 3 COLLECTOR, ratings), page 2 (electrical characteristics) and page 12 (marking codes); cross-check Diodes Incorporated BC846A-BC848C DS11108 Rev. 28-2 (May 2025) page 1 (top view B, E, C)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: ic, max: "100 mA"}
+    - {param: ptot, max: "225 mW", cond: {en: "FR-5 board 1.0 x 0.75 x 0.062 in, TA = 25 °C", de: "FR-5-Platine 1,0 x 0,75 x 0,062 in, TA = 25 °C"}}
+    - {param: ptot, max: "300 mW", cond: {en: "alumina substrate 0.4 x 0.3 x 0.024 in, TA = 25 °C", de: "Aluminiumoxid-Substrat 0,4 x 0,3 x 0,024 in, TA = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "110", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800", de: "IC = 2 mA, VCE = 5 V; Verstärkungsgruppen A 110 bis 220, B 200 bis 450, C 420 bis 800"}}
+    - {param: vce_sat, max: "250 mV", cond: "IC = 10 mA, IB = 0.5 mA"}
+    - {param: vce_sat, max: "600 mV", cond: "IC = 100 mA, IB = 5 mA"}
+    - {param: ft, min: "100 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 100 MHz"}
+  variants:
+    - id: bc847
+      name: {en: "BC847", de: "BC847"}
+      specs:
+        - {param: complement, text: "BC857"}
+        - {param: marking, text: "1E / 1F / 1G (A / B / C, onsemi); K1Q / K1R / K1M (Diodes)"}
+        - {param: vceo, max: "45 V"}
+        - {param: vcbo, max: "50 V"}
+        - {param: vebo, max: "6 V"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: bc846
+      name: {en: "BC846", de: "BC846"}
+      specs:
+        - {param: complement, text: "BC856"}
+        - {param: marking, text: "1A / 1B / 3C (A / B / C, onsemi); K1Q / K1R (Diodes)"}
+        - {param: vceo, max: "65 V"}
+        - {param: vcbo, max: "80 V"}
+        - {param: vebo, max: "6 V"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: bc848
+      name: {en: "BC848", de: "BC848"}
+      specs:
+        - {param: complement, text: "BC858"}
+        - {param: marking, text: "1J / 1K / 1L (A / B / C, onsemi); K1Q / K1R / K1M (Diodes)"}
+        - {param: vceo, max: "30 V"}
+        - {param: vcbo, max: "30 V"}
+        - {param: vebo, max: "5 V"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: bc857
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BC857 (SOT-23)", da: "BC857 (SOT-23)", de: "BC857 (SOT-23)", el: "BC857 (SOT-23)", en: "BC857 (SOT-23)", es: "BC857 (SOT-23)", fr: "BC857 (SOT-23)", hi: "BC857 (SOT-23)", it: "BC857 (SOT-23)", ja: "BC857 (SOT-23)", nl: "BC857 (SOT-23)", "no": "BC857 (SOT-23)", pl: "BC857 (SOT-23)", pt: "BC857 (SOT-23)", sv: "BC857 (SOT-23)", zh: "BC857 (SOT-23)"}
+  doc: {en: "PNP small-signal transistors of the BC856 to BC858 family in the SOT-23 case, headline part BC857 (45 V, 100 mA); variants BC856 (65 V) and BC858 (30 V), drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "PNP-Kleinsignaltransistoren der Reihe BC856 bis BC858 im SOT-23-Gehäuse, Hauptteil BC857 (45 V, 100 mA); Varianten BC856 (65 V) und BC858 (30 V), von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Pin 1 is the base, pin 2 the emitter, pin 3 (alone at the top) the collector (B-E-C), the same as the NPN BC847 and different from the BC557 in TO-92 (C-B-E). Voltages and currents are magnitudes. The marking is a device code that depends on the maker: onsemi prints 3E, 3F, 3G for BC857A, B, C, Diodes Incorporated prints K3A, K3B, K3G. The suffix letter is the gain group A 125 to 250, B 220 to 475, C 420 to 800. Complementary NPN types: BC846 to BC848. Power depends on the board: 225 mW on FR-5, 300 mW on alumina.", de: "Pin 1 ist die Basis, Pin 2 der Emitter, Pin 3 (allein oben) der Kollektor (B-E-C), wie beim NPN BC847 und anders als beim BC557 im TO-92 (C-B-E). Spannungen und Ströme sind Beträge. Der Aufdruck ist ein Gerätecode und hängt vom Hersteller ab: onsemi druckt 3E, 3F, 3G für BC857A, B, C, Diodes Incorporated druckt K3A, K3B, K3G. Der Zusatzbuchstabe ist die Verstärkungsgruppe A 125 bis 250, B 220 bis 475, C 420 bis 800. Komplementäre NPN-Typen: BC846 bis BC848. Die Verlustleistung hängt von der Platine ab: 225 mW auf FR-5, 300 mW auf Aluminiumoxid."}
+  tags: ["bc857", "bc856", "bc858", "bc857a", "bc857b", "bc857c", "3e", "3f", "3g", "k3a", "k3b", "k3g", "pnp", "kleinsignal", "small signal", "transistor", "smd", "sot23", "sot-23", "to-236", "base", "basis", "emitter", "collector", "kollektor", "b-e-c"]
+  source: "onsemi BC856ALT1/D Rev. 18 (November 2026), page 1 (SOT-23 case 318 style 6, symbol 1 BASE, 2 EMITTER, 3 COLLECTOR, ratings), page 2 (marking codes) and page 3 (electrical characteristics); cross-check Diodes Incorporated BC856A-BC858C DS11207 Rev. 28-2 (2025) page 1 (top view B, E, C)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "100 mA"}
+    - {param: ptot, max: "225 mW", cond: {en: "FR-5 board 1.0 x 0.75 x 0.062 in, TA = 25 °C", de: "FR-5-Platine 1,0 x 0,75 x 0,062 in, TA = 25 °C"}}
+    - {param: ptot, max: "300 mW", cond: {en: "alumina substrate 0.4 x 0.3 x 0.024 in, TA = 25 °C", de: "Aluminiumoxid-Substrat 0,4 x 0,3 x 0,024 in, TA = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "125", max: "800", cond: {en: "IC = 2 mA, VCE = 5 V; gain groups A 125 to 250, B 220 to 475, C 420 to 800", de: "IC = 2 mA, VCE = 5 V; Verstärkungsgruppen A 125 bis 250, B 220 bis 475, C 420 bis 800"}}
+    - {param: vce_sat, max: "300 mV", cond: "IC = 10 mA, IB = 0.5 mA"}
+    - {param: vce_sat, max: "650 mV", cond: "IC = 100 mA, IB = 5 mA"}
+    - {param: ft, min: "100 MHz", cond: "IC = 10 mA, VCE = 5 V, f = 100 MHz"}
+  variants:
+    - id: bc857
+      name: {en: "BC857", de: "BC857"}
+      specs:
+        - {param: complement, text: "BC847"}
+        - {param: marking, text: "3E / 3F / 3G (A / B / C, onsemi); K3A / K3B / K3G (Diodes)"}
+        - {param: vceo, max: "45 V"}
+        - {param: vcbo, max: "50 V"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: bc856
+      name: {en: "BC856", de: "BC856"}
+      specs:
+        - {param: complement, text: "BC846"}
+        - {param: marking, text: "3A / 3B (A / B, onsemi); K3A / K3B (Diodes)"}
+        - {param: vceo, max: "65 V"}
+        - {param: vcbo, max: "80 V"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+    - id: bc858
+      name: {en: "BC858", de: "BC858"}
+      specs:
+        - {param: complement, text: "BC848"}
+        - {param: marking, text: "3J / 3K / 3L (A / B / C, onsemi); K3A / K3B / K3G (Diodes)"}
+        - {param: vceo, max: "30 V"}
+        - {param: vcbo, max: "30 V"}
+      pins:
+        - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+        - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+        - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: mmbt3904
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "MMBT3904 (SOT-23)", da: "MMBT3904 (SOT-23)", de: "MMBT3904 (SOT-23)", el: "MMBT3904 (SOT-23)", en: "MMBT3904 (SOT-23)", es: "MMBT3904 (SOT-23)", fr: "MMBT3904 (SOT-23)", hi: "MMBT3904 (SOT-23)", it: "MMBT3904 (SOT-23)", ja: "MMBT3904 (SOT-23)", nl: "MMBT3904 (SOT-23)", "no": "MMBT3904 (SOT-23)", pl: "MMBT3904 (SOT-23)", pt: "MMBT3904 (SOT-23)", sv: "MMBT3904 (SOT-23)", zh: "MMBT3904 (SOT-23)"}
+  doc: {en: "NPN general-purpose transistor MMBT3904 (40 V, 200 mA), the SOT-23 version of the 2N3904, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "NPN-Universaltransistor MMBT3904 (40 V, 200 mA), die SOT-23-Version des 2N3904, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Pin 1 is the base, pin 2 the emitter, pin 3 (alone at the top) the collector (B-E-C), a different order from the 2N3904 in TO-92 (E-B-C). The marking is a device code that depends on the maker: onsemi 1A (plus a date code), Diodes Incorporated K1N, Diotec 1AM or 1E. Power depends on the board: 225 mW on FR-5, 300 mW on alumina (Diodes: 350 mW on its board). Complement: MMBT3906.", de: "Pin 1 ist die Basis, Pin 2 der Emitter, Pin 3 (allein oben) der Kollektor (B-E-C), anders als beim 2N3904 im TO-92 (E-B-C). Der Aufdruck ist ein Gerätecode und hängt vom Hersteller ab: onsemi 1A (mit Datumscode), Diodes Incorporated K1N, Diotec 1AM oder 1E. Die Verlustleistung hängt von der Platine ab: 225 mW auf FR-5, 300 mW auf Aluminiumoxid (Diodes: 350 mW auf der eigenen Platine). Komplementärtyp: MMBT3906."}
+  tags: ["mmbt3904", "smmbt3904", "2n3904", "1a", "1am", "k1n", "npn", "universaltransistor", "general purpose", "transistor", "smd", "sot23", "sot-23", "to-236", "base", "basis", "emitter", "collector", "kollektor", "b-e-c"]
+  source: "onsemi MMBT3904LT1/D Rev. 15 (September 2026), page 1 (SOT-23 case 318 style 6, symbol 1 BASE, 2 EMITTER, 3 COLLECTOR, marking 1AM, ratings) and page 2 (electrical characteristics); cross-check Diodes Incorporated MMBT3904 DS30036 Rev. 27-2 (2025) page 1 and Diotec MMBT3904 (version 2025-11-18)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "MMBT3906"}
+    - {param: marking, text: "1A (onsemi, plus date code); K1N (Diodes); 1AM or 1E (Diotec)"}
+    - {param: vceo, max: "40 V"}
+    - {param: vcbo, max: "60 V"}
+    - {param: vebo, max: "6 V"}
+    - {param: ic, max: "200 mA"}
+    - {param: ptot, max: "225 mW", cond: {en: "FR-5 board 1.0 x 0.75 x 0.062 in, TA = 25 °C", de: "FR-5-Platine 1,0 x 0,75 x 0,062 in, TA = 25 °C"}}
+    - {param: ptot, max: "300 mW", cond: {en: "alumina substrate 0.4 x 0.3 x 0.024 in, TA = 25 °C", de: "Aluminiumoxid-Substrat 0,4 x 0,3 x 0,024 in, TA = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "300", cond: "IC = 10 mA, VCE = 1 V"}
+    - {param: vce_sat, max: "200 mV", cond: "IC = 10 mA, IB = 1 mA"}
+    - {param: vce_sat, max: "300 mV", cond: "IC = 50 mA, IB = 5 mA"}
+    - {param: ft, min: "300 MHz", cond: "IC = 10 mA, VCE = 20 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: mmbt3906
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "MMBT3906 (SOT-23)", da: "MMBT3906 (SOT-23)", de: "MMBT3906 (SOT-23)", el: "MMBT3906 (SOT-23)", en: "MMBT3906 (SOT-23)", es: "MMBT3906 (SOT-23)", fr: "MMBT3906 (SOT-23)", hi: "MMBT3906 (SOT-23)", it: "MMBT3906 (SOT-23)", ja: "MMBT3906 (SOT-23)", nl: "MMBT3906 (SOT-23)", "no": "MMBT3906 (SOT-23)", pl: "MMBT3906 (SOT-23)", pt: "MMBT3906 (SOT-23)", sv: "MMBT3906 (SOT-23)", zh: "MMBT3906 (SOT-23)"}
+  doc: {en: "PNP general-purpose transistor MMBT3906 (40 V, 200 mA), the SOT-23 version of the 2N3906, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "PNP-Universaltransistor MMBT3906 (40 V, 200 mA), die SOT-23-Version des 2N3906, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Pin 1 is the base, pin 2 the emitter, pin 3 (alone at the top) the collector (B-E-C), a different order from the 2N3906 in TO-92 (E-B-C). Voltages and currents are magnitudes. The marking is a device code that depends on the maker: onsemi 2A (plus a date code), Diodes Incorporated K3N, Diotec 2A or 3E. Power depends on the board: 225 mW on FR-5, 300 mW on alumina. Complement: MMBT3904.", de: "Pin 1 ist die Basis, Pin 2 der Emitter, Pin 3 (allein oben) der Kollektor (B-E-C), anders als beim 2N3906 im TO-92 (E-B-C). Spannungen und Ströme sind Beträge. Der Aufdruck ist ein Gerätecode und hängt vom Hersteller ab: onsemi 2A (mit Datumscode), Diodes Incorporated K3N, Diotec 2A oder 3E. Die Verlustleistung hängt von der Platine ab: 225 mW auf FR-5, 300 mW auf Aluminiumoxid. Komplementärtyp: MMBT3904."}
+  tags: ["mmbt3906", "smmbt3906", "2n3906", "2a", "2am", "k3n", "pnp", "universaltransistor", "general purpose", "transistor", "smd", "sot23", "sot-23", "to-236", "base", "basis", "emitter", "collector", "kollektor", "b-e-c"]
+  source: "onsemi MMBT3906LT1/D Rev. 15 (September 2026), page 1 (SOT-23 case 318 style 6, symbol 1 BASE, 2 EMITTER, 3 COLLECTOR, marking 2AM, ratings) and page 2 (electrical characteristics); cross-check Diodes Incorporated MMBT3906 DS30059 Rev. 23-2 (2025) page 1 and Diotec MMBT3906 (version 2025-11-18)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: complement, text: "MMBT3904"}
+    - {param: marking, text: "2A (onsemi, plus date code); K3N (Diodes); 2A or 3E (Diotec)"}
+    - {param: vceo, max: "40 V"}
+    - {param: vcbo, max: "40 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "200 mA"}
+    - {param: ptot, max: "225 mW", cond: {en: "FR-5 board 1.0 x 0.75 x 0.062 in, TA = 25 °C", de: "FR-5-Platine 1,0 x 0,75 x 0,062 in, TA = 25 °C"}}
+    - {param: ptot, max: "300 mW", cond: {en: "alumina substrate 0.4 x 0.3 x 0.024 in, TA = 25 °C", de: "Aluminiumoxid-Substrat 0,4 x 0,3 x 0,024 in, TA = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "100", max: "300", cond: "IC = 10 mA, VCE = 1 V"}
+    - {param: vce_sat, max: "250 mV", cond: "IC = 10 mA, IB = 1 mA"}
+    - {param: vce_sat, max: "400 mV", cond: "IC = 50 mA, IB = 5 mA"}
+    - {param: ft, min: "250 MHz", cond: "IC = 10 mA, VCE = 20 V, f = 100 MHz"}
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: s8050_sot23
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "S8050 (SOT-23)", da: "S8050 (SOT-23)", de: "S8050 (SOT-23)", el: "S8050 (SOT-23)", en: "S8050 (SOT-23)", es: "S8050 (SOT-23)", fr: "S8050 (SOT-23)", hi: "S8050 (SOT-23)", it: "S8050 (SOT-23)", ja: "S8050 (SOT-23)", nl: "S8050 (SOT-23)", "no": "S8050 (SOT-23)", pl: "S8050 (SOT-23)", pt: "S8050 (SOT-23)", sv: "S8050 (SOT-23)", zh: "S8050 (SOT-23)"}
+  doc: {en: "NPN medium-power transistor S8050 (25 V, 500 mA) in the SOT-23 case, marking J3Y, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "NPN-Transistor mittlerer Leistung S8050 (25 V, 500 mA) im SOT-23-Gehäuse, Aufdruck J3Y, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Pin 1 is the base, pin 2 the emitter, pin 3 (alone at the top) the collector (B-E-C), a different order from the S8050 in TO-92 (E-B-C). The case is marked J3Y (a device code, not the type number); the same code can be used by other makers for other types, so check the maker's sheet. The gain rank letters are L 120 to 200, H 200 to 350, J 300 to 400. Complement: S8550 (marking 2TY). Power is 300 mW only. The data rest on the Jiangsu Changjiang sheet.", de: "Pin 1 ist die Basis, Pin 2 der Emitter, Pin 3 (allein oben) der Kollektor (B-E-C), anders als beim S8050 im TO-92 (E-B-C). Das Gehäuse trägt den Aufdruck J3Y (ein Gerätecode, nicht die Typnummer); derselbe Code kann bei anderen Herstellern für andere Typen stehen, prüfe also das Datenblatt des Herstellers. Die Verstärkungsränge sind L 120 bis 200, H 200 bis 350, J 300 bis 400. Komplementärtyp: S8550 (Aufdruck 2TY). Die Verlustleistung beträgt nur 300 mW. Die Daten stützen sich auf das Datenblatt von Jiangsu Changjiang."}
+  tags: ["s8050", "mmbt8050", "j3y", "8050 smd", "npn", "transistor", "push-pull", "transistor", "smd", "sot23", "sot-23", "to-236", "base", "basis", "emitter", "collector", "kollektor", "b-e-c"]
+  source: "Jiangsu Changjiang Electronics Technology S8050 SOT-23 sheet Rev. 2.0, page 1 (1. BASE 2. EMITTER 3. COLLECTOR, MARKING J3Y, maximum ratings, electrical characteristics, hFE classification)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "NPN transistor", de: "NPN-Transistor"}}
+    - {param: complement, text: "S8550"}
+    - {param: marking, text: "J3Y"}
+    - {param: vceo, max: "25 V"}
+    - {param: vcbo, max: "40 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "500 mA"}
+    - {param: ptot, max: "300 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "120", max: "400", cond: {en: "IC = 50 mA, VCE = 1 V; ranks L 120 to 200, H 200 to 350, J 300 to 400", de: "IC = 50 mA, VCE = 1 V; Ränge L 120 bis 200, H 200 bis 350, J 300 bis 400"}}
+    - {param: vce_sat, max: "600 mV", cond: "IC = 500 mA, IB = 50 mA"}
+    - {param: ft, min: "150 MHz", cond: "IC = 20 mA, VCE = 6 V, f = 30 MHz"}
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}
+
+- id: s8550_sot23
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "S8550 (SOT-23)", da: "S8550 (SOT-23)", de: "S8550 (SOT-23)", el: "S8550 (SOT-23)", en: "S8550 (SOT-23)", es: "S8550 (SOT-23)", fr: "S8550 (SOT-23)", hi: "S8550 (SOT-23)", it: "S8550 (SOT-23)", ja: "S8550 (SOT-23)", nl: "S8550 (SOT-23)", "no": "S8550 (SOT-23)", pl: "S8550 (SOT-23)", pt: "S8550 (SOT-23)", sv: "S8550 (SOT-23)", zh: "S8550 (SOT-23)"}
+  doc: {en: "PNP medium-power transistor S8550 (25 V, 500 mA) in the SOT-23 case, marking 2TY, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "PNP-Transistor mittlerer Leistung S8550 (25 V, 500 mA) im SOT-23-Gehäuse, Aufdruck 2TY, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Pin 1 is the base, pin 2 the emitter, pin 3 (alone at the top) the collector (B-E-C), a different order from the S8550 in TO-92 (E-B-C). Voltages and currents are magnitudes. The case is marked 2TY (a device code, not the type number); check the maker's sheet before relying on a code. The gain rank letters are L 120 to 200, H 200 to 350, J 300 to 400. Complement: S8050 (marking J3Y). Power is 300 mW only. The data rest on the Jiangsu Changjiang sheet.", de: "Pin 1 ist die Basis, Pin 2 der Emitter, Pin 3 (allein oben) der Kollektor (B-E-C), anders als beim S8550 im TO-92 (E-B-C). Spannungen und Ströme sind Beträge. Das Gehäuse trägt den Aufdruck 2TY (ein Gerätecode, nicht die Typnummer); prüfe das Datenblatt des Herstellers, bevor du dich auf einen Code verlässt. Die Verstärkungsränge sind L 120 bis 200, H 200 bis 350, J 300 bis 400. Komplementärtyp: S8050 (Aufdruck J3Y). Die Verlustleistung beträgt nur 300 mW. Die Daten stützen sich auf das Datenblatt von Jiangsu Changjiang."}
+  tags: ["s8550", "mmbt8550", "2ty", "8550 smd", "pnp", "transistor", "push-pull", "transistor", "smd", "sot23", "sot-23", "to-236", "base", "basis", "emitter", "collector", "kollektor", "b-e-c"]
+  source: "Jiangsu Changjiang Electronics Technology S8550 SOT-23 sheet Rev. 2.0, page 1 (1. BASE 2. EMITTER 3. COLLECTOR, MARKING 2TY, maximum ratings, electrical characteristics, hFE classification)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "PNP transistor", de: "PNP-Transistor"}}
+    - {param: complement, text: "S8050"}
+    - {param: marking, text: "2TY"}
+    - {param: vceo, max: "25 V"}
+    - {param: vcbo, max: "40 V"}
+    - {param: vebo, max: "5 V"}
+    - {param: ic, max: "500 mA"}
+    - {param: ptot, max: "300 mW", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: hfe, min: "120", max: "400", cond: {en: "IC = 50 mA, VCE = 1 V; ranks L 120 to 200, H 200 to 350, J 300 to 400", de: "IC = 50 mA, VCE = 1 V; Ränge L 120 bis 200, H 200 bis 350, J 300 bis 400"}}
+    - {param: vce_sat, max: "600 mV", cond: "IC = 500 mA, IB = 50 mA"}
+    - {param: ft, min: "150 MHz", cond: "IC = 20 mA, VCE = 6 V, f = 30 MHz"}
+  pins:
+    - {number: "1", name: "B", function: {en: "Base", de: "Basis"}, type: signal}
+    - {number: "2", name: "E", function: {en: "Emitter", de: "Emitter"}, type: signal}
+    - {number: "3", name: "C", function: {en: "Collector", de: "Kollektor"}, type: signal}

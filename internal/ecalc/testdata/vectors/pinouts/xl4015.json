@@ -1,0 +1,177 @@
+{
+  "pinout": "xl4015",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 1,
+        "signal": 4,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "XLSEMI XL4015 Rev 2.0, page 2, Figure 2 (TO263-5L top view) and Table 1"
+        },
+        {
+          "number": "2",
+          "name": "FB",
+          "type": "signal",
+          "ref": "XLSEMI XL4015 Rev 2.0, page 2, Figure 2 (TO263-5L top view) and Table 1"
+        },
+        {
+          "number": "3",
+          "name": "SW",
+          "type": "signal",
+          "ref": "XLSEMI XL4015 Rev 2.0, page 2, Figure 2 (TO263-5L top view) and Table 1"
+        },
+        {
+          "number": "4",
+          "name": "VC",
+          "type": "signal",
+          "ref": "XLSEMI XL4015 Rev 2.0, page 2, Figure 2 (TO263-5L top view) and Table 1"
+        },
+        {
+          "number": "5",
+          "name": "VIN",
+          "type": "power",
+          "ref": "XLSEMI XL4015 Rev 2.0, page 2, Figure 2 (TO263-5L top view) and Table 1"
+        },
+        {
+          "number": "6",
+          "name": "SW",
+          "type": "signal",
+          "ref": "XLSEMI XL4015 Rev 2.0, page 2, Figure 2 (TO263-5L top view) and Table 1"
+        }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "5 A step-down (buck) converter, 180 kHz",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "-0.3 V to 40 V",
+          "min": null,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 4 (absolute maximum ratings)"
+        },
+        {
+          "param": "tj",
+          "cond": "operating junction temperature -40 °C to 125 °C",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 4"
+        },
+        {
+          "param": "vin",
+          "cond": "input operation voltage",
+          "min": 8.0,
+          "typ": null,
+          "max": 36.0,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 5 (DC parameters)"
+        },
+        {
+          "param": "iq",
+          "cond": "VFB = 5 V",
+          "min": null,
+          "typ": 0.0021000000000000003,
+          "max": 0.005,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 5 (quiescent supply current)"
+        },
+        {
+          "param": "vout",
+          "cond": "adjustable output",
+          "min": 1.25,
+          "typ": null,
+          "max": 32.0,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 1 (features)"
+        },
+        {
+          "param": "iout",
+          "cond": "constant output current capability",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 1 (features)"
+        },
+        {
+          "param": "ilim",
+          "cond": "switch current limit, VFB = 0 V",
+          "min": null,
+          "typ": 7.0,
+          "max": null,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 5"
+        },
+        {
+          "param": "vdo",
+          "cond": "minimum dropout voltage",
+          "min": null,
+          "typ": 0.3,
+          "max": null,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 1 (features)"
+        },
+        {
+          "param": "vref",
+          "cond": "feedback voltage, VIN = 8 V to 40 V, VOUT = 5 V, ILOAD = 0.5 A to 5 A",
+          "min": 1.225,
+          "typ": 1.25,
+          "max": 1.275,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 5, system parameters"
+        },
+        {
+          "param": "rds_on",
+          "cond": "output power PMOS, VFB = 0 V, VIN = 12 V, ISW = 5 A",
+          "min": null,
+          "typ": 0.06,
+          "max": 0.08,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 5"
+        },
+        {
+          "param": "fsw",
+          "min": 144000.0,
+          "typ": 180000.0,
+          "max": 216000.0,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 5 (oscillator frequency)"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO263-5L, junction to ambient, no heat sink, free air",
+          "min": null,
+          "typ": 30.0,
+          "max": null,
+          "text": "",
+          "ref": "XLSEMI XL4015 datasheet Rev 2.0, page 4"
+        }
+      ]
+    }
+  ]
+}

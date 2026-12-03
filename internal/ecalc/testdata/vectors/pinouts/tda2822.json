@@ -1,0 +1,109 @@
+{
+  "pinout": "tda2822",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OUT1",
+          "type": "signal",
+          "ref": "ST TDA2822M (September 2003), page 1 PIN CONNECTION (top view)"
+        },
+        {
+          "number": "2",
+          "name": "VS",
+          "type": "power",
+          "ref": "ST TDA2822M (September 2003), page 1 PIN CONNECTION (top view)"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "ST TDA2822M (September 2003), page 1 PIN CONNECTION (top view)"
+        },
+        {
+          "number": "7",
+          "name": "IN1+",
+          "type": "signal",
+          "ref": "ST TDA2822M (September 2003), page 1 PIN CONNECTION (top view)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual low-voltage audio power amplifier (stereo or bridge)",
+          "ref": "ST TDA2822M (September 2003), p. 1 title and description"
+        },
+        {
+          "param": "vsupply",
+          "min": 1.8,
+          "typ": null,
+          "max": 15.0,
+          "ref": "ST TDA2822M (September 2003), p. 3, Electrical Characteristics, Stereo: Vs"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "ref": "ST TDA2822M (September 2003), p. 2, Absolute Maximum Ratings: Vs"
+        },
+        {
+          "param": "pout",
+          "cond": "stereo, each channel, RL = 8 Ω, VS = 6 V, f = 1 kHz, d = 10 %",
+          "min": 0.3,
+          "typ": 0.38,
+          "max": null,
+          "ref": "ST TDA2822M (September 2003), p. 3, Electrical Characteristics, Stereo: Po"
+        },
+        {
+          "param": "pout",
+          "cond": "stereo, each channel, RL = 8 Ω, VS = 9 V, f = 1 kHz, d = 10 %",
+          "min": null,
+          "typ": 1.0,
+          "max": null,
+          "ref": "ST TDA2822M (September 2003), p. 3, Electrical Characteristics, Stereo: Po"
+        },
+        {
+          "param": "pout",
+          "cond": "stereo, each channel, RL = 16 Ω, VS = 6 V, f = 1 kHz, d = 10 %",
+          "min": 0.17,
+          "typ": 0.22,
+          "max": null,
+          "ref": "ST TDA2822M (September 2003), p. 3, Electrical Characteristics, Stereo: Po"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.006,
+          "max": 0.009,
+          "ref": "ST TDA2822M (September 2003), p. 3, Electrical Characteristics, Stereo: Id"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "ST TDA2822M (September 2003), p. 2, Absolute Maximum Ratings: Ptot"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "ST TDA2822M (September 2003), p. 2, Absolute Maximum Ratings: Tstg, Tj"
+        }
+      ]
+    }
+  ]
+}

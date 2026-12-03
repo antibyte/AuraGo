@@ -26,6 +26,107 @@
           "type": "power",
           "ref": "TI SLVS047L, table Pin Functions (OUTPUT 3) and figure KCS (TO-220), top lead; onsemi LM337/D, Pin 3 Vout"
         }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Adjustable negative voltage regulator",
+          "ref": "TI SLVS047L p. 1, title"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": -40,
+          "text": "",
+          "ref": "TI SLVS047L p. 4, 7.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLVS047L p. 4, 7.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLVS047L p. 4, 7.1, Tstg"
+        },
+        {
+          "param": "vout",
+          "min": -37,
+          "typ": null,
+          "max": -1.2,
+          "text": "",
+          "ref": "TI SLVS047L p. 1, Features / Description (-1.2 V to -37 V)"
+        },
+        {
+          "param": "iout",
+          "min": 0.01,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "TI SLVS047L p. 4, 7.3 Recommended Operating Conditions, IO; p. 1 Features"
+        },
+        {
+          "param": "iload_min",
+          "min": null,
+          "typ": 0.0025,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI SLVS047L p. 5, 7.5, minimum output current to maintain regulation"
+        },
+        {
+          "param": "ilim",
+          "cond": "peak output current, LM337, |VI − VO| ≤ 15 V",
+          "min": 1.5,
+          "typ": 2.2,
+          "max": null,
+          "text": "",
+          "ref": "TI SLVS047L p. 5, 7.5, peak output current"
+        },
+        {
+          "param": "vdo",
+          "min": null,
+          "typ": null,
+          "max": 2.5,
+          "text": "",
+          "ref": "TI SLVS047L p. 4, 7.3 (VI − VO −2.5 V to −37 V)"
+        },
+        {
+          "param": "vref",
+          "cond": "OUTPUT to ADJUSTMENT, LM337, TJ = 25 °C, VI − VO = −3 V to −40 V, IO = 10 mA to 1.5 A",
+          "min": -1.287,
+          "typ": -1.25,
+          "max": -1.213,
+          "text": "",
+          "ref": "TI SLVS047L p. 5, 7.5 Electrical Characteristics (LM337 columns)"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 24.8,
+          "max": null,
+          "text": "",
+          "ref": "TI SLVS047L p. 4, 7.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI SLVS047L p. 4, 7.3, TJ"
+        }
       ]
     }
   ]

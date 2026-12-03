@@ -1,0 +1,141 @@
+{
+  "pinout": "nextion_hmi",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "data": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+5V",
+          "type": "power",
+          "ref": "Nextion Basic Series Introduction, XH2.54 4P (+5V, TX, RX, GND); Nextion FAQ, 5V (Red)"
+        },
+        {
+          "number": "2",
+          "name": "TX",
+          "type": "data",
+          "ref": "Nextion Basic Series Introduction, second contact TX; Nextion FAQ, TX (Blue) to the control device's RX"
+        },
+        {
+          "number": "3",
+          "name": "RX",
+          "type": "data",
+          "ref": "Nextion Basic Series Introduction, third contact RX; Nextion FAQ, RX (Yellow) to the control device's TX"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Nextion Basic Series Introduction, fourth contact GND; Nextion FAQ, GND (Black)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Nextion (on-board processor)",
+          "ref": "Nextion Basic Series Introduction, Onboard processor and memory"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "320 × 240",
+          "ref": "Nextion NX3224T024 datasheet, Specifications, Resolution 320×240 pixel"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "2.4 inch (NX3224T024)",
+          "ref": "Nextion NX3224T024 datasheet page title and 2.4” dimension"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "TTL serial (UART)",
+          "ref": "Nextion NX3224T024 datasheet, Interfaces Performance: Serial Port Mode TTL 3.3V, Serial Port 4Pin_2.54mm"
+        },
+        {
+          "param": "touch",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Resistive",
+          "ref": "Nextion NX3224T024 datasheet, Specifications, Touch type Resistive"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "65536 colours (RGB565)",
+          "ref": "Nextion NX3224T024 datasheet, Specifications, Color 64K 65536 colors, 16 bit 565"
+        },
+        {
+          "param": "vsupply",
+          "cond": "",
+          "min": 4.75,
+          "typ": 5.0,
+          "max": 7.0,
+          "text": "",
+          "ref": "Nextion NX3224T024 datasheet, Electronic Characteristics, Operating Voltage 4.75 / 5 / 7 V"
+        },
+        {
+          "param": "icc",
+          "cond": "VCC = 5 V, brightness 100 %",
+          "min": null,
+          "typ": 0.09,
+          "max": null,
+          "text": "",
+          "ref": "Nextion NX3224T024 datasheet, Electronic Characteristics, Operating Current 90 mA"
+        },
+        {
+          "param": "icc",
+          "cond": "sleep mode",
+          "min": null,
+          "typ": 0.015,
+          "max": null,
+          "text": "",
+          "ref": "Nextion NX3224T024 datasheet, Electronic Characteristics, SLEEP Mode 15 mA"
+        },
+        {
+          "param": "vih",
+          "cond": "serial input RX",
+          "min": 2.0,
+          "typ": 3.3,
+          "max": 5.0,
+          "text": "",
+          "ref": "Nextion NX3224T024 datasheet, Interfaces Performance, Input High Voltage 2.0 / 3.3 / 5.0 V"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 253.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "Nextion NX3224T024 datasheet, Working Environment, Working Temperature -20 / 25 / 70 °C (5V, humidity 60 %)"
+        }
+      ]
+    }
+  ]
+}

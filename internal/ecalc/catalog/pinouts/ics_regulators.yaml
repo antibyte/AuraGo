@@ -1,0 +1,721 @@
+# Regulators, references and power ICs (batch E). The sources behind every item are in documentation/ecalc-sources/pinouts/ics/;
+# a changed pin or spec updates that record, this file and the item's vector together.
+
+- id: l78l05
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "L78L05 (TO-92)", da: "L78L05 (TO-92)", de: "L78L05 (TO-92)", el: "L78L05 (TO-92)", en: "L78L05 (TO-92)", es: "L78L05 (TO-92)", fr: "L78L05 (TO-92)", hi: "L78L05 (TO-92)", it: "L78L05 (TO-92)", ja: "L78L05 (TO-92)", nl: "L78L05 (TO-92)", no: "L78L05 (TO-92)", pl: "L78L05 (TO-92)", pt: "L78L05 (TO-92)", sv: "L78L05 (TO-92)", zh: "L78L05 (TO-92)"}
+  doc: {en: "Fixed 5 V positive linear regulator for up to 100 mA (L78L05, also sold as 78L05, UA78L05 and MC78L05), drawn from the front: flat side towards you, leads pointing down, positions 1 to 3 from left to right.", de: "Positiver 5-V-Festspannungsregler (linear) für bis zu 100 mA (L78L05, auch als 78L05, UA78L05 und MC78L05 im Handel), von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Positionen 1 bis 3 von links nach rechts."}
+  notes: {en: "From the front the order is output, ground, input: the opposite way round to the L78xx in TO-220 (input, ground, output), so a 78L05 and a 7805 cannot be swapped in the same footprint. ST, TI and onsemi number the TO-92 leads the same way (1 output, 2 ground, 3 input). The part is also made in SOT-89 (1 output, 2 ground, 3 input, tab ground) and in SO-8 (pin 1 output, pins 2, 3, 6 and 7 ground, pin 8 input, pins 4 and 5 not connected); only the TO-92 is drawn here. The input must stay at least about 2 V above the output (dropout 2 V typical at 40 mA, minimum input 7 V in the test conditions) and at most 30 V for the 5 V version.", de: "Von vorn ist die Reihenfolge Ausgang, Masse, Eingang: umgekehrt zum L78xx im TO-220 (Eingang, Masse, Ausgang), ein 78L05 und ein 7805 lassen sich also nicht auf demselben Footprint tauschen. ST, TI und onsemi nummerieren die TO-92-Anschlüsse gleich (1 Ausgang, 2 Masse, 3 Eingang). Das Bauteil gibt es auch im SOT-89 (1 Ausgang, 2 Masse, 3 Eingang, Fahne Masse) und im SO-8 (Pin 1 Ausgang, Pin 2, 3, 6 und 7 Masse, Pin 8 Eingang, Pin 4 und 5 nicht angeschlossen); gezeichnet ist hier nur das TO-92. Der Eingang muss mindestens etwa 2 V über dem Ausgang liegen (Dropout typisch 2 V bei 40 mA, in den Testbedingungen mindestens 7 V Eingang) und bei der 5-V-Version höchstens 30 V."}
+  tags: ["l78l05", "78l05", "l78l", "ua78l05", "mc78l05", "lm78l05", "regulator", "spannungsregler", "festspannungsregler", "5v", "100ma", "linear", "to92", "to-92"]
+  source: "ST DS0424 Rev 30 (August 2024) Figure 2 (pin connections, bottom view for TO-92) and Tables 1, 2 and 4 (L78L05C); Texas Instruments UA78L SLVS010X (June 2023) Figure 5-2 and Table 5-1; onsemi MC78L00A/D Rev. 21 (July 2025) page 1"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "OUTPUT", function: {en: "Regulated 5 V output", de: "Geregelter 5-V-Ausgang"}, type: power}
+    - {number: "2", name: "COMMON", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+  specs:
+    - {param: type, text: {en: "Fixed 5 V positive linear regulator", de: "Positiver 5-V-Festspannungsregler (linear)"}}
+    - {param: vin_max, max: "30 V", cond: {en: "output voltages 3.3 V to 9 V", de: "Ausgangsspannungen 3,3 V bis 9 V"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: iq, max: "6 mA", cond: "TJ = 25 °C"}
+    - {param: iq, max: "5.5 mA", cond: "TJ = 125 °C"}
+    - {param: vout, min: "4.6 V", typ: "5 V", max: "5.4 V", cond: "TJ = 25 °C, VI = 10 V, IO = 40 mA"}
+    - {param: vout, min: "4.5 V", max: "5.5 V", cond: {en: "IO = 1 mA to 40 mA, VI = 7 V to 20 V", de: "IO = 1 mA bis 40 mA, VI = 7 V bis 20 V"}}
+    - {param: iout, max: "100 mA"}
+    - {param: vdo, typ: "2 V", cond: "IO = 40 mA"}
+    - {param: rth_jc, max: "200 °C/W", cond: "TO-92"}
+    - {param: top, min: "0 °C", max: "125 °C", cond: {en: "operating junction temperature, L78L05C (L78L05AB: -40 °C to 125 °C)", de: "Betriebs-Sperrschichttemperatur, L78L05C (L78L05AB: -40 °C bis 125 °C)"}}
+
+- id: ams1117
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "AMS1117 (SOT-223)", da: "AMS1117 (SOT-223)", de: "AMS1117 (SOT-223)", el: "AMS1117 (SOT-223)", en: "AMS1117 (SOT-223)", es: "AMS1117 (SOT-223)", fr: "AMS1117 (SOT-223)", hi: "AMS1117 (SOT-223)", it: "AMS1117 (SOT-223)", ja: "AMS1117 (SOT-223)", nl: "AMS1117 (SOT-223)", no: "AMS1117 (SOT-223)", pl: "AMS1117 (SOT-223)", pt: "AMS1117 (SOT-223)", sv: "AMS1117 (SOT-223)", zh: "AMS1117 (SOT-223)"}
+  doc: {en: "1 A low-dropout linear regulator with fixed output (1.5, 1.8, 2.5, 2.85, 3.3 or 5.0 V) or adjustable output, in the SOT-223 case, drawn from above with the marking side up: pins 1 to 3 along the bottom from left to right, the tab at the top as pin 4.", de: "Low-Drop-Linearregler für 1 A mit fester Ausgangsspannung (1,5, 1,8, 2,5, 2,85, 3,3 oder 5,0 V) oder einstellbar, im SOT-223-Gehäuse, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 bis 3 unten von links nach rechts, die Fahne oben als Pin 4."}
+  notes: {en: "Pin 1 is ground on the fixed versions and the adjust pin on the adjustable version. The order (1 ground or adjust, 2 VOUT, 3 VIN) is the same as the LM1117 and LD1117 in SOT-223, but not the same as the 78xx family (input, ground, output) or the LM317 (adjust, output, input) in a three-lead case. The AMS1117 datasheet marks the tab as output only on its TO-252 drawing, not on the SOT-223 drawing; on the part the tab is the output as on other 1117 types, so keep it away from ground and from other copper. Dropout is guaranteed up to 0.8 A only (typically 1.1 V, 1.3 V at most), and line and load regulation are specified up to 0.8 A; the current limit is 0.9 to 1.5 A. The maximum input is 15 V, and the SOT-223 dissipates about 1.2 W (Note 2). The adjustable version needs 5 to 10 mA minimum load. Marking on modules is often only \"1117\" plus the voltage (for example 1117-3.3): the maker is then unknown and the data of the clones can differ.", de: "Pin 1 ist bei den Festspannungsversionen Masse und bei der einstellbaren Version der Einstellanschluss. Die Reihenfolge (1 Masse oder Einstellung, 2 VOUT, 3 VIN) ist dieselbe wie beim LM1117 und LD1117 im SOT-223, aber nicht wie bei der 78xx-Familie (Eingang, Masse, Ausgang) oder dem LM317 (Einstellung, Ausgang, Eingang) in einem dreibeinigen Gehäuse. Das Datenblatt des AMS1117 kennzeichnet die Fahne nur in der TO-252-Zeichnung als Ausgang, nicht in der SOT-223-Zeichnung; am Bauteil liegt die Fahne wie bei anderen 1117-Typen am Ausgang, halte sie also von Masse und anderen Kupferflächen fern. Der Dropout ist nur bis 0,8 A garantiert (typisch 1,1 V, höchstens 1,3 V), auch Line- und Load-Regulation sind bis 0,8 A spezifiziert; die Strombegrenzung liegt bei 0,9 bis 1,5 A. Die maximale Eingangsspannung beträgt 15 V, und das SOT-223 verträgt etwa 1,2 W (Note 2). Die einstellbare Version braucht 5 bis 10 mA Mindestlast. Auf Modulen steht oft nur \"1117\" mit der Spannung (zum Beispiel 1117-3.3): Dann ist der Hersteller unbekannt, und die Daten von Nachbauten können abweichen."}
+  tags: ["ams1117", "ams1117-3.3", "ams1117-5.0", "ams1117-adj", "1117", "lm1117", "ld1117", "regulator", "spannungsregler", "ldo", "low dropout", "1a", "3.3v", "sot223", "sot-223", "to-261", "adj", "tab", "fahne"]
+  source: "Advanced Monolithic Systems AMS1117 datasheet (undated, 9 pages), page 1 (Pin Connections, SOT-223 Top View; ordering information), page 2 (absolute maximum ratings, output voltage) and page 3 (dropout, current limit, quiescent current, thermal resistance)"
+  shape:
+    type: to
+    package: sot223
+    pins: ["1", "2", "3", "4"]
+  variants:
+    - id: ams1117_33
+      name: {en: "AMS1117-3.3", de: "AMS1117-3.3"}
+      pins:
+        - {number: "1", name: "ADJ/GND", function: {en: "Adjust input on the adjustable version, ground on the fixed versions", de: "Einstelleingang bei der einstellbaren Version, Masse bei den Festspannungsversionen"}, type: signal}
+        - {number: "2", name: "OUTPUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power}
+        - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "4", name: "OUTPUT", function: {en: "Tab, normally connected to the output (pin 2); the datasheet states this only for the TO-252 version", de: "Fahne, normalerweise mit dem Ausgang (Pin 2) verbunden; das Datenblatt nennt das nur für die TO-252-Version"}, type: power}
+      specs:
+        - {param: vout, min: "3.251 V", typ: "3.3 V", max: "3.349 V", cond: {en: "VIN = 4.8 V, IOUT = 0 mA, TJ = 25 °C", de: "VIN = 4,8 V, IOUT = 0 mA, TJ = 25 °C"}}
+        - {param: vout, min: "3.201 V", typ: "3.3 V", max: "3.399 V", cond: {en: "VIN = 4.8 V, IOUT = 0 mA, full temperature range", de: "VIN = 4,8 V, IOUT = 0 mA, voller Temperaturbereich"}}
+    - id: ams1117_50
+      name: {en: "AMS1117-5.0", de: "AMS1117-5.0"}
+      pins:
+        - {number: "1", name: "ADJ/GND", function: {en: "Adjust input on the adjustable version, ground on the fixed versions", de: "Einstelleingang bei der einstellbaren Version, Masse bei den Festspannungsversionen"}, type: signal}
+        - {number: "2", name: "OUTPUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power}
+        - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "4", name: "OUTPUT", function: {en: "Tab, normally connected to the output (pin 2); the datasheet states this only for the TO-252 version", de: "Fahne, normalerweise mit dem Ausgang (Pin 2) verbunden; das Datenblatt nennt das nur für die TO-252-Version"}, type: power}
+      specs:
+        - {param: vout, min: "4.925 V", typ: "5 V", max: "5.075 V", cond: {en: "VIN = 6.5 V, IOUT = 0 mA, TJ = 25 °C", de: "VIN = 6,5 V, IOUT = 0 mA, TJ = 25 °C"}}
+        - {param: vout, min: "4.85 V", typ: "5 V", max: "5.15 V", cond: {en: "VIN = 6.5 V, IOUT = 0 mA, full temperature range", de: "VIN = 6,5 V, IOUT = 0 mA, voller Temperaturbereich"}}
+    - id: ams1117_25
+      name: {en: "AMS1117-2.5", de: "AMS1117-2.5"}
+      pins:
+        - {number: "1", name: "ADJ/GND", function: {en: "Adjust input on the adjustable version, ground on the fixed versions", de: "Einstelleingang bei der einstellbaren Version, Masse bei den Festspannungsversionen"}, type: signal}
+        - {number: "2", name: "OUTPUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power}
+        - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "4", name: "OUTPUT", function: {en: "Tab, normally connected to the output (pin 2); the datasheet states this only for the TO-252 version", de: "Fahne, normalerweise mit dem Ausgang (Pin 2) verbunden; das Datenblatt nennt das nur für die TO-252-Version"}, type: power}
+      specs:
+        - {param: vout, min: "2.463 V", typ: "2.5 V", max: "2.537 V", cond: "VIN = 4 V, IOUT = 0 mA, TJ = 25 °C"}
+        - {param: vout, min: "2.425 V", typ: "2.5 V", max: "2.575 V", cond: {en: "VIN = 4 V, IOUT = 0 mA, full temperature range", de: "VIN = 4 V, IOUT = 0 mA, voller Temperaturbereich"}}
+    - id: ams1117_18
+      name: {en: "AMS1117-1.8", de: "AMS1117-1.8"}
+      pins:
+        - {number: "1", name: "ADJ/GND", function: {en: "Adjust input on the adjustable version, ground on the fixed versions", de: "Einstelleingang bei der einstellbaren Version, Masse bei den Festspannungsversionen"}, type: signal}
+        - {number: "2", name: "OUTPUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power}
+        - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "4", name: "OUTPUT", function: {en: "Tab, normally connected to the output (pin 2); the datasheet states this only for the TO-252 version", de: "Fahne, normalerweise mit dem Ausgang (Pin 2) verbunden; das Datenblatt nennt das nur für die TO-252-Version"}, type: power}
+      specs:
+        - {param: vout, min: "1.773 V", typ: "1.8 V", max: "1.827 V", cond: {en: "VIN = 3.3 V, IOUT = 0 mA, TJ = 25 °C", de: "VIN = 3,3 V, IOUT = 0 mA, TJ = 25 °C"}}
+        - {param: vout, min: "1.746 V", typ: "1.8 V", max: "1.854 V", cond: {en: "VIN = 3.3 V, IOUT = 0 mA, full temperature range", de: "VIN = 3,3 V, IOUT = 0 mA, voller Temperaturbereich"}}
+    - id: ams1117_15
+      name: {en: "AMS1117-1.5", de: "AMS1117-1.5"}
+      pins:
+        - {number: "1", name: "ADJ/GND", function: {en: "Adjust input on the adjustable version, ground on the fixed versions", de: "Einstelleingang bei der einstellbaren Version, Masse bei den Festspannungsversionen"}, type: signal}
+        - {number: "2", name: "OUTPUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power}
+        - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "4", name: "OUTPUT", function: {en: "Tab, normally connected to the output (pin 2); the datasheet states this only for the TO-252 version", de: "Fahne, normalerweise mit dem Ausgang (Pin 2) verbunden; das Datenblatt nennt das nur für die TO-252-Version"}, type: power}
+      specs:
+        - {param: vout, min: "1.478 V", typ: "1.5 V", max: "1.522 V", cond: "VIN = 3 V, IOUT = 0 mA, TJ = 25 °C"}
+        - {param: vout, min: "1.455 V", typ: "1.5 V", max: "1.545 V", cond: {en: "VIN = 3 V, IOUT = 0 mA, full temperature range", de: "VIN = 3 V, IOUT = 0 mA, voller Temperaturbereich"}}
+    - id: ams1117_285
+      name: {en: "AMS1117-2.85", de: "AMS1117-2.85"}
+      pins:
+        - {number: "1", name: "ADJ/GND", function: {en: "Adjust input on the adjustable version, ground on the fixed versions", de: "Einstelleingang bei der einstellbaren Version, Masse bei den Festspannungsversionen"}, type: signal}
+        - {number: "2", name: "OUTPUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power}
+        - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "4", name: "OUTPUT", function: {en: "Tab, normally connected to the output (pin 2); the datasheet states this only for the TO-252 version", de: "Fahne, normalerweise mit dem Ausgang (Pin 2) verbunden; das Datenblatt nennt das nur für die TO-252-Version"}, type: power}
+      specs:
+        - {param: vout, min: "2.808 V", typ: "2.85 V", max: "2.892 V", cond: {en: "VIN = 4.35 V, IOUT = 0 mA, TJ = 25 °C", de: "VIN = 4,35 V, IOUT = 0 mA, TJ = 25 °C"}}
+        - {param: vout, min: "2.7645 V", typ: "2.85 V", max: "2.9355 V", cond: {en: "VIN = 4.35 V, IOUT = 0 mA, full temperature range", de: "VIN = 4,35 V, IOUT = 0 mA, voller Temperaturbereich"}}
+    - id: ams1117_adj
+      name: {en: "AMS1117 (adjustable)", de: "AMS1117 (einstellbar)"}
+      pins:
+        - {number: "1", name: "ADJ/GND", function: {en: "Adjust input on the adjustable version, ground on the fixed versions", de: "Einstelleingang bei der einstellbaren Version, Masse bei den Festspannungsversionen"}, type: signal}
+        - {number: "2", name: "OUTPUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power}
+        - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "4", name: "OUTPUT", function: {en: "Tab, normally connected to the output (pin 2); the datasheet states this only for the TO-252 version", de: "Fahne, normalerweise mit dem Ausgang (Pin 2) verbunden; das Datenblatt nennt das nur für die TO-252-Version"}, type: power}
+      specs:
+        - {param: type, text: {en: "Adjustable positive low-dropout linear regulator", de: "Einstellbarer positiver Low-Drop-Linearregler"}}
+        - {param: iload_min, typ: "5 mA", max: "10 mA", cond: {en: "1.5 V ≤ VIN - VOUT ≤ 12 V (guaranteed to regulate above 10 mA)", de: "1,5 V ≤ VIN - VOUT ≤ 12 V (Regelung ab 10 mA garantiert)"}}
+        - {param: vref, min: "1.232 V", typ: "1.25 V", max: "1.268 V", cond: "IOUT = 10 mA, TJ = 25 °C"}
+        - {param: vref, min: "1.2125 V", typ: "1.25 V", max: "1.2875 V", cond: {en: "IOUT = 10 mA, 1.5 V ≤ VIN - VOUT ≤ 12 V, full temperature range", de: "IOUT = 10 mA, 1,5 V ≤ VIN - VOUT ≤ 12 V, voller Temperaturbereich"}}
+  specs:
+    - {param: type, text: {en: "Fixed positive low-dropout linear regulator", de: "Positiver Low-Drop-Linearregler mit fester Spannung"}}
+    - {param: vin_max, max: "15 V"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: iq, typ: "5 mA", max: "11 mA", cond: {en: "fixed versions, VIN - VOUT = 1.5 V", de: "Festspannungsversionen, VIN - VOUT = 1,5 V"}}
+    - {param: iout, max: "1 A", cond: {en: "rated output current; dropout and regulation are specified up to 0.8 A", de: "Nennausgangsstrom; Dropout und Regelung sind bis 0,8 A spezifiziert"}}
+    - {param: ilim, min: "900 mA", typ: "1100 mA", max: "1500 mA", cond: {en: "VIN - VOUT = 1.5 V", de: "VIN - VOUT = 1,5 V"}}
+    - {param: vdo, typ: "1.1 V", max: "1.3 V", cond: {en: "IOUT = 0.8 A, ΔVOUT = 1 %", de: "IOUT = 0,8 A, ΔVOUT = 1 %"}}
+    - {param: rth_ja, typ: "90 °C/W", cond: {en: "SOT-223, soldered to copper over a ground plane (46 °C/W to above 90 °C/W depending on the copper area)", de: "SOT-223, auf Kupferfläche über Massefläche gelötet (46 °C/W bis über 90 °C/W je nach Kupferfläche)"}}
+    - {param: rth_jc, typ: "15 °C/W", cond: {en: "all packages", de: "alle Gehäuse"}}
+    - {param: top, min: "-40 °C", max: "125 °C", cond: {en: "operating junction temperature", de: "Betriebs-Sperrschichttemperatur"}}
+
+- id: lm2940
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM2940 (TO-220)", da: "LM2940 (TO-220)", de: "LM2940 (TO-220)", el: "LM2940 (TO-220)", en: "LM2940 (TO-220)", es: "LM2940 (TO-220)", fr: "LM2940 (TO-220)", hi: "LM2940 (TO-220)", it: "LM2940 (TO-220)", ja: "LM2940 (TO-220)", nl: "LM2940 (TO-220)", no: "LM2940 (TO-220)", pl: "LM2940 (TO-220)", pt: "LM2940 (TO-220)", sv: "LM2940 (TO-220)", zh: "LM2940 (TO-220)"}
+  doc: {en: "1 A low-dropout positive regulator with fixed output (5, 8, 9, 10, 12 or 15 V) in the TO-220 case, drawn from the front: label side towards you, leads pointing down, pins 1 to 3 from left to right.", de: "Positiver 1-A-Low-Drop-Spannungsregler mit fester Ausgangsspannung (5, 8, 9, 10, 12 oder 15 V) im TO-220-Gehäuse, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten, Pin 1 bis 3 von links nach rechts."}
+  notes: {en: "The metal tab is ground (TI's pin 4 in the NDE package), unlike the LM317 and LM1117, where the tab is the output. The lead order input, ground, output is the same as the L78xx. The LM2940 is also made in DDPAK/TO-263 (KTT) and SOT-223 (DCY): both have the same three leads in the same order (1 IN, 2 GND, 3 OUT; the tab is GND in both), but only the TO-220 is drawn here. The output capacitor must be at least 22 µF and its ESR matters for stability. Reverse battery protection and mirror-image insertion are built in; the 60 V (LM2940-N, 100 ms) or 45 V (LM2940C, 1 ms) in the limit table are transients, the operating input range is 26 V at most. The data here are TI's.", de: "Die Metallfahne liegt auf Masse (bei TI Pin 4 im NDE-Gehäuse), anders als beim LM317 und LM1117, wo die Fahne der Ausgang ist. Die Anschlussfolge Eingang, Masse, Ausgang entspricht dem L78xx. Den LM2940 gibt es auch im DDPAK/TO-263 (KTT) und im SOT-223 (DCY): beide haben dieselben drei Anschlüsse in derselben Reihenfolge (1 IN, 2 GND, 3 OUT; die Fahne ist jeweils GND), gezeichnet ist hier aber nur das TO-220. Der Ausgangskondensator muss mindestens 22 µF haben, und sein ESR ist für die Stabilität wichtig. Verpolschutz und Schutz gegen verdrehtes Einsetzen sind eingebaut; die 60 V (LM2940-N, 100 ms) oder 45 V (LM2940C, 1 ms) in der Grenzwerttabelle sind Transienten, der Eingangsbereich im Betrieb reicht bis höchstens 26 V. Die Daten hier sind die von TI."}
+  tags: ["lm2940", "lm2940-5.0", "lm2940c", "lm2940-n", "regulator", "spannungsregler", "ldo", "low dropout", "1a", "automotive", "kfz", "5v", "12v", "to220", "to-220", "nde"]
+  source: "Texas Instruments LM2940-N, LM2940C datasheet SNVS769J (December 2014), section 5, NDE package figure (TO-220, front view) and Pin Functions table; sections 6.1 to 6.7"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  variants:
+    - id: lm2940_5
+      name: {en: "LM2940-5.0", de: "LM2940-5.0"}
+      pins:
+        - {number: "1", name: "IN", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "2", name: "GND", function: {en: "Ground, also on the tab", de: "Masse, auch an der Metallfahne"}, type: ground}
+        - {number: "3", name: "OUT", function: {en: "Regulated output; needs an output capacitor of at least 22 µF", de: "Geregelter Ausgang; braucht einen Ausgangskondensator von mindestens 22 µF"}, type: power}
+      specs:
+        - {param: vin, min: "6.25 V", max: "26 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "4.75 V", typ: "5 V", max: "5.25 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "4.85 V", typ: "5 V", max: "5.15 V", cond: "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C"}
+    - id: lm2940_8
+      name: {en: "LM2940-8.0", de: "LM2940-8.0"}
+      pins:
+        - {number: "1", name: "IN", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "2", name: "GND", function: {en: "Ground, also on the tab", de: "Masse, auch an der Metallfahne"}, type: ground}
+        - {number: "3", name: "OUT", function: {en: "Regulated output; needs an output capacitor of at least 22 µF", de: "Geregelter Ausgang; braucht einen Ausgangskondensator von mindestens 22 µF"}, type: power}
+      specs:
+        - {param: vin, min: "9.4 V", max: "26 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "7.6 V", typ: "8 V", max: "8.4 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "7.76 V", typ: "8 V", max: "8.24 V", cond: "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C"}
+    - id: lm2940_9
+      name: {en: "LM2940-9.0", de: "LM2940-9.0"}
+      pins:
+        - {number: "1", name: "IN", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "2", name: "GND", function: {en: "Ground, also on the tab", de: "Masse, auch an der Metallfahne"}, type: ground}
+        - {number: "3", name: "OUT", function: {en: "Regulated output; needs an output capacitor of at least 22 µF", de: "Geregelter Ausgang; braucht einen Ausgangskondensator von mindestens 22 µF"}, type: power}
+      specs:
+        - {param: vin, min: "10.5 V", max: "26 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "8.55 V", typ: "9 V", max: "9.45 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "8.73 V", typ: "9 V", max: "9.27 V", cond: "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C"}
+    - id: lm2940_10
+      name: {en: "LM2940-10", de: "LM2940-10"}
+      pins:
+        - {number: "1", name: "IN", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "2", name: "GND", function: {en: "Ground, also on the tab", de: "Masse, auch an der Metallfahne"}, type: ground}
+        - {number: "3", name: "OUT", function: {en: "Regulated output; needs an output capacitor of at least 22 µF", de: "Geregelter Ausgang; braucht einen Ausgangskondensator von mindestens 22 µF"}, type: power}
+      specs:
+        - {param: vin, min: "11.5 V", max: "26 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "9.5 V", typ: "10 V", max: "10.5 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "9.7 V", typ: "10 V", max: "10.3 V", cond: "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C"}
+    - id: lm2940_12
+      name: {en: "LM2940-12", de: "LM2940-12"}
+      pins:
+        - {number: "1", name: "IN", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "2", name: "GND", function: {en: "Ground, also on the tab", de: "Masse, auch an der Metallfahne"}, type: ground}
+        - {number: "3", name: "OUT", function: {en: "Regulated output; needs an output capacitor of at least 22 µF", de: "Geregelter Ausgang; braucht einen Ausgangskondensator von mindestens 22 µF"}, type: power}
+      specs:
+        - {param: vin, min: "13.6 V", max: "26 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "11.4 V", typ: "12 V", max: "12.6 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "11.64 V", typ: "12 V", max: "12.36 V", cond: "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C"}
+    - id: lm2940_15
+      name: {en: "LM2940-15", de: "LM2940-15"}
+      pins:
+        - {number: "1", name: "IN", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+        - {number: "2", name: "GND", function: {en: "Ground, also on the tab", de: "Masse, auch an der Metallfahne"}, type: ground}
+        - {number: "3", name: "OUT", function: {en: "Regulated output; needs an output capacitor of at least 22 µF", de: "Geregelter Ausgang; braucht einen Ausgangskondensator von mindestens 22 µF"}, type: power}
+      specs:
+        - {param: vin, min: "16.75 V", max: "26 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "14.25 V", typ: "15 V", max: "15.75 V", cond: "5 mA ≤ IOUT ≤ 1 A"}
+        - {param: vout, min: "14.55 V", typ: "15 V", max: "15.45 V", cond: "5 mA ≤ IOUT ≤ 1 A, TJ = 25 °C"}
+  specs:
+    - {param: type, text: {en: "Fixed positive low-dropout linear regulator", de: "Positiver Low-Drop-Linearregler mit fester Spannung"}}
+    - {param: vin_max, max: "60 V", cond: {en: "LM2940-N, 100 ms transient", de: "LM2940-N, Transiente von 100 ms"}}
+    - {param: vin_max, max: "45 V", cond: {en: "LM2940C, 1 ms transient", de: "LM2940C, Transiente von 1 ms"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: iq, typ: "10 mA", max: "20 mA", cond: "LM2940-N, VOUT + 2 V ≤ VIN ≤ 26 V, IOUT = 5 mA"}
+    - {param: iq, typ: "30 mA", max: "60 mA", cond: "LM2940-N, VIN = VOUT + 5 V, IOUT = 1 A"}
+    - {param: iout, min: "1 A", cond: {en: "output current in excess of 1 A", de: "Ausgangsstrom von mehr als 1 A"}}
+    - {param: ilim, min: "1.6 A", typ: "1.9 A", cond: {en: "short-circuit current, TJ = 25 °C", de: "Kurzschlussstrom, TJ = 25 °C"}}
+    - {param: vdo, typ: "0.5 V", max: "1 V", cond: "IOUT = 1 A"}
+    - {param: vdo, typ: "110 mV", max: "200 mV", cond: "IOUT = 100 mA"}
+    - {param: rth_ja, typ: "23.3 °C/W", cond: "TO-220 (NDE)"}
+    - {param: top, min: "-40 °C", max: "125 °C", cond: {en: "LM2940-N and LM2940C, TO-220 (NDE)", de: "LM2940-N und LM2940C, TO-220 (NDE)"}}
+
+- id: lm338
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM338 (TO-220)", da: "LM338 (TO-220)", de: "LM338 (TO-220)", el: "LM338 (TO-220)", en: "LM338 (TO-220)", es: "LM338 (TO-220)", fr: "LM338 (TO-220)", hi: "LM338 (TO-220)", it: "LM338 (TO-220)", ja: "LM338 (TO-220)", nl: "LM338 (TO-220)", no: "LM338 (TO-220)", pl: "LM338 (TO-220)", pt: "LM338 (TO-220)", sv: "LM338 (TO-220)", zh: "LM338 (TO-220)"}
+  doc: {en: "Adjustable positive voltage regulator for up to 5 A, output 1.2 V to 32 V, drawn from the front: label side towards you, leads pointing down, pins 1 to 3 from left to right.", de: "Einstellbarer positiver Spannungsregler für bis zu 5 A, Ausgang 1,2 V bis 32 V, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten, Pin 1 bis 3 von links nach rechts."}
+  notes: {en: "The lead order (adjust, output, input) is the same as the LM317 in TO-220, so the LM338 can take the place of an LM317 where the current is higher. TI's TO-220 figure does not label the tab; the steel TO-3 version (LM138, LM338K) has the case connected to the output, and the tab of the LM317 is the output too, but check the tab on the part before putting a heat sink on it (the datasheet does not say). The regulator needs a minimum load of about 3.5 mA (10 mA at most) and at least 3 V between input and output. The input-to-output difference must not exceed 40 V; the current limit allows at least 7 A for 0.5 ms peaks and the current limit falls with a large difference (1 A at 30 V). The LM138 (military, steel TO-3) is a different part with a TJ of -55 °C to 150 °C.", de: "Die Anschlussfolge (Einstellung, Ausgang, Eingang) entspricht dem LM317 im TO-220; der LM338 kann den LM317 also dort ersetzen, wo mehr Strom gebraucht wird. In der TO-220-Abbildung von TI ist die Fahne nicht bezeichnet; bei der Stahlversion TO-3 (LM138, LM338K) liegt das Gehäuse am Ausgang, und auch beim LM317 ist die Fahne der Ausgang, prüfe die Fahne aber am Bauteil, bevor du einen Kühlkörper daran setzt (das Datenblatt sagt es nicht). Der Regler braucht eine Mindestlast von etwa 3,5 mA (höchstens 10 mA) und mindestens 3 V zwischen Eingang und Ausgang. Die Differenz zwischen Eingang und Ausgang darf 40 V nicht übersteigen; die Strombegrenzung lässt mindestens 7 A für Spitzen von 0,5 ms zu, und die Strombegrenzung sinkt bei großer Differenz (1 A bei 30 V). Der LM138 (militärisch, Stahl-TO-3) ist ein anderes Bauteil mit TJ von -55 °C bis 150 °C."}
+  tags: ["lm338", "lm338t", "lm138", "lm38", "regulator", "spannungsregler", "adjustable", "einstellbar", "5a", "adj", "vin", "vout", "to220", "to-220", "nde"]
+  source: "Texas Instruments LM138, LM338 datasheet SNVS771D (May 2025), section 4, Figure 4-2 (NDE package, TO-220, front view) and Table 4-1; sections 5.1 to 5.5"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "ADJ", function: {en: "Sets the output voltage through a resistor divider", de: "Stellt die Ausgangsspannung über einen Spannungsteiler ein"}, type: signal}
+    - {number: "2", name: "VOUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power}
+    - {number: "3", name: "VIN", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power}
+  specs:
+    - {param: type, text: {en: "Adjustable positive linear regulator, 5 A", de: "Einstellbarer positiver Linearregler, 5 A"}}
+    - {param: vin_max, max: "40 V", cond: {en: "input-to-output voltage differential", de: "Spannungsdifferenz zwischen Eingang und Ausgang"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vout, min: "1.2 V", max: "32 V", cond: {en: "adjustable output range", de: "einstellbarer Ausgangsbereich"}}
+    - {param: iout, max: "5 A"}
+    - {param: iload_min, typ: "3.5 mA", max: "10 mA", cond: {en: "VIN - VOUT = 35 V, TJ = 0 °C to 125 °C", de: "VIN - VOUT = 35 V, TJ = 0 °C bis 125 °C"}}
+    - {param: ilim, min: "5 A", typ: "8 A", cond: {en: "DC, VIN - VOUT ≤ 10 V, TJ = 0 °C to 125 °C", de: "Gleichstrom, VIN - VOUT ≤ 10 V, TJ = 0 °C bis 125 °C"}}
+    - {param: ilim, min: "7 A", typ: "12 A", cond: {en: "0.5 ms peak, VIN - VOUT ≤ 10 V, TJ = 0 °C to 125 °C", de: "Spitze von 0,5 ms, VIN - VOUT ≤ 10 V, TJ = 0 °C bis 125 °C"}}
+    - {param: vdo, max: "3 V", cond: {en: "smallest input-to-output differential of the recommended operating conditions, not a measured dropout", de: "kleinste Eingangs-Ausgangs-Differenz der empfohlenen Betriebsbedingungen, kein gemessener Dropout"}}
+    - {param: vref, min: "1.19 V", typ: "1.24 V", max: "1.29 V", cond: {en: "3 V ≤ VIN - VOUT ≤ 35 V, 10 mA ≤ IOUT ≤ 5 A, P ≤ 50 W, TJ = 0 °C to 125 °C", de: "3 V ≤ VIN - VOUT ≤ 35 V, 10 mA ≤ IOUT ≤ 5 A, P ≤ 50 W, TJ = 0 °C bis 125 °C"}}
+    - {param: top, min: "0 °C", max: "125 °C", cond: {en: "operating junction temperature, LM338", de: "Betriebs-Sperrschichttemperatur, LM338"}}
+
+- id: lm317l
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM317L (TO-92)", da: "LM317L (TO-92)", de: "LM317L (TO-92)", el: "LM317L (TO-92)", en: "LM317L (TO-92)", es: "LM317L (TO-92)", fr: "LM317L (TO-92)", hi: "LM317L (TO-92)", it: "LM317L (TO-92)", ja: "LM317L (TO-92)", nl: "LM317L (TO-92)", no: "LM317L (TO-92)", pl: "LM317L (TO-92)", pt: "LM317L (TO-92)", sv: "LM317L (TO-92)", zh: "LM317L (TO-92)"}
+  doc: {en: "Adjustable positive voltage regulator for up to 100 mA, in the TO-92 case, drawn from the front: flat side towards you, leads pointing down, positions 1 to 3 from left to right.", de: "Einstellbarer positiver Spannungsregler für bis zu 100 mA im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Positionen 1 bis 3 von links nach rechts."}
+  notes: {en: "The numbers here are positions from the left. The makers number the leads differently: TI numbers them 1 input, 2 output, 3 adjustment (TO-92 \"LP\"), ST numbers them 1 adjust, 2 input, 3 output. Both agree on the order seen from the front: adjust, output, input. That is the order of the LM317 in TO-220, but not of the 78L05 in TO-92 (output, ground, input): an LM317L and a 78L05 look alike and cannot be swapped. The regulator needs a minimum load of about 3.5 mA (5 mA at most) and a difference of at least 3 V (ST) or 2.5 V (TI) between input and output. TI's current datasheet covers several chip versions (legacy and new) with slightly different limits; the values here are ST's. The SO-8 and TSSOP versions have other pin numbers (TI: D package pin 1 input, 4 adjustment, 2, 3, 6, 7 output).", de: "Die Nummern hier sind Positionen von links. Die Hersteller nummerieren die Anschlüsse unterschiedlich: TI nummeriert 1 Eingang, 2 Ausgang, 3 Einstellung (TO-92 \"LP\"), ST nummeriert 1 Einstellung, 2 Eingang, 3 Ausgang. Beide stimmen in der Reihenfolge von vorn überein: Einstellung, Ausgang, Eingang. Das ist die Reihenfolge des LM317 im TO-220, aber nicht die des 78L05 im TO-92 (Ausgang, Masse, Eingang): Ein LM317L und ein 78L05 sehen gleich aus und lassen sich nicht tauschen. Der Regler braucht eine Mindestlast von etwa 3,5 mA (höchstens 5 mA) und eine Differenz von mindestens 3 V (ST) oder 2,5 V (TI) zwischen Eingang und Ausgang. Das aktuelle Datenblatt von TI umfasst mehrere Chipversionen (Legacy und neu) mit leicht abweichenden Grenzwerten; die Werte hier sind die von ST. Die Versionen SO-8 und TSSOP haben andere Pin-Nummern (TI: D-Gehäuse Pin 1 Eingang, 4 Einstellung, 2, 3, 6, 7 Ausgang)."}
+  tags: ["lm317l", "lm317lz", "lm217l", "regulator", "spannungsregler", "adjustable", "einstellbar", "100ma", "adj", "adjust", "to92", "to-92", "lp"]
+  source: "ST LM217L/LM317L DocID2168 Rev 7 (September 2015), section 2, Figure 2 (pin connections, bottom view for TO-92); Texas Instruments LM317L datasheet SLCS144G (August 2026), section 4, LP package figure and Table 4-1"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "ADJUST", function: {en: "Sets the output voltage through a resistor divider", de: "Stellt die Ausgangsspannung über einen Spannungsteiler ein"}, type: signal, notes: {en: "Position 1 here; TI's table calls it pin 3, ST pin 1.", de: "Hier Position 1; die Tabelle von TI nennt ihn Pin 3, ST Pin 1."}}
+    - {number: "2", name: "OUTPUT", function: {en: "Regulated output", de: "Geregelter Ausgang"}, type: power, notes: {en: "Position 2 here; pin 2 at TI, pin 3 at ST.", de: "Hier Position 2; bei TI Pin 2, bei ST Pin 3."}}
+    - {number: "3", name: "INPUT", function: {en: "Unregulated input voltage", de: "Ungeregelte Eingangsspannung"}, type: power, notes: {en: "Position 3 here; TI's table calls it pin 1, ST pin 2.", de: "Hier Position 3; die Tabelle von TI nennt ihn Pin 1, ST Pin 2."}}
+  specs:
+    - {param: type, text: {en: "Adjustable positive linear regulator, 100 mA", de: "Einstellbarer positiver Linearregler, 100 mA"}}
+    - {param: vin_max, max: "40 V", cond: {en: "input-to-output voltage differential", de: "Spannungsdifferenz zwischen Eingang und Ausgang"}}
+    - {param: tstg, min: "-55 °C", max: "150 °C"}
+    - {param: vout, min: "1.25 V", max: "37 V", cond: {en: "adjustable output range (TI recommended operating conditions; the legacy SHE chip: 32 V)", de: "einstellbarer Ausgangsbereich (empfohlene Betriebsbedingungen von TI; Legacy-Chip SHE: 32 V)"}}
+    - {param: iout, min: "100 mA", typ: "200 mA", cond: {en: "maximum output current, VI - VO = 3 V to 13 V", de: "maximaler Ausgangsstrom, VI - VO = 3 V bis 13 V"}}
+    - {param: iout, typ: "50 mA", cond: {en: "maximum output current, VI - VO = 40 V", de: "maximaler Ausgangsstrom, VI - VO = 40 V"}}
+    - {param: iload_min, typ: "3.5 mA", max: "5 mA", cond: "VI - VO = 40 V"}
+    - {param: vdo, max: "3 V", cond: {en: "smallest input-to-output differential of the test conditions (ST: 3 V to 40 V), not a measured dropout", de: "kleinste Eingangs-Ausgangs-Differenz der Testbedingungen (ST: 3 V bis 40 V), kein gemessener Dropout"}}
+    - {param: vref, min: "1.2 V", typ: "1.25 V", max: "1.3 V", cond: {en: "VI - VO = 3 V to 40 V, IO = 5 mA to 100 mA, Pd < 625 mW", de: "VI - VO = 3 V bis 40 V, IO = 5 mA bis 100 mA, Pd < 625 mW"}}
+    - {param: rth_ja, max: "200 °C/W", cond: "TO-92"}
+    - {param: top, min: "0 °C", max: "125 °C", cond: {en: "operating junction temperature, LM317L", de: "Betriebs-Sperrschichttemperatur, LM317L"}}
+
+- id: lm2576
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM2576 (TO-220-5)", da: "LM2576 (TO-220-5)", de: "LM2576 (TO-220-5)", el: "LM2576 (TO-220-5)", en: "LM2576 (TO-220-5)", es: "LM2576 (TO-220-5)", fr: "LM2576 (TO-220-5)", hi: "LM2576 (TO-220-5)", it: "LM2576 (TO-220-5)", ja: "LM2576 (TO-220-5)", nl: "LM2576 (TO-220-5)", no: "LM2576 (TO-220-5)", pl: "LM2576 (TO-220-5)", pt: "LM2576 (TO-220-5)", sv: "LM2576 (TO-220-5)", zh: "LM2576 (TO-220-5)"}
+  doc: {en: "Step-down (buck) switching regulator, 3 A and 52 kHz, fixed 3.3, 5, 12 or 15 V or adjustable, in the 5-lead TO-220, drawn from the front: label side towards you, leads pointing down, pins 1 to 5 from left to right.", de: "Abwärts-Schaltregler (Buck), 3 A und 52 kHz, fest 3,3, 5, 12 oder 15 V oder einstellbar, im 5-poligen TO-220, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten, Pin 1 bis 5 von links nach rechts."}
+  notes: {en: "The metal tab is ground (TI: \"TAB IS GND\"). Pin 2 (Output) is the switch node, not the regulated voltage: it needs the inductor and a Schottky catch diode to ground, and Feedback (pin 4) is taken from behind the inductor, directly on the fixed versions and through a divider on the adjustable one. ON/OFF (pin 5) must not be left floating: low turns the regulator on, high turns it off. The pin order is the same as the LM2596 of this catalog; the LM2576 switches at 52 kHz instead of 150 kHz, so its inductor and capacitors are larger. The HV version takes 60 V in operation (63 V absolute maximum) instead of 40 V (45 V). The 5-pin DDPAK/TO-263 version (KTT, S) has the same five leads in the same order, tab ground.", de: "Die Metallfahne liegt auf Masse (TI: \"TAB IS GND\"). Pin 2 (Output) ist der Schaltknoten, nicht die geregelte Spannung: Er braucht die Spule und eine Schottky-Freilaufdiode nach Masse, und Feedback (Pin 4) wird hinter der Spule abgegriffen, bei den Festspannungsversionen direkt und bei der einstellbaren über einen Teiler. ON/OFF (Pin 5) darf nicht offen bleiben: Low schaltet den Regler ein, High schaltet ihn aus. Die Pin-Folge ist dieselbe wie beim LM2596 dieses Katalogs; der LM2576 schaltet mit 52 kHz statt 150 kHz, seine Spule und Kondensatoren sind daher größer. Die HV-Version verträgt im Betrieb 60 V (63 V Grenzwert) statt 40 V (45 V). Die 5-polige Version DDPAK/TO-263 (KTT, S) hat dieselben fünf Anschlüsse in derselben Reihenfolge, Fahne Masse."}
+  tags: ["lm2576", "lm2576t", "lm2576hv", "lm2576s", "step-down", "buck", "abwärtsregler", "abwärtswandler", "schaltregler", "switching regulator", "simple switcher", "dc-dc", "regulator", "spannungsregler", "feedback", "on/off", "3a", "to220", "to-220", "to-220-5", "kc"]
+  source: "Texas Instruments LM2576, LM2576HV datasheet SNVS107G (March 2023), section 5, Figure 5-1 (KC package, 5-pin TO-220, top view) and Table 5-1 Pin Functions; sections 6.1 to 6.10"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3", "4", "5"]
+  variants:
+    - id: lm2576
+      name: {en: "LM2576", de: "LM2576"}
+      pins:
+        - {number: "1", name: "VIN", function: {en: "Positive input supply", de: "Positive Eingangsversorgung"}, type: power}
+        - {number: "2", name: "OUTPUT", function: {en: "Internal switch output (switch node), to the inductor and the catch diode", de: "Ausgang des internen Schalters (Schaltknoten), zur Spule und zur Freilaufdiode"}, type: signal, notes: {en: "Not the regulated output: the pin switches between about the input voltage and -1 V.", de: "Nicht der geregelte Ausgang: Der Pin schaltet zwischen etwa der Eingangsspannung und -1 V."}}
+        - {number: "3", name: "GROUND", function: {en: "Circuit ground, also on the tab", de: "Schaltungsmasse, auch an der Metallfahne"}, type: ground}
+        - {number: "4", name: "FEEDBACK", function: {en: "Senses the output voltage, directly on the fixed versions or through the divider of the adjustable version", de: "Misst die Ausgangsspannung, bei den Festspannungsversionen direkt, bei der einstellbaren über den Spannungsteiler"}, type: signal}
+        - {number: "5", name: "ON/OFF", function: {en: "Shutdown input: low = on, high = off; do not leave it floating", de: "Abschalteingang: low = ein, high = aus; nicht offen lassen"}, type: signal}
+      specs:
+        - {param: vin_max, max: "45 V"}
+        - {param: vin, max: "40 V", cond: {en: "recommended supply voltage", de: "empfohlene Versorgungsspannung"}}
+        - {param: vout, min: "1.23 V", max: "37 V", cond: {en: "adjustable version, output voltage range", de: "einstellbare Version, Ausgangsspannungsbereich"}}
+        - {param: vout, min: "3.168 V", typ: "3.3 V", max: "3.432 V", cond: {en: "LM2576-3.3, 6 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C", de: "LM2576-3.3, 6 V ≤ VIN ≤ 40 V, 0,5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C"}}
+        - {param: vout, min: "4.8 V", typ: "5 V", max: "5.2 V", cond: {en: "LM2576-5.0, 8 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C", de: "LM2576-5.0, 8 V ≤ VIN ≤ 40 V, 0,5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C"}}
+        - {param: vout, min: "11.52 V", typ: "12 V", max: "12.48 V", cond: {en: "LM2576-12, 15 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C", de: "LM2576-12, 15 V ≤ VIN ≤ 40 V, 0,5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C"}}
+        - {param: vout, min: "14.4 V", typ: "15 V", max: "15.6 V", cond: {en: "LM2576-15, 18 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C", de: "LM2576-15, 18 V ≤ VIN ≤ 40 V, 0,5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C"}}
+        - {param: vref, min: "1.193 V", typ: "1.23 V", max: "1.267 V", cond: {en: "adjustable version (feedback voltage), VOUT = 5 V, 8 V ≤ VIN ≤ 40 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C", de: "einstellbare Version (Rückführspannung), VOUT = 5 V, 8 V ≤ VIN ≤ 40 V, 0,5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C"}}
+    - id: lm2576hv
+      name: {en: "LM2576HV", de: "LM2576HV"}
+      pins:
+        - {number: "1", name: "VIN", function: {en: "Positive input supply", de: "Positive Eingangsversorgung"}, type: power}
+        - {number: "2", name: "OUTPUT", function: {en: "Internal switch output (switch node), to the inductor and the catch diode", de: "Ausgang des internen Schalters (Schaltknoten), zur Spule und zur Freilaufdiode"}, type: signal, notes: {en: "Not the regulated output: the pin switches between about the input voltage and -1 V.", de: "Nicht der geregelte Ausgang: Der Pin schaltet zwischen etwa der Eingangsspannung und -1 V."}}
+        - {number: "3", name: "GROUND", function: {en: "Circuit ground, also on the tab", de: "Schaltungsmasse, auch an der Metallfahne"}, type: ground}
+        - {number: "4", name: "FEEDBACK", function: {en: "Senses the output voltage, directly on the fixed versions or through the divider of the adjustable version", de: "Misst die Ausgangsspannung, bei den Festspannungsversionen direkt, bei der einstellbaren über den Spannungsteiler"}, type: signal}
+        - {number: "5", name: "ON/OFF", function: {en: "Shutdown input: low = on, high = off; do not leave it floating", de: "Abschalteingang: low = ein, high = aus; nicht offen lassen"}, type: signal}
+      specs:
+        - {param: vin_max, max: "63 V"}
+        - {param: vin, max: "60 V", cond: {en: "recommended supply voltage", de: "empfohlene Versorgungsspannung"}}
+        - {param: vout, min: "1.23 V", max: "57 V", cond: {en: "adjustable version, output voltage range", de: "einstellbare Version, Ausgangsspannungsbereich"}}
+        - {param: vout, min: "3.168 V", typ: "3.3 V", max: "3.45 V", cond: {en: "LM2576HV-3.3, 6 V ≤ VIN ≤ 60 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C", de: "LM2576HV-3.3, 6 V ≤ VIN ≤ 60 V, 0,5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C"}}
+        - {param: vout, min: "11.52 V", typ: "12 V", max: "12.54 V", cond: {en: "LM2576HV-12, 15 V ≤ VIN ≤ 60 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C", de: "LM2576HV-12, 15 V ≤ VIN ≤ 60 V, 0,5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C"}}
+        - {param: vref, min: "1.193 V", typ: "1.23 V", max: "1.273 V", cond: {en: "adjustable version (feedback voltage), VOUT = 5 V, 8 V ≤ VIN ≤ 60 V, 0.5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C", de: "einstellbare Version (Rückführspannung), VOUT = 5 V, 8 V ≤ VIN ≤ 60 V, 0,5 A ≤ ILOAD ≤ 3 A, TJ = 25 °C"}}
+  specs:
+    - {param: type, text: {en: "Step-down switching regulator, 3 A", de: "Abwärts-Schaltregler, 3 A"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: iq, typ: "5 mA", max: "10 mA"}
+    - {param: iout, max: "3 A"}
+    - {param: ilim, min: "4.2 A", typ: "5.8 A", max: "6.9 A", cond: "TJ = 25 °C"}
+    - {param: ilim, min: "3.5 A", max: "7.5 A", cond: {en: "full operating temperature range", de: "voller Betriebstemperaturbereich"}}
+    - {param: fsw, min: "47 kHz", typ: "52 kHz", max: "58 kHz", cond: "TJ = 25 °C"}
+    - {param: fsw, min: "42 kHz", max: "63 kHz", cond: {en: "full operating temperature range", de: "voller Betriebstemperaturbereich"}}
+    - {param: rth_ja, typ: "32.4 °C/W", cond: {en: "TO-220 (KC), 4-layer JEDEC board simulation", de: "TO-220 (KC), Simulation auf 4-lagiger JEDEC-Platine"}}
+    - {param: top, min: "-40 °C", max: "125 °C", cond: {en: "operating junction temperature", de: "Betriebs-Sperrschichttemperatur"}}
+
+- id: xl4015
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "XL4015 (TO-263-5)", da: "XL4015 (TO-263-5)", de: "XL4015 (TO-263-5)", el: "XL4015 (TO-263-5)", en: "XL4015 (TO-263-5)", es: "XL4015 (TO-263-5)", fr: "XL4015 (TO-263-5)", hi: "XL4015 (TO-263-5)", it: "XL4015 (TO-263-5)", ja: "XL4015 (TO-263-5)", nl: "XL4015 (TO-263-5)", no: "XL4015 (TO-263-5)", pl: "XL4015 (TO-263-5)", pt: "XL4015 (TO-263-5)", sv: "XL4015 (TO-263-5)", zh: "XL4015 (TO-263-5)"}
+  doc: {en: "5 A, 180 kHz step-down (buck) converter in the 5-lead TO-263 (TO263-5L), drawn from above with the marking side up: the five leads along the bottom from left to right, the metal tab as pin 6.", de: "5-A-Abwärtswandler (Buck) mit 180 kHz im 5-poligen TO-263 (TO263-5L), von oben mit der Beschriftung nach oben gezeichnet: die fünf Anschlüsse unten von links nach rechts, die Metallfahne als Pin 6."}
+  notes: {en: "The metal tab is the switch node SW, not ground: do not connect the tab to ground or to a ground heat sink, and keep the copper area of the tab small, because it switches between the input voltage and about 0 V. The pin order (1 GND, 2 FB, 3 SW, 4 VC, 5 VIN) is not the order of the LM2576 or LM2596 (1 VIN, 2 output, 3 ground, 4 feedback, 5 on/off), so the two types are not interchangeable in one footprint. VC is only a bypass pin for the internal regulator (1 µF to VIN), not an input. The feedback threshold is 1.25 V and the input range 8 V to 36 V (40 V absolute maximum). In a short circuit the frequency falls from 180 kHz to 48 kHz. Pin 6 is the tab.", de: "Die Metallfahne ist der Schaltknoten SW und nicht Masse: Verbinde die Fahne nicht mit Masse oder einem auf Masse liegenden Kühlkörper und halte die Kupferfläche der Fahne klein, weil sie zwischen der Eingangsspannung und etwa 0 V schaltet. Die Pin-Folge (1 GND, 2 FB, 3 SW, 4 VC, 5 VIN) ist nicht die des LM2576 oder LM2596 (1 VIN, 2 Ausgang, 3 Masse, 4 Feedback, 5 On/Off); die Typen sind auf einem Footprint also nicht austauschbar. VC ist nur ein Pin für den Abblockkondensator des internen Reglers (1 µF nach VIN), kein Eingang. Die Feedback-Schwelle beträgt 1,25 V, der Eingangsbereich 8 V bis 36 V (40 V Grenzwert). Im Kurzschluss sinkt die Frequenz von 180 kHz auf 48 kHz. Pin 6 ist die Fahne."}
+  tags: ["xl4015", "xl4015e1", "xlsemi", "step-down", "buck", "abwärtsregler", "abwärtswandler", "schaltregler", "switching regulator", "dc-dc", "5a", "180khz", "to263", "to-263", "to263-5l", "d2pak", "fb", "sw", "vc", "vin"]
+  source: "XLSEMI XL4015 datasheet Rev 2.0, page 2 (Figure 2 pin configuration of XL4015, top view, and Table 1 pin description), page 1 (features), page 4 (absolute maximum ratings) and page 5 (electrical characteristics)"
+  shape:
+    type: to
+    package: to263
+    pins: ["1", "2", "3", "4", "5", "6"]
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground; layout is critical, keep the Schottky diode and output capacitor ground path away from it", de: "Masse; das Layout ist kritisch, die Masseführung von Schottky-Diode und Ausgangskondensator getrennt halten"}, type: ground}
+    - {number: "2", name: "FB", function: {en: "Feedback input: the divider from the output sets the voltage, threshold 1.25 V", de: "Feedback-Eingang: Der Teiler vom Ausgang stellt die Spannung ein, Schwelle 1,25 V"}, type: signal}
+    - {number: "3", name: "SW", function: {en: "Switch output (switch node) to the inductor and the catch diode", de: "Schalterausgang (Schaltknoten) zur Spule und zur Freilaufdiode"}, type: signal}
+    - {number: "4", name: "VC", function: {en: "Bypass pin of the internal regulator: 1 µF to VIN", de: "Abblockpin des internen Reglers: 1 µF nach VIN"}, type: signal}
+    - {number: "5", name: "VIN", function: {en: "Supply input, 8 V to 36 V; bypass to GND with a large capacitor", de: "Versorgungseingang, 8 V bis 36 V; mit einem großen Kondensator nach GND abblocken"}, type: power}
+    - {number: "6", name: "SW", function: {en: "Metal tab, connected to the switch node SW (pin 3), not to ground", de: "Metallfahne, mit dem Schaltknoten SW (Pin 3) verbunden, nicht mit Masse"}, type: signal}
+  specs:
+    - {param: type, text: {en: "5 A step-down (buck) converter, 180 kHz", de: "5-A-Abwärtswandler (Buck), 180 kHz"}}
+    - {param: vin_max, max: "40 V", cond: {en: "-0.3 V to 40 V", de: "-0,3 V bis 40 V"}}
+    - {param: tj, max: "125 °C", cond: {en: "operating junction temperature -40 °C to 125 °C", de: "Betriebs-Sperrschichttemperatur -40 °C bis 125 °C"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vin, min: "8 V", max: "36 V", cond: {en: "input operation voltage", de: "Eingangsspannung im Betrieb"}}
+    - {param: iq, typ: "2.1 mA", max: "5 mA", cond: "VFB = 5 V"}
+    - {param: vout, min: "1.25 V", max: "32 V", cond: {en: "adjustable output", de: "einstellbarer Ausgang"}}
+    - {param: iout, max: "5 A", cond: {en: "constant output current capability", de: "Dauerausgangsstrom"}}
+    - {param: ilim, typ: "7 A", cond: {en: "switch current limit, VFB = 0 V", de: "Strombegrenzung des Schalters, VFB = 0 V"}}
+    - {param: vdo, typ: "0.3 V", cond: {en: "minimum dropout voltage", de: "minimale Dropout-Spannung"}}
+    - {param: vref, min: "1.225 V", typ: "1.25 V", max: "1.275 V", cond: {en: "feedback voltage, VIN = 8 V to 40 V, VOUT = 5 V, ILOAD = 0.5 A to 5 A", de: "Feedback-Spannung, VIN = 8 V bis 40 V, VOUT = 5 V, ILOAD = 0,5 A bis 5 A"}}
+    - {param: rds_on, typ: "60 mΩ", max: "80 mΩ", cond: {en: "output power PMOS, VFB = 0 V, VIN = 12 V, ISW = 5 A", de: "Leistungs-PMOS, VFB = 0 V, VIN = 12 V, ISW = 5 A"}}
+    - {param: fsw, min: "144 kHz", typ: "180 kHz", max: "216 kHz"}
+    - {param: rth_ja, typ: "30 °C/W", cond: {en: "TO263-5L, junction to ambient, no heat sink, free air", de: "TO263-5L, Sperrschicht-Umgebung, ohne Kühlkörper, freie Luft"}}
+
+- id: mt3608
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MT3608 (SOT-23-6)", da: "MT3608 (SOT-23-6)", de: "MT3608 (SOT-23-6)", el: "MT3608 (SOT-23-6)", en: "MT3608 (SOT-23-6)", es: "MT3608 (SOT-23-6)", fr: "MT3608 (SOT-23-6)", hi: "MT3608 (SOT-23-6)", it: "MT3608 (SOT-23-6)", ja: "MT3608 (SOT-23-6)", nl: "MT3608 (SOT-23-6)", no: "MT3608 (SOT-23-6)", pl: "MT3608 (SOT-23-6)", pt: "MT3608 (SOT-23-6)", sv: "MT3608 (SOT-23-6)", zh: "MT3608 (SOT-23-6)"}
+  doc: {en: "1.2 MHz step-up (boost) converter with an integrated 4 A switch, in the 6-pin SOT-23-6, drawn from above with the marking side up: pins 1 to 3 along the bottom from left to right, pins 4 to 6 along the top from right to left.", de: "Aufwärtswandler (Boost) mit 1,2 MHz und integriertem 4-A-Schalter im 6-poligen SOT-23-6, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 bis 3 unten von links nach rechts, Pin 4 bis 6 oben von rechts nach links."}
+  notes: {en: "The pin order of Aerosemi's drawing is 1 SW, 2 GND, 3 FB, 4 EN, 5 IN, 6 NC; other SOT-23-6 parts have other orders, so do not assume it from the package. The numbering runs down the left side and up the right side of the drawing (counter-clockwise). The FB reference is 0.6 V; the output is set by a divider from the output to FB. A boost converter has a direct path from the input through the inductor and rectifier to the output: the output cannot fall below the input, and EN does not disconnect the load. Up to 28 V output and 24 V input (26 V absolute maximum on IN and EN). Connect EN to IN for automatic start.", de: "Die Pin-Folge in der Zeichnung von Aerosemi ist 1 SW, 2 GND, 3 FB, 4 EN, 5 IN, 6 NC; andere SOT-23-6-Bauteile haben andere Folgen, nimm sie also nicht vom Gehäuse an. Die Nummerierung läuft in der Zeichnung links abwärts und rechts aufwärts (gegen den Uhrzeigersinn). Die FB-Referenz beträgt 0,6 V; die Ausgangsspannung stellt ein Teiler vom Ausgang nach FB ein. Ein Aufwärtswandler hat einen direkten Weg vom Eingang über die Spule und den Gleichrichter zum Ausgang: Der Ausgang kann nicht unter den Eingang fallen, und EN trennt die Last nicht. Bis zu 28 V Ausgang und 24 V Eingang (26 V Grenzwert an IN und EN). EN für den automatischen Start mit IN verbinden."}
+  tags: ["mt3608", "aerosemi", "step-up", "boost", "aufwärtswandler", "aufwärtsregler", "schaltregler", "switching regulator", "dc-dc", "2a", "1.2mhz", "sot23-6", "sot-23-6", "sot26", "sw", "fb", "en", "in"]
+  source: "Aerosemi Technology MT3608 datasheet (undated, 8 pages), page 2 (package/order information figure SOT23-6 and pin description), page 1 (features), page 3 (electrical characteristics)"
+  shape:
+    type: to
+    package: sot23_6
+    pins: ["1", "2", "3", "4", "5", "6"]
+  pins:
+    - {number: "1", name: "SW", function: {en: "Power switch output: drain of the internal MOSFET; inductor and rectifier connect here", de: "Leistungsschalter-Ausgang: Drain des internen MOSFET; Spule und Gleichrichter kommen hierher"}, type: signal}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "3", name: "FB", function: {en: "Feedback input, 0.6 V reference; connect a resistor divider from the output", de: "Feedback-Eingang, Referenz 0,6 V; Widerstandsteiler vom Ausgang anschließen"}, type: signal}
+    - {number: "4", name: "EN", function: {en: "Enable: high turns the converter on, low turns it off; tie to the input supply for automatic start", de: "Freigabe: high schaltet den Wandler ein, low aus; für automatischen Start an die Eingangsversorgung legen"}, type: signal}
+    - {number: "5", name: "IN", function: {en: "Input supply, 2 V to 24 V; bypass it locally", de: "Eingangsversorgung, 2 V bis 24 V; lokal abblocken"}, type: power}
+    - {number: "6", name: "NC", function: {en: "No connection", de: "Nicht angeschlossen"}, type: nc}
+  specs:
+    - {param: type, text: {en: "Step-up (boost) converter, 1.2 MHz", de: "Aufwärtswandler (Boost), 1,2 MHz"}}
+    - {param: vin_max, max: "26 V", cond: {en: "IN and EN pins", de: "Pins IN und EN"}}
+    - {param: tj, max: "160 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vin, min: "2 V", max: "24 V", cond: {en: "operating input voltage", de: "Eingangsspannung im Betrieb"}}
+    - {param: iq, typ: "1.6 mA", max: "2.2 mA", cond: {en: "PWM mode, VFB = 0.5 V, switching", de: "PWM-Betrieb, VFB = 0,5 V, schaltend"}}
+    - {param: iq, typ: "100 µA", max: "200 µA", cond: {en: "PFM mode, VFB = 0.7 V, no switching", de: "PFM-Betrieb, VFB = 0,7 V, ohne Schalten"}}
+    - {param: iq, typ: "0.1 µA", max: "1 µA", cond: {en: "shutdown, VEN = 0 V", de: "Abschaltung, VEN = 0 V"}}
+    - {param: vout, max: "28 V", cond: {en: "up to 28 V output voltage, adjustable", de: "bis zu 28 V Ausgangsspannung, einstellbar"}}
+    - {param: iout, max: "2 A", cond: {en: "rating in the datasheet title (2 A step-up converter); the switch current limit is 4 A", de: "Angabe im Titel des Datenblatts (2-A-Aufwärtswandler); die Schalterstrombegrenzung beträgt 4 A"}}
+    - {param: ilim, typ: "4 A", cond: {en: "VIN = 5 V, duty cycle = 50 %, guaranteed by design", de: "VIN = 5 V, Tastgrad = 50 %, durch Entwurf gesichert"}}
+    - {param: vref, min: "0.588 V", typ: "0.6 V", max: "0.612 V", cond: {en: "FB voltage", de: "FB-Spannung"}}
+    - {param: rds_on, typ: "80 mΩ", max: "150 mΩ", cond: {en: "SW on resistance, guaranteed by design", de: "SW-Durchlasswiderstand, durch Entwurf gesichert"}}
+    - {param: fsw, typ: "1.2 MHz"}
+    - {param: top, min: "-40 °C", max: "85 °C", cond: {en: "operating temperature", de: "Betriebstemperatur"}}
+
+- id: tp4056
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TP4056 (SOP-8)", da: "TP4056 (SOP-8)", de: "TP4056 (SOP-8)", el: "TP4056 (SOP-8)", en: "TP4056 (SOP-8)", es: "TP4056 (SOP-8)", fr: "TP4056 (SOP-8)", hi: "TP4056 (SOP-8)", it: "TP4056 (SOP-8)", ja: "TP4056 (SOP-8)", nl: "TP4056 (SOP-8)", no: "TP4056 (SOP-8)", pl: "TP4056 (SOP-8)", pt: "TP4056 (SOP-8)", sv: "TP4056 (SOP-8)", zh: "TP4056 (SOP-8)"}
+  doc: {en: "1 A linear charger for single-cell Li-ion batteries (4.2 V, constant current then constant voltage) in the 8-pin SOP-8, drawn from above: notch at the top, pin 1 top left, pins counter-clockwise.", de: "Linearer 1-A-Laderegler für einzellige Li-Ion-Akkus (4,2 V, erst Konstantstrom, dann Konstantspannung) im 8-poligen SOP-8, von oben gezeichnet: Kerbe oben, Pin 1 oben links, Pins gegen den Uhrzeigersinn."}
+  notes: {en: "The package has an exposed pad (heat sink) on the underside; the datasheet says it must be connected to GND or left open (\"need connect GND or impending\"). It is not drawn. CHRG (pin 7) and STDBY (pin 6) are open-drain outputs that pull low: CHRG while charging, STDBY when the charge is finished, and both are high-impedance when no battery is present or the input is too low; LEDs with series resistors to VCC light when the pin goes low. The charge current is set by a resistor from PROG to ground (1.2 kΩ gives 1000 mA, 2.4 kΩ 500 mA; IBAT = 1200 × 1 V / RPROG). The charge voltage is fixed at 4.2 V (1.5 %). TEMP (pin 1) must be grounded if no NTC thermistor is used. VCC is limited to 8 V. The data here are Top Power's.", de: "Das Gehäuse hat unten ein freiliegendes Pad (Kühlpad); laut Datenblatt muss es mit GND verbunden werden oder offen bleiben (\"need connect GND or impending\"). Es ist nicht gezeichnet. CHRG (Pin 7) und STDBY (Pin 6) sind Open-Drain-Ausgänge, die nach Masse ziehen: CHRG während des Ladens, STDBY nach Ende der Ladung, beide sind hochohmig, wenn kein Akku angeschlossen oder die Eingangsspannung zu niedrig ist; LEDs mit Vorwiderständen nach VCC leuchten, wenn der Pin auf low geht. Der Ladestrom wird über einen Widerstand von PROG nach Masse eingestellt (1,2 kΩ ergibt 1000 mA, 2,4 kΩ 500 mA; IBAT = 1200 × 1 V / RPROG). Die Ladespannung ist fest 4,2 V (1,5 %). TEMP (Pin 1) muss auf Masse gelegt werden, wenn kein NTC-Thermistor verwendet wird. VCC ist auf 8 V begrenzt. Die Daten hier sind die von Top Power."}
+  tags: ["tp4056", "tp4056-42-sop8-pp", "lithium", "li-ion", "lipo", "charger", "ladegerät", "laderegler", "akku", "1a", "sop8", "sop-8", "soic8", "chrg", "stdby", "prog", "temp", "ce", "bat"]
+  source: "NanJing Top Power ASIC Corp. TP4056 datasheet (undated, 4 pages), page 1 (package/order information figure SOP-8) and page 2 (pin descriptions, electrical characteristics)"
+  shape:
+    type: soic
+    pins: 8
+  pins:
+    - {number: "1", name: "TEMP", function: {en: "Battery temperature sense input (NTC); ground it to disable the function", de: "Eingang für die Akkutemperatur (NTC); zum Abschalten der Funktion an Masse legen"}, type: signal}
+    - {number: "2", name: "PROG", function: {en: "Charge current set resistor to ground and charge current monitor", de: "Widerstand zur Einstellung des Ladestroms nach Masse und Ladestromanzeige"}, type: signal}
+    - {number: "3", name: "GND", function: {en: "Ground; the exposed pad should be connected to ground too", de: "Masse; das freiliegende Pad sollte ebenfalls an Masse liegen"}, type: ground}
+    - {number: "4", name: "VCC", function: {en: "Positive input supply, 4 V to 8 V", de: "Positive Eingangsversorgung, 4 V bis 8 V"}, type: power}
+    - {number: "5", name: "BAT", function: {en: "Battery connection: charge current out, 4.2 V regulated", de: "Akkuanschluss: Ladestrom heraus, 4,2 V geregelt"}, type: power}
+    - {number: "6", name: "STDBY", function: {en: "Open-drain status output, pulled low when the charge is terminated", de: "Open-Drain-Statusausgang, wird bei beendeter Ladung nach low gezogen"}, type: signal}
+    - {number: "7", name: "CHRG", function: {en: "Open-drain status output, pulled low while the battery is being charged", de: "Open-Drain-Statusausgang, wird während des Ladens nach low gezogen"}, type: signal}
+    - {number: "8", name: "CE", function: {en: "Chip enable: high = normal operation, low = disabled; TTL and CMOS levels", de: "Chipfreigabe: high = Normalbetrieb, low = abgeschaltet; TTL- und CMOS-Pegel"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Linear Li-ion battery charger", de: "Linearer Li-Ion-Laderegler"}}
+    - {param: vin_max, max: "8 V", cond: {en: "VCC, -0.3 V to 8 V", de: "VCC, -0,3 V bis 8 V"}}
+    - {param: tj, max: "145 °C", cond: {en: "junction temperature, thermal regulation holds it at 145 °C", de: "Sperrschichttemperatur, die thermische Regelung hält sie bei 145 °C"}}
+    - {param: vin, min: "4 V", typ: "5 V", max: "8 V", cond: {en: "input supply voltage", de: "Eingangsversorgungsspannung"}}
+    - {param: icc, typ: "150 µA", max: "500 µA", cond: {en: "charge mode, RPROG = 1.2 kΩ", de: "Lademodus, RPROG = 1,2 kΩ"}}
+    - {param: iq, typ: "55 µA", max: "100 µA", cond: {en: "standby mode (charge terminated)", de: "Standby (Ladung beendet)"}}
+    - {param: vout, min: "4.137 V", typ: "4.2 V", max: "4.263 V", cond: {en: "regulated (float) voltage, 0 °C ≤ TA ≤ 85 °C, IBAT = 40 mA", de: "geregelte Ladeschlussspannung, 0 °C ≤ TA ≤ 85 °C, IBAT = 40 mA"}}
+    - {param: iout, max: "1 A", cond: {en: "programmable charge current up to 1000 mA (RPROG = 1.2 kΩ: 950 mA to 1050 mA)", de: "programmierbarer Ladestrom bis 1000 mA (RPROG = 1,2 kΩ: 950 mA bis 1050 mA)"}}
+    - {param: top, min: "-40 °C", max: "85 °C", cond: {en: "operating ambient temperature", de: "Betriebs-Umgebungstemperatur"}}
+
+- id: mcp1700
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP1700 (SOT-23)", da: "MCP1700 (SOT-23)", de: "MCP1700 (SOT-23)", el: "MCP1700 (SOT-23)", en: "MCP1700 (SOT-23)", es: "MCP1700 (SOT-23)", fr: "MCP1700 (SOT-23)", hi: "MCP1700 (SOT-23)", it: "MCP1700 (SOT-23)", ja: "MCP1700 (SOT-23)", nl: "MCP1700 (SOT-23)", no: "MCP1700 (SOT-23)", pl: "MCP1700 (SOT-23)", pt: "MCP1700 (SOT-23)", sv: "MCP1700 (SOT-23)", zh: "MCP1700 (SOT-23)"}
+  doc: {en: "Low-quiescent-current (1.6 µA) LDO regulator for up to 250 mA, fixed 1.2 V to 5.0 V, in the 3-pin SOT-23 (SOT-23A), drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "Linearer Low-Drop-Regler mit sehr niedrigem Ruhestrom (1,6 µA) für bis zu 250 mA, fest 1,2 V bis 5,0 V, im 3-poligen SOT-23 (SOT-23A), von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "The pin order is 1 GND, 2 VOUT, 3 VIN. The MCP1700 in TO-92 has another order (1 GND, 2 VIN, 3 VOUT) and the SOT-89 yet another (1 GND, 2 VIN, 3 VOUT, tab VIN); see the item MCP1700 (TO-92). Do not assume the order from the package: other SOT-23 regulators use other orders. The output tolerance is 0.4 % typical and 3 % over temperature; the output capacitor of 1 µF ceramic is enough. The input must be at least 2.3 V and VR plus the dropout.", de: "Die Pin-Folge ist 1 GND, 2 VOUT, 3 VIN. Der MCP1700 im TO-92 hat eine andere Folge (1 GND, 2 VIN, 3 VOUT) und das SOT-89 wieder eine andere (1 GND, 2 VIN, 3 VOUT, Fahne VIN); siehe den Eintrag MCP1700 (TO-92). Nimm die Folge nicht vom Gehäuse an: Andere SOT-23-Regler haben andere Folgen. Die Ausgangstoleranz beträgt typisch 0,4 % und 3 % über der Temperatur; ein Ausgangskondensator von 1 µF Keramik genügt. Der Eingang muss mindestens 2,3 V betragen und VR plus Dropout."}
+  tags: ["mcp1700", "mcp1700t", "mcp1700-3302", "microchip", "ldo", "low dropout", "regulator", "spannungsregler", "3.3v", "250ma", "low quiescent", "sot23", "sot-23", "sot23a", "gnd", "vin", "vout"]
+  source: "Microchip MCP1700 datasheet DS20001826E (2018), page 1 (package types: 3-Pin SOT-23) and Table 3-1 pin function table, page 11; section 1.0 (page 3)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "2", name: "VOUT", function: {en: "Regulated output voltage; 1 µF ceramic capacitor to ground", de: "Geregelte Ausgangsspannung; Keramikkondensator 1 µF nach Masse"}, type: power}
+    - {number: "3", name: "VIN", function: {en: "Unregulated supply input, 2.3 V to 6 V", de: "Ungeregelte Versorgung, 2,3 V bis 6 V"}, type: power}
+  specs:
+    - {param: type, text: {en: "Fixed low-quiescent-current LDO regulator, 250 mA", de: "Festspannungs-Linearregler mit niedrigem Ruhestrom, 250 mA"}}
+    - {param: vin_max, max: "6.5 V", cond: "VDD"}
+    - {param: tj, max: "150 °C", cond: {en: "maximum junction temperature", de: "maximale Sperrschichttemperatur"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vin, min: "2.3 V", max: "6 V", cond: {en: "input operating voltage", de: "Eingangsspannung im Betrieb"}}
+    - {param: iq, typ: "1.6 µA", max: "4 µA", cond: "IL = 0 mA, VIN = VR + 1 V"}
+    - {param: vout, min: "1.2 V", max: "5 V", cond: {en: "factory-set versions 1.2 V to 5.0 V (standard options 1.2, 1.8, 2.5, 2.8, 2.9, 3.0, 3.3, 5.0 V)", de: "werkseitig eingestellte Versionen 1,2 V bis 5,0 V (Standardoptionen 1,2, 1,8, 2,5, 2,8, 2,9, 3,0, 3,3, 5,0 V)"}}
+    - {param: iout, min: "250 mA", cond: {en: "VR ≥ 2.5 V", de: "VR ≥ 2,5 V"}}
+    - {param: iout, min: "200 mA", cond: {en: "VR < 2.5 V", de: "VR < 2,5 V"}}
+    - {param: ilim, typ: "408 mA", cond: {en: "short-circuit (peak) current, VIN = VR + 1 V, VOUT = GND, 10 ms after the short", de: "Kurzschlussstrom (Spitze), VIN = VR + 1 V, VOUT = GND, 10 ms nach dem Kurzschluss"}}
+    - {param: vdo, typ: "178 mV", max: "350 mV", cond: {en: "IL = 250 mA, VR ≥ 2.5 V", de: "IL = 250 mA, VR ≥ 2,5 V"}}
+    - {param: vdo, typ: "150 mV", max: "350 mV", cond: {en: "IL = 200 mA, VR < 2.5 V", de: "IL = 200 mA, VR < 2,5 V"}}
+    - {param: rth_ja, typ: "212 °C/W", cond: "SOT-23, JESD51-7"}
+    - {param: top, min: "-40 °C", max: "125 °C", cond: {en: "operating junction temperature", de: "Betriebs-Sperrschichttemperatur"}}
+
+- id: mcp1700_to92
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP1700 (TO-92)", da: "MCP1700 (TO-92)", de: "MCP1700 (TO-92)", el: "MCP1700 (TO-92)", en: "MCP1700 (TO-92)", es: "MCP1700 (TO-92)", fr: "MCP1700 (TO-92)", hi: "MCP1700 (TO-92)", it: "MCP1700 (TO-92)", ja: "MCP1700 (TO-92)", nl: "MCP1700 (TO-92)", no: "MCP1700 (TO-92)", pl: "MCP1700 (TO-92)", pt: "MCP1700 (TO-92)", sv: "MCP1700 (TO-92)", zh: "MCP1700 (TO-92)"}
+  doc: {en: "Low-quiescent-current (1.6 µA) LDO regulator for up to 250 mA, fixed 1.2 V to 5.0 V, in the 3-pin TO-92, drawn from the front: flat side (marking side) towards you, leads pointing down, positions 1 to 3 from left to right.", de: "Linearer Low-Drop-Regler mit sehr niedrigem Ruhestrom (1,6 µA) für bis zu 250 mA, fest 1,2 V bis 5,0 V, im 3-poligen TO-92, von vorn gezeichnet: flache Seite (Beschriftungsseite) zu dir, Anschlüsse nach unten, Positionen 1 bis 3 von links nach rechts."}
+  notes: {en: "Microchip's TO-92 order is ground, input, output from the left, which is not the order of the 78L05 (output, ground, input) or of the LM317L (adjust, output, input); a plain swap of a 78L05 by an MCP1700 in a TO-92 socket would put the supply on the wrong pins, so check the order before fitting. The SOT-23 version has another order (1 GND, 2 VOUT, 3 VIN); see the item MCP1700 (SOT-23). The SOT-89 has 1 GND, 2 VIN, 3 VOUT and the tab on VIN. The input must be at least 2.3 V and VR plus the dropout.", de: "Die TO-92-Folge von Microchip ist von links Masse, Eingang, Ausgang; das ist weder die Folge des 78L05 (Ausgang, Masse, Eingang) noch die des LM317L (Einstellung, Ausgang, Eingang). Wird ein 78L05 in einer TO-92-Fassung einfach durch einen MCP1700 ersetzt, kommt die Versorgung an die falschen Pins; prüfe die Folge vor dem Einbau. Die SOT-23-Version ist anders belegt (1 GND, 2 VOUT, 3 VIN); siehe den Eintrag MCP1700 (SOT-23). Das SOT-89 hat 1 GND, 2 VIN, 3 VOUT und die Fahne an VIN. Der Eingang muss mindestens 2,3 V betragen und VR plus Dropout."}
+  tags: ["mcp1700", "mcp1700-3302", "mcp1700t", "microchip", "ldo", "low dropout", "regulator", "spannungsregler", "3.3v", "250ma", "low quiescent", "to92", "to-92", "gnd", "vin", "vout"]
+  source: "Microchip MCP1700 datasheet DS20001826E (2018), page 1 (package types: 3-Pin TO-92) and Table 3-1 pin function table, page 11; section 1.0 (page 3) and page 5 (TO-92 thermal resistance)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "2", name: "VIN", function: {en: "Unregulated supply input, 2.3 V to 6 V", de: "Ungeregelte Versorgung, 2,3 V bis 6 V"}, type: power}
+    - {number: "3", name: "VOUT", function: {en: "Regulated output voltage; 1 µF ceramic capacitor to ground", de: "Geregelte Ausgangsspannung; Keramikkondensator 1 µF nach Masse"}, type: power}
+  specs:
+    - {param: type, text: {en: "Fixed low-quiescent-current LDO regulator, 250 mA", de: "Festspannungs-Linearregler mit niedrigem Ruhestrom, 250 mA"}}
+    - {param: vin_max, max: "6.5 V", cond: "VDD"}
+    - {param: tj, max: "150 °C", cond: {en: "maximum junction temperature", de: "maximale Sperrschichttemperatur"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vin, min: "2.3 V", max: "6 V", cond: {en: "input operating voltage", de: "Eingangsspannung im Betrieb"}}
+    - {param: iq, typ: "1.6 µA", max: "4 µA", cond: "IL = 0 mA, VIN = VR + 1 V"}
+    - {param: vout, min: "1.2 V", max: "5 V", cond: {en: "factory-set versions 1.2 V to 5.0 V (standard options 1.2, 1.8, 2.5, 2.8, 2.9, 3.0, 3.3, 5.0 V)", de: "werkseitig eingestellte Versionen 1,2 V bis 5,0 V (Standardoptionen 1,2, 1,8, 2,5, 2,8, 2,9, 3,0, 3,3, 5,0 V)"}}
+    - {param: iout, min: "250 mA", cond: {en: "VR ≥ 2.5 V", de: "VR ≥ 2,5 V"}}
+    - {param: iout, min: "200 mA", cond: {en: "VR < 2.5 V", de: "VR < 2,5 V"}}
+    - {param: ilim, typ: "408 mA", cond: {en: "short-circuit (peak) current, VIN = VR + 1 V, VOUT = GND, 10 ms after the short", de: "Kurzschlussstrom (Spitze), VIN = VR + 1 V, VOUT = GND, 10 ms nach dem Kurzschluss"}}
+    - {param: vdo, typ: "178 mV", max: "350 mV", cond: {en: "IL = 250 mA, VR ≥ 2.5 V", de: "IL = 250 mA, VR ≥ 2,5 V"}}
+    - {param: vdo, typ: "150 mV", max: "350 mV", cond: {en: "IL = 200 mA, VR < 2.5 V", de: "IL = 200 mA, VR < 2,5 V"}}
+    - {param: rth_ja, typ: "92 °C/W", cond: "TO-92, JESD51-7"}
+    - {param: top, min: "-40 °C", max: "125 °C", cond: {en: "operating junction temperature", de: "Betriebs-Sperrschichttemperatur"}}
+
+- id: ap2112k
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "AP2112K (SOT-23-5)", da: "AP2112K (SOT-23-5)", de: "AP2112K (SOT-23-5)", el: "AP2112K (SOT-23-5)", en: "AP2112K (SOT-23-5)", es: "AP2112K (SOT-23-5)", fr: "AP2112K (SOT-23-5)", hi: "AP2112K (SOT-23-5)", it: "AP2112K (SOT-23-5)", ja: "AP2112K (SOT-23-5)", nl: "AP2112K (SOT-23-5)", no: "AP2112K (SOT-23-5)", pl: "AP2112K (SOT-23-5)", pt: "AP2112K (SOT-23-5)", sv: "AP2112K (SOT-23-5)", zh: "AP2112K (SOT-23-5)"}
+  doc: {en: "600 mA CMOS LDO regulator with enable and fixed output (1.2, 1.8, 2.5, 2.6 or 3.3 V) in the 5-pin SOT-25 (SOT-23-5), drawn from above with the marking side up: pins 1 to 3 along the bottom from left to right, pins 4 and 5 along the top from right to left.", de: "600-mA-CMOS-Linearregler mit Enable und fester Ausgangsspannung (1,2, 1,8, 2,5, 2,6 oder 3,3 V) im 5-poligen SOT-25 (SOT-23-5), von oben mit der Beschriftung nach oben gezeichnet: Pin 1 bis 3 unten von links nach rechts, Pin 4 und 5 oben von rechts nach links."}
+  notes: {en: "The order is 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT. Other SOT-23-5 LDOs use other orders (some put EN at pin 3 and VOUT at 4, some GND at 2 and NC at 4 or 5), and the same chip in SOT-89-5 or SO-8 has different numbers; check the exact suffix: the \"K\" in AP2112K is the SOT-25 package, and the maker's marking code gives the voltage. EN is pulled down internally (3 MΩ): low or open turns the output off and discharges it through about 60 Ω. The maximum input is 6.5 V (6 V recommended). The 3.3 V version (typical on ESP32 and ESP8266 boards) drops about 250 mV at 600 mA; the quiescent current is 55 µA typical.", de: "Die Folge ist 1 VIN, 2 GND, 3 EN, 4 NC, 5 VOUT. Andere SOT-23-5-LDOs haben andere Folgen (manche legen EN auf Pin 3 und VOUT auf 4, manche GND auf 2 und NC auf 4 oder 5), und derselbe Chip im SOT-89-5 oder SO-8 hat andere Nummern; prüfe die genaue Endung: Das \"K\" in AP2112K steht für das SOT-25-Gehäuse, und der Aufdruck des Herstellers nennt die Spannung. EN ist intern heruntergezogen (3 MΩ): low oder offen schaltet den Ausgang ab und entlädt ihn über etwa 60 Ω. Die maximale Eingangsspannung beträgt 6,5 V (6 V empfohlen). Die 3,3-V-Version (typisch auf ESP32- und ESP8266-Platinen) fällt bei 600 mA etwa 250 mV ab; der Ruhestrom beträgt typisch 55 µA."}
+  tags: ["ap2112k", "ap2112k-3.3", "ap2112", "diodes", "ldo", "low dropout", "regulator", "spannungsregler", "3.3v", "600ma", "enable", "sot25", "sot-25", "sot23-5", "sot-23-5", "vin", "vout", "en", "gnd"]
+  source: "Diodes Incorporated AP2112 datasheet DS39724 Rev. 2-2 (June 2017), page 1 (pin assignments, SOT25 top view), page 2 (pin descriptions), pages 3 and 8 (ratings, AP2112-3.3 electrical characteristics)"
+  shape:
+    type: to
+    package: sot23_5
+    pins: ["1", "2", "3", "4", "5"]
+  pins:
+    - {number: "1", name: "VIN", function: {en: "Input voltage, 2.5 V to 6 V", de: "Eingangsspannung, 2,5 V bis 6 V"}, type: power}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "3", name: "EN", function: {en: "Chip enable: high = normal operation, low = output off", de: "Chip-Freigabe: high = Normalbetrieb, low = Ausgang aus"}, type: signal}
+    - {number: "4", name: "NC", function: {en: "No connection", de: "Nicht angeschlossen"}, type: nc}
+    - {number: "5", name: "VOUT", function: {en: "Regulated output voltage", de: "Geregelte Ausgangsspannung"}, type: power}
+  specs:
+    - {param: type, text: {en: "600 mA CMOS LDO regulator with enable", de: "600-mA-CMOS-Linearregler mit Enable"}}
+    - {param: vin_max, max: "6.5 V", cond: {en: "power supply voltage VCC", de: "Versorgungsspannung VCC"}}
+    - {param: tj, max: "150 °C", cond: {en: "operating junction temperature", de: "Betriebs-Sperrschichttemperatur"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vin, min: "2.5 V", max: "6 V", cond: {en: "supply voltage", de: "Versorgungsspannung"}}
+    - {param: iq, typ: "55 µA", max: "80 µA", cond: {en: "AP2112K-3.3, VIN = 4.3 V, IOUT = 0 mA", de: "AP2112K-3.3, VIN = 4,3 V, IOUT = 0 mA"}}
+    - {param: vout, typ: "3.3 V", cond: {en: "AP2112K-3.3, ±1.5 %, VIN = 4.3 V, 1 mA ≤ IOUT ≤ 30 mA (other versions: 1.2, 1.8, 2.5, 2.6 V)", de: "AP2112K-3.3, ±1,5 %, VIN = 4,3 V, 1 mA ≤ IOUT ≤ 30 mA (andere Versionen: 1,2, 1,8, 2,5, 2,6 V)"}}
+    - {param: iout, min: "600 mA", cond: {en: "AP2112K-3.3, VIN = 4.3 V, VOUT = 3.251 V to 3.350 V", de: "AP2112K-3.3, VIN = 4,3 V, VOUT = 3,251 V bis 3,350 V"}}
+    - {param: ilim, typ: "50 mA", cond: {en: "foldback short-circuit current, VOUT = 0 V", de: "Foldback-Kurzschlussstrom, VOUT = 0 V"}}
+    - {param: vdo, typ: "250 mV", max: "400 mV", cond: "AP2112K-3.3, IOUT = 600 mA"}
+    - {param: vdo, typ: "125 mV", max: "200 mV", cond: "AP2112K-3.3, IOUT = 300 mA"}
+    - {param: rth_ja, typ: "184 °C/W", cond: {en: "SOT25, no heatsink", de: "SOT25, ohne Kühlkörper"}}
+    - {param: top, min: "-40 °C", max: "85 °C", cond: {en: "ambient operation temperature", de: "Umgebungstemperatur im Betrieb"}}
+
+- id: tl431
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TL431 (TO-92)", da: "TL431 (TO-92)", de: "TL431 (TO-92)", el: "TL431 (TO-92)", en: "TL431 (TO-92)", es: "TL431 (TO-92)", fr: "TL431 (TO-92)", hi: "TL431 (TO-92)", it: "TL431 (TO-92)", ja: "TL431 (TO-92)", nl: "TL431 (TO-92)", no: "TL431 (TO-92)", pl: "TL431 (TO-92)", pt: "TL431 (TO-92)", sv: "TL431 (TO-92)", zh: "TL431 (TO-92)"}
+  doc: {en: "Adjustable precision shunt regulator (2.495 V reference, output up to 36 V, 1 mA to 100 mA) in the TO-92, drawn from the front: flat side towards you, leads pointing down, positions 1 to 3 from left to right.", de: "Einstellbarer Präzisions-Shunt-Regler (Referenz 2,495 V, Ausgang bis 36 V, 1 mA bis 100 mA) im TO-92, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Positionen 1 bis 3 von links nach rechts."}
+  notes: {en: "The numbers here are positions from the left, and TI numbers the leads the other way round: TI's table gives cathode 1, anode 2, reference 3 for the TO-92 (LP), onsemi gives 1 reference, 2 anode, 3 cathode, and both agree on the order seen from the front: reference, anode, cathode. The TL431 is a shunt (parallel) regulator: the cathode needs a series resistor from the supply that keeps the cathode current between 1 mA and 100 mA, and the output is set by a divider from the cathode to REF (VKA = 2.495 V × (1 + R1/R2)). The A and B grades have the tighter tolerances of ±1 % and ±0.5 % (TI's table gives the numbers); the values here are for the ±2 % grade. In the SOT packages the TL432 has the reference and cathode swapped. Pin order of the SOT-23 version: see the item TL431 (SOT-23).", de: "Die Nummern hier sind Positionen von links, und TI nummeriert die Anschlüsse in umgekehrter Richtung: Die Tabelle von TI nennt für das TO-92 (LP) Kathode 1, Anode 2, Referenz 3, onsemi nennt 1 Referenz, 2 Anode, 3 Kathode; beide stimmen in der Reihenfolge von vorn überein: Referenz, Anode, Kathode. Der TL431 ist ein Shunt-Regler (parallel): Die Kathode braucht einen Vorwiderstand von der Versorgung, der den Kathodenstrom zwischen 1 mA und 100 mA hält, und die Ausgangsspannung stellt ein Teiler von der Kathode nach REF ein (VKA = 2,495 V × (1 + R1/R2)). Die Güteklassen A und B haben die engeren Toleranzen von ±1 % und ±0,5 % (die Zahlen stehen in der Tabelle von TI); die Werte hier gelten für die Klasse mit ±2 %. Bei den SOT-Gehäusen sind beim TL432 Referenz und Kathode vertauscht. Pin-Folge der SOT-23-Version: siehe den Eintrag TL431 (SOT-23)."}
+  tags: ["tl431", "tl431a", "tl431b", "tl431c", "shunt regulator", "shunt-regler", "voltage reference", "spannungsreferenz", "referenz", "2.5v", "adjustable", "programmable", "einstellbar", "ref", "anode", "cathode", "kathode", "to92", "to-92", "lp"]
+  source: "Texas Instruments TL431, TL432 datasheet SLVS543S (May 2024), section 5, LP package (TO-92/TO-226) figure and Table 5-1; onsemi TL431/D Rev. 45 (November 2025), page 1 (TO-92 pin list); sections 6.1 to 6.5 of the TI datasheet"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "REF", function: {en: "Reference input", de: "Referenzeingang"}, type: signal, notes: {en: "Position 1 here; TI's table calls it pin 3, onsemi pin 1.", de: "Hier Position 1; die Tabelle von TI nennt ihn Pin 3, onsemi Pin 1."}}
+    - {number: "2", name: "ANODE", function: {en: "Anode, the common pin, normally tied to ground", de: "Anode, der gemeinsame Anschluss, normalerweise an Masse"}, type: ground, notes: {en: "Position 2 here; pin 2 at TI and onsemi.", de: "Hier Position 2; bei TI und onsemi Pin 2."}}
+    - {number: "3", name: "CATHODE", function: {en: "Cathode, carries the shunt current", de: "Kathode, führt den Shunt-Strom"}, type: signal, notes: {en: "Position 3 here; TI's table calls it pin 1, onsemi pin 3.", de: "Hier Position 3; die Tabelle von TI nennt sie Pin 1, onsemi Pin 3."}}
+  specs:
+    - {param: type, text: {en: "Adjustable precision shunt regulator (2.495 V reference)", de: "Einstellbarer Präzisions-Shunt-Regler (Referenz 2,495 V)"}}
+    - {param: vin_max, max: "37 V", cond: {en: "cathode voltage VKA", de: "Kathodenspannung VKA"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vout, min: "2.495 V", max: "36 V", cond: {en: "programmable cathode voltage VKA, from Vref to 36 V (recommended)", de: "einstellbare Kathodenspannung VKA, von Vref bis 36 V (empfohlen)"}}
+    - {param: ika, min: "1 mA", max: "100 mA", cond: {en: "recommended continuous cathode current range", de: "empfohlener Dauer-Kathodenstrombereich"}}
+    - {param: ika, typ: "0.4 mA", max: "1 mA", cond: {en: "minimum cathode current for regulation (Imin), VKA = Vref", de: "Mindest-Kathodenstrom für die Regelung (Imin), VKA = Vref"}}
+    - {param: vref, min: "2.44 V", typ: "2.495 V", max: "2.55 V", cond: {en: "TL431 (C, I and Q grades, ±2 %), VKA = Vref, IKA = 10 mA, TA = 25 °C", de: "TL431 (Güteklassen C, I und Q, ±2 %), VKA = Vref, IKA = 10 mA, TA = 25 °C"}}
+    - {param: rth_ja, typ: "140 °C/W", cond: "TO-92 (LP)"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: {en: "operating free-air temperature, TL431C (TL431I: -40 °C to 85 °C, TL431Q: -40 °C to 125 °C)", de: "Betriebstemperatur in freier Luft, TL431C (TL431I: -40 °C bis 85 °C, TL431Q: -40 °C bis 125 °C)"}}
+
+- id: tl431_sot23
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TL431 (SOT-23)", da: "TL431 (SOT-23)", de: "TL431 (SOT-23)", el: "TL431 (SOT-23)", en: "TL431 (SOT-23)", es: "TL431 (SOT-23)", fr: "TL431 (SOT-23)", hi: "TL431 (SOT-23)", it: "TL431 (SOT-23)", ja: "TL431 (SOT-23)", nl: "TL431 (SOT-23)", no: "TL431 (SOT-23)", pl: "TL431 (SOT-23)", pt: "TL431 (SOT-23)", sv: "TL431 (SOT-23)", zh: "TL431 (SOT-23)"}
+  doc: {en: "Adjustable precision shunt regulator (2.495 V reference, output up to 36 V) in the 3-pin SOT-23, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "Einstellbarer Präzisions-Shunt-Regler (Referenz 2,495 V, Ausgang bis 36 V) im 3-poligen SOT-23, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "The order is 1 cathode, 2 reference, 3 anode. It is not the order of the TO-92 (reference, anode, cathode from the left) and not that of the TL432 in the same package (1 reference, 2 cathode, 3 anode), so check the type and the maker: SOT-23 shunt references of other families and makers can differ. The TL431 in SOT-23-5 (DBV) and SOT-89 (PK) has other numbers. The cathode needs a series resistor from the supply that keeps the cathode current between 1 mA and 100 mA. The values here are for the ±2 % grade (A and B are tighter).", de: "Die Folge ist 1 Kathode, 2 Referenz, 3 Anode. Das ist weder die Folge des TO-92 (von links Referenz, Anode, Kathode) noch die des TL432 im selben Gehäuse (1 Referenz, 2 Kathode, 3 Anode); prüfe also Typ und Hersteller: SOT-23-Shunt-Referenzen anderer Familien und Hersteller können abweichen. Der TL431 im SOT-23-5 (DBV) und im SOT-89 (PK) hat andere Nummern. Die Kathode braucht einen Vorwiderstand von der Versorgung, der den Kathodenstrom zwischen 1 mA und 100 mA hält. Die Werte hier gelten für die Klasse mit ±2 % (A und B sind enger)."}
+  tags: ["tl431", "tl431a", "tl431b", "tl431dbz", "431", "shunt regulator", "shunt-regler", "voltage reference", "spannungsreferenz", "referenz", "2.5v", "adjustable", "einstellbar", "sot23", "sot-23", "sot23-3", "dbz", "cathode", "kathode", "anode", "ref"]
+  source: "Texas Instruments TL431, TL432 datasheet SLVS543S (May 2024), section 5, DBZ (SOT-23-3) package figure and Table 5-1; STMicroelectronics TL431, TL432 DocID4467 Rev 17 (September 2022), Figure 3 (SOT23-3 pin connections, top view); sections 6.1 to 6.5 of the TI datasheet"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  pins:
+    - {number: "1", name: "CATHODE", function: {en: "Cathode, carries the shunt current", de: "Kathode, führt den Shunt-Strom"}, type: signal}
+    - {number: "2", name: "REF", function: {en: "Reference input", de: "Referenzeingang"}, type: signal}
+    - {number: "3", name: "ANODE", function: {en: "Anode, the common pin, normally tied to ground", de: "Anode, der gemeinsame Anschluss, normalerweise an Masse"}, type: ground}
+  specs:
+    - {param: type, text: {en: "Adjustable precision shunt regulator (2.495 V reference)", de: "Einstellbarer Präzisions-Shunt-Regler (Referenz 2,495 V)"}}
+    - {param: vin_max, max: "37 V", cond: {en: "cathode voltage VKA", de: "Kathodenspannung VKA"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vout, min: "2.495 V", max: "36 V", cond: {en: "programmable cathode voltage VKA, from Vref to 36 V (recommended)", de: "einstellbare Kathodenspannung VKA, von Vref bis 36 V (empfohlen)"}}
+    - {param: ika, min: "1 mA", max: "100 mA", cond: {en: "recommended continuous cathode current range", de: "empfohlener Dauer-Kathodenstrombereich"}}
+    - {param: ika, typ: "0.4 mA", max: "1 mA", cond: {en: "minimum cathode current for regulation (Imin), VKA = Vref", de: "Mindest-Kathodenstrom für die Regelung (Imin), VKA = Vref"}}
+    - {param: vref, min: "2.44 V", typ: "2.495 V", max: "2.55 V", cond: {en: "TL431 (C, I and Q grades, ±2 %), VKA = Vref, IKA = 10 mA, TA = 25 °C", de: "TL431 (Güteklassen C, I und Q, ±2 %), VKA = Vref, IKA = 10 mA, TA = 25 °C"}}
+    - {param: rth_ja, typ: "206 °C/W", cond: "SOT-23-3 (DBZ)"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: {en: "operating free-air temperature, TL431C (TL431I: -40 °C to 85 °C, TL431Q: -40 °C to 125 °C)", de: "Betriebstemperatur in freier Luft, TL431C (TL431I: -40 °C bis 85 °C, TL431Q: -40 °C bis 125 °C)"}}
+
+- id: sg3525
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SG3525 (DIP-16)", da: "SG3525 (DIP-16)", de: "SG3525 (DIP-16)", el: "SG3525 (DIP-16)", en: "SG3525 (DIP-16)", es: "SG3525 (DIP-16)", fr: "SG3525 (DIP-16)", hi: "SG3525 (DIP-16)", it: "SG3525 (DIP-16)", ja: "SG3525 (DIP-16)", nl: "SG3525 (DIP-16)", no: "SG3525 (DIP-16)", pl: "SG3525 (DIP-16)", pt: "SG3525 (DIP-16)", sv: "SG3525 (DIP-16)", zh: "SG3525 (DIP-16)"}
+  doc: {en: "Regulating pulse-width modulator for switch-mode supplies with two totem-pole outputs (±400 mA peak), 5.1 V reference and soft start, as the 16-pin PDIP drawn from above: notch at the top, pin 1 top left, pins counter-clockwise.", de: "Regelnder Pulsweitenmodulator für Schaltnetzteile mit zwei Totem-Pole-Ausgängen (±400 mA Spitze), 5,1-V-Referenz und Soft-Start, als 16-poliges PDIP von oben gezeichnet: Kerbe oben, Pin 1 oben links, Pins gegen den Uhrzeigersinn."}
+  notes: {en: "The SG3525A (the common part, ordered as SG3525AN; the SG2525A is the version for -25 °C to 85 °C) has two outputs, A and B, that switch alternately (a flip-flop follows the oscillator), so each output runs at half the oscillator frequency; pin 4 OSC OUTPUT carries the oscillator itself. The SOIC-16 wide-body version (DW suffix) has the same pin numbers. The control circuit is supplied on pin 15 (VCC) and the output stage has its own supply VC (pin 13); connect and decouple both. The outputs are low in the off state (NOR logic). The oscillator frequency is set by RT (pin 6), CT (pin 5) and the dead-time resistor from CT to DISCHARGE (pin 7); the maker's recommended range is 100 Hz to 400 kHz. Pin 10 (SHUTDOWN) must not be left floating.", de: "Der SG3525A (das übliche Bauteil, bestellt als SG3525AN; der SG2525A ist die Version für -25 °C bis 85 °C) hat zwei Ausgänge A und B, die abwechselnd schalten (hinter dem Oszillator folgt ein Flip-Flop), jeder Ausgang läuft also mit der halben Oszillatorfrequenz; Pin 4 OSC OUTPUT führt den Oszillator selbst. Die SOIC-16-Version mit breitem Gehäuse (Endung DW) hat dieselben Pin-Nummern. Die Steuerschaltung wird an Pin 15 (VCC) versorgt, die Endstufe hat eine eigene Versorgung VC (Pin 13); beide anschließen und abblocken. Die Ausgänge sind im Aus-Zustand low (NOR-Logik). Die Oszillatorfrequenz stellen RT (Pin 6), CT (Pin 5) und der Totzeitwiderstand von CT nach DISCHARGE (Pin 7) ein; der vom Hersteller empfohlene Bereich ist 100 Hz bis 400 kHz. Pin 10 (SHUTDOWN) darf nicht offen bleiben."}
+  tags: ["sg3525", "sg3525a", "sg3525an", "sg2525", "ka3525", "pwm", "pulse width modulator", "pulsweitenmodulator", "controller", "smps", "schaltnetzteil", "inverter", "wechselrichter", "push-pull", "dip16", "dip-16", "soic16"]
+  source: "onsemi SG3525A/D Rev. 7 (February 2024), page 1 (pin connections, top view), pages 3 to 5 (ratings, electrical characteristics); STMicroelectronics SG2525A, SG3525A (June 2000), page 1 (pin connections, top view)"
+  shape:
+    type: dip
+    pins: 16
+  pins:
+    - {number: "1", name: "INV. INPUT", function: {en: "Error amplifier inverting input", de: "Invertierender Eingang des Fehlerverstärkers"}, type: signal}
+    - {number: "2", name: "NI INPUT", function: {en: "Error amplifier non-inverting input", de: "Nichtinvertierender Eingang des Fehlerverstärkers"}, type: signal}
+    - {number: "3", name: "SYNC", function: {en: "Oscillator synchronisation input and output", de: "Synchronisationsanschluss des Oszillators"}, type: signal}
+    - {number: "4", name: "OSC. OUTPUT", function: {en: "Oscillator output", de: "Oszillatorausgang"}, type: signal}
+    - {number: "5", name: "CT", function: {en: "Oscillator timing capacitor", de: "Zeitkondensator des Oszillators"}, type: signal}
+    - {number: "6", name: "RT", function: {en: "Oscillator timing resistor", de: "Zeitwiderstand des Oszillators"}, type: signal}
+    - {number: "7", name: "DISCHARGE", function: {en: "Discharge pin: a resistor from CT sets the dead time", de: "Entladeanschluss: ein Widerstand von CT stellt die Totzeit ein"}, type: signal}
+    - {number: "8", name: "SOFT-START", function: {en: "Soft-start capacitor connection", de: "Anschluss des Soft-Start-Kondensators"}, type: signal}
+    - {number: "9", name: "COMPENSATION", function: {en: "Error amplifier output (compensation)", de: "Ausgang des Fehlerverstärkers (Kompensation)"}, type: signal}
+    - {number: "10", name: "SHUTDOWN", function: {en: "Shutdown input: high turns the outputs off; do not leave it floating", de: "Abschalteingang: high schaltet die Ausgänge ab; nicht offen lassen"}, type: signal}
+    - {number: "11", name: "OUTPUT A", function: {en: "Totem-pole output A", de: "Totem-Pole-Ausgang A"}, type: signal}
+    - {number: "12", name: "GROUND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "13", name: "VC", function: {en: "Supply of the output stages, 4.5 V to 35 V", de: "Versorgung der Endstufen, 4,5 V bis 35 V"}, type: power}
+    - {number: "14", name: "OUTPUT B", function: {en: "Totem-pole output B", de: "Totem-Pole-Ausgang B"}, type: signal}
+    - {number: "15", name: "VCC", function: {en: "Supply of the control circuit, 8 V to 35 V", de: "Versorgung der Steuerschaltung, 8 V bis 35 V"}, type: power}
+    - {number: "16", name: "VREF", function: {en: "5.1 V reference output (±1 %), up to 20 mA load", de: "5,1-V-Referenzausgang (±1 %), bis 20 mA Last"}, type: power}
+  specs:
+    - {param: type, text: {en: "PWM controller with two totem-pole outputs", de: "PWM-Controller mit zwei Totem-Pole-Ausgängen"}}
+    - {param: vcc_max, max: "40 V", cond: "VCC (and VC)"}
+    - {param: ptot, max: "1 W", cond: {en: "TA = 25 °C, derate 10 mW/°C above 50 °C", de: "TA = 25 °C, ab 50 °C mit 10 mW/°C reduzieren"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-55 °C", max: "125 °C"}
+    - {param: vsupply, min: "8 V", max: "35 V", cond: {en: "VCC, recommended operating", de: "VCC, empfohlener Betrieb"}}
+    - {param: icc, typ: "14 mA", max: "20 mA", cond: "VCC = 35 V"}
+    - {param: iout, max: "100 mA", cond: {en: "output sink/source current, steady state, recommended", de: "Ausgangsstrom (Senke/Quelle), Dauerbetrieb, empfohlen"}}
+    - {param: iout_pk, max: "400 mA", cond: {en: "output sink/source current, peak, recommended (absolute maximum 500 mA)", de: "Ausgangsstrom (Senke/Quelle), Spitze, empfohlen (Grenzwert 500 mA)"}}
+    - {param: vref, min: "5 V", typ: "5.1 V", max: "5.2 V", cond: "TJ = 25 °C"}
+    - {param: tpd, typ: "0.2 µs", max: "0.5 µs", cond: {en: "shutdown delay, VDS = 3.0 V, CS = 0, TJ = 25 °C", de: "Abschaltverzögerung, VDS = 3,0 V, CS = 0, TJ = 25 °C"}}
+    - {param: fsw, min: "100 Hz", max: "400 kHz", cond: {en: "oscillator frequency range", de: "Oszillatorfrequenzbereich"}}
+    - {param: rth_ja, max: "100 °C/W"}
+    - {param: rth_jc, max: "60 °C/W"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: {en: "operating ambient temperature, SG3525A", de: "Betriebs-Umgebungstemperatur, SG3525A"}}
+
+- id: ir2153
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "IR2153 (DIP-8)", da: "IR2153 (DIP-8)", de: "IR2153 (DIP-8)", el: "IR2153 (DIP-8)", en: "IR2153 (DIP-8)", es: "IR2153 (DIP-8)", fr: "IR2153 (DIP-8)", hi: "IR2153 (DIP-8)", it: "IR2153 (DIP-8)", ja: "IR2153 (DIP-8)", nl: "IR2153 (DIP-8)", no: "IR2153 (DIP-8)", pl: "IR2153 (DIP-8)", pt: "IR2153 (DIP-8)", sv: "IR2153 (DIP-8)", zh: "IR2153 (DIP-8)"}
+  doc: {en: "Self-oscillating half-bridge driver for 600 V (oscillator like a 555, 50 % duty cycle, fixed dead time) as the 8-pin PDIP drawn from above: notch at the top, pin 1 top left, pins counter-clockwise.", de: "Selbstschwingender Halbbrückentreiber für 600 V (Oszillator wie beim 555, 50 % Tastgrad, feste Totzeit) als 8-poliges PDIP von oben gezeichnet: Kerbe oben, Pin 1 oben links, Pins gegen den Uhrzeigersinn."}
+  notes: {en: "The IR2153 contains a 15.6 V zener clamp on VCC: feed VCC through a resistor from the rectified supply (it must not be driven from a low-impedance source above the clamp voltage) and keep the supply current at 5 mA or less as recommended (25 mA absolute maximum). The IR2153D has the bootstrap diode built in (PDIP only); the IR2153 without D needs an external diode. The SOIC-8 version (IR2153S) has the same pin numbers. The frequency is set by RT (at least 10 kΩ) and CT (at least 330 pF); pulling CT below about 2.1 V shuts both outputs down. International Rectifier recommends the IRS2153D for new designs (the datasheet header says so); the IR2153 is an improved version of the older IR2155 and IR2151.", de: "Der IR2153 enthält eine 15,6-V-Z-Klemme an VCC: VCC über einen Widerstand aus der gleichgerichteten Versorgung speisen (eine niederohmige Quelle über der Klemmspannung ist nicht zulässig) und den Versorgungsstrom wie empfohlen bei höchstens 5 mA halten (25 mA Grenzwert). Beim IR2153D ist die Bootstrap-Diode eingebaut (nur PDIP); der IR2153 ohne D braucht eine externe Diode. Die SOIC-8-Version (IR2153S) hat dieselben Pin-Nummern. Die Frequenz stellen RT (mindestens 10 kΩ) und CT (mindestens 330 pF) ein; wird CT unter etwa 2,1 V gezogen, schalten beide Ausgänge ab. International Rectifier empfiehlt für Neuentwicklungen den IRS2153D (so steht es im Kopf des Datenblatts); der IR2153 ist eine verbesserte Version der älteren IR2155 und IR2151."}
+  tags: ["ir2153", "ir2153d", "ir2153s", "irs2153d", "half-bridge driver", "halbbrückentreiber", "self-oscillating", "selbstschwingend", "half bridge", "halbbrücke", "gate driver", "ballast", "smps", "dip8", "dip-8", "soic8", "ho", "lo", "vb", "vs", "rt", "ct", "com"]
+  source: "International Rectifier (Infineon) IR2153(D)(S) & (PbF) datasheet PD60062 revP, page 5 (lead assignments, 8-lead PDIP and 8-lead SOIC), page 1 (features), pages 2 to 5 (ratings, electrical characteristics)"
+  shape:
+    type: dip
+    pins: 8
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Logic and gate-drive supply, clamped at 15.6 V by an internal zener", de: "Logik- und Gate-Treiber-Versorgung, durch eine interne Z-Diode auf 15,6 V geklemmt"}, type: power}
+    - {number: "2", name: "RT", function: {en: "Oscillator timing resistor input", de: "Eingang für den Zeitwiderstand des Oszillators"}, type: signal}
+    - {number: "3", name: "CT", function: {en: "Oscillator timing capacitor input; pulling it below about 2.1 V shuts both outputs down", de: "Eingang für den Zeitkondensator des Oszillators; unter etwa 2,1 V schalten beide Ausgänge ab"}, type: signal}
+    - {number: "4", name: "COM", function: {en: "IC power and signal ground", de: "Masse für Leistung und Signal des ICs"}, type: ground}
+    - {number: "5", name: "LO", function: {en: "Low-side gate driver output", de: "Ausgang des Low-Side-Gate-Treibers"}, type: signal}
+    - {number: "6", name: "VS", function: {en: "High-voltage floating supply return (half-bridge midpoint)", de: "Rückleitung der hochspannungsseitigen schwebenden Versorgung (Halbbrückenmitte)"}, type: power}
+    - {number: "7", name: "HO", function: {en: "High-side gate driver output", de: "Ausgang des High-Side-Gate-Treibers"}, type: signal}
+    - {number: "8", name: "VB", function: {en: "High-side gate driver floating supply", de: "Schwebende Versorgung des High-Side-Gate-Treibers"}, type: power}
+  specs:
+    - {param: type, text: {en: "Self-oscillating half-bridge driver, 600 V", de: "Selbstschwingender Halbbrückentreiber, 600 V"}}
+    - {param: voffset_max, max: "600 V", cond: {en: "VOFFSET, product summary; VB absolute maximum 625 V", de: "VOFFSET, Produktübersicht; VB Grenzwert 625 V"}}
+    - {param: ptot, max: "1 W", cond: {en: "8-lead DIP, TA ≤ 25 °C", de: "8-Lead-DIP, TA ≤ 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-55 °C", max: "150 °C"}
+    - {param: vsupply, min: "10 V", cond: {en: "recommended supply voltage VCC (upper limit VCLAMP)", de: "empfohlene Versorgungsspannung VCC (obere Grenze VCLAMP)"}}
+    - {param: vsupply, min: "14.4 V", typ: "15.6 V", max: "16.8 V", cond: {en: "VCC zener clamp voltage (VCLAMP), ICC = 5 mA", de: "Z-Klemmspannung an VCC (VCLAMP), ICC = 5 mA"}}
+    - {param: icc, typ: "75 µA", max: "150 µA", cond: {en: "micropower start-up, VCC ≤ VCCUV-", de: "Mikroleistungs-Anlauf, VCC ≤ VCCUV-"}}
+    - {param: iq, typ: "500 µA", max: "950 µA", cond: {en: "quiescent VCC supply current, VBIAS = 12 V", de: "Ruhestrom an VCC, VBIAS = 12 V"}}
+    - {param: tpd, typ: "660 ns", cond: {en: "shutdown propagation delay", de: "Verzögerung beim Abschalten"}}
+    - {param: tdead, min: "0.75 µs", typ: "1.2 µs", max: "1.65 µs", cond: {en: "output dead time (HO or LO)", de: "Totzeit der Ausgänge (HO oder LO)"}}
+    - {param: fsw, min: "19.4 kHz", typ: "20 kHz", max: "20.6 kHz", cond: {en: "RT = 36.9 kΩ, CT = 1 nF", de: "RT = 36,9 kΩ, CT = 1 nF"}}
+    - {param: fsw, min: "94 kHz", typ: "100 kHz", max: "106 kHz", cond: {en: "RT = 7.43 kΩ, CT = 1 nF", de: "RT = 7,43 kΩ, CT = 1 nF"}}
+    - {param: rth_ja, max: "125 °C/W", cond: {en: "8-lead DIP", de: "8-Lead-DIP"}}
+    - {param: top, min: "-40 °C", max: "125 °C", cond: {en: "operating junction temperature", de: "Betriebs-Sperrschichttemperatur"}}
+
+- id: viper22a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "VIPer22A (DIP-8)", da: "VIPer22A (DIP-8)", de: "VIPer22A (DIP-8)", el: "VIPer22A (DIP-8)", en: "VIPer22A (DIP-8)", es: "VIPer22A (DIP-8)", fr: "VIPer22A (DIP-8)", hi: "VIPer22A (DIP-8)", it: "VIPer22A (DIP-8)", ja: "VIPer22A (DIP-8)", nl: "VIPer22A (DIP-8)", no: "VIPer22A (DIP-8)", pl: "VIPer22A (DIP-8)", pt: "VIPer22A (DIP-8)", sv: "VIPer22A (DIP-8)", zh: "VIPer22A (DIP-8)"}
+  doc: {en: "Off-line SMPS primary switcher: current-mode PWM controller and 730 V power MOSFET on one chip, 60 kHz, for supplies up to about 20 W, as the 8-pin DIP drawn from above: notch at the top, pin 1 top left, pins counter-clockwise.", de: "Primär-Schaltregler für Netzteile am Netz: Current-Mode-PWM-Controller und 730-V-Leistungs-MOSFET auf einem Chip, 60 kHz, für Netzteile bis etwa 20 W, als 8-poliges DIP von oben gezeichnet: Kerbe oben, Pin 1 oben links, Pins gegen den Uhrzeigersinn."}
+  notes: {en: "Pins 1 and 2 are both SOURCE (the primary ground) and pins 5 to 8 are all DRAIN: connect every pin of a group; the drain copper area is the heat sink. The drain carries the rectified mains voltage (up to 730 V) and the whole circuit is not isolated from the line: the primary side is at mains potential. VDD (pin 4) is fed from an auxiliary winding and must stay between 9 V and 38 V in operation; a start-up current source from the drain charges it at power-up. FB (pin 3) is a current input (feedback through an optocoupler or the auxiliary winding), not a voltage input. The SO-8 version (VIPer22AS-E) has the same pin numbers. The power capability is 20 W (DIP-8) for 195 V to 265 V AC and 12 W for 85 V to 265 V AC under good thermal conditions.", de: "Pin 1 und 2 sind beide SOURCE (die Primärmasse), Pin 5 bis 8 sind alle DRAIN: Jede Gruppe vollständig anschließen; die Drain-Kupferfläche ist der Kühlkörper. Der Drain führt die gleichgerichtete Netzspannung (bis 730 V), und die ganze Schaltung ist nicht vom Netz getrennt: Die Primärseite liegt auf Netzpotenzial. VDD (Pin 4) wird aus einer Hilfswicklung gespeist und muss im Betrieb zwischen 9 V und 38 V bleiben; eine Anlaufstromquelle am Drain lädt ihn beim Einschalten. FB (Pin 3) ist ein Stromeingang (Rückführung über Optokoppler oder Hilfswicklung), kein Spannungseingang. Die SO-8-Version (VIPer22AS-E) hat dieselben Pin-Nummern. Die Leistungsfähigkeit beträgt 20 W (DIP-8) bei 195 V bis 265 V Wechselspannung und 12 W bei 85 V bis 265 V unter guten thermischen Bedingungen."}
+  tags: ["viper22a", "viper22", "viper22adip-e", "viper22as-e", "viper22a-e", "smps", "schaltnetzteil", "off-line", "primary switcher", "primärschalter", "flyback", "sperrwandler", "pwm", "mosfet", "dip8", "dip-8", "so-8", "source", "drain", "fb", "vdd"]
+  source: "STMicroelectronics VIPer22A-E, VIPer22ADIP-E, VIPer22AS-E datasheet Doc ID 12050 Rev 2 (November 2010), section 3, Figure 2 (pin connection, DIP-8 and SO-8) and Table 10; section 1 (ratings), section 2 (electrical characteristics), page 1 (Table 1)"
+  shape:
+    type: dip
+    pins: 8
+  pins:
+    - {number: "1", name: "SOURCE", function: {en: "Source of the power MOSFET, primary ground (connect together with pin 2)", de: "Source des Leistungs-MOSFET, Primärmasse (mit Pin 2 zusammen anschließen)"}, type: ground}
+    - {number: "2", name: "SOURCE", function: {en: "Source of the power MOSFET, primary ground (connect together with pin 1)", de: "Source des Leistungs-MOSFET, Primärmasse (mit Pin 1 zusammen anschließen)"}, type: ground}
+    - {number: "3", name: "FB", function: {en: "Feedback current input of the PWM comparator", de: "Feedback-Stromeingang des PWM-Komparators"}, type: signal}
+    - {number: "4", name: "VDD", function: {en: "Supply of the control circuit, 9 V to 38 V, from an auxiliary winding", de: "Versorgung der Steuerschaltung, 9 V bis 38 V, aus einer Hilfswicklung"}, type: power}
+    - {number: "5", name: "DRAIN", function: {en: "Drain of the power MOSFET (up to 730 V); connect pins 5 to 8 together", de: "Drain des Leistungs-MOSFET (bis 730 V); Pin 5 bis 8 zusammen anschließen"}, type: power}
+    - {number: "6", name: "DRAIN", function: {en: "Drain of the power MOSFET (up to 730 V); connect pins 5 to 8 together", de: "Drain des Leistungs-MOSFET (bis 730 V); Pin 5 bis 8 zusammen anschließen"}, type: power}
+    - {number: "7", name: "DRAIN", function: {en: "Drain of the power MOSFET (up to 730 V); connect pins 5 to 8 together", de: "Drain des Leistungs-MOSFET (bis 730 V); Pin 5 bis 8 zusammen anschließen"}, type: power}
+    - {number: "8", name: "DRAIN", function: {en: "Drain of the power MOSFET (up to 730 V); connect pins 5 to 8 together", de: "Drain des Leistungs-MOSFET (bis 730 V); Pin 5 bis 8 zusammen anschließen"}, type: power}
+  specs:
+    - {param: type, text: {en: "Off-line SMPS primary switcher, 60 kHz", de: "Primär-Schaltregler für Netzteile, 60 kHz"}}
+    - {param: vds, max: "730 V", cond: {en: "switching drain-source voltage, TJ = 25 °C to 125 °C, start-up current source off", de: "Schalt-Drain-Source-Spannung, TJ = 25 °C bis 125 °C, Anlaufstromquelle aus"}}
+    - {param: tstg, min: "-55 °C", max: "150 °C"}
+    - {param: vsupply, min: "9 V", max: "38 V", cond: {en: "VDD range", de: "Bereich von VDD"}}
+    - {param: icc, typ: "3 mA", max: "5 mA", cond: {en: "operating supply current, not switching, IFB = 2 mA, VDD = 18 V", de: "Betriebsstrom, nicht schaltend, IFB = 2 mA, VDD = 18 V"}}
+    - {param: ilim, min: "0.56 A", typ: "0.7 A", max: "0.84 A", cond: {en: "peak current limitation, VFB = 0 V", de: "Spitzenstrombegrenzung, VFB = 0 V"}}
+    - {param: rds_on, typ: "15 Ω", max: "17 Ω", cond: {en: "ID = 0.4 A, TJ = 25 °C", de: "ID = 0,4 A, TJ = 25 °C"}}
+    - {param: rds_on, max: "31 Ω", cond: {en: "ID = 0.4 A, TJ = 100 °C", de: "ID = 0,4 A, TJ = 100 °C"}}
+    - {param: pout, typ: "20 W", cond: {en: "DIP-8, European mains 195 V to 265 V AC", de: "DIP-8, europäisches Netz 195 V bis 265 V Wechselspannung"}}
+    - {param: pout, typ: "12 W", cond: {en: "DIP-8, US / wide range 85 V to 265 V AC", de: "DIP-8, USA / Weitbereich 85 V bis 265 V Wechselspannung"}}
+    - {param: fsw, min: "54 kHz", typ: "60 kHz", max: "66 kHz", cond: {en: "oscillator frequency total variation, VDD = VDDoff to 35 V, TJ = 0 °C to 100 °C", de: "Oszillatorfrequenz, gesamte Abweichung, VDD = VDDoff bis 35 V, TJ = 0 °C bis 100 °C"}}
+    - {param: rth_ja, max: "45 °C/W", cond: {en: "DIP-8, on 200 mm² of copper connected to all DRAIN pins", de: "DIP-8, auf 200 mm² Kupfer an allen DRAIN-Pins"}}
+    - {param: rth_jc, max: "15 °C/W", cond: "DIP-8"}

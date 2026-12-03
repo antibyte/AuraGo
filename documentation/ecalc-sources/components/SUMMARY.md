@@ -16,6 +16,12 @@ EIA-198, IEC 60086, IEC 61960) were not read; catalogue abstracts, previews and 
 | dc_barrel_connectors | transcribed standard + typical | 9 | 7 |
 | blade_fuses | transcribed maker colour code (5 makers; ISO 8820-3 not read) | 23 | 7 |
 | level_shifters | transcribed datasheet and application-note facts | 10 | 21 |
+| xref_bjt_small | derived from catalog data (pinout pages) | 40 | 26 |
+| xref_bjt_power | derived from catalog data (pinout pages) | 25 | 17 |
+| xref_mosfets | derived from catalog data (pinout pages) | 25 | 25 |
+| xref_diodes | derived from catalog data (pinout pages) | 38 | 13 |
+| xref_regulators | derived from catalog data (pinout pages) | 20 | 15 |
+| xref_opamps | derived from catalog data (pinout pages) | 13 | 13 |
 
 ## UNVERIFIED cells
 - Barrel connectors: EIAJ-05 inner diameter (4.4 vs Lumberg 4.3 mm); the 2.5×0.7 row (single source).

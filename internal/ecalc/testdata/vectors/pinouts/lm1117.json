@@ -26,6 +26,124 @@
           "type": "power",
           "ref": "TI SNOS412Q Table 6-1, VIN TO-220 \"3\"; Figure 6-2 top lead"
         }
+      ],
+      "spec_count": 21,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Low-dropout linear regulator, adjustable or fixed (1.8 V, 2.5 V, 3.3 V, 5 V)",
+          "ref": "TI SNOS412Q p. 1, Features"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 20,
+          "text": "",
+          "ref": "TI SNOS412Q p. 4, 7.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SNOS412Q p. 4, 7.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SNOS412Q p. 4, 7.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": null,
+          "typ": null,
+          "max": 15,
+          "text": "",
+          "ref": "TI SNOS412Q p. 4, 7.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI SNOS412Q p. 6, 7.5 (continued), quiescent current"
+        },
+        {
+          "param": "vout",
+          "cond": "LM1117-ADJ, adjustable range",
+          "min": 1.25,
+          "typ": null,
+          "max": 13.8,
+          "text": "",
+          "ref": "TI SNOS412Q p. 1, Description"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.8,
+          "text": "",
+          "ref": "TI SNOS412Q p. 1, Features (output current 800 mA); p. 5, 7.5 test conditions 0 ≤ IOUT ≤ 800 mA"
+        },
+        {
+          "param": "iload_min",
+          "min": null,
+          "typ": 0.0017,
+          "max": 0.005,
+          "text": "",
+          "ref": "TI SNOS412Q p. 6, 7.5 (continued), minimum load current"
+        },
+        {
+          "param": "ilim",
+          "min": 0.8,
+          "typ": 1.2,
+          "max": 1.5,
+          "text": "",
+          "ref": "TI SNOS412Q p. 6, 7.5 (continued), current limit"
+        },
+        {
+          "param": "vdo",
+          "cond": "IOUT = 100 mA; typ at TJ = 25 °C, max over 0 °C to 125 °C",
+          "min": null,
+          "typ": 1.1,
+          "max": 1.2,
+          "text": "",
+          "ref": "TI SNOS412Q p. 6, 7.5 (continued), dropout voltage"
+        },
+        {
+          "param": "vref",
+          "min": 1.238,
+          "typ": 1.25,
+          "max": 1.262,
+          "text": "",
+          "ref": "TI SNOS412Q p. 5, 7.5, VREF"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 23.8,
+          "max": null,
+          "text": "",
+          "ref": "TI SNOS412Q p. 4, 7.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "cond": "junction, LM1117",
+          "min": 273.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI SNOS412Q p. 4, 7.3, TJ"
+        }
       ]
     }
   ]

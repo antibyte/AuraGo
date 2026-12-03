@@ -1,0 +1,186 @@
+{
+  "pinout": "mt3608",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3,
+        "ground": 1,
+        "power": 1,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SW",
+          "type": "signal",
+          "ref": "Aerosemi MT3608 datasheet, page 2, PACKAGE/ORDER INFORMATION figure SOT23-6 and PIN DESCRIPTION table"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Aerosemi MT3608 datasheet, page 2, PACKAGE/ORDER INFORMATION figure SOT23-6 and PIN DESCRIPTION table"
+        },
+        {
+          "number": "3",
+          "name": "FB",
+          "type": "signal",
+          "ref": "Aerosemi MT3608 datasheet, page 2, PACKAGE/ORDER INFORMATION figure SOT23-6 and PIN DESCRIPTION table"
+        },
+        {
+          "number": "4",
+          "name": "EN",
+          "type": "signal",
+          "ref": "Aerosemi MT3608 datasheet, page 2, PACKAGE/ORDER INFORMATION figure SOT23-6 and PIN DESCRIPTION table"
+        },
+        {
+          "number": "5",
+          "name": "IN",
+          "type": "power",
+          "ref": "Aerosemi MT3608 datasheet, page 2, PACKAGE/ORDER INFORMATION figure SOT23-6 and PIN DESCRIPTION table"
+        },
+        {
+          "number": "6",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Aerosemi MT3608 datasheet, page 2, PACKAGE/ORDER INFORMATION figure SOT23-6 and PIN DESCRIPTION table"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Step-up (boost) converter, 1.2 MHz",
+          "ref": "Aerosemi MT3608 datasheet, page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "IN and EN pins",
+          "min": null,
+          "typ": null,
+          "max": 26.0,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 2 (absolute maximum ratings)"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 433.15,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 2 (absolute maximum ratings)"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 2"
+        },
+        {
+          "param": "vin",
+          "cond": "operating input voltage",
+          "min": 2.0,
+          "typ": null,
+          "max": 24.0,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 3 (electrical characteristics)"
+        },
+        {
+          "param": "iq",
+          "cond": "PWM mode, VFB = 0.5 V, switching",
+          "min": null,
+          "typ": 0.0016,
+          "max": 0.0022,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 3 (quiescent current PWM)"
+        },
+        {
+          "param": "iq",
+          "cond": "PFM mode, VFB = 0.7 V, no switching",
+          "min": null,
+          "typ": 9.999999999999999e-05,
+          "max": 0.00019999999999999998,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 3 (quiescent current PFM)"
+        },
+        {
+          "param": "iq",
+          "cond": "shutdown, VEN = 0 V",
+          "min": null,
+          "typ": 1e-07,
+          "max": 1e-06,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 3 (current, shutdown)"
+        },
+        {
+          "param": "vout",
+          "cond": "up to 28 V output voltage, adjustable",
+          "min": null,
+          "typ": null,
+          "max": 28.0,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 1 (features)"
+        },
+        {
+          "param": "iout",
+          "cond": "rating in the datasheet title (2 A step-up converter); the switch current limit is 4 A",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 1 (title)"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN = 5 V, duty cycle = 50 %, guaranteed by design",
+          "min": null,
+          "typ": 4.0,
+          "max": null,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 3 (SW current limit) and Note 1"
+        },
+        {
+          "param": "vref",
+          "cond": "FB voltage",
+          "min": 0.588,
+          "typ": 0.6,
+          "max": 0.612,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 3"
+        },
+        {
+          "param": "rds_on",
+          "cond": "SW on resistance, guaranteed by design",
+          "min": null,
+          "typ": 0.08,
+          "max": 0.15,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 3 and Note 1"
+        },
+        {
+          "param": "fsw",
+          "min": null,
+          "typ": 1200000.0,
+          "max": null,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 3 (switching frequency)"
+        },
+        {
+          "param": "top",
+          "cond": "operating temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "text": "",
+          "ref": "Aerosemi MT3608 datasheet, page 2"
+        }
+      ]
+    }
+  ]
+}

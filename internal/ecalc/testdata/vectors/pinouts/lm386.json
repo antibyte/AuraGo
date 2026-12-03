@@ -45,6 +45,109 @@
           "type": "signal",
           "ref": "TI SNAS545D, Table 5-1 (page 3)"
         }
+      ],
+      "spec_count": 17,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Low-voltage audio power amplifier",
+          "ref": "TI SNAS545D p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "cond": "LM386N-1, LM386N-3, LM386M-1",
+          "min": null,
+          "typ": null,
+          "max": 15,
+          "text": "",
+          "ref": "TI SNAS545D p. 4, 6.1 Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 1.25,
+          "text": "",
+          "ref": "TI SNAS545D p. 4, 6.1, package dissipation"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SNAS545D p. 4, 6.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "cond": "LM386N-1, LM386N-3, LM386M-1, LM386MM-1",
+          "min": 4,
+          "typ": null,
+          "max": 12,
+          "text": "",
+          "ref": "TI SNAS545D p. 5, 6.5 Electrical Characteristics, VS; p. 4, 6.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "vin",
+          "min": -0.4,
+          "typ": null,
+          "max": 0.4,
+          "text": "",
+          "ref": "TI SNAS545D p. 4, 6.3 Recommended Operating Conditions, VI"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": 0.004,
+          "max": 0.008,
+          "text": "",
+          "ref": "TI SNAS545D p. 5, 6.5, IQ"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 2.5e-07,
+          "max": null,
+          "text": "",
+          "ref": "TI SNAS545D p. 5, 6.5, IBIAS"
+        },
+        {
+          "param": "av",
+          "cond": "VS = 6 V, f = 1 kHz, pins 1 and 8 open",
+          "min": null,
+          "typ": 26,
+          "max": null,
+          "text": "",
+          "ref": "TI SNAS545D p. 5, 6.5, AV"
+        },
+        {
+          "param": "pout",
+          "cond": "LM386N-1, LM386M-1, LM386MM-1: VS = 6 V, RL = 8 Ω, THD = 10 %",
+          "min": 0.25,
+          "typ": 0.325,
+          "max": null,
+          "text": "",
+          "ref": "TI SNAS545D p. 5, 6.5, POUT"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 53.4,
+          "max": null,
+          "text": "",
+          "ref": "TI SNAS545D p. 4, 6.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SNAS545D p. 4, 6.3, TA"
+        }
       ]
     }
   ]

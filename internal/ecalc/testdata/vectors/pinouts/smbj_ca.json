@@ -1,0 +1,473 @@
+{
+  "pinout": "smbj_ca",
+  "variants": [
+    {
+      "variant": "smbj5v0ca",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T1",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        },
+        {
+          "number": "2",
+          "name": "T2",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Bidirectional TVS diode, 600 W",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "KE (Vishay)",
+          "ref": "p. 2, electrical characteristics (device marking code)"
+        },
+        {
+          "param": "ppk",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "ippm",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 65.2,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vwm",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IT = 10 mA",
+          "min": 6.4,
+          "typ": null,
+          "max": 7.25,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vc",
+          "cond": "At IPPM",
+          "min": null,
+          "typ": null,
+          "max": 9.2,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "smbj12ca",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T1",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        },
+        {
+          "number": "2",
+          "name": "T2",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Bidirectional TVS diode, 600 W",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "BE (Vishay)",
+          "ref": "p. 2, electrical characteristics (device marking code)"
+        },
+        {
+          "param": "ppk",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "ippm",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 30.2,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vwm",
+          "min": null,
+          "typ": null,
+          "max": 12.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IT = 1 mA",
+          "min": 13.3,
+          "typ": null,
+          "max": 14.7,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vc",
+          "cond": "At IPPM",
+          "min": null,
+          "typ": null,
+          "max": 19.9,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "smbj15ca",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T1",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        },
+        {
+          "number": "2",
+          "name": "T2",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Bidirectional TVS diode, 600 W",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "BM (Vishay)",
+          "ref": "p. 2, electrical characteristics (device marking code)"
+        },
+        {
+          "param": "ppk",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "ippm",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 24.6,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vwm",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IT = 1 mA",
+          "min": 16.7,
+          "typ": null,
+          "max": 18.5,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vc",
+          "cond": "At IPPM",
+          "min": null,
+          "typ": null,
+          "max": 24.4,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "smbj24ca",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T1",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        },
+        {
+          "number": "2",
+          "name": "T2",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Bidirectional TVS diode, 600 W",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "BZ (Vishay)",
+          "ref": "p. 2, electrical characteristics (device marking code)"
+        },
+        {
+          "param": "ppk",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "ippm",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 15.4,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vwm",
+          "min": null,
+          "typ": null,
+          "max": 24.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IT = 1 mA",
+          "min": 26.7,
+          "typ": null,
+          "max": 29.5,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vc",
+          "cond": "At IPPM",
+          "min": null,
+          "typ": null,
+          "max": 38.9,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "smbj33ca",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T1",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        },
+        {
+          "number": "2",
+          "name": "T2",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Bidirectional TVS diode, 600 W",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "CM (Vishay)",
+          "ref": "p. 2, electrical characteristics (device marking code)"
+        },
+        {
+          "param": "ppk",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "ippm",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 11.3,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vwm",
+          "min": null,
+          "typ": null,
+          "max": 33.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IT = 1 mA",
+          "min": 36.7,
+          "typ": null,
+          "max": 40.6,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vc",
+          "cond": "At IPPM",
+          "min": null,
+          "typ": null,
+          "max": 53.3,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "smbj58ca",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "T1",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        },
+        {
+          "number": "2",
+          "name": "T2",
+          "type": "signal",
+          "ref": "Vishay 88392, page 1 (no marking on bidirectional types)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Bidirectional TVS diode, 600 W",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "NG (Vishay)",
+          "ref": "p. 2, electrical characteristics (device marking code)"
+        },
+        {
+          "param": "ppk",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "ippm",
+          "cond": "10/1000 µs waveform",
+          "min": null,
+          "typ": null,
+          "max": 6.4,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vwm",
+          "min": null,
+          "typ": null,
+          "max": 58.0,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vbr",
+          "cond": "IT = 1 mA",
+          "min": 64.4,
+          "typ": null,
+          "max": 71.2,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vc",
+          "cond": "At IPPM",
+          "min": null,
+          "typ": null,
+          "max": 93.6,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "pinout": "fqp30n06l",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 2: TO-220 drawing with G D S under the leads and the symbol"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 2: TO-220 drawing with G D S under the leads and the symbol"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 2: TO-220 drawing with G D S under the leads and the symbol"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p2 title (N-Channel QFET MOSFET)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 2, Absolute Maximum Ratings / PDF p2 V(BR)DSS"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 2, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 32.0,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 2, Absolute Maximum Ratings (ID @ TC = 25 °C)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 79.0,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 2, Absolute Maximum Ratings (PD @ TC = 25 °C)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1, PDF page 2, Absolute Maximum Ratings (TJ, TSTG -55 to +175 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 250 µA",
+          "min": 1.0,
+          "typ": null,
+          "max": 2.5,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 3, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 16 A",
+          "min": null,
+          "typ": 0.027,
+          "max": 0.035,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 3, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 5 V, ID = 16 A",
+          "min": null,
+          "typ": 0.035,
+          "max": 0.045,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 3, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 5 V, VDS = 48 V, ID = 32 A",
+          "min": null,
+          "typ": 1.5e-08,
+          "max": 2e-08,
+          "text": "",
+          "ref": "Fairchild/onsemi FQP30N06L Rev. C1 (November 2013), PDF page 3, Electrical Characteristics (Qg)"
+        }
+      ]
+    }
+  ]
+}

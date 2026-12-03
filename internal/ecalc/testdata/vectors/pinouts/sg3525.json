@@ -1,0 +1,244 @@
+{
+  "pinout": "sg3525",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 12,
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "INV. INPUT",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "2",
+          "name": "NI INPUT",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "3",
+          "name": "SYNC",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "4",
+          "name": "OSC. OUTPUT",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "5",
+          "name": "CT",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "6",
+          "name": "RT",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "7",
+          "name": "DISCHARGE",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "8",
+          "name": "SOFT-START",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "9",
+          "name": "COMPENSATION",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "10",
+          "name": "SHUTDOWN",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "11",
+          "name": "OUTPUT A",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "12",
+          "name": "GROUND",
+          "type": "ground",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "13",
+          "name": "VC",
+          "type": "power",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "14",
+          "name": "OUTPUT B",
+          "type": "signal",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "15",
+          "name": "VCC",
+          "type": "power",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        },
+        {
+          "number": "16",
+          "name": "VREF",
+          "type": "power",
+          "ref": "onsemi SG3525A/D Rev. 7, page 1, PIN CONNECTIONS (top view); STMicroelectronics SG3525A (June 2000), page 1, pin connections (top view)"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "PWM controller with two totem-pole outputs",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), page 1"
+        },
+        {
+          "param": "vcc_max",
+          "cond": "VCC (and VC)",
+          "min": null,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), maximum ratings, page 3"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C, derate 10 mW/°C above 50 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), maximum ratings, page 3"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), maximum ratings, page 3"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), maximum ratings, page 3"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC, recommended operating",
+          "min": 8.0,
+          "typ": null,
+          "max": 35.0,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), recommended operating conditions, page 3"
+        },
+        {
+          "param": "icc",
+          "cond": "VCC = 35 V",
+          "min": null,
+          "typ": 0.014,
+          "max": 0.02,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), electrical characteristics, output drivers, page 5"
+        },
+        {
+          "param": "iout",
+          "cond": "output sink/source current, steady state, recommended",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), recommended operating conditions, page 3"
+        },
+        {
+          "param": "iout_pk",
+          "cond": "output sink/source current, peak, recommended (absolute maximum 500 mA)",
+          "min": null,
+          "typ": null,
+          "max": 0.4,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), recommended operating conditions, page 3, and features, page 1"
+        },
+        {
+          "param": "vref",
+          "cond": "TJ = 25 °C",
+          "min": 5.0,
+          "typ": 5.1,
+          "max": 5.2,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), electrical characteristics, reference section, page 4"
+        },
+        {
+          "param": "tpd",
+          "cond": "shutdown delay, VDS = 3.0 V, CS = 0, TJ = 25 °C",
+          "min": null,
+          "typ": 2e-07,
+          "max": 5e-07,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), electrical characteristics, output drivers (tds), page 5"
+        },
+        {
+          "param": "fsw",
+          "cond": "oscillator frequency range",
+          "min": 100.0,
+          "typ": null,
+          "max": 400000.0,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), recommended operating conditions, page 3 (fosc 0.1 to 400 kHz)"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), maximum ratings, page 3"
+        },
+        {
+          "param": "rth_jc",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), maximum ratings, page 3"
+        },
+        {
+          "param": "top",
+          "cond": "operating ambient temperature, SG3525A",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "onsemi SG3525A/D Rev. 7 (February 2024), recommended operating conditions, page 3"
+        }
+      ]
+    }
+  ]
+}

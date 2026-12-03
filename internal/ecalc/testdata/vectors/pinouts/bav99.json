@@ -1,0 +1,73 @@
+{
+  "pinout": "bav99",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "Diodes DS12007 Rev. 30-2, page 1 (internal schematic, top view) and Diotec BAV99 data sheet 2026-11-20, page 1 (pin numbers)"
+        },
+        {
+          "number": "2",
+          "name": "K2",
+          "type": "signal",
+          "ref": "Diodes DS12007 Rev. 30-2, page 1 (internal schematic, top view) and Diotec BAV99 data sheet 2026-11-20, page 1 (pin numbers)"
+        },
+        {
+          "number": "3",
+          "name": "K1/A2",
+          "type": "signal",
+          "ref": "Diodes DS12007 Rev. 30-2, page 1 (internal schematic, top view) and Diotec BAV99 data sheet 2026-11-20, page 1 (pin numbers)"
+        }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual switching diode in series",
+          "ref": "Diodes p. 1, internal schematic"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 75.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 2.5 µA",
+          "min": 75.0,
+          "typ": null,
+          "max": null,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.715,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = IR = 10 mA, Irr = 0.1 × IR, RL = 100 Ω",
+          "min": null,
+          "typ": null,
+          "max": 4e-09,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

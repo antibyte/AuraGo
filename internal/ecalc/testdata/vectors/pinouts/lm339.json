@@ -51,6 +51,106 @@
           "type": "signal",
           "ref": "TI SLCS006Z, Figure 5-1 and Table 5-1 row OUT3 = 14 (page 4)"
         }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Quad differential comparator, open-collector outputs",
+          "ref": "TI SLCS006Z p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 36,
+          "text": "",
+          "ref": "TI SLCS006Z p. 5, 6.2 Absolute Maximum Ratings for Non-B Versions, VCC"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLCS006Z p. 5, 6.2, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLCS006Z p. 5, 6.2, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 2,
+          "typ": null,
+          "max": 30,
+          "text": "",
+          "ref": "TI SLCS006Z p. 6, 6.5 Recommended Operating Conditions, Non-B Versions, VCC"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.0008,
+          "max": 0.002,
+          "text": "",
+          "ref": "TI SLCS006Z p. 10, 6.10, ICC"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.02,
+          "text": "",
+          "ref": "TI SLCS006Z p. 5, 6.2, IO"
+        },
+        {
+          "param": "tresp",
+          "cond": "100 mV input step with 5 mV overdrive, RL = 5.1 kΩ to 5 V, CL = 15 pF, TA = 25 °C",
+          "min": null,
+          "typ": 1.3e-06,
+          "max": null,
+          "text": "",
+          "ref": "TI SLCS006Z p. 12, 6.14 Switching Characteristics for LMx39 and LMx39A"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.002,
+          "max": 0.005,
+          "text": "",
+          "ref": "TI SLCS006Z p. 10, 6.10 Electrical Characteristics for LMx39 and LMx39A, VIO"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 2.5e-08,
+          "max": 2.5e-07,
+          "text": "",
+          "ref": "TI SLCS006Z p. 10, 6.10, IIB (-25 / -250 nA)"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 114.9,
+          "max": null,
+          "text": "",
+          "ref": "TI SLCS006Z p. 6, 6.6 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLCS006Z p. 6, 6.5, TJ"
+        }
       ]
     }
   ]

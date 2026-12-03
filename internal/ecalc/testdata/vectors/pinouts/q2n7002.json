@@ -1,0 +1,133 @@
+{
+  "pinout": "q2n7002",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 1: SOT23 top view (D at the top, G lower left, S lower right)"
+        },
+        {
+          "number": "2",
+          "name": "S",
+          "type": "signal",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 1: SOT23 top view (D at the top, G lower left, S lower right)"
+        },
+        {
+          "number": "3",
+          "name": "D",
+          "type": "signal",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 1: SOT23 top view (D at the top, G lower left, S lower right)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p1 title, p2 RDS(ON) at 5 V"
+        },
+        {
+          "param": "marking",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "K72",
+          "ref": "PDF p1 Marking Information"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Maximum Ratings and Thermal Characteristics (VDSS)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Maximum Ratings and Thermal Characteristics (VGSS, continuous)"
+        },
+        {
+          "param": "id",
+          "cond": "TA = 25 °C, minimum pad (note 5)",
+          "min": null,
+          "typ": null,
+          "max": 0.17,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Maximum Ratings and Thermal Characteristics (ID, note 5)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C, minimum pad (note 5)",
+          "min": null,
+          "typ": null,
+          "max": 0.37,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Maximum Ratings and Thermal Characteristics (PD, note 5)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Maximum Ratings and Thermal Characteristics (TJ, TSTG -55 to +150 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 250 µA",
+          "min": 1.0,
+          "typ": null,
+          "max": 2.5,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Electrical Characteristics (VGS(TH))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 0.5 A",
+          "min": null,
+          "typ": 2.4,
+          "max": 5.0,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Electrical Characteristics (RDS(ON))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 5 V, ID = 0.05 A",
+          "min": null,
+          "typ": 3.2,
+          "max": 7.5,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Electrical Characteristics (RDS(ON))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 4.5 V, VDS = 10 V, ID = 250 mA",
+          "min": null,
+          "typ": 2.23e-10,
+          "max": null,
+          "text": "",
+          "ref": "Diodes DS11303 Rev. 40-2, PDF page 2, Electrical Characteristics (Qg, 223 pC)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,14 +1,207 @@
-{"pinout": "led_matrix_1088", "variants": [{"variant": "as_row_cathode", "counts": {"signal": 16}, "pins": [
-  {"number": "9", "name": "ROW1", "type": "signal", "ref": "OASIS 1088AS sheet, circuit: ROW 1 = pin 9 (row cathode); vendor sheet 1088AS/1088BS, diagram 1088AS row 1 = 9 and pin 9 at the upper right; Handson Technology MAX7219 guide page 2, row 1 = 9"},
-  {"number": "13", "name": "COL1", "type": "signal", "ref": "OASIS 1088AS sheet: COL 1 = pin 13 (column anode); vendor sheet diagram 1088AS, column 1 = 13; Handson page 2, column 1 = 13"},
-  {"number": "1", "name": "ROW5", "type": "signal", "ref": "OASIS 1088AS sheet: ROW 5 = pin 1; vendor sheet: row 5 = 1 and pin 1 at the lower left; Handson page 2, row 5 = 1"},
-  {"number": "5", "name": "ROW8", "type": "signal", "ref": "OASIS 1088AS sheet: ROW 8 = pin 5; vendor sheet: row 8 = 5; Handson page 2, row 8 = 5"},
-  {"number": "16", "name": "COL8", "type": "signal", "ref": "OASIS 1088AS sheet: COL 8 = pin 16; vendor sheet: column 8 = 16 and pin 16 at the upper left; Handson page 2, column 8 = 16"},
-  {"number": "3", "name": "COL2", "type": "signal", "ref": "OASIS 1088AS sheet: COL 2 = pin 3; vendor sheet: column 2 = 3; Handson page 2, column 2 = 3"}]},
- {"variant": "bs_row_anode", "counts": {"signal": 16}, "pins": [
-  {"number": "9", "name": "ROW1", "type": "signal", "ref": "TOPLITE A-1088BS datasheet, package outline page: ROW 1 = pin 9 (row anode); vendor sheet 1088AS/1088BS, diagram 1088BS row 1 = 9"},
-  {"number": "13", "name": "COL1", "type": "signal", "ref": "TOPLITE A-1088BS: COL 1 = pin 13 (column cathode); vendor sheet diagram 1088BS, column 1 = 13"},
-  {"number": "1", "name": "ROW5", "type": "signal", "ref": "TOPLITE A-1088BS: ROW 5 = pin 1, PIN1 at the lower left of the front view; vendor sheet: row 5 = 1, pin 1 at the lower left"},
-  {"number": "5", "name": "ROW8", "type": "signal", "ref": "TOPLITE A-1088BS: ROW 8 = pin 5; vendor sheet: row 8 = 5"},
-  {"number": "16", "name": "COL8", "type": "signal", "ref": "TOPLITE A-1088BS: COL 8 = pin 16; vendor sheet: column 8 = 16, pin 16 at the upper left"},
-  {"number": "3", "name": "COL2", "type": "signal", "ref": "TOPLITE A-1088BS: COL 2 = pin 3; vendor sheet: column 2 = 3"}]}]}
+{
+  "pinout": "led_matrix_1088",
+  "variants": [
+    {
+      "variant": "as_row_cathode",
+      "counts": {
+        "signal": 16
+      },
+      "pins": [
+        {
+          "number": "9",
+          "name": "ROW1",
+          "type": "signal",
+          "ref": "OASIS 1088AS sheet, circuit: ROW 1 = pin 9 (row cathode); vendor sheet 1088AS/1088BS, diagram 1088AS row 1 = 9 and pin 9 at the upper right; Handson Technology MAX7219 guide page 2, row 1 = 9"
+        },
+        {
+          "number": "13",
+          "name": "COL1",
+          "type": "signal",
+          "ref": "OASIS 1088AS sheet: COL 1 = pin 13 (column anode); vendor sheet diagram 1088AS, column 1 = 13; Handson page 2, column 1 = 13"
+        },
+        {
+          "number": "1",
+          "name": "ROW5",
+          "type": "signal",
+          "ref": "OASIS 1088AS sheet: ROW 5 = pin 1; vendor sheet: row 5 = 1 and pin 1 at the lower left; Handson page 2, row 5 = 1"
+        },
+        {
+          "number": "5",
+          "name": "ROW8",
+          "type": "signal",
+          "ref": "OASIS 1088AS sheet: ROW 8 = pin 5; vendor sheet: row 8 = 5; Handson page 2, row 8 = 5"
+        },
+        {
+          "number": "16",
+          "name": "COL8",
+          "type": "signal",
+          "ref": "OASIS 1088AS sheet: COL 8 = pin 16; vendor sheet: column 8 = 16 and pin 16 at the upper left; Handson page 2, column 8 = 16"
+        },
+        {
+          "number": "3",
+          "name": "COL2",
+          "type": "signal",
+          "ref": "OASIS 1088AS sheet: COL 2 = pin 3; vendor sheet: column 2 = 3; Handson page 2, column 2 = 3"
+        }
+      ],
+      "spec_count": 6,
+      "specs": [
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "8 × 8 LEDs",
+          "ref": "TOPLITE A-1088BS datasheet title, 8×8 dot matrix"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "1.1 inch (28 mm), 3 mm LEDs",
+          "ref": "TOPLITE A-1088BS datasheet title, 3MM / 8×8 / 1.1 INCH (28MM)"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "None (bare LEDs, multiplexed)",
+          "ref": "TOPLITE A-1088BS datasheet, package outline with circuit"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Red (super red)",
+          "ref": "TOPLITE A-1088BS datasheet title, Super Red Dot Matrix"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 20 mA, per LED",
+          "min": 1.8,
+          "typ": 2.1,
+          "max": 2.4,
+          "text": "",
+          "ref": "TOPLITE A-1088BS datasheet, characteristics, forward voltage 1.8 / 2.1 / 2.4 V at IF = 20 mA"
+        },
+        {
+          "param": "if_av",
+          "cond": "continuous, per LED",
+          "min": null,
+          "typ": null,
+          "max": 0.03,
+          "text": "",
+          "ref": "TOPLITE A-1088BS datasheet, maximum ratings, forward current 30 mA per segment"
+        }
+      ]
+    },
+    {
+      "variant": "bs_row_anode",
+      "counts": {
+        "signal": 16
+      },
+      "pins": [
+        {
+          "number": "9",
+          "name": "ROW1",
+          "type": "signal",
+          "ref": "TOPLITE A-1088BS datasheet, package outline page: ROW 1 = pin 9 (row anode); vendor sheet 1088AS/1088BS, diagram 1088BS row 1 = 9"
+        },
+        {
+          "number": "13",
+          "name": "COL1",
+          "type": "signal",
+          "ref": "TOPLITE A-1088BS: COL 1 = pin 13 (column cathode); vendor sheet diagram 1088BS, column 1 = 13"
+        },
+        {
+          "number": "1",
+          "name": "ROW5",
+          "type": "signal",
+          "ref": "TOPLITE A-1088BS: ROW 5 = pin 1, PIN1 at the lower left of the front view; vendor sheet: row 5 = 1, pin 1 at the lower left"
+        },
+        {
+          "number": "5",
+          "name": "ROW8",
+          "type": "signal",
+          "ref": "TOPLITE A-1088BS: ROW 8 = pin 5; vendor sheet: row 8 = 5"
+        },
+        {
+          "number": "16",
+          "name": "COL8",
+          "type": "signal",
+          "ref": "TOPLITE A-1088BS: COL 8 = pin 16; vendor sheet: column 8 = 16, pin 16 at the upper left"
+        },
+        {
+          "number": "3",
+          "name": "COL2",
+          "type": "signal",
+          "ref": "TOPLITE A-1088BS: COL 2 = pin 3; vendor sheet: column 2 = 3"
+        }
+      ],
+      "spec_count": 6,
+      "specs": [
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "8 × 8 LEDs",
+          "ref": "TOPLITE A-1088BS datasheet title, 8×8 dot matrix"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "1.1 inch (28 mm), 3 mm LEDs",
+          "ref": "TOPLITE A-1088BS datasheet title, 3MM / 8×8 / 1.1 INCH (28MM)"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "None (bare LEDs, multiplexed)",
+          "ref": "TOPLITE A-1088BS datasheet, package outline with circuit"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Red (super red)",
+          "ref": "TOPLITE A-1088BS datasheet title, Super Red Dot Matrix"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 20 mA, per LED",
+          "min": 1.8,
+          "typ": 2.1,
+          "max": 2.4,
+          "text": "",
+          "ref": "TOPLITE A-1088BS datasheet, characteristics, forward voltage 1.8 / 2.1 / 2.4 V at IF = 20 mA"
+        },
+        {
+          "param": "if_av",
+          "cond": "continuous, per LED",
+          "min": null,
+          "typ": null,
+          "max": 0.03,
+          "text": "",
+          "ref": "TOPLITE A-1088BS datasheet, maximum ratings, forward current 30 mA per segment"
+        }
+      ]
+    }
+  ]
+}

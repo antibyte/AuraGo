@@ -1,0 +1,420 @@
+{
+  "pinout": "mb10s",
+  "variants": [
+    {
+      "variant": "mb10s",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "2",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "3",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "4",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, SMD, 0.5 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "MM XXX (Diotec; XXX = production code)",
+          "ref": "p. 1, type table (code)"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 1000.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TA = 40 °C, on PCB with 25 mm² pads per terminal",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings (notes 6, 7)"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave (60 Hz), per diode",
+          "min": null,
+          "typ": null,
+          "max": 35.0,
+          "ref": "p. 1, maximum ratings (note 5)"
+        },
+        {
+          "param": "vf",
+          "cond": "Per diode, IF = 0.4 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "mb2s",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "2",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "3",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "4",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, SMD, 0.5 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "MC XXX (Diotec; XXX = production code)",
+          "ref": "p. 1, type table (code)"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 200.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TA = 40 °C, on PCB with 25 mm² pads per terminal",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings (notes 6, 7)"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave (60 Hz), per diode",
+          "min": null,
+          "typ": null,
+          "max": 35.0,
+          "ref": "p. 1, maximum ratings (note 5)"
+        },
+        {
+          "param": "vf",
+          "cond": "Per diode, IF = 0.4 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "mb4s",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "2",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "3",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "4",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, SMD, 0.5 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "ME XXX (Diotec; XXX = production code)",
+          "ref": "p. 1, type table (code)"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 400.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TA = 40 °C, on PCB with 25 mm² pads per terminal",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings (notes 6, 7)"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave (60 Hz), per diode",
+          "min": null,
+          "typ": null,
+          "max": 35.0,
+          "ref": "p. 1, maximum ratings (note 5)"
+        },
+        {
+          "param": "vf",
+          "cond": "Per diode, IF = 0.4 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "mb6s",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "2",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "3",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "4",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, SMD, 0.5 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "MJ XXX (Diotec; XXX = production code)",
+          "ref": "p. 1, type table (code)"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TA = 40 °C, on PCB with 25 mm² pads per terminal",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings (notes 6, 7)"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave (60 Hz), per diode",
+          "min": null,
+          "typ": null,
+          "max": 35.0,
+          "ref": "p. 1, maximum ratings (note 5)"
+        },
+        {
+          "param": "vf",
+          "cond": "Per diode, IF = 0.4 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "mb8s",
+      "counts": {
+        "ground": 1,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "2",
+          "name": "-",
+          "type": "ground",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "3",
+          "name": "AC1",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        },
+        {
+          "number": "4",
+          "name": "AC2",
+          "type": "power",
+          "ref": "Diotec MB2S...MB10S 2026-05-15, page 1 (picture ~ ~ / + -) and Vishay 88661, page 1; turned 90 degrees"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single-phase bridge rectifier, SMD, 0.5 A",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "marking",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "MK XXX (Diotec; XXX = production code)",
+          "ref": "p. 1, type table (code)"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 800.0,
+          "ref": "p. 1, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "TA = 40 °C, on PCB with 25 mm² pads per terminal",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "ref": "p. 1, maximum ratings (notes 6, 7)"
+        },
+        {
+          "param": "ifsm",
+          "cond": "8.3 ms half sine-wave (60 Hz), per diode",
+          "min": null,
+          "typ": null,
+          "max": 35.0,
+          "ref": "p. 1, maximum ratings (note 5)"
+        },
+        {
+          "param": "vf",
+          "cond": "Per diode, IF = 0.4 A",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "p. 2, characteristics"
+        }
+      ]
+    }
+  ]
+}

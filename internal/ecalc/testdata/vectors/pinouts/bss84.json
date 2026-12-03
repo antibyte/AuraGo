@@ -1,0 +1,124 @@
+{
+  "pinout": "bss84",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "onsemi BSS84/D Rev. 5, PDF page 1: pin table (1 Gate, 2 Source, 3 Drain) and marking diagram"
+        },
+        {
+          "number": "2",
+          "name": "S",
+          "type": "signal",
+          "ref": "onsemi BSS84/D Rev. 5, PDF page 1: pin table (1 Gate, 2 Source, 3 Drain) and marking diagram"
+        },
+        {
+          "number": "3",
+          "name": "D",
+          "type": "signal",
+          "ref": "onsemi BSS84/D Rev. 5, PDF page 1: pin table (1 Gate, 2 Source, 3 Drain) and marking diagram"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "P-channel enhancement MOSFET, logic level",
+          "ref": "PDF p1 title (P-channel), p2 RDS(on) at -5 V"
+        },
+        {
+          "param": "marking",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "SP",
+          "ref": "PDF p1 marking diagram (SP = specific device code)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 50.0,
+          "text": "",
+          "ref": "onsemi BSS84/D Rev. 5, PDF page 2, Absolute Maximum Ratings (VDSS -50 V)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "onsemi BSS84/D Rev. 5, PDF page 2, Absolute Maximum Ratings (VGSS)"
+        },
+        {
+          "param": "id",
+          "cond": "TA = 25 °C, continuous, minimum pad (note 1)",
+          "min": null,
+          "typ": null,
+          "max": 0.13,
+          "text": "",
+          "ref": "onsemi BSS84/D Rev. 5, PDF page 2, Absolute Maximum Ratings (ID -0.13 A)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C, minimum pad (note 1)",
+          "min": null,
+          "typ": null,
+          "max": 0.36,
+          "text": "",
+          "ref": "onsemi BSS84/D Rev. 5, PDF page 2, Absolute Maximum Ratings (PD)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi BSS84/D Rev. 5, PDF page 2, Absolute Maximum Ratings (TJ, TSTG -55 to +150 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = -1 mA",
+          "min": 0.8,
+          "typ": 1.7,
+          "max": 2.0,
+          "text": "",
+          "ref": "PDF p2 ON CHARACTERISTICS (VGS(th) -0.8 / -1.7 / -2 V)"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = -5 V, ID = -0.1 A",
+          "min": null,
+          "typ": 1.2,
+          "max": 10.0,
+          "text": "",
+          "ref": "PDF p2 ON CHARACTERISTICS (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = -5 V, VDS = -25 V, ID = -0.1 A",
+          "min": null,
+          "typ": 9e-10,
+          "max": 1.3e-09,
+          "text": "",
+          "ref": "PDF p3 SWITCHING CHARACTERISTICS (Qg)"
+        }
+      ]
+    }
+  ]
+}

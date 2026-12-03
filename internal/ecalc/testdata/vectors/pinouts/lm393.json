@@ -45,6 +45,107 @@
           "type": "power",
           "ref": "TI SLCS005AH, Table 4-1, same column (page 3)"
         }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual differential comparator, open-collector outputs",
+          "ref": "TI SLCS005AH p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 36,
+          "text": "",
+          "ref": "TI SLCS005AH p. 4, 5.1 Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLCS005AH p. 4, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLCS005AH p. 4, 5.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 2,
+          "typ": null,
+          "max": 30,
+          "text": "",
+          "ref": "TI SLCS005AH p. 4, 5.2 Recommended Operating Conditions, VS"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.00045,
+          "max": 0.001,
+          "text": "",
+          "ref": "TI SLCS005AH p. 8, 5.8, ICC"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.02,
+          "text": "",
+          "ref": "TI SLCS005AH p. 4, 5.1, IO"
+        },
+        {
+          "param": "tresp",
+          "cond": "100 mV input step with 5 mV overdrive, RL = 5.1 kΩ to 5 V, CL = 15 pF, TA = 25 °C",
+          "min": null,
+          "typ": 1.3e-06,
+          "max": null,
+          "text": "",
+          "ref": "TI SLCS005AH p. 10, 5.11 Switching Characteristics"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.002,
+          "max": 0.005,
+          "text": "",
+          "ref": "TI SLCS005AH p. 8, 5.8 Electrical Characteristics for LM193, LM293, and LM393 (without A suffix), VIO"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 2.5e-08,
+          "max": 2.5e-07,
+          "text": "",
+          "ref": "TI SLCS005AH p. 8, 5.8, IIB (-25 / -250 nA)"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLCS005AH p. 4, 5.2, TA"
+        },
+        {
+          "param": "tresp",
+          "cond": "TTL-level input step, RL = 5.1 kΩ to 5 V, CL = 15 pF, TA = 25 °C",
+          "min": null,
+          "typ": 3e-07,
+          "max": null,
+          "text": "",
+          "ref": "TI SLCS005AH p. 10, 5.11"
+        }
       ]
     }
   ]

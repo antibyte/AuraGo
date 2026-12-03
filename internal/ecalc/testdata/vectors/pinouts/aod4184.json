@@ -1,0 +1,133 @@
+{
+  "pinout": "aod4184",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "AOD4184A Rev1.0, PDF page 1: TO252 DPAK top view (tab D, G lower left lead, S lower right lead) and bottom view"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "AOD4184A Rev1.0, PDF page 1: TO252 DPAK top view (tab D, G lower left lead, S lower right lead) and bottom view"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "AOD4184A Rev1.0, PDF page 1: TO252 DPAK top view (tab D, G lower left lead, S lower right lead) and bottom view"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p1 title, p2 RDS(ON) at 4.5 V"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 1, Absolute Maximum Ratings (VDS)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C, package limited (note G)",
+          "min": null,
+          "typ": null,
+          "max": 50.0,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 1, Absolute Maximum Ratings (ID)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 50.0,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 1, Absolute Maximum Ratings (PD)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 1, Absolute Maximum Ratings (TJ, TSTG -55 to 175 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 250 µA",
+          "min": 1.7,
+          "typ": 2.1,
+          "max": 2.6,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 20 A",
+          "min": null,
+          "typ": 0.0058,
+          "max": 0.007,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 2 (RDS(ON))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 4.5 V, ID = 15 A",
+          "min": null,
+          "typ": 0.0076,
+          "max": 0.0095,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 2 (RDS(ON))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 10 V, VDS = 20 V, ID = 20 A (Qg(10V))",
+          "min": 2.1e-08,
+          "typ": 2.7e-08,
+          "max": 3.3e-08,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 2 (Qg(10V))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 4.5 V, VDS = 20 V, ID = 20 A (Qg(4.5V))",
+          "min": 1e-08,
+          "typ": 1.4e-08,
+          "max": 1.7e-08,
+          "text": "",
+          "ref": "AOD4184A Rev1.0, PDF page 2 (Qg(4.5V))"
+        }
+      ]
+    }
+  ]
+}

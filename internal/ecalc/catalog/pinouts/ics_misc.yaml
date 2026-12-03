@@ -1,0 +1,430 @@
+# Interface, optocoupler, driver, logic and sensor ICs of the ics group (key data from the maker's datasheet; see documentation/ecalc-sources/pinouts/ics/).
+
+- id: max485
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MAX485 (DIP-8)", da: "MAX485 (DIP-8)", de: "MAX485 (DIP-8)", el: "MAX485 (DIP-8)", en: "MAX485 (DIP-8)", es: "MAX485 (DIP-8)", fr: "MAX485 (DIP-8)", hi: "MAX485 (DIP-8)", it: "MAX485 (DIP-8)", ja: "MAX485 (DIP-8)", nl: "MAX485 (DIP-8)", "no": "MAX485 (DIP-8)", pl: "MAX485 (DIP-8)", pt: "MAX485 (DIP-8)", sv: "MAX485 (DIP-8)", zh: "MAX485 (DIP-8)"}
+  doc: {en: "Half-duplex RS-485 / RS-422 transceiver (MAX485): one driver and one receiver, drawn as the 8-pin DIP from above: notch at the top, pin 1 at the top left. The SO-8 has the same pin numbers.", de: "Halbduplex-Transceiver für RS-485 / RS-422 (MAX485): ein Treiber und ein Empfänger, gezeichnet als 8-poliges DIP von oben: Kerbe oben, Pin 1 oben links. Das SO-8 hat dieselben Pinnummern."}
+  notes: {en: "RE (pin 2, active low) and DE (pin 3, active high) have opposite polarity, so tying them together gives one direction pin: high sends, low receives. RO (pin 1) goes to the UART RX, DI (pin 4) to the UART TX. A (pin 6) is the non-inverting and B (pin 7) the inverting bus line. Supply 5 V only: Maxim specifies 4.75 V to 5.25 V (absolute maximum 12 V), and the control and driver inputs (DE, DI, RE) read high from 2.0 V (VIH); the RO output swings to the 5 V supply, so check the input tolerance of a 3.3 V receiver before wiring it. Maxim: the MAX481, MAX485, MAX490, MAX491 and MAX1487 are not slew-rate limited and transmit up to 2.5 Mbit/s; the MAX483 and MAX487 to MAX489 of the same sheet are slew-rate limited and specified up to 250 kbit/s. Supply current without load 300 µA typical with the driver off, 500 µA with the driver on. Same pins as the SN75176B of the catalog; the board with a MAX485 chip has its own page (max485_module). The sheet's DIP/SO pins are identical for the MAX481, MAX483, MAX487 and MAX1487; the MAX488 to MAX491 are full-duplex parts with other pins (pin table of the sheet).", de: "RE (Pin 2, aktiv low) und DE (Pin 3, aktiv high) haben entgegengesetzte Polarität; zusammengelegt ergeben sie einen Richtungspin: high sendet, low empfängt. RO (Pin 1) geht an den UART-RX, DI (Pin 4) an den UART-TX. A (Pin 6) ist die nichtinvertierende und B (Pin 7) die invertierende Busleitung. Nur 5 V Versorgung: Maxim gibt 4,75 V bis 5,25 V an (absolutes Maximum 12 V), die Steuer- und Treibereingänge (DE, DI, RE) lesen ab 2,0 V (VIH) high; der Ausgang RO schwingt bis zur 5-V-Versorgung, die Eingangsverträglichkeit eines 3,3-V-Empfängers ist also vor dem Anschluss zu prüfen. Maxim: MAX481, MAX485, MAX490, MAX491 und MAX1487 sind nicht flankenbegrenzt und übertragen bis 2,5 Mbit/s; MAX483 und MAX487 bis MAX489 desselben Datenblatts sind flankenbegrenzt und bis 250 kbit/s spezifiziert. Stromaufnahme ohne Last typisch 300 µA mit abgeschaltetem Treiber, 500 µA mit eingeschaltetem Treiber. Dieselben Pins wie der SN75176B des Katalogs; die Platine mit MAX485-Chip hat eine eigene Seite (max485_module). Die Pins des Datenblatts sind für MAX481, MAX483, MAX487 und MAX1487 identisch; MAX488 bis MAX491 sind Vollduplex-Bausteine mit anderen Pins."}
+  tags: ["max485", "max485cpa", "max485esa", "max481", "max483", "max487", "max1487", "rs485", "rs-485", "rs422", "rs-422", "transceiver", "half duplex", "halbduplex", "modbus", "uart", "bus", "differential", "differenziell", "dip8", "dip-8", "so-8", "pinout", "belegung"]
+  source: "Maxim Integrated MAX481/MAX483/MAX485/MAX487-MAX491/MAX1487 datasheet 19-0122 Rev. 9 (9/09), Pin Description (page 7), Absolute Maximum Ratings (page 2), DC Electrical Characteristics (pages 2 and 3), Switching Characteristics; layout checked against HTC Korea MAX485 datasheet R1.1 (April 2019), pin configuration"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Half-duplex RS-485 / RS-422 transceiver, 1 driver and 1 receiver", de: "Halbduplex-Transceiver RS-485 / RS-422, 1 Treiber und 1 Empfänger"}}
+    - {param: interface, text: {en: "RS-485 / RS-422 differential bus, TTL/CMOS logic side", de: "RS-485- / RS-422-Differenzbus, TTL/CMOS-Logikseite"}}
+    - {param: vsupply, min: "4.75 V", max: "5.25 V", cond: {en: "VCC = 5 V ±5 %", de: "VCC = 5 V ±5 %"}}
+    - {param: vcc_max, max: "12 V"}
+    - {param: rate, min: "2.5 Mbit/s", cond: {en: "MAX485 (also MAX481, MAX490, MAX491, MAX1487); the slew-rate-limited MAX483, MAX487 to MAX489 reach 250 kbit/s", de: "MAX485 (auch MAX481, MAX490, MAX491, MAX1487); die flankenbegrenzten MAX483, MAX487 bis MAX489 erreichen 250 kbit/s"}}
+    - {param: icc, typ: "500 µA", max: "900 µA", cond: {en: "no load, DE = VCC, RE = 0 V or VCC, VCC = 5 V", de: "ohne Last, DE = VCC, RE = 0 V oder VCC, VCC = 5 V"}}
+    - {param: icc, typ: "300 µA", max: "500 µA", cond: {en: "no load, DE = 0 V, RE = 0 V or VCC, VCC = 5 V", de: "ohne Last, DE = 0 V, RE = 0 V oder VCC, VCC = 5 V"}}
+  pins:
+    - {number: "1", name: "RO", function: {en: "Receiver output: logic data from the bus, to the UART (RX); high if A is more than 200 mV above B", de: "Empfängerausgang: Logikdaten vom Bus, zum UART (RX); high, wenn A mehr als 200 mV über B liegt"}, type: data}
+    - {number: "2", name: "RE", function: {en: "Receiver enable, active low: low switches RO on, high makes it high-impedance", de: "Empfängerfreigabe, aktiv low: low schaltet RO ein, high schaltet ihn hochohmig"}, type: signal}
+    - {number: "3", name: "DE", function: {en: "Driver enable, active high: high puts the driver onto the bus", de: "Treiberfreigabe, aktiv high: high schaltet den Treiber auf den Bus"}, type: signal}
+    - {number: "4", name: "DI", function: {en: "Driver input: logic data to send, from the UART (TX)", de: "Treibereingang: zu sendende Logikdaten, vom UART (TX)"}, type: data}
+    - {number: "5", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "6", name: "A", function: {en: "Non-inverting receiver input and non-inverting driver output (bus line A)", de: "Nichtinvertierender Empfängereingang und nichtinvertierender Treiberausgang (Busleitung A)"}, type: data}
+    - {number: "7", name: "B", function: {en: "Inverting receiver input and inverting driver output (bus line B)", de: "Invertierender Empfängereingang und invertierender Treiberausgang (Busleitung B)"}, type: data}
+    - {number: "8", name: "VCC", function: {en: "Positive supply, 4.75 V to 5.25 V", de: "Positive Versorgung, 4,75 V bis 5,25 V"}, type: power}
+
+- id: max3232
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MAX3232 (SO-16)", da: "MAX3232 (SO-16)", de: "MAX3232 (SO-16)", el: "MAX3232 (SO-16)", en: "MAX3232 (SO-16)", es: "MAX3232 (SO-16)", fr: "MAX3232 (SO-16)", hi: "MAX3232 (SO-16)", it: "MAX3232 (SO-16)", ja: "MAX3232 (SO-16)", nl: "MAX3232 (SO-16)", "no": "MAX3232 (SO-16)", pl: "MAX3232 (SO-16)", pt: "MAX3232 (SO-16)", sv: "MAX3232 (SO-16)", zh: "MAX3232 (SO-16)"}
+  doc: {en: "3 V to 5.5 V RS-232 line driver and receiver with a charge pump (two drivers, two receivers), drawn as the 16-pin SOIC from above: notch at the top, pin 1 at the top left. The pins are those of the MAX232.", de: "RS-232-Leitungstreiber und -empfänger für 3 V bis 5,5 V mit Ladungspumpe (zwei Treiber, zwei Empfänger), gezeichnet als 16-poliges SOIC von oben: Kerbe oben, Pin 1 oben links. Die Pins sind die des MAX232."}
+  notes: {en: "TI's sheet covers the 16-pin D and DW (SOIC), DB (SSOP) and PW (TSSOP) packages, all with the pin numbers drawn here; a DIP-16 version is not in TI's sheet (other makers sell one under the same name, check their sheet). Same pin numbers and names as the MAX232 of the catalog (C1+ 1 ... VCC 16), but the supply is 3 V to 3.6 V or 4.5 V to 5.5 V, not 5 V only, and the four charge-pump capacitors are small: 0.1 µF each at 3.3 V; at 5 V TI gives C1 = 0.047 µF and C2, C3, C4 = 0.33 µF. The charge pump makes V+ and V- for the RS-232 levels (the pins are for the storage capacitors only). The driver inputs DIN1 and DIN2 and the receiver outputs ROUT1 and ROUT2 are the logic side to the UART; DOUT1, DOUT2 and RIN1, RIN2 are the RS-232 side (±25 V on the receivers). Data rate up to 250 kbit/s (150 kbit/s minimum); supply current 0.3 mA typical, 1 mA maximum without load. ESD protection 15 kV HBM on RIN, DOUT and GND.", de: "TIs Datenblatt behandelt die 16-poligen Gehäuse D und DW (SOIC), DB (SSOP) und PW (TSSOP), alle mit den hier gezeichneten Pinnummern; eine DIP-16-Version steht nicht im Datenblatt von TI (andere Hersteller verkaufen sie unter demselben Namen, deren Datenblatt prüfen). Dieselben Pinnummern und Namen wie beim MAX232 des Katalogs (C1+ 1 ... VCC 16), aber die Versorgung beträgt 3 V bis 3,6 V oder 4,5 V bis 5,5 V, nicht nur 5 V, und die vier Ladungspumpen-Kondensatoren sind klein: je 0,1 µF bei 3,3 V; bei 5 V nennt TI C1 = 0,047 µF und C2, C3, C4 = 0,33 µF. Die Ladungspumpe erzeugt V+ und V- für die RS-232-Pegel (die Pins sind nur für die Pufferkondensatoren). Die Treibereingänge DIN1 und DIN2 und die Empfängerausgänge ROUT1 und ROUT2 sind die Logikseite zum UART; DOUT1, DOUT2 und RIN1, RIN2 sind die RS-232-Seite (±25 V an den Empfängern). Datenrate bis 250 kbit/s (mindestens 150 kbit/s); Versorgungsstrom typisch 0,3 mA, höchstens 1 mA ohne Last. ESD-Schutz 15 kV HBM an RIN, DOUT und GND."}
+  tags: ["max3232", "max3232cdr", "max3232cpwr", "max3232ecpwr", "max232", "rs232", "rs-232", "uart", "serial", "seriell", "level shifter", "pegelwandler", "charge pump", "ladungspumpe", "3.3 v", "3v3", "soic16", "so-16", "soic-16", "pinout", "belegung"]
+  source: "Texas Instruments MAX3232 datasheet SLLS410O (June 2021), section 5, Figure 5-1 and Table 5-1 (D, DB, DW, PW 16-pin packages); sections 6.1, 6.3, 6.5, 6.7"
+  shape:
+    type: soic
+    pins: 16
+  specs:
+    - {param: type, text: {en: "RS-232 line driver and receiver with charge pump, 2 drivers, 2 receivers", de: "RS-232-Leitungstreiber und -empfänger mit Ladungspumpe, 2 Treiber, 2 Empfänger"}}
+    - {param: interface, text: {en: "RS-232 / TIA-232, logic side 3.3 V or 5 V", de: "RS-232 / TIA-232, Logikseite 3,3 V oder 5 V"}}
+    - {param: vsupply, min: "3 V", max: "3.6 V", cond: {en: "VCC = 3.3 V ±0.3 V", de: "VCC = 3,3 V ±0,3 V"}}
+    - {param: vsupply, min: "4.5 V", max: "5.5 V", cond: {en: "VCC = 5 V ±0.5 V", de: "VCC = 5 V ±0,5 V"}}
+    - {param: vcc_max, max: "6 V"}
+    - {param: rate, min: "150 kbit/s", typ: "250 kbit/s", cond: {en: "RL = 3 kΩ, CL = 1000 pF, one driver switching", de: "RL = 3 kΩ, CL = 1000 pF, ein Treiber schaltet"}}
+    - {param: icc, typ: "0.3 mA", max: "1 mA", cond: {en: "no load, VCC = 3.3 V to 5 V, TA = 25 °C (typical)", de: "ohne Last, VCC = 3,3 V bis 5 V, TA = 25 °C (typisch)"}}
+    - {param: tj, max: "150 °C"}
+  pins:
+    - {number: "1", name: "C1+", function: {en: "Positive lead of capacitor C1 (charge pump)", de: "Pluspol des Kondensators C1 (Ladungspumpe)"}, type: signal}
+    - {number: "2", name: "V+", function: {en: "Positive charge-pump output, for the storage capacitor only", de: "Positiver Ladungspumpen-Ausgang, nur für den Pufferkondensator"}, type: signal}
+    - {number: "3", name: "C1-", function: {en: "Negative lead of capacitor C1", de: "Minuspol des Kondensators C1"}, type: signal}
+    - {number: "4", name: "C2+", function: {en: "Positive lead of capacitor C2", de: "Pluspol des Kondensators C2"}, type: signal}
+    - {number: "5", name: "C2-", function: {en: "Negative lead of capacitor C2", de: "Minuspol des Kondensators C2"}, type: signal}
+    - {number: "6", name: "V-", function: {en: "Negative charge-pump output, for the storage capacitor only", de: "Negativer Ladungspumpen-Ausgang, nur für den Pufferkondensator"}, type: signal}
+    - {number: "7", name: "DOUT2", function: {en: "RS-232 line data output 2 (to the remote system)", de: "RS-232-Leitungsausgang 2 (zur Gegenstelle)"}, type: data}
+    - {number: "8", name: "RIN2", function: {en: "RS-232 line data input 2 (from the remote system)", de: "RS-232-Leitungseingang 2 (von der Gegenstelle)"}, type: data}
+    - {number: "9", name: "ROUT2", function: {en: "Logic data output 2 (to the UART)", de: "Logik-Datenausgang 2 (zum UART)"}, type: data}
+    - {number: "10", name: "DIN2", function: {en: "Logic data input 2 (from the UART)", de: "Logik-Dateneingang 2 (vom UART)"}, type: data}
+    - {number: "11", name: "DIN1", function: {en: "Logic data input 1 (from the UART)", de: "Logik-Dateneingang 1 (vom UART)"}, type: data}
+    - {number: "12", name: "ROUT1", function: {en: "Logic data output 1 (to the UART)", de: "Logik-Datenausgang 1 (zum UART)"}, type: data}
+    - {number: "13", name: "RIN1", function: {en: "RS-232 line data input 1 (from the remote system)", de: "RS-232-Leitungseingang 1 (von der Gegenstelle)"}, type: data}
+    - {number: "14", name: "DOUT1", function: {en: "RS-232 line data output 1 (to the remote system)", de: "RS-232-Leitungsausgang 1 (zur Gegenstelle)"}, type: data}
+    - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "16", name: "VCC", function: {en: "Supply, 3 V to 5.5 V", de: "Versorgung, 3 V bis 5,5 V"}, type: power}
+
+- id: tlp250
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TLP250 (DIP-8)", da: "TLP250 (DIP-8)", de: "TLP250 (DIP-8)", el: "TLP250 (DIP-8)", en: "TLP250 (DIP-8)", es: "TLP250 (DIP-8)", fr: "TLP250 (DIP-8)", hi: "TLP250 (DIP-8)", it: "TLP250 (DIP-8)", ja: "TLP250 (DIP-8)", nl: "TLP250 (DIP-8)", "no": "TLP250 (DIP-8)", pl: "TLP250 (DIP-8)", pt: "TLP250 (DIP-8)", sv: "TLP250 (DIP-8)", zh: "TLP250 (DIP-8)"}
+  doc: {en: "Gate-drive optocoupler (TLP250): an infrared LED and an IC photodetector with a push-pull output stage for driving power MOSFETs and IGBTs, drawn as the 8-pin DIP from above: notch at the top, pin 1 at the top left.", de: "Gate-Treiber-Optokoppler (TLP250): Infrarot-LED und IC-Fotoempfänger mit Gegentaktausgang zum Ansteuern von Leistungs-MOSFETs und IGBTs, gezeichnet als 8-poliges DIP von oben: Kerbe oben, Pin 1 oben links."}
+  notes: {en: "Input side (LED) on pins 2 (anode) and 3 (cathode); pins 1 and 4 are not connected. Output side: pin 8 is VCC (10 V to 35 V), pin 5 GND, pins 6 and 7 are the output VO (pin 6 is the output, pin 7 is also marked VO in the sheet's pin list). The sheet requires a 0.1 µF bypass capacitor between pin 8 and pin 5, placed within 1 cm of the pins; without it the part may not switch or oscillate. The output is a push-pull stage that is high when the LED is on (truth table: LED on: Tr1 on, Tr2 off) and drives the gate through a series resistor: the output peak current is ±1.5 A absolute maximum (pulse width up to 2.5 µs, 15 kHz), 0.5 A or more guaranteed, so the gate resistor sets the real current. The LED needs about 8 mA (recommended 7 mA to 10 mA; threshold input current at most 5 mA); the LED turns off safely below 0.8 V. Supply current 7 mA typical, 11 mA maximum. Delay times 0.15 µs typical, 0.5 µs maximum. The input and output sides are isolated by 2500 Vrms (minimum, 1 minute). The sheet is Toshiba's (Japanese text, 2007).", de: "Eingangsseite (LED) an Pin 2 (Anode) und 3 (Kathode); Pin 1 und 4 sind nicht angeschlossen. Ausgangsseite: Pin 8 ist VCC (10 V bis 35 V), Pin 5 GND, Pin 6 und 7 sind der Ausgang VO (Pin 6 ist der Ausgang, Pin 7 ist in der Pinliste des Datenblatts ebenfalls mit VO bezeichnet). Das Datenblatt verlangt einen Bypass-Kondensator von 0,1 µF zwischen Pin 8 und Pin 5, höchstens 1 cm von den Pins entfernt; ohne ihn schaltet der Baustein womöglich nicht oder schwingt. Der Ausgang ist eine Gegentaktstufe, die bei eingeschalteter LED high ist (Wahrheitstabelle: LED an: Tr1 an, Tr2 aus) und das Gate über einen Vorwiderstand treibt: Der Ausgangsspitzenstrom beträgt höchstens ±1,5 A (Impulsbreite bis 2,5 µs, 15 kHz), mindestens 0,5 A sind garantiert, der Gate-Widerstand bestimmt also den tatsächlichen Strom. Die LED braucht etwa 8 mA (empfohlen 7 mA bis 10 mA; Schwellen-Eingangsstrom höchstens 5 mA); die LED schaltet unterhalb von 0,8 V sicher ab. Versorgungsstrom typisch 7 mA, höchstens 11 mA. Verzögerungszeiten typisch 0,15 µs, höchstens 0,5 µs. Eingang und Ausgang sind mit 2500 Vrms (mindestens, 1 Minute) isoliert. Das Datenblatt ist von Toshiba (japanischer Text, 2007)."}
+  tags: ["tlp250", "tlp250f", "gate driver", "gate-treiber", "optocoupler", "optokoppler", "photocoupler", "igbt driver", "mosfet driver", "gate drive", "inverter", "wechselrichter", "toshiba", "dip8", "dip-8", "pinout", "belegung"]
+  source: "Toshiba TLP250 datasheet (2007-10-01), page 1 pin connection diagram (ピン接続図) and truth table; page 3 absolute maximum ratings and recommended operating conditions; page 4 electrical characteristics; page 5 switching characteristics"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Gate-drive optocoupler, GaAlAs LED and IC photodetector, push-pull output", de: "Gate-Treiber-Optokoppler, GaAlAs-LED und IC-Fotoempfänger, Gegentaktausgang"}}
+    - {param: vsupply, min: "10 V", max: "35 V"}
+    - {param: vcc_max, max: "35 V"}
+    - {param: iout, min: "0.5 A", typ: "1.5 A", cond: {en: "high-level peak output current IOPH (magnitude), VCC = 30 V, IF = 10 mA, V8-6 = 4 V", de: "Spitzenausgangsstrom high IOPH (Betrag), VCC = 30 V, IF = 10 mA, V8-6 = 4 V"}}
+    - {param: iout, min: "0.5 A", typ: "2 A", cond: {en: "low-level peak output current IOPL, VCC = 30 V, IF = 0, V6-5 = 2.5 V", de: "Spitzenausgangsstrom low IOPL, VCC = 30 V, IF = 0, V6-5 = 2,5 V"}}
+    - {param: ift, typ: "1.2 mA", max: "5 mA", cond: {en: "threshold input current IFLH (output low to high), VCC1 = +15 V, VEE1 = -15 V, RL = 200 Ω", de: "Schwellen-Eingangsstrom IFLH (Ausgang low nach high), VCC1 = +15 V, VEE1 = -15 V, RL = 200 Ω"}}
+    - {param: icc, typ: "7 mA", max: "11 mA", cond: {en: "output high, VCC = 30 V, IF = 10 mA, Ta = 25 °C (typical)", de: "Ausgang high, VCC = 30 V, IF = 10 mA, Ta = 25 °C (typisch)"}}
+    - {param: icc, typ: "7.5 mA", max: "11 mA", cond: {en: "output low, VCC = 30 V, IF = 0, Ta = 25 °C (typical)", de: "Ausgang low, VCC = 30 V, IF = 0, Ta = 25 °C (typisch)"}}
+    - {param: tpd, typ: "0.15 µs", max: "0.5 µs", cond: {en: "tpLH and tpHL, IF = 8 mA, VCC1 = +15 V, VEE1 = -15 V, RL = 200 Ω", de: "tpLH und tpHL, IF = 8 mA, VCC1 = +15 V, VEE1 = -15 V, RL = 200 Ω"}}
+    - {param: viso, min: "2500 V", cond: {en: "AC, rms, 1 minute, R.H. ≤ 60 %, Ta = 25 °C; pins 1-4 against 5-8", de: "AC, effektiv, 1 Minute, rel. Feuchte ≤ 60 %, Ta = 25 °C; Pins 1-4 gegen 5-8"}}
+  pins:
+    - {number: "1", name: "NC", function: {en: "Not connected", de: "Nicht angeschlossen"}, type: nc}
+    - {number: "2", name: "Anode", function: {en: "Anode of the infrared LED (input +)", de: "Anode der Infrarot-LED (Eingang +)"}, type: signal}
+    - {number: "3", name: "Cathode", function: {en: "Cathode of the infrared LED (input -)", de: "Kathode der Infrarot-LED (Eingang -)"}, type: signal}
+    - {number: "4", name: "NC", function: {en: "Not connected", de: "Nicht angeschlossen"}, type: nc}
+    - {number: "5", name: "GND", function: {en: "Output-side ground", de: "Masse der Ausgangsseite"}, type: ground}
+    - {number: "6", name: "VO", function: {en: "Output (push-pull stage), to the gate through a resistor", de: "Ausgang (Gegentaktstufe), über einen Widerstand zum Gate"}, type: signal}
+    - {number: "7", name: "VO", function: {en: "Output (second VO pin of the sheet's pin list)", de: "Ausgang (zweiter VO-Pin der Pinliste des Datenblatts)"}, type: signal}
+    - {number: "8", name: "VCC", function: {en: "Output-side supply, 10 V to 35 V", de: "Versorgung der Ausgangsseite, 10 V bis 35 V"}, type: power}
+
+- id: moc3041
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MOC3041 (DIP-6)", da: "MOC3041 (DIP-6)", de: "MOC3041 (DIP-6)", el: "MOC3041 (DIP-6)", en: "MOC3041 (DIP-6)", es: "MOC3041 (DIP-6)", fr: "MOC3041 (DIP-6)", hi: "MOC3041 (DIP-6)", it: "MOC3041 (DIP-6)", ja: "MOC3041 (DIP-6)", nl: "MOC3041 (DIP-6)", "no": "MOC3041 (DIP-6)", pl: "MOC3041 (DIP-6)", pt: "MOC3041 (DIP-6)", sv: "MOC3041 (DIP-6)", zh: "MOC3041 (DIP-6)"}
+  doc: {en: "Zero-cross optically isolated triac driver (MOC3041M, 400 V), drawn as the 6-pin DIP from above: notch at the top, pin 1 at the top left. The pins are the same as the random-phase MOC3021.", de: "Optisch getrennter Triac-Treiber mit Nulldurchgangsschaltung (MOC3041M, 400 V), gezeichnet als 6-poliges DIP von oben: Kerbe oben, Pin 1 oben links. Die Pins sind dieselben wie beim MOC3021 mit Zufallsphase."}
+  notes: {en: "WARNING: pins 4 and 6 are the output terminals of a triac and normally sit on mains voltage (the sheet names 115 VAC and 240 VAC applications and 400 V peak blocking voltage): lethal danger. Never touch the circuit in operation; keep creepage distance and clearance from the low-voltage side and enclose everything. The input side (pins 1 and 2) is isolated from pins 4 to 6 by 4170 V rms for one minute (an internal dielectric breakdown test, not a working voltage). Input: an infrared LED on pins 1 (anode) and 2 (cathode) with a series resistor; the LED current must reach the trigger current IFT (15 mA at most for the MOC3041M) and stay below the absolute maximum of 60 mA; reverse voltage at most 6 V. Output: a light-triggered bilateral switch with a zero-crossing circuit: it only turns on when the voltage across the main terminals is below about 20 V (the inhibit voltage), so it suits on/off switching but not phase-angle dimming. It is a driver, not a power switch: peak surge current 1 A, repetitive 100 mA, and it is meant to trigger a power triac or inverse-parallel SCRs through a resistor. Pin 5 is the triac substrate: do not connect it. Pin 3 is not connected. The MOC3031M to MOC3043M of the same sheet have the same pins and differ in blocking voltage (250 V or 400 V) and trigger current (15, 10 or 5 mA); only the MOC3041M column was used. The random-phase MOC3021M has its own sheet.", de: "WARNUNG: Pin 4 und 6 sind die Ausgangsanschlüsse eines Triacs und liegen normalerweise an Netzspannung (das Datenblatt nennt Anwendungen mit 115 VAC und 240 VAC und 400 V Spitzensperrspannung): Lebensgefahr. Die Schaltung im Betrieb nie berühren, Kriechstrecken und Luftstrecken zur Niederspannungsseite einhalten und alles berührsicher einbauen. Die Eingangsseite (Pin 1 und 2) ist von Pin 4 bis 6 mit 4170 V effektiv für eine Minute isoliert (ein interner Durchschlagtest, keine Arbeitsspannung). Eingang: eine Infrarot-LED an Pin 1 (Anode) und 2 (Kathode) mit Vorwiderstand; der LED-Strom muss den Zündstrom IFT erreichen (beim MOC3041M höchstens 15 mA) und unter dem absoluten Maximum von 60 mA bleiben; Sperrspannung höchstens 6 V. Ausgang: ein lichtgesteuerter bidirektionaler Schalter mit Nulldurchgangsschaltung: Er schaltet nur ein, wenn die Spannung zwischen den Hauptanschlüssen unter etwa 20 V liegt (Sperrspannung für das Zünden), er eignet sich also zum Ein- und Ausschalten, nicht für Phasenanschnitt-Dimmung. Er ist ein Treiber, kein Leistungsschalter: Stoßstrom 1 A, wiederholt 100 mA, und er soll über einen Widerstand einen Leistungs-Triac oder antiparallele Thyristoren zünden. Pin 5 ist das Triac-Substrat: nicht anschließen. Pin 3 ist nicht angeschlossen. MOC3031M bis MOC3043M desselben Datenblatts haben dieselben Pins und unterscheiden sich in Sperrspannung (250 V oder 400 V) und Zündstrom (15, 10 oder 5 mA); verwendet wurde nur die Spalte des MOC3041M. Der MOC3021M mit Zufallsphase hat ein eigenes Datenblatt."}
+  tags: ["moc3041", "moc3041m", "moc304x", "moc3043", "moc3031", "optotriac", "opto-triac", "triac driver", "triac-treiber", "optocoupler", "optokoppler", "zero cross", "zero-cross", "nulldurchgang", "solid state relay", "halbleiterrelais", "mains", "netzspannung", "onsemi", "fairchild", "dip6", "dip-6", "pinout", "belegung"]
+  source: "onsemi MOC3031M, MOC3032M, MOC3033M, MOC3041M, MOC3042M, MOC3043M data sheet MOC3043M/D Rev. 4 (September 2022), page 1 schematic (pin numbers), page 2 absolute maximum ratings, page 3 electrical characteristics"
+  shape:
+    type: dip
+    pins: 6
+  specs:
+    - {param: type, text: {en: "Zero-cross triac driver optocoupler", de: "Triac-Treiber-Optokoppler mit Nulldurchgang"}}
+    - {param: vdrm, max: "400 V", cond: {en: "off-state output terminal voltage, MOC3041M", de: "Sperrspannung am Ausgang, MOC3041M"}}
+    - {param: itsm, max: "1 A", cond: {en: "peak non-repetitive surge current, 60 Hz sine wave", de: "Stoßstrom, nicht wiederholt, 60-Hz-Sinus"}}
+    - {param: ift, max: "15 mA", cond: {en: "main terminal voltage = 3 V, MOC3041M", de: "Hauptanschluss-Spannung = 3 V, MOC3041M"}}
+    - {param: viso, min: "4170 V", cond: {en: "VAC rms, 1 minute; internal dielectric breakdown test", de: "VAC effektiv, 1 Minute; interner Durchschlagtest"}}
+    - {param: vf, typ: "1.25 V", max: "1.5 V", cond: {en: "IF = 30 mA, TA = 25 °C", de: "IF = 30 mA, TA = 25 °C"}}
+    - {param: ih, typ: "400 µA", cond: {en: "holding current, either direction, TA = 25 °C", de: "Haltestrom, beide Richtungen, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "Anode", function: {en: "Anode of the infrared LED (input +)", de: "Anode der Infrarot-LED (Eingang +)"}, type: signal}
+    - {number: "2", name: "Cathode", function: {en: "Cathode of the infrared LED (input -)", de: "Kathode der Infrarot-LED (Eingang -)"}, type: signal}
+    - {number: "3", name: "NC", function: {en: "Not connected", de: "Nicht angeschlossen"}, type: nc}
+    - {number: "4", name: "MT", function: {en: "Main terminal of the output triac (mains side)", de: "Hauptanschluss des Ausgangs-Triacs (Netzseite)"}, type: signal, notes: {en: "May carry mains voltage; lethal danger.", de: "Kann Netzspannung führen; Lebensgefahr."}}
+    - {number: "5", name: "NC*", function: {en: "Do not connect (triac substrate)", de: "Nicht anschließen (Triac-Substrat)"}, type: nc}
+    - {number: "6", name: "MT", function: {en: "Main terminal of the output triac (mains side)", de: "Hauptanschluss des Ausgangs-Triacs (Netzseite)"}, type: signal, notes: {en: "May carry mains voltage; lethal danger.", de: "Kann Netzspannung führen; Lebensgefahr."}}
+
+- id: sn754410
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "SN754410 (DIP-16)", da: "SN754410 (DIP-16)", de: "SN754410 (DIP-16)", el: "SN754410 (DIP-16)", en: "SN754410 (DIP-16)", es: "SN754410 (DIP-16)", fr: "SN754410 (DIP-16)", hi: "SN754410 (DIP-16)", it: "SN754410 (DIP-16)", ja: "SN754410 (DIP-16)", nl: "SN754410 (DIP-16)", "no": "SN754410 (DIP-16)", pl: "SN754410 (DIP-16)", pt: "SN754410 (DIP-16)", sv: "SN754410 (DIP-16)", zh: "SN754410 (DIP-16)"}
+  doc: {en: "Quadruple half-H driver (SN754410) for DC motors and steppers, drawn as the 16-pin DIP from above: notch at the top, pin 1 at the top left. It drives up to 1 A per channel at 4.5 V to 36 V and has the same pin layout as the L293D.", de: "Vierfach-Halb-H-Brückentreiber (SN754410) für Gleichstrom- und Schrittmotoren, gezeichnet als 16-poliges DIP von oben: Kerbe oben, Pin 1 oben links. Er treibt bis zu 1 A je Kanal bei 4,5 V bis 36 V und hat dieselbe Pinbelegung wie der L293D."}
+  notes: {en: "Two supplies: VCC1 (pin 16) is the 5 V logic supply (4.5 V to 5.5 V), VCC2 (pin 8) is the output supply for the motor, 4.5 V to 36 V. Pins 1 and 9 enable the channel pairs 1,2 and 3,4 (active high); 1A to 4A are the inputs, 1Y to 4Y the outputs. Pins 4, 5, 12 and 13 are ground and heat-sink pins: connect them all to the ground plane. Each channel drives 1 A continuous (2 A peak, absolute maximum). Two channels make one full H-bridge for one motor. The logic inputs read high from 2 V and low up to 0.8 V (maximum input 5.5 V in the recommended range). The sheet lists input clamp and output clamp voltages in its electrical characteristics and describes the part for relays, solenoids, DC and bipolar stepping motors; for kick-back protection of an inductive load follow the sheet's application circuits. The layout is the same as the L293D of the catalog. TI says of the ground pins 4, 5, 12 and 13: 'device ground and heat sink pin, connect to circuit board ground plane with multiple solid vias'. Thermal resistance junction to ambient 60 °C/W (NE package).", de: "Zwei Versorgungen: VCC1 (Pin 16) ist die 5-V-Logikversorgung (4,5 V bis 5,5 V), VCC2 (Pin 8) die Ausgangsversorgung für den Motor, 4,5 V bis 36 V. Pin 1 und 9 geben die Kanalpaare 1,2 und 3,4 frei (aktiv high); 1A bis 4A sind die Eingänge, 1Y bis 4Y die Ausgänge. Pin 4, 5, 12 und 13 sind Masse- und Kühl-Pins: alle mit der Massefläche verbinden. Jeder Kanal treibt 1 A dauernd (2 A Spitze, absolutes Maximum). Zwei Kanäle ergeben eine volle H-Brücke für einen Motor. Die Logikeingänge lesen ab 2 V high und bis 0,8 V low (höchstens 5,5 V im empfohlenen Bereich). Das Datenblatt nennt in den elektrischen Kennwerten Eingangs- und Ausgangs-Klemmspannungen und beschreibt den Baustein für Relais, Magnetspulen, Gleichstrom- und bipolare Schrittmotoren; für den Schutz vor Gegenspannung einer induktiven Last die Anwendungsschaltungen des Datenblatts befolgen. Die Anordnung ist dieselbe wie beim L293D des Katalogs. Zu den Massepins 4, 5, 12 und 13 sagt TI: „Masse- und Kühlpin, mit der Massefläche der Platine über mehrere durchgehende Vias verbinden“. Wärmewiderstand Sperrschicht-Umgebung 60 °C/W (Gehäuse NE)."}
+  tags: ["sn754410", "sn754410ne", "754410", "l293", "l293d", "h-bridge", "h-brücke", "half-h", "motor driver", "motortreiber", "dc motor", "gleichstrommotor", "stepper", "schrittmotor", "dip16", "dip-16", "pinout", "belegung"]
+  source: "Texas Instruments SN754410 datasheet SLRS007C (January 2015), section 6 Pin Configuration and Functions (NE package top view, page 3); sections 7.1, 7.2, 7.3, 7.4, 7.5"
+  shape:
+    type: dip
+    pins: 16
+  specs:
+    - {param: type, text: {en: "Quadruple half-H driver, 1 A per channel", de: "Vierfach-Halb-H-Treiber, 1 A je Kanal"}}
+    - {param: vsupply, min: "4.5 V", max: "36 V", cond: {en: "VCC2, output supply", de: "VCC2, Ausgangsversorgung"}}
+    - {param: vsupply, min: "4.5 V", max: "5.5 V", cond: {en: "VCC1, logic supply", de: "VCC1, Logikversorgung"}}
+    - {param: vcc_max, max: "36 V", cond: {en: "VCC1 and VCC2", de: "VCC1 und VCC2"}}
+    - {param: iout, max: "1 A", cond: {en: "continuous output current per channel (absolute maximum)", de: "Dauerausgangsstrom je Kanal (absolutes Maximum)"}}
+    - {param: iout, max: "2 A", cond: {en: "peak output current per channel (absolute maximum)", de: "Spitzenausgangsstrom je Kanal (absolutes Maximum)"}}
+    - {param: tpd, typ: "400 ns", cond: {en: "delay, high-to-low output from A input, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C", de: "Verzögerung, Ausgang high nach low vom Eingang A, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C"}}
+    - {param: tpd, typ: "800 ns", cond: {en: "delay, low-to-high output from A input, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C", de: "Verzögerung, Ausgang low nach high vom Eingang A, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: rth_ja, typ: "60 °C/W", cond: {en: "NE package (PDIP, 16 pins)", de: "Gehäuse NE (PDIP, 16 Pins)"}}
+  pins:
+    - {number: "1", name: "1,2EN", function: {en: "Enable for driver channels 1 and 2, active high", de: "Freigabe der Treiberkanäle 1 und 2, aktiv high"}, type: signal}
+    - {number: "2", name: "1A", function: {en: "Driver input 1 (non-inverting)", de: "Treibereingang 1 (nichtinvertierend)"}, type: signal}
+    - {number: "3", name: "1Y", function: {en: "Driver output 1", de: "Treiberausgang 1"}, type: signal}
+    - {number: "4", name: "GND", function: {en: "Ground and heat sink", de: "Masse und Kühlung"}, type: ground}
+    - {number: "5", name: "GND", function: {en: "Ground and heat sink", de: "Masse und Kühlung"}, type: ground}
+    - {number: "6", name: "2Y", function: {en: "Driver output 2", de: "Treiberausgang 2"}, type: signal}
+    - {number: "7", name: "2A", function: {en: "Driver input 2 (non-inverting)", de: "Treibereingang 2 (nichtinvertierend)"}, type: signal}
+    - {number: "8", name: "VCC2", function: {en: "Output supply for the drivers, 4.5 V to 36 V", de: "Ausgangsversorgung der Treiber, 4,5 V bis 36 V"}, type: power}
+    - {number: "9", name: "3,4EN", function: {en: "Enable for driver channels 3 and 4, active high", de: "Freigabe der Treiberkanäle 3 und 4, aktiv high"}, type: signal}
+    - {number: "10", name: "3A", function: {en: "Driver input 3 (non-inverting)", de: "Treibereingang 3 (nichtinvertierend)"}, type: signal}
+    - {number: "11", name: "3Y", function: {en: "Driver output 3", de: "Treiberausgang 3"}, type: signal}
+    - {number: "12", name: "GND", function: {en: "Ground and heat sink", de: "Masse und Kühlung"}, type: ground}
+    - {number: "13", name: "GND", function: {en: "Ground and heat sink", de: "Masse und Kühlung"}, type: ground}
+    - {number: "14", name: "4Y", function: {en: "Driver output 4", de: "Treiberausgang 4"}, type: signal}
+    - {number: "15", name: "4A", function: {en: "Driver input 4 (non-inverting)", de: "Treibereingang 4 (nichtinvertierend)"}, type: signal}
+    - {number: "16", name: "VCC1", function: {en: "5 V logic supply, 4.5 V to 5.5 V", de: "5-V-Logikversorgung, 4,5 V bis 5,5 V"}, type: power}
+
+- id: cd4001
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4001B (DIP-14)", da: "CD4001B (DIP-14)", de: "CD4001B (DIP-14)", el: "CD4001B (DIP-14)", en: "CD4001B (DIP-14)", es: "CD4001B (DIP-14)", fr: "CD4001B (DIP-14)", hi: "CD4001B (DIP-14)", it: "CD4001B (DIP-14)", ja: "CD4001B (DIP-14)", nl: "CD4001B (DIP-14)", "no": "CD4001B (DIP-14)", pl: "CD4001B (DIP-14)", pt: "CD4001B (DIP-14)", sv: "CD4001B (DIP-14)", zh: "CD4001B (DIP-14)"}
+  doc: {en: "Quad 2-input NOR gate (CMOS 4000 series, CD4001B), drawn as the 14-pin PDIP from above: notch at the top, pin 1 at the top left.", de: "Vierfach-NOR-Gatter mit 2 Eingängen (CMOS-4000er-Reihe, CD4001B), gezeichnet als 14-poliges PDIP von oben: Kerbe oben, Pin 1 oben links."}
+  notes: {en: "The outputs sit in the middle of each side, J on pin 3 and K on pin 4, L on pin 10 and M on pin 11; the inputs take the outer pins. Supply and ground are where the 74HC02 has them, but the gates are not: the 74HC02 has its outputs on pins 1, 4, 10 and 13, so a 74HC02 and a CD4001B are not pin-compatible. The CD4011 (NAND) has the same layout as this part. Supply 3 V to 18 V (absolute maximum 20 V); typical propagation delay 60 ns at 10 V and 125 ns at 5 V. Tie unused inputs to VSS or VDD, never leave them open; the quiescent current is very small (0.01 µA typical at 5 V). Output drive is small (the sheet gives a minimum sink current of 0.51 mA at 0.4 V and 5 V). The same sheet covers the CD4002B (dual 4-input NOR) and the CD4025B (triple 3-input NOR), which have other pins.", de: "Die Ausgänge liegen in der Mitte jeder Seite, J an Pin 3 und K an Pin 4, L an Pin 10 und M an Pin 11; die Eingänge nehmen die äußeren Pins. Versorgung und Masse liegen dort, wo sie der 74HC02 hat, die Gatter aber nicht: Der 74HC02 hat seine Ausgänge an Pin 1, 4, 10 und 13, ein 74HC02 und ein CD4001B sind also nicht pinkompatibel. Der CD4011 (NAND) hat dieselbe Anordnung wie dieser Baustein. Versorgung 3 V bis 18 V (absolutes Maximum 20 V); typische Signallaufzeit 60 ns bei 10 V und 125 ns bei 5 V. Unbenutzte Eingänge an VSS oder VDD legen, nie offen lassen; der Ruhestrom ist sehr klein (typisch 0,01 µA bei 5 V). Die Ausgangsstrombelastbarkeit ist klein (das Datenblatt gibt einen Mindest-Senkenstrom von 0,51 mA bei 0,4 V und 5 V an). Dasselbe Datenblatt behandelt den CD4002B (zweifach 4fach-NOR) und den CD4025B (dreifach 3fach-NOR), die andere Pins haben."}
+  tags: ["cd4001", "cd4001b", "4001", "mc14001b", "hef4001", "nor", "gate", "gatter", "cmos", "4000", "logic", "logik", "dip14", "dip-14", "pinout", "belegung"]
+  source: "Texas Instruments CD4001B, CD4002B, CD4025B datasheet SCHS015C (Harris, revised August 2003), page 1 CD4001B functional diagram (terminal numbers), page 2 recommended operating conditions, maximum ratings and dynamic characteristics, page 1 static characteristics"
+  shape:
+    type: dip
+    pins: 14
+  specs:
+    - {param: type, text: {en: "Quad 2-input NOR gate, CMOS (B series)", de: "Vierfach-NOR-Gatter mit 2 Eingängen, CMOS (B-Serie)"}}
+    - {param: vsupply, min: "3 V", max: "18 V", cond: {en: "full package temperature range", de: "gesamter Gehäuse-Temperaturbereich"}}
+    - {param: vcc_max, max: "20 V", cond: {en: "VDD referenced to VSS (-0.5 V to +20 V)", de: "VDD gegen VSS (-0,5 V bis +20 V)"}}
+    - {param: tpd, typ: "60 ns", max: "120 ns", cond: {en: "tPHL, tPLH, VDD = 10 V, CL = 50 pF, TA = 25 °C", de: "tPHL, tPLH, VDD = 10 V, CL = 50 pF, TA = 25 °C"}}
+    - {param: tpd, typ: "125 ns", max: "250 ns", cond: {en: "tPHL, tPLH, VDD = 5 V, CL = 50 pF, TA = 25 °C", de: "tPHL, tPLH, VDD = 5 V, CL = 50 pF, TA = 25 °C"}}
+    - {param: icc, typ: "0.01 µA", max: "0.25 µA", cond: {en: "quiescent device current IDD, VDD = 5 V, TA = 25 °C", de: "Ruhestrom IDD, VDD = 5 V, TA = 25 °C"}}
+    - {param: top, min: "-55 °C", max: "125 °C"}
+  pins:
+    - {number: "1", name: "A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: signal}
+    - {number: "3", name: "J", function: {en: "Gate 1, output J: NOR of A and B", de: "Gatter 1, Ausgang J: NOR aus A und B"}, type: signal}
+    - {number: "4", name: "K", function: {en: "Gate 2, output K: NOR of C and D", de: "Gatter 2, Ausgang K: NOR aus C und D"}, type: signal}
+    - {number: "5", name: "C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: signal}
+    - {number: "6", name: "D", function: {en: "Gate 2, input D", de: "Gatter 2, Eingang D"}, type: signal}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "E", function: {en: "Gate 3, input E", de: "Gatter 3, Eingang E"}, type: signal}
+    - {number: "9", name: "F", function: {en: "Gate 3, input F", de: "Gatter 3, Eingang F"}, type: signal}
+    - {number: "10", name: "L", function: {en: "Gate 3, output L: NOR of E and F", de: "Gatter 3, Ausgang L: NOR aus E und F"}, type: signal}
+    - {number: "11", name: "M", function: {en: "Gate 4, output M: NOR of G and H", de: "Gatter 4, Ausgang M: NOR aus G und H"}, type: signal}
+    - {number: "12", name: "G", function: {en: "Gate 4, input G", de: "Gatter 4, Eingang G"}, type: signal}
+    - {number: "13", name: "H", function: {en: "Gate 4, input H", de: "Gatter 4, Eingang H"}, type: signal}
+    - {number: "14", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4070
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4070B (DIP-14)", da: "CD4070B (DIP-14)", de: "CD4070B (DIP-14)", el: "CD4070B (DIP-14)", en: "CD4070B (DIP-14)", es: "CD4070B (DIP-14)", fr: "CD4070B (DIP-14)", hi: "CD4070B (DIP-14)", it: "CD4070B (DIP-14)", ja: "CD4070B (DIP-14)", nl: "CD4070B (DIP-14)", "no": "CD4070B (DIP-14)", pl: "CD4070B (DIP-14)", pt: "CD4070B (DIP-14)", sv: "CD4070B (DIP-14)", zh: "CD4070B (DIP-14)"}
+  doc: {en: "Quad 2-input exclusive-OR gate (CMOS 4000 series, CD4070B), drawn as the 14-pin PDIP from above: notch at the top, pin 1 at the top left. The CD4077B (exclusive-NOR) has the same pins.", de: "Vierfach-Exklusiv-ODER-Gatter mit 2 Eingängen (CMOS-4000er-Reihe, CD4070B), gezeichnet als 14-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Der CD4077B (Exklusiv-NOR) hat dieselben Pins."}
+  notes: {en: "Same pin layout as the CD4001B and CD4011: outputs J on pin 3 and K on pin 4, L on pin 10 and M on pin 11, inputs on the outer pins. The CD4077B has the same pins and the inverted function (exclusive-NOR). Supply 3 V to 18 V (absolute maximum 20 V); typical propagation delay 65 ns at 10 V and CL = 50 pF. Tie unused inputs to VSS or VDD. TI lists logical comparators, adders/subtractors and parity generators and checkers as applications.", de: "Dieselbe Pinanordnung wie CD4001B und CD4011: Ausgänge J an Pin 3 und K an Pin 4, L an Pin 10 und M an Pin 11, Eingänge an den äußeren Pins. Der CD4077B hat dieselben Pins und die invertierte Funktion (Exklusiv-NOR). Versorgung 3 V bis 18 V (absolutes Maximum 20 V); typische Signallaufzeit 65 ns bei 10 V und CL = 50 pF. Unbenutzte Eingänge an VSS oder VDD legen. TI nennt logische Vergleicher, Addierer/Subtrahierer sowie Paritätsgeneratoren und -prüfer als Anwendungen."}
+  tags: ["cd4070", "cd4070b", "4070", "cd4077", "xor", "exclusive-or", "exklusiv-oder", "gate", "gatter", "cmos", "4000", "logic", "logik", "parity", "parität", "dip14", "dip-14", "pinout", "belegung"]
+  source: "Texas Instruments CD4070B, CD4077B datasheet SCHS055E (Harris, revised September 2003), page 2 Pinouts (PDIP, CERDIP, SOIC, SOP, TSSOP top view) and functional diagram; page 1 features; page 4 absolute maximum ratings, operating conditions and DC specifications"
+  shape:
+    type: dip
+    pins: 14
+  specs:
+    - {param: type, text: {en: "Quad 2-input exclusive-OR gate, CMOS (B series)", de: "Vierfach-Exklusiv-ODER-Gatter mit 2 Eingängen, CMOS (B-Serie)"}}
+    - {param: vsupply, min: "3 V", max: "18 V", cond: {en: "typical operating range", de: "typischer Betriebsbereich"}}
+    - {param: vcc_max, max: "20 V", cond: {en: "VDD referenced to VSS (-0.5 V to 20 V)", de: "VDD gegen VSS (-0,5 V bis 20 V)"}}
+    - {param: tpd, typ: "65 ns", cond: {en: "tPHL, tPLH, VDD = 10 V, CL = 50 pF", de: "tPHL, tPLH, VDD = 10 V, CL = 50 pF"}}
+    - {param: icc, typ: "0.01 µA", max: "0.25 µA", cond: {en: "quiescent device current IDD, VDD = 5 V, TA = 25 °C", de: "Ruhestrom IDD, VDD = 5 V, TA = 25 °C"}}
+    - {param: top, min: "-55 °C", max: "125 °C"}
+  pins:
+    - {number: "1", name: "A", function: {en: "Gate 1, input A", de: "Gatter 1, Eingang A"}, type: signal}
+    - {number: "2", name: "B", function: {en: "Gate 1, input B", de: "Gatter 1, Eingang B"}, type: signal}
+    - {number: "3", name: "J", function: {en: "Gate 1, output J: exclusive-OR of A and B", de: "Gatter 1, Ausgang J: Exklusiv-ODER aus A und B"}, type: signal}
+    - {number: "4", name: "K", function: {en: "Gate 2, output K: exclusive-OR of C and D", de: "Gatter 2, Ausgang K: Exklusiv-ODER aus C und D"}, type: signal}
+    - {number: "5", name: "C", function: {en: "Gate 2, input C", de: "Gatter 2, Eingang C"}, type: signal}
+    - {number: "6", name: "D", function: {en: "Gate 2, input D", de: "Gatter 2, Eingang D"}, type: signal}
+    - {number: "7", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "8", name: "E", function: {en: "Gate 3, input E", de: "Gatter 3, Eingang E"}, type: signal}
+    - {number: "9", name: "F", function: {en: "Gate 3, input F", de: "Gatter 3, Eingang F"}, type: signal}
+    - {number: "10", name: "L", function: {en: "Gate 3, output L: exclusive-OR of E and F", de: "Gatter 3, Ausgang L: Exklusiv-ODER aus E und F"}, type: signal}
+    - {number: "11", name: "M", function: {en: "Gate 4, output M: exclusive-OR of G and H", de: "Gatter 4, Ausgang M: Exklusiv-ODER aus G und H"}, type: signal}
+    - {number: "12", name: "G", function: {en: "Gate 4, input G", de: "Gatter 4, Eingang G"}, type: signal}
+    - {number: "13", name: "H", function: {en: "Gate 4, input H", de: "Gatter 4, Eingang H"}, type: signal}
+    - {number: "14", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4027
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4027B (DIP-16)", da: "CD4027B (DIP-16)", de: "CD4027B (DIP-16)", el: "CD4027B (DIP-16)", en: "CD4027B (DIP-16)", es: "CD4027B (DIP-16)", fr: "CD4027B (DIP-16)", hi: "CD4027B (DIP-16)", it: "CD4027B (DIP-16)", ja: "CD4027B (DIP-16)", nl: "CD4027B (DIP-16)", "no": "CD4027B (DIP-16)", pl: "CD4027B (DIP-16)", pt: "CD4027B (DIP-16)", sv: "CD4027B (DIP-16)", zh: "CD4027B (DIP-16)"}
+  doc: {en: "Dual J-K master-slave flip-flop with set and reset (CMOS 4000 series, CD4027B), drawn as the 16-pin PDIP from above: notch at the top, pin 1 at the top left.", de: "Doppel-J-K-Master-Slave-Flipflop mit Set und Reset (CMOS-4000er-Reihe, CD4027B), gezeichnet als 16-poliges PDIP von oben: Kerbe oben, Pin 1 oben links."}
+  notes: {en: "The two flip-flops are numbered in opposite directions: flip-flop 2 sits on the left (outputs Q2 on pin 1 and /Q2 on pin 2, CLOCK2 on 3, RESET2 on 4, K2 on 5, J2 on 6, SET2 on 7) and flip-flop 1 on the right (SET1 on 9, J1 on 10, K1 on 11, RESET1 on 12, CLOCK1 on 13, /Q1 on 14, Q1 on 15). TI's description: state changes are synchronous with the positive-going transition of the clock pulse; set and reset are independent of the clock and are initiated by a high level on SET or RESET. Supply 3 V to 18 V (absolute maximum 20 V); maximum clock frequency in toggle mode 7 MHz typical at 5 V and 16 MHz at 10 V (3.5 MHz and 8 MHz minimum). Propagation delay clock to Q typical 150 ns at 5 V and 65 ns at 10 V. The /Q names are Q with an overbar in the sheet.", de: "Die beiden Flipflops sind in entgegengesetzter Richtung nummeriert: Flipflop 2 sitzt links (Ausgänge Q2 an Pin 1 und /Q2 an Pin 2, CLOCK2 an 3, RESET2 an 4, K2 an 5, J2 an 6, SET2 an 7) und Flipflop 1 rechts (SET1 an 9, J1 an 10, K1 an 11, RESET1 an 12, CLOCK1 an 13, /Q1 an 14, Q1 an 15). Beschreibung von TI: Zustandswechsel sind synchron zum positiv gerichteten Übergang des Taktimpulses; Set und Reset sind vom Takt unabhängig und werden durch einen High-Pegel an SET oder RESET ausgelöst. Versorgung 3 V bis 18 V (absolutes Maximum 20 V); maximale Taktfrequenz im Toggle-Betrieb typisch 7 MHz bei 5 V und 16 MHz bei 10 V (mindestens 3,5 MHz und 8 MHz). Signallaufzeit Takt nach Q typisch 150 ns bei 5 V und 65 ns bei 10 V. Die Namen /Q sind im Datenblatt Q mit Überstrich."}
+  tags: ["cd4027", "cd4027b", "4027", "mc14027b", "hef4027", "jk", "j-k", "flip-flop", "flipflop", "dual", "doppel", "toggle", "cmos", "4000", "logic", "logik", "dip16", "dip-16", "pinout", "belegung"]
+  source: "Texas Instruments CD4027B datasheet SCHS032D (revised July 2021), section 5, Figure 5-1 Terminal Assignment and Table 5-1 (page 3); sections 6.1, 6.2, 6.3, 6.4"
+  shape:
+    type: dip
+    pins: 16
+  specs:
+    - {param: type, text: {en: "Dual J-K master-slave flip-flop with set and reset, CMOS (B series)", de: "Doppel-J-K-Master-Slave-Flipflop mit Set und Reset, CMOS (B-Serie)"}}
+    - {param: vsupply, min: "3 V", max: "18 V", cond: {en: "full package temperature range", de: "gesamter Gehäuse-Temperaturbereich"}}
+    - {param: vcc_max, max: "20 V", cond: {en: "VDD referenced to VSS (-0.5 V to 20 V)", de: "VDD gegen VSS (-0,5 V bis 20 V)"}}
+    - {param: fmax, min: "3.5 MHz", typ: "7 MHz", cond: {en: "clock input frequency, toggle mode, VDD = 5 V, CL = 50 pF, TA = 25 °C", de: "Takteingangsfrequenz, Toggle-Betrieb, VDD = 5 V, CL = 50 pF, TA = 25 °C"}}
+    - {param: fmax, min: "8 MHz", typ: "16 MHz", cond: {en: "clock input frequency, toggle mode, VDD = 10 V, CL = 50 pF, TA = 25 °C", de: "Takteingangsfrequenz, Toggle-Betrieb, VDD = 10 V, CL = 50 pF, TA = 25 °C"}}
+    - {param: tpd, typ: "150 ns", max: "300 ns", cond: {en: "clock to Q or /Q, tPHL, tPLH, VDD = 5 V, CL = 50 pF, TA = 25 °C", de: "Takt nach Q oder /Q, tPHL, tPLH, VDD = 5 V, CL = 50 pF, TA = 25 °C"}}
+    - {param: tpd, typ: "65 ns", max: "130 ns", cond: {en: "clock to Q or /Q, tPHL, tPLH, VDD = 10 V, CL = 50 pF, TA = 25 °C", de: "Takt nach Q oder /Q, tPHL, tPLH, VDD = 10 V, CL = 50 pF, TA = 25 °C"}}
+    - {param: icc, typ: "0.02 µA", max: "1 µA", cond: {en: "quiescent device current IDD, VDD = 5 V, TA = 25 °C", de: "Ruhestrom IDD, VDD = 5 V, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "Q2", function: {en: "Flip-flop 2, Q output", de: "Flipflop 2, Ausgang Q"}, type: signal}
+    - {number: "2", name: "/Q2", function: {en: "Flip-flop 2, inverted Q output (Q2 with an overbar)", de: "Flipflop 2, invertierter Ausgang Q (Q2 mit Überstrich)"}, type: signal}
+    - {number: "3", name: "CLOCK2", function: {en: "Flip-flop 2, clock input", de: "Flipflop 2, Takteingang"}, type: signal}
+    - {number: "4", name: "RESET2", function: {en: "Flip-flop 2, reset input (asynchronous, active high)", de: "Flipflop 2, Reset-Eingang (asynchron, aktiv high)"}, type: signal}
+    - {number: "5", name: "K2", function: {en: "Flip-flop 2, K input", de: "Flipflop 2, Eingang K"}, type: signal}
+    - {number: "6", name: "J2", function: {en: "Flip-flop 2, J input", de: "Flipflop 2, Eingang J"}, type: signal}
+    - {number: "7", name: "SET2", function: {en: "Flip-flop 2, set input (asynchronous, active high)", de: "Flipflop 2, Set-Eingang (asynchron, aktiv high)"}, type: signal}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "SET1", function: {en: "Flip-flop 1, set input (asynchronous, active high)", de: "Flipflop 1, Set-Eingang (asynchron, aktiv high)"}, type: signal}
+    - {number: "10", name: "J1", function: {en: "Flip-flop 1, J input", de: "Flipflop 1, Eingang J"}, type: signal}
+    - {number: "11", name: "K1", function: {en: "Flip-flop 1, K input", de: "Flipflop 1, Eingang K"}, type: signal}
+    - {number: "12", name: "RESET1", function: {en: "Flip-flop 1, reset input (asynchronous, active high)", de: "Flipflop 1, Reset-Eingang (asynchron, aktiv high)"}, type: signal}
+    - {number: "13", name: "CLOCK1", function: {en: "Flip-flop 1, clock input", de: "Flipflop 1, Takteingang"}, type: signal}
+    - {number: "14", name: "/Q1", function: {en: "Flip-flop 1, inverted Q output (Q1 with an overbar)", de: "Flipflop 1, invertierter Ausgang Q (Q1 mit Überstrich)"}, type: signal}
+    - {number: "15", name: "Q1", function: {en: "Flip-flop 1, Q output", de: "Flipflop 1, Ausgang Q"}, type: signal}
+    - {number: "16", name: "VDD", function: {en: "Supply, 3 V to 18 V", de: "Versorgung, 3 V bis 18 V"}, type: power}
+
+- id: cd4050
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4050B (DIP-16)", da: "CD4050B (DIP-16)", de: "CD4050B (DIP-16)", el: "CD4050B (DIP-16)", en: "CD4050B (DIP-16)", es: "CD4050B (DIP-16)", fr: "CD4050B (DIP-16)", hi: "CD4050B (DIP-16)", it: "CD4050B (DIP-16)", ja: "CD4050B (DIP-16)", nl: "CD4050B (DIP-16)", "no": "CD4050B (DIP-16)", pl: "CD4050B (DIP-16)", pt: "CD4050B (DIP-16)", sv: "CD4050B (DIP-16)", zh: "CD4050B (DIP-16)"}
+  doc: {en: "CMOS hex non-inverting buffer with logic-level conversion (CD4050B), drawn as the 16-pin PDIP from above: notch at the top, pin 1 at the top left. The CD4049UB (inverting) has the same pins.", de: "CMOS-Sechsfach-Nichtinvertierpuffer mit Pegelanpassung (CD4050B), gezeichnet als 16-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Der CD4049UB (invertierend) hat dieselben Pins."}
+  notes: {en: "Supply 3 V to 18 V (TI: absolute maximum 20 V). The input high level may be higher than the supply, so the part converts 5 V to 15 V logic down to the supply voltage (high-to-low level conversion). Inputs and outputs are interleaved in a pattern that is easy to confuse: output G is pin 2 and its input A pin 3, H is 4 and B is 5, I is 6 and C is 7, but on the right side D is pin 9 with output J on 10, E is 11 with K on 12, F is 14 with L on 15. Pins 13 and 16 are not connected. The CD4050B repeats the input level (G = A); TI's pin table prints the word 'Inverting' in the output lines of the CD4050B as well, but its equations (G = A) and the part name say non-inverting, the CD4049UB inverts (G = /A). Propagation delay (low to high) 40 ns typical, 80 ns maximum at 10 V. The catalog's `cd4049` item shows the same pins for both parts.", de: "Versorgung 3 V bis 18 V (TI: absolutes Maximum 20 V). Der High-Pegel am Eingang darf höher als die Versorgung sein, der Baustein setzt also Logik mit 5 V bis 15 V auf die Versorgungsspannung herunter (High-nach-Low-Pegelwandlung). Eingänge und Ausgänge liegen in einem Muster, das leicht verwechselt wird: Ausgang G ist Pin 2 und sein Eingang A Pin 3, H ist 4 und B ist 5, I ist 6 und C ist 7, rechts aber ist D Pin 9 mit Ausgang J an 10, E ist 11 mit K an 12, F ist 14 mit L an 15. Pin 13 und 16 sind nicht angeschlossen. Der CD4050B gibt den Eingangspegel weiter (G = A); die Pintabelle von TI druckt auch bei den Ausgängen des CD4050B das Wort „Inverting“, die Gleichungen (G = A) und der Typname sagen aber nichtinvertierend, der CD4049UB invertiert (G = /A). Signallaufzeit (low nach high) typisch 40 ns, höchstens 80 ns bei 10 V. Der Eintrag `cd4049` des Katalogs zeigt für beide Bausteine dieselben Pins."}
+  tags: ["cd4050", "cd4050b", "4050", "mc14050b", "hef4050", "cd4049", "hex buffer", "sechsfach-puffer", "non-inverting", "nichtinvertierend", "level converter", "pegelwandler", "puffer", "cmos", "4000", "dip16", "dip-16", "pinout", "belegung"]
+  source: "Texas Instruments CD4049UB, CD4050B datasheet SCHS046L (February 2026), section 4, Figure 4-2 and Pin Functions: CD4050B (page 4); sections 5.1, 5.3, 5.6"
+  shape:
+    type: dip
+    pins: 16
+  specs:
+    - {param: type, text: {en: "Hex non-inverting buffer / level converter, CMOS", de: "Sechsfach-Nichtinvertierpuffer / Pegelwandler, CMOS"}}
+    - {param: vsupply, min: "3 V", max: "18 V"}
+    - {param: vcc_max, max: "20 V", cond: {en: "VCC to VSS (-0.5 V to 20 V)", de: "VCC gegen VSS (-0,5 V bis 20 V)"}}
+    - {param: tpd, typ: "40 ns", max: "80 ns", cond: {en: "tPLH (low to high), VIN = 10 V, VCC = 10 V, CL = 50 pF, TA = 25 °C", de: "tPLH (low nach high), VIN = 10 V, VCC = 10 V, CL = 50 pF, TA = 25 °C"}}
+    - {param: tpd, typ: "22 ns", max: "55 ns", cond: {en: "tPHL (high to low), VIN = 10 V, VCC = 10 V, CL = 50 pF, TA = 25 °C", de: "tPHL (high nach low), VIN = 10 V, VCC = 10 V, CL = 50 pF, TA = 25 °C"}}
+    - {param: top, min: "-55 °C", max: "125 °C"}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Positive supply, 3 V to 18 V (VDD in onsemi's naming)", de: "Positive Versorgung, 3 V bis 18 V (bei onsemi VDD)"}, type: power}
+    - {number: "2", name: "G", function: {en: "Buffer 1, output G: same level as A", de: "Puffer 1, Ausgang G: gleicher Pegel wie A"}, type: signal}
+    - {number: "3", name: "A", function: {en: "Buffer 1, input A", de: "Puffer 1, Eingang A"}, type: signal}
+    - {number: "4", name: "H", function: {en: "Buffer 2, output H: same level as B", de: "Puffer 2, Ausgang H: gleicher Pegel wie B"}, type: signal}
+    - {number: "5", name: "B", function: {en: "Buffer 2, input B", de: "Puffer 2, Eingang B"}, type: signal}
+    - {number: "6", name: "I", function: {en: "Buffer 3, output I: same level as C", de: "Puffer 3, Ausgang I: gleicher Pegel wie C"}, type: signal}
+    - {number: "7", name: "C", function: {en: "Buffer 3, input C", de: "Puffer 3, Eingang C"}, type: signal}
+    - {number: "8", name: "VSS", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "9", name: "D", function: {en: "Buffer 4, input D", de: "Puffer 4, Eingang D"}, type: signal}
+    - {number: "10", name: "J", function: {en: "Buffer 4, output J: same level as D", de: "Puffer 4, Ausgang J: gleicher Pegel wie D"}, type: signal}
+    - {number: "11", name: "E", function: {en: "Buffer 5, input E", de: "Puffer 5, Eingang E"}, type: signal}
+    - {number: "12", name: "K", function: {en: "Buffer 5, output K: same level as E", de: "Puffer 5, Ausgang K: gleicher Pegel wie E"}, type: signal}
+    - {number: "13", name: "NC", function: {en: "Not connected internally", de: "Intern nicht angeschlossen"}, type: nc}
+    - {number: "14", name: "F", function: {en: "Buffer 6, input F", de: "Puffer 6, Eingang F"}, type: signal}
+    - {number: "15", name: "L", function: {en: "Buffer 6, output L: same level as F", de: "Puffer 6, Ausgang L: gleicher Pegel wie F"}, type: signal}
+    - {number: "16", name: "NC", function: {en: "Not connected internally", de: "Intern nicht angeschlossen"}, type: nc}
+
+- id: lm35
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM35 (TO-92)", da: "LM35 (TO-92)", de: "LM35 (TO-92)", el: "LM35 (TO-92)", en: "LM35 (TO-92)", es: "LM35 (TO-92)", fr: "LM35 (TO-92)", hi: "LM35 (TO-92)", it: "LM35 (TO-92)", ja: "LM35 (TO-92)", nl: "LM35 (TO-92)", "no": "LM35 (TO-92)", pl: "LM35 (TO-92)", pt: "LM35 (TO-92)", sv: "LM35 (TO-92)", zh: "LM35 (TO-92)"}
+  doc: {en: "Precision analogue temperature sensor (LM35), 10 mV per degree Celsius, in the TO-92 (LP) package, drawn from the front: flat side towards you, leads pointing down, pins 1 to 3 from left to right. TI draws the same order as a bottom view.", de: "Präzisions-Temperatursensor mit analogem Ausgang (LM35), 10 mV je Grad Celsius, im TO-92-Gehäuse (LP), von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pin 1 bis 3 von links nach rechts. TI zeichnet dieselbe Reihenfolge als Ansicht von unten."}
+  notes: {en: "Supply on the left (+VS, pin 1), output in the middle (VOUT, pin 2), ground on the right (GND, pin 3): the DS18B20 has ground and supply the other way round. TI's LP figure is labelled 'Bottom View' and shows +VS, VOUT, GND at positions 1, 2, 3; the front view with the flat side towards you has the same left-to-right order. The output is 10 mV/°C (0 mV at 0 °C, 250 mV at 25 °C), with no offset, so negative temperatures need a negative supply or the sheet's level-shift circuit (full-range circuit); the TMP36 has a 500 mV offset instead. Supply 4 V to 30 V (absolute maximum 35 V); supply current about 56 µA typical, 80 µA maximum at 5 V. Output current at most 10 mA absolute, load regulation about 0.4 mV/mA. Accuracy ±1 °C maximum at 25 °C for the LM35 (the LM35A: ±0.5 °C). Range -55 °C to 150 °C for the LM35 and LM35A, -40 °C to 110 °C for the LM35C and LM35CA, 0 °C to 100 °C for the LM35D. The same order as the TMP36. TI's package table also lists TO-46, SOIC-8 and TO-220 versions with other numbering; this page is the TO-92 (LP) only.", de: "Versorgung links (+VS, Pin 1), Ausgang in der Mitte (VOUT, Pin 2), Masse rechts (GND, Pin 3): Beim DS18B20 sind Masse und Versorgung umgekehrt. TIs Abbildung für LP ist mit „Bottom View“ beschriftet und zeigt +VS, VOUT, GND an den Positionen 1, 2, 3; die Ansicht von vorn mit der flachen Seite zu dir hat dieselbe Reihenfolge von links nach rechts. Der Ausgang liefert 10 mV/°C (0 mV bei 0 °C, 250 mV bei 25 °C) ohne Offset, für negative Temperaturen braucht man also eine negative Versorgung oder die Pegelschaltung des Datenblatts (Full-Range-Schaltung); der TMP36 hat dagegen 500 mV Offset. Versorgung 4 V bis 30 V (absolutes Maximum 35 V); Versorgungsstrom typisch etwa 56 µA, höchstens 80 µA bei 5 V. Ausgangsstrom höchstens 10 mA absolut, Lastregelung etwa 0,4 mV/mA. Genauigkeit höchstens ±1 °C bei 25 °C beim LM35 (LM35A: ±0,5 °C). Bereich -55 °C bis 150 °C für LM35 und LM35A, -40 °C bis 110 °C für LM35C und LM35CA, 0 °C bis 100 °C für LM35D. Dieselbe Reihenfolge wie beim TMP36. Die Gehäusetabelle von TI nennt auch TO-46-, SOIC-8- und TO-220-Versionen mit anderer Nummerierung; diese Seite gilt nur für das TO-92 (LP)."}
+  tags: ["lm35", "lm35dz", "lm35az", "lm35cz", "lm35d", "temperature sensor", "temperatursensor", "analog", "celsius", "10 mv/°c", "thermometer", "to92", "to-92", "ti", "pinout", "belegung"]
+  source: "Texas Instruments LM35 datasheet SNIS159H (December 2017), section 5, LP package 3-pin TO-92 bottom view and Pin Functions table (page 3); sections 6.1, 6.3, 6.5, 6.7"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "Precision analogue Celsius temperature sensor", de: "Analoger Präzisions-Temperatursensor in Grad Celsius"}}
+    - {param: interface, text: {en: "Analogue voltage output, 10 mV/°C", de: "Analoger Spannungsausgang, 10 mV/°C"}}
+    - {param: vsupply, min: "4 V", max: "30 V"}
+    - {param: vcc_max, max: "35 V"}
+    - {param: iout, max: "10 mA", cond: {en: "absolute maximum output current", de: "absoluter Höchstwert des Ausgangsstroms"}}
+    - {param: trange, min: "-55 °C", max: "150 °C", cond: {en: "LM35 and LM35A (-40 °C to 110 °C for LM35C and LM35CA, 0 °C to 100 °C for LM35D)", de: "LM35 und LM35A (-40 °C bis 110 °C bei LM35C und LM35CA, 0 °C bis 100 °C bei LM35D)"}}
+    - {param: accuracy, typ: "0.4 °C", max: "1 °C", cond: {en: "±, LM35, TA = 25 °C, tested limit (LM35A: ±0.5 °C)", de: "±, LM35, TA = 25 °C, getestete Grenze (LM35A: ±0,5 °C)"}}
+    - {param: icc, typ: "56 µA", max: "80 µA", cond: {en: "quiescent current, VS = 5 V, TA = 25 °C, LM35", de: "Ruhestrom, VS = 5 V, TA = 25 °C, LM35"}}
+  pins:
+    - {number: "1", name: "+VS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+    - {number: "2", name: "VOUT", function: {en: "Analogue temperature output", de: "Analoger Temperaturausgang"}, type: signal}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+
+- id: tmp36
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TMP36 (TO-92)", da: "TMP36 (TO-92)", de: "TMP36 (TO-92)", el: "TMP36 (TO-92)", en: "TMP36 (TO-92)", es: "TMP36 (TO-92)", fr: "TMP36 (TO-92)", hi: "TMP36 (TO-92)", it: "TMP36 (TO-92)", ja: "TMP36 (TO-92)", nl: "TMP36 (TO-92)", "no": "TMP36 (TO-92)", pl: "TMP36 (TO-92)", pt: "TMP36 (TO-92)", sv: "TMP36 (TO-92)", zh: "TMP36 (TO-92)"}
+  doc: {en: "Low-voltage analogue temperature sensor (TMP36): 10 mV per degree Celsius with a 500 mV offset, in the TO-92 (T-3) package, drawn from the front: flat side towards you, leads pointing down, pins 1 to 3 from left to right.", de: "Temperatursensor für niedrige Spannung mit analogem Ausgang (TMP36): 10 mV je Grad Celsius mit 500 mV Offset, im TO-92-Gehäuse (T-3), von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pin 1 bis 3 von links nach rechts."}
+  notes: {en: "Supply on the left (+VS, pin 1), output in the middle (VOUT, pin 2), ground on the right (GND, pin 3): the same order as the LM35, the opposite of the DS18B20. Analog Devices draws the TO-92 as a bottom view and writes 'Pin 1, +VS; pin 2, VOUT; pin 3, GND'; one figure serves the TMP35, TMP36 and TMP37. The output is 10 mV/°C with a 500 mV offset (0 °C reads 500 mV, 25 °C reads 750 mV), so it shows temperatures below zero from a single supply. Supply 2.7 V to 5.5 V; supply current 50 µA maximum unloaded (the shutdown pin exists only in the SOT-23 and SOIC packages). Output load current 0 µA to 50 µA; capacitive load driving without oscillation: 1000 pF minimum, 10000 pF typical. Accuracy ±1 °C typical and ±2 °C maximum at 25 °C (F grade, G grade ±3 °C), ±2 °C typical and ±3 °C maximum over the rated range (-40 °C to 125 °C).", de: "Versorgung links (+VS, Pin 1), Ausgang in der Mitte (VOUT, Pin 2), Masse rechts (GND, Pin 3): dieselbe Reihenfolge wie beim LM35, umgekehrt zum DS18B20. Analog Devices zeichnet das TO-92 als Ansicht von unten und schreibt „Pin 1, +VS; Pin 2, VOUT; Pin 3, GND“; eine Abbildung gilt für TMP35, TMP36 und TMP37. Der Ausgang liefert 10 mV/°C mit 500 mV Offset (0 °C ergibt 500 mV, 25 °C ergibt 750 mV), er zeigt also auch Temperaturen unter null bei einfacher Versorgung. Versorgung 2,7 V bis 5,5 V; Versorgungsstrom höchstens 50 µA ohne Last (den Shutdown-Pin gibt es nur in den Gehäusen SOT-23 und SOIC). Ausgangslaststrom 0 µA bis 50 µA; Treiben kapazitiver Lasten ohne Schwingen: mindestens 1000 pF, typisch 10000 pF. Genauigkeit ±1 °C typisch und ±2 °C höchstens bei 25 °C (F-Klasse, G-Klasse ±3 °C), ±2 °C typisch und ±3 °C höchstens über den Nennbereich (-40 °C bis 125 °C)."}
+  tags: ["tmp36", "tmp36gt9z", "tmp35", "tmp37", "temperature sensor", "temperatursensor", "analog", "celsius", "10 mv/°c", "arduino", "thermometer", "to92", "to-92", "pinout", "belegung"]
+  source: "Analog Devices TMP35/TMP36/TMP37 datasheet Rev. F (©1996-2010), page 1 Figure 4 T-3 (TO-92) pin configuration, page 3 Specifications Table 1, page 4 absolute maximum ratings"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "Low-voltage analogue Celsius temperature sensor", de: "Analoger Celsius-Temperatursensor für niedrige Spannung"}}
+    - {param: interface, text: {en: "Analogue voltage output, 10 mV/°C with 500 mV offset", de: "Analoger Spannungsausgang, 10 mV/°C mit 500 mV Offset"}}
+    - {param: vsupply, min: "2.7 V", max: "5.5 V"}
+    - {param: icc, max: "50 µA", cond: {en: "supply current, unloaded, shutdown off", de: "Versorgungsstrom, unbelastet, Shutdown aus"}}
+    - {param: iout, max: "50 µA", cond: {en: "output load current range 0 µA to 50 µA", de: "Ausgangslaststrom-Bereich 0 µA bis 50 µA"}}
+    - {param: trange, min: "-40 °C", max: "125 °C"}
+    - {param: accuracy, typ: "1 °C", max: "2 °C", cond: {en: "±, TA = 25 °C, F grade (G grade ±3 °C)", de: "±, TA = 25 °C, F-Klasse (G-Klasse ±3 °C)"}}
+    - {param: accuracy, typ: "2 °C", max: "3 °C", cond: {en: "±, over the rated temperature range, F grade (G grade ±4 °C)", de: "±, über den Nenntemperaturbereich, F-Klasse (G-Klasse ±4 °C)"}}
+  pins:
+    - {number: "1", name: "+VS", function: {en: "Positive supply, 2.7 V to 5.5 V", de: "Positive Versorgung, 2,7 V bis 5,5 V"}, type: power}
+    - {number: "2", name: "VOUT", function: {en: "Analogue temperature output: 10 mV/°C with a 0.5 V offset, 750 mV at 25 °C", de: "Analoger Temperaturausgang: 10 mV/°C mit 0,5 V Offset, 750 mV bei 25 °C"}, type: signal}
+    - {number: "3", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+
+- id: ds18b20
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "DS18B20 (TO-92)", da: "DS18B20 (TO-92)", de: "DS18B20 (TO-92)", el: "DS18B20 (TO-92)", en: "DS18B20 (TO-92)", es: "DS18B20 (TO-92)", fr: "DS18B20 (TO-92)", hi: "DS18B20 (TO-92)", it: "DS18B20 (TO-92)", ja: "DS18B20 (TO-92)", nl: "DS18B20 (TO-92)", "no": "DS18B20 (TO-92)", pl: "DS18B20 (TO-92)", pt: "DS18B20 (TO-92)", sv: "DS18B20 (TO-92)", zh: "DS18B20 (TO-92)"}
+  doc: {en: "Digital thermometer with a 1-Wire interface and 9 to 12 bit resolution (DS18B20) in the TO-92 package, drawn from the front: flat side towards you, leads pointing down, pins 1 to 3 from left to right.", de: "Digitaler Temperatursensor mit 1-Wire-Schnittstelle und 9 bis 12 Bit Auflösung (DS18B20) im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten, Pin 1 bis 3 von links nach rechts."}
+  notes: {en: "Ground on the left (GND, pin 1), data in the middle (DQ, pin 2), supply on the right (VDD, pin 3): ground and supply are the other way round than on the LM35 and TMP36. The Dallas sheet draws the TO-92 as a bottom view with 1 2 3 and, next to the front drawing, labels the leads GND, DQ, VDD. DQ is an open-drain 1-Wire line that needs a pull-up to VDD (the sheet's text names a 5 kΩ pull-up); several sensors can share one line, each with a unique 64-bit code. Supply 3.0 V to 5.5 V; in parasite-power mode VDD is tied to ground and the sensor is powered from DQ, but the sheet requires a strong pull-up during a conversion because the active current is up to 1.5 mA. Range -55 °C to +125 °C, accuracy ±0.5 °C from -10 °C to +85 °C (±2 °C over the full range). Resolution 9 to 12 bits (0.5 °C to 0.0625 °C), a 12-bit conversion takes up to 750 ms. Standby current 750 nA typical, active current 1 mA typical. The sheet used here is Dallas' preliminary one (2000); Maxim/Analog Devices' current sheet was not checked.", de: "Masse links (GND, Pin 1), Daten in der Mitte (DQ, Pin 2), Versorgung rechts (VDD, Pin 3): Masse und Versorgung sind umgekehrt wie beim LM35 und TMP36. Das Dallas-Datenblatt zeichnet das TO-92 als Ansicht von unten mit 1 2 3 und beschriftet neben der Vorderansicht die Anschlüsse GND, DQ, VDD. DQ ist eine Open-Drain-1-Wire-Leitung, die einen Pull-up nach VDD braucht (der Text des Datenblatts nennt 5 kΩ); mehrere Sensoren können sich eine Leitung teilen, jeder mit einem eindeutigen 64-Bit-Code. Versorgung 3,0 V bis 5,5 V; im Parasite-Power-Betrieb liegt VDD an Masse und der Sensor wird aus DQ versorgt, das Datenblatt verlangt aber während einer Wandlung einen starken Pull-up, weil der Betriebsstrom bis zu 1,5 mA beträgt. Bereich -55 °C bis +125 °C, Genauigkeit ±0,5 °C von -10 °C bis +85 °C (±2 °C im gesamten Bereich). Auflösung 9 bis 12 Bit (0,5 °C bis 0,0625 °C), eine 12-Bit-Wandlung dauert bis zu 750 ms. Ruhestrom typisch 750 nA, Betriebsstrom typisch 1 mA. Das hier verwendete Datenblatt ist das vorläufige von Dallas (2000); das aktuelle Datenblatt von Maxim/Analog Devices wurde nicht geprüft."}
+  tags: ["ds18b20", "ds18b20+", "1-wire", "onewire", "one-wire", "temperature sensor", "temperatursensor", "digital", "thermometer", "dallas", "maxim", "arduino", "to92", "to-92", "pinout", "belegung"]
+  source: "Dallas Semiconductor DS18B20 Programmable Resolution 1-Wire Digital Thermometer, preliminary datasheet (footer 050400), page 1 pin assignment (BOTTOM VIEW, DS18B20 TO-92: GND, DQ, VDD) and page 23 / 24 ratings and DC electrical characteristics"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "Digital thermometer, programmable resolution", de: "Digitaler Temperatursensor, einstellbare Auflösung"}}
+    - {param: interface, text: {en: "1-Wire", de: "1-Wire"}}
+    - {param: resolution, text: {en: "9 to 12 bit", de: "9 bis 12 Bit"}}
+    - {param: vsupply, min: "3 V", max: "5.5 V", cond: {en: "local power", de: "Versorgung über VDD"}}
+    - {param: vcc_max, max: "6 V", cond: {en: "voltage on any pin relative to ground (-0.5 V to +6.0 V)", de: "Spannung an jedem Pin gegen Masse (-0,5 V bis +6,0 V)"}}
+    - {param: trange, min: "-55 °C", max: "125 °C"}
+    - {param: accuracy, max: "0.5 °C", cond: {en: "±, -10 °C to +85 °C", de: "±, -10 °C bis +85 °C"}}
+    - {param: accuracy, max: "2 °C", cond: {en: "±, -55 °C to +125 °C", de: "±, -55 °C bis +125 °C"}}
+    - {param: icc, typ: "1 mA", max: "1.5 mA", cond: {en: "active current (conversion or EEPROM write)", de: "Betriebsstrom (Wandlung oder EEPROM-Schreiben)"}}
+    - {param: icc, typ: "750 nA", max: "1 µA", cond: {en: "standby current, up to 70 °C", de: "Ruhestrom, bis 70 °C"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground, notes: {en: "Ground on the left: the DS18B20 has supply and ground swapped compared with the LM35, whose supply is on the left.", de: "Masse links: Beim DS18B20 sind Versorgung und Masse gegenüber dem LM35 vertauscht, dessen Versorgung links liegt."}}
+    - {number: "2", name: "DQ", function: {en: "1-Wire data input/output, open drain; also supplies the part in parasite-power mode", de: "1-Wire-Datenein-/-ausgang, Open Drain; versorgt den Baustein im Parasite-Power-Betrieb"}, type: data}
+    - {number: "3", name: "VDD", function: {en: "Optional supply; tie to ground in parasite-power mode", de: "Optionale Versorgung; im Parasite-Power-Betrieb an Masse legen"}, type: power, notes: {en: "Supply on the right: the opposite of the LM35. Order from the maker's (Dallas) preliminary datasheet.", de: "Versorgung rechts: umgekehrt zum LM35. Reihenfolge aus dem vorläufigen Datenblatt des Herstellers (Dallas)."}}
+
+- id: a3144
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "A3144 (TO-92 style)", da: "A3144 (TO-92 style)", de: "A3144 (TO-92 style)", el: "A3144 (TO-92 style)", en: "A3144 (TO-92 style)", es: "A3144 (TO-92 style)", fr: "A3144 (TO-92 style)", hi: "A3144 (TO-92 style)", it: "A3144 (TO-92 style)", ja: "A3144 (TO-92 style)", nl: "A3144 (TO-92 style)", "no": "A3144 (TO-92 style)", pl: "A3144 (TO-92 style)", pt: "A3144 (TO-92 style)", sv: "A3144 (TO-92 style)", zh: "A3144 (TO-92 style)"}
+  doc: {en: "Unipolar Hall-effect switch with an open-collector output (Allegro A3144, UA package; clones OH3144E and similar), drawn from the branded face: label side towards you, leads pointing down, pins 1 to 3 from left to right: VCC, GND, OUT.", de: "Unipolarer Hall-Schalter mit Open-Collector-Ausgang (Allegro A3144, Gehäuse UA; Nachbauten wie OH3144E), von der bedruckten Seite gezeichnet: Beschriftung zu dir, Anschlüsse nach unten, Pin 1 bis 3 von links nach rechts: VCC, GND, OUT."}
+  notes: {en: "Allegro prints the pins 'viewed from branded side': 1 SUPPLY, 2 GROUND, 3 OUTPUT. The UA package is a three-lead ultra-mini SIP, drawn here with the TO-92 outline from the branded face. The output is an open collector that sinks up to 25 mA and needs a pull-up resistor to the logic supply (the sheet's test conditions use 820 Ω); it turns on (low) when the magnetic flux density rises above the operate point BOP and off again below the release point BRP. Supply 4.5 V to 24 V (absolute maximum 28 V), supply current 4.4 mA typical, 9 mA maximum, reverse battery protection to -35 V. A3144: BOP 70 to 350 G and BRP 50 to 330 G at 25 °C (1 G = 0.1 mT), hysteresis at least 20 G; A3141, A3142 and A3143 have tighter switch points. The Allegro sheet is marked discontinued (2005, replacement A1104); clones differ in switch points and the printed pins are those of the Allegro original, check the sheet of the actual part and maker.", de: "Allegro gibt die Pins „viewed from branded side“ an: 1 SUPPLY, 2 GROUND, 3 OUTPUT. Das Gehäuse UA ist ein dreipoliges Ultra-Mini-SIP, hier mit dem TO-92-Umriss von der bedruckten Seite gezeichnet. Der Ausgang ist ein Open-Collector, der bis zu 25 mA aufnimmt und einen Pull-up-Widerstand an die Logikversorgung braucht (die Testbedingungen des Datenblatts verwenden 820 Ω); er schaltet ein (low), wenn die magnetische Flussdichte über den Einschaltpunkt BOP steigt, und unter dem Ausschaltpunkt BRP wieder aus. Versorgung 4,5 V bis 24 V (absolutes Maximum 28 V), Versorgungsstrom typisch 4,4 mA, höchstens 9 mA, Verpolschutz bis -35 V. A3144: BOP 70 bis 350 G und BRP 50 bis 330 G bei 25 °C (1 G = 0,1 mT), Hysterese mindestens 20 G; A3141, A3142 und A3143 haben engere Schaltpunkte. Das Allegro-Datenblatt ist als eingestellt gekennzeichnet (2005, Ersatz A1104); Nachbauten unterscheiden sich in den Schaltpunkten, die gezeigten Pins sind die des Allegro-Originals, das Datenblatt des tatsächlichen Teils und Herstellers prüfen."}
+  tags: ["a3144", "a3144eua", "a3144lua", "3144", "oh3144e", "ah3144", "hall sensor", "hall-sensor", "hall effect", "hall-effekt", "hall switch", "hall-schalter", "unipolar", "open collector", "magnetic sensor", "magnetsensor", "to92", "to-92", "ua", "pinout", "belegung"]
+  source: "Allegro MicroSystems A3141, A3142, A3143, A3144 Sensitive Hall-Effect Switches for High-Temperature Operation, data sheet 27621.6B (copyright 1993, 2002; discontinued 2005), PDF page 2 Dwg. PH-003A 'Pinning is shown viewed from branded side' (1 SUPPLY, 2 GROUND, 3 OUTPUT) and absolute maximum ratings, PDF page 3 electrical and magnetic characteristics"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "Unipolar Hall-effect switch, open-collector output", de: "Unipolarer Hall-Schalter, Open-Collector-Ausgang"}}
+    - {param: interface, text: {en: "Digital, open collector (sinks 25 mA)", de: "Digital, Open-Collector (25 mA Senkenstrom)"}}
+    - {param: vsupply, min: "4.5 V", max: "24 V"}
+    - {param: vcc_max, max: "28 V"}
+    - {param: iout, max: "25 mA", cond: {en: "continuous output sink current, open collector", de: "Dauer-Senkenstrom am Ausgang, Open-Collector"}}
+    - {param: icc, typ: "4.4 mA", max: "9 mA", cond: {en: "output off (B < BRP), VCC = 8 V", de: "Ausgang aus (B < BRP), VCC = 8 V"}}
+    - {param: bop, text: {en: "70 G to 350 G (7 mT to 35 mT) at 25 °C; 35 G to 450 G over the temperature range", de: "70 G bis 350 G (7 mT bis 35 mT) bei 25 °C; 35 G bis 450 G über den Temperaturbereich"}}
+    - {param: brp, text: {en: "50 G to 330 G (5 mT to 33 mT) at 25 °C; 25 G to 430 G over the temperature range", de: "50 G bis 330 G (5 mT bis 33 mT) bei 25 °C; 25 G bis 430 G über den Temperaturbereich"}}
+    - {param: top, min: "-40 °C", max: "85 °C", cond: {en: "suffix E (suffix L: -40 °C to 150 °C)", de: "Suffix E (Suffix L: -40 °C bis 150 °C)"}}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Supply, 4.5 V to 24 V", de: "Versorgung, 4,5 V bis 24 V"}, type: power}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "3", name: "OUT", function: {en: "Open-collector output, sinks up to 25 mA; needs a pull-up resistor", de: "Open-Collector-Ausgang, nimmt bis zu 25 mA auf; braucht einen Pull-up-Widerstand"}, type: signal}

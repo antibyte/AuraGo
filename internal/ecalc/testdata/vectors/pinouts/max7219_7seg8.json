@@ -1,0 +1,163 @@
+{
+  "pinout": "max7219_7seg8",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 2,
+        "data": 4,
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "IN.VCC",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Handson DSP1189 page 2 drawing, left header silkscreen VCC (square pad) at the top"
+        },
+        {
+          "number": "IN.GND",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Handson DSP1189 page 2 drawing, left header GND (diamond pad)"
+        },
+        {
+          "number": "IN.DIN",
+          "name": "DIN",
+          "type": "data",
+          "ref": "Handson DSP1189 page 2 drawing, left header DIN; Maxim 19-4452 pin description DIN serial-data input"
+        },
+        {
+          "number": "IN.CS",
+          "name": "CS",
+          "type": "signal",
+          "ref": "Handson DSP1189 page 2 drawing, left header CS; Maxim 19-4452 LOAD (CS)"
+        },
+        {
+          "number": "IN.CLK",
+          "name": "CLK",
+          "type": "data",
+          "ref": "Handson DSP1189 page 2 drawing, left header CLK; Maxim 19-4452 CLK"
+        },
+        {
+          "number": "OUT.DOUT",
+          "name": "DOUT",
+          "type": "data",
+          "ref": "Maxim 19-4452 pin description DOUT serial-data output; Handson DSP1189 page 1 Daisy chain; right header position read from the pad symbols (UNVERIFIED)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "MAX7219",
+          "ref": "Handson DSP1189 page 1, module based on MAX7219 IC"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "8 digits",
+          "ref": "Handson DSP1189 page 1, Number of Digit: 8, with decimal point"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "0.36 inch digits",
+          "ref": "Handson DSP1189 page 1, Display Size: 0.36"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "3-wire serial (DIN, CLK, CS)",
+          "ref": "Handson DSP1189 page 1, Interface: 3-Wires Serial Interface, Daisy chain for multiple modules"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Red",
+          "ref": "Handson DSP1189 page 1, Display Color: Red"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module",
+          "min": 4.5,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "Handson DSP1189 page 1, Operating voltage: (4.5 ~ 5)Vdc"
+        },
+        {
+          "param": "vsupply",
+          "cond": "MAX7219 chip, V+",
+          "min": 4.0,
+          "typ": null,
+          "max": 5.5,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 2, Electrical Characteristics, Operating Supply Voltage 4.0 / 5.5 V"
+        },
+        {
+          "param": "vih",
+          "cond": "MAX7219 chip, V+ = 5 V ±10 %",
+          "min": 3.5,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 3, Logic High Input Voltage 3.5 V min"
+        },
+        {
+          "param": "icc",
+          "cond": "MAX7219 chip, all segments and DP on, ISEG = -40 mA, 8 digits scanned",
+          "min": null,
+          "typ": null,
+          "max": 0.33,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 2, Operating Supply Current I+ 330 mA max"
+        },
+        {
+          "param": "fmax",
+          "cond": "clock CLK",
+          "min": null,
+          "typ": null,
+          "max": 10000000.0,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4, pin description CLK, 10MHz maximum rate; Handson DSP1189 / existing record max7219_matrix"
+        },
+        {
+          "param": "top",
+          "cond": "MAX7219C chip grade",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 2, Operating Temperature Ranges MAX7219C 0 to +70 °C"
+        },
+        {
+          "param": "top",
+          "cond": "MAX7219E chip grade",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 2, MAX7219E -40 to +85 °C"
+        }
+      ]
+    }
+  ]
+}

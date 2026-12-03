@@ -92,6 +92,105 @@
           "type": "signal",
           "ref": "TI SLOS066AE, Table 5-1, column D/DB/J/N/NS/PW/W"
         }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Quad operational amplifier, single-supply capable",
+          "ref": "TI SLOS066AE p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 32,
+          "text": "",
+          "ref": "TI SLOS066AE p. 5, 6.1 Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLOS066AE p. 5, 6.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLOS066AE p. 5, 6.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 3,
+          "typ": null,
+          "max": 30,
+          "text": "",
+          "ref": "TI SLOS066AE p. 6, 6.3 Recommended Operating Conditions, VCC"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.0007,
+          "max": 0.0012,
+          "text": "",
+          "ref": "TI SLOS066AE p. 11, 6.7, ICC"
+        },
+        {
+          "param": "gbw",
+          "min": null,
+          "typ": 1200000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS066AE p. 13, 6.10 Operating Conditions, B1; p. 1 text"
+        },
+        {
+          "param": "slew",
+          "min": null,
+          "typ": 500000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS066AE p. 13, 6.10, SR"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.003,
+          "max": 0.007,
+          "text": "",
+          "ref": "TI SLOS066AE p. 11, 6.7 Electrical Characteristics for LM324, LM324K, LM224, LM224K, and LM124, VIO"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 2e-08,
+          "max": 2.5e-07,
+          "text": "",
+          "ref": "TI SLOS066AE p. 11, 6.7, IIB (-20 / -250 nA)"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 83.5,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS066AE p. 6, 6.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLOS066AE p. 6, 6.3, TA"
+        }
       ]
     }
   ]

@@ -1,0 +1,85 @@
+{
+  "pinout": "cd4070",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "TI SCHS055E, page 2 Pinouts CD4070B (A 1, B 2, J 3, K 4, C 5, D 6, VSS 7, E 8, F 9, L 10, M 11, G 12, H 13, VDD 14)"
+        },
+        {
+          "number": "3",
+          "name": "J",
+          "type": "signal",
+          "ref": "TI SCHS055E, page 2 Pinouts CD4070B (A 1, B 2, J 3, K 4, C 5, D 6, VSS 7, E 8, F 9, L 10, M 11, G 12, H 13, VDD 14)"
+        },
+        {
+          "number": "7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS055E, page 2 Pinouts CD4070B (A 1, B 2, J 3, K 4, C 5, D 6, VSS 7, E 8, F 9, L 10, M 11, G 12, H 13, VDD 14)"
+        },
+        {
+          "number": "14",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS055E, page 2 Pinouts CD4070B (A 1, B 2, J 3, K 4, C 5, D 6, VSS 7, E 8, F 9, L 10, M 11, G 12, H 13, VDD 14)"
+        }
+      ],
+      "spec_count": 6,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Quad 2-input exclusive-OR gate, CMOS (B series)",
+          "ref": "TI SCHS055E (revised September 2003), p. 1 title and features"
+        },
+        {
+          "param": "vsupply",
+          "min": 3.0,
+          "typ": null,
+          "max": 18.0,
+          "ref": "TI SCHS055E (revised September 2003), p. 4, Operating Conditions: Supply Voltage Range (Typical)"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "ref": "TI SCHS055E (revised September 2003), p. 4, Absolute Maximum Ratings"
+        },
+        {
+          "param": "tpd",
+          "min": null,
+          "typ": 6.5e-08,
+          "max": null,
+          "ref": "TI SCHS055E (revised September 2003), p. 1, Features"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 1e-08,
+          "max": 2.5e-07,
+          "ref": "TI SCHS055E (revised September 2003), p. 4, DC Electrical Specifications"
+        },
+        {
+          "param": "top",
+          "min": 218.15,
+          "typ": null,
+          "max": 398.15,
+          "ref": "TI SCHS055E (revised September 2003), p. 4, Operating Conditions: Temperature Range"
+        }
+      ]
+    }
+  ]
+}

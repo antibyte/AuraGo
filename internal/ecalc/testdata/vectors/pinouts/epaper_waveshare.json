@@ -1,7 +1,82 @@
-{"pinout": "epaper_waveshare", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 4, "data": 2}, "pins": [
-  {"number": "VCC", "name": "VCC", "type": "power", "ref": "Waveshare photo of the 1.54inch e-Paper Module, lowest silkscreen label VCC; manual pin table VCC to 3.3V; E-Paper Driver HAT schematic P2 pin 1 = VCC_INT"},
-  {"number": "GND", "name": "GND", "type": "ground", "ref": "Waveshare photo, second label from the bottom GND; HAT schematic P2 pin 2 = GND"},
-  {"number": "DIN", "name": "DIN", "type": "data", "ref": "Waveshare photo, label DIN; manual: SDA (DIN) serial data signal, DIN to MOSI; HAT schematic P2 pin 3 = EPD_DIN"},
-  {"number": "CS", "name": "CS", "type": "signal", "ref": "Waveshare photo, label CS; manual: CSB (CS) slave chip select, active at low level; HAT schematic P2 pin 5 = EPD_CS"},
-  {"number": "DC", "name": "DC", "type": "signal", "ref": "Waveshare photo, label DC; manual: D/C (DC) data/command control signal, command when low; HAT schematic P2 pin 6 = EPD_DC"},
-  {"number": "BUSY", "name": "BUSY", "type": "signal", "ref": "Waveshare photo, top label BUSY; manual pin table BUSY; HAT schematic P2 pin 8 = EPD_BUSY"}]}]}
+{
+  "pinout": "epaper_waveshare",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "VCC",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Waveshare photo of the 1.54inch e-Paper Module, lowest silkscreen label VCC; manual pin table VCC to 3.3V; E-Paper Driver HAT schematic P2 pin 1 = VCC_INT"
+        },
+        {
+          "number": "GND",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Waveshare photo, second label from the bottom GND; HAT schematic P2 pin 2 = GND"
+        },
+        {
+          "number": "DIN",
+          "name": "DIN",
+          "type": "data",
+          "ref": "Waveshare photo, label DIN; manual: SDA (DIN) serial data signal, DIN to MOSI; HAT schematic P2 pin 3 = EPD_DIN"
+        },
+        {
+          "number": "CS",
+          "name": "CS",
+          "type": "signal",
+          "ref": "Waveshare photo, label CS; manual: CSB (CS) slave chip select, active at low level; HAT schematic P2 pin 5 = EPD_CS"
+        },
+        {
+          "number": "DC",
+          "name": "DC",
+          "type": "signal",
+          "ref": "Waveshare photo, label DC; manual: D/C (DC) data/command control signal, command when low; HAT schematic P2 pin 6 = EPD_DC"
+        },
+        {
+          "number": "BUSY",
+          "name": "BUSY",
+          "type": "signal",
+          "ref": "Waveshare photo, top label BUSY; manual pin table BUSY; HAT schematic P2 pin 8 = EPD_BUSY"
+        }
+      ],
+      "spec_count": 3,
+      "specs": [
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4-wire SPI",
+          "ref": "Waveshare 1.54inch e-Paper Module Manual, communication method (SPI mode 0, CS, DC); E-Paper Driver HAT wiki, BS selection"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module VCC, must match the logic voltage",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "Waveshare 1.54inch e-Paper Module Manual, parameters 3.3V / 5V; E-Paper Driver HAT wiki"
+        },
+        {
+          "param": "vsupply",
+          "cond": "e-paper panel, rated input voltage",
+          "min": 2.3,
+          "typ": null,
+          "max": 3.6,
+          "text": "",
+          "ref": "Waveshare 1.54inch e-Paper Module Manual, FAQ: the rated input voltage of the e-Paper screen is 2.3~3.6V"
+        }
+      ]
+    }
+  ]
+}

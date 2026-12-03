@@ -1,7 +1,145 @@
-{"pinout": "max7219_matrix", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 2, "data": 4}, "pins": [
-  {"number": "IN.VCC", "name": "VCC", "type": "power", "ref": "Last Minute Engineers pinout figure, input pin 1 = VCC (top of the left header); SunFounder photo, top pin of the left header VCC"},
-  {"number": "IN.DIN", "name": "DIN", "type": "data", "ref": "Last Minute Engineers figure, input pin 3 = DIN; SunFounder photo, third pin DIN; Maxim MAX7219 pin description, DIN serial-data input"},
-  {"number": "IN.CS", "name": "CS", "type": "signal", "ref": "Last Minute Engineers figure, input pin 4 = CS; SunFounder photo, fourth pin CS; Maxim: LOAD, data latched on the rising edge"},
-  {"number": "IN.CLK", "name": "CLK", "type": "data", "ref": "Last Minute Engineers figure, input pin 5 = CLK; SunFounder photo, bottom pin CLK; Maxim: CLK serial-clock input, 10MHz maximum"},
-  {"number": "OUT.DOUT", "name": "DOUT", "type": "data", "ref": "Last Minute Engineers figure, output pin 8 = DOUT (third pin of the right header); AZ-Delivery datasheet page 4, third output pin DOUT; Maxim: DOUT serial-data output for daisy-chaining"},
-  {"number": "OUT.GND", "name": "GND", "type": "ground", "ref": "Last Minute Engineers figure, output pin 7 = GND (second pin of the right header); AZ-Delivery datasheet page 4, second output pin GND"}]}]}
+{
+  "pinout": "max7219_matrix",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 2,
+        "signal": 2,
+        "data": 4
+      },
+      "pins": [
+        {
+          "number": "IN.VCC",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Last Minute Engineers pinout figure, input pin 1 = VCC (top of the left header); SunFounder photo, top pin of the left header VCC"
+        },
+        {
+          "number": "IN.DIN",
+          "name": "DIN",
+          "type": "data",
+          "ref": "Last Minute Engineers figure, input pin 3 = DIN; SunFounder photo, third pin DIN; Maxim MAX7219 pin description, DIN serial-data input"
+        },
+        {
+          "number": "IN.CS",
+          "name": "CS",
+          "type": "signal",
+          "ref": "Last Minute Engineers figure, input pin 4 = CS; SunFounder photo, fourth pin CS; Maxim: LOAD, data latched on the rising edge"
+        },
+        {
+          "number": "IN.CLK",
+          "name": "CLK",
+          "type": "data",
+          "ref": "Last Minute Engineers figure, input pin 5 = CLK; SunFounder photo, bottom pin CLK; Maxim: CLK serial-clock input, 10MHz maximum"
+        },
+        {
+          "number": "OUT.DOUT",
+          "name": "DOUT",
+          "type": "data",
+          "ref": "Last Minute Engineers figure, output pin 8 = DOUT (third pin of the right header); AZ-Delivery datasheet page 4, third output pin DOUT; Maxim: DOUT serial-data output for daisy-chaining"
+        },
+        {
+          "number": "OUT.GND",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Last Minute Engineers figure, output pin 7 = GND (second pin of the right header); AZ-Delivery datasheet page 4, second output pin GND"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "MAX7219",
+          "ref": "Last Minute Engineers MAX7219 tutorial; Maxim MAX7219/MAX7221 19-4452 Rev 4"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "8 × 8 LEDs",
+          "ref": "Last Minute Engineers MAX7219 tutorial, 8x8 LED matrix module"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "3-wire serial (DIN, CLK, CS)",
+          "ref": "Handson DSP1172 page 1, 3-wire serial interface; AZ-Delivery datasheet page 5, chaining"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module (Handson DSP1172; AZ-Delivery states 3.3 to 5 V)",
+          "min": 4.5,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "Handson DSP1172 page 1, operating voltage 4.5 ~ 5V; AZ-Delivery datasheet page 2, +3.3V to +5V"
+        },
+        {
+          "param": "vsupply",
+          "cond": "MAX7219 chip, V+",
+          "min": 4.0,
+          "typ": null,
+          "max": 5.5,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 2, Operating Supply Voltage 4.0 / 5.5 V"
+        },
+        {
+          "param": "vih",
+          "cond": "MAX7219 chip, V+ = 5 V ±10 %",
+          "min": 3.5,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 3, Logic High Input Voltage 3.5 V min"
+        },
+        {
+          "param": "icc",
+          "cond": "MAX7219 chip, all segments and DP on, ISEG = -40 mA, 8 digits scanned",
+          "min": null,
+          "typ": null,
+          "max": 0.33,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 2, Operating Supply Current I+ 330 mA max"
+        },
+        {
+          "param": "fmax",
+          "cond": "clock CLK",
+          "min": null,
+          "typ": null,
+          "max": 10000000.0,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4, pin description CLK, 10MHz maximum rate; AZ-Delivery datasheet page 2, 10 MHz"
+        },
+        {
+          "param": "top",
+          "cond": "MAX7219C chip grade",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 2, Operating Temperature Ranges"
+        },
+        {
+          "param": "top",
+          "cond": "MAX7219E chip grade",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "text": "",
+          "ref": "Maxim MAX7219/MAX7221 19-4452 Rev 4 page 2, Operating Temperature Ranges"
+        }
+      ]
+    }
+  ]
+}

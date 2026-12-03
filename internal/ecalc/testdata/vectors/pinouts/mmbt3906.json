@@ -1,0 +1,77 @@
+{
+  "pinout": "mmbt3906",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "onsemi MMBT3906LT1/D Rev. 15 (September 2026), p. 1 Maximum ratings (magnitude)"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "text": "",
+          "ref": "onsemi MMBT3906LT1/D Rev. 15 (September 2026), p. 1 Maximum ratings, IC continuous (magnitude)"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 10 mA, VCE = 1 V",
+          "min": 100.0,
+          "typ": null,
+          "max": 300.0,
+          "text": "",
+          "ref": "onsemi MMBT3906LT1/D Rev. 15 (September 2026), p. 2 ON CHARACTERISTICS, hFE"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 20 V, f = 100 MHz",
+          "min": 250000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi MMBT3906LT1/D Rev. 15 (September 2026), p. 2 SMALL-SIGNAL CHARACTERISTICS, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.25,
+          "text": "",
+          "ref": "onsemi MMBT3906LT1/D Rev. 15 (September 2026), p. 2 ON CHARACTERISTICS, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi MMBT3906LT1/D Rev. 15 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS30059 Rev. 23-2 page 1 top view pinout; Diotec MMBT3906 page 1 symbol B (1), E (2), C (3)"
+        },
+        {
+          "number": "2",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi MMBT3906LT1/D Rev. 15 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS30059 Rev. 23-2 page 1 top view pinout; Diotec MMBT3906 page 1 symbol B (1), E (2), C (3)"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi MMBT3906LT1/D Rev. 15 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS30059 Rev. 23-2 page 1 top view pinout; Diotec MMBT3906 page 1 symbol B (1), E (2), C (3)"
+        }
+      ]
+    }
+  ]
+}

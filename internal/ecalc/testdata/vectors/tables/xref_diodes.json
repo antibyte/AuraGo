@@ -1,0 +1,72 @@
+{
+  "_doc": "Vectors of xref_diodes. The values restate the key data of the pinout items named in each ref; pins are the pin names left to right as listed on the pinout page. Numbers are SI (V, A, W, Hz, ohm, s); text cells are the English text; null is an empty cell.",
+  "table": "xref_diodes",
+  "cells": [
+    {
+      "key": "1N4148",
+      "column": "vmax",
+      "want": 100,
+      "ref": "1N4148 VRRM 100 V: pinout item d1n4148 variant d1n4148 (Vishay 1N4148 datasheet 81857 Rev. 1.6 (07-Nov-2024), page 1 (parts table, ratings) and page 3 (package dimensions, cathode identification))"
+    },
+    {
+      "key": "1N4148",
+      "column": "vf_if",
+      "want": "10 mA",
+      "ref": "1N4148 VF is given at IF = 10 mA: pinout item d1n4148 variant d1n4148 (Vishay 1N4148 datasheet 81857 Rev. 1.6 (07-Nov-2024), page 1 (parts table, ratings) and page 3 (package dimensions, cathode identification))"
+    },
+    {
+      "key": "1N4007",
+      "column": "vmax",
+      "want": 1000,
+      "ref": "1N4007 VRRM 1000 V: pinout item d1n4007 variant d1n4007 (Vishay 1N4001 to 1N4007 datasheet 88503 (Revision 29-Apr-2020), page 1 (mechanical data: color band denotes cathode end)"
+    },
+    {
+      "key": "1N4007",
+      "column": "trr",
+      "want": 1.5e-06,
+      "ref": "1N4007 trr typ. 1.5 us (Diotec sheet): pinout item d1n4007 variant d1n4007 (Vishay 1N4001 to 1N4007 datasheet 88503 (Revision 29-Apr-2020), page 1 (mechanical data: color band denotes cathode end)"
+    },
+    {
+      "key": "UF4007",
+      "column": "trr",
+      "want": 7.5e-08,
+      "ref": "UF4007 trr 75 ns: pinout item uf4007 variant uf4007 (Vishay UF4001 to UF4007 datasheet 88755 (Revision 06-Apr-2020), page 1 (mechanical data: color band denotes cathode end)"
+    },
+    {
+      "key": "1N5819",
+      "column": "vf",
+      "want": 0.6,
+      "ref": "1N5819 VF 0.6 V max at 1 A: pinout item d1n5819 variant d1n5819 (Vishay 1N5817, 1N5818, 1N5819 datasheet 88525 (Revision 01-Jul-2020), page 1 (mechanical data: color band denotes cathode end)"
+    },
+    {
+      "key": "1N5822",
+      "column": "imax",
+      "want": 3,
+      "ref": "1N5822 IF(AV) 3 A: pinout item d1n5822 variant d1n5822 (Vishay 1N5820, 1N5821, 1N5822 datasheet 88526 (Revision 05-Apr-2019), page 1 (mechanical data: color band denotes the cathode end)"
+    },
+    {
+      "key": "1N5819",
+      "column": "trr",
+      "want": null,
+      "ref": "1N5819 no trr given for the Schottky series, cell empty: pinout item d1n5819 variant d1n5819 (Vishay 1N5817, 1N5818, 1N5819 datasheet 88525 (Revision 01-Jul-2020), page 1 (mechanical data: color band denotes cathode end)"
+    },
+    {
+      "key": "SS34",
+      "column": "package",
+      "want": "SMC",
+      "ref": "SS34 SMC case: pinout item ss34 variant ss34 (Vishay SS32, SS33, SS34, SS35, SS36 datasheet 88751 (Revision 23-Apr-2020), page 1 (mechanical data: SMC (DO-214AB), color band denotes the cathode end)"
+    },
+    {
+      "key": "MBR20100CT",
+      "column": "pins",
+      "want": "A1-K-A2",
+      "ref": "MBR20100CT A1-K-A2: middle pin and tab are the cathode: pinout item mbr20100ct (onsemi MBR2080CT, MBR2090CT, MBR20100CT datasheet MBR20100CT/D Rev. 1 (January 2015), page 1 (case 221A style 6 pin legend: 1 anode, 2 and 4 cathode, 3 anode) and page 2 (maximum ratings, electrical characteristics per diode leg))"
+    },
+    {
+      "key": "BAT54",
+      "column": "pins",
+      "want": "A-NC-K",
+      "ref": "BAT54 A-NC-K: pin 2 not connected: pinout item bat54 variant bat54 (Diodes Incorporated BAT54/A/C/S datasheet DS11005 Rev. 35-2 (October 2026), page 1 (circuit diagrams, top view))"
+    }
+  ]
+}

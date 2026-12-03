@@ -1,0 +1,96 @@
+{
+  "pinout": "tmp36",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "+VS",
+          "type": "power",
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, page 1 Figure 4 T-3 (TO-92): 'PIN 1, +VS; PIN 2, VOUT; PIN 3, GND' (bottom view)"
+        },
+        {
+          "number": "2",
+          "name": "VOUT",
+          "type": "signal",
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, page 1 Figure 4 T-3 (TO-92): 'PIN 1, +VS; PIN 2, VOUT; PIN 3, GND' (bottom view)"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, page 1 Figure 4 T-3 (TO-92): 'PIN 1, +VS; PIN 2, VOUT; PIN 3, GND' (bottom view)"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Low-voltage analogue Celsius temperature sensor",
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, p. 1 title"
+        },
+        {
+          "param": "interface",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Analogue voltage output, 10 mV/°C with 500 mV offset",
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, p. 3, Table 1: Scale Factor, TMP36; TMP36 Output Voltage"
+        },
+        {
+          "param": "vsupply",
+          "min": 2.7,
+          "typ": null,
+          "max": 5.5,
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, p. 3, Table 1: Power Supply, Supply Range"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": null,
+          "max": 5e-05,
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, p. 3, Table 1: Supply Current (ON)"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 5e-05,
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, p. 3, Table 1: Output Load Current IL"
+        },
+        {
+          "param": "trange",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, p. 3, Table 1: Scale Factor, TMP36 (-40 °C ≤ TA ≤ +125 °C)"
+        },
+        {
+          "param": "accuracy",
+          "cond": "±, TA = 25 °C, F grade (G grade ±3 °C)",
+          "min": null,
+          "typ": 1.0,
+          "max": 2.0,
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, p. 3, Table 1: Accuracy"
+        },
+        {
+          "param": "accuracy",
+          "cond": "±, over the rated temperature range, F grade (G grade ±4 °C)",
+          "min": null,
+          "typ": 2.0,
+          "max": 3.0,
+          "ref": "Analog Devices TMP35/TMP36/TMP37 Rev. F, p. 3, Table 1: Accuracy"
+        }
+      ]
+    }
+  ]
+}

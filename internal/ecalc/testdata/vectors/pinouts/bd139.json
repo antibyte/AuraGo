@@ -1,0 +1,416 @@
+{
+  "pinout": "bd139",
+  "variants": [
+    {
+      "variant": "bd139",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        },
+        {
+          "number": "3",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "NPN transistor",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "BD140",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 80.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 80.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "DC",
+          "min": null,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 12.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 5 mA, VCE = 2 V",
+          "min": 25.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 0.5 A, VCE = 2 V",
+          "min": 25.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 150 mA, VCE = 2 V, all gain groups",
+          "min": 40.0,
+          "typ": null,
+          "max": 250.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 500 mA, IB = 50 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bd135",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        },
+        {
+          "number": "3",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "NPN transistor",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "BD136",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "DC",
+          "min": null,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 12.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 5 mA, VCE = 2 V",
+          "min": 25.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 0.5 A, VCE = 2 V",
+          "min": 25.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 150 mA, VCE = 2 V, all gain groups",
+          "min": 40.0,
+          "typ": null,
+          "max": 250.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 500 mA, IB = 50 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        }
+      ]
+    },
+    {
+      "variant": "bd137",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        },
+        {
+          "number": "3",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, legend 1. Emitter 2.Collector 3.Base (TO-126); ST BD135-BD140 Rev 5 figure 1 (pins 3 2 1 from the left)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "NPN transistor",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "BD138",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "DC",
+          "min": null,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 12.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 1, Absolute Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 5 mA, VCE = 2 V",
+          "min": 25.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 0.5 A, VCE = 2 V",
+          "min": 25.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 150 mA, VCE = 2 V, all gain groups",
+          "min": 40.0,
+          "typ": null,
+          "max": 250.0,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 500 mA, IB = 50 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "onsemi BD139/D Rev. 3 (April 2026), PDF page 2, Electrical Characteristics"
+        }
+      ]
+    }
+  ]
+}

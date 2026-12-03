@@ -1,0 +1,142 @@
+{
+  "pinout": "tip32c",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi TIP32C/D Rev. 2, PDF page 2, TO-220 picture (1.Base 2.Collector 3.Emitter)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi TIP32C/D Rev. 2, PDF page 2, TO-220 picture (1.Base 2.Collector 3.Emitter)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi TIP32C/D Rev. 2, PDF page 2, TO-220 picture (1.Base 2.Collector 3.Emitter)"
+        }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "PNP transistor, medium power",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 2, Absolute Maximum Ratings"
+        },
+        {
+          "param": "complement",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "TIP31C",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 2, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vceo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 2, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vcbo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 2, Absolute Maximum Ratings"
+        },
+        {
+          "param": "vebo",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 2, Absolute Maximum Ratings"
+        },
+        {
+          "param": "ic",
+          "cond": "DC",
+          "min": null,
+          "typ": null,
+          "max": 3.0,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 2, Absolute Maximum Ratings"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 3, Thermal Characteristics (PC)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 2, Absolute Maximum Ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 1 A, VCE = 4 V",
+          "min": 25.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 3, Electrical Characteristics"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 3 A, VCE = 4 V",
+          "min": 10.0,
+          "typ": null,
+          "max": 50.0,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 3, Electrical Characteristics"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 3 A, IB = 375 mA",
+          "min": null,
+          "typ": null,
+          "max": 1.2,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 3, Electrical Characteristics"
+        },
+        {
+          "param": "ft",
+          "cond": "VCE = 10 V, IC = 500 mA, f = 1 MHz",
+          "min": 3000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi TIP32C/D Rev. 2 (November 2017), PDF page 3, Electrical Characteristics"
+        }
+      ]
+    }
+  ]
+}

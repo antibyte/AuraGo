@@ -1,0 +1,67 @@
+{
+  "pinout": "d1n4148w",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Diodes DS30086 Rev. 32-2, page 1 (mechanical data: polarity cathode band) and page 4 (SOD123 outline)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Diodes DS30086 Rev. 32-2, page 1 (mechanical data: polarity cathode band) and page 4 (SOD123 outline)"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Small-signal fast switching diode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "tp = 1 µs",
+          "min": null,
+          "typ": null,
+          "max": 2.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.715,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "trr",
+          "cond": "IF = IR = 10 mA, Irr = 0.1 × IR, RL = 100 Ω",
+          "min": null,
+          "typ": null,
+          "max": 4e-09,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

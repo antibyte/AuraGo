@@ -1,0 +1,105 @@
+{
+  "pinout": "tl084",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "1OUT",
+          "type": "signal",
+          "ref": "TI SLOS081O, Figure 4-7 and Table 4-5 (TL084x, N package, pins 1 to 14), p. 7"
+        },
+        {
+          "number": "4",
+          "name": "VCC+",
+          "type": "power",
+          "ref": "TI SLOS081O, Figure 4-7 and Table 4-5 (TL084x, N package, pins 1 to 14), p. 7"
+        },
+        {
+          "number": "11",
+          "name": "VCC-",
+          "type": "power",
+          "ref": "TI SLOS081O, Figure 4-7 and Table 4-5 (TL084x, N package, pins 1 to 14), p. 7"
+        },
+        {
+          "number": "14",
+          "name": "4OUT",
+          "type": "signal",
+          "ref": "TI SLOS081O, Figure 4-7 and Table 4-5 (TL084x, N package, pins 1 to 14), p. 7"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Quad operational amplifier with JFET inputs",
+          "ref": "TI SLOS081O (September 2025), p. 1 title and device table"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.5,
+          "typ": null,
+          "max": 40.0,
+          "ref": "TI SLOS081O (September 2025), p. 9, section 5.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 42.0,
+          "ref": "TI SLOS081O (September 2025), p. 9, section 5.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "TI SLOS081O (September 2025), p. 9, section 5.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "gbw",
+          "min": null,
+          "typ": 5250000.0,
+          "max": null,
+          "ref": "TI SLOS081O (September 2025), p. 14, section 5.8 (DC) GBW"
+        },
+        {
+          "param": "slew",
+          "min": 8000000.0,
+          "typ": 20000000.0,
+          "max": null,
+          "ref": "TI SLOS081O (September 2025), p. 16, section 5.9 (AC) SR"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.003,
+          "max": 0.01,
+          "ref": "TI SLOS081O (September 2025), p. 14, section 5.8 (DC) VOS"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 6.5e-11,
+          "max": 2e-10,
+          "ref": "TI SLOS081O (September 2025), p. 14, section 5.8 (DC) IB"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.0014,
+          "max": 0.0025,
+          "ref": "TI SLOS081O (September 2025), p. 15, section 5.8 (DC) IQ"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "pinout": "tlp250",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "2",
+          "name": "Anode",
+          "type": "signal",
+          "ref": "Toshiba TLP250 (2007-10-01), page 1 pin connection diagram (1 NC, 2 anode, 3 cathode, 4 NC, 5 GND, 6 VO output, 7 VO, 8 VCC)"
+        },
+        {
+          "number": "3",
+          "name": "Cathode",
+          "type": "signal",
+          "ref": "Toshiba TLP250 (2007-10-01), page 1 pin connection diagram (1 NC, 2 anode, 3 cathode, 4 NC, 5 GND, 6 VO output, 7 VO, 8 VCC)"
+        },
+        {
+          "number": "5",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Toshiba TLP250 (2007-10-01), page 1 pin connection diagram (1 NC, 2 anode, 3 cathode, 4 NC, 5 GND, 6 VO output, 7 VO, 8 VCC)"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Toshiba TLP250 (2007-10-01), page 1 pin connection diagram (1 NC, 2 anode, 3 cathode, 4 NC, 5 GND, 6 VO output, 7 VO, 8 VCC)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Gate-drive optocoupler, GaAlAs LED and IC photodetector, push-pull output",
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 1 description"
+        },
+        {
+          "param": "vsupply",
+          "min": 10.0,
+          "typ": null,
+          "max": 35.0,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 4, Electrical Characteristics: operating supply voltage VCC"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 35.0,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 3, Absolute Maximum Ratings: supply voltage VCC (Ta ≤ 70 °C; 24 V at 85 °C)"
+        },
+        {
+          "param": "iout",
+          "cond": "high-level peak output current IOPH (magnitude), VCC = 30 V, IF = 10 mA, V8-6 = 4 V",
+          "min": 0.5,
+          "typ": 1.5,
+          "max": null,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 4, Electrical Characteristics: IOPH"
+        },
+        {
+          "param": "iout",
+          "cond": "low-level peak output current IOPL, VCC = 30 V, IF = 0, V6-5 = 2.5 V",
+          "min": 0.5,
+          "typ": 2.0,
+          "max": null,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 4, Electrical Characteristics: IOPL"
+        },
+        {
+          "param": "ift",
+          "min": null,
+          "typ": 0.0012,
+          "max": 0.005,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 4, Electrical Characteristics: IFLH"
+        },
+        {
+          "param": "icc",
+          "cond": "output high, VCC = 30 V, IF = 10 mA, Ta = 25 °C (typical)",
+          "min": null,
+          "typ": 0.007,
+          "max": 0.011,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 4, Electrical Characteristics: ICCH"
+        },
+        {
+          "param": "icc",
+          "cond": "output low, VCC = 30 V, IF = 0, Ta = 25 °C (typical)",
+          "min": null,
+          "typ": 0.0075,
+          "max": 0.011,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 4, Electrical Characteristics: ICCL"
+        },
+        {
+          "param": "tpd",
+          "min": null,
+          "typ": 1.5e-07,
+          "max": 5e-07,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 5, Switching Characteristics"
+        },
+        {
+          "param": "viso",
+          "min": 2500.0,
+          "typ": null,
+          "max": null,
+          "ref": "Toshiba TLP250 datasheet, 2007-10-01, p. 1 features; p. 3, Absolute Maximum Ratings: BVS"
+        }
+      ]
+    }
+  ]
+}

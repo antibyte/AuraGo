@@ -31,6 +31,105 @@
           "type": "signal",
           "ref": "Sharp OP18002EN p.2 \"4 Collector\"; outline pin 4 upper right"
         }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Phototransistor optocoupler",
+          "ref": "Sharp OP18002EN p. 1, description"
+        },
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 80,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Absolute Maximum Ratings, VCEO"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Absolute Maximum Ratings, IC"
+        },
+        {
+          "param": "vr",
+          "min": null,
+          "typ": null,
+          "max": 6,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Absolute Maximum Ratings, VR"
+        },
+        {
+          "param": "if_dc",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Absolute Maximum Ratings, IF"
+        },
+        {
+          "param": "viso",
+          "min": null,
+          "typ": null,
+          "max": 5000,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Absolute Maximum Ratings, Viso(rms)"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Absolute Maximum Ratings, Ptot"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Absolute Maximum Ratings, Tstg"
+        },
+        {
+          "param": "vce_sat",
+          "min": null,
+          "typ": 0.1,
+          "max": 0.2,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Electro-optical Characteristics, VCE(sat)"
+        },
+        {
+          "param": "vf",
+          "min": null,
+          "typ": 1.2,
+          "max": 1.4,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Electro-optical Characteristics, VF"
+        },
+        {
+          "param": "ctr",
+          "min": 0.5,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 1, Description and Features (CTR min. 50 %); p. 4, collector current IC min 2.5 mA at IF = 5 mA"
+        },
+        {
+          "param": "top",
+          "min": 243.15,
+          "typ": null,
+          "max": 373.15,
+          "text": "",
+          "ref": "Sharp OP18002EN p. 4, Absolute Maximum Ratings, Topr"
+        }
       ]
     }
   ]

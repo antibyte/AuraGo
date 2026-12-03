@@ -1,0 +1,586 @@
+# More displays and display modules: graphic and character LCDs (KS0108, ST7920, 40x4), OLEDs (SSD1306 128x32, SH1106),
+# TFT modules (ILI9488, ST7796, ST7735 0.96 inch), LED&KEY and 8-digit MAX7219 boards and the Nextion HMI display.
+# The sources behind every item are in documentation/ecalc-sources/pinouts/displays/; a changed pin updates that
+# record, this file and the item's vector together.
+
+- id: glcd_ks0108
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "KS0108 LCD 128×64 (20 pinů)", da: "KS0108 LCD 128×64 (20 ben)", de: "KS0108 LCD 128×64 (20-polig)", el: "KS0108 LCD 128×64 (20 ακίδες)", en: "KS0108 LCD 128×64 (20-pin)", es: "KS0108 LCD 128×64 (20 pines)", fr: "KS0108 LCD 128×64 (20 broches)", hi: "KS0108 LCD 128×64 (20-पिन)", it: "KS0108 LCD 128×64 (20 pin)", ja: "KS0108 LCD 128×64（20ピン）", nl: "KS0108 LCD 128×64 (20-pins)", "no": "KS0108 LCD 128×64 (20 pinner)", pl: "KS0108 LCD 128×64 (20 pinów)", pt: "KS0108 LCD 128×64 (20 pinos)", sv: "KS0108 LCD 128×64 (20 stift)", zh: "KS0108 LCD 128×64（20 针）"}
+  doc: {en: "The 20-pin header of 128 × 64 graphic LCD modules with two KS0108 controllers (or compatibles such as HD61202 and NT7108C): each chip drives one 64 × 64 half, chosen with CS1 and CS2. Two pin orders are on sale; the variants follow the maker documents: type A starts with VSS, VDD, V0 (Newhaven NHD-12864AZ), type B starts with VDD, VSS, V0 and has the data bus at pins 4 to 11 (Xiamen Ocular GDM12864H). The numbers are those of the module datasheets. Drawn from the front with the header along the bottom edge.", de: "Die 20-polige Stiftleiste von Grafik-LCD-Modulen mit 128 × 64 Punkten und zwei KS0108-Controllern (oder Kompatiblen wie HD61202 und NT7108C): Jeder Chip steuert eine 64 × 64 große Hälfte an, gewählt mit CS1 und CS2. Zwei Pinfolgen sind im Handel; die Varianten folgen den Herstellerdokumenten: Typ A beginnt mit VSS, VDD, V0 (Newhaven NHD-12864AZ), Typ B beginnt mit VDD, VSS, V0 und hat den Datenbus an den Pins 4 bis 11 (Xiamen Ocular GDM12864H). Die Nummern stammen aus den Moduldatenblättern. Gezeichnet von vorn, die Stiftleiste an der Unterkante."}
+  notes: {en: "Check the module's own datasheet or the printed numbers before wiring: both orders have 20 pins and the backlight and VEE at 18 to 20, so a cable made for one puts the supply on signal pins of the other (pin 1 is VSS on type A and VDD on type B). The Arduino GLCD library lists further panels of both orders, for example Lumex LCM-S12864GSF and AZ Displays AGM1264F in the VSS-first order and Sparkfun LCD-00710 and Hantronix HDM64GS12L-4 in the VDD-first order; its pin table has a third order for 192 × 64 panels. Which end of the header is pin 1 differs too: Newhaven shows pin 1 at the right end of the bottom edge, Xiamen Ocular at the left end (front view). Chip selects: on the NT7108C module of Newhaven CS1 high and CS2 low select the left half; on the KS0108B module of Xiamen Ocular both lines are active low (the KS0108B itself has active-low CS1B and CS2B and an active-high CS3), and the Arduino GLCD library says that some panels need CS1 and CS2 swapped: if the left and right half of the picture are exchanged, swap them. The chip is a 5 V part (VDD 4.5 to 5.5 V, inputs high from 0.7 × VDD = 3.5 V), so 3.3 V controllers need level shifters. Contrast: V0 comes from a potentiometer; the Newhaven module generates VEE = -5 V on board for it, other modules need an external negative supply or a modified wiring, so read the datasheet of your module. Backlight: Newhaven feeds +5 V through a resistor on the board (100 to 180 mA), Xiamen Ocular names 4.2 V at the anode: use a series resistor unless the board has one. Display RAM: 64 × 64 bit per chip organised in 8 pages. Newer modules with the ST7920 controller have a similar 20-pin header but different functions at pins 15 to 18, see item lcd12864_st7920.", de: "Vor dem Verdrahten das Datenblatt des eigenen Moduls oder die aufgedruckten Nummern prüfen: Beide Folgen haben 20 Pins und Beleuchtung und VEE an 18 bis 20, ein Kabel für die eine Folge legt also die Versorgung auf Signalpins der anderen (Pin 1 ist bei Typ A VSS und bei Typ B VDD). Die Arduino-GLCD-Bibliothek listet weitere Panels beider Folgen, zum Beispiel Lumex LCM-S12864GSF und AZ Displays AGM1264F in der VSS-zuerst-Folge und Sparkfun LCD-00710 und Hantronix HDM64GS12L-4 in der VDD-zuerst-Folge; ihre Pintabelle kennt eine dritte Folge für 192 × 64-Panels. Auch welches Ende der Leiste Pin 1 ist, unterscheidet sich: Newhaven zeichnet Pin 1 am rechten Ende der Unterkante, Xiamen Ocular am linken Ende (Vorderansicht). Chip-Selects: Beim NT7108C-Modul von Newhaven wählen CS1 high und CS2 low die linke Hälfte; beim KS0108B-Modul von Xiamen Ocular sind beide Leitungen aktiv low (der KS0108B selbst hat aktiv-low CS1B und CS2B und ein aktiv-high CS3), und die Arduino-GLCD-Bibliothek sagt, dass manche Panels vertauschte CS1 und CS2 brauchen: sind linke und rechte Bildhälfte vertauscht, CS1 und CS2 tauschen. Der Chip ist ein 5-V-Typ (VDD 4,5 bis 5,5 V, Eingänge high ab 0,7 × VDD = 3,5 V); 3,3-V-Controller brauchen also Pegelwandler. Kontrast: V0 kommt von einem Potentiometer; das Newhaven-Modul erzeugt dafür VEE = -5 V auf der Platine, andere Module brauchen eine externe negative Spannung oder eine geänderte Beschaltung, also das Datenblatt des eigenen Moduls lesen. Beleuchtung: Newhaven speist +5 V über einen Widerstand auf der Platine (100 bis 180 mA), Xiamen Ocular nennt 4,2 V an der Anode: einen Vorwiderstand vorsehen, wenn die Platine keinen hat. Display-RAM: 64 × 64 Bit je Chip in 8 Seiten. Neuere Module mit dem Controller ST7920 haben eine ähnliche 20-polige Leiste mit anderen Funktionen an den Pins 15 bis 18, siehe Eintrag lcd12864_st7920."}
+  tags: ["ks0108", "ks0108b", "ks0107b", "hd61202", "nt7108", "nt7108c", "s6b0108", "glcd", "graphic lcd", "grafik-lcd", "grafikdisplay", "128x64", "12864", "12864a", "12864b", "jhd12864e", "wg12864", "gdm12864h", "nhd-12864az", "lcm-s12864gsf", "lcd-00710", "hdm64gs12", "cs1", "cs2", "d/i", "rs", "r/w", "enable", "v0", "vee", "contrast", "kontrast", "backlight", "hintergrundbeleuchtung", "parallel", "20-pin", "20-polig", "pinout", "belegung", "stiftleiste", "arduino", "glcd library"]
+  source: "Newhaven Display, NHD-12864AZ-FL-GBW datasheet revision 5 of 8/25/17 (pages 2 to 5: features, mechanical drawing with the pin assignment, pin description, electrical characteristics); Xiamen Ocular, GDM12864H LCM User's Guide (pages 3 to 5: mechanical diagram, interface pin connections, electrical characteristics); Samsung, KS0108B 64CH segment driver datasheet (page 1 features, page 4 chip select); Arduino playground, GLCD library for KS0108 (table of panel pinouts)"
+  views:
+    plug: {en: "Module seen from the front (display facing you), header along the bottom edge, pin 1 at the right end as on the Newhaven and Crystalfontz drawings; the Xiamen Ocular GDM12864H has pin 1 at the left end", de: "Modul von vorn gesehen (Display zum Betrachter), Stiftleiste an der Unterkante, Pin 1 am rechten Ende wie in den Zeichnungen von Newhaven und Crystalfontz; das Xiamen Ocular GDM12864H hat Pin 1 am linken Ende"}
+    socket: {en: "Module seen from the back (header along the bottom edge), mirror image of the front view", de: "Modul von hinten gesehen (Stiftleiste an der Unterkante), Spiegelbild der Vorderansicht"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["20", "19", "18", "17", "16", "15", "14", "13", "12", "11", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]}
+  specs:
+    - {param: "controller", text: {en: "KS0108B or compatible", de: "KS0108B oder kompatibel"}}
+    - {param: "resolution", text: "128 × 64"}
+    - {param: "interface", text: {en: "Parallel, 8-bit", de: "Parallel, 8 Bit"}}
+  variants:
+    - id: vss_first
+      name: {en: "Type A: VSS, VDD, V0 first (Newhaven)", de: "Typ A: VSS, VDD, V0 zuerst (Newhaven)"}
+      specs:
+        - {param: "vsupply", min: "4.7 V", typ: "5 V", max: "5.5 V", cond: {en: "logic supply VDD", de: "Logikversorgung VDD"}}
+        - {param: "icc", min: "1 mA", typ: "3 mA", max: "5 mA", cond: {en: "VDD = 5.0 V, 25 °C", de: "VDD = 5,0 V, 25 °C"}}
+        - {param: "ibl", min: "100 mA", typ: "150 mA", max: "180 mA", cond: {en: "VLED = 5.0 V, resistor on the board", de: "VLED = 5,0 V, Widerstand auf der Platine"}}
+        - {param: "top", min: "-20 °C", max: "70 °C", cond: {en: "operating temperature range (listed as absolute maximum)", de: "Betriebstemperaturbereich (als Absolutwert geführt)"}}
+      pins:
+        - {number: "1", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "2", name: "VDD", function: {en: "Logic supply, +5.0 V", de: "Logikversorgung, +5,0 V"}, type: "power"}
+        - {number: "3", name: "V0", function: {en: "LCD drive (contrast) voltage from a potentiometer; Newhaven: V0 about -3.7 V, VDD - V0 about 8.7 V", de: "LCD-Ansteuerspannung (Kontrast) von einem Potentiometer; Newhaven: V0 etwa -3,7 V, VDD - V0 etwa 8,7 V"}, type: "signal"}
+        - {number: "4", name: "RS", function: {en: "Register select (D/I): high = data, low = instruction", de: "Registerauswahl (D/I): high = Daten, low = Befehl"}, type: "signal"}
+        - {number: "5", name: "R/W", function: {en: "Read/write: high = read, low = write", de: "Lesen/Schreiben: high = Lesen, low = Schreiben"}, type: "signal"}
+        - {number: "6", name: "E", function: {en: "Enable, falling-edge triggered", de: "Enable, mit fallender Flanke ausgelöst"}, type: "signal"}
+        - {number: "7", name: "DB0", function: {en: "Data bus bit 0 (8-bit bidirectional bus)", de: "Datenbus Bit 0 (bidirektionaler 8-Bit-Bus)"}, type: "data"}
+        - {number: "8", name: "DB1", function: {en: "Data bus bit 1 (8-bit bidirectional bus)", de: "Datenbus Bit 1 (bidirektionaler 8-Bit-Bus)"}, type: "data"}
+        - {number: "9", name: "DB2", function: {en: "Data bus bit 2 (8-bit bidirectional bus)", de: "Datenbus Bit 2 (bidirektionaler 8-Bit-Bus)"}, type: "data"}
+        - {number: "10", name: "DB3", function: {en: "Data bus bit 3 (8-bit bidirectional bus)", de: "Datenbus Bit 3 (bidirektionaler 8-Bit-Bus)"}, type: "data"}
+        - {number: "11", name: "DB4", function: {en: "Data bus bit 4 (8-bit bidirectional bus)", de: "Datenbus Bit 4 (bidirektionaler 8-Bit-Bus)"}, type: "data"}
+        - {number: "12", name: "DB5", function: {en: "Data bus bit 5 (8-bit bidirectional bus)", de: "Datenbus Bit 5 (bidirektionaler 8-Bit-Bus)"}, type: "data"}
+        - {number: "13", name: "DB6", function: {en: "Data bus bit 6 (8-bit bidirectional bus)", de: "Datenbus Bit 6 (bidirektionaler 8-Bit-Bus)"}, type: "data"}
+        - {number: "14", name: "DB7", function: {en: "Data bus bit 7 (8-bit bidirectional bus)", de: "Datenbus Bit 7 (bidirektionaler 8-Bit-Bus)"}, type: "data"}
+        - {number: "15", name: "CS1", function: {en: "Chip select of IC1 (left half): CS1 high and CS2 low select IC1 (Newhaven)", de: "Chip-Select von IC1 (linke Hälfte): CS1 high und CS2 low wählen IC1 (Newhaven)"}, type: "signal"}
+        - {number: "16", name: "CS2", function: {en: "Chip select of IC2 (right half): CS1 low and CS2 high select IC2 (Newhaven)", de: "Chip-Select von IC2 (rechte Hälfte): CS1 low und CS2 high wählen IC2 (Newhaven)"}, type: "signal"}
+        - {number: "17", name: "RST", function: {en: "Reset, active low", de: "Reset, aktiv low"}, type: "signal"}
+        - {number: "18", name: "VEE", function: {en: "Negative voltage output of the on-board generator (-5.0 V on the Newhaven module); the other end of the contrast potentiometer", de: "Negative Ausgangsspannung des Generators auf der Platine (-5,0 V beim Newhaven-Modul); das andere Ende des Kontrast-Potentiometers"}, type: "power"}
+        - {number: "19", name: "LED+", function: {en: "Backlight anode, +5.0 V through an on-board resistor (Newhaven)", de: "Anode der Hintergrundbeleuchtung, +5,0 V über einen Widerstand auf der Platine (Newhaven)"}, type: "power"}
+        - {number: "20", name: "LED-", function: {en: "Backlight cathode, ground", de: "Kathode der Hintergrundbeleuchtung, Masse"}, type: "ground"}
+    - id: vdd_first
+      name: {en: "Type B: VDD, VSS, V0 first (Xiamen Ocular)", de: "Typ B: VDD, VSS, V0 zuerst (Xiamen Ocular)"}
+      specs:
+        - {param: "vsupply", min: "4.75 V", typ: "5 V", max: "5.25 V", cond: {en: "logic supply Vdd - Vss", de: "Logikversorgung Vdd - Vss"}}
+        - {param: "icc", typ: "2.5 mA", cond: {en: "logic supply current Idd", de: "Stromaufnahme der Logik Idd"}}
+        - {param: "top", min: "-20 °C", max: "70 °C", cond: {en: "operating temperature range", de: "Betriebstemperaturbereich"}}
+      pins:
+        - {number: "1", name: "VDD", function: {en: "Logic and LCD supply, +5.0 V", de: "Logik- und LCD-Versorgung, +5,0 V"}, type: "power"}
+        - {number: "2", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "V0", function: {en: "LCD drive (contrast) voltage, variable (VDD - V0 about 9.5 V typical)", de: "LCD-Ansteuerspannung (Kontrast), einstellbar (VDD - V0 typisch etwa 9,5 V)"}, type: "signal"}
+        - {number: "4", name: "DB0", function: {en: "Data bus bit 0", de: "Datenbus Bit 0"}, type: "data"}
+        - {number: "5", name: "DB1", function: {en: "Data bus bit 1", de: "Datenbus Bit 1"}, type: "data"}
+        - {number: "6", name: "DB2", function: {en: "Data bus bit 2", de: "Datenbus Bit 2"}, type: "data"}
+        - {number: "7", name: "DB3", function: {en: "Data bus bit 3", de: "Datenbus Bit 3"}, type: "data"}
+        - {number: "8", name: "DB4", function: {en: "Data bus bit 4", de: "Datenbus Bit 4"}, type: "data"}
+        - {number: "9", name: "DB5", function: {en: "Data bus bit 5", de: "Datenbus Bit 5"}, type: "data"}
+        - {number: "10", name: "DB6", function: {en: "Data bus bit 6", de: "Datenbus Bit 6"}, type: "data"}
+        - {number: "11", name: "DB7", function: {en: "Data bus bit 7", de: "Datenbus Bit 7"}, type: "data"}
+        - {number: "12", name: "CS2", function: {en: "Chip select of IC2 (right half), active low (Xiamen Ocular)", de: "Chip-Select von IC2 (rechte Hälfte), aktiv low (Xiamen Ocular)"}, type: "signal"}
+        - {number: "13", name: "CS1", function: {en: "Chip select of IC1 (left half), active low (Xiamen Ocular)", de: "Chip-Select von IC1 (linke Hälfte), aktiv low (Xiamen Ocular)"}, type: "signal"}
+        - {number: "14", name: "RST", function: {en: "Reset (/RES), active low", de: "Reset (/RES), aktiv low"}, type: "signal"}
+        - {number: "15", name: "R/W", function: {en: "Read/write: high = read, low = write", de: "Lesen/Schreiben: high = Lesen, low = Schreiben"}, type: "signal"}
+        - {number: "16", name: "D/I", function: {en: "Data/instruction (RS): high = data, low = instruction", de: "Daten/Befehl (RS): high = Daten, low = Befehl"}, type: "signal"}
+        - {number: "17", name: "E", function: {en: "Enable", de: "Enable"}, type: "signal"}
+        - {number: "18", name: "VEE", function: {en: "LCD supply voltage, variable (negative voltage from the potentiometer circuit)", de: "LCD-Versorgungsspannung, einstellbar (negative Spannung aus der Potentiometer-Schaltung)"}, type: "power"}
+        - {number: "19", name: "A", function: {en: "Backlight anode, 4.2 V (Xiamen Ocular)", de: "Anode der Hintergrundbeleuchtung, 4,2 V (Xiamen Ocular)"}, type: "power"}
+        - {number: "20", name: "K", function: {en: "Backlight cathode, 0 V", de: "Kathode der Hintergrundbeleuchtung, 0 V"}, type: "ground"}
+
+- id: lcd12864_st7920
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "ST7920 LCD 128×64 (20 pinů)", da: "ST7920 LCD 128×64 (20 ben)", de: "ST7920 LCD 128×64 (20-polig)", el: "ST7920 LCD 128×64 (20 ακίδες)", en: "ST7920 LCD 128×64 (20-pin)", es: "ST7920 LCD 128×64 (20 pines)", fr: "ST7920 LCD 128×64 (20 broches)", hi: "ST7920 LCD 128×64 (20-पिन)", it: "ST7920 LCD 128×64 (20 pin)", ja: "ST7920 LCD 128×64（20ピン）", nl: "ST7920 LCD 128×64 (20-pins)", "no": "ST7920 LCD 128×64 (20 pinner)", pl: "ST7920 LCD 128×64 (20 pinów)", pt: "ST7920 LCD 128×64 (20 pinos)", sv: "ST7920 LCD 128×64 (20 stift)", zh: "ST7920 LCD 128×64（20 针）"}
+  doc: {en: "The 20-pin header of 128 × 64 graphic LCD modules with the Sitronix ST7920 controller, which also has a built-in character ROM and a serial mode: the pin PSB selects the parallel bus (high) or the serial interface (low). Pins 1 to 14 look like those of the KS0108 modules (item glcd_ks0108, type A) but the controller is different and needs no chip selects: pins 15 and 16 are PSB and NC here, and in serial mode RS, R/W and E become CS, SID and SCLK. The numbers are those of the module datasheet. Drawn from the front with the header along the bottom edge.", de: "Die 20-polige Stiftleiste von Grafik-LCD-Modulen mit 128 × 64 Punkten und dem Sitronix-Controller ST7920, der auch ein Zeichen-ROM und einen seriellen Modus hat: Der Pin PSB wählt den parallelen Bus (high) oder die serielle Schnittstelle (low). Die Pins 1 bis 14 sehen aus wie die der KS0108-Module (Eintrag glcd_ks0108, Typ A), aber der Controller ist ein anderer und braucht keine Chip-Selects: Die Pins 15 und 16 sind hier PSB und NC, und im seriellen Betrieb werden RS, R/W und E zu CS, SID und SCLK. Die Nummern stammen aus dem Moduldatenblatt. Gezeichnet von vorn, die Stiftleiste an der Unterkante."}
+  notes: {en: "Trap: a KS0108 and an ST7920 module can look alike and share pins 1 to 14, but the signals at 15 to 18 differ (KS0108: CS1, CS2, RST, VEE; ST7920: PSB, NC, RST, VOUT) and the initialisation is different, so a KS0108 library shows nothing or garbage. Serial mode (PSB low): CS = RS pin, SID = R/W pin, SCLK = E pin, so only three signal lines are needed; the data pins stay open (ST7920 datasheet V4.0 page 7). Chip: 2.7 to 5.5 V, so the controller itself suits 3.3 V logic, but the module is a 5 V module (Crystalfontz: VDD 4.5 to 5.5 V, VIH 0.7 × VDD); with 3.3 V signals the margin is thin, check your module. The graphic memory is 64 × 256 bit and the display is driven at 1/32 duty. Contrast: V0 comes from a potentiometer between VOUT and VSS; Crystalfontz gives 4.2 to 4.7 V (4.45 V typical) between V0 and VSS at 25 °C. Backlight: Crystalfontz gives 5.0 V and 48 mA typical (15 to 60 mA) for the white LED backlight. Modules of other makers may bring PSB out at another place or tie it on the board; the Crystalfontz module is parallel only and prints NC at pin 15. The 1 at the right end follows the Crystalfontz drawing; check the numbers printed on your board.", de: "Falle: Ein KS0108- und ein ST7920-Modul können gleich aussehen und die Pins 1 bis 14 teilen, aber die Signale an 15 bis 18 unterscheiden sich (KS0108: CS1, CS2, RST, VEE; ST7920: PSB, NC, RST, VOUT) und die Initialisierung ist eine andere, eine KS0108-Bibliothek zeigt daher nichts oder Unsinn. Serieller Betrieb (PSB low): CS = Pin RS, SID = Pin R/W, SCLK = Pin E, es genügen also drei Signalleitungen; die Datenpins bleiben offen (ST7920-Datenblatt V4.0 Seite 7). Chip: 2,7 bis 5,5 V, der Controller selbst passt also zu 3,3-V-Logik, das Modul ist aber ein 5-V-Modul (Crystalfontz: VDD 4,5 bis 5,5 V, VIH 0,7 × VDD); mit 3,3-V-Signalen ist die Reserve knapp, das eigene Modul prüfen. Der Grafikspeicher ist 64 × 256 Bit groß, die Anzeige wird mit 1/32 Duty angesteuert. Kontrast: V0 kommt von einem Potentiometer zwischen VOUT und VSS; Crystalfontz nennt 4,2 bis 4,7 V (typisch 4,45 V) zwischen V0 und VSS bei 25 °C. Beleuchtung: Crystalfontz nennt 5,0 V und typisch 48 mA (15 bis 60 mA) für die weiße LED-Beleuchtung. Module anderer Hersteller können PSB an anderer Stelle herausführen oder auf der Platine festlegen; das Crystalfontz-Modul ist reines Parallelmodul und druckt NC an Pin 15. Die 1 am rechten Ende folgt der Zeichnung von Crystalfontz; die auf der eigenen Platine gedruckten Nummern prüfen."}
+  tags: ["st7920", "lcd12864", "12864", "12864b", "qc12864b", "cfag12864", "graphic lcd", "grafik-lcd", "grafikdisplay", "128x64", "psb", "serial", "seriell", "sid", "sclk", "chinese font", "u8g2", "reprap", "full graphic smart controller", "rs", "r/w", "enable", "v0", "vout", "contrast", "kontrast", "backlight", "hintergrundbeleuchtung", "parallel", "20-pin", "20-polig", "pinout", "belegung", "stiftleiste", "arduino"]
+  source: "Crystalfontz, CFAG12864S-TMI-VT datasheet release date 2017-10-17 (page 4 features, page 5 mechanical drawing, page 6 interface pin function, pages 7 and 8 ratings, electrical characteristics and backlight); Sitronix, ST7920 datasheet V4.0, 2008/08/18 (page 1 features, page 7 pin description)"
+  views:
+    plug: {en: "Module seen from the front (display facing you), header along the bottom edge, pin 1 at the right end as on the Newhaven and Crystalfontz drawings; the Xiamen Ocular GDM12864H has pin 1 at the left end", de: "Modul von vorn gesehen (Display zum Betrachter), Stiftleiste an der Unterkante, Pin 1 am rechten Ende wie in den Zeichnungen von Newhaven und Crystalfontz; das Xiamen Ocular GDM12864H hat Pin 1 am linken Ende"}
+    socket: {en: "Module seen from the back (header along the bottom edge), mirror image of the front view", de: "Modul von hinten gesehen (Stiftleiste an der Unterkante), Spiegelbild der Vorderansicht"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["20", "19", "18", "17", "16", "15", "14", "13", "12", "11", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]}
+  specs:
+    - {param: "controller", text: "ST7920"}
+    - {param: "resolution", text: "128 × 64"}
+    - {param: "interface", text: {en: "Parallel or serial (PSB)", de: "Parallel oder seriell (PSB)"}}
+    - {param: "colour", text: {en: "Blue (STN negative, transmissive), white backlight (CFAG12864S-TMI-VT)", de: "Blau (STN negativ, transmissiv), weiße Beleuchtung (CFAG12864S-TMI-VT)"}}
+    - {param: "vsupply", min: "4.5 V", typ: "5 V", max: "5.5 V", cond: {en: "module logic supply VDD - VSS (CFAG12864S-TMI-VT)", de: "Logikversorgung des Moduls VDD - VSS (CFAG12864S-TMI-VT)"}}
+    - {param: "vsupply", min: "2.7 V", max: "5.5 V", cond: {en: "ST7920 chip alone", de: "ST7920-Chip allein"}}
+    - {param: "icc", min: "1.7 mA", typ: "2 mA", max: "2.3 mA", cond: {en: "VDD = 5.0 V", de: "VDD = 5,0 V"}}
+    - {param: "ibl", min: "15 mA", typ: "48 mA", max: "60 mA", cond: {en: "white backlight, V = 5.0 V", de: "weiße Beleuchtung, V = 5,0 V"}}
+    - {param: "top", min: "-20 °C", max: "70 °C"}
+  pins:
+    - {number: "1", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "VDD", function: {en: "Logic supply, +5 V (ST7920 chip: 2.7 to 5.5 V)", de: "Logikversorgung, +5 V (ST7920-Chip: 2,7 bis 5,5 V)"}, type: "power"}
+    - {number: "3", name: "V0", function: {en: "LCD drive (contrast) voltage, variable; 4.2 to 4.7 V against VSS at 25 °C on the Crystalfontz module", de: "LCD-Ansteuerspannung (Kontrast), einstellbar; beim Crystalfontz-Modul 4,2 bis 4,7 V gegen VSS bei 25 °C"}, type: "signal"}
+    - {number: "4", name: "RS", function: {en: "Parallel mode: register select (high = data, low = instruction). Serial mode: chip select CS (high = enabled)", de: "Paralleler Betrieb: Registerauswahl (high = Daten, low = Befehl). Serieller Betrieb: Chip-Select CS (high = aktiv)"}, type: "signal"}
+    - {number: "5", name: "R/W", function: {en: "Parallel mode: read/write (high = read, low = write). Serial mode: serial data input SID", de: "Paralleler Betrieb: Lesen/Schreiben (high = Lesen, low = Schreiben). Serieller Betrieb: serieller Dateneingang SID"}, type: "signal"}
+    - {number: "6", name: "E", function: {en: "Parallel mode: enable. Serial mode: serial clock SCLK", de: "Paralleler Betrieb: Enable. Serieller Betrieb: serieller Takt SCLK"}, type: "signal"}
+    - {number: "7", name: "DB0", function: {en: "Data bus bit 0 (parallel mode; unused in serial mode)", de: "Datenbus Bit 0 (paralleler Betrieb; im seriellen Betrieb unbenutzt)"}, type: "data"}
+    - {number: "8", name: "DB1", function: {en: "Data bus bit 1 (parallel mode; unused in serial mode)", de: "Datenbus Bit 1 (paralleler Betrieb; im seriellen Betrieb unbenutzt)"}, type: "data"}
+    - {number: "9", name: "DB2", function: {en: "Data bus bit 2 (parallel mode; unused in serial mode)", de: "Datenbus Bit 2 (paralleler Betrieb; im seriellen Betrieb unbenutzt)"}, type: "data"}
+    - {number: "10", name: "DB3", function: {en: "Data bus bit 3 (parallel mode; unused in serial mode)", de: "Datenbus Bit 3 (paralleler Betrieb; im seriellen Betrieb unbenutzt)"}, type: "data"}
+    - {number: "11", name: "DB4", function: {en: "Data bus bit 4 (parallel mode; unused in serial mode)", de: "Datenbus Bit 4 (paralleler Betrieb; im seriellen Betrieb unbenutzt)"}, type: "data"}
+    - {number: "12", name: "DB5", function: {en: "Data bus bit 5 (parallel mode; unused in serial mode)", de: "Datenbus Bit 5 (paralleler Betrieb; im seriellen Betrieb unbenutzt)"}, type: "data"}
+    - {number: "13", name: "DB6", function: {en: "Data bus bit 6 (parallel mode; unused in serial mode)", de: "Datenbus Bit 6 (paralleler Betrieb; im seriellen Betrieb unbenutzt)"}, type: "data"}
+    - {number: "14", name: "DB7", function: {en: "Data bus bit 7 (parallel mode; unused in serial mode)", de: "Datenbus Bit 7 (paralleler Betrieb; im seriellen Betrieb unbenutzt)"}, type: "data"}
+    - {number: "15", name: "PSB", function: {en: "Interface select PSB of the ST7920: high = parallel bus, low = serial. The Crystalfontz CFAG12864S lists this pin as NC at level H (parallel-only module)", de: "Schnittstellenwahl PSB des ST7920: high = paralleler Bus, low = seriell. Crystalfontz führt diesen Pin beim CFAG12864S als NC mit Pegel H (reines Parallelmodul)"}, type: "signal"}
+    - {number: "16", name: "NC", function: {en: "No connection", de: "Nicht angeschlossen"}, type: "nc"}
+    - {number: "17", name: "RST", function: {en: "Reset, active low", de: "Reset, aktiv low"}, type: "signal"}
+    - {number: "18", name: "VOUT", function: {en: "Positive voltage output of the on-board LCD voltage generator, the supply end of the contrast potentiometer", de: "Positive Ausgangsspannung des LCD-Spannungsgenerators auf der Platine, das Versorgungsende des Kontrast-Potentiometers"}, type: "power"}
+    - {number: "19", name: "LED+", function: {en: "Backlight anode (A), +5 V (4.9 to 5.1 V on the Crystalfontz module)", de: "Anode der Hintergrundbeleuchtung (A), +5 V (4,9 bis 5,1 V beim Crystalfontz-Modul)"}, type: "power"}
+    - {number: "20", name: "LED-", function: {en: "Backlight cathode (K), ground", de: "Kathode der Hintergrundbeleuchtung (K), Masse"}, type: "ground"}
+
+- id: lcd4004
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "HD44780 LCD 40×4 (18 pinů)", da: "HD44780 LCD 40×4 (18 ben)", de: "HD44780 LCD 40×4 (18-polig)", el: "HD44780 LCD 40×4 (18 ακίδες)", en: "HD44780 LCD 40×4 (18-pin)", es: "HD44780 LCD 40×4 (18 pines)", fr: "HD44780 LCD 40×4 (18 broches)", hi: "HD44780 LCD 40×4 (18-पिन)", it: "HD44780 LCD 40×4 (18 pin)", ja: "HD44780 LCD 40×4（18ピン）", nl: "HD44780 LCD 40×4 (18-pins)", "no": "HD44780 LCD 40×4 (18 pinner)", pl: "HD44780 LCD 40×4 (18 pinów)", pt: "HD44780 LCD 40×4 (18 pinos)", sv: "HD44780 LCD 40×4 (18 stift)", zh: "HD44780 LCD 40×4（18 针）"}
+  doc: {en: "The 18-pin header of 40 × 4 character LCD modules. Four lines of 40 characters are too much for one HD44780-compatible chip, so these modules carry two controllers that share the data bus and have an own enable line each: E1 drives the upper two lines, E2 the lower two. The header is a 2 × 9 pin block at the left edge; pin 1 is at the top left, pin 2 at the top right, pairs of pins below each other. Drawn from the front. Item lcd1602 has the 16-pin header of the 16 × 2 and 20 × 4 modules.", de: "Die 18-polige Stiftleiste von Zeichen-LCD-Modulen mit 40 × 4 Zeichen. Vier Zeilen zu 40 Zeichen sind für einen HD44780-kompatiblen Chip zu viel, deshalb tragen diese Module zwei Controller, die sich den Datenbus teilen und je eine eigene Enable-Leitung haben: E1 steuert die oberen zwei Zeilen, E2 die unteren zwei. Die Leiste ist ein 2 × 9-poliger Block am linken Rand; Pin 1 liegt oben links, Pin 2 oben rechts, die Paare darunter. Gezeichnet von vorn. Der Eintrag lcd1602 hat die 16-polige Leiste der Module 16 × 2 und 20 × 4."}
+  notes: {en: "Pin order differs from the 16-pin modules: the data bus comes first and runs backwards (DB7 at pin 1 to DB0 at pin 8), then E1, R/W, RS, V0, VSS and VDD at 9 to 14, then E2, NC and the backlight; a cable or adapter for a 1602 does not fit. The three maker documents read agree (Newhaven NHD-0440WH-ATMI-JT# and NHD-0440AZ-FL-YBW, Crystalfontz CFAH4004A1-TMI-JT); other makers may number the 40 × 4 differently, the printed 1 and 18 decide. Typical mistake: a library or sketch written for 16 × 2 toggles only one enable line, so only the top two lines show text; the library must pulse E1 for lines 1 and 2 and E2 for lines 3 and 4 (the DDRAM addresses of each controller start again at 00 and 40, lines 3 and 4 are on controller 2). R/W and the data bus are shared: read the busy flag from the controller whose enable you pulse. Supply: 5 V (Newhaven 4.5 to 5.5 V, the yellow-green version 4.8 to 5.2 V); the controller is the Sitronix ST7066U (HD44780 compatible). Contrast: V0 is only about 0.5 to 0.65 V at a 5 V supply (VDD - V0 about 4.3 V), a potentiometer wired for 16 × 2 modules (V0 swinging to the middle of the supply) will not do; Crystalfontz suggests starting at V0 = +0.65 V. Backlight: the white-backlight modules (NHD-0440WH, CFAH4004A1-TMI-JT) take 3.5 V at 64 mA typical (20 to 80 mA), so they need a series resistor from 5 V; the yellow-green NHD-0440AZ has a resistor on board and takes +5 V at 240 to 480 mA, a large load for a microcontroller pin or a small regulator.", de: "Die Pinfolge unterscheidet sich von den 16-poligen Modulen: Der Datenbus kommt zuerst und läuft rückwärts (DB7 an Pin 1 bis DB0 an Pin 8), dann E1, R/W, RS, V0, VSS und VDD an 9 bis 14, dann E2, NC und die Beleuchtung; ein Kabel oder Adapter für ein 1602 passt nicht. Die drei gelesenen Herstellerdokumente stimmen überein (Newhaven NHD-0440WH-ATMI-JT# und NHD-0440AZ-FL-YBW, Crystalfontz CFAH4004A1-TMI-JT); andere Hersteller können das 40 × 4 anders nummerieren, die gedruckten Ziffern 1 und 18 entscheiden. Typischer Fehler: Eine Bibliothek oder ein Sketch für 16 × 2 betätigt nur eine Enable-Leitung, deshalb zeigen nur die oberen zwei Zeilen Text; die Bibliothek muss E1 für die Zeilen 1 und 2 und E2 für die Zeilen 3 und 4 pulsen (die DDRAM-Adressen jedes Controllers beginnen wieder bei 00 und 40, die Zeilen 3 und 4 liegen auf Controller 2). R/W und der Datenbus sind gemeinsam: das Busy-Flag von dem Controller lesen, dessen Enable man pulst. Versorgung: 5 V (Newhaven 4,5 bis 5,5 V, die gelbgrüne Ausführung 4,8 bis 5,2 V); der Controller ist der Sitronix ST7066U (HD44780-kompatibel). Kontrast: V0 liegt bei 5 V Versorgung nur bei etwa 0,5 bis 0,65 V (VDD - V0 etwa 4,3 V); ein für 16 × 2-Module beschaltetes Potentiometer (V0 bis zur Mitte der Versorgung) passt nicht; Crystalfontz empfiehlt, mit V0 = +0,65 V zu beginnen. Beleuchtung: Die Module mit weißer Beleuchtung (NHD-0440WH, CFAH4004A1-TMI-JT) nehmen 3,5 V bei typisch 64 mA (20 bis 80 mA) auf und brauchen aus 5 V einen Vorwiderstand; das gelbgrüne NHD-0440AZ hat einen Widerstand auf der Platine und nimmt +5 V bei 240 bis 480 mA auf, eine große Last für einen Mikrocontroller-Pin oder einen kleinen Regler."}
+  tags: ["lcd4004", "4004", "40x4", "lcd40x4", "40x4 lcd", "hd44780", "st7066u", "st7066", "e1", "e2", "two enable", "zwei enable", "nhd-0440", "cfah4004", "wh4004a", "tm404a", "character lcd", "zeichen-lcd", "textdisplay", "lcd", "parallel", "4-bit", "8-bit", "rs", "rw", "v0", "contrast", "kontrast", "backlight", "hintergrundbeleuchtung", "18-pin", "18-polig", "2x9", "pinout", "belegung", "stiftleiste", "arduino"]
+  source: "Newhaven Display, NHD-0440WH-ATMI-JT# datasheet revision 9 of 4/29/21 (pages 2 to 5: features, mechanical drawing with pin detail, pin description, electrical characteristics) and NHD-0440AZ-FL-YBW revision 8 of 3/23/18 (pages 2 to 5); Crystalfontz, CFAH4004A1-TMI-JT datasheet release date 2025-03-05 (pages 4 to 8: features, mechanical drawing, interface pin function, electrical characteristics, backlight)"
+  views:
+    plug: {en: "Module seen from the front (display facing you), 2 × 9 header at the left edge: pins 1 and 2 at the top, 17 and 18 at the bottom", de: "Modul von vorn gesehen (Display zum Betrachter), 2 × 9-Leiste am linken Rand: Pins 1 und 2 oben, 17 und 18 unten"}
+    socket: {en: "Module seen from the back (component side), header at the left edge, mirror image", de: "Modul von hinten gesehen (Bauteilseite), Stiftleiste am linken Rand, Spiegelbild"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["1", "2"]}
+      - {pins: ["3", "4"]}
+      - {pins: ["5", "6"]}
+      - {pins: ["7", "8"]}
+      - {pins: ["9", "10"]}
+      - {pins: ["11", "12"]}
+      - {pins: ["13", "14"]}
+      - {pins: ["15", "16"]}
+      - {pins: ["17", "18"]}
+  specs:
+    - {param: "controller", text: {en: "ST7066U (2 chips)", de: "ST7066U (2 Chips)"}}
+    - {param: "resolution", text: {en: "40 × 4 characters", de: "40 × 4 Zeichen"}}
+    - {param: "interface", text: {en: "Parallel, 4/8-bit, E1 and E2", de: "Parallel, 4/8 Bit, E1 und E2"}}
+    - {param: "vsupply", min: "4.5 V", typ: "5 V", max: "5.5 V", cond: {en: "white backlight versions NHD-0440WH-ATMI-JT# and CFAH4004A1-TMI-JT", de: "Ausführungen mit weißer Beleuchtung NHD-0440WH-ATMI-JT# und CFAH4004A1-TMI-JT"}}
+    - {param: "vsupply", min: "4.8 V", typ: "5 V", max: "5.2 V", cond: {en: "yellow-green version NHD-0440AZ-FL-YBW", de: "gelbgrüne Ausführung NHD-0440AZ-FL-YBW"}}
+    - {param: "icc", min: "1.8 mA", typ: "3.5 mA", max: "7 mA", cond: {en: "VDD = 5.0 V, 25 °C, NHD-0440WH-ATMI-JT# and CFAH4004A1-TMI-JT", de: "VDD = 5,0 V, 25 °C, NHD-0440WH-ATMI-JT# und CFAH4004A1-TMI-JT"}}
+    - {param: "ibl", min: "20 mA", typ: "64 mA", max: "80 mA", cond: {en: "white backlight, VLED = 3.5 V", de: "weiße Beleuchtung, VLED = 3,5 V"}}
+    - {param: "ibl", min: "240 mA", typ: "320 mA", max: "480 mA", cond: {en: "yellow-green backlight, VLED = 5.0 V, resistor on the board (NHD-0440AZ-FL-YBW)", de: "gelbgrüne Beleuchtung, VLED = 5,0 V, Widerstand auf der Platine (NHD-0440AZ-FL-YBW)"}}
+    - {param: "top", min: "-20 °C", max: "70 °C"}
+  pins:
+    - {number: "1", name: "DB7", function: {en: "Data bus bit 7; also the busy flag when read", de: "Datenbus Bit 7; beim Lesen auch das Busy-Flag"}, type: "data"}
+    - {number: "2", name: "DB6", function: {en: "Data bus bit 6 (used in 4-bit and 8-bit operation)", de: "Datenbus Bit 6 (im 4-Bit- und 8-Bit-Betrieb genutzt)"}, type: "data"}
+    - {number: "3", name: "DB5", function: {en: "Data bus bit 5 (used in 4-bit and 8-bit operation)", de: "Datenbus Bit 5 (im 4-Bit- und 8-Bit-Betrieb genutzt)"}, type: "data"}
+    - {number: "4", name: "DB4", function: {en: "Data bus bit 4 (used in 4-bit and 8-bit operation)", de: "Datenbus Bit 4 (im 4-Bit- und 8-Bit-Betrieb genutzt)"}, type: "data"}
+    - {number: "5", name: "DB3", function: {en: "Data bus bit 3 (8-bit operation only; unused in 4-bit operation)", de: "Datenbus Bit 3 (nur im 8-Bit-Betrieb; im 4-Bit-Betrieb unbenutzt)"}, type: "data"}
+    - {number: "6", name: "DB2", function: {en: "Data bus bit 2 (8-bit operation only; unused in 4-bit operation)", de: "Datenbus Bit 2 (nur im 8-Bit-Betrieb; im 4-Bit-Betrieb unbenutzt)"}, type: "data"}
+    - {number: "7", name: "DB1", function: {en: "Data bus bit 1 (8-bit operation only; unused in 4-bit operation)", de: "Datenbus Bit 1 (nur im 8-Bit-Betrieb; im 4-Bit-Betrieb unbenutzt)"}, type: "data"}
+    - {number: "8", name: "DB0", function: {en: "Data bus bit 0 (8-bit operation only; unused in 4-bit operation)", de: "Datenbus Bit 0 (nur im 8-Bit-Betrieb; im 4-Bit-Betrieb unbenutzt)"}, type: "data"}
+    - {number: "9", name: "E1", function: {en: "Enable of controller 1: the upper two lines (falling edge triggered)", de: "Enable von Controller 1: die oberen zwei Zeilen (mit fallender Flanke ausgelöst)"}, type: "signal"}
+    - {number: "10", name: "R/W", function: {en: "Read/write: high = read, low = write (both controllers)", de: "Lesen/Schreiben: high = Lesen, low = Schreiben (beide Controller)"}, type: "signal"}
+    - {number: "11", name: "RS", function: {en: "Register select: high = data, low = instruction", de: "Registerauswahl: high = Daten, low = Befehl"}, type: "signal"}
+    - {number: "12", name: "V0", function: {en: "Contrast voltage; VDD - V0 about 4.3 V, so V0 is only 0.5 to 0.65 V at a 5 V supply", de: "Kontrastspannung; VDD - V0 etwa 4,3 V, V0 liegt bei 5 V Versorgung also nur bei 0,5 bis 0,65 V"}, type: "signal"}
+    - {number: "13", name: "VSS", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "14", name: "VDD", function: {en: "Logic supply, +5.0 V", de: "Logikversorgung, +5,0 V"}, type: "power"}
+    - {number: "15", name: "E2", function: {en: "Enable of controller 2: the lower two lines (falling edge triggered)", de: "Enable von Controller 2: die unteren zwei Zeilen (mit fallender Flanke ausgelöst)"}, type: "signal"}
+    - {number: "16", name: "NC", function: {en: "No connection", de: "Nicht angeschlossen"}, type: "nc"}
+    - {number: "17", name: "LED+", function: {en: "Backlight anode (A): 3.5 V on the white-backlight modules, +5 V through an on-board resistor on the yellow-green ones", de: "Anode der Hintergrundbeleuchtung (A): 3,5 V bei den Modulen mit weißer Beleuchtung, +5 V über einen Widerstand auf der Platine bei den gelbgrünen"}, type: "power"}
+    - {number: "18", name: "LED-", function: {en: "Backlight cathode (K), ground", de: "Kathode der Hintergrundbeleuchtung (K), Masse"}, type: "ground"}
+
+- id: oled_ssd1306_128x32
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "SSD1306 OLED 0.91\" 128×32 I2C (4 piny)", da: "SSD1306 OLED 0.91\" 128×32 I2C (4 ben)", de: "SSD1306 OLED 0.91\" 128×32 I2C (4-polig)", el: "SSD1306 OLED 0.91\" 128×32 I2C (4 ακίδες)", en: "SSD1306 OLED 0.91\" 128×32 I2C (4-pin)", es: "SSD1306 OLED 0.91\" 128×32 I2C (4 pines)", fr: "SSD1306 OLED 0.91\" 128×32 I2C (4 broches)", hi: "SSD1306 OLED 0.91\" 128×32 I2C (4-पिन)", it: "SSD1306 OLED 0.91\" 128×32 I2C (4 pin)", ja: "SSD1306 OLED 0.91\" 128×32 I2C（4ピン）", nl: "SSD1306 OLED 0.91\" 128×32 I2C (4-pins)", "no": "SSD1306 OLED 0.91\" 128×32 I2C (4 pinner)", pl: "SSD1306 OLED 0.91\" 128×32 I2C (4 piny)", pt: "SSD1306 OLED 0.91\" 128×32 I2C (4 pinos)", sv: "SSD1306 OLED 0.91\" 128×32 I2C (4 stift)", zh: "SSD1306 OLED 0.91\" 128×32 I2C（4 针）"}
+  doc: {en: "The 4-pin I2C header of the 0.91 inch 128 × 32 OLED modules with the SSD1306 controller. The board is a narrow strip (12 × 38 mm according to LCDWiki's page); drawn from the front with the long edge horizontal and the header at the right edge, pins 1 to 4 from top to bottom, as LCDWiki numbers them (GND, VCC, SCL, SDA).", de: "Der 4-polige I2C-Anschluss der 0,91-Zoll-OLED-Module mit 128 × 32 Pixeln und SSD1306-Controller. Die Platine ist ein schmaler Streifen (12 × 38 mm laut LCDWiki-Seite); gezeichnet von vorn mit waagerechter Längskante und der Stiftleiste am rechten Rand, Pins 1 bis 4 von oben nach unten, wie LCDWiki sie nummeriert (GND, VCC, SCL, SDA)."}
+  notes: {en: "Pin order GND, VCC, SCL, SDA according to the LCDWiki manual of the module (MC091GX). The 0.96 inch modules are on sale in two orders (item oled_ssd1306_i2c) and no maker document says that no 0.91 inch board has the other order, so read the silkscreen before connecting: a reversed supply can destroy the module. Supply at VCC: 3.3 to 5 V (LCDWiki); its schematic has a 3.3 V regulator (XC6206) and 4.7 kΩ pull-ups from SCL and SDA to the 3.3 V rail. The SSD1306 itself runs on 1.65 to 3.3 V logic supply (VDD) and 3.3 to 4.2 V for the charge pump (VBAT). LCDWiki calls the module compatible with 3.3 V and 5 V logic; as with the 0.96 inch module the chip's own limits and other vendors' statements differ, so a 3.3 V bus is the safe choice. I2C address: the SSD1306 takes 0x3C or 0x3D (SA0); the LCDWiki manual of this module names no address and its schematic shows no address-select resistors (the 0.96 and 1.3 inch boards have them), so try 0x3C first and scan the bus. Size: a 128 × 32 panel needs the driver set to 32 rows (multiplex ratio and COM pin configuration); the SSD1306 powers up for 64 rows, and a 128 × 64 setting gives a distorted picture. The header has no reset pin; the board resets itself (4.7 kΩ and 10 µF on RES# in the schematic). Clones differ; the silkscreen decides.", de: "Pinfolge GND, VCC, SCL, SDA laut LCDWiki-Handbuch des Moduls (MC091GX). Die 0,96-Zoll-Module sind in zwei Folgen im Handel (Eintrag oled_ssd1306_i2c), und kein Herstellerdokument sagt, dass kein 0,91-Zoll-Board die andere Folge hat; vor dem Anschließen also die Beschriftung lesen: Eine verpolte Versorgung kann das Modul zerstören. Versorgung an VCC: 3,3 bis 5 V (LCDWiki); der Schaltplan hat einen 3,3-V-Regler (XC6206) und 4,7-kΩ-Pull-ups von SCL und SDA an die 3,3-V-Schiene. Der SSD1306 selbst läuft mit 1,65 bis 3,3 V Logikversorgung (VDD) und 3,3 bis 4,2 V für die Ladungspumpe (VBAT). LCDWiki nennt das Modul kompatibel mit 3,3-V- und 5-V-Logik; wie beim 0,96-Zoll-Modul weichen die Grenzen des Chips und die Angaben anderer Anbieter ab, ein 3,3-V-Bus ist also die sichere Wahl. I2C-Adresse: Der SSD1306 nimmt 0x3C oder 0x3D (SA0); das LCDWiki-Handbuch dieses Moduls nennt keine Adresse, und der Schaltplan zeigt keine Adresswiderstände (die 0,96- und 1,3-Zoll-Boards haben sie), also zuerst 0x3C versuchen und den Bus scannen. Größe: Ein 128 × 32-Panel braucht im Treiber 32 Zeilen (Multiplex-Verhältnis und COM-Pin-Konfiguration); der SSD1306 startet für 64 Zeilen, und eine 128 × 64-Einstellung gibt ein verzerrtes Bild. Die Leiste hat keinen Reset-Pin; die Platine setzt sich selbst zurück (4,7 kΩ und 10 µF an RES# im Schaltplan). Nachbauten weichen ab; die Beschriftung entscheidet."}
+  tags: ["ssd1306", "oled", "0.91", "0,91", "128x32", "i2c", "iic", "twi", "sda", "scl", "display", "anzeige", "modul", "module", "4-pin", "4-polig", "pinout", "belegung", "stiftleiste", "0x3c", "0x78", "mc091gx", "mc091gw", "mc091gb", "arduino", "esp32", "esp8266"]
+  source: "LCDWiki (QDtech), 0.91inch IIC OLED Module SSD1306 SKU:MC091GX (page of 14 July 2025 with parameters and interface definition; user manual CR2019-MI4189 Rev1.0 pages 3 and 4: parameters, module pin label picture; schematic of 2019-07-24); Solomon Systech, SSD1306 Advance Information Rev 1.5, Aug 2010 (page 7 features, page 20 slave address, page 23 multiplex ratio)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, long edge horizontal), header at the right edge, pin 1 at the top", de: "Modul von vorn gesehen (Display zum Betrachter, Längskante waagerecht), Stiftleiste am rechten Rand, Pin 1 oben"}
+    socket: {en: "Module seen from the back (component side), header at the left edge, pin 1 at the top", de: "Modul von hinten gesehen (Bauteilseite), Stiftleiste am linken Rand, Pin 1 oben"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["1"]}
+      - {pins: ["2"]}
+      - {pins: ["3"]}
+      - {pins: ["4"]}
+  specs:
+    - {param: "controller", text: "SSD1306"}
+    - {param: "resolution", text: "128 × 32"}
+    - {param: "size", text: {en: "0.91 inch", de: "0,91 Zoll"}}
+    - {param: "interface", text: "I²C"}
+    - {param: "i2c_addr", text: {en: "0x3C or 0x3D (SSD1306, selected by SA0)", de: "0x3C oder 0x3D (SSD1306, gewählt mit SA0)"}}
+    - {param: "colour", text: {en: "White or blue (monochrome)", de: "Weiß oder blau (monochrom)"}}
+    - {param: "vsupply", min: "3.3 V", max: "5 V", cond: {en: "module with regulator", de: "Modul mit Regler"}}
+    - {param: "vsupply", min: "1.65 V", max: "3.3 V", cond: {en: "SSD1306 chip alone, logic supply VDD", de: "SSD1306-Chip allein, Logikversorgung VDD"}}
+    - {param: "pcons", typ: "0.06 W", cond: {en: "normal display", de: "normale Anzeige"}}
+    - {param: "top", min: "-20 °C", max: "60 °C"}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: "power"}
+    - {number: "3", name: "SCL", function: {en: "I2C clock (D0 of the SSD1306)", de: "I2C-Takt (D0 des SSD1306)"}, type: "data"}
+    - {number: "4", name: "SDA", function: {en: "I2C data (SDAIN/D1 for input together with SDAOUT/D2 for output of the SSD1306)", de: "I2C-Daten (SDAIN/D1 als Eingang zusammen mit SDAOUT/D2 als Ausgang des SSD1306)"}, type: "data"}
+
+- id: oled_sh1106_i2c
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "SH1106 OLED 1.3\" I2C (4 piny)", da: "SH1106 OLED 1.3\" I2C (4 ben)", de: "SH1106 OLED 1.3\" I2C (4-polig)", el: "SH1106 OLED 1.3\" I2C (4 ακίδες)", en: "SH1106 OLED 1.3\" I2C (4-pin)", es: "SH1106 OLED 1.3\" I2C (4 pines)", fr: "SH1106 OLED 1.3\" I2C (4 broches)", hi: "SH1106 OLED 1.3\" I2C (4-पिन)", it: "SH1106 OLED 1.3\" I2C (4 pin)", ja: "SH1106 OLED 1.3\" I2C（4ピン）", nl: "SH1106 OLED 1.3\" I2C (4-pins)", "no": "SH1106 OLED 1.3\" I2C (4 pinner)", pl: "SH1106 OLED 1.3\" I2C (4 piny)", pt: "SH1106 OLED 1.3\" I2C (4 pinos)", sv: "SH1106 OLED 1.3\" I2C (4 stift)", zh: "SH1106 OLED 1.3\" I2C（4 针）"}
+  doc: {en: "The 4-pin I2C header of the common 1.3 inch 128 × 64 OLED modules with the SH1106 controller (LCDWiki MC130GX and MC130VX). They look like the 0.96 inch SSD1306 modules but need an SH1106 driver. Drawn from the front (display facing you, header at the top); the pins are counted 1 to 4 from the left. Two pin orders are on sale: choose the variant that matches the silkscreen of your board.", de: "Der 4-polige I2C-Anschluss der verbreiteten 1,3-Zoll-OLED-Module mit 128 × 64 Pixeln und SH1106-Controller (LCDWiki MC130GX und MC130VX). Sie sehen aus wie die 0,96-Zoll-Module mit SSD1306, brauchen aber einen SH1106-Treiber. Gezeichnet von vorn (Display zum Betrachter, Stiftleiste oben); die Pins sind von links 1 bis 4 gezählt. Zwei Pinfolgen sind im Handel: die Variante wählen, die zur Beschriftung der eigenen Platine passt."}
+  notes: {en: "Two pin orders on boards that look alike: VCC-GND-SCL-SDA and GND-VCC-SCL-SDA. LCDWiki documents both in one manual (picture 1: pin 1 is GND, picture 2: pin 1 is VCC) and its own pages mix up the pictures of the two SKUs, so the SKU letters are no guide: read the silkscreen every time; a module on a cable made for the other order gets its supply reversed. Supply at VCC: 3.3 to 5 V (LCDWiki, schematic with a 3.3 V regulator XC6206 and 4.7 kΩ pull-ups to the 3.3 V rail); the SH1106 itself needs 1.65 to 3.5 V logic supply (VDD1) and 3.0 to 4.2 V for the DC-DC converter (VDD2). LCDWiki calls the module compatible with 3.3 V and 5 V logic; use 3.3 V bus levels when in doubt. Controller trap: the SH1106 has a 132 × 64 bit RAM and the panel shows 128 columns, and its column address does not continue on the next page (datasheet page 15); a driver written for the SSD1306 therefore shows a shifted or torn picture and needs an SH1106 driver or the column offset of the panel. I2C address 0x3C (LCDWiki writes it in the 8-bit form 0x78); the resistor R7 on the back selects 0x78, moving it to R6 selects 0x7A (0x3D); the SH1106 reserves 0111100 and 0111101. The header has no reset pin. Clones differ; the silkscreen decides.", de: "Zwei Pinfolgen auf gleich aussehenden Platinen: VCC-GND-SCL-SDA und GND-VCC-SCL-SDA. LCDWiki dokumentiert beide in einem Handbuch (Bild 1: Pin 1 ist GND, Bild 2: Pin 1 ist VCC), und seine eigenen Seiten vertauschen die Bilder der beiden SKUs, die SKU-Buchstaben sind also keine Hilfe: jedes Mal die Beschriftung lesen; ein Modul an einem Kabel für die andere Folge wird verpolt versorgt. Versorgung an VCC: 3,3 bis 5 V (LCDWiki, Schaltplan mit 3,3-V-Regler XC6206 und 4,7-kΩ-Pull-ups an die 3,3-V-Schiene); der SH1106 selbst braucht 1,65 bis 3,5 V Logikversorgung (VDD1) und 3,0 bis 4,2 V für den DC-DC-Wandler (VDD2). LCDWiki nennt das Modul kompatibel mit 3,3-V- und 5-V-Logik; im Zweifel 3,3-V-Buspegel verwenden. Controller-Falle: Der SH1106 hat ein 132 × 64 Bit großes RAM und das Panel zeigt 128 Spalten, und seine Spaltenadresse läuft nicht auf der nächsten Seite weiter (Datenblatt Seite 15); ein Treiber für den SSD1306 zeigt daher ein verschobenes oder zerrissenes Bild und braucht einen SH1106-Treiber oder den Spaltenversatz des Panels. I2C-Adresse 0x3C (LCDWiki schreibt sie in der 8-Bit-Form 0x78); der Widerstand R7 auf der Rückseite wählt 0x78, auf R6 umgesetzt wählt er 0x7A (0x3D); der SH1106 reserviert 0111100 und 0111101. Die Leiste hat keinen Reset-Pin. Nachbauten weichen ab; die Beschriftung entscheidet."}
+  tags: ["sh1106", "oled", "1.3", "1,3", "128x64", "i2c", "iic", "twi", "sda", "scl", "display", "anzeige", "modul", "module", "4-pin", "4-polig", "pinout", "belegung", "stiftleiste", "0x3c", "0x3d", "0x78", "mc130gx", "mc130vx", "ssd1306", "u8g2", "arduino", "esp32", "esp8266"]
+  source: "LCDWiki (QDtech), 1.3inch IIC OLED Module MC130GX&MC130VX User Manual CR2019-MI4601 Rev1.0 (pages 3 to 6: parameters, pin silkscreen pictures 1 and 2, address note) and schematic 1.3IIC_VCC of 2019-08-12; SH1106 datasheet V2.3 (no maker name on the pages; the version history starts in February 2012; copy hosted by LCDWiki) (page 1 features, page 13 slave address, page 15 column address)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the top edge)", de: "Modul von vorn gesehen (Display zum Betrachter, Stiftleiste an der Oberkante)"}
+    socket: {en: "Module seen from the back (component side, header at the top edge)", de: "Modul von hinten gesehen (Bauteilseite, Stiftleiste an der Oberkante)"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["1", "2", "3", "4"]}
+  specs:
+    - {param: "controller", text: "SH1106"}
+    - {param: "resolution", text: "128 × 64"}
+    - {param: "size", text: {en: "1.3 inch", de: "1,3 Zoll"}}
+    - {param: "colour", text: {en: "White or blue (monochrome)", de: "Weiß oder blau (monochrom)"}}
+    - {param: "interface", text: "I²C"}
+    - {param: "i2c_addr", text: {en: "0x3C (0x78 in 8-bit notation) as delivered, 0x3D (0x7A) with the resistor moved", de: "0x3C (0x78 in 8-Bit-Schreibweise) ab Werk, 0x3D (0x7A) mit umgesetztem Widerstand"}}
+    - {param: "vsupply", min: "3.3 V", max: "5 V", cond: {en: "module with regulator", de: "Modul mit Regler"}}
+    - {param: "vsupply", min: "1.65 V", max: "3.5 V", cond: {en: "SH1106 chip alone, logic supply VDD1", de: "SH1106-Chip allein, Logikversorgung VDD1"}}
+    - {param: "pcons", typ: "0.06 W", cond: {en: "normal display", de: "normale Anzeige"}}
+    - {param: "top", min: "-20 °C", max: "60 °C"}
+  variants:
+    - id: vcc_gnd
+      name: {en: "VCC-GND-SCL-SDA", de: "VCC-GND-SCL-SDA"}
+      pins:
+        - {number: "1", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: "power", notes: {en: "On boards of the other variant this position is GND.", de: "Bei Platinen der anderen Variante liegt an dieser Stelle GND."}}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground", notes: {en: "On boards of the other variant this position is VCC.", de: "Bei Platinen der anderen Variante liegt an dieser Stelle VCC."}}
+        - {number: "3", name: "SCL", function: {en: "I2C clock (D0 of the SH1106)", de: "I2C-Takt (D0 des SH1106)"}, type: "data"}
+        - {number: "4", name: "SDA", function: {en: "I2C data (SDAIN/D1 for input together with SDAOUT/D2 for output of the SH1106)", de: "I2C-Daten (SDAIN/D1 als Eingang zusammen mit SDAOUT/D2 als Ausgang des SH1106)"}, type: "data"}
+    - id: gnd_vcc
+      name: {en: "GND-VCC-SCL-SDA", de: "GND-VCC-SCL-SDA"}
+      pins:
+        - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground", notes: {en: "On boards of the other variant this position is VCC.", de: "Bei Platinen der anderen Variante liegt an dieser Stelle VCC."}}
+        - {number: "2", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: "power", notes: {en: "On boards of the other variant this position is GND.", de: "Bei Platinen der anderen Variante liegt an dieser Stelle GND."}}
+        - {number: "3", name: "SCL", function: {en: "I2C clock (D0 of the SH1106)", de: "I2C-Takt (D0 des SH1106)"}, type: "data"}
+        - {number: "4", name: "SDA", function: {en: "I2C data (SDAIN/D1 for input together with SDAOUT/D2 for output of the SH1106)", de: "I2C-Daten (SDAIN/D1 als Eingang zusammen mit SDAOUT/D2 als Ausgang des SH1106)"}, type: "data"}
+
+- id: oled_sh1106_spi
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "SH1106 OLED 1.3\" SPI (7 pinů)", da: "SH1106 OLED 1.3\" SPI (7 ben)", de: "SH1106 OLED 1.3\" SPI (7-polig)", el: "SH1106 OLED 1.3\" SPI (7 ακίδες)", en: "SH1106 OLED 1.3\" SPI (7-pin)", es: "SH1106 OLED 1.3\" SPI (7 pines)", fr: "SH1106 OLED 1.3\" SPI (7 broches)", hi: "SH1106 OLED 1.3\" SPI (7-पिन)", it: "SH1106 OLED 1.3\" SPI (7 pin)", ja: "SH1106 OLED 1.3\" SPI（7ピン）", nl: "SH1106 OLED 1.3\" SPI (7-pins)", "no": "SH1106 OLED 1.3\" SPI (7 pinner)", pl: "SH1106 OLED 1.3\" SPI (7 pinów)", pt: "SH1106 OLED 1.3\" SPI (7 pinos)", sv: "SH1106 OLED 1.3\" SPI (7 stift)", zh: "SH1106 OLED 1.3\" SPI（7 针）"}
+  doc: {en: "The 7-pin SPI header of the 1.3 inch 128 × 64 OLED modules with the SH1106 controller (LCDWiki MSP130X). Drawn from the front (display facing you, header at the top edge); pin 1 (GND) at the left, as LCDWiki numbers them and as the board prints the names.", de: "Der 7-polige SPI-Anschluss der 1,3-Zoll-OLED-Module mit 128 × 64 Pixeln und SH1106-Controller (LCDWiki MSP130X). Gezeichnet von vorn (Display zum Betrachter, Stiftleiste an der Oberkante); Pin 1 (GND) links, wie LCDWiki sie nummeriert und die Platine die Namen druckt."}
+  notes: {en: "Delivered as 4-wire SPI: CLK is the clock, MOSI the data into the display (the schematic calls them D0 and D1, as on the SSD1306 board); there is no data output. DC low = command, high = data; CS and RES are active low. The same board is switched to I2C by the resistors on the back (marked 4W-SPI: R6, IIC: R1 R5 on the board), then the pins are used differently, so keep to the delivered setting. Supply at VCC: 3.3 to 5 V (LCDWiki; schematic with a 3.3 V regulator XC6206 and 4.7 kΩ resistors). LCDWiki calls the module compatible with 3.3 V and 5 V logic and its wiki page states a 3.3 V logic level; the SH1106 itself takes 1.65 to 3.5 V logic supply (VDD1), so 3.3 V signals are the safe choice. Current: about 25 mA with all pixels on and about 1.5 mA with all off (LCDWiki manual). Controller trap: the SH1106 has a 132 × 64 bit RAM and the panel shows 128 columns, so a driver written for the SSD1306 shows a shifted or torn picture; use an SH1106 driver. Operating temperature: the manual says -40 to 70 °C, the wiki page -20 to 70 °C. Other boards print SCK or D0 for CLK and SDA or D1 for MOSI: wire by the printed names. Clones differ; the silkscreen decides.", de: "Geliefert als 4-Draht-SPI: CLK ist der Takt, MOSI die Daten in das Display (der Schaltplan nennt sie D0 und D1 wie beim SSD1306-Board); einen Datenausgang gibt es nicht. DC low = Befehl, high = Daten; CS und RES sind aktiv low. Dieselbe Platine wird über die Widerstände auf der Rückseite auf I2C umgestellt (auf der Platine bezeichnet mit 4W-SPI: R6, IIC: R1 R5), dann werden die Pins anders benutzt; die Auslieferungseinstellung also beibehalten. Versorgung an VCC: 3,3 bis 5 V (LCDWiki; Schaltplan mit 3,3-V-Regler XC6206 und 4,7-kΩ-Widerständen). LCDWiki nennt das Modul kompatibel mit 3,3-V- und 5-V-Logik, und seine Wiki-Seite nennt 3,3 V Logikpegel; der SH1106 selbst nimmt 1,65 bis 3,5 V Logikversorgung (VDD1), 3,3-V-Signale sind also die sichere Wahl. Strom: etwa 25 mA bei allen Pixeln an und etwa 1,5 mA bei allen aus (LCDWiki-Handbuch). Controller-Falle: Der SH1106 hat ein 132 × 64 Bit großes RAM und das Panel zeigt 128 Spalten, ein Treiber für den SSD1306 zeigt daher ein verschobenes oder zerrissenes Bild; einen SH1106-Treiber benutzen. Betriebstemperatur: das Handbuch nennt -40 bis 70 °C, die Wiki-Seite -20 bis 70 °C. Andere Platinen drucken SCK oder D0 für CLK und SDA oder D1 für MOSI: nach den gedruckten Namen verdrahten. Nachbauten weichen ab; die Beschriftung entscheidet."}
+  tags: ["sh1106", "oled", "1.3", "1,3", "128x64", "spi", "4-wire spi", "msp130x", "msp130w", "msp130b", "clk", "mosi", "res", "dc", "cs", "display", "anzeige", "modul", "module", "7-pin", "7-polig", "pinout", "belegung", "stiftleiste", "u8g2", "arduino", "esp32"]
+  source: "LCDWiki (QDtech), 1.3inch SPI OLED Module SH1106 SKU:MSP130X (wiki page of the module; user manual CR2018-MI2155 Rev1.0 page 3: parameters and interface definition; schematic of 2018/9/8; product photographs with the silkscreen GND VCC CLK MOSI RES DC CS); SH1106 datasheet V2.3 (no maker name on the pages; the version history starts in February 2012; copy hosted by LCDWiki) (page 1 features, page 15 column address)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, header at the top edge)", de: "Modul von vorn gesehen (Display zum Betrachter, Stiftleiste an der Oberkante)"}
+    socket: {en: "Module seen from the back (component side, header at the top edge)", de: "Modul von hinten gesehen (Bauteilseite, Stiftleiste an der Oberkante)"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["1", "2", "3", "4", "5", "6", "7"]}
+  specs:
+    - {param: "controller", text: "SH1106"}
+    - {param: "resolution", text: "128 × 64"}
+    - {param: "size", text: {en: "1.3 inch", de: "1,3 Zoll"}}
+    - {param: "colour", text: {en: "White or blue (monochrome)", de: "Weiß oder blau (monochrom)"}}
+    - {param: "interface", text: {en: "4-wire SPI", de: "4-Draht-SPI"}}
+    - {param: "vsupply", min: "3.3 V", max: "5 V", cond: {en: "module with regulator", de: "Modul mit Regler"}}
+    - {param: "vsupply", min: "1.65 V", max: "3.5 V", cond: {en: "SH1106 chip alone, logic supply VDD1", de: "SH1106-Chip allein, Logikversorgung VDD1"}}
+    - {param: "icc", typ: "25 mA", cond: {en: "all pixels on", de: "alle Pixel an"}}
+    - {param: "icc", typ: "1.5 mA", cond: {en: "all pixels off", de: "alle Pixel aus"}}
+    - {param: "top", min: "-40 °C", max: "70 °C", cond: {en: "per the user manual (the wiki page says -20 °C to 70 °C)", de: "laut Handbuch (die Wiki-Seite nennt -20 °C bis 70 °C)"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: "power"}
+    - {number: "3", name: "CLK", function: {en: "SPI clock (D0 in the schematic); SCL in I2C mode", de: "SPI-Takt (D0 im Schaltplan); SCL im I2C-Betrieb"}, type: "data"}
+    - {number: "4", name: "MOSI", function: {en: "SPI data into the display (D1 in the schematic); SDA in I2C mode", de: "SPI-Daten in das Display (D1 im Schaltplan); SDA im I2C-Betrieb"}, type: "data"}
+    - {number: "5", name: "RES", function: {en: "Reset, active low", de: "Reset, aktiv low"}, type: "signal"}
+    - {number: "6", name: "DC", function: {en: "Data/command select: low = command, high = data", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten"}, type: "signal"}
+    - {number: "7", name: "CS", function: {en: "Chip select, active low", de: "Chip-Select, aktiv low"}, type: "signal"}
+
+- id: tft_ili9488_spi
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "ILI9488 SPI TFT 3.5\" (14 pinů)", da: "ILI9488 SPI TFT 3.5\" (14 ben)", de: "ILI9488 SPI TFT 3.5\" (14-polig)", el: "ILI9488 SPI TFT 3.5\" (14 ακίδες)", en: "ILI9488 SPI TFT 3.5\" (14-pin)", es: "ILI9488 SPI TFT 3.5\" (14 pines)", fr: "ILI9488 SPI TFT 3.5\" (14 broches)", hi: "ILI9488 SPI TFT 3.5\" (14-पिन)", it: "ILI9488 SPI TFT 3.5\" (14 pin)", ja: "ILI9488 SPI TFT 3.5\"（14ピン）", nl: "ILI9488 SPI TFT 3.5\" (14-pins)", "no": "ILI9488 SPI TFT 3.5\" (14 pinner)", pl: "ILI9488 SPI TFT 3.5\" (14 pinów)", pt: "ILI9488 SPI TFT 3.5\" (14 pinos)", sv: "ILI9488 SPI TFT 3.5\" (14 stift)", zh: "ILI9488 SPI TFT 3.5\"（14 针）"}
+  doc: {en: "The red 480 × 320 SPI TFT modules of 3.5 inch with the ILI9488 controller, an SD card slot and optional resistive touch (LCDWiki MSP3520 with touch, MSP3521 without). Same 14-pin header as the ILI9341 modules (item tft_ili9341_spi). Drawn from the back (component side with the SD slot and the printed pin names) with the header at the left: pin 1 (VCC) at the bottom, pin 14 (T_IRQ) at the top; the four SD pads are on the opposite edge. The numbers 1 to 14 are those of LCDWiki's table.", de: "Die roten 3,5-Zoll-SPI-TFT-Module mit 480 × 320 Pixeln, ILI9488-Controller, SD-Kartenschacht und optionalem resistivem Touch (LCDWiki MSP3520 mit Touch, MSP3521 ohne). Dieselbe 14-polige Leiste wie bei den ILI9341-Modulen (Eintrag tft_ili9341_spi). Gezeichnet von hinten (Bauteilseite mit SD-Schacht und den aufgedruckten Pinnamen) mit der Stiftleiste links: Pin 1 (VCC) unten, Pin 14 (T_IRQ) oben; die vier SD-Pads liegen an der gegenüberliegenden Kante. Die Nummern 1 bis 14 stammen aus der Tabelle von LCDWiki."}
+  notes: {en: "The pin assignment is the one of the ILI9341 module, so wiring and the boards look alike, but the controller needs its own driver. Colour trap: over SPI the ILI9488 accepts only 3 bit (8 colours) or 18 bit per pixel (6-6-6, three bytes), not the 16-bit RGB565 of the ILI9341 (Ilitek datasheet, SPI data formats, pages 119 to 122); a library must send three bytes per pixel, which makes the module slower than an ILI9341 at the same clock, and a driver that sends RGB565 shows wrong colours. Seen from the display side the board is mirrored: the header is then at the right. Supply at VCC: 3.3 to 5 V (LCDWiki); the schematic has a 3.3 V regulator (XC6206) and a bridge J1 that bypasses it (open for 5 V input, closed for 3.3 V input). All signals are 3.3 V only: LCDWiki states a 3.3 V logic level and the chip's I/O supply IOVCC is limited to 3.3 V (absolute maximum, Ilitek page 322); the board has no level shifter, so a 5 V Arduino needs one. DC: Ilitek defines low = command, high = data; LCDWiki's MSP3520 table states the reverse, its MSP4020 manual agrees with Ilitek. LED switches the backlight through a transistor (high = on); tie it to 3.3 V if it is not switched. SDO(MISO) may stay open if nothing is read back. The touch controller (XPT2046, only on MSP3520) has its own SPI pins and may share the bus with its own chip select; T_IRQ goes low on touch. The SD slot is wired to four pads with 1 kΩ in series in SD_CS, SD_MOSI and SD_SCK. Clones and board revisions differ; the silkscreen decides.", de: "Die Pinbelegung ist die des ILI9341-Moduls, Verdrahtung und Platinen sehen also gleich aus, aber der Controller braucht einen eigenen Treiber. Farbfalle: Über SPI nimmt der ILI9488 nur 3 Bit (8 Farben) oder 18 Bit je Pixel (6-6-6, drei Bytes) an, nicht die 16 Bit RGB565 des ILI9341 (Ilitek-Datenblatt, SPI-Datenformate, Seiten 119 bis 122); eine Bibliothek muss drei Bytes je Pixel senden, was das Modul bei gleichem Takt langsamer macht als einen ILI9341, und ein Treiber, der RGB565 sendet, zeigt falsche Farben. Von der Displayseite gesehen ist die Platine gespiegelt: Die Stiftleiste liegt dann rechts. Versorgung an VCC: 3,3 bis 5 V (LCDWiki); der Schaltplan hat einen 3,3-V-Regler (XC6206) und eine Brücke J1, die ihn überbrückt (offen bei 5-V-Eingang, geschlossen bei 3,3-V-Eingang). Alle Signale nur 3,3 V: LCDWiki nennt 3,3 V Logikpegel, und die I/O-Versorgung IOVCC des Chips ist auf 3,3 V begrenzt (Grenzwert, Ilitek Seite 322); die Platine hat keinen Pegelwandler, ein 5-V-Arduino braucht also einen. DC: Ilitek definiert low = Befehl, high = Daten; die Tabelle von LCDWiki zum MSP3520 nennt es umgekehrt, sein Handbuch zum MSP4020 stimmt mit Ilitek überein. LED schaltet die Hintergrundbeleuchtung über einen Transistor (high = an); ungeschaltet an 3,3 V legen. SDO(MISO) darf offen bleiben, wenn nichts zurückgelesen wird. Der Touch-Controller (XPT2046, nur beim MSP3520) hat eigene SPI-Pins und darf mit eigenem Chip-Select am Bus hängen; T_IRQ geht bei Berührung auf low. Der SD-Schacht ist an vier Pads geführt, mit 1 kΩ in Reihe in SD_CS, SD_MOSI und SD_SCK. Nachbauten und Platinenversionen weichen ab; die Beschriftung entscheidet."}
+  tags: ["ili9488", "tft", "lcd", "spi", "3.5", "3,5", "480x320", "320x480", "msp3520", "msp3521", "xpt2046", "touch", "touchscreen", "resistive", "sd", "sd card", "sd-karte", "t_irq", "t_cs", "dc", "rs", "reset", "led", "backlight", "hintergrundbeleuchtung", "display", "anzeige", "modul", "module", "14-pin", "14-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32", "tft_espi"]
+  source: "LCDWiki (QDtech), 3.5inch SPI Module ILI9488 SKU:MSP3520 (wiki page of 21 August 2025 with parameters and interface definition; user manual CR2018-MI3128 Rev1.0 pages 2 to 4 with the pin silkscreen picture; schematic of 2018-08-06); LCDWiki, 4.0inch SPI Module MSP4020 and MSP4021 user manual CR2019-MI5027 (DC/RS definition); Ilitek, ILI9488 datasheet Version 100 (page 17 features, page 43 DBI Type C, pages 119 to 122 SPI data formats, page 322 absolute maximum ratings)"
+  shape:
+    type: "board"
+    connector: "none"
+    left: ["14", "13", "12", "11", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]
+    right: [null, null, null, null, null, "SD_SCK", "SD_MISO", "SD_MOSI", "SD_CS", null, null, null, null, null]
+  specs:
+    - {param: "controller", text: "ILI9488"}
+    - {param: "resolution", text: "480 × 320"}
+    - {param: "size", text: {en: "3.5 inch", de: "3,5 Zoll"}}
+    - {param: "interface", text: {en: "4-wire SPI", de: "4-Draht-SPI"}}
+    - {param: "touch", text: {en: "Resistive (XPT2046) on MSP3520, none on MSP3521", de: "Resistiv (XPT2046) beim MSP3520, keiner beim MSP3521"}}
+    - {param: "colour", text: {en: "RGB 65K colours (LCDWiki); over SPI the ILI9488 takes 18 bit per pixel (262K)", de: "RGB 65K Farben (LCDWiki); über SPI nimmt der ILI9488 18 Bit je Pixel (262K) an"}}
+    - {param: "vsupply", min: "3.3 V", max: "5 V", cond: {en: "VCC, module with regulator", de: "VCC, Modul mit Regler"}}
+    - {param: "vio", typ: "3.3 V", cond: {en: "logic I/O level (TTL)", de: "Logikpegel der Ein-/Ausgänge (TTL)"}}
+    - {param: "vsupply", min: "2.5 V", max: "3.3 V", cond: {en: "ILI9488 chip alone, analog supply VCI", de: "ILI9488-Chip allein, Analogversorgung VCI"}}
+    - {param: "vsupply", min: "1.65 V", max: "3.3 V", cond: {en: "ILI9488 chip alone, I/O supply IOVCC", de: "ILI9488-Chip allein, I/O-Versorgung IOVCC"}}
+    - {param: "pcons", typ: "0.62 W"}
+    - {param: "top", min: "-20 °C", max: "60 °C"}
+  pins:
+    - {number: "1", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: "power"}
+    - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "3", name: "CS", function: {en: "Display chip select, active low", de: "Chip-Select des Displays, aktiv low"}, type: "signal"}
+    - {number: "4", name: "RESET", function: {en: "Display reset, active low", de: "Reset des Displays, aktiv low"}, type: "signal"}
+    - {number: "5", name: "DC", function: {en: "Data/command select (also printed DC/RS): low = command, high = data", de: "Daten/Befehl-Auswahl (auch DC/RS beschriftet): low = Befehl, high = Daten"}, type: "signal"}
+    - {number: "6", name: "SDI(MOSI)", function: {en: "SPI data into the display", de: "SPI-Daten in das Display"}, type: "data"}
+    - {number: "7", name: "SCK", function: {en: "SPI clock of the display", de: "SPI-Takt des Displays"}, type: "data"}
+    - {number: "8", name: "LED", function: {en: "Backlight control: high = on", de: "Steuerung der Hintergrundbeleuchtung: high = an"}, type: "signal"}
+    - {number: "9", name: "SDO(MISO)", function: {en: "SPI data out of the display; may stay open if nothing is read", de: "SPI-Daten aus dem Display; darf offen bleiben, wenn nichts gelesen wird"}, type: "data"}
+    - {number: "10", name: "T_CLK", function: {en: "Touch controller SPI clock", de: "SPI-Takt des Touch-Controllers"}, type: "data"}
+    - {number: "11", name: "T_CS", function: {en: "Touch controller chip select, active low", de: "Chip-Select des Touch-Controllers, aktiv low"}, type: "signal"}
+    - {number: "12", name: "T_DIN", function: {en: "Touch controller SPI data in", de: "SPI-Dateneingang des Touch-Controllers"}, type: "data"}
+    - {number: "13", name: "T_DO", function: {en: "Touch controller SPI data out", de: "SPI-Datenausgang des Touch-Controllers"}, type: "data"}
+    - {number: "14", name: "T_IRQ", function: {en: "Touch interrupt output, low while touched", de: "Touch-Interrupt-Ausgang, low bei Berührung"}, type: "signal"}
+    - {number: "SD_CS", name: "SD_CS", function: {en: "SD card chip select (pad with the square outline)", de: "Chip-Select der SD-Karte (Pad mit quadratischem Umriss)"}, type: "signal"}
+    - {number: "SD_MOSI", name: "SD_MOSI", function: {en: "SD card SPI data in", de: "SPI-Dateneingang der SD-Karte"}, type: "data"}
+    - {number: "SD_MISO", name: "SD_MISO", function: {en: "SD card SPI data out", de: "SPI-Datenausgang der SD-Karte"}, type: "data"}
+    - {number: "SD_SCK", name: "SD_SCK", function: {en: "SD card SPI clock", de: "SPI-Takt der SD-Karte"}, type: "data"}
+
+- id: tft_st7796_spi
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "ST7796 SPI TFT 3.5\" / 4.0\" (14 pinů)", da: "ST7796 SPI TFT 3.5\" / 4.0\" (14 ben)", de: "ST7796 SPI TFT 3.5\" / 4.0\" (14-polig)", el: "ST7796 SPI TFT 3.5\" / 4.0\" (14 ακίδες)", en: "ST7796 SPI TFT 3.5\" / 4.0\" (14-pin)", es: "ST7796 SPI TFT 3.5\" / 4.0\" (14 pines)", fr: "ST7796 SPI TFT 3.5\" / 4.0\" (14 broches)", hi: "ST7796 SPI TFT 3.5\" / 4.0\" (14-पिन)", it: "ST7796 SPI TFT 3.5\" / 4.0\" (14 pin)", ja: "ST7796 SPI TFT 3.5\" / 4.0\"（14ピン）", nl: "ST7796 SPI TFT 3.5\" / 4.0\" (14-pins)", "no": "ST7796 SPI TFT 3.5\" / 4.0\" (14 pinner)", pl: "ST7796 SPI TFT 3.5\" / 4.0\" (14 pinów)", pt: "ST7796 SPI TFT 3.5\" / 4.0\" (14 pinos)", sv: "ST7796 SPI TFT 3.5\" / 4.0\" (14 stift)", zh: "ST7796 SPI TFT 3.5\" / 4.0\"（14 针）"}
+  doc: {en: "The 14-pin header of the ST7796S SPI TFT modules with 480 × 320 pixels from LCDWiki. Two families with different functions at pins 10 to 14 are on sale: the 4.0 inch MSP4020/MSP4021 with resistive touch (XPT2046), which has the same assignment as the ILI9341 and ILI9488 modules, and the 3.5 inch IPS MSP3525/MSP3526 with capacitive touch (FT6336U over I2C) and SD_CS at pin 14. Drawn from the back (component side) with the header at the left: pin 1 (VCC) at the bottom, pin 14 at the top. The SD pads of the 4.0 inch board are not drawn.", de: "Die 14-polige Stiftleiste der ST7796S-SPI-TFT-Module mit 480 × 320 Pixeln von LCDWiki. Zwei Familien mit verschiedenen Funktionen an den Pins 10 bis 14 sind im Handel: das 4,0-Zoll-Modul MSP4020/MSP4021 mit resistivem Touch (XPT2046), das dieselbe Belegung wie die Module mit ILI9341 und ILI9488 hat, und das 3,5-Zoll-IPS-Modul MSP3525/MSP3526 mit kapazitivem Touch (FT6336U über I2C) und SD_CS an Pin 14. Gezeichnet von hinten (Bauteilseite) mit der Stiftleiste links: Pin 1 (VCC) unten, Pin 14 oben. Die SD-Pads der 4,0-Zoll-Platine sind nicht gezeichnet."}
+  notes: {en: "Pins 1 to 9 are the same in both variants, pins 10 to 14 are not: a cable or a TFT_eSPI/LovyanGFX setup made for the resistive module drives the touch and SD pins of the capacitive one wrongly (pin 14 is T_IRQ on the resistive and SD_CS on the capacitive module). Resistive MSP4020/MSP4021: red board of 61.74 × 108.04 mm, the 14-pin header at the left edge and four SD pads at the other (SD_CS, SD_MOSI, SD_MISO, SD_SCK); VCC 3.3 to 5 V from a 3.3 V regulator (XC6206) with bridge J1; same schematic as the ILI9341 and ILI9488 modules, so no level shifter and 3.3 V signals only. Capacitive MSP3525/MSP3526: black IPS board of 55.5 × 98 mm with a micro SD slot, a 14-pin FPC socket with the same signals next to the header and a flexible cable for the touch panel; the schematic has level converters (74LVC245 for the control signals and BSS138 stages for the I2C touch lines), and LCDWiki calls it compatible with 5 V and 3.3 V MCUs. Run it from 5 V: from 3.3 V the 3.3 V rail drops below 3.3 V and the backlight dims. DC/RS: high = data, low = command in both LCDWiki manuals, as in Sitronix's D/CX. Controller: the datasheet and the manuals say ST7796S; LCDWiki's 3.5 inch parameter table writes ST7796U. ST7796S: 320 × 480, 16-bit (65K), 18-bit and 24-bit colour, I/O supply VDDI 1.65 to 3.3 V, SPI 3-wire and 4-wire. On the 3.5 inch board the display, the SD card and the touch controller share the SPI/I2C lines; the SD card needs its own chip select (pin 14). Clones and board revisions differ; the silkscreen decides.", de: "Die Pins 1 bis 9 sind in beiden Varianten gleich, die Pins 10 bis 14 nicht: Ein Kabel oder eine TFT_eSPI-/LovyanGFX-Einstellung für das resistive Modul steuert Touch- und SD-Pins des kapazitiven falsch an (Pin 14 ist beim resistiven Modul T_IRQ und beim kapazitiven SD_CS). Resistives MSP4020/MSP4021: rote Platine von 61,74 × 108,04 mm, die 14-polige Leiste am linken Rand und vier SD-Pads am anderen (SD_CS, SD_MOSI, SD_MISO, SD_SCK); VCC 3,3 bis 5 V über einen 3,3-V-Regler (XC6206) mit Brücke J1; derselbe Schaltplan wie bei den Modulen mit ILI9341 und ILI9488, also kein Pegelwandler und nur 3,3-V-Signale. Kapazitives MSP3525/MSP3526: schwarze IPS-Platine von 55,5 × 98 mm mit Micro-SD-Schacht, einer 14-poligen FPC-Buchse mit denselben Signalen neben der Leiste und einem Flexkabel für das Touch-Panel; der Schaltplan hat Pegelwandler (74LVC245 für die Steuersignale und BSS138-Stufen für die I2C-Touch-Leitungen), und LCDWiki nennt es kompatibel mit 5-V- und 3,3-V-MCUs. Mit 5 V betreiben: Bei 3,3 V sinkt die 3,3-V-Schiene unter 3,3 V und die Beleuchtung wird dunkler. DC/RS: high = Daten, low = Befehl in beiden LCDWiki-Handbüchern, wie bei D/CX von Sitronix. Controller: Das Datenblatt und die Handbücher sagen ST7796S; die Parametertabelle von LCDWiki zum 3,5-Zoll-Modul schreibt ST7796U. ST7796S: 320 × 480, Farbtiefe 16 Bit (65K), 18 Bit und 24 Bit, I/O-Versorgung VDDI 1,65 bis 3,3 V, SPI mit 3 und 4 Leitungen. Auf der 3,5-Zoll-Platine teilen sich Display, SD-Karte und Touch-Controller die SPI-/I2C-Leitungen; die SD-Karte braucht einen eigenen Chip-Select (Pin 14). Nachbauten und Platinenversionen weichen ab; die Beschriftung entscheidet."}
+  tags: ["st7796", "st7796s", "st7796u", "tft", "ips", "lcd", "spi", "3.5", "3,5", "4.0", "4,0", "480x320", "320x480", "msp4020", "msp4021", "msp3525", "msp3526", "xpt2046", "ft6336u", "touch", "touchscreen", "resistive", "capacitive", "kapazitiv", "sd", "sd card", "sd-karte", "dc", "rs", "reset", "led", "backlight", "hintergrundbeleuchtung", "display", "anzeige", "modul", "module", "14-pin", "14-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32", "tft_espi"]
+  source: "LCDWiki (QDtech), 4.0inch SPI Module ST7796 (MSP4020/MSP4021; wiki page of 3 September 2025 and user manual CR2019-MI5027 Rev1.0 pages 2 and 3 with the pin silkscreen picture; schematic of 2019-09-27); LCDWiki, 3.5inch IPS SPI Module ST7796 (MSP3525/MSP3526; wiki page of 19 May 2025, user manual CR2023-MI2418 pages 4 to 8 and 10 to 11, schematic of 2023/3/27); Sitronix, ST7796S datasheet V1.0, 2014/11 (page 9 features)"
+  shape:
+    type: "board"
+    connector: "none"
+    left: ["14", "13", "12", "11", "10", "9", "8", "7", "6", "5", "4", "3", "2", "1"]
+  specs:
+    - {param: "controller", text: "ST7796S"}
+    - {param: "resolution", text: "480 × 320"}
+    - {param: "interface", text: {en: "4-wire SPI", de: "4-Draht-SPI"}}
+    - {param: "colour", text: {en: "RGB 65K colours (LCDWiki); the ST7796S supports 262K and 16.7M", de: "RGB 65K Farben (LCDWiki); der ST7796S unterstützt 262K und 16,7M"}}
+    - {param: "vsupply", min: "2.5 V", max: "3.3 V", cond: {en: "ST7796S chip alone, VDD", de: "ST7796S-Chip allein, VDD"}}
+    - {param: "vsupply", min: "1.65 V", max: "3.3 V", cond: {en: "ST7796S chip alone, I/O supply VDDI", de: "ST7796S-Chip allein, I/O-Versorgung VDDI"}}
+  variants:
+    - id: resistive_14p
+      name: {en: "4.0\" MSP4020/MSP4021, resistive touch (XPT2046)", de: "4,0\" MSP4020/MSP4021, resistiver Touch (XPT2046)"}
+      specs:
+        - {param: "size", text: {en: "4.0 inch", de: "4,0 Zoll"}}
+        - {param: "touch", text: {en: "Resistive (XPT2046) on MSP4021, none on MSP4020", de: "Resistiv (XPT2046) beim MSP4021, keiner beim MSP4020"}}
+        - {param: "vsupply", min: "3.3 V", max: "5 V", cond: {en: "VCC, module with regulator", de: "VCC, Modul mit Regler"}}
+        - {param: "pcons", typ: "0.78 W", cond: {en: "with touch (MSP4021)", de: "mit Touch (MSP4021)"}}
+        - {param: "pcons", typ: "0.93 W", cond: {en: "without touch (MSP4020)", de: "ohne Touch (MSP4020)"}}
+        - {param: "top", min: "-10 °C", max: "60 °C"}
+      pins:
+        - {number: "1", name: "VCC", function: {en: "Supply, 3.3 to 5 V (vendor data)", de: "Versorgung, 3,3 bis 5 V (Anbieterangabe)"}, type: "power"}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "CS", function: {en: "Display chip select, active low", de: "Chip-Select des Displays, aktiv low"}, type: "signal"}
+        - {number: "4", name: "RESET", function: {en: "Display reset, active low", de: "Reset des Displays, aktiv low"}, type: "signal"}
+        - {number: "5", name: "DC", function: {en: "Data/command select (also printed DC/RS): low = command, high = data", de: "Daten/Befehl-Auswahl (auch DC/RS beschriftet): low = Befehl, high = Daten"}, type: "signal"}
+        - {number: "6", name: "SDI(MOSI)", function: {en: "SPI data into the display", de: "SPI-Daten in das Display"}, type: "data"}
+        - {number: "7", name: "SCK", function: {en: "SPI clock of the display", de: "SPI-Takt des Displays"}, type: "data"}
+        - {number: "8", name: "LED", function: {en: "Backlight control: high = on", de: "Steuerung der Hintergrundbeleuchtung: high = an"}, type: "signal"}
+        - {number: "9", name: "SDO(MISO)", function: {en: "SPI data out of the display; may stay open if nothing is read", de: "SPI-Daten aus dem Display; darf offen bleiben, wenn nichts gelesen wird"}, type: "data"}
+        - {number: "10", name: "T_CLK", function: {en: "Touch controller SPI clock", de: "SPI-Takt des Touch-Controllers"}, type: "data"}
+        - {number: "11", name: "T_CS", function: {en: "Touch controller chip select, active low", de: "Chip-Select des Touch-Controllers, aktiv low"}, type: "signal"}
+        - {number: "12", name: "T_DIN", function: {en: "Touch controller SPI data in", de: "SPI-Dateneingang des Touch-Controllers"}, type: "data"}
+        - {number: "13", name: "T_DO", function: {en: "Touch controller SPI data out", de: "SPI-Datenausgang des Touch-Controllers"}, type: "data"}
+        - {number: "14", name: "T_IRQ", function: {en: "Touch interrupt output, low while touched", de: "Touch-Interrupt-Ausgang, low bei Berührung"}, type: "signal"}
+    - id: capacitive_14p
+      name: {en: "3.5\" IPS MSP3525/MSP3526, capacitive touch (FT6336U)", de: "3,5\" IPS MSP3525/MSP3526, kapazitiver Touch (FT6336U)"}
+      specs:
+        - {param: "size", text: {en: "3.5 inch (IPS)", de: "3,5 Zoll (IPS)"}}
+        - {param: "touch", text: {en: "Capacitive (FT6336U, I²C) on MSP3526, none on MSP3525", de: "Kapazitiv (FT6336U, I²C) beim MSP3526, keiner beim MSP3525"}}
+        - {param: "vsupply", min: "3.3 V", typ: "5 V", max: "5 V", cond: {en: "VCC, 5 V recommended", de: "VCC, 5 V empfohlen"}}
+        - {param: "vio", min: "3.3 V", max: "5 V", cond: {en: "on-board level conversion", de: "Pegelwandlung auf der Platine"}}
+        - {param: "ibl", typ: "95 mA"}
+        - {param: "pcons", typ: "0.5 W"}
+        - {param: "top", min: "-30 °C", max: "80 °C", cond: {en: "LCD panel", de: "LCD-Panel"}}
+      pins:
+        - {number: "1", name: "VCC", function: {en: "Supply, 3.3 to 5 V; LCDWiki recommends 5 V (at 3.3 V the on-board 3.3 V rail drops and the backlight dims)", de: "Versorgung, 3,3 bis 5 V; LCDWiki empfiehlt 5 V (bei 3,3 V sinkt die 3,3-V-Schiene der Platine und die Beleuchtung wird dunkler)"}, type: "power"}
+        - {number: "2", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+        - {number: "3", name: "LCD_CS", function: {en: "Display chip select, active low", de: "Chip-Select des Displays, aktiv low"}, type: "signal"}
+        - {number: "4", name: "LCD_RST", function: {en: "Display reset, active low", de: "Reset des Displays, aktiv low"}, type: "signal"}
+        - {number: "5", name: "LCD_RS", function: {en: "Data/command select: low = command, high = data", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten"}, type: "signal"}
+        - {number: "6", name: "SDI(MOSI)", function: {en: "SPI data into the display and the SD card (shared)", de: "SPI-Daten in das Display und die SD-Karte (gemeinsam)"}, type: "data"}
+        - {number: "7", name: "SCK", function: {en: "SPI clock of the display and the SD card (shared)", de: "SPI-Takt von Display und SD-Karte (gemeinsam)"}, type: "data"}
+        - {number: "8", name: "LED", function: {en: "Backlight control (may stay open if not switched, the board pulls it up)", de: "Steuerung der Hintergrundbeleuchtung (darf offen bleiben, wenn nicht geschaltet)"}, type: "signal"}
+        - {number: "9", name: "SDO(MISO)", function: {en: "SPI data out of the display and the SD card (shared)", de: "SPI-Daten aus Display und SD-Karte (gemeinsam)"}, type: "data"}
+        - {number: "10", name: "CTP_SCL", function: {en: "Capacitive touch I2C clock (modules without touch: not connected)", de: "I2C-Takt des kapazitiven Touch (Module ohne Touch: nicht angeschlossen)"}, type: "data"}
+        - {number: "11", name: "CTP_RST", function: {en: "Capacitive touch reset, active low", de: "Reset des kapazitiven Touch, aktiv low"}, type: "signal"}
+        - {number: "12", name: "CTP_SDA", function: {en: "Capacitive touch I2C data", de: "I2C-Daten des kapazitiven Touch"}, type: "data"}
+        - {number: "13", name: "CTP_INT", function: {en: "Capacitive touch interrupt, low while touched", de: "Interrupt des kapazitiven Touch, low bei Berührung"}, type: "signal"}
+        - {number: "14", name: "SD_CS", function: {en: "SD card chip select, active low (may stay open without the SD function)", de: "Chip-Select der SD-Karte, aktiv low (darf ohne SD-Funktion offen bleiben)"}, type: "signal"}
+
+- id: tft_st7735_096
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "ST7735 IPS TFT 0.96\" 80×160 (8 pinů)", da: "ST7735 IPS TFT 0.96\" 80×160 (8 ben)", de: "ST7735 IPS TFT 0.96\" 80×160 (8-polig)", el: "ST7735 IPS TFT 0.96\" 80×160 (8 ακίδες)", en: "ST7735 IPS TFT 0.96\" 80×160 (8-pin)", es: "ST7735 IPS TFT 0.96\" 80×160 (8 pines)", fr: "ST7735 IPS TFT 0.96\" 80×160 (8 broches)", hi: "ST7735 IPS TFT 0.96\" 80×160 (8-पिन)", it: "ST7735 IPS TFT 0.96\" 80×160 (8 pin)", ja: "ST7735 IPS TFT 0.96\" 80×160（8ピン）", nl: "ST7735 IPS TFT 0.96\" 80×160 (8-pins)", "no": "ST7735 IPS TFT 0.96\" 80×160 (8 pinner)", pl: "ST7735 IPS TFT 0.96\" 80×160 (8 pinów)", pt: "ST7735 IPS TFT 0.96\" 80×160 (8 pinos)", sv: "ST7735 IPS TFT 0.96\" 80×160 (8 stift)", zh: "ST7735 IPS TFT 0.96\" 80×160（8 针）"}
+  doc: {en: "The 8-pin header of the 0.96 inch 80 × 160 IPS SPI TFT modules with the ST7735S controller (LCDWiki MSP0961). Drawn from the front (display facing you, long edge horizontal, header at the top edge); pins 1 to 8 from the left, as LCDWiki numbers them (GND, VCC, SCL, SDA, RES, DC, CS, BLK).", de: "Der 8-polige Anschluss der 0,96-Zoll-IPS-SPI-TFT-Module mit 80 × 160 Pixeln und ST7735S-Controller (LCDWiki MSP0961). Gezeichnet von vorn (Display zum Betrachter, Längskante waagerecht, Stiftleiste an der Oberkante); Pins 1 bis 8 von links, wie LCDWiki sie nummeriert (GND, VCC, SCL, SDA, RES, DC, CS, BLK)."}
+  notes: {en: "Supply 3.3 V only: LCDWiki says the IPS module can only be connected to 3.3 V, and its schematic has no regulator; so neither 5 V at VCC nor 5 V signals, a 5 V Arduino needs a level shifter on every line. SCL and SDA are the SPI clock and SPI data (MOSI), not I2C; there is no MISO. DC low = command, high = data (the LCDWiki table agrees with Sitronix). CS is active low and, unlike the 7-pin 1.3 inch ST7789 module, present here. BLK switches the backlight through a transistor: high or PWM on, and LCDWiki says to connect it to 3.3 V when it is not controlled. Controller trap: the ST7735S has a 132 × 162 pixel RAM and this panel shows 80 × 160 of it, so a driver must apply the panel's column and row offset; a driver for a 128 × 160 module has to be given the 80 × 160 size and offset. The pin order is the same as on the 1.28 inch round GC9A01 module of item tft_gc9a01 (GND, VCC, SCL, SDA, RES, DC, CS, BLK), but the controllers differ. LCDWiki's pin numbers are for the module with its PCB; bare screens have other pins. Operating temperature -10 to 60 °C (LCDWiki, narrower than the chip's). Clones differ; the silkscreen decides.", de: "Versorgung nur 3,3 V: LCDWiki sagt, das IPS-Modul dürfe nur an 3,3 V, und sein Schaltplan hat keinen Regler; also weder 5 V an VCC noch 5-V-Signale, ein 5-V-Arduino braucht an jeder Leitung einen Pegelwandler. SCL und SDA sind SPI-Takt und SPI-Daten (MOSI), nicht I2C; MISO gibt es nicht. DC low = Befehl, high = Daten (die Tabelle von LCDWiki stimmt mit Sitronix überein). CS ist aktiv low und hier, anders als beim 7-poligen 1,3-Zoll-ST7789-Modul, vorhanden. BLK schaltet die Hintergrundbeleuchtung über einen Transistor: high oder PWM = an, und LCDWiki sagt, BLK an 3,3 V zu legen, wenn nicht gesteuert wird. Controller-Falle: Der ST7735S hat ein RAM von 132 × 162 Pixeln, und dieses Panel zeigt davon 80 × 160, ein Treiber muss also den Spalten- und Zeilenversatz des Panels anwenden; ein Treiber für ein 128 × 160-Modul muss mit der Größe 80 × 160 und dem Versatz versorgt werden. Die Pinfolge ist dieselbe wie beim runden 1,28-Zoll-GC9A01-Modul des Eintrags tft_gc9a01 (GND, VCC, SCL, SDA, RES, DC, CS, BLK), die Controller unterscheiden sich aber. Die Pinnummern von LCDWiki gelten für das Modul mit seiner Platine; nackte Displays haben andere Pins. Betriebstemperatur -10 bis 60 °C (LCDWiki, enger als beim Chip). Nachbauten weichen ab; die Beschriftung entscheidet."}
+  tags: ["st7735", "st7735s", "tft", "ips", "lcd", "spi", "0.96", "0,96", "80x160", "160x80", "msp0961", "display", "anzeige", "modul", "module", "8-pin", "8-polig", "scl", "sda", "res", "dc", "cs", "blk", "backlight", "hintergrundbeleuchtung", "pinout", "belegung", "stiftleiste", "arduino", "esp32", "tft_espi"]
+  source: "LCDWiki (QDtech), 0.96inch IPS Module (MSP0961; wiki page with parameters and interface definition; user manual CR2019-MI4211 Rev1.0 pages 2 to 4 with the module pin label picture; schematic 0.96IPS of 2019-07-27); Sitronix, ST7735S datasheet Version 1.1, 2011/11 (page 1 and 10: 132 x 162 RAM)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, long edge horizontal), header at the top edge", de: "Modul von vorn gesehen (Display zum Betrachter, Längskante waagerecht), Stiftleiste an der Oberkante"}
+    socket: {en: "Module seen from the back (component side), header at the top edge", de: "Modul von hinten gesehen (Bauteilseite), Stiftleiste an der Oberkante"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["1", "2", "3", "4", "5", "6", "7", "8"]}
+  specs:
+    - {param: "controller", text: "ST7735S"}
+    - {param: "resolution", text: "80 × 160"}
+    - {param: "size", text: {en: "0.96 inch (IPS)", de: "0,96 Zoll (IPS)"}}
+    - {param: "interface", text: {en: "4-wire SPI", de: "4-Draht-SPI"}}
+    - {param: "colour", text: {en: "RGB 65K colours (IPS)", de: "RGB 65K Farben (IPS)"}}
+    - {param: "vsupply", typ: "3.3 V", cond: {en: "VCC, 3.3 V only (no regulator)", de: "VCC, nur 3,3 V (kein Regler)"}}
+    - {param: "top", min: "-10 °C", max: "60 °C"}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "2", name: "VCC", function: {en: "Supply, 3.3 V only (no regulator on the board)", de: "Versorgung, nur 3,3 V (kein Regler auf der Platine)"}, type: "power"}
+    - {number: "3", name: "SCL", function: {en: "SPI clock; not I2C", de: "SPI-Takt; kein I2C"}, type: "data"}
+    - {number: "4", name: "SDA", function: {en: "SPI data into the display (MOSI); not I2C", de: "SPI-Daten in das Display (MOSI); kein I2C"}, type: "data"}
+    - {number: "5", name: "RES", function: {en: "Reset, active low", de: "Reset, aktiv low"}, type: "signal"}
+    - {number: "6", name: "DC", function: {en: "Data/command select: low = command, high = data", de: "Daten/Befehl-Auswahl: low = Befehl, high = Daten"}, type: "signal"}
+    - {number: "7", name: "CS", function: {en: "Chip select, active low", de: "Chip-Select, aktiv low"}, type: "signal"}
+    - {number: "8", name: "BLK", function: {en: "Backlight control: high or PWM = on; 3.3 V if not controlled", de: "Steuerung der Hintergrundbeleuchtung: high oder PWM = an; 3,3 V, wenn nicht gesteuert"}, type: "signal"}
+
+- id: tm1638_module
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "TM1638 LED&KEY module (5 pinů)", da: "TM1638 LED&KEY module (5 ben)", de: "TM1638 LED&KEY module (5-polig)", el: "TM1638 LED&KEY module (5 ακίδες)", en: "TM1638 LED&KEY module (5-pin)", es: "TM1638 LED&KEY module (5 pines)", fr: "TM1638 LED&KEY module (5 broches)", hi: "TM1638 LED&KEY module (5-पिन)", it: "TM1638 LED&KEY module (5 pin)", ja: "TM1638 LED&KEY module（5ピン）", nl: "TM1638 LED&KEY module (5-pins)", "no": "TM1638 LED&KEY module (5 pinner)", pl: "TM1638 LED&KEY module (5 pinów)", pt: "TM1638 LED&KEY module (5 pinos)", sv: "TM1638 LED&KEY module (5 stift)", zh: "TM1638 LED&KEY module（5 针）"}
+  doc: {en: "The 5-pin header of the common LED&KEY board with the TM1638 driver: eight 7-segment digits, eight LEDs and eight push buttons on a 76 × 50 mm board. Drawn from the front (display facing you, board in landscape) with the header at the left edge; the pins are listed from top to bottom as the board prints them: VCC, GND, STB, CLK, DIO.", de: "Der 5-polige Anschluss der verbreiteten LED&KEY-Platine mit dem Treiber TM1638: acht 7-Segment-Stellen, acht LEDs und acht Taster auf einer Platine von 76 × 50 mm. Gezeichnet von vorn (Anzeige zum Betrachter, Platine quer) mit der Stiftleiste am linken Rand; die Pins sind von oben nach unten so aufgeführt, wie die Platine sie druckt: VCC, GND, STB, CLK, DIO."}
+  notes: {en: "Three-wire serial interface of the TM1638: STB is the chip select (low while a command is sent), CLK the clock and DIO the bidirectional data line (it is also used to read the keys). It is not SPI and not I2C, and any three GPIO pins will do. Supply: 5 V (Handson: 5 V; Titan Micro specifies VDD = 5 V and the characteristics for 4.5 to 5.5 V, logic high from 0.7 × VDD), so with a 3.3 V controller use a level shifter or check that your board and your controller tolerate it. Clock: up to 1 MHz (Titan Micro, 50 % duty). The chip drives 10 segments × 8 grids and scans 8 × 3 keys (Titan Micro). Boards of this family differ: some have a different key wiring and the common-anode QYF-TM1638 variant exists; the library must match the board. The header is drawn in the order the Handson drawing and photo print it (VCC, GND, STB, CLK, DIO from top to bottom); other boards may order the pins differently, the silkscreen decides.", de: "Dreidraht-Serienschnittstelle des TM1638: STB ist der Chip-Select (low, solange ein Befehl gesendet wird), CLK der Takt und DIO die bidirektionale Datenleitung (sie dient auch zum Lesen der Tasten). Es ist weder SPI noch I2C, und drei beliebige GPIO-Pins genügen. Versorgung: 5 V (Handson: 5 V; Titan Micro legt VDD = 5 V fest und die Kennwerte für 4,5 bis 5,5 V, Logik high ab 0,7 × VDD); mit einem 3,3-V-Controller also einen Pegelwandler benutzen oder prüfen, ob Platine und Controller es vertragen. Takt: bis 1 MHz (Titan Micro, 50 % Tastverhältnis). Der Chip steuert 10 Segmente × 8 Gitter an und scannt 8 × 3 Tasten (Titan Micro). Platinen dieser Familie unterscheiden sich: manche haben eine andere Tastenverdrahtung, und es gibt die Variante QYF-TM1638 mit gemeinsamer Anode; die Bibliothek muss zur Platine passen. Die Leiste ist in der Reihenfolge gezeichnet, in der die Zeichnung und das Foto von Handson sie drucken (VCC, GND, STB, CLK, DIO von oben nach unten); andere Platinen können die Pins anders ordnen, die Beschriftung entscheidet."}
+  tags: ["tm1638", "titan micro", "led&key", "led & key", "ledkey", "jy-lkm1638", "7-segment", "7 segment", "sieben segment", "siebensegment", "8-digit", "8-stellig", "led display", "tasten", "keys", "buttons", "stb", "clk", "dio", "three-wire", "dreidraht", "display", "anzeige", "modul", "module", "5-pin", "5-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32"]
+  source: "Handson Technology, User Guide TM1638 7 Segment Display Keypad & LED Module, SKU MDU1093 (pages 1 and 2: brief data, mechanical drawing, photograph, pin assignment); Titan Micro Electronics, Special circuit for LED drive control TM1638, V2.2 (page 1 features and pin definition, pages 15 and 16 electrical parameters, copy hosted in the maxint-rd/TM16xx repository); maxint-rd, TM16xx library README (DIO/CLK/STB)"
+  views:
+    plug: {en: "Module seen from the front (display facing you, board in landscape), header at the left edge, VCC at the top", de: "Modul von vorn gesehen (Anzeige zum Betrachter, Platine quer), Stiftleiste am linken Rand, VCC oben"}
+    socket: {en: "Module seen from the back (component side), header at the right edge, VCC at the top", de: "Modul von hinten gesehen (Bauteilseite), Stiftleiste am rechten Rand, VCC oben"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["VCC"]}
+      - {pins: ["GND"]}
+      - {pins: ["STB"]}
+      - {pins: ["CLK"]}
+      - {pins: ["DIO"]}
+  specs:
+    - {param: "controller", text: "TM1638"}
+    - {param: "resolution", text: {en: "8 digits, 8 LEDs, 8 keys", de: "8 Stellen, 8 LEDs, 8 Tasten"}}
+    - {param: "interface", text: {en: "3-wire serial (CLK, STB, DIO)", de: "3-Draht-Seriell (CLK, STB, DIO)"}}
+    - {param: "colour", text: {en: "Red digits and 8 red 3 mm LEDs", de: "Rote Ziffern und 8 rote 3-mm-LEDs"}}
+    - {param: "vsupply", typ: "5 V", cond: {en: "module", de: "Modul"}}
+    - {param: "vsupply", min: "4.5 V", typ: "5 V", max: "5.5 V", cond: {en: "TM1638 chip, electrical characteristics", de: "TM1638-Chip, Kennwerte"}}
+    - {param: "fmax", max: "1 MHz", cond: {en: "clock CLK, duty ratio 50 %", de: "Takt CLK, Tastverhältnis 50 %"}}
+    - {param: "top", min: "-40 °C", max: "85 °C", cond: {en: "TM1638 chip", de: "TM1638-Chip"}}
+  pins:
+    - {number: "VCC", name: "VCC", function: {en: "Supply, 5 V (Handson: 5 Vdc; TM1638: 4.5 to 5.5 V)", de: "Versorgung, 5 V (Handson: 5 Vdc; TM1638: 4,5 bis 5,5 V)"}, type: "power"}
+    - {number: "GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "STB", name: "STB", function: {en: "Strobe: chip select input of the three-wire interface", de: "Strobe: Chip-Select-Eingang der Dreidraht-Schnittstelle"}, type: "signal"}
+    - {number: "CLK", name: "CLK", function: {en: "Clock input", de: "Takteingang"}, type: "data"}
+    - {number: "DIO", name: "DIO", function: {en: "Data input and output (bidirectional); also used to read the keys", de: "Dateneingang und -ausgang (bidirektional); dient auch zum Lesen der Tasten"}, type: "data"}
+
+- id: max7219_7seg8
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "MAX7219 8-digit 7-segment module", da: "MAX7219 8-digit 7-segment module", de: "MAX7219 8-digit 7-segment module", el: "MAX7219 8-digit 7-segment module", en: "MAX7219 8-digit 7-segment module", es: "MAX7219 8-digit 7-segment module", fr: "MAX7219 8-digit 7-segment module", hi: "MAX7219 8-digit 7-segment module", it: "MAX7219 8-digit 7-segment module", ja: "MAX7219 8-digit 7-segment module", nl: "MAX7219 8-digit 7-segment module", "no": "MAX7219 8-digit 7-segment module", pl: "MAX7219 8-digit 7-segment module", pt: "MAX7219 8-digit 7-segment module", sv: "MAX7219 8-digit 7-segment module", zh: "MAX7219 8-digit 7-segment module"}
+  doc: {en: "The two 5-pin headers of the common MAX7219 module with eight 7-segment digits (two blocks of four, 0.36 inch, red) on a narrow board of about 83 × 15 mm with four mounting holes. The left header is the input (VCC, GND, DIN, CS, CLK from top to bottom), the right one the output for chaining a further module (VCC, GND, DOUT, CS, CLK). Drawn from the front (display facing you, board in landscape).", de: "Die zwei 5-poligen Stiftleisten des verbreiteten MAX7219-Moduls mit acht 7-Segment-Stellen (zwei Blöcke zu vier, 0,36 Zoll, rot) auf einer schmalen Platine von etwa 83 × 15 mm mit vier Befestigungslöchern. Die linke Leiste ist der Eingang (VCC, GND, DIN, CS, CLK von oben nach unten), die rechte der Ausgang zum Anhängen eines weiteren Moduls (VCC, GND, DOUT, CS, CLK). Gezeichnet von vorn (Anzeige zum Betrachter, Platine quer)."}
+  notes: {en: "Supply 5 V: Handson gives 4.5 to 5 V for the module, Maxim specifies 4.0 to 5.5 V for the chip. The logic inputs need at least 3.5 V for a high (Maxim, V+ = 5 V), so a 3.3 V controller is outside the specification without a level shifter. Serial interface: 16-bit words, DIN is taken on the rising edge of CLK, the rising edge of CS (LOAD on the chip) latches the word, clock up to 10 MHz. DOUT repeats the data 16.5 clock cycles later and goes to DIN of the next module; VCC, GND, CS and CLK are passed on. The MAX7219 drives eight digits in a multiplexed scheme; the segment current is set by a resistor RSET at the chip (Maxim; the absolute maximum segment source current is 100 mA). Supply current: Maxim gives up to 330 mA with all segments on at 40 mA per segment, so feed long chains from a separate 5 V supply. The right header carries no readable labels in the maker's picture; its order is read from the matching symbols of the pads (square, diamond, round) and from the chaining of the MAX7219 matrix modules, so check it before chaining. No maker document exists for the board; clones differ and the silkscreen decides.", de: "Versorgung 5 V: Handson nennt 4,5 bis 5 V für das Modul, Maxim legt 4,0 bis 5,5 V für den Chip fest. Die Logikeingänge brauchen für High mindestens 3,5 V (Maxim, V+ = 5 V); ein 3,3-V-Controller liegt ohne Pegelwandler also außerhalb der Spezifikation. Serielle Schnittstelle: 16-Bit-Worte, DIN wird mit der steigenden Flanke von CLK übernommen, die steigende Flanke von CS (LOAD beim Chip) übernimmt das Wort, Takt bis 10 MHz. DOUT wiederholt die Daten 16,5 Taktzyklen später und geht an DIN des nächsten Moduls; VCC, GND, CS und CLK werden durchgereicht. Der MAX7219 steuert acht Stellen im Multiplexbetrieb an; der Segmentstrom wird von einem Widerstand RSET am Chip eingestellt (Maxim; der Grenzwert für den Segment-Quellstrom ist 100 mA). Stromaufnahme: Maxim nennt bis zu 330 mA bei allen Segmenten an mit 40 mA je Segment; lange Ketten also aus einem eigenen 5-V-Netzteil speisen. Die rechte Leiste trägt im Bild des Herstellers keine lesbare Beschriftung; ihre Folge ist aus den gleichen Pad-Symbolen (Quadrat, Raute, rund) und aus der Verkettung der MAX7219-Matrixmodule gelesen, vor dem Verketten also prüfen. Für die Platine gibt es kein Herstellerdokument; Nachbauten weichen ab, die Beschriftung entscheidet."}
+  tags: ["max7219", "max7221", "7-segment", "7 segment", "sieben segment", "siebensegment", "8-digit", "8-stellig", "8 digits", "led display", "0.36", "din", "dout", "cs", "load", "clk", "spi", "daisy chain", "kaskade", "ledcontrol", "led display module", "display", "anzeige", "modul", "module", "5-pin", "5-polig", "pinout", "belegung", "stiftleiste", "arduino", "esp32"]
+  source: "Handson Technology, User Guide MAX7219 8-Digit 7 Segments Display Module, SKU DSP1189 (pages 1 and 2: brief data, mechanical dimension with the pin silkscreen VCC GND DIN CS CLK); Maxim, MAX7219/MAX7221 datasheet 19-4452 Rev 4, 7/03 (pages 1 to 3: absolute maximum ratings, electrical characteristics, pin description)"
+  shape:
+    type: "board"
+    connector: "none"
+    left: ["IN.VCC", "IN.GND", "IN.DIN", "IN.CS", "IN.CLK"]
+    right: ["OUT.VCC", "OUT.GND", "OUT.DOUT", "OUT.CS", "OUT.CLK"]
+  specs:
+    - {param: "controller", text: "MAX7219"}
+    - {param: "resolution", text: {en: "8 digits", de: "8 Stellen"}}
+    - {param: "size", text: {en: "0.36 inch digits", de: "0,36 Zoll hohe Ziffern"}}
+    - {param: "interface", text: {en: "3-wire serial (DIN, CLK, CS)", de: "3-Draht-Seriell (DIN, CLK, CS)"}}
+    - {param: "colour", text: {en: "Red", de: "Rot"}}
+    - {param: "vsupply", min: "4.5 V", max: "5 V", cond: {en: "module", de: "Modul"}}
+    - {param: "vsupply", min: "4 V", max: "5.5 V", cond: {en: "MAX7219 chip, V+", de: "MAX7219-Chip, V+"}}
+    - {param: "vih", min: "3.5 V", cond: {en: "MAX7219 chip, V+ = 5 V ±10 %", de: "MAX7219-Chip, V+ = 5 V ±10 %"}}
+    - {param: "icc", max: "330 mA", cond: {en: "MAX7219 chip, all segments and DP on, ISEG = -40 mA, 8 digits scanned", de: "MAX7219-Chip, alle Segmente und DP an, ISEG = -40 mA, 8 Stellen im Multiplex"}}
+    - {param: "fmax", max: "10 MHz", cond: {en: "clock CLK", de: "Takt CLK"}}
+    - {param: "top", min: "0 °C", max: "70 °C", cond: {en: "MAX7219C chip grade", de: "MAX7219C-Chip-Güte"}}
+    - {param: "top", min: "-40 °C", max: "85 °C", cond: {en: "MAX7219E chip grade", de: "MAX7219E-Chip-Güte"}}
+  pins:
+    - {number: "IN.VCC", name: "VCC", function: {en: "Supply, 5 V (MAX7219: 4.0 to 5.5 V; Handson: 4.5 to 5 V)", de: "Versorgung, 5 V (MAX7219: 4,0 bis 5,5 V; Handson: 4,5 bis 5 V)"}, type: "power"}
+    - {number: "IN.GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "IN.DIN", name: "DIN", function: {en: "Serial data input, taken on the rising edge of CLK", de: "Serieller Dateneingang, Übernahme mit steigender CLK-Flanke"}, type: "data"}
+    - {number: "IN.CS", name: "CS", function: {en: "Load input (LOAD of the MAX7219): the rising edge latches the last 16 bits", de: "Übernahme-Eingang (LOAD des MAX7219): die steigende Flanke übernimmt die letzten 16 Bit"}, type: "signal"}
+    - {number: "IN.CLK", name: "CLK", function: {en: "Serial clock input, 10 MHz maximum", de: "Serieller Takteingang, höchstens 10 MHz"}, type: "data"}
+    - {number: "OUT.VCC", name: "VCC", function: {en: "Supply, passed on to the next module", de: "Versorgung, weiter zum nächsten Modul"}, type: "power"}
+    - {number: "OUT.GND", name: "GND", function: {en: "Ground", de: "Masse"}, type: "ground"}
+    - {number: "OUT.DOUT", name: "DOUT", function: {en: "Serial data output, to DIN of the next module", de: "Serieller Datenausgang, an DIN des nächsten Moduls"}, type: "data"}
+    - {number: "OUT.CS", name: "CS", function: {en: "Load signal, passed on to the next module", de: "Übernahme-Signal, weiter zum nächsten Modul"}, type: "signal"}
+    - {number: "OUT.CLK", name: "CLK", function: {en: "Serial clock, passed on to the next module", de: "Serieller Takt, weiter zum nächsten Modul"}, type: "data"}
+
+- id: nextion_hmi
+  kind: pinout
+  category: pinouts
+  group: displays
+  name: {cs: "Nextion HMI display (4 piny)", da: "Nextion HMI display (4 ben)", de: "Nextion HMI display (4-polig)", el: "Nextion HMI display (4 ακίδες)", en: "Nextion HMI display (4-pin)", es: "Nextion HMI display (4 pines)", fr: "Nextion HMI display (4 broches)", hi: "Nextion HMI display (4-पिन)", it: "Nextion HMI display (4 pin)", ja: "Nextion HMI display（4ピン）", nl: "Nextion HMI display (4-pins)", "no": "Nextion HMI display (4 pinner)", pl: "Nextion HMI display (4 piny)", pt: "Nextion HMI display (4 pinos)", sv: "Nextion HMI display (4 stift)", zh: "Nextion HMI display（4 针）"}
+  doc: {en: "The 4-pin serial connector (XH 2.54 mm) of the Nextion Basic series HMI displays: +5V, TX, RX, GND, with a TTL UART to the microcontroller. TX and RX are named from the display's point of view: the display's TX goes to the controller's RX. The cable in the box uses the wire colours red, blue, yellow and black. The row is drawn in pin order; the maker documents read do not say on which board edge the connector sits.", de: "Der 4-polige serielle Anschluss (XH 2,54 mm) der HMI-Displays der Nextion-Basic-Serie: +5V, TX, RX, GND, mit TTL-UART zum Mikrocontroller. TX und RX sind aus Sicht des Displays benannt: TX des Displays geht an RX des Controllers. Das Kabel in der Packung hat die Aderfarben Rot, Blau, Gelb und Schwarz. Die Reihe ist in Pinfolge gezeichnet; die gelesenen Herstellerdokumente sagen nicht, an welcher Platinenkante der Anschluss sitzt."}
+  notes: {en: "Order +5V, TX, RX, GND (Nextion Basic series introduction); the cable of the package carries 5V red, GND black, TX blue and RX yellow (Nextion FAQ). Typical mistake: connecting TX to TX; the display's TX (blue) belongs to the controller's RX and the display's RX (yellow) to the controller's TX, and the grounds must be common. Supply: 4.75 to 7 V, recommended 5 V at 500 mA; about 90 mA at full brightness and 15 mA in sleep mode for the 2.4 inch NX3224T024 (larger models take more). A weak supply such as the 5 V pin of an Arduino shows up as a flashing or blurred screen (Nextion FAQ). Logic levels: the datasheet gives a 3.3 V TTL serial mode (output high 3.0 to 3.2 V) and inputs that accept 2.0 to 5.0 V, while the FAQ calls Nextion a 5 V TTL device; the display's TX is therefore a 3.3 V signal (output high 3.0 V minimum), so check the input threshold of a 5 V controller, and the display's RX can be driven from 3.3 V or 5 V. Baud rate 2400 to 921600, 9600 by default. The HMI design and the firmware are loaded over this serial port or from a microSD card in the display (FAT32, up to 32 GB), which is used only for upgrades. Only the Basic series was read; the other Nextion series (Enhanced, Intelligent, Discovery, Edge) were not. TJC displays for the Chinese market are not supported by Itead's editor.", de: "Folge +5V, TX, RX, GND (Einführung der Nextion-Basic-Serie); das Kabel der Packung hat 5V rot, GND schwarz, TX blau und RX gelb (Nextion-FAQ). Typischer Fehler: TX mit TX verbinden; TX (blau) des Displays gehört an RX des Controllers und RX (gelb) des Displays an TX des Controllers, und die Massen müssen gemeinsam sein. Versorgung: 4,75 bis 7 V, empfohlen 5 V bei 500 mA; beim 2,4-Zoll-NX3224T024 etwa 90 mA bei voller Helligkeit und 15 mA im Sleep-Modus (größere Modelle nehmen mehr auf). Eine schwache Versorgung wie der 5-V-Pin eines Arduino zeigt sich als flackerndes oder unscharfes Bild (Nextion-FAQ). Logikpegel: Das Datenblatt nennt einen seriellen 3,3-V-TTL-Modus (Ausgang high 3,0 bis 3,2 V) und Eingänge, die 2,0 bis 5,0 V annehmen, während die FAQ Nextion ein 5-V-TTL-Gerät nennt; TX des Displays ist also ein 3,3-V-Signal (Ausgang high mindestens 3,0 V); bei einem 5-V-Controller die Eingangsschwelle prüfen. RX des Displays kann mit 3,3 V oder 5 V getrieben werden. Baudrate 2400 bis 921600, standardmäßig 9600. Das HMI-Design und die Firmware werden über diese serielle Schnittstelle oder von einer microSD-Karte im Display geladen (FAT32, bis 32 GB), die nur für Updates dient. Nur die Basic-Serie wurde gelesen; die anderen Nextion-Serien (Enhanced, Intelligent, Discovery, Edge) nicht. TJC-Displays für den chinesischen Markt werden vom Editor von Itead nicht unterstützt."}
+  tags: ["nextion", "hmi", "itead", "nx3224t024", "nx3224t028", "nx4832t035", "basic series", "serial", "uart", "ttl", "tx", "rx", "5v", "touch", "touchscreen", "resistive", "display", "anzeige", "modul", "module", "4-pin", "4-polig", "xh2.54", "pinout", "belegung", "stecker", "arduino", "esp32"]
+  source: "Nextion (Itead), Basic Series Introduction, nextion.tech (XH2.54 4P +5V, TX, RX, GND TTL serial interface); Nextion datasheet NX3224T024, nextion.tech page of 2026-09-17 (specifications, electronic characteristics, working environment, interfaces performance); Nextion FAQs, Connecting Nextion to a Control Device (wire colours and TX/RX crossing)"
+  views:
+    plug: {en: "The four contacts in pin order, pin 1 (+5V) at the left; the board edge and viewing side are not given by the maker documents", de: "Die vier Kontakte in Pinfolge, Pin 1 (+5V) links; Platinenkante und Blickseite nennen die Herstellerdokumente nicht"}
+    socket: {en: "Mirror image of the row (seen from the other side)", de: "Spiegelbild der Reihe (von der anderen Seite gesehen)"}
+  shape:
+    type: "rows"
+    outline: "rect"
+    contact: "square"
+    drawn: "plug"
+    rows:
+      - {pins: ["1", "2", "3", "4"]}
+  specs:
+    - {param: "controller", text: {en: "Nextion (on-board processor)", de: "Nextion (Prozessor auf der Platine)"}}
+    - {param: "resolution", text: "320 × 240"}
+    - {param: "size", text: {en: "2.4 inch (NX3224T024)", de: "2,4 Zoll (NX3224T024)"}}
+    - {param: "interface", text: {en: "TTL serial (UART)", de: "TTL-seriell (UART)"}}
+    - {param: "touch", text: "Resistive"}
+    - {param: "colour", text: {en: "65536 colours (RGB565)", de: "65536 Farben (RGB565)"}}
+    - {param: "vsupply", min: "4.75 V", typ: "5 V", max: "7 V"}
+    - {param: "icc", typ: "90 mA", cond: {en: "VCC = 5 V, brightness 100 %", de: "VCC = 5 V, Helligkeit 100 %"}}
+    - {param: "icc", typ: "15 mA", cond: {en: "sleep mode", de: "Sleep-Modus"}}
+    - {param: "vih", min: "2 V", typ: "3.3 V", max: "5 V", cond: {en: "serial input RX", de: "serieller Eingang RX"}}
+    - {param: "top", min: "-20 °C", max: "70 °C"}
+  pins:
+    - {number: "1", name: "+5V", function: {en: "Supply, 4.75 to 7 V, 5 V recommended (red wire of the cable)", de: "Versorgung, 4,75 bis 7 V, empfohlen 5 V (rote Ader des Kabels)"}, type: "power", wire: "red"}
+    - {number: "2", name: "TX", function: {en: "Serial output of the display (3.3 V TTL), to RX of the controller (blue wire)", de: "Serieller Ausgang des Displays (3,3-V-TTL), an RX des Controllers (blaue Ader)"}, type: "data", wire: "blue"}
+    - {number: "3", name: "RX", function: {en: "Serial input of the display, from TX of the controller; accepts 2.0 to 5.0 V (yellow wire)", de: "Serieller Eingang des Displays, von TX des Controllers; nimmt 2,0 bis 5,0 V an (gelbe Ader)"}, type: "data", wire: "yellow"}
+    - {number: "4", name: "GND", function: {en: "Ground (black wire)", de: "Masse (schwarze Ader)"}, type: "ground", wire: "black"}

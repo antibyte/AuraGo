@@ -1,0 +1,133 @@
+{
+  "pinout": "si2302",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D, PDF page 1: SOT-23 (TO-236) top view, 1 G, 2 S, 3 D"
+        },
+        {
+          "number": "2",
+          "name": "S",
+          "type": "signal",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D, PDF page 1: SOT-23 (TO-236) top view, 1 G, 2 S, 3 D"
+        },
+        {
+          "number": "3",
+          "name": "D",
+          "type": "signal",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D, PDF page 1: SOT-23 (TO-236) top view, 1 G, 2 S, 3 D"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p1 title, p2 RDS(on) at 2.5 V"
+        },
+        {
+          "param": "marking",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N2",
+          "ref": "PDF p1 (Marking code: N2)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D (01-Oct-12), PDF page 1, Absolute Maximum Ratings (VDS)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 8.0,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D (01-Oct-12), PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TA = 25 °C, steady state, TJ = 150 °C",
+          "min": null,
+          "typ": null,
+          "max": 2.6,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D (01-Oct-12), PDF page 1, Absolute Maximum Ratings (ID, steady state)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C, steady state",
+          "min": null,
+          "typ": null,
+          "max": 0.71,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D (01-Oct-12), PDF page 1, Absolute Maximum Ratings (PD, steady state)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D (01-Oct-12), PDF page 1, Absolute Maximum Ratings (TJ, Tstg -55 to +150 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 250 µA",
+          "min": 0.4,
+          "typ": null,
+          "max": 0.85,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D, PDF page 2, Specifications (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 4.5 V, ID = 3.6 A",
+          "min": null,
+          "typ": 0.045,
+          "max": 0.057,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D, PDF page 2, Specifications (RDS(on))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 2.5 V, ID = 3.1 A",
+          "min": null,
+          "typ": 0.056,
+          "max": 0.075,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D, PDF page 2, Specifications (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 4.5 V, VDS = 10 V, ID = 3.6 A",
+          "min": null,
+          "typ": 3.5e-09,
+          "max": 5.5e-09,
+          "text": "",
+          "ref": "Vishay Si2302CDS S12-2336-Rev. D, PDF page 2, Specifications (Qg)"
+        }
+      ]
+    }
+  ]
+}

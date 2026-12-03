@@ -241,7 +241,7 @@ func (c *Catalog) render(lang string) ([]byte, error) {
 		out.Items = append(out.Items, code.json(lang))
 	}
 	for _, p := range c.Pinouts {
-		out.Items = append(out.Items, p.json(lang))
+		out.Items = append(out.Items, p.json(c, lang))
 	}
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)

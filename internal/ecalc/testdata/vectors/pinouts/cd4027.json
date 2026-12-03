@@ -1,0 +1,109 @@
+{
+  "pinout": "cd4027",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 14
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Q2",
+          "type": "signal",
+          "ref": "TI SCHS032D, Figure 5-1 Terminal Assignment and Table 5-1 Pin Functions, page 3"
+        },
+        {
+          "number": "7",
+          "name": "SET2",
+          "type": "signal",
+          "ref": "TI SCHS032D, Figure 5-1 Terminal Assignment and Table 5-1 Pin Functions, page 3"
+        },
+        {
+          "number": "8",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS032D, Figure 5-1 Terminal Assignment and Table 5-1 Pin Functions, page 3"
+        },
+        {
+          "number": "13",
+          "name": "CLOCK1",
+          "type": "signal",
+          "ref": "TI SCHS032D, Figure 5-1 Terminal Assignment and Table 5-1 Pin Functions, page 3"
+        },
+        {
+          "number": "16",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS032D, Figure 5-1 Terminal Assignment and Table 5-1 Pin Functions, page 3"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual J-K master-slave flip-flop with set and reset, CMOS (B series)",
+          "ref": "TI SCHS032D (revised July 2021), p. 1 title and description"
+        },
+        {
+          "param": "vsupply",
+          "min": 3.0,
+          "typ": null,
+          "max": 18.0,
+          "ref": "TI SCHS032D (revised July 2021), p. 4, section 6.2 Recommended Operating Conditions"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "ref": "TI SCHS032D (revised July 2021), p. 4, section 6.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "fmax",
+          "cond": "clock input frequency, toggle mode, VDD = 5 V, CL = 50 pF, TA = 25 °C",
+          "min": 3500000.0,
+          "typ": 7000000.0,
+          "max": null,
+          "ref": "TI SCHS032D (revised July 2021), p. 6, section 6.4 Dynamic Electrical Characteristics: fCL"
+        },
+        {
+          "param": "fmax",
+          "cond": "clock input frequency, toggle mode, VDD = 10 V, CL = 50 pF, TA = 25 °C",
+          "min": 8000000.0,
+          "typ": 16000000.0,
+          "max": null,
+          "ref": "TI SCHS032D (revised July 2021), p. 6, section 6.4 Dynamic Electrical Characteristics: fCL"
+        },
+        {
+          "param": "tpd",
+          "cond": "clock to Q or /Q, tPHL, tPLH, VDD = 5 V, CL = 50 pF, TA = 25 °C",
+          "min": null,
+          "typ": 1.5e-07,
+          "max": 3e-07,
+          "ref": "TI SCHS032D (revised July 2021), p. 5, section 6.4 Dynamic Electrical Characteristics"
+        },
+        {
+          "param": "tpd",
+          "cond": "clock to Q or /Q, tPHL, tPLH, VDD = 10 V, CL = 50 pF, TA = 25 °C",
+          "min": null,
+          "typ": 6.5e-08,
+          "max": 1.3e-07,
+          "ref": "TI SCHS032D (revised July 2021), p. 5, section 6.4 Dynamic Electrical Characteristics"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 2e-08,
+          "max": 1e-06,
+          "ref": "TI SCHS032D (revised July 2021), p. 5, section 6.3 Static Electrical Characteristics"
+        }
+      ]
+    }
+  ]
+}

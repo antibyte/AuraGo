@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -21,7 +23,8 @@ import (
 //
 // There is one entry per variant ("variant": "" for an item without variants). counts holds the number of pins of every
 // type (a type without pins may be left out); the sum is the pin count of the item. pins holds at least three spot checks
-// per variant (all pins when there are fewer), each with the source in ref. A vector file without an item and an item
+// per variant (all pins when there are fewer), each with the source in ref. A variant with key data also has spec_count (the
+// number of its effective specs) and specs (see pinoutVectorSpec) with the same rule. A vector file without an item and an item
 // without a vector file both fail.
 type pinoutVectorPin struct {
 	Number string `json:"number"`
@@ -30,10 +33,25 @@ type pinoutVectorPin struct {
 	Ref    string `json:"ref"`
 }
 
+// pinoutVectorSpec checks one spec of the effective key data of a variant: the parameter and the SI values (null where the
+// spec has none; compared to 1e-9 relative), for a text parameter the English text. Cond is the English condition of the
+// spec; it may be left out when the parameter occurs once, and "" selects the spec without a condition.
+type pinoutVectorSpec struct {
+	Param string   `json:"param"`
+	Cond  *string  `json:"cond"`
+	Min   *float64 `json:"min"`
+	Typ   *float64 `json:"typ"`
+	Max   *float64 `json:"max"`
+	Text  string   `json:"text"`
+	Ref   string   `json:"ref"`
+}
+
 type pinoutVectorVariant struct {
-	Variant string            `json:"variant"`
-	Counts  map[string]int    `json:"counts"`
-	Pins    []pinoutVectorPin `json:"pins"`
+	Variant   string             `json:"variant"`
+	Counts    map[string]int     `json:"counts"`
+	Pins      []pinoutVectorPin  `json:"pins"`
+	SpecCount int                `json:"spec_count"` // the number of effective specs of the variant, exact
+	Specs     []pinoutVectorSpec `json:"specs"`
 }
 
 type pinoutVectors struct {
@@ -142,6 +160,9 @@ func checkPinoutVector(p *Pinout, v pinoutVectors) []string {
 		if need := min(minSpotChecks, len(pins)); len(ve.Pins) < need {
 			add("%s: %d spot checks, want at least %d", label, len(ve.Pins), need)
 		}
+		for _, msg := range checkSpecVectors(p, ve) {
+			add("%s: %s", label, msg)
+		}
 		checked := map[string]bool{}
 		for _, sp := range ve.Pins {
 			pin, found := byNumber[sp.Number]
@@ -168,6 +189,67 @@ func checkPinoutVector(p *Pinout, v pinoutVectors) []string {
 			} else {
 				add("the vector has no entry for variant %s", id)
 			}
+		}
+	}
+	return problems
+}
+
+// checkSpecVectors checks the key data of one variant: spec_count is exact (0 for a variant without specs) and at least
+// minSpotChecks specs (all when fewer) are checked, each with its source in ref.
+func checkSpecVectors(p *Pinout, ve pinoutVectorVariant) []string {
+	var problems []string
+	add := func(format string, args ...any) { problems = append(problems, fmt.Sprintf(format, args...)) }
+	specs := p.SpecsOf(ve.Variant)
+	if ve.SpecCount != len(specs) {
+		add("spec_count = %d, but the variant has %d specs", ve.SpecCount, len(specs))
+	}
+	if need := min(minSpotChecks, len(specs)); len(ve.Specs) < need {
+		add("%d spec checks, want at least %d", len(ve.Specs), need)
+	}
+	same := func(a, b *float64) bool {
+		if a == nil || b == nil {
+			return a == b
+		}
+		return *a == *b || math.Abs(*a-*b) <= 1e-9*math.Max(math.Abs(*a), math.Abs(*b))
+	}
+	show := func(v *float64) string {
+		if v == nil {
+			return "null"
+		}
+		return strconv.FormatFloat(*v, 'g', 12, 64)
+	}
+	checked := map[string]bool{}
+	for _, c := range ve.Specs {
+		var matches []Spec
+		for _, s := range specs {
+			if s.Param == c.Param && (c.Cond == nil || s.Cond["en"] == *c.Cond) {
+				matches = append(matches, s)
+			}
+		}
+		name := c.Param
+		if c.Cond != nil && *c.Cond != "" {
+			name += " (" + *c.Cond + ")"
+		}
+		switch {
+		case len(matches) == 0:
+			add("the variant has no spec %s", name)
+			continue
+		case len(matches) > 1:
+			add("spec %s occurs %d times; give the condition in cond", name, len(matches))
+			continue
+		}
+		s := matches[0]
+		switch {
+		case checked[s.key()]:
+			add("spec %s is checked twice", name)
+		case !same(s.Min, c.Min) || !same(s.Typ, c.Typ) || !same(s.Max, c.Max):
+			add("spec %s is min %s, typ %s, max %s; the vector says min %s, typ %s, max %s", name, show(s.Min), show(s.Typ), show(s.Max), show(c.Min), show(c.Typ), show(c.Max))
+		case s.Text["en"] != c.Text:
+			add("spec %s has the text %q, the vector says %q", name, s.Text["en"], c.Text)
+		}
+		checked[s.key()] = true
+		if strings.TrimSpace(c.Ref) == "" {
+			add("spec %s has no ref (the source of the check)", name)
 		}
 	}
 	return problems

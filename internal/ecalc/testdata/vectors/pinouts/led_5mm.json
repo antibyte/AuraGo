@@ -1,0 +1,129 @@
+{
+  "pinout": "led_5mm",
+  "variants": [
+    {
+      "variant": "red",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 83012 Rev. 2.7, page 6 (top view: A left, C right at the flat)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 83012 Rev. 2.7, page 6 (top view: A left, C right at the flat)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "LED, 5 mm, red, tinted diffused",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "colour",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Red, λd 612 … 630 nm",
+          "ref": "p. 1, parts table; p. 2, dominant wavelength (IF = 10 mA)"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 20 mA",
+          "min": null,
+          "typ": 2.0,
+          "max": 3.0,
+          "ref": "p. 2, optical and electrical characteristics"
+        },
+        {
+          "param": "vr",
+          "min": null,
+          "typ": null,
+          "max": 6.0,
+          "ref": "p. 2, absolute maximum ratings"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 10 µA",
+          "min": 6.0,
+          "typ": 15.0,
+          "max": null,
+          "ref": "p. 2, optical and electrical characteristics (VR row)"
+        }
+      ]
+    },
+    {
+      "variant": "yellow",
+      "counts": {
+        "signal": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "Vishay 83012 Rev. 2.7, page 6 (top view: A left, C right at the flat)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "Vishay 83012 Rev. 2.7, page 6 (top view: A left, C right at the flat)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "LED, 5 mm, yellow, tinted diffused",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "colour",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Yellow, λd 581 … 594 nm",
+          "ref": "p. 1, parts table; p. 2, dominant wavelength (IF = 10 mA)"
+        },
+        {
+          "param": "vf",
+          "cond": "IF = 20 mA",
+          "min": null,
+          "typ": 2.4,
+          "max": 3.0,
+          "ref": "p. 2, optical and electrical characteristics"
+        },
+        {
+          "param": "vr",
+          "min": null,
+          "typ": null,
+          "max": 6.0,
+          "ref": "p. 2, absolute maximum ratings"
+        },
+        {
+          "param": "vbr",
+          "cond": "IR = 10 µA",
+          "min": 6.0,
+          "typ": 15.0,
+          "max": null,
+          "ref": "p. 2, optical and electrical characteristics (VR row)"
+        }
+      ]
+    }
+  ]
+}

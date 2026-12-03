@@ -1,0 +1,143 @@
+{
+  "pinout": "lcd4004",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 8,
+        "signal": 5,
+        "ground": 2,
+        "power": 2,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "DB7",
+          "type": "data",
+          "ref": "Newhaven NHD-0440WH-ATMI-JT# page 4, 1-4 = DB7-DB4, and page 3 pin table 1 = DB7; Crystalfontz CFAH4004A1-TMI-JT page 6, 1 = DB7"
+        },
+        {
+          "number": "9",
+          "name": "E1",
+          "type": "signal",
+          "ref": "Newhaven page 4, 9 = E1 operation enable signal for top 2 lines; Crystalfontz page 6, 9 = E1"
+        },
+        {
+          "number": "13",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Newhaven page 4, 13 = VSS ground; Crystalfontz page 6, 13 = VSS 0v"
+        },
+        {
+          "number": "14",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Newhaven page 4, 14 = VDD +5.0V; Crystalfontz page 6, 14 = VDD 5.0v"
+        },
+        {
+          "number": "15",
+          "name": "E2",
+          "type": "signal",
+          "ref": "Newhaven page 4, 15 = E2 for bottom 2 lines; Crystalfontz page 6, 15 = E2"
+        },
+        {
+          "number": "16",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Newhaven page 4, 16 = NC no connect; Crystalfontz page 6, 16 = NC"
+        },
+        {
+          "number": "18",
+          "name": "LED-",
+          "type": "ground",
+          "ref": "Newhaven page 4, 18 = LED- backlight cathode (ground); Crystalfontz page 6, 18 = K"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "ST7066U (2 chips)",
+          "ref": "Newhaven NHD-0440WH-ATMI-JT# page 2, 2 Built-in controllers (ST7066U); Crystalfontz CFAH4004A1-TMI-JT page 4"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "40 × 4 characters",
+          "ref": "Newhaven NHD-0440WH-ATMI-JT# page 1 and 2, 4 lines x 40 characters"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Parallel, 4/8-bit, E1 and E2",
+          "ref": "Newhaven NHD-0440WH-ATMI-JT# page 3 note 6 (ST7066U 8/4-bit MPU interface) and page 4; Crystalfontz CFAH4004A1-TMI-JT page 4 (Interface: 4-Bit or 8-Bit 6800 Parallel)"
+        },
+        {
+          "param": "vsupply",
+          "cond": "white backlight versions NHD-0440WH-ATMI-JT# and CFAH4004A1-TMI-JT",
+          "min": 4.5,
+          "typ": 5.0,
+          "max": 5.5,
+          "text": "",
+          "ref": "Newhaven NHD-0440WH-ATMI-JT# page 5, Supply Voltage VDD; Crystalfontz CFAH4004A1-TMI-JT page 7, 9. Electrical Characteristics"
+        },
+        {
+          "param": "vsupply",
+          "cond": "yellow-green version NHD-0440AZ-FL-YBW",
+          "min": 4.8,
+          "typ": 5.0,
+          "max": 5.2,
+          "text": "",
+          "ref": "Newhaven NHD-0440AZ-FL-YBW page 5, Supply Voltage VDD"
+        },
+        {
+          "param": "icc",
+          "cond": "VDD = 5.0 V, 25 °C, NHD-0440WH-ATMI-JT# and CFAH4004A1-TMI-JT",
+          "min": 0.0018,
+          "typ": 0.0035,
+          "max": 0.007,
+          "text": "",
+          "ref": "Newhaven NHD-0440WH-ATMI-JT# page 5, Supply Current IDD; Crystalfontz CFAH4004A1-TMI-JT page 7"
+        },
+        {
+          "param": "ibl",
+          "cond": "white backlight, VLED = 3.5 V",
+          "min": 0.02,
+          "typ": 0.064,
+          "max": 0.08,
+          "text": "",
+          "ref": "Newhaven NHD-0440WH-ATMI-JT# page 5, Backlight Supply Current ILED; Crystalfontz CFAH4004A1-TMI-JT page 8"
+        },
+        {
+          "param": "ibl",
+          "cond": "yellow-green backlight, VLED = 5.0 V, resistor on the board (NHD-0440AZ-FL-YBW)",
+          "min": 0.24,
+          "typ": 0.32,
+          "max": 0.48,
+          "text": "",
+          "ref": "Newhaven NHD-0440AZ-FL-YBW page 5, Backlight Supply Current ILED"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 253.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "Newhaven NHD-0440WH-ATMI-JT# page 5 (TOP, listed as absolute max); Crystalfontz CFAH4004A1-TMI-JT page 4 and 7"
+        }
+      ]
+    }
+  ]
+}

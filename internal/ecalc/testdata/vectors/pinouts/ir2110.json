@@ -94,6 +94,108 @@
           "type": "nc",
           "ref": "Infineon PD60147 rev. V, page 5 Lead Assignments, 14 Lead PDIP: position 14 has no lead and no label in the figure"
         }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "High and low side gate driver for N-channel MOSFET and IGBT (IR2110)",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 25,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 2, Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "voffset_max",
+          "min": null,
+          "typ": null,
+          "max": 500,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 2, Recommended Operating Conditions, VS"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 1.6,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 2, Absolute Maximum Ratings, PD"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 2, Absolute Maximum Ratings, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 2, Absolute Maximum Ratings, TS"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC, low side fixed supply",
+          "min": 10,
+          "typ": null,
+          "max": 20,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 2, Recommended Operating Conditions, VCC"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": 0.00018,
+          "max": 0.00034,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 3, Static Electrical Characteristics, IQCC"
+        },
+        {
+          "param": "iout_pk",
+          "cond": "source current per channel, output high short-circuit pulsed current, VO = 0 V, VIN = VDD, PW ≤ 10 µs",
+          "min": 2,
+          "typ": 2.5,
+          "max": null,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 3, Static Electrical Characteristics, IO+"
+        },
+        {
+          "param": "tpd",
+          "cond": "turn-on propagation delay, VS = 0 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C",
+          "min": null,
+          "typ": 1.2e-07,
+          "max": 1.5e-07,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 3, Dynamic Electrical Characteristics, ton"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": null,
+          "max": 75,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 2, Absolute Maximum Ratings, RTHJA"
+        },
+        {
+          "param": "top",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "Infineon IR2110 PD60147 rev. V p. 2, Recommended Operating Conditions, TA"
+        }
       ]
     }
   ]

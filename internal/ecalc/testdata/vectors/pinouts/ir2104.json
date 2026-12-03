@@ -57,6 +57,115 @@
           "type": "power",
           "ref": "Infineon (International Rectifier) PD60046-S, page 4 Lead Assignments, 8 Lead PDIP: lead 8 VB; Lead Definitions: VB High side floating supply"
         }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Half-bridge gate driver for N-channel MOSFET and IGBT, one input with dead time",
+          "ref": "Infineon IR2104 PD60046-S p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 25,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 2, Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "voffset_max",
+          "min": null,
+          "typ": null,
+          "max": 600,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 2, Recommended Operating Conditions, VS; p. 1 Product Summary"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 1,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 2, Absolute Maximum Ratings, PD"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 2, Absolute Maximum Ratings, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 2, Absolute Maximum Ratings, TS"
+        },
+        {
+          "param": "vsupply",
+          "min": 10,
+          "typ": null,
+          "max": 20,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 2, Recommended Operating Conditions, VCC"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": 0.00015,
+          "max": 0.00027,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 3, Static Electrical Characteristics, IQCC"
+        },
+        {
+          "param": "iout_pk",
+          "cond": "source current per channel, output high short-circuit pulsed current, VO = 0 V, VIN = 5 V, PW ≤ 10 µs",
+          "min": 0.13,
+          "typ": 0.21,
+          "max": null,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 3, Static Electrical Characteristics, IO+"
+        },
+        {
+          "param": "tpd",
+          "cond": "turn-on propagation delay, VS = 0 V, CL = 1000 pF, VBIAS = 15 V, TA = 25 °C",
+          "min": null,
+          "typ": 6.8e-07,
+          "max": 8.2e-07,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 3, Dynamic Electrical Characteristics, ton"
+        },
+        {
+          "param": "tdead",
+          "min": 4e-07,
+          "typ": 5.2e-07,
+          "max": 6.5e-07,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 3, Dynamic Electrical Characteristics, DT; p. 1 Product Summary"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": null,
+          "max": 125,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 2, Absolute Maximum Ratings, RthJA"
+        },
+        {
+          "param": "top",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "Infineon IR2104 PD60046-S p. 2, Recommended Operating Conditions, TA"
+        }
       ]
     }
   ]

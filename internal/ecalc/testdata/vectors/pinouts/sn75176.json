@@ -46,6 +46,107 @@
           "type": "power",
           "ref": "TI SLLS101I, Table 4-1 \"Power input, connect to 5V power source\" (page 3)"
         }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RS-485 / RS-422 differential bus transceiver (SN75176B)",
+          "ref": "TI SLLS101I p. 1, title"
+        },
+        {
+          "param": "vin_max",
+          "min": -10,
+          "typ": null,
+          "max": 15,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 7,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.1 Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.75,
+          "typ": 5,
+          "max": 5.25,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.2 Recommended Operating Conditions, VCC"
+        },
+        {
+          "param": "vin",
+          "min": -7,
+          "typ": null,
+          "max": 12,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.2 Recommended Operating Conditions"
+        },
+        {
+          "param": "icc",
+          "cond": "driver and receiver enabled, no load, total package, VCC = 5 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.042,
+          "max": 0.07,
+          "text": "",
+          "ref": "TI SLLS101I p. 5, 5.4 Electrical Characteristics - Driver, ICC"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.06,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.2, IOH and IOL, driver"
+        },
+        {
+          "param": "tpd",
+          "cond": "receiver, low-to-high output, CL = 15 pF, VID = 0 to 3 V, TA = 25 °C",
+          "min": null,
+          "typ": 2.1e-08,
+          "max": 3.5e-08,
+          "text": "",
+          "ref": "TI SLLS101I p. 6, 5.7 Switching Characteristics - Receiver, tPLH"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 88.1,
+          "max": null,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.3 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLLS101I p. 4, 5.2, TA"
+        }
       ]
     }
   ]

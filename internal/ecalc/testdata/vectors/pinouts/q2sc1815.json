@@ -1,0 +1,77 @@
+{
+  "pinout": "q2sc1815",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 50.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang 2SC1815 TO-92 sheet Rev. 2.1, p. 1 Maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.15,
+          "text": "",
+          "ref": "Jiangsu Changjiang 2SC1815 TO-92 sheet Rev. 2.1, p. 1 Maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 6 V; ranks O 70 to 140, Y 120 to 240, GR 200 to 400, BL 350 to 700",
+          "min": 70.0,
+          "typ": null,
+          "max": 700.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang 2SC1815 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, hFE, and classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 1 mA, VCE = 10 V, f = 30 MHz",
+          "min": 80000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Jiangsu Changjiang 2SC1815 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 100 mA, IB = 10 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.25,
+          "text": "",
+          "ref": "Jiangsu Changjiang 2SC1815 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang 2SC1815 Rev. 2.1 page 1 '1.EMITTER 2.COLLECTOR 3.BASE' beside the TO-92 drawing (leads 1 2 3)"
+        },
+        {
+          "number": "2",
+          "name": "C",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang 2SC1815 Rev. 2.1 page 1 '1.EMITTER 2.COLLECTOR 3.BASE' beside the TO-92 drawing (leads 1 2 3)"
+        },
+        {
+          "number": "3",
+          "name": "B",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang 2SC1815 Rev. 2.1 page 1 '1.EMITTER 2.COLLECTOR 3.BASE' beside the TO-92 drawing (leads 1 2 3)"
+        }
+      ]
+    }
+  ]
+}

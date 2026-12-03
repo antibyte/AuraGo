@@ -1,0 +1,124 @@
+{
+  "pinout": "irlb8721",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "Infineon IRLB8721PbF PD-97390 (dated 22 April 2009), PDF page 1: table G Gate, D Drain, S Source and the TO-220AB picture with D, S, G labels"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "Infineon IRLB8721PbF PD-97390 (dated 22 April 2009), PDF page 1: table G Gate, D Drain, S Source and the TO-220AB picture with D, S, G labels"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "Infineon IRLB8721PbF PD-97390 (dated 22 April 2009), PDF page 1: table G Gate, D Drain, S Source and the TO-220AB picture with D, S, G labels"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p1 benefits, p2 RDS(on) at 4.5 V"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 1, Absolute Maximum Ratings / PDF p2 V(BR)DSS"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C, VGS = 10 V",
+          "min": null,
+          "typ": null,
+          "max": 62.0,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 1, Absolute Maximum Ratings (ID @ TC = 25 °C)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 1, Absolute Maximum Ratings (PD @ TC = 25 °C)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 1, Absolute Maximum Ratings (TJ, TSTG -55 to +175 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 25 µA",
+          "min": 1.35,
+          "typ": 1.8,
+          "max": 2.35,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 31 A",
+          "min": null,
+          "typ": 0.0065,
+          "max": 0.0087,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 2, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 4.5 V, ID = 25 A",
+          "min": null,
+          "typ": 0.0131,
+          "max": 0.016,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 2, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 4.5 V, VDS = 15 V, ID = 25 A",
+          "min": null,
+          "typ": 7.6e-09,
+          "max": 1.3e-08,
+          "text": "",
+          "ref": "Infineon IRLB8721 PD-97390 (dated 22 April 2009), PDF page 2, Electrical Characteristics (Qg)"
+        }
+      ]
+    }
+  ]
+}

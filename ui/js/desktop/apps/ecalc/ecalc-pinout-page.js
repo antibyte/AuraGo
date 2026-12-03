@@ -9,9 +9,15 @@
    keyboard path is the button in the first cell of every row. The filter box matches number, name, function, type name, wire
    name and notes, dims the other contacts and hides the other rows. The variant and the view are remembered per item
    (store.saveCalc(item.id, {choices: {variant, view}})).
-   options: {item, store, t, icon, uid, onFavorite, pinTypes, wires} (the options object of every page creator, see
-   ecalc-shell.js; pinTypes and wires are `pin_types` and `wires` of the catalog); returns {el, layout, refresh, focusFilter, dispose}.
-   Publishes window.ECalcPinoutPage = { create }. */
+   The key data ("Kenndaten", section.ec-pin-specs, between the drawing with its table and the notes) shows the `specs` of the
+   item, or of the shown variant (the list is already the effective one: no merging here): one table per non-empty section
+   (info, limit, char) with the parameter (symbol and name), the value and the condition (the column is left out when no spec of
+   the section has one). A value is composed by specValue(): a text, a plain limit ("45 V"), one bound of a characteristic with
+   its prefix ("max. 800"), "min ... max" and "(typ. x)"; numbers go through options.units.format(v, dim, unit, 9) (the digits
+   of a transcribed table cell) with the decimal comma of the table pages.
+   options: {item, units, store, t, icon, uid, decimalComma, onFavorite, pinTypes, wires} (the options object of every page creator,
+   see ecalc-shell.js; pinTypes and wires are `pin_types` and `wires` of the catalog); returns {el, layout, refresh, focusFilter,
+   dispose}. Publishes window.ECalcPinoutPage = { create, specValue, specGroups, SPEC_SIG }. */
 (function () {
     'use strict';
 
@@ -22,6 +28,33 @@
     const MIN_SCALE = 0.72, MAX_SCALE = 1.6, TALL = 640;
     const COPIED_MS = 1600;
     const oneLine = text => String(text == null ? '' : text).replace(/[\t\r\n]+/g, ' ');
+    const SPEC_SIG = 9; // the digits of a transcribed table cell (TRANSCRIBED_SIG of ecalc-table-page.js): the shortest decimal prints
+    const SPEC_SECTIONS = ['info', 'limit', 'char'];
+    const isNumber = value => typeof value === 'number' && Number.isFinite(value);
+
+    // "min ... max" of two formatted numbers: the unit that both end with is written once ("-55 ... 150 \u00b0C").
+    function spanText(low, high) {
+        const split = text => { const at = text.indexOf(' '); return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + 1)]; };
+        const [lowNumber, lowUnit] = split(low), [highNumber, highUnit] = split(high);
+        return lowUnit === highUnit ? lowNumber + ' \u2026 ' + highNumber + (highUnit ? ' ' + highUnit : '') : low + ' \u2026 ' + high;
+    }
+    // The tables of the key data: the non-empty sections in the order info, limit, char, each with its rows (spec and value text)
+    // and whether it has a condition column (only when some spec of the section has a condition).
+    function specGroups(list, format, t) {
+        return SPEC_SECTIONS.map(section => {
+            const rows = list.filter(spec => spec && spec.section === section);
+            return { section, conditions: rows.some(spec => spec.cond), rows: rows.map(spec => ({ spec, value: specValue(spec, format, t) })) };
+        }).filter(group => group.rows.length);
+    }
+    // The value cell of one spec. format(number, spec) -> text (units and decimal comma); t gives min., typ. and max.
+    function specValue(spec, format, t) {
+        if (spec.text !== null && spec.text !== undefined && spec.text !== '') return String(spec.text);
+        const lo = isNumber(spec.min) ? format(spec.min, spec) : '', ty = isNumber(spec.typ) ? format(spec.typ, spec) : '', hi = isNumber(spec.max) ? format(spec.max, spec) : '';
+        if (lo && hi) return spanText(lo, hi) + (ty ? ' (' + t('desktop.ecalc_spec_typ') + ' ' + ty + ')' : '');
+        const given = [[t('desktop.ecalc_spec_min'), lo], [t('desktop.ecalc_spec_typ'), ty], [t('desktop.ecalc_spec_max'), hi]].filter(entry => entry[1]);
+        if (given.length === 1 && spec.section === 'limit') return given[0][1];
+        return given.map(entry => entry[0] + ' ' + entry[1]).join(', ');
+    }
 
     function create(options) {
         const { item, store, t, icon, uid } = options;
@@ -32,6 +65,8 @@
         const typeName = id => (typeInfo.get(id) || {}).name || id;
         const wireName = id => (wireInfo.get(id) || {}).name || id;
         const variants = Array.isArray(item.variants) ? item.variants : [];
+        const units = options.units;
+        const comma = text => (options.decimalComma ? text.replace(/(\d)\.(\d)/g, '$1,$2') : text);
         const twoViews = !!item.views && (shape.type === 'rows' || shape.type === 'circular');
         const saved = (store.calcState(item.id) || {}).choices || {};
         const st = {
@@ -44,6 +79,17 @@
             if (!variants.length) return Array.isArray(item.pins) ? item.pins : [];
             return (variants.find(v => v.id === st.variant) || variants[0]).pins || [];
         };
+        const specsNow = () => {
+            const own = variants.length ? (variants.find(v => v.id === st.variant) || variants[0]) : item;
+            const list = Array.isArray(own.specs) ? own.specs : (Array.isArray(item.specs) ? item.specs : []);
+            return list.filter(spec => spec && SPEC_SECTIONS.includes(spec.section));
+        };
+        const specNumber = (value, spec) => {
+            if (!units) return comma(String(value));
+            const text = units.format(value, spec.dim, spec.unit || '', SPEC_SIG) || units.format(value, spec.dim, '', SPEC_SIG) || String(value);
+            return comma(text);
+        };
+        const specTitle = section => (section === 'info' ? t('desktop.ecalc_spec_info') : section === 'limit' ? t('desktop.ecalc_spec_limits') : t('desktop.ecalc_spec_chars'));
         const favoriteLabel = () => (store.isFavorite(item.id) ? t('desktop.ecalc_favorite_remove') : t('desktop.ecalc_favorite_add'));
         const paragraphs = text => String(text || '').split(/\n{2,}/).filter(part => part.trim()).map(part => '<p>' + esc(part.trim()) + '</p>').join('');
         const swatch = (type) => {
@@ -79,11 +125,13 @@
             + '<input class="ec-filter-input" type="search" autocomplete="off" spellcheck="false" maxlength="64" placeholder="' + esc(t('desktop.ecalc_pin_filter')) + '" aria-label="' + esc(t('desktop.ecalc_pin_filter')) + '"><kbd class="ec-kbd">/</kbd></label>'
             + '<span class="ec-table-count" role="status" aria-live="polite"></span></div>'
             + '<div class="ec-table-scroll ec-pin-scroll" role="region" tabindex="0" aria-label="' + esc(item.name) + '"><table class="ec-table ec-pin-table"><caption class="ec-sr">' + esc(item.name) + '</caption><thead></thead><tbody></tbody></table></div></section></div>'
+            + '<section class="ec-pin-specs" aria-labelledby="' + uid + '-specs" hidden><h3 id="' + uid + '-specs">' + esc(t('desktop.ecalc_spec_title')) + '</h3><p class="ec-pin-specs-note">' + esc(t('desktop.ecalc_spec_note')) + '</p><div class="ec-pin-specs-body"></div></section>'
             + (item.notes ? '<section class="ec-table-notes ec-pin-notes"><h3>' + esc(t('desktop.ecalc_table_notes')) + '</h3>' + paragraphs(item.notes) + '</section>' : '')
             + '<p class="ec-source"><strong>' + esc(t('desktop.ecalc_source')) + ':</strong> ' + esc(item.source || '') + '</p>';
 
         const hostEl = el.querySelector('.ec-pin-art-host'), legendEl = el.querySelector('.ec-pin-legend'), detailEl = el.querySelector('.ec-pin-detail');
         const filterEl = el.querySelector('.ec-filter-input'), countEl = el.querySelector('.ec-table-count');
+        const specsEl = el.querySelector('.ec-pin-specs'), specsBody = el.querySelector('.ec-pin-specs-body');
         const scrollEl = el.querySelector('.ec-pin-scroll'), headEl = el.querySelector('thead'), bodyEl = el.querySelector('tbody');
 
         // ---- filter, rows ---------------------------------------------------------------------------------------
@@ -108,6 +156,17 @@
                 : '<tr class="ec-table-empty"><td colspan="' + (wires ? 6 : 5) + '">' + esc(t('desktop.ecalc_pin_no_match')) + '</td></tr>';
             const total = pinsNow().length;
             countEl.textContent = st.query.trim() ? t('desktop.ecalc_pin_rows_filtered', { shown: shown.length, total }) : t('desktop.ecalc_pin_rows', { total });
+        }
+
+        function renderSpecs() {
+            const list = specsNow();
+            specsEl.hidden = !list.length;
+            specsBody.innerHTML = specGroups(list, specNumber, t).map(({ section, conditions, rows }) => {
+                const head = '<tr><th scope="col">' + esc(t('desktop.ecalc_spec_param')) + '</th><th scope="col">' + esc(t('desktop.ecalc_spec_value')) + '</th>' + (conditions ? '<th scope="col">' + esc(t('desktop.ecalc_spec_cond')) + '</th>' : '') + '</tr>';
+                const body = rows.map(({ spec, value }) => '<tr data-param="' + esc(spec.param) + '"><th scope="row">' + (spec.symbol ? '<span class="ec-spec-sym">' + Typeset.labelHTML(spec.symbol) + '</span> ' : '') + '<span class="ec-spec-name">' + esc(spec.name) + '</span></th>'
+                    + '<td class="ec-spec-value' + (spec.text ? ' ec-spec-text' : '') + '">' + esc(value) + '</td>' + (conditions ? '<td class="ec-spec-cond">' + esc(spec.cond || '') + '</td>' : '') + '</tr>').join('');
+                return '<div class="ec-pin-spec-block" data-section="' + section + '"><div class="ec-pin-spec-scroll" role="region" tabindex="0" aria-label="' + esc(specTitle(section)) + '"><table class="ec-table ec-pin-spec-table" data-conditions="' + (conditions ? 'true' : 'false') + '"><caption class="ec-pin-spec-cap">' + esc(specTitle(section)) + '</caption><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
+            }).join('');
         }
 
         function renderLegend() {
@@ -198,7 +257,12 @@
             const wires = hasWire();
             const head = [t('desktop.ecalc_pin_number'), t('desktop.ecalc_pin_name'), t('desktop.ecalc_pin_function'), t('desktop.ecalc_pin_type')].concat(wires ? [t('desktop.ecalc_pin_wire')] : [], [t('desktop.ecalc_pin_notes')]);
             const rows = visiblePins().map(pin => [pin.number, pin.name, pin.function, typeName(pin.type)].concat(wires ? [pin.wire ? wireName(pin.wire) : ''] : [], [pin.notes || '']));
-            return [head].concat(rows).map(row => row.map(oneLine).join('\t')).join('\n');
+            const text = [head].concat(rows).map(row => row.map(oneLine).join('\t')).join('\n');
+            const specs = specsNow();
+            if (!specs.length) return text;
+            const blocks = specGroups(specs, specNumber, t).map(({ section, rows }) => specTitle(section) + '\n'
+                + rows.map(({ spec, value }) => [[spec.symbol, spec.name].filter(Boolean).join(' '), value, spec.cond || ''].map(oneLine).join('\t').replace(/\t+$/, '')).join('\n'));
+            return text + '\n\n' + t('desktop.ecalc_spec_title') + '\n' + blocks.join('\n\n');
         }
 
         function paintActions() {
@@ -212,6 +276,7 @@
         function renderAll() {
             renderLegend();
             renderTable();
+            renderSpecs();
             renderDrawing();
             if (st.selected && !pinsNow().some(pin => pin.number === st.selected)) st.selected = '';
             paintMarks();
@@ -303,5 +368,5 @@
         };
     }
 
-    window.ECalcPinoutPage = { create };
+    window.ECalcPinoutPage = { create, specValue, specGroups, SPEC_SIG };
 })();

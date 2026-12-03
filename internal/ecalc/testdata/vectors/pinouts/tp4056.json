@@ -1,0 +1,146 @@
+{
+  "pinout": "tp4056",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 5,
+        "ground": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "TEMP",
+          "type": "signal",
+          "ref": "NanJing Top Power TP4056 datasheet, page 1, PACKAGE/ORDER INFORMATION figure SOP-8 and page 2 pin descriptions"
+        },
+        {
+          "number": "2",
+          "name": "PROG",
+          "type": "signal",
+          "ref": "NanJing Top Power TP4056 datasheet, page 1, PACKAGE/ORDER INFORMATION figure SOP-8 and page 2 pin descriptions"
+        },
+        {
+          "number": "3",
+          "name": "GND",
+          "type": "ground",
+          "ref": "NanJing Top Power TP4056 datasheet, page 1, PACKAGE/ORDER INFORMATION figure SOP-8 and page 2 pin descriptions"
+        },
+        {
+          "number": "4",
+          "name": "VCC",
+          "type": "power",
+          "ref": "NanJing Top Power TP4056 datasheet, page 1, PACKAGE/ORDER INFORMATION figure SOP-8 and page 2 pin descriptions"
+        },
+        {
+          "number": "5",
+          "name": "BAT",
+          "type": "power",
+          "ref": "NanJing Top Power TP4056 datasheet, page 1, PACKAGE/ORDER INFORMATION figure SOP-8 and page 2 pin descriptions"
+        },
+        {
+          "number": "6",
+          "name": "STDBY",
+          "type": "signal",
+          "ref": "NanJing Top Power TP4056 datasheet, page 1, PACKAGE/ORDER INFORMATION figure SOP-8 and page 2 pin descriptions"
+        },
+        {
+          "number": "7",
+          "name": "CHRG",
+          "type": "signal",
+          "ref": "NanJing Top Power TP4056 datasheet, page 1, PACKAGE/ORDER INFORMATION figure SOP-8 and page 2 pin descriptions"
+        },
+        {
+          "number": "8",
+          "name": "CE",
+          "type": "signal",
+          "ref": "NanJing Top Power TP4056 datasheet, page 1, PACKAGE/ORDER INFORMATION figure SOP-8 and page 2 pin descriptions"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Linear Li-ion battery charger",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "VCC, -0.3 V to 8 V",
+          "min": null,
+          "typ": null,
+          "max": 8.0,
+          "text": "",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 1 (absolute maximum ratings)"
+        },
+        {
+          "param": "tj",
+          "cond": "junction temperature, thermal regulation holds it at 145 °C",
+          "min": null,
+          "typ": null,
+          "max": 418.15,
+          "text": "",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 1 (absolute maximum ratings) and page 2 (TLIM)"
+        },
+        {
+          "param": "vin",
+          "cond": "input supply voltage",
+          "min": 4.0,
+          "typ": 5.0,
+          "max": 8.0,
+          "text": "",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 2 (electrical characteristics, VCC)"
+        },
+        {
+          "param": "icc",
+          "cond": "charge mode, RPROG = 1.2 kΩ",
+          "min": null,
+          "typ": 0.00015,
+          "max": 0.0005,
+          "text": "",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 2 (ICC)"
+        },
+        {
+          "param": "iq",
+          "cond": "standby mode (charge terminated)",
+          "min": null,
+          "typ": 5.4999999999999995e-05,
+          "max": 9.999999999999999e-05,
+          "text": "",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 2 (ICC)"
+        },
+        {
+          "param": "vout",
+          "cond": "regulated (float) voltage, 0 °C ≤ TA ≤ 85 °C, IBAT = 40 mA",
+          "min": 4.137,
+          "typ": 4.2,
+          "max": 4.263,
+          "text": "",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 2 (VFLOAT)"
+        },
+        {
+          "param": "iout",
+          "cond": "programmable charge current up to 1000 mA (RPROG = 1.2 kΩ: 950 mA to 1050 mA)",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 1 (features) and page 2 (IBAT)"
+        },
+        {
+          "param": "top",
+          "cond": "operating ambient temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "text": "",
+          "ref": "TP4056 datasheet (NanJing Top Power ASIC), page 1 (absolute maximum ratings)"
+        }
+      ]
+    }
+  ]
+}

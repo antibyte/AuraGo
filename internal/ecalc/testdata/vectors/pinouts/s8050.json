@@ -1,0 +1,149 @@
+{
+  "pinout": "s8050",
+  "variants": [
+    {
+      "variant": "s8050",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 25.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 TO-92 sheet Rev. 2.1, p. 1 Maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 TO-92 sheet Rev. 2.1, p. 1 Maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 50 mA, VCE = 1 V; ranks B 85 to 160, C 120 to 200, D 160 to 300, D3 300 to 400",
+          "min": 85.0,
+          "typ": null,
+          "max": 400.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, hFE(1), and hFE(1) classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 20 mA, VCE = 6 V, f = 30 MHz",
+          "min": 150000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 500 mA, IB = 50 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.6,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 Rev. 2.1 page 1 '1.EMITTER 2.BASE 3.COLLECTOR' and marking figure E B C; onsemi SS8050/D Rev. 2 page 1 '1. Emitter 2. Base 3. Collector'"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 Rev. 2.1 page 1 '1.EMITTER 2.BASE 3.COLLECTOR' and marking figure E B C; onsemi SS8050/D Rev. 2 page 1 '1. Emitter 2. Base 3. Collector'"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 Rev. 2.1 page 1 '1.EMITTER 2.BASE 3.COLLECTOR' and marking figure E B C; onsemi SS8050/D Rev. 2 page 1 '1. Emitter 2. Base 3. Collector'"
+        }
+      ]
+    },
+    {
+      "variant": "ss8050",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 25.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 TO-92 sheet Rev. 2.1, p. 1 Maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "onsemi SS8050/D Rev. 2 (February 2022), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 100 mA, VCE = 1 V; classes B 85 to 160, C 120 to 200, D 160 to 300",
+          "min": 85.0,
+          "typ": null,
+          "max": 300.0,
+          "text": "",
+          "ref": "onsemi SS8050/D Rev. 2 (February 2022), p. 2 Electrical characteristics, hFE2 and hFE classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 50 mA, VCE = 10 V",
+          "min": 100000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi SS8050/D Rev. 2 (February 2022), p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 800 mA, IB = 80 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "onsemi SS8050/D Rev. 2 (February 2022), p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 Rev. 2.1 page 1 '1.EMITTER 2.BASE 3.COLLECTOR' and marking figure E B C; onsemi SS8050/D Rev. 2 page 1 '1. Emitter 2. Base 3. Collector'"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 Rev. 2.1 page 1 '1.EMITTER 2.BASE 3.COLLECTOR' and marking figure E B C; onsemi SS8050/D Rev. 2 page 1 '1. Emitter 2. Base 3. Collector'"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 Rev. 2.1 page 1 '1.EMITTER 2.BASE 3.COLLECTOR' and marking figure E B C; onsemi SS8050/D Rev. 2 page 1 '1. Emitter 2. Base 3. Collector'"
+        }
+      ]
+    }
+  ]
+}

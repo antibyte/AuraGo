@@ -14,10 +14,12 @@ import (
 // ecalcPinoutKeys lists every desktop.* string of the pinout pages (ECalc phase 4): the sections of the Pinouts list and the
 // strings of the page. The names of the pin types and of the wire colours come from the catalog, not from here.
 var ecalcPinoutKeys = []string{
-	"desktop.ecalc_group_audio", "desktop.ecalc_group_boards", "desktop.ecalc_group_data", "desktop.ecalc_group_debug", "desktop.ecalc_group_ics", "desktop.ecalc_group_modules", "desktop.ecalc_group_pc_power", "desktop.ecalc_group_vehicle_mains",
+	"desktop.ecalc_group_audio", "desktop.ecalc_group_boards", "desktop.ecalc_group_data", "desktop.ecalc_group_debug", "desktop.ecalc_group_discretes", "desktop.ecalc_group_displays", "desktop.ecalc_group_ics", "desktop.ecalc_group_modules", "desktop.ecalc_group_pc_power", "desktop.ecalc_group_vehicle_mains",
 	"desktop.ecalc_pin_copy", "desktop.ecalc_pin_drawing", "desktop.ecalc_pin_face", "desktop.ecalc_pin_filter", "desktop.ecalc_pin_function", "desktop.ecalc_pin_legend",
 	"desktop.ecalc_pin_name", "desktop.ecalc_pin_no_match", "desktop.ecalc_pin_notes", "desktop.ecalc_pin_number", "desktop.ecalc_pin_pick", "desktop.ecalc_pin_rows",
 	"desktop.ecalc_pin_rows_filtered", "desktop.ecalc_pin_select", "desktop.ecalc_pin_type", "desktop.ecalc_pin_variant", "desktop.ecalc_pin_view", "desktop.ecalc_pin_wire",
+	"desktop.ecalc_spec_chars", "desktop.ecalc_spec_cond", "desktop.ecalc_spec_info", "desktop.ecalc_spec_limits", "desktop.ecalc_spec_max", "desktop.ecalc_spec_min", "desktop.ecalc_spec_note",
+	"desktop.ecalc_spec_param", "desktop.ecalc_spec_title", "desktop.ecalc_spec_typ", "desktop.ecalc_spec_value",
 }
 
 var ecalcPinoutPlaceholders = map[string][]string{
@@ -29,8 +31,8 @@ var ecalcPinoutPlaceholders = map[string][]string{
 
 func TestECalcPinoutLocaleKeys(t *testing.T) {
 	t.Parallel()
-	if len(ecalcPinoutKeys) != 26 {
-		t.Errorf("%d pinout keys are listed, want the 26 of the plan", len(ecalcPinoutKeys))
+	if len(ecalcPinoutKeys) != 39 {
+		t.Errorf("%d pinout keys are listed, want the 39 of the plan", len(ecalcPinoutKeys))
 	}
 	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		words := readMergedLangMap(t, lang)
@@ -152,7 +154,7 @@ func TestECalcPinoutPageUsesTheStore(t *testing.T) {
 	t.Parallel()
 	page := ecalcScripts(t)["ecalc-pinout-page.js"]
 	for _, marker := range []string{
-		"window.ECalcPinoutPage = { create };", "store.saveCalc(item.id, { choices: { variant: st.variant, view: st.view } })", "store.calcState(item.id)", `aria-live="polite"`,
+		"window.ECalcPinoutPage = { create, specValue, specGroups, SPEC_SIG };", `class="ec-pin-specs"`, "options.units", "SPEC_SIG", "ec-pin-spec-table", "store.saveCalc(item.id, { choices: { variant: st.variant, view: st.view } })", "store.calcState(item.id)", `aria-live="polite"`,
 		"el.dataset.pinout = item.id;", "Draw.layout(shape, pins, { view: st.view })", "Draw.svg({", `class="ec-pin-rowbtn"`, "CSS.escape(", "window.ECalcCalcPage.copyText(plainText())", "store.flush()",
 		"event.key === 'Escape'", "focusFilter()", "layout()", "refresh()", "dispose()",
 	} {

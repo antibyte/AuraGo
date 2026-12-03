@@ -45,6 +45,109 @@
           "type": "power",
           "ref": "TI SLFS023I, Figure 4-1 and Table 4-1 (page 2)"
         }
+      ],
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual precision timer (bipolar), two NE555-type timers",
+          "ref": "TI SLFS023I p. 1, title and description"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 18,
+          "text": "",
+          "ref": "TI SLFS023I p. 3, 5.1 Absolute Maximum Ratings, VCC"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLFS023I p. 3, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLFS023I p. 3, 5.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.5,
+          "typ": null,
+          "max": 16,
+          "text": "",
+          "ref": "TI SLFS023I p. 3, 5.3 Recommended Operating Conditions, VCC"
+        },
+        {
+          "param": "icc",
+          "cond": "both timers, output low, no load, VCC = 5 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.006,
+          "max": 0.012,
+          "text": "",
+          "ref": "TI SLFS023I p. 6, 5.5 Electrical Characteristics (continued), supply current"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "text": "",
+          "ref": "TI SLFS023I p. 3, 5.3, IO"
+        },
+        {
+          "param": "fmax",
+          "min": null,
+          "typ": null,
+          "max": 100000,
+          "text": "",
+          "ref": "TI SLFS023I p. 8, astable operation"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLFS023I p. 3, 5.3, TA"
+        },
+        {
+          "param": "icc",
+          "cond": "both timers, output high, no load, VCC = 5 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.004,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI SLFS023I p. 6, 5.5 (continued)"
+        },
+        {
+          "param": "icc",
+          "cond": "both timers, output low, no load, VCC = 15 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.02,
+          "max": 0.03,
+          "text": "",
+          "ref": "TI SLFS023I p. 6, 5.5 (continued)"
+        },
+        {
+          "param": "icc",
+          "cond": "both timers, output high, no load, VCC = 15 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.018,
+          "max": 0.026,
+          "text": "",
+          "ref": "TI SLFS023I p. 6, 5.5 (continued)"
+        }
       ]
     }
   ]

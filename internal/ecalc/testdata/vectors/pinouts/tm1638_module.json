@@ -1,0 +1,121 @@
+{
+  "pinout": "tm1638_module",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "VCC",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Handson MDU1093 page 2, pin assignment VCC 5~Vdc, and the drawing/photograph silkscreen VCC at the top of J1"
+        },
+        {
+          "number": "GND",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Handson MDU1093 page 2, GND Ground"
+        },
+        {
+          "number": "STB",
+          "name": "STB",
+          "type": "signal",
+          "ref": "Handson MDU1093 page 2, STB Chip Select Input; Titan Micro TM1638 V2.2 page 1, STB pin"
+        },
+        {
+          "number": "CLK",
+          "name": "CLK",
+          "type": "data",
+          "ref": "Handson MDU1093 page 2, CLK Clock Input"
+        },
+        {
+          "number": "DIO",
+          "name": "DIO",
+          "type": "data",
+          "ref": "Handson MDU1093 page 2, DIO Data Input/output"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "TM1638",
+          "ref": "Handson MDU1093 page 1, Controller: TM1638; Titan Micro TM1638 V2.2 page 1"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "8 digits, 8 LEDs, 8 keys",
+          "ref": "Handson MDU1093 page 1, Brief Data: Display Type 8-Digit 7-Segment, LED 8, Key 8"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "3-wire serial (CLK, STB, DIO)",
+          "ref": "Handson MDU1093 page 1, Interface: 3 Lines Serial (CLK, STB, DIO); Titan Micro TM1638 V2.2 page 1, Serial interfaces (CLK, STB, DIO)"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Red digits and 8 red 3 mm LEDs",
+          "ref": "Handson MDU1093 page 1, LED: 8 Red Color 3mm; photograph page 2"
+        },
+        {
+          "param": "vsupply",
+          "cond": "module",
+          "min": null,
+          "typ": 5.0,
+          "max": null,
+          "text": "",
+          "ref": "Handson MDU1093 page 1, Supply Voltage: 5V, and page 2, VCC 5~Vdc"
+        },
+        {
+          "param": "vsupply",
+          "cond": "TM1638 chip, electrical characteristics",
+          "min": 4.5,
+          "typ": 5.0,
+          "max": 5.5,
+          "text": "",
+          "ref": "Titan Micro TM1638 V2.2 page 15, Normal operating range VDD 5 V; Electrical Characteristics (VDD = 4.5 ~ 5.5 V)"
+        },
+        {
+          "param": "fmax",
+          "cond": "clock CLK, duty ratio 50 %",
+          "min": null,
+          "typ": null,
+          "max": 1000000.0,
+          "text": "",
+          "ref": "Titan Micro TM1638 V2.2 page 16, Maximum clock frequency Fmax 1 MHz"
+        },
+        {
+          "param": "top",
+          "cond": "TM1638 chip",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "text": "",
+          "ref": "Titan Micro TM1638 V2.2 page 15, Operating temperature Topt -40 ~ +85 °C"
+        }
+      ]
+    }
+  ]
+}

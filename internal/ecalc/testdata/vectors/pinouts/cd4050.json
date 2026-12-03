@@ -1,0 +1,88 @@
+{
+  "pinout": "cd4050",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 12,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "TI SCHS046L, Figure 4-2 (CD4050B D, DW, N, NS, PW packages, 16-pin) and Pin Functions: CD4050B, page 3 and 4"
+        },
+        {
+          "number": "2",
+          "name": "G",
+          "type": "signal",
+          "ref": "TI SCHS046L, Figure 4-2 (CD4050B D, DW, N, NS, PW packages, 16-pin) and Pin Functions: CD4050B, page 3 and 4"
+        },
+        {
+          "number": "9",
+          "name": "D",
+          "type": "signal",
+          "ref": "TI SCHS046L, Figure 4-2 (CD4050B D, DW, N, NS, PW packages, 16-pin) and Pin Functions: CD4050B, page 3 and 4"
+        },
+        {
+          "number": "13",
+          "name": "NC",
+          "type": "nc",
+          "ref": "TI SCHS046L, Figure 4-2 (CD4050B D, DW, N, NS, PW packages, 16-pin) and Pin Functions: CD4050B, page 3 and 4"
+        }
+      ],
+      "spec_count": 6,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Hex non-inverting buffer / level converter, CMOS",
+          "ref": "TI SCHS046L (revised February 2026), p. 1 title"
+        },
+        {
+          "param": "vsupply",
+          "min": 3.0,
+          "typ": null,
+          "max": 18.0,
+          "ref": "TI SCHS046L (revised February 2026), p. 6, section 5.3 Recommended Operating Conditions: VCC"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "ref": "TI SCHS046L (revised February 2026), p. 5, section 5.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tpd",
+          "cond": "tPLH (low to high), VIN = 10 V, VCC = 10 V, CL = 50 pF, TA = 25 °C",
+          "min": null,
+          "typ": 4e-08,
+          "max": 8e-08,
+          "ref": "TI SCHS046L (revised February 2026), p. 11, section 5.6 Electrical Characteristics: AC, CD4050B"
+        },
+        {
+          "param": "tpd",
+          "cond": "tPHL (high to low), VIN = 10 V, VCC = 10 V, CL = 50 pF, TA = 25 °C",
+          "min": null,
+          "typ": 2.2e-08,
+          "max": 5.5e-08,
+          "ref": "TI SCHS046L (revised February 2026), p. 11, section 5.6 Electrical Characteristics: AC, CD4050B"
+        },
+        {
+          "param": "top",
+          "min": 218.15,
+          "typ": null,
+          "max": 398.15,
+          "ref": "TI SCHS046L (revised February 2026), p. 6, section 5.3 Recommended Operating Conditions: TA"
+        }
+      ]
+    }
+  ]
+}

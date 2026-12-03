@@ -1,0 +1,77 @@
+{
+  "pinout": "q2n5401",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 150.0,
+          "text": "",
+          "ref": "onsemi/Fairchild 2N5401 Rev. 2.1 (May 2016), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.6,
+          "text": "",
+          "ref": "onsemi/Fairchild 2N5401 Rev. 2.1 (May 2016), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 10 mA, VCE = 5 V; standard class 60 to 240, Y class 120 to 240",
+          "min": 60.0,
+          "typ": null,
+          "max": 240.0,
+          "text": "",
+          "ref": "onsemi/Fairchild 2N5401 Rev. 2.1 (May 2016), p. 2 Electrical characteristics, hFE1"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 10 V, f = 100 MHz",
+          "min": 100000000.0,
+          "typ": null,
+          "max": 400000000.0,
+          "text": "",
+          "ref": "onsemi/Fairchild 2N5401 Rev. 2.1 (May 2016), p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 1 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "text": "",
+          "ref": "onsemi/Fairchild 2N5401 Rev. 2.1 (May 2016), p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi/Fairchild 2N5401 Rev. 2.1, page 1 TO-92 picture with '1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang 2N5401 page 1 '1. EMITTER 2. BASE 3. COLLECTOR'"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi/Fairchild 2N5401 Rev. 2.1, page 1 TO-92 picture with '1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang 2N5401 page 1 '1. EMITTER 2. BASE 3. COLLECTOR'"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi/Fairchild 2N5401 Rev. 2.1, page 1 TO-92 picture with '1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang 2N5401 page 1 '1. EMITTER 2. BASE 3. COLLECTOR'"
+        }
+      ]
+    }
+  ]
+}

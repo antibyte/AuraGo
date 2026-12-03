@@ -22,6 +22,19 @@
     - {number: "6", name: "2IN-", function: {en: "Inverting input of comparator 2", de: "Invertierender Eingang von Komparator 2"}, type: signal}
     - {number: "7", name: "2OUT", function: {en: "Output of comparator 2, open collector", de: "Ausgang von Komparator 2, Open Collector"}, type: signal, notes: {en: "Needs a pull-up resistor to the logic supply: the output only pulls low.", de: "Braucht einen Pull-up-Widerstand zur Logikversorgung: Der Ausgang zieht nur nach low."}}
     - {number: "8", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+  specs:
+    - {param: type, text: {en: "Dual differential comparator, open-collector outputs", de: "Doppel-Differenzkomparator, Open-Collector-Ausgänge"}}
+    - {param: vcc_max, max: "36 V", cond: {en: "non-B versions; B versions: 38 V", de: "Nicht-B-Typen; B-Typen: 38 V"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "2 V", max: "30 V", cond: {en: "LM393 (non-B, non-V devices); LM393B: 2 V to 36 V", de: "LM393 (nicht B, nicht V); LM393B: 2 V bis 36 V"}}
+    - {param: icc, typ: "0.45 mA", max: "1 mA", cond: {en: "both comparators, VCC = 5 V, no load, TA = 25 °C", de: "beide Komparatoren, VCC = 5 V, ohne Last, TA = 25 °C"}}
+    - {param: iout, max: "20 mA", cond: {en: "output current IO, non-B versions", de: "Ausgangsstrom IO, Nicht-B-Typen"}}
+    - {param: tresp, typ: "1.3 µs", cond: {en: "100 mV input step with 5 mV overdrive, RL = 5.1 kΩ to 5 V, CL = 15 pF, TA = 25 °C", de: "100-mV-Eingangssprung mit 5 mV Übersteuerung, RL = 5,1 kΩ an 5 V, CL = 15 pF, TA = 25 °C"}}
+    - {param: tresp, typ: "0.3 µs", cond: {en: "TTL-level input step, RL = 5.1 kΩ to 5 V, CL = 15 pF, TA = 25 °C", de: "TTL-Pegel-Eingangssprung, RL = 5,1 kΩ an 5 V, CL = 15 pF, TA = 25 °C"}}
+    - {param: vos, typ: "2 mV", max: "5 mV", cond: {en: "LM393, VCC = 5 V to 30 V, VO = 1.4 V, TA = 25 °C", de: "LM393, VCC = 5 V bis 30 V, VO = 1,4 V, TA = 25 °C"}}
+    - {param: ib, typ: "25 nA", max: "250 nA", cond: {en: "VO = 1.4 V, TA = 25 °C; magnitude (flows out of the input)", de: "VO = 1,4 V, TA = 25 °C; Betrag (fließt aus dem Eingang)"}}
+    - {param: top, min: "0 °C", max: "70 °C", cond: "LM393, LM393A"}
 
 - id: lm339
   kind: pinout
@@ -50,6 +63,20 @@
     - {number: "12", name: "GND", function: {en: "Ground (negative supply)", de: "Masse (negative Versorgung)"}, type: ground}
     - {number: "13", name: "4OUT", function: {en: "Output of comparator 4 (inputs on pins 10 and 11), open collector", de: "Ausgang von Komparator 4 (Eingänge an Pin 10 und 11), Open Collector"}, type: signal, notes: {en: "Needs a pull-up resistor: the output only pulls low.", de: "Braucht einen Pull-up-Widerstand: Der Ausgang zieht nur nach low."}}
     - {number: "14", name: "3OUT", function: {en: "Output of comparator 3 (inputs on pins 8 and 9), open collector", de: "Ausgang von Komparator 3 (Eingänge an Pin 8 und 9), Open Collector"}, type: signal, notes: {en: "Needs a pull-up resistor: the output only pulls low.", de: "Braucht einen Pull-up-Widerstand: Der Ausgang zieht nur nach low."}}
+  specs:
+    - {param: type, text: {en: "Quad differential comparator, open-collector outputs", de: "Vierfach-Differenzkomparator, Open-Collector-Ausgänge"}}
+    - {param: vcc_max, max: "36 V"}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "2 V", max: "30 V", cond: {en: "LM339 (non-B, non-V devices); LM339B: 2 V to 36 V", de: "LM339 (nicht B, nicht V); LM339B: 2 V bis 36 V"}}
+    - {param: icc, typ: "0.8 mA", max: "2 mA", cond: {en: "all four comparators, VCC = 5 V, VO = 2.5 V, no load, TA = 25 °C", de: "alle vier Komparatoren, VCC = 5 V, VO = 2,5 V, ohne Last, TA = 25 °C"}}
+    - {param: iout, max: "20 mA", cond: {en: "output current IO", de: "Ausgangsstrom IO"}}
+    - {param: tresp, typ: "1.3 µs", cond: {en: "100 mV input step with 5 mV overdrive, RL = 5.1 kΩ to 5 V, CL = 15 pF, TA = 25 °C", de: "100-mV-Eingangssprung mit 5 mV Übersteuerung, RL = 5,1 kΩ an 5 V, CL = 15 pF, TA = 25 °C"}}
+    - {param: tresp, typ: "0.3 µs", cond: {en: "TTL-level input step, RL = 5.1 kΩ to 5 V, CL = 15 pF, TA = 25 °C", de: "TTL-Pegel-Eingangssprung, RL = 5,1 kΩ an 5 V, CL = 15 pF, TA = 25 °C"}}
+    - {param: vos, typ: "2 mV", max: "5 mV", cond: {en: "LM339, VCC = 5 V to 30 V, VO = 1.4 V, TA = 25 °C", de: "LM339, VCC = 5 V bis 30 V, VO = 1,4 V, TA = 25 °C"}}
+    - {param: ib, typ: "25 nA", max: "250 nA", cond: {en: "VO = 1.4 V, TA = 25 °C; magnitude (flows out of the input)", de: "VO = 1,4 V, TA = 25 °C; Betrag (fließt aus dem Eingang)"}}
+    - {param: rth_ja, typ: "114.9 °C/W", cond: "PDIP (N), 14 pins"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: {en: "LM339x (junction)", de: "LM339x (Sperrschicht)"}}
 
 - id: lm386
   kind: pinout
@@ -72,6 +99,24 @@
     - {number: "6", name: "VS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
     - {number: "7", name: "BYPASS", function: {en: "Bypass decoupling of the internal bias", de: "Abblockung der internen Vorspannung"}, type: signal}
     - {number: "8", name: "GAIN", function: {en: "Gain setting, the other end of the internal 1.35 kΩ resistor (see pin 1)", de: "Verstärkungseinstellung, das andere Ende des internen 1,35-kΩ-Widerstands (siehe Pin 1)"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Low-voltage audio power amplifier", de: "Audio-Leistungsverstärker für niedrige Spannung"}}
+    - {param: vcc_max, max: "15 V", cond: "LM386N-1, LM386N-3, LM386M-1"}
+    - {param: vcc_max, max: "22 V", cond: "LM386N-4"}
+    - {param: ptot, max: "1.25 W", cond: {en: "LM386N package dissipation", de: "LM386N, Gehäuseverlustleistung"}}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "4 V", max: "12 V", cond: "LM386N-1, LM386N-3, LM386M-1, LM386MM-1"}
+    - {param: vsupply, min: "5 V", max: "18 V", cond: "LM386N-4"}
+    - {param: vin, min: "-0.4 V", max: "0.4 V", cond: {en: "analog input voltage VI (absolute maximum the same)", de: "analoge Eingangsspannung VI (Absolutwert ebenso)"}}
+    - {param: iq, typ: "4 mA", max: "8 mA", cond: "VS = 6 V, VIN = 0"}
+    - {param: ib, typ: "250 nA", cond: {en: "VS = 6 V, pins 2 and 3 open", de: "VS = 6 V, Pins 2 und 3 offen"}}
+    - {param: av, typ: "26 dB", cond: {en: "VS = 6 V, f = 1 kHz, pins 1 and 8 open", de: "VS = 6 V, f = 1 kHz, Pins 1 und 8 offen"}}
+    - {param: av, typ: "46 dB", cond: {en: "VS = 6 V, f = 1 kHz, 10 µF from pin 1 to pin 8", de: "VS = 6 V, f = 1 kHz, 10 µF von Pin 1 nach Pin 8"}}
+    - {param: pout, min: "250 mW", typ: "325 mW", cond: "LM386N-1, LM386M-1, LM386MM-1: VS = 6 V, RL = 8 Ω, THD = 10 %"}
+    - {param: pout, min: "500 mW", typ: "700 mW", cond: "LM386N-3: VS = 9 V, RL = 8 Ω, THD = 10 %"}
+    - {param: pout, min: "700 mW", typ: "1 W", cond: "LM386N-4: VS = 16 V, RL = 32 Ω, THD = 10 %"}
+    - {param: rth_ja, typ: "53.4 °C/W", cond: "PDIP (P), 8 pins"}
+    - {param: top, min: "0 °C", max: "70 °C"}
 
 - id: max232
   kind: pinout
@@ -102,6 +147,21 @@
     - {number: "14", name: "T1OUT", function: {en: "RS-232 output of driver 1 (input on pin 11), to the remote system", de: "RS-232-Ausgang von Treiber 1 (Eingang an Pin 11), zur Gegenstelle"}, type: data}
     - {number: "15", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
     - {number: "16", name: "VCC", function: {en: "Supply, 4.5 V to 5.5 V", de: "Versorgung, 4,5 V bis 5,5 V"}, type: power}
+  specs:
+    - {param: type, text: {en: "Dual RS-232 driver/receiver with charge pump, 5 V supply", de: "Doppel-RS-232-Treiber/-Empfänger mit Ladungspumpe, 5-V-Versorgung"}}
+    - {param: vin_max, max: "30 V", cond: {en: "receiver inputs R1IN, R2IN (±)", de: "Empfängereingänge R1IN, R2IN (±)"}}
+    - {param: vcc_max, max: "6 V"}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "4.5 V", typ: "5 V", max: "5.5 V"}
+    - {param: icc, typ: "8 mA", max: "10 mA", cond: {en: "VCC = 5.5 V, all outputs open, TA = 25 °C, C1 to C4 = 1 µF", de: "VCC = 5,5 V, alle Ausgänge offen, TA = 25 °C, C1 bis C4 = 1 µF"}}
+    - {param: vout, min: "5 V", typ: "7 V", cond: {en: "driver high-level output voltage VOH, RL = 3 kΩ to GND", de: "Treiber High-Pegel VOH, RL = 3 kΩ gegen GND"}}
+    - {param: vout, typ: "-7 V", max: "-5 V", cond: {en: "driver low-level output voltage VOL, RL = 3 kΩ to GND", de: "Treiber Low-Pegel VOL, RL = 3 kΩ gegen GND"}}
+    - {param: iout, typ: "10 mA", cond: {en: "driver short-circuit output current IOS, magnitude (±), VCC = 5.5 V, VO = 0 V", de: "Treiber Kurzschlussstrom IOS, Betrag (±), VCC = 5,5 V, VO = 0 V"}}
+    - {param: slew, max: "30 V/µs", cond: {en: "driver slew rate, RL = 3 kΩ to 7 kΩ", de: "Treiber-Anstiegsgeschwindigkeit, RL = 3 kΩ bis 7 kΩ"}}
+    - {param: rate, typ: "120 kbit/s", cond: {en: "one TOUT switching, RL = 3 kΩ, C1 to C4 = 1 µF, VCC = 5 V", de: "ein TOUT schaltet, RL = 3 kΩ, C1 bis C4 = 1 µF, VCC = 5 V"}}
+    - {param: rth_ja, typ: "60.6 °C/W", cond: "PDIP (N), 16 pins"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: {en: "MAX232 (MAX232I: -40 °C to 85 °C)", de: "MAX232 (MAX232I: -40 °C bis 85 °C)"}}
 
 - id: l293d
   kind: pinout
@@ -132,6 +192,23 @@
     - {number: "14", name: "4Y", function: {en: "Output of driver 4", de: "Ausgang von Treiber 4"}, type: signal}
     - {number: "15", name: "4A", function: {en: "Logic input of driver 4, non-inverting", de: "Logikeingang von Treiber 4, nicht invertierend"}, type: signal}
     - {number: "16", name: "VCC1", function: {en: "Logic supply, 4.5 V to 7 V (5 V typical)", de: "Logikversorgung, 4,5 V bis 7 V (typisch 5 V)"}, type: power}
+  specs:
+    - {param: type, text: {en: "Quadruple half-H driver with clamp diodes (L293D)", de: "Vierfach-Halbbrückentreiber mit Klemmdioden (L293D)"}}
+    - {param: vin_max, max: "7 V", cond: {en: "input voltage", de: "Eingangsspannung"}}
+    - {param: vcc_max, max: "36 V", cond: {en: "VCC1 (logic supply) and VCC2 (output supply), each", de: "VCC1 (Logikversorgung) und VCC2 (Ausgangsversorgung), jeweils"}}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "4.5 V", max: "7 V", cond: {en: "VCC1, logic supply", de: "VCC1, Logikversorgung"}}
+    - {param: vsupply, min: "4.5 V", max: "36 V", cond: {en: "VCC2, output supply, at least VCC1", de: "VCC2, Ausgangsversorgung, mindestens VCC1"}}
+    - {param: icc, typ: "13 mA", max: "22 mA", cond: {en: "logic supply ICC1, all outputs high, IO = 0", de: "Logikversorgung ICC1, alle Ausgänge high, IO = 0"}}
+    - {param: icc, typ: "35 mA", max: "60 mA", cond: {en: "logic supply ICC1, all outputs low, IO = 0", de: "Logikversorgung ICC1, alle Ausgänge low, IO = 0"}}
+    - {param: icc, typ: "14 mA", max: "24 mA", cond: {en: "output supply ICC2, all outputs high, IO = 0", de: "Ausgangsversorgung ICC2, alle Ausgänge high, IO = 0"}}
+    - {param: iout, max: "600 mA", cond: {en: "L293D, continuous output current per channel", de: "L293D, Dauer-Ausgangsstrom je Kanal"}}
+    - {param: iout_pk, max: "1.2 A", cond: {en: "L293D, per channel, nonrepetitive, t ≤ 100 µs", de: "L293D, je Kanal, nicht wiederholt, t ≤ 100 µs"}}
+    - {param: tpd, typ: "800 ns", cond: {en: "L293DNE (PDIP), low-to-high output from A input, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C", de: "L293DNE (PDIP), Ausgang low nach high ab A-Eingang, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C"}}
+    - {param: tpd, typ: "400 ns", cond: {en: "L293DNE (PDIP), high-to-low output from A input, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C", de: "L293DNE (PDIP), Ausgang high nach low ab A-Eingang, VCC1 = 5 V, VCC2 = 24 V, CL = 30 pF, TA = 25 °C"}}
+    - {param: rth_ja, typ: "36.4 °C/W", cond: "PDIP (NE), 16 pins"}
+    - {param: top, min: "0 °C", max: "70 °C"}
 
 - id: attiny85
   kind: pinout
@@ -254,6 +331,19 @@
     - {number: "12", name: "2THRES", function: {en: "Timer 2, threshold input: ends the timing when it rises above 2CONT", de: "Timer 2, Schwellwerteingang: beendet die Zeit, wenn er über 2CONT steigt"}, type: signal}
     - {number: "13", name: "2DISCH", function: {en: "Timer 2, open-collector output that discharges the timing capacitor", de: "Timer 2, Open-Collector-Ausgang, der den Zeitkondensator entlädt"}, type: signal}
     - {number: "14", name: "VCC", function: {en: "Supply, 4.5 V to 16 V, shared by both timers", de: "Versorgung, 4,5 V bis 16 V, gemeinsam für beide Timer"}, type: power}
+  specs:
+    - {param: type, text: {en: "Dual precision timer (bipolar), two NE555-type timers", de: "Doppel-Präzisions-Timer (bipolar), zwei Timer vom Typ NE555"}}
+    - {param: vcc_max, max: "18 V"}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "4.5 V", max: "16 V", cond: "NA556, NE556, SA556"}
+    - {param: icc, typ: "6 mA", max: "12 mA", cond: {en: "both timers, output low, no load, VCC = 5 V, TA = 25 °C", de: "beide Timer, Ausgang low, ohne Last, VCC = 5 V, TA = 25 °C"}}
+    - {param: icc, typ: "4 mA", max: "10 mA", cond: {en: "both timers, output high, no load, VCC = 5 V, TA = 25 °C", de: "beide Timer, Ausgang high, ohne Last, VCC = 5 V, TA = 25 °C"}}
+    - {param: icc, typ: "20 mA", max: "30 mA", cond: {en: "both timers, output low, no load, VCC = 15 V, TA = 25 °C", de: "beide Timer, Ausgang low, ohne Last, VCC = 15 V, TA = 25 °C"}}
+    - {param: icc, typ: "18 mA", max: "26 mA", cond: {en: "both timers, output high, no load, VCC = 15 V, TA = 25 °C", de: "beide Timer, Ausgang high, ohne Last, VCC = 15 V, TA = 25 °C"}}
+    - {param: iout, max: "200 mA", cond: {en: "output sink or source current per timer, recommended", de: "Ausgang Senke oder Quelle je Timer, empfohlen"}}
+    - {param: fmax, max: "100 kHz", cond: {en: "astable operation; the sheet advises 100 kHz or below", de: "astabiler Betrieb; das Datenblatt rät zu 100 kHz oder weniger"}}
+    - {param: top, min: "0 °C", max: "70 °C", cond: "NE556"}
 
 - id: lm741
   kind: pinout
@@ -276,6 +366,26 @@
     - {number: "6", name: "OUTPUT", function: {en: "Output", de: "Ausgang"}, type: signal}
     - {number: "7", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
     - {number: "8", name: "NC", function: {en: "Not connected; leave open", de: "Nicht angeschlossen; offen lassen"}, type: nc}
+  specs:
+    - {param: type, text: {en: "General-purpose operational amplifier (LM741, LM741A, LM741C)", de: "Universal-Operationsverstärker (LM741, LM741A, LM741C)"}}
+    - {param: vcc_max, max: "18 V", cond: {en: "LM741C, each rail (±)", de: "LM741C, je Schiene (±)"}}
+    - {param: vcc_max, max: "22 V", cond: {en: "LM741, LM741A, each rail (±)", de: "LM741, LM741A, je Schiene (±)"}}
+    - {param: ptot, max: "500 mW"}
+    - {param: tj, max: "100 °C", cond: "LM741C"}
+    - {param: tj, max: "150 °C", cond: "LM741, LM741A"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "10 V", max: "18 V", cond: {en: "LM741C, each rail of the split supply (±10 V to ±18 V)", de: "LM741C, je Schiene der symmetrischen Versorgung (±10 V bis ±18 V)"}}
+    - {param: vsupply, min: "10 V", max: "22 V", cond: {en: "LM741, LM741A, each rail of the split supply (±10 V to ±22 V)", de: "LM741, LM741A, je Schiene der symmetrischen Versorgung (±10 V bis ±22 V)"}}
+    - {param: icc, typ: "1.7 mA", max: "2.8 mA", cond: {en: "LM741, LM741C, VS = ±15 V, TA = 25 °C, no load", de: "LM741, LM741C, VS = ±15 V, TA = 25 °C, ohne Last"}}
+    - {param: gbw, typ: "1.5 MHz", cond: {en: "LM741A only, bandwidth, TA = 25 °C, unity gain, calculated as 0.35/rise time; the LM741 and LM741C tables give no bandwidth", de: "nur LM741A, Bandbreite, TA = 25 °C, Verstärkung 1, berechnet als 0,35/Anstiegszeit; die Tabellen von LM741 und LM741C nennen keine Bandbreite"}}
+    - {param: slew, typ: "0.5 V/µs", cond: {en: "LM741, LM741C, TA = 25 °C, unity gain", de: "LM741, LM741C, TA = 25 °C, Verstärkung 1"}}
+    - {param: slew, typ: "0.7 V/µs", cond: {en: "LM741A, TA = 25 °C, unity gain", de: "LM741A, TA = 25 °C, Verstärkung 1"}}
+    - {param: vos, typ: "2 mV", max: "6 mV", cond: "LM741C, RS ≤ 10 kΩ, TA = 25 °C"}
+    - {param: vos, typ: "1 mV", max: "5 mV", cond: "LM741, RS ≤ 10 kΩ, TA = 25 °C"}
+    - {param: ib, typ: "80 nA", max: "500 nA", cond: "LM741, LM741C, TA = 25 °C"}
+    - {param: rth_ja, typ: "100 °C/W", cond: "PDIP (P), 8 pins"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: "LM741C"}
+    - {param: top, min: "-55 °C", max: "125 °C", cond: "LM741, LM741A"}
 
 - id: uln2803
   kind: pinout
@@ -308,6 +418,18 @@
     - {number: "16", name: "3C", function: {en: "Output of channel 3 (Darlington collector)", de: "Ausgang von Kanal 3 (Darlington-Kollektor)"}, type: signal}
     - {number: "17", name: "2C", function: {en: "Output of channel 2 (Darlington collector)", de: "Ausgang von Kanal 2 (Darlington-Kollektor)"}, type: signal}
     - {number: "18", name: "1C", function: {en: "Output of channel 1 (Darlington collector)", de: "Ausgang von Kanal 1 (Darlington-Kollektor)"}, type: signal}
+  specs:
+    - {param: type, text: {en: "Eight-channel Darlington sink driver array (ULN2803A)", de: "Acht-Kanal-Darlington-Senkentreiber-Array (ULN2803A)"}}
+    - {param: vceo, max: "50 V", cond: {en: "collector-emitter voltage per channel", de: "Kollektor-Emitter-Spannung je Kanal"}}
+    - {param: vin_max, max: "30 V", cond: {en: "input voltage", de: "Eingangsspannung"}}
+    - {param: tj, min: "-65 °C", max: "150 °C", cond: {en: "operating virtual junction (absolute maximum)", de: "Sperrschicht im Betrieb (Absolutwert)"}}
+    - {param: vsupply, max: "50 V", cond: {en: "VCC (COM pin supply), recommended operating range 0 V to 50 V", de: "VCC (COM-Pin-Versorgung), empfohlener Bereich 0 V bis 50 V"}}
+    - {param: vin, min: "0 V", max: "5 V", cond: {en: "recommended input voltage VI", de: "empfohlene Eingangsspannung VI"}}
+    - {param: iout_pk, max: "500 mA", cond: {en: "peak collector current per channel", de: "Kollektor-Spitzenstrom je Kanal"}}
+    - {param: vce_sat, typ: "0.9 V", max: "1.1 V", cond: "II = 250 µA, IC = 100 mA"}
+    - {param: vce_sat, typ: "1 V", max: "1.3 V", cond: "II = 350 µA, IC = 200 mA"}
+    - {param: vce_sat, typ: "1.3 V", max: "1.6 V", cond: "II = 500 µA, IC = 350 mA"}
+    - {param: vf, typ: "1.7 V", max: "2 V", cond: {en: "clamp diode, IF = 350 mA", de: "Klemmdiode, IF = 350 mA"}}
 
 - id: sn75176
   kind: pinout
@@ -330,6 +452,21 @@
     - {number: "6", name: "A", function: {en: "Bus line A, non-inverting (RS-485 or RS-422)", de: "Busleitung A, nichtinvertierend (RS-485 oder RS-422)"}, type: data}
     - {number: "7", name: "B", function: {en: "Bus line B, inverting (RS-485 or RS-422)", de: "Busleitung B, invertierend (RS-485 oder RS-422)"}, type: data}
     - {number: "8", name: "VCC", function: {en: "Supply, 4.75 V to 5.25 V", de: "Versorgung, 4,75 V bis 5,25 V"}, type: power}
+  specs:
+    - {param: type, text: {en: "RS-485 / RS-422 differential bus transceiver (SN75176B)", de: "RS-485/RS-422-Differenz-Bus-Transceiver (SN75176B)"}}
+    - {param: vin_max, min: "-10 V", max: "15 V", cond: {en: "voltage range at any bus terminal (absolute maximum range)", de: "Spannungsbereich an jedem Busanschluss (Absolutbereich)"}}
+    - {param: vcc_max, max: "7 V"}
+    - {param: tj, max: "150 °C"}
+    - {param: tstg, min: "-65 °C", max: "150 °C"}
+    - {param: vsupply, min: "4.75 V", typ: "5 V", max: "5.25 V"}
+    - {param: vin, min: "-7 V", max: "12 V", cond: {en: "voltage at any bus terminal, separately or common mode (VI or VIC), recommended", de: "Spannung an jedem Busanschluss, einzeln oder Gleichtakt (VI oder VIC), empfohlen"}}
+    - {param: icc, typ: "42 mA", max: "70 mA", cond: {en: "driver and receiver enabled, no load, total package, VCC = 5 V, TA = 25 °C", de: "Treiber und Empfänger aktiv, ohne Last, ganzes Gehäuse, VCC = 5 V, TA = 25 °C"}}
+    - {param: icc, typ: "26 mA", max: "35 mA", cond: {en: "outputs disabled, no load, total package, VCC = 5 V, TA = 25 °C", de: "Ausgänge gesperrt, ohne Last, ganzes Gehäuse, VCC = 5 V, TA = 25 °C"}}
+    - {param: iout, max: "60 mA", cond: {en: "driver output current, recommended (IOH −60 mA, IOL 60 mA)", de: "Treiber-Ausgangsstrom, empfohlen (IOH −60 mA, IOL 60 mA)"}}
+    - {param: tpd, typ: "21 ns", max: "35 ns", cond: {en: "receiver, low-to-high output, CL = 15 pF, VID = 0 to 3 V, TA = 25 °C", de: "Empfänger, Ausgang low nach high, CL = 15 pF, VID = 0 bis 3 V, TA = 25 °C"}}
+    - {param: tpd, typ: "23 ns", max: "35 ns", cond: {en: "receiver, high-to-low output, CL = 15 pF, VID = 0 to 3 V, TA = 25 °C", de: "Empfänger, Ausgang high nach low, CL = 15 pF, VID = 0 bis 3 V, TA = 25 °C"}}
+    - {param: rth_ja, typ: "88.1 °C/W", cond: "PDIP (P), 8 pins"}
+    - {param: top, min: "0 °C", max: "70 °C", cond: {en: "SN75176B (SN65176B: -40 °C to 105 °C)", de: "SN75176B (SN65176B: -40 °C bis 105 °C)"}}
 
 - id: eeprom_24lc
   kind: pinout

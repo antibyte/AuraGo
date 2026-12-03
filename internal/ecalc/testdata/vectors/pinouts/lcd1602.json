@@ -1,9 +1,166 @@
-{"pinout": "lcd1602", "variants": [{"variant": "", "counts": {"power": 2, "ground": 2, "signal": 4, "data": 8}, "pins": [
-  {"number": "1", "name": "VSS", "type": "ground", "ref": "Tinsharp TC1602A-01T page 5, 1 = VSS 0V Ground, and page 4 drawing; Xiamen Ocular GDM1602K pin table, 1 = VSS GND"},
-  {"number": "3", "name": "V0", "type": "signal", "ref": "Tinsharp page 5, 3 = V0 adjusting supply voltage for LCD driving; GDM1602K, 3 = V0 contrast adjustment"},
-  {"number": "4", "name": "RS", "type": "signal", "ref": "Tinsharp page 5, 4 = RS; GDM1602K, 4 = RS register select; Hitachi HD44780U table Pin Functions, RS"},
-  {"number": "6", "name": "E", "type": "signal", "ref": "Tinsharp page 5, 6 = E; GDM1602K, 6 = E enable signal; Hitachi, E starts data read/write"},
-  {"number": "11", "name": "DB4", "type": "data", "ref": "Tinsharp page 5, 11 = DB4; GDM1602K, 11 = DB4; Hitachi, DB4 to DB7 high order data bus"},
-  {"number": "14", "name": "DB7", "type": "data", "ref": "Tinsharp page 5, 14 = DB7; GDM1602K, 14 = DB7; Hitachi, DB7 can be used as a busy flag"},
-  {"number": "15", "name": "LED+", "type": "power", "ref": "Tinsharp page 5, 15 = LED+ power supply for backlight; GDM1602K, 15 = A +4.2V for LED"},
-  {"number": "16", "name": "LED-", "type": "ground", "ref": "Tinsharp page 5, 16 = LED- backlight ground; GDM1602K, 16 = K power supply for BKL (0V)"}]}]}
+{
+  "pinout": "lcd1602",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 2,
+        "signal": 4,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Tinsharp TC1602A-01T page 5, 1 = VSS 0V Ground, and page 4 drawing; Xiamen Ocular GDM1602K pin table, 1 = VSS GND"
+        },
+        {
+          "number": "3",
+          "name": "V0",
+          "type": "signal",
+          "ref": "Tinsharp page 5, 3 = V0 adjusting supply voltage for LCD driving; GDM1602K, 3 = V0 contrast adjustment"
+        },
+        {
+          "number": "4",
+          "name": "RS",
+          "type": "signal",
+          "ref": "Tinsharp page 5, 4 = RS; GDM1602K, 4 = RS register select; Hitachi HD44780U table Pin Functions, RS"
+        },
+        {
+          "number": "6",
+          "name": "E",
+          "type": "signal",
+          "ref": "Tinsharp page 5, 6 = E; GDM1602K, 6 = E enable signal; Hitachi, E starts data read/write"
+        },
+        {
+          "number": "11",
+          "name": "DB4",
+          "type": "data",
+          "ref": "Tinsharp page 5, 11 = DB4; GDM1602K, 11 = DB4; Hitachi, DB4 to DB7 high order data bus"
+        },
+        {
+          "number": "14",
+          "name": "DB7",
+          "type": "data",
+          "ref": "Tinsharp page 5, 14 = DB7; GDM1602K, 14 = DB7; Hitachi, DB7 can be used as a busy flag"
+        },
+        {
+          "number": "15",
+          "name": "LED+",
+          "type": "power",
+          "ref": "Tinsharp page 5, 15 = LED+ power supply for backlight; GDM1602K, 15 = A +4.2V for LED"
+        },
+        {
+          "number": "16",
+          "name": "LED-",
+          "type": "ground",
+          "ref": "Tinsharp page 5, 16 = LED- backlight ground; GDM1602K, 16 = K power supply for BKL (0V)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "HD44780 or compatible",
+          "ref": "Tinsharp TC1602A-01T page 3, Controller SPLC780D1 or equivalent; Xiamen Ocular GDM1602K, Feature 2, KS0066U or equivalent"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "16 × 2 / 20 × 4 characters",
+          "ref": "Tinsharp TC1602A-01T page 3, Display Format 16x2; TC2004A-01 page 3, 20x4"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Parallel, 4-bit or 8-bit",
+          "ref": "Hitachi HD44780U features, 4-bit or 8-bit MPU interface"
+        },
+        {
+          "param": "vsupply",
+          "cond": "Tinsharp TC1602A-01T, VDD",
+          "min": 4.8,
+          "typ": 5.0,
+          "max": 5.2,
+          "text": "",
+          "ref": "Tinsharp TC1602A-01T page 5, DC Electrical Characteristics, supply voltage for logic VDD"
+        },
+        {
+          "param": "vsupply",
+          "cond": "Xiamen Ocular GDM1602K, +5 V version",
+          "min": 4.7,
+          "typ": 5.0,
+          "max": 5.5,
+          "text": "",
+          "ref": "Xiamen Ocular GDM1602K, Electrical characteristics, Input voltage VDD +5V"
+        },
+        {
+          "param": "vsupply",
+          "cond": "HD44780U chip alone",
+          "min": 2.7,
+          "typ": null,
+          "max": 5.5,
+          "text": "",
+          "ref": "Hitachi HD44780U, features, Low power operation support: 2.7 to 5.5V"
+        },
+        {
+          "param": "vih",
+          "cond": "HD44780U chip, VCC = 4.5 to 5.5 V",
+          "min": 2.2,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Hitachi HD44780U, DC characteristics, VIH1 2.2 V at VCC 4.5 to 5.5 V"
+        },
+        {
+          "param": "icc",
+          "cond": "Xiamen Ocular GDM1602K, VDD = 5 V",
+          "min": null,
+          "typ": 0.0015,
+          "max": 0.004,
+          "text": "",
+          "ref": "Xiamen Ocular GDM1602K, Electrical characteristics, Supply current IDD"
+        },
+        {
+          "param": "ibl",
+          "cond": "Tinsharp TC1602A-01T, yellow-green, 4.1 V",
+          "min": null,
+          "typ": 0.1,
+          "max": null,
+          "text": "",
+          "ref": "Tinsharp TC1602A-01T page 5, LED backlight characteristics, forward current 100 mA at 4.1 V"
+        },
+        {
+          "param": "ibl",
+          "cond": "Xiamen Ocular GDM1602K, 25 °C, 4.2 V",
+          "min": null,
+          "typ": 0.12,
+          "max": 0.16,
+          "text": "",
+          "ref": "Xiamen Ocular GDM1602K, Electrical characteristics, LED forward current IF"
+        },
+        {
+          "param": "top",
+          "cond": "Tinsharp TC1602A-01T",
+          "min": 263.15,
+          "typ": null,
+          "max": 333.15,
+          "text": "",
+          "ref": "Tinsharp TC1602A-01T page 3, Operation temperature -10 to +60 °C"
+        }
+      ]
+    }
+  ]
+}

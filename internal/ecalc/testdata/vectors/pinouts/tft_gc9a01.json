@@ -1,8 +1,142 @@
-{"pinout": "tft_gc9a01", "variants": [{"variant": "", "counts": {"power": 1, "ground": 1, "signal": 4, "data": 2}, "pins": [
-  {"number": "1", "name": "GND", "type": "ground", "ref": "LCDWiki 1.28inch IPS Module interface definition 1 = GND; picture MSP1281_003, rightmost pad GND (square); schematic J1 pin 1 = GND"},
-  {"number": "2", "name": "VCC", "type": "power", "ref": "LCDWiki interface definition 2 = VCC (3.3V/5V); picture, second pad from the right VCC; schematic J1 pin 2 = VCC to the XC6206"},
-  {"number": "3", "name": "SCL", "type": "data", "ref": "LCDWiki interface definition 3 = SCL (SPI bus clock signal); picture SCL; schematic J1 pin 3 = SCL"},
-  {"number": "4", "name": "SDA", "type": "data", "ref": "LCDWiki interface definition 4 = SDA (SPI bus write data signal); picture SDA; schematic J1 pin 4 = SDA"},
-  {"number": "6", "name": "DC", "type": "signal", "ref": "LCDWiki interface definition 6 = DC; picture DC; schematic J1 pin 6 = RS; Galaxycore GC9A01A Rev.1.0, DCX = 0 command, 1 data"},
-  {"number": "7", "name": "CS", "type": "signal", "ref": "LCDWiki interface definition 7 = CS (low level enable); picture CS; schematic J1 pin 7 = CS"},
-  {"number": "8", "name": "BLK", "type": "signal", "ref": "LCDWiki interface definition 8 = BLK; picture, leftmost pad BLK; schematic J1 pin 8 = TFT_BL"}]}]}
+{
+  "pinout": "tft_gc9a01",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "LCDWiki 1.28inch IPS Module interface definition 1 = GND; picture MSP1281_003, rightmost pad GND (square); schematic J1 pin 1 = GND"
+        },
+        {
+          "number": "2",
+          "name": "VCC",
+          "type": "power",
+          "ref": "LCDWiki interface definition 2 = VCC (3.3V/5V); picture, second pad from the right VCC; schematic J1 pin 2 = VCC to the XC6206"
+        },
+        {
+          "number": "3",
+          "name": "SCL",
+          "type": "data",
+          "ref": "LCDWiki interface definition 3 = SCL (SPI bus clock signal); picture SCL; schematic J1 pin 3 = SCL"
+        },
+        {
+          "number": "4",
+          "name": "SDA",
+          "type": "data",
+          "ref": "LCDWiki interface definition 4 = SDA (SPI bus write data signal); picture SDA; schematic J1 pin 4 = SDA"
+        },
+        {
+          "number": "6",
+          "name": "DC",
+          "type": "signal",
+          "ref": "LCDWiki interface definition 6 = DC; picture DC; schematic J1 pin 6 = RS; Galaxycore GC9A01A Rev.1.0, DCX = 0 command, 1 data"
+        },
+        {
+          "number": "7",
+          "name": "CS",
+          "type": "signal",
+          "ref": "LCDWiki interface definition 7 = CS (low level enable); picture CS; schematic J1 pin 7 = CS"
+        },
+        {
+          "number": "8",
+          "name": "BLK",
+          "type": "signal",
+          "ref": "LCDWiki interface definition 8 = BLK; picture, leftmost pad BLK; schematic J1 pin 8 = TFT_BL"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "GC9A01",
+          "ref": "LCDWiki 1.28inch IPS Module page, Driver IC GC9A01; Galaxycore GC9A01A datasheet"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "240 × 240 (round)",
+          "ref": "LCDWiki 1.28inch IPS Module page, Resolution 240*240 (Pixel), active area diameter 32.40 mm"
+        },
+        {
+          "param": "size",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "1.28 inch (round IPS)",
+          "ref": "LCDWiki 1.28inch IPS Module page, Screen Size 1.28 (inch), Type IPS"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "4-wire SPI",
+          "ref": "LCDWiki 1.28inch IPS Module page, Module Interface 4-line SPI interface; pin table without MISO"
+        },
+        {
+          "param": "colour",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "RGB 65K colours (IPS)",
+          "ref": "LCDWiki 1.28inch IPS Module page, Display Color RGB 65K color"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC per the pin table (the parameter table says 3.3 V); 3.3 V regulator on the board",
+          "min": 3.3,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "LCDWiki 1.28inch IPS Module page, pin 2 VCC (3.3V/5V) against parameter table VCC power voltage 3.3V; schematic XC6206"
+        },
+        {
+          "param": "ibl",
+          "cond": "",
+          "min": null,
+          "typ": 0.0276,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki 1.28inch IPS Module page, LED Current 27.6 (mA)"
+        },
+        {
+          "param": "pcons",
+          "cond": "",
+          "min": null,
+          "typ": 0.14,
+          "max": null,
+          "text": "",
+          "ref": "LCDWiki 1.28inch IPS Module page, Power Consumption 0.14w"
+        },
+        {
+          "param": "top",
+          "cond": "",
+          "min": 243.15,
+          "typ": null,
+          "max": 353.15,
+          "text": "",
+          "ref": "LCDWiki 1.28inch IPS Module page, Operating Temperature -30℃~80℃"
+        }
+      ]
+    }
+  ]
+}

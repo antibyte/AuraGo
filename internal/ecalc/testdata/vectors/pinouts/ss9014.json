@@ -1,0 +1,149 @@
+{
+  "pinout": "ss9014",
+  "variants": [
+    {
+      "variant": "ss9014",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 1 mA, VCE = 5 V; ranks A 60 to 150, B 100 to 300, C 200 to 600, D 400 to 1000",
+          "min": 60.0,
+          "typ": null,
+          "max": 1000.0,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Electrical characteristics, hFE, and hFE classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V",
+          "min": 150000000.0,
+          "typ": 270000000.0,
+          "max": null,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 100 mA, IB = 5 mA",
+          "min": null,
+          "typ": 0.14,
+          "max": 0.3,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Fairchild SS9014 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9014 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "Fairchild SS9014 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9014 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Fairchild SS9014 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9014 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        }
+      ]
+    },
+    {
+      "variant": "s9014",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 1 mA, VCE = 5 V; ranks A 60 to 150, B 100 to 300, C 200 to 600, D 400 to 1000",
+          "min": 60.0,
+          "typ": null,
+          "max": 1000.0,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Electrical characteristics, hFE, and hFE classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 30 MHz",
+          "min": 150000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Jiangsu Changjiang S9014 TO-92 sheet Rev. 2.1, p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 100 mA, IB = 5 mA",
+          "min": null,
+          "typ": 0.14,
+          "max": 0.3,
+          "text": "",
+          "ref": "Fairchild SS9014 Rev. A4 (November 2002), p. 1 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "E",
+          "type": "signal",
+          "ref": "Fairchild SS9014 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9014 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "Fairchild SS9014 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9014 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Fairchild SS9014 Rev. A4 page 1 'TO-92: 1. Emitter 2. Base 3. Collector'; Jiangsu Changjiang S9014 Rev. 2.1 page 1 '1. EMITTER 2. BASE 3. COLLECTOR' and marking figure E B C"
+        }
+      ]
+    }
+  ]
+}

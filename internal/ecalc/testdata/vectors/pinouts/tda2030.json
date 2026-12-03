@@ -38,6 +38,108 @@
           "type": "power",
           "ref": "ST TDA2030 (June 1998) page 2 and ST TDA2030A (Doc ID 1459 Rev 2) page 2 pin connection figure, TI LM1875 (SNAS524A) Figure 1 Front View: pin 5 +VS (ST) / VCC (TI)"
         }
+      ],
+      "spec_count": 16,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Audio power amplifier, class AB (TDA2030, Pentawatt)",
+          "ref": "ST TDA2030 (June 1998) p. 1, description"
+        },
+        {
+          "param": "vcc_max",
+          "cond": "split supply, each rail (±18 V)",
+          "min": null,
+          "typ": null,
+          "max": 18,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 1, ABSOLUTE MAXIMUM RATINGS, Vs"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 20,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 1, ABSOLUTE MAXIMUM RATINGS, Ptot"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 1, ABSOLUTE MAXIMUM RATINGS, Tstg, Tj (-40 to 150 °C)"
+        },
+        {
+          "param": "tstg",
+          "min": 233.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 1, ABSOLUTE MAXIMUM RATINGS, Tstg, Tj (-40 to 150 °C)"
+        },
+        {
+          "param": "vsupply",
+          "cond": "split supply, each rail (±6 V to ±18 V)",
+          "min": 6,
+          "typ": null,
+          "max": 18,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 3, ELECTRICAL CHARACTERISTICS, Vs"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": 0.04,
+          "max": 0.06,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 3, ELECTRICAL CHARACTERISTICS, Id"
+        },
+        {
+          "param": "iout_pk",
+          "min": null,
+          "typ": null,
+          "max": 3.5,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 1, ABSOLUTE MAXIMUM RATINGS, Io"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.002,
+          "max": 0.02,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 3, ELECTRICAL CHARACTERISTICS, Vos"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 2e-07,
+          "max": 2e-06,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 3, ELECTRICAL CHARACTERISTICS, Ib"
+        },
+        {
+          "param": "pout",
+          "cond": "RL = 4 Ω, d = 0.5 %, Gv = 30 dB, f = 40 Hz to 15 kHz, Vs = ±14 V",
+          "min": 12,
+          "typ": 14,
+          "max": null,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 3, ELECTRICAL CHARACTERISTICS, Po"
+        },
+        {
+          "param": "rth_jc",
+          "min": null,
+          "typ": null,
+          "max": 3,
+          "text": "",
+          "ref": "ST TDA2030 (June 1998) p. 3, THERMAL DATA, Rth j-case"
+        }
       ]
     }
   ]

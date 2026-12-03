@@ -1,0 +1,181 @@
+{
+  "pinout": "viper22a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 1,
+        "power": 5
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SOURCE",
+          "type": "ground",
+          "ref": "ST VIPer22A-E Doc ID 12050 Rev 2, section 3, Figure 2 (DIP-8: SOURCE 1, SOURCE 2, FB 3, VDD 4, DRAIN 5 to 8)"
+        },
+        {
+          "number": "2",
+          "name": "SOURCE",
+          "type": "ground",
+          "ref": "ST VIPer22A-E Doc ID 12050 Rev 2, section 3, Figure 2 (DIP-8: SOURCE 1, SOURCE 2, FB 3, VDD 4, DRAIN 5 to 8)"
+        },
+        {
+          "number": "3",
+          "name": "FB",
+          "type": "signal",
+          "ref": "ST VIPer22A-E Doc ID 12050 Rev 2, section 3, Figure 2 (DIP-8: SOURCE 1, SOURCE 2, FB 3, VDD 4, DRAIN 5 to 8)"
+        },
+        {
+          "number": "4",
+          "name": "VDD",
+          "type": "power",
+          "ref": "ST VIPer22A-E Doc ID 12050 Rev 2, section 3, Figure 2 (DIP-8: SOURCE 1, SOURCE 2, FB 3, VDD 4, DRAIN 5 to 8)"
+        },
+        {
+          "number": "5",
+          "name": "DRAIN",
+          "type": "power",
+          "ref": "ST VIPer22A-E Doc ID 12050 Rev 2, section 3, Figure 2 (DIP-8: SOURCE 1, SOURCE 2, FB 3, VDD 4, DRAIN 5 to 8)"
+        },
+        {
+          "number": "6",
+          "name": "DRAIN",
+          "type": "power",
+          "ref": "ST VIPer22A-E Doc ID 12050 Rev 2, section 3, Figure 2 (DIP-8: SOURCE 1, SOURCE 2, FB 3, VDD 4, DRAIN 5 to 8)"
+        },
+        {
+          "number": "7",
+          "name": "DRAIN",
+          "type": "power",
+          "ref": "ST VIPer22A-E Doc ID 12050 Rev 2, section 3, Figure 2 (DIP-8: SOURCE 1, SOURCE 2, FB 3, VDD 4, DRAIN 5 to 8)"
+        },
+        {
+          "number": "8",
+          "name": "DRAIN",
+          "type": "power",
+          "ref": "ST VIPer22A-E Doc ID 12050 Rev 2, section 3, Figure 2 (DIP-8: SOURCE 1, SOURCE 2, FB 3, VDD 4, DRAIN 5 to 8)"
+        }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Off-line SMPS primary switcher, 60 kHz",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), page 1"
+        },
+        {
+          "param": "vds",
+          "cond": "switching drain-source voltage, TJ = 25 °C to 125 °C, start-up current source off",
+          "min": null,
+          "typ": null,
+          "max": 730.0,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 2 (absolute maximum rating), page 3"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 2, page 3"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VDD range",
+          "min": 9.0,
+          "typ": null,
+          "max": 38.0,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), page 1 (features)"
+        },
+        {
+          "param": "icc",
+          "cond": "operating supply current, not switching, IFB = 2 mA, VDD = 18 V",
+          "min": null,
+          "typ": 0.003,
+          "max": 0.005,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 5 (IDD0), page 4"
+        },
+        {
+          "param": "ilim",
+          "cond": "peak current limitation, VFB = 0 V",
+          "min": 0.56,
+          "typ": 0.7,
+          "max": 0.84,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 7 (IDlim), page 5"
+        },
+        {
+          "param": "rds_on",
+          "cond": "ID = 0.4 A, TJ = 25 °C",
+          "min": null,
+          "typ": 15.0,
+          "max": 17.0,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 4 (rDS(on)), page 4"
+        },
+        {
+          "param": "rds_on",
+          "cond": "ID = 0.4 A, TJ = 100 °C",
+          "min": null,
+          "typ": null,
+          "max": 31.0,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 4 (rDS(on)), page 4"
+        },
+        {
+          "param": "pout",
+          "cond": "DIP-8, European mains 195 V to 265 V AC",
+          "min": null,
+          "typ": 20.0,
+          "max": null,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 1 (typical power capability), page 1"
+        },
+        {
+          "param": "pout",
+          "cond": "DIP-8, US / wide range 85 V to 265 V AC",
+          "min": null,
+          "typ": 12.0,
+          "max": null,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 1, page 1"
+        },
+        {
+          "param": "fsw",
+          "cond": "oscillator frequency total variation, VDD = VDDoff to 35 V, TJ = 0 °C to 100 °C",
+          "min": 54000.0,
+          "typ": 60000.0,
+          "max": 66000.0,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 6, page 5"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "DIP-8, on 200 mm² of copper connected to all DRAIN pins",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 3 (thermal data), page 3 (SO-8: 55 °C/W)"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "DIP-8",
+          "min": null,
+          "typ": null,
+          "max": 15.0,
+          "text": "",
+          "ref": "ST VIPer22A-E datasheet Doc ID 12050 Rev 2 (November 2010), Table 3, page 3 (SO-8: 25 °C/W)"
+        }
+      ]
+    }
+  ]
+}

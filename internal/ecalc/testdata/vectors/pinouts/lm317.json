@@ -26,6 +26,107 @@
           "type": "power",
           "ref": "TI SLVS044Z, table Pin Functions, column TO-220, and Figure 5-2"
         }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Adjustable positive voltage regulator",
+          "ref": "TI SLVS044Z p. 1, title"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 40,
+          "text": "",
+          "ref": "TI SLVS044Z p. 6, 6.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLVS044Z p. 6, 6.1, TJ (legacy chip)"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLVS044Z p. 6, 6.1, Tstg"
+        },
+        {
+          "param": "vout",
+          "min": 1.25,
+          "typ": null,
+          "max": 37,
+          "text": "",
+          "ref": "TI SLVS044Z p. 6, 6.3 Recommended Operating Conditions, VO"
+        },
+        {
+          "param": "iout",
+          "min": 0.01,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "TI SLVS044Z p. 6, 6.3, IO; p. 1 Features (1.5 A)"
+        },
+        {
+          "param": "iload_min",
+          "min": null,
+          "typ": 0.0035,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI SLVS044Z p. 8, 6.6 Electrical Characteristics, minimum load current"
+        },
+        {
+          "param": "ilim",
+          "cond": "VIN − VOUT ≤ 15 V, PD < PMAX",
+          "min": 1.5,
+          "typ": 2.2,
+          "max": null,
+          "text": "",
+          "ref": "TI SLVS044Z p. 8, 6.6, current limit"
+        },
+        {
+          "param": "vdo",
+          "min": null,
+          "typ": null,
+          "max": 3,
+          "text": "",
+          "ref": "TI SLVS044Z p. 6, 6.3 (VI − VO 3 to 40 V); p. 8, 6.6 test conditions"
+        },
+        {
+          "param": "vref",
+          "min": 1.2,
+          "typ": 1.25,
+          "max": 1.3,
+          "text": "",
+          "ref": "TI SLVS044Z p. 8, 6.6 Electrical Characteristics, reference voltage"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "TO-220 KCS, legacy chip",
+          "min": null,
+          "typ": 23.5,
+          "max": null,
+          "text": "",
+          "ref": "TI SLVS044Z p. 7, 6.4 Thermal Information (Legacy Chip), RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI SLVS044Z p. 6, 6.3, TJ"
+        }
       ]
     }
   ]

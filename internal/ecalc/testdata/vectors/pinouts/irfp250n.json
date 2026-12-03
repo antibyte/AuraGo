@@ -1,0 +1,115 @@
+{
+  "pinout": "irfp250n",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "Infineon IRFP250NPbF Rev. 2.1 (8 October 2024), PDF page 1: symbol figure (Gate Pin 1, Drain Pin 2 and Tab, Source Pin 3) and the TO-247AC picture with leads 1 2 3"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "Infineon IRFP250NPbF Rev. 2.1 (8 October 2024), PDF page 1: symbol figure (Gate Pin 1, Drain Pin 2 and Tab, Source Pin 3) and the TO-247AC picture with leads 1 2 3"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "Infineon IRFP250NPbF Rev. 2.1 (8 October 2024), PDF page 1: symbol figure (Gate Pin 1, Drain Pin 2 and Tab, Source Pin 3) and the TO-247AC picture with leads 1 2 3"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET",
+          "ref": "PDF p1 (HEXFET N-channel)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 200.0,
+          "text": "",
+          "ref": "Infineon IRFP250N Rev. 2.1 (8 October 2024), PDF page 1, Absolute Maximum Ratings / PDF p2 V(BR)DSS"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "Infineon IRFP250N Rev. 2.1 (8 October 2024), PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C, VGS = 10 V",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "text": "",
+          "ref": "Infineon IRFP250N Rev. 2.1 (8 October 2024), PDF page 1, Absolute Maximum Ratings (ID @ TC = 25 °C)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 214.0,
+          "text": "",
+          "ref": "Infineon IRFP250N Rev. 2.1 (8 October 2024), PDF page 1, Absolute Maximum Ratings (PD @ TC = 25 °C)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "Infineon IRFP250N Rev. 2.1 (8 October 2024), PDF page 1, Absolute Maximum Ratings (TJ, TSTG -55 to +175 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 250 µA",
+          "min": 2.0,
+          "typ": null,
+          "max": 4.0,
+          "text": "",
+          "ref": "Infineon IRFP250N Rev. 2.1 (8 October 2024), PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 18 A",
+          "min": null,
+          "typ": null,
+          "max": 0.075,
+          "text": "",
+          "ref": "Infineon IRFP250N Rev. 2.1 (8 October 2024), PDF page 2, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "ID = 18 A, VDS = 160 V, VGS = 10 V",
+          "min": null,
+          "typ": null,
+          "max": 1.23e-07,
+          "text": "",
+          "ref": "Infineon IRFP250N Rev. 2.1 (8 October 2024), PDF page 2, Electrical Characteristics (Qg)"
+        }
+      ]
+    }
+  ]
+}

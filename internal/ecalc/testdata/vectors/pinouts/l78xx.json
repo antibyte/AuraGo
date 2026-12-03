@@ -12,19 +12,122 @@
           "number": "1",
           "name": "INPUT",
           "type": "power",
-          "ref": "ST DocID2143 Rev 34, Figure 2, TO-220, rotated to leads down"
+          "ref": "ST DS0422 Rev 38, Figure 2, TO-220, rotated to leads down"
         },
         {
           "number": "2",
           "name": "GROUND",
           "type": "ground",
-          "ref": "ST DocID2143 Rev 34, Figure 2, TO-220, rotated to leads down"
+          "ref": "ST DS0422 Rev 38, Figure 2, TO-220, rotated to leads down"
         },
         {
           "number": "3",
           "name": "OUTPUT",
           "type": "power",
-          "ref": "ST DocID2143 Rev 34, Figure 2, TO-220, rotated to leads down"
+          "ref": "ST DS0422 Rev 38, Figure 2, TO-220, rotated to leads down"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed positive voltage regulator (L78xx series)",
+          "ref": "ST DS0422 Rev 38 p. 1, title and features"
+        },
+        {
+          "param": "vin_max",
+          "cond": "VO = 5 to 18 V",
+          "min": null,
+          "typ": null,
+          "max": 35,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 4, Table 1 Absolute maximum ratings, VI"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 4, Table 1, TOP"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 4, Table 1, TSTG"
+        },
+        {
+          "param": "iq",
+          "min": null,
+          "typ": null,
+          "max": 0.008,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 13, 18, 19, Tables 10, 15, 16, Id"
+        },
+        {
+          "param": "vout",
+          "cond": "L7805C, TJ = 25 °C, VI = 10 V, IO = 500 mA",
+          "min": 4.8,
+          "typ": 5,
+          "max": 5.2,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 13, Table 10 (L7805C)"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 1.5,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 1, Features (output current up to 1.5 A)"
+        },
+        {
+          "param": "vdo",
+          "min": null,
+          "typ": 2,
+          "max": null,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 13, 18, 19, Tables 10, 15, 16, Vd"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": null,
+          "max": 50,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 4, Table 2, RthJA"
+        },
+        {
+          "param": "rth_jc",
+          "min": null,
+          "typ": null,
+          "max": 5,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 4, Table 2 Thermal data, RthJC"
+        },
+        {
+          "param": "top",
+          "cond": "junction, L78xxC and L78xxAC",
+          "min": 273.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 4, Table 1, TOP"
+        },
+        {
+          "param": "vin_max",
+          "cond": "VO = 20 V, 24 V",
+          "min": null,
+          "typ": null,
+          "max": 40,
+          "text": "",
+          "ref": "ST DS0422 Rev 38 p. 4, Table 1, VI"
         }
       ]
     }

@@ -1,0 +1,77 @@
+{
+  "pinout": "s8050_sot23",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 25.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 SOT-23 sheet Rev. 2.0, p. 1 Maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.5,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 SOT-23 sheet Rev. 2.0, p. 1 Maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 50 mA, VCE = 1 V; ranks L 120 to 200, H 200 to 350, J 300 to 400",
+          "min": 120.0,
+          "typ": null,
+          "max": 400.0,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 SOT-23 sheet Rev. 2.0, p. 1 Electrical characteristics, hFE(1), and hFE(1) classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 20 mA, VCE = 6 V, f = 30 MHz",
+          "min": 150000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 SOT-23 sheet Rev. 2.0, p. 1 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 500 mA, IB = 50 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.6,
+          "text": "",
+          "ref": "Jiangsu Changjiang S8050 SOT-23 sheet Rev. 2.0, p. 1 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 SOT-23 sheet Rev. 2.0 page 1 '1. BASE 2. EMITTER 3. COLLECTOR' beside the SOT-23 drawing (pin 1 lower left, 2 lower right, 3 top)"
+        },
+        {
+          "number": "2",
+          "name": "E",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 SOT-23 sheet Rev. 2.0 page 1 '1. BASE 2. EMITTER 3. COLLECTOR' beside the SOT-23 drawing (pin 1 lower left, 2 lower right, 3 top)"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "Jiangsu Changjiang S8050 SOT-23 sheet Rev. 2.0 page 1 '1. BASE 2. EMITTER 3. COLLECTOR' beside the SOT-23 drawing (pin 1 lower left, 2 lower right, 3 top)"
+        }
+      ]
+    }
+  ]
+}

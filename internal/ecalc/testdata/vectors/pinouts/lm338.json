@@ -1,0 +1,131 @@
+{
+  "pinout": "lm338",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 1,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADJ",
+          "type": "signal",
+          "ref": "TI LM138/LM338 SNVS771D, section 4, Figure 4-2 (NDE TO-220 front view) and Table 4-1 (ADJ 1, VOUT 2, VIN 3)"
+        },
+        {
+          "number": "2",
+          "name": "VOUT",
+          "type": "power",
+          "ref": "TI LM138/LM338 SNVS771D, section 4, Figure 4-2 (NDE TO-220 front view) and Table 4-1 (ADJ 1, VOUT 2, VIN 3)"
+        },
+        {
+          "number": "3",
+          "name": "VIN",
+          "type": "power",
+          "ref": "TI LM138/LM338 SNVS771D, section 4, Figure 4-2 (NDE TO-220 front view) and Table 4-1 (ADJ 1, VOUT 2, VIN 3)"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Adjustable positive linear regulator, 5 A",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), page 1"
+        },
+        {
+          "param": "vin_max",
+          "cond": "input-to-output voltage differential",
+          "min": null,
+          "typ": null,
+          "max": 40.0,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.1 absolute maximum ratings, page 5"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.1, page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "adjustable output range",
+          "min": 1.2,
+          "typ": null,
+          "max": 32.0,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 3 Description, page 1"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.2 recommended operating conditions, page 5"
+        },
+        {
+          "param": "iload_min",
+          "cond": "VIN - VOUT = 35 V, TJ = 0 °C to 125 °C",
+          "min": null,
+          "typ": 0.0035,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.5, page 7"
+        },
+        {
+          "param": "ilim",
+          "cond": "DC, VIN - VOUT ≤ 10 V, TJ = 0 °C to 125 °C",
+          "min": 5.0,
+          "typ": 8.0,
+          "max": null,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.5, current limit, page 7"
+        },
+        {
+          "param": "ilim",
+          "cond": "0.5 ms peak, VIN - VOUT ≤ 10 V, TJ = 0 °C to 125 °C",
+          "min": 7.0,
+          "typ": 12.0,
+          "max": null,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.5, current limit, page 7"
+        },
+        {
+          "param": "vdo",
+          "cond": "smallest input-to-output differential of the recommended operating conditions, not a measured dropout",
+          "min": null,
+          "typ": null,
+          "max": 3.0,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.2, page 5"
+        },
+        {
+          "param": "vref",
+          "cond": "3 V ≤ VIN - VOUT ≤ 35 V, 10 mA ≤ IOUT ≤ 5 A, P ≤ 50 W, TJ = 0 °C to 125 °C",
+          "min": 1.19,
+          "typ": 1.24,
+          "max": 1.29,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.5 electrical characteristics LM338, page 7"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature, LM338",
+          "min": 273.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI LM138/LM338 SNVS771D (May 2025), 5.1, page 5"
+        }
+      ]
+    }
+  ]
+}

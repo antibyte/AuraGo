@@ -1,0 +1,115 @@
+{
+  "pinout": "q2n7000",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "S",
+          "type": "signal",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 2: marking diagram and pin assignment (1 Source, 2 Gate, 3 Drain), case 29 style 22"
+        },
+        {
+          "number": "2",
+          "name": "G",
+          "type": "signal",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 2: marking diagram and pin assignment (1 Source, 2 Gate, 3 Drain), case 29 style 22"
+        },
+        {
+          "number": "3",
+          "name": "D",
+          "type": "signal",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 2: marking diagram and pin assignment (1 Source, 2 Gate, 3 Drain), case 29 style 22"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p2 title, p3 RDS(on) at 4.5 V"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 2 (page 1 of the sheet), Maximum Ratings (VDSS)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 2 (page 1 of the sheet), Maximum Ratings (VGS continuous)"
+        },
+        {
+          "param": "id",
+          "cond": "continuous",
+          "min": null,
+          "typ": null,
+          "max": 0.2,
+          "text": "",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 2 (page 1 of the sheet), Maximum Ratings (ID continuous)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 0.35,
+          "text": "",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 2 (page 1 of the sheet), Maximum Ratings (PD)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 2 (page 1 of the sheet), Maximum Ratings (TJ, Tstg -55 to +150 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 1 mA",
+          "min": 0.8,
+          "typ": null,
+          "max": 3.0,
+          "text": "",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 3 (page 2 of the sheet), Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 0.5 A",
+          "min": null,
+          "typ": null,
+          "max": 5.0,
+          "text": "",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 3 (page 2 of the sheet), Electrical Characteristics (rDS(on))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 4.5 V, ID = 75 mA",
+          "min": null,
+          "typ": null,
+          "max": 6.0,
+          "text": "",
+          "ref": "onsemi 2N7000/D Rev. 8, PDF page 3 (page 2 of the sheet), Electrical Characteristics (rDS(on))"
+        }
+      ]
+    }
+  ]
+}

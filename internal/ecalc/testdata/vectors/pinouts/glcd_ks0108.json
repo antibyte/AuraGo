@@ -1,0 +1,222 @@
+{
+  "pinout": "glcd_ks0108",
+  "variants": [
+    {
+      "variant": "vss_first",
+      "counts": {
+        "ground": 2,
+        "power": 3,
+        "signal": 7,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 3 drawing and page 4, 1 = VSS Ground"
+        },
+        {
+          "number": "4",
+          "name": "RS",
+          "type": "signal",
+          "ref": "Newhaven page 4, 4 = RS Register Select (1 = Data, 0 = Instruction)"
+        },
+        {
+          "number": "7",
+          "name": "DB0",
+          "type": "data",
+          "ref": "Newhaven page 4, 7-14 = DB0-DB7"
+        },
+        {
+          "number": "15",
+          "name": "CS1",
+          "type": "signal",
+          "ref": "Newhaven page 4, 15 = CS1B chip selection IC1 (left side)"
+        },
+        {
+          "number": "18",
+          "name": "VEE",
+          "type": "power",
+          "ref": "Newhaven page 4, 18 = VEE negative voltage output (-5.0 V)"
+        },
+        {
+          "number": "20",
+          "name": "LED-",
+          "type": "ground",
+          "ref": "Newhaven page 4, 20 = LED- backlight cathode (ground)"
+        }
+      ],
+      "spec_count": 7,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "KS0108B or compatible",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 2 (Built-in NT7108C controller) and page 5 (Controller Information); Xiamen Ocular GDM12864H page 2 and 5 (KS0107B, KS0108B)"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "128 × 64",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 2, 128x64 pixels; Xiamen Ocular GDM12864H, mechanical diagram"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Parallel, 8-bit",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 4, pin description (8-bit-directional data bus); Xiamen Ocular GDM12864H page 3, interface pin connections"
+        },
+        {
+          "param": "vsupply",
+          "cond": "logic supply VDD",
+          "min": 4.7,
+          "typ": 5.0,
+          "max": 5.5,
+          "text": "",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 5, Electrical Characteristics, Supply Voltage VDD"
+        },
+        {
+          "param": "icc",
+          "cond": "VDD = 5.0 V, 25 °C",
+          "min": 0.001,
+          "typ": 0.003,
+          "max": 0.005,
+          "text": "",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 5, Supply Current IDD"
+        },
+        {
+          "param": "ibl",
+          "cond": "VLED = 5.0 V, resistor on the board",
+          "min": 0.1,
+          "typ": 0.15,
+          "max": 0.18,
+          "text": "",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 5, Backlight Supply Current ILED"
+        },
+        {
+          "param": "top",
+          "cond": "operating temperature range (listed as absolute maximum)",
+          "min": 253.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 5, Operating Temperature Range TOP"
+        }
+      ]
+    },
+    {
+      "variant": "vdd_first",
+      "counts": {
+        "power": 3,
+        "ground": 2,
+        "signal": 7,
+        "data": 8
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Xiamen Ocular GDM12864H page 3, 1 = Vdd 5.0 V supply voltage for logic and LCD (+)"
+        },
+        {
+          "number": "2",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Xiamen Ocular page 3, 2 = Vss 0 V ground"
+        },
+        {
+          "number": "4",
+          "name": "DB0",
+          "type": "data",
+          "ref": "Xiamen Ocular page 3, 4~11 = DB0~DB7"
+        },
+        {
+          "number": "13",
+          "name": "CS1",
+          "type": "signal",
+          "ref": "Xiamen Ocular page 3, 13 = CS1 chip select for IC1"
+        },
+        {
+          "number": "16",
+          "name": "D/I",
+          "type": "signal",
+          "ref": "Xiamen Ocular page 3, 16 = D/I (H data, L instruction code)"
+        },
+        {
+          "number": "20",
+          "name": "K",
+          "type": "ground",
+          "ref": "Xiamen Ocular page 3, 20 = K 0 V backlight"
+        }
+      ],
+      "spec_count": 6,
+      "specs": [
+        {
+          "param": "controller",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "KS0108B or compatible",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 2 (Built-in NT7108C controller) and page 5 (Controller Information); Xiamen Ocular GDM12864H page 2 and 5 (KS0107B, KS0108B)"
+        },
+        {
+          "param": "resolution",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "128 × 64",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 2, 128x64 pixels; Xiamen Ocular GDM12864H, mechanical diagram"
+        },
+        {
+          "param": "interface",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Parallel, 8-bit",
+          "ref": "Newhaven NHD-12864AZ-FL-GBW page 4, pin description (8-bit-directional data bus); Xiamen Ocular GDM12864H page 3, interface pin connections"
+        },
+        {
+          "param": "vsupply",
+          "cond": "logic supply Vdd - Vss",
+          "min": 4.75,
+          "typ": 5.0,
+          "max": 5.25,
+          "text": "",
+          "ref": "Xiamen Ocular GDM12864H page 4, Electrical characteristics, supply voltage for logic"
+        },
+        {
+          "param": "icc",
+          "cond": "logic supply current Idd",
+          "min": null,
+          "typ": 0.0025,
+          "max": null,
+          "text": "",
+          "ref": "Xiamen Ocular GDM12864H page 4, Electrical characteristics, supply current for logic"
+        },
+        {
+          "param": "top",
+          "cond": "operating temperature range",
+          "min": 253.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "Xiamen Ocular GDM12864H page 3, Absolute maximum ratings, T0p"
+        }
+      ]
+    }
+  ]
+}

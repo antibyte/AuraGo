@@ -1,0 +1,105 @@
+{
+  "pinout": "mcp6002",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 6
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VOUTA",
+          "type": "signal",
+          "ref": "Microchip DS20001733L, page 1 Package Types, MCP6002 8-lead PDIP, SOIC, MSOP (top view)"
+        },
+        {
+          "number": "4",
+          "name": "VSS",
+          "type": "power",
+          "ref": "Microchip DS20001733L, page 1 Package Types, MCP6002 8-lead PDIP, SOIC, MSOP (top view)"
+        },
+        {
+          "number": "5",
+          "name": "VINB+",
+          "type": "signal",
+          "ref": "Microchip DS20001733L, page 1 Package Types, MCP6002 8-lead PDIP, SOIC, MSOP (top view)"
+        },
+        {
+          "number": "8",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip DS20001733L, page 1 Package Types, MCP6002 8-lead PDIP, SOIC, MSOP (top view)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual rail-to-rail CMOS operational amplifier, 1 MHz",
+          "ref": "Microchip DS20001733L (2020), p. 1 features and package types"
+        },
+        {
+          "param": "vsupply",
+          "min": 1.8,
+          "typ": null,
+          "max": 6.0,
+          "ref": "Microchip DS20001733L (2020), p. 3, DC Electrical Specifications, Power Supply: Supply Voltage VDD (Note 2)"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 7.0,
+          "ref": "Microchip DS20001733L (2020), p. 3, Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "Microchip DS20001733L (2020), p. 3, Absolute Maximum Ratings"
+        },
+        {
+          "param": "gbw",
+          "min": null,
+          "typ": 1000000.0,
+          "max": null,
+          "ref": "Microchip DS20001733L (2020), p. 4, AC Electrical Specifications, AC Response"
+        },
+        {
+          "param": "slew",
+          "min": null,
+          "typ": 600000.0,
+          "max": null,
+          "ref": "Microchip DS20001733L (2020), p. 4, AC Electrical Specifications, AC Response"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": null,
+          "max": 0.0045,
+          "ref": "Microchip DS20001733L (2020), p. 3, DC Electrical Specifications, Input Offset"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 1e-12,
+          "max": null,
+          "ref": "Microchip DS20001733L (2020), p. 3, DC Electrical Specifications, Input Bias Current"
+        },
+        {
+          "param": "icc",
+          "min": 5e-05,
+          "typ": 0.0001,
+          "max": 0.00017,
+          "ref": "Microchip DS20001733L (2020), p. 3, DC Electrical Specifications, Power Supply: Quiescent Current per Amplifier IQ"
+        }
+      ]
+    }
+  ]
+}

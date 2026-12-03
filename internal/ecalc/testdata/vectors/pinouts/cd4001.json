@@ -1,0 +1,94 @@
+{
+  "pinout": "cd4001",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 12
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A",
+          "type": "signal",
+          "ref": "TI SCHS015C, page 1 CD4001B functional diagram: 1 A, 2 B, 3 J, 4 K, 5 C, 6 D, 7 VSS, 8 E, 9 F, 10 L, 11 M, 12 G, 13 H, 14 VDD"
+        },
+        {
+          "number": "3",
+          "name": "J",
+          "type": "signal",
+          "ref": "TI SCHS015C, page 1 CD4001B functional diagram: 1 A, 2 B, 3 J, 4 K, 5 C, 6 D, 7 VSS, 8 E, 9 F, 10 L, 11 M, 12 G, 13 H, 14 VDD"
+        },
+        {
+          "number": "7",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "TI SCHS015C, page 1 CD4001B functional diagram: 1 A, 2 B, 3 J, 4 K, 5 C, 6 D, 7 VSS, 8 E, 9 F, 10 L, 11 M, 12 G, 13 H, 14 VDD"
+        },
+        {
+          "number": "14",
+          "name": "VDD",
+          "type": "power",
+          "ref": "TI SCHS015C, page 1 CD4001B functional diagram: 1 A, 2 B, 3 J, 4 K, 5 C, 6 D, 7 VSS, 8 E, 9 F, 10 L, 11 M, 12 G, 13 H, 14 VDD"
+        }
+      ],
+      "spec_count": 7,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Quad 2-input NOR gate, CMOS (B series)",
+          "ref": "TI SCHS015C (revised August 2003), p. 1 title"
+        },
+        {
+          "param": "vsupply",
+          "min": 3.0,
+          "typ": null,
+          "max": 18.0,
+          "ref": "TI SCHS015C (revised August 2003), p. 2, Recommended Operating Conditions"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "ref": "TI SCHS015C (revised August 2003), p. 2, Maximum Ratings"
+        },
+        {
+          "param": "tpd",
+          "cond": "tPHL, tPLH, VDD = 10 V, CL = 50 pF, TA = 25 °C",
+          "min": null,
+          "typ": 6e-08,
+          "max": 1.2e-07,
+          "ref": "TI SCHS015C (revised August 2003), p. 2, Dynamic Electrical Characteristics"
+        },
+        {
+          "param": "tpd",
+          "cond": "tPHL, tPLH, VDD = 5 V, CL = 50 pF, TA = 25 °C",
+          "min": null,
+          "typ": 1.25e-07,
+          "max": 2.5e-07,
+          "ref": "TI SCHS015C (revised August 2003), p. 2, Dynamic Electrical Characteristics"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 1e-08,
+          "max": 2.5e-07,
+          "ref": "TI SCHS015C (revised August 2003), p. 1, Static Electrical Characteristics"
+        },
+        {
+          "param": "top",
+          "min": 218.15,
+          "typ": null,
+          "max": 398.15,
+          "ref": "TI SCHS015C (revised August 2003), p. 2, Maximum Ratings: Operating-Temperature Range"
+        }
+      ]
+    }
+  ]
+}

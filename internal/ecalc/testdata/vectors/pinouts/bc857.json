@@ -1,0 +1,221 @@
+{
+  "pinout": "bc857",
+  "variants": [
+    {
+      "variant": "bc857",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 1 Maximum ratings (magnitude)"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 1 Maximum ratings, IC continuous (magnitude)"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 5 V; gain groups A 125 to 250, B 220 to 475, C 420 to 800",
+          "min": 125.0,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 ON CHARACTERISTICS, hFE (IC = 2.0 mA)"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 100 MHz",
+          "min": 100000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 SMALL-SIGNAL CHARACTERISTICS, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 0.5 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.3,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 ON CHARACTERISTICS, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        },
+        {
+          "number": "2",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        }
+      ]
+    },
+    {
+      "variant": "bc856",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 1 Maximum ratings (magnitude)"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 1 Maximum ratings, IC continuous (magnitude)"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 5 V; gain groups A 125 to 250, B 220 to 475, C 420 to 800",
+          "min": 125.0,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 ON CHARACTERISTICS, hFE (IC = 2.0 mA)"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 100 MHz",
+          "min": 100000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 SMALL-SIGNAL CHARACTERISTICS, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 0.5 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.3,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 ON CHARACTERISTICS, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        },
+        {
+          "number": "2",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        }
+      ]
+    },
+    {
+      "variant": "bc858",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 1 Maximum ratings (magnitude)"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 1 Maximum ratings, IC continuous (magnitude)"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 5 V; gain groups A 125 to 250, B 220 to 475, C 420 to 800",
+          "min": 125.0,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 ON CHARACTERISTICS, hFE (IC = 2.0 mA)"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 100 MHz",
+          "min": 100000000.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 SMALL-SIGNAL CHARACTERISTICS, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 0.5 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.3,
+          "text": "",
+          "ref": "onsemi BC856ALT1/D Rev. 18 (November 2026), p. 3 ON CHARACTERISTICS, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        },
+        {
+          "number": "2",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        },
+        {
+          "number": "3",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BC856ALT1/D Rev. 18 page 1 symbol '1 BASE, 2 EMITTER, 3 COLLECTOR', SOT-23 case 318 style 6; Diodes DS11207 Rev. 28-2 page 1 top view pinout B lower left, E lower right, C top"
+        }
+      ]
+    }
+  ]
+}

@@ -44,6 +44,109 @@
           "type": "power",
           "ref": "TI SLOS080W, Figure 4-5 and Table 4-3 (VCC+ 8); TI SLOS081O, Figure 4-5 and Table 4-3"
         }
+      ],
+      "spec_count": 17,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual JFET-input operational amplifier, low noise",
+          "ref": "TI SLOS080W p. 1, title"
+        },
+        {
+          "param": "vcc_max",
+          "cond": "all devices except NS, PS packages and TL07xM (VCC+ to VCC−)",
+          "min": null,
+          "typ": null,
+          "max": 42,
+          "text": "",
+          "ref": "TI SLOS080W p. 10, 5.1 Absolute Maximum Ratings, VS"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLOS080W p. 10, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLOS080W p. 10, 5.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "cond": "all devices except NS, PS packages and TL07xM (VCC+ to VCC−)",
+          "min": 4.5,
+          "typ": null,
+          "max": 40,
+          "text": "",
+          "ref": "TI SLOS080W p. 11, 5.3 Recommended Operating Conditions, VS"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.0014,
+          "max": 0.0025,
+          "text": "",
+          "ref": "TI SLOS080W p. 16, 5.8 (continued), IQ"
+        },
+        {
+          "param": "gbw",
+          "cond": "TL07xC, all devices other than NS, PS packages, VS = ±15 V, TA = 25 °C",
+          "min": null,
+          "typ": 5250000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS080W p. 15, 5.8 Electrical Characteristics (DC) for TL07xC ..., GBW"
+        },
+        {
+          "param": "slew",
+          "min": 8000000,
+          "typ": 20000000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS080W p. 16, 5.9 Electrical Characteristics (AC), SR"
+        },
+        {
+          "param": "vos",
+          "cond": "TL07xC (TL072), RS = 50 Ω, VS = ±15 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.003,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI SLOS080W p. 15, 5.8, VOS"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 6.5e-11,
+          "max": 2e-10,
+          "text": "",
+          "ref": "TI SLOS080W p. 15, 5.8, IIB"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 85,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS080W p. 11, 5.5 Thermal Information for Dual Channel, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLOS080W p. 11, 5.3, TA"
+        }
       ]
     }
   ]

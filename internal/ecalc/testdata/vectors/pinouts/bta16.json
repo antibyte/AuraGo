@@ -1,0 +1,427 @@
+{
+  "pinout": "bta16",
+  "variants": [
+    {
+      "variant": "bta16_600b",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        },
+        {
+          "number": "2",
+          "name": "A2",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Four-quadrant triac, standard gate (B)",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 1, Product summary; Table 3"
+        },
+        {
+          "param": "vdrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 1, Product summary (VDRM/VRRM 600, 800 V) and page 13, ordering scheme"
+        },
+        {
+          "param": "it_rms",
+          "cond": "full sine wave, TO-220AB insulated, Tc = 86 °C",
+          "min": null,
+          "typ": null,
+          "max": 16.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "itsm",
+          "cond": "full cycle, F = 50 Hz, tp = 20 ms, Tj initial = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 160.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "operating range -40 to +125 °C",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, RL = 33 Ω, quadrants I-II-III",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3 (standard, 4 quadrants), column B"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, RL = 33 Ω, quadrant IV",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3 (standard, 4 quadrants), column B"
+        },
+        {
+          "param": "vgt",
+          "cond": "VD = 12 V, all quadrants",
+          "min": null,
+          "typ": null,
+          "max": 1.3,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3 / page 3, Table 4"
+        },
+        {
+          "param": "ih",
+          "cond": "IT = 500 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3, column B"
+        }
+      ]
+    },
+    {
+      "variant": "bta16_800b",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        },
+        {
+          "number": "2",
+          "name": "A2",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Four-quadrant triac, standard gate (B)",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 1, Product summary; Table 3"
+        },
+        {
+          "param": "vdrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 1, Product summary (VDRM/VRRM 600, 800 V) and page 13, ordering scheme"
+        },
+        {
+          "param": "it_rms",
+          "cond": "full sine wave, TO-220AB insulated, Tc = 86 °C",
+          "min": null,
+          "typ": null,
+          "max": 16.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "itsm",
+          "cond": "full cycle, F = 50 Hz, tp = 20 ms, Tj initial = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 160.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "operating range -40 to +125 °C",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, RL = 33 Ω, quadrants I-II-III",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3 (standard, 4 quadrants), column B"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, RL = 33 Ω, quadrant IV",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3 (standard, 4 quadrants), column B"
+        },
+        {
+          "param": "vgt",
+          "cond": "VD = 12 V, all quadrants",
+          "min": null,
+          "typ": null,
+          "max": 1.3,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3 / page 3, Table 4"
+        },
+        {
+          "param": "ih",
+          "cond": "IT = 500 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3, column B"
+        }
+      ]
+    },
+    {
+      "variant": "bta16_600cw",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        },
+        {
+          "number": "2",
+          "name": "A2",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Three-quadrant Snubberless triac, 35 mA gate (CW)",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 1, Product summary; Table 4"
+        },
+        {
+          "param": "vdrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 1, Product summary (VDRM/VRRM 600, 800 V) and page 13, ordering scheme"
+        },
+        {
+          "param": "it_rms",
+          "cond": "full sine wave, TO-220AB insulated, Tc = 86 °C",
+          "min": null,
+          "typ": null,
+          "max": 16.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "itsm",
+          "cond": "full cycle, F = 50 Hz, tp = 20 ms, Tj initial = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 160.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "operating range -40 to +125 °C",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, RL = 30 Ω, quadrants I-II-III",
+          "min": null,
+          "typ": null,
+          "max": 0.035,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 3, Table 4 (Snubberless, 3 quadrants), column BTA16-CW"
+        },
+        {
+          "param": "vgt",
+          "cond": "VD = 12 V, all quadrants",
+          "min": null,
+          "typ": null,
+          "max": 1.3,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3 / page 3, Table 4"
+        },
+        {
+          "param": "ih",
+          "cond": "IT = 500 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.035,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 3, Table 4, column BTA16-CW"
+        }
+      ]
+    },
+    {
+      "variant": "bta16_800cw",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        },
+        {
+          "number": "2",
+          "name": "A2",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        },
+        {
+          "number": "3",
+          "name": "G",
+          "type": "signal",
+          "ref": "ST DS2114 Rev 11, page 1, picture TO-220AB Ins. (leads labelled A1, A2, G from the left)"
+        }
+      ],
+      "spec_count": 8,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Three-quadrant Snubberless triac, 35 mA gate (CW)",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 1, Product summary; Table 4"
+        },
+        {
+          "param": "vdrm",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 1, Product summary (VDRM/VRRM 600, 800 V) and page 13, ordering scheme"
+        },
+        {
+          "param": "it_rms",
+          "cond": "full sine wave, TO-220AB insulated, Tc = 86 °C",
+          "min": null,
+          "typ": null,
+          "max": 16.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "itsm",
+          "cond": "full cycle, F = 50 Hz, tp = 20 ms, Tj initial = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 160.0,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "tj",
+          "cond": "operating range -40 to +125 °C",
+          "min": null,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 1 Absolute maximum ratings"
+        },
+        {
+          "param": "igt",
+          "cond": "VD = 12 V, RL = 30 Ω, quadrants I-II-III",
+          "min": null,
+          "typ": null,
+          "max": 0.035,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 3, Table 4 (Snubberless, 3 quadrants), column BTA16-CW"
+        },
+        {
+          "param": "vgt",
+          "cond": "VD = 12 V, all quadrants",
+          "min": null,
+          "typ": null,
+          "max": 1.3,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 2, Table 3 / page 3, Table 4"
+        },
+        {
+          "param": "ih",
+          "cond": "IT = 500 mA",
+          "min": null,
+          "typ": null,
+          "max": 0.035,
+          "text": "",
+          "ref": "ST BTA16 / BTB16 / T1610 / T1635 / T1650 DS2114 Rev 11 (May 2018), page 3, Table 4, column BTA16-CW"
+        }
+      ]
+    }
+  ]
+}

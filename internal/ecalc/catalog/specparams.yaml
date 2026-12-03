@@ -1,0 +1,113 @@
+# The dictionary of the key data ("Kenndaten") of the pinout items. An item or a variant lists `specs` against these ids.
+#
+# id:      the parameter id (catalog id rules), unique.
+# section: info (general), limit (absolute maximum ratings, no typ) or char (characteristics).
+# symbol:  the formula symbol, 0 to 16 characters; everything behind the first underscore is the subscript (V_CEO is
+#          V<sub>CEO</sub>), see ECalcTypeset.labelHTML.
+# name:    English and German name.
+# dim:     a dimension of units.yaml, or text for a parameter that holds a text (it has no unit).
+# unit:    "" (the SI prefix is chosen automatically) or an explicit unit of the dimension (degC, degCW, pct). A value is
+#          written as a quoted string with its unit ("45 V", "44 mΩ", "-55 °C"); a bare number is refused when the
+#          dimension has a symbol or the parameter an explicit unit.
+# summary: true marks the parameters that may appear in the one-line summary (the first four in file order).
+#
+# The file order is the display order. PNP and P-channel ratings are magnitudes (the type says PNP).
+
+# General
+- {id: type, section: info, symbol: "", name: {en: "Type", de: "Typ"}, dim: text, unit: "", summary: true}
+- {id: complement, section: info, symbol: "", name: {en: "Complementary type", de: "Komplementärtyp"}, dim: text, unit: ""}
+- {id: marking, section: info, symbol: "", name: {en: "Marking", de: "Aufdruck"}, dim: text, unit: ""}
+- {id: controller, section: info, symbol: "", name: {en: "Controller", de: "Controller"}, dim: text, unit: "", summary: true}
+- {id: resolution, section: info, symbol: "", name: {en: "Resolution", de: "Auflösung"}, dim: text, unit: "", summary: true}
+- {id: size, section: info, symbol: "", name: {en: "Display size", de: "Anzeigegröße"}, dim: text, unit: ""}
+- {id: interface, section: info, symbol: "", name: {en: "Interface", de: "Schnittstelle"}, dim: text, unit: "", summary: true}
+- {id: i2c_addr, section: info, symbol: "", name: {en: "I2C address", de: "I2C-Adresse"}, dim: text, unit: ""}
+- {id: touch, section: info, symbol: "", name: {en: "Touch panel", de: "Touchpanel"}, dim: text, unit: ""}
+- {id: colour, section: info, symbol: "", name: {en: "Colour", de: "Farbe"}, dim: text, unit: ""}
+
+# Absolute maximum ratings
+- {id: vceo, section: limit, symbol: "V_CEO", name: {en: "Collector-emitter voltage", de: "Kollektor-Emitter-Spannung"}, dim: voltage, unit: "", summary: true}
+- {id: vcbo, section: limit, symbol: "V_CBO", name: {en: "Collector-base voltage", de: "Kollektor-Basis-Spannung"}, dim: voltage, unit: ""}
+- {id: vebo, section: limit, symbol: "V_EBO", name: {en: "Emitter-base voltage", de: "Emitter-Basis-Spannung"}, dim: voltage, unit: ""}
+- {id: ic, section: limit, symbol: "I_C", name: {en: "Collector current", de: "Kollektorstrom"}, dim: current, unit: "", summary: true}
+- {id: vds, section: limit, symbol: "V_DS", name: {en: "Drain-source voltage", de: "Drain-Source-Spannung"}, dim: voltage, unit: "", summary: true}
+- {id: vgs, section: limit, symbol: "V_GS", name: {en: "Gate-source voltage", de: "Gate-Source-Spannung"}, dim: voltage, unit: ""}
+- {id: id, section: limit, symbol: "I_D", name: {en: "Drain current", de: "Drainstrom"}, dim: current, unit: "", summary: true}
+- {id: idm, section: limit, symbol: "I_DM", name: {en: "Pulsed drain current", de: "Drainstrom, gepulst"}, dim: current, unit: ""}
+- {id: vrrm, section: limit, symbol: "V_RRM", name: {en: "Repetitive peak reverse voltage", de: "Periodische Spitzensperrspannung"}, dim: voltage, unit: "", summary: true}
+- {id: vr, section: limit, symbol: "V_R", name: {en: "Reverse voltage", de: "Sperrspannung"}, dim: voltage, unit: ""}
+- {id: vwm, section: limit, symbol: "V_WM", name: {en: "Reverse stand-off voltage", de: "Sperr-Arbeitsspannung (Stand-off)"}, dim: voltage, unit: ""}
+- {id: if_av, section: limit, symbol: "I_F(AV)", name: {en: "Average forward current", de: "Mittlerer Durchlassstrom"}, dim: current, unit: "", summary: true}
+- {id: ifsm, section: limit, symbol: "I_FSM", name: {en: "Surge forward current", de: "Stoßstrom in Durchlassrichtung"}, dim: current, unit: ""}
+- {id: if_dc, section: limit, symbol: "I_F", name: {en: "Continuous forward current", de: "Dauer-Durchlassstrom"}, dim: current, unit: ""}
+- {id: ppk, section: limit, symbol: "P_PPM", name: {en: "Peak pulse power", de: "Impuls-Spitzenleistung"}, dim: power, unit: ""}
+- {id: ippm, section: limit, symbol: "I_PPM", name: {en: "Peak pulse current", de: "Impuls-Spitzenstrom"}, dim: current, unit: ""}
+- {id: vdrm, section: limit, symbol: "V_DRM", name: {en: "Repetitive peak off-state voltage", de: "Periodische Spitzensperrspannung (Vorwärts)"}, dim: voltage, unit: "", summary: true}
+- {id: it_rms, section: limit, symbol: "I_T(RMS)", name: {en: "RMS on-state current", de: "Effektiver Durchlassstrom"}, dim: current, unit: "", summary: true}
+- {id: itsm, section: limit, symbol: "I_TSM", name: {en: "Surge on-state current", de: "Stoßstrom im Durchlasszustand"}, dim: current, unit: ""}
+- {id: vin_max, section: limit, symbol: "V_IN(max)", name: {en: "Maximum input voltage", de: "Maximale Eingangsspannung"}, dim: voltage, unit: ""}
+- {id: vcc_max, section: limit, symbol: "V_CC(max)", name: {en: "Maximum supply voltage", de: "Maximale Versorgungsspannung"}, dim: voltage, unit: ""}
+- {id: voffset_max, section: limit, symbol: "V_OFFSET(max)", name: {en: "Maximum high-side offset voltage", de: "Maximale High-Side-Offsetspannung"}, dim: voltage, unit: ""}
+- {id: viso, section: limit, symbol: "V_ISO", name: {en: "Isolation voltage", de: "Isolationsspannung"}, dim: voltage, unit: ""}
+- {id: ptot, section: limit, symbol: "P_tot", name: {en: "Total power dissipation", de: "Gesamtverlustleistung"}, dim: power, unit: ""}
+- {id: tj, section: limit, symbol: "T_j", name: {en: "Junction temperature", de: "Sperrschichttemperatur"}, dim: temperature, unit: degC}
+- {id: tstg, section: limit, symbol: "T_stg", name: {en: "Storage temperature", de: "Lagertemperatur"}, dim: temperature, unit: degC}
+
+# Characteristics
+- {id: vsupply, section: char, symbol: "V_S", name: {en: "Supply voltage", de: "Versorgungsspannung"}, dim: voltage, unit: ""}
+- {id: vio, section: char, symbol: "V_IO", name: {en: "Logic level (I/O)", de: "Logikpegel (Ein-/Ausgänge)"}, dim: voltage, unit: ""}
+- {id: vih, section: char, symbol: "V_IH", name: {en: "High-level input voltage", de: "Eingangsspannung High-Pegel"}, dim: voltage, unit: ""}
+- {id: vin, section: char, symbol: "V_IN", name: {en: "Input voltage range", de: "Eingangsspannungsbereich"}, dim: voltage, unit: ""}
+- {id: icc, section: char, symbol: "I_CC", name: {en: "Supply current", de: "Stromaufnahme"}, dim: current, unit: ""}
+- {id: ibl, section: char, symbol: "I_BL", name: {en: "Backlight current", de: "Strom der Hintergrundbeleuchtung"}, dim: current, unit: ""}
+- {id: pcons, section: char, symbol: "P_cons", name: {en: "Power consumption", de: "Leistungsaufnahme"}, dim: power, unit: ""}
+- {id: iq, section: char, symbol: "I_Q", name: {en: "Quiescent current", de: "Ruhestrom"}, dim: current, unit: ""}
+- {id: vout, section: char, symbol: "V_OUT", name: {en: "Output voltage", de: "Ausgangsspannung"}, dim: voltage, unit: "", summary: true}
+- {id: iout, section: char, symbol: "I_OUT", name: {en: "Output current", de: "Ausgangsstrom"}, dim: current, unit: "", summary: true}
+- {id: iload_min, section: char, symbol: "I_LOAD(min)", name: {en: "Minimum load current", de: "Mindestlaststrom"}, dim: current, unit: ""}
+- {id: iout_pk, section: char, symbol: "I_O(pk)", name: {en: "Peak output current", de: "Spitzen-Ausgangsstrom"}, dim: current, unit: ""}
+- {id: ilim, section: char, symbol: "I_LIM", name: {en: "Current limit", de: "Strombegrenzung"}, dim: current, unit: ""}
+- {id: rout, section: char, symbol: "R_OUT", name: {en: "Output resistance", de: "Ausgangswiderstand"}, dim: resistance, unit: ""}
+- {id: ika, section: char, symbol: "I_KA", name: {en: "Cathode current", de: "Kathodenstrom"}, dim: current, unit: ""}
+- {id: vdo, section: char, symbol: "V_DO", name: {en: "Dropout voltage", de: "Dropout-Spannung"}, dim: voltage, unit: ""}
+- {id: vref, section: char, symbol: "V_REF", name: {en: "Reference voltage", de: "Referenzspannung"}, dim: voltage, unit: ""}
+- {id: hfe, section: char, symbol: "h_FE", name: {en: "DC current gain", de: "Gleichstromverstärkung"}, dim: number, unit: ""}
+- {id: vce_sat, section: char, symbol: "V_CE(sat)", name: {en: "Collector-emitter saturation voltage", de: "Kollektor-Emitter-Sättigungsspannung"}, dim: voltage, unit: ""}
+- {id: ft, section: char, symbol: "f_T", name: {en: "Transition frequency", de: "Transitfrequenz"}, dim: frequency, unit: ""}
+- {id: vgs_th, section: char, symbol: "V_GS(th)", name: {en: "Gate threshold voltage", de: "Gate-Schwellenspannung"}, dim: voltage, unit: ""}
+- {id: rds_on, section: char, symbol: "R_DS(on)", name: {en: "Drain-source on-resistance", de: "Drain-Source-Durchlasswiderstand"}, dim: resistance, unit: "", summary: true}
+- {id: qg, section: char, symbol: "Q_g", name: {en: "Total gate charge", de: "Gesamte Gateladung"}, dim: charge, unit: ""}
+- {id: ciss, section: char, symbol: "C_iss", name: {en: "Input capacitance", de: "Eingangskapazität"}, dim: capacitance, unit: ""}
+- {id: vf, section: char, symbol: "V_F", name: {en: "Forward voltage", de: "Durchlassspannung"}, dim: voltage, unit: ""}
+- {id: ir, section: char, symbol: "I_R", name: {en: "Reverse current", de: "Sperrstrom"}, dim: current, unit: ""}
+- {id: vbr, section: char, symbol: "V_BR", name: {en: "Breakdown voltage", de: "Durchbruchspannung"}, dim: voltage, unit: ""}
+- {id: vc, section: char, symbol: "V_C", name: {en: "Clamping voltage", de: "Klemmspannung"}, dim: voltage, unit: ""}
+- {id: trr, section: char, symbol: "t_rr", name: {en: "Reverse recovery time", de: "Sperrverzugszeit"}, dim: time, unit: ""}
+- {id: tpd, section: char, symbol: "t_pd", name: {en: "Propagation delay", de: "Signallaufzeit"}, dim: time, unit: ""}
+- {id: tresp, section: char, symbol: "t_resp", name: {en: "Response time", de: "Ansprechzeit"}, dim: time, unit: ""}
+- {id: tdead, section: char, symbol: "t_dead", name: {en: "Dead time", de: "Totzeit"}, dim: time, unit: ""}
+- {id: vz, section: char, symbol: "V_Z", name: {en: "Zener voltage", de: "Z-Spannung"}, dim: voltage, unit: "", summary: true}
+- {id: izt, section: char, symbol: "I_ZT", name: {en: "Zener test current", de: "Z-Teststrom"}, dim: current, unit: ""}
+- {id: igt, section: char, symbol: "I_GT", name: {en: "Gate trigger current", de: "Gate-Zündstrom"}, dim: current, unit: ""}
+- {id: vgt, section: char, symbol: "V_GT", name: {en: "Gate trigger voltage", de: "Gate-Zündspannung"}, dim: voltage, unit: ""}
+- {id: ih, section: char, symbol: "I_H", name: {en: "Holding current", de: "Haltestrom"}, dim: current, unit: ""}
+- {id: vbo, section: char, symbol: "V_BO", name: {en: "Breakover voltage", de: "Kippspannung"}, dim: voltage, unit: ""}
+- {id: gbw, section: char, symbol: "GBW", name: {en: "Gain-bandwidth product", de: "Verstärkungs-Bandbreite-Produkt"}, dim: frequency, unit: ""}
+- {id: slew, section: char, symbol: "SR", name: {en: "Slew rate", de: "Anstiegsgeschwindigkeit"}, dim: slew_rate, unit: Vus}
+- {id: vos, section: char, symbol: "V_OS", name: {en: "Input offset voltage", de: "Eingangsoffsetspannung"}, dim: voltage, unit: ""}
+- {id: ib, section: char, symbol: "I_B", name: {en: "Input bias current", de: "Eingangsruhestrom"}, dim: current, unit: ""}
+- {id: av, section: char, symbol: "A_V", name: {en: "Voltage gain", de: "Spannungsverstärkung"}, dim: gain, unit: ""}
+- {id: pout, section: char, symbol: "P_out", name: {en: "Output power", de: "Ausgangsleistung"}, dim: power, unit: ""}
+- {id: ctr, section: char, symbol: "CTR", name: {en: "Current transfer ratio", de: "Stromübertragungsverhältnis"}, dim: ratio, unit: pct}
+- {id: fmax, section: char, symbol: "f_max", name: {en: "Maximum frequency", de: "Maximale Frequenz"}, dim: frequency, unit: ""}
+- {id: fsw, section: char, symbol: "f_sw", name: {en: "Switching frequency", de: "Schaltfrequenz"}, dim: frequency, unit: ""}
+- {id: fosc, section: char, symbol: "f_osc", name: {en: "Oscillator frequency", de: "Oszillatorfrequenz"}, dim: frequency, unit: ""}
+- {id: rate, section: char, symbol: "", name: {en: "Data rate", de: "Datenrate"}, dim: datarate, unit: ""}
+- {id: ift, section: char, symbol: "I_FT", name: {en: "LED trigger current", de: "LED-Zündstrom"}, dim: current, unit: ""}
+- {id: rth_ja, section: char, symbol: "R_th(JA)", name: {en: "Thermal resistance, junction to ambient", de: "Wärmewiderstand Sperrschicht-Umgebung"}, dim: thermal_resistance, unit: degCW}
+- {id: rth_jc, section: char, symbol: "R_th(JC)", name: {en: "Thermal resistance, junction to case", de: "Wärmewiderstand Sperrschicht-Gehäuse"}, dim: thermal_resistance, unit: degCW}
+- {id: top, section: char, symbol: "T_op", name: {en: "Operating temperature", de: "Betriebstemperatur"}, dim: temperature, unit: degC}
+- {id: trange, section: char, symbol: "T_meas", name: {en: "Measuring range", de: "Messbereich"}, dim: temperature, unit: degC}
+- {id: accuracy, section: char, symbol: "ΔT", name: {en: "Accuracy", de: "Genauigkeit"}, dim: tempdiff, unit: degC}
+- {id: bop, section: char, symbol: "", name: {en: "Operate point", de: "Einschaltpunkt"}, dim: text, unit: ""}
+- {id: brp, section: char, symbol: "", name: {en: "Release point", de: "Ausschaltpunkt"}, dim: text, unit: ""}

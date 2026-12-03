@@ -1,0 +1,131 @@
+{
+  "pinout": "l78l05",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "OUTPUT",
+          "type": "power",
+          "ref": "ST DS0424 Rev 30, Figure 2 and pin list; TI SLVS010X, Figure 5-2 and Table 5-1; onsemi MC78L00A/D page 1"
+        },
+        {
+          "number": "2",
+          "name": "COMMON",
+          "type": "ground",
+          "ref": "ST DS0424 Rev 30, Figure 2 and pin list; TI SLVS010X, Figure 5-2 and Table 5-1; onsemi MC78L00A/D page 1"
+        },
+        {
+          "number": "3",
+          "name": "INPUT",
+          "type": "power",
+          "ref": "ST DS0424 Rev 30, Figure 2 and pin list; TI SLVS010X, Figure 5-2 and Table 5-1; onsemi MC78L00A/D page 1"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Fixed 5 V positive linear regulator",
+          "ref": "ST DS0424 Rev 30 (August 2024), page 1 and Table 4"
+        },
+        {
+          "param": "vin_max",
+          "cond": "output voltages 3.3 V to 9 V",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 1 (absolute maximum ratings), page 4"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 1, page 4"
+        },
+        {
+          "param": "iq",
+          "cond": "TJ = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 0.006,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 4, page 5 (Id)"
+        },
+        {
+          "param": "iq",
+          "cond": "TJ = 125 °C",
+          "min": null,
+          "typ": null,
+          "max": 0.0055,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 4, page 5 (Id)"
+        },
+        {
+          "param": "vout",
+          "cond": "TJ = 25 °C, VI = 10 V, IO = 40 mA",
+          "min": 4.6,
+          "typ": 5.0,
+          "max": 5.4,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 4 (L78L05C), page 5"
+        },
+        {
+          "param": "vout",
+          "cond": "IO = 1 mA to 40 mA, VI = 7 V to 20 V",
+          "min": 4.5,
+          "typ": null,
+          "max": 5.5,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 4, page 5"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 1, page 4 (IO)"
+        },
+        {
+          "param": "vdo",
+          "cond": "IO = 40 mA",
+          "min": null,
+          "typ": 2.0,
+          "max": null,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 4, page 5 (Vd)"
+        },
+        {
+          "param": "rth_jc",
+          "cond": "TO-92",
+          "min": null,
+          "typ": null,
+          "max": 200.0,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 2 (thermal data), page 4"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature, L78L05C (L78L05AB: -40 °C to 125 °C)",
+          "min": 273.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "ST DS0424 Rev 30 (August 2024), Table 1, page 4 (TOP)"
+        }
+      ]
+    }
+  ]
+}

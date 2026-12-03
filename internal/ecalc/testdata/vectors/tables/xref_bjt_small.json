@@ -1,0 +1,72 @@
+{
+  "_doc": "Vectors of xref_bjt_small. The values restate the key data of the pinout items named in each ref; pins are the pin names left to right as listed on the pinout page. Numbers are SI (V, A, W, Hz, ohm, s); text cells are the English text; null is an empty cell.",
+  "table": "xref_bjt_small",
+  "cells": [
+    {
+      "key": "BC547",
+      "column": "vmax",
+      "want": 45,
+      "ref": "BC547 45 V = VCEO of the BC547 (absolute maximum ratings): pinout item bc547 variant bc547 (onsemi BC550/D Rev. 6 (February 2026), page 1 (TO-92 drawing, '1. Collector 2. Base 3. Emitter', Absolute Maximum Ratings) and page 2 (Electrical Characteristics, hFE classification))"
+    },
+    {
+      "key": "BC547",
+      "column": "pins",
+      "want": "C-B-E",
+      "ref": "BC547 pin legend 1 collector, 2 base, 3 emitter: pinout item bc547 variant bc547 (onsemi BC550/D Rev. 6 (February 2026), page 1 (TO-92 drawing, '1. Collector 2. Base 3. Emitter', Absolute Maximum Ratings) and page 2 (Electrical Characteristics, hFE classification))"
+    },
+    {
+      "key": "2N3904",
+      "column": "pins",
+      "want": "E-B-C",
+      "ref": "2N3904 pin legend: emitter, base, collector: pinout item q2n3904 (onsemi 2N3903/D Rev. 9 (August 2021), page 1 (TO-92 case 29 style 1, symbol 1 EMITTER, 2 BASE, 3 COLLECTOR, maximum ratings) and page 2 (electrical characteristics))"
+    },
+    {
+      "key": "2N3904",
+      "column": "imax",
+      "want": 0.2,
+      "ref": "2N3904 IC = 200 mA: pinout item q2n3904 (onsemi 2N3903/D Rev. 9 (August 2021), page 1 (TO-92 case 29 style 1, symbol 1 EMITTER, 2 BASE, 3 COLLECTOR, maximum ratings) and page 2 (electrical characteristics))"
+    },
+    {
+      "key": "PN2222A",
+      "column": "pins",
+      "want": "E-B-C",
+      "ref": "PN2222A PN2222A runs E-B-C: pinout item pn2222a variant pn2222a (onsemi/Fairchild PN2222A Rev. 1.1.0 (July 2014), PDF page 2 (sheet page 1: TO-92 picture 'E B C', absolute maximum ratings) and PDF pages 3 and 4)"
+    },
+    {
+      "key": "P2N2222A",
+      "column": "pins",
+      "want": "C-B-E",
+      "ref": "P2N2222A P2N2222A runs C-B-E, the opposite of the PN2222A: pinout item pn2222a variant p2n2222a (onsemi/Fairchild PN2222A Rev. 1.1.0 (July 2014), PDF page 2 (sheet page 1: TO-92 picture 'E B C', absolute maximum ratings) and PDF pages 3 and 4)"
+    },
+    {
+      "key": "2SC945",
+      "column": "pins",
+      "want": "E-C-B",
+      "ref": "2SC945 E-C-B: collector in the middle: pinout item q2sc945 (Jiangsu Changjiang Electronics Technology C945 TO-92 sheet Rev. 2.1, page 1 (1.EMITTER 2.COLLECTOR 3. BASE, marking E C B, maximum ratings) and page 2 (electrical characteristics, hFE classification))"
+    },
+    {
+      "key": "BC847",
+      "column": "ptot",
+      "want": 0.225,
+      "ref": "BC847 225 mW on FR-5 (first condition listed): pinout item bc847 variant bc847 (onsemi BC846ALT1/D Rev. 21 (September 2026), page 1 (SOT-23 case 318 style 6, symbol 1 BASE, 2 EMITTER, 3 COLLECTOR, ratings), page 2 (electrical characteristics) and page 12 (marking codes))"
+    },
+    {
+      "key": "SS9012",
+      "column": "ft",
+      "want": null,
+      "ref": "SS9012 the Fairchild sheet gives no fT, so the cell is empty: pinout item ss9012 variant ss9012 (Fairchild (now onsemi) SS9012 Rev. A4 (November 2002), PDF page 2 (1. Emitter 2. Base 3. Collector, absolute maximum ratings, electrical characteristics, hFE classification))"
+    },
+    {
+      "key": "BC547",
+      "column": "hfe_ic",
+      "want": "2 mA",
+      "ref": "BC547 hFE of the BC547 is given at IC = 2 mA: pinout item bc547 variant bc547 (onsemi BC550/D Rev. 6 (February 2026), page 1 (TO-92 drawing, '1. Collector 2. Base 3. Emitter', Absolute Maximum Ratings) and page 2 (Electrical Characteristics, hFE classification))"
+    },
+    {
+      "key": "BC547",
+      "column": "substitutes",
+      "want": "BC550 – pin-compatible; BC546 – pin-compatible; 2N3904 – pins differ (E-B-C instead of C-B-E); PN2222A – pins differ (E-B-C instead of C-B-E); BC847 – other package (SOT-23, B-E-C); P2N2222A – lower rating (40 V instead of 45 V)",
+      "ref": "BC547 pin order of the 2N3904 and PN2222A from their pinout pages: pinout item bc547 variant bc547 (onsemi BC550/D Rev. 6 (February 2026), page 1 (TO-92 drawing, '1. Collector 2. Base 3. Emitter', Absolute Maximum Ratings) and page 2 (Electrical Characteristics, hFE classification))"
+    }
+  ]
+}

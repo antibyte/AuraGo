@@ -39,6 +39,123 @@
           "type": "signal",
           "ref": "TI SNVS124G, Table 6-1 (pin 5 ON/OFF) and Figure 6-1, top lead; onsemi LM2596/D, Pin 5 ON/OFF"
         }
+      ],
+      "spec_count": 17,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Step-down (buck) switching regulator, 150 kHz, 3 A",
+          "ref": "TI SNVS124G p. 1, title"
+        },
+        {
+          "param": "vin_max",
+          "min": null,
+          "typ": null,
+          "max": 45,
+          "text": "",
+          "ref": "TI SNVS124G p. 5, 7.1 Absolute Maximum Ratings, maximum supply voltage"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SNVS124G p. 5, 7.1, maximum junction temperature"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SNVS124G p. 5, 7.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.5,
+          "typ": null,
+          "max": 40,
+          "text": "",
+          "ref": "TI SNVS124G p. 5, 7.3 Operating Conditions"
+        },
+        {
+          "param": "iq",
+          "cond": "operating, TJ = 25 °C; feedback pin forced to switch the output transistor off",
+          "min": null,
+          "typ": 0.005,
+          "max": 0.01,
+          "text": "",
+          "ref": "TI SNVS124G p. 7, 7.9 Electrical Characteristics, All Output Voltage Versions, IQ"
+        },
+        {
+          "param": "vout",
+          "cond": "3.3 V version, TJ = 25 °C, VIN = 4.75 V to 40 V, ILOAD = 0.2 A to 3 A",
+          "min": 3.168,
+          "typ": 3.3,
+          "max": 3.432,
+          "text": "",
+          "ref": "TI SNVS124G p. 6, 7.5 Electrical Characteristics, 3.3-V Version"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 3,
+          "text": "",
+          "ref": "TI SNVS124G p. 6, 7.5 to 7.8 test conditions; p. 1 title"
+        },
+        {
+          "param": "ilim",
+          "min": 3.6,
+          "typ": 4.5,
+          "max": 6.9,
+          "text": "",
+          "ref": "TI SNVS124G p. 7, 7.9, ICL current limit"
+        },
+        {
+          "param": "vref",
+          "min": 1.193,
+          "typ": 1.23,
+          "max": 1.267,
+          "text": "",
+          "ref": "TI SNVS124G p. 6, 7.8, Adjustable Voltage Version"
+        },
+        {
+          "param": "fsw",
+          "min": 127000,
+          "typ": 150000,
+          "max": 173000,
+          "text": "",
+          "ref": "TI SNVS124G p. 7, 7.9 Electrical Characteristics, All Output Voltage Versions, fO"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 50,
+          "max": null,
+          "text": "",
+          "ref": "TI SNVS124G p. 5, 7.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "rth_jc",
+          "min": null,
+          "typ": 2,
+          "max": null,
+          "text": "",
+          "ref": "TI SNVS124G p. 5, 7.4, RθJC(top)"
+        },
+        {
+          "param": "top",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "TI SNVS124G p. 5, 7.3, temperature"
+        }
       ]
     }
   ]

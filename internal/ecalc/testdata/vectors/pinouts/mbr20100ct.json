@@ -1,0 +1,81 @@
+{
+  "pinout": "mbr20100ct",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "A1",
+          "type": "signal",
+          "ref": "onsemi MBR20100CT/D Rev. 1, page 1 (case 221A style 6: 1 anode, 2 and 4 cathode, 3 anode)"
+        },
+        {
+          "number": "2",
+          "name": "K",
+          "type": "signal",
+          "ref": "onsemi MBR20100CT/D Rev. 1, page 1 (case 221A style 6: 1 anode, 2 and 4 cathode, 3 anode)"
+        },
+        {
+          "number": "3",
+          "name": "A2",
+          "type": "signal",
+          "ref": "onsemi MBR20100CT/D Rev. 1, page 1 (case 221A style 6: 1 anode, 2 and 4 cathode, 3 anode)"
+        }
+      ],
+      "spec_count": 13,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual Schottky rectifier, common cathode",
+          "ref": "p. 1, title"
+        },
+        {
+          "param": "vrrm",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "if_av",
+          "cond": "Per diode leg, rated VR, TC = 133 °C",
+          "min": null,
+          "typ": null,
+          "max": 10.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "ifsm",
+          "cond": "Per diode leg, 60 Hz half sine-wave, rated load",
+          "min": null,
+          "typ": null,
+          "max": 150.0,
+          "ref": "p. 2, maximum ratings"
+        },
+        {
+          "param": "vf",
+          "cond": "Per diode leg, IF = 10 A, TC = 125 °C",
+          "min": null,
+          "typ": null,
+          "max": 0.75,
+          "ref": "p. 2, electrical characteristics"
+        },
+        {
+          "param": "ir",
+          "cond": "Per diode leg, rated VR, TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 0.0001,
+          "ref": "p. 2, electrical characteristics"
+        }
+      ]
+    }
+  ]
+}

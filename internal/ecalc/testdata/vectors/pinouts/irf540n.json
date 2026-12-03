@@ -25,6 +25,122 @@
           "type": "signal",
           "ref": "Infineon IRF540NPbF Rev. 2.1 page 1 \"Source Pin 3\"; picture lead 3 right; IRLZ44NPbF Rev. 2.1 page 1 the same"
         }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel power MOSFET (IRF540N, HEXFET)",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1"
+        },
+        {
+          "param": "vds",
+          "min": null,
+          "typ": null,
+          "max": 100,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 2, Static, V(BR)DSS min 100 V (VGS = 0 V, ID = 250 uA); p. 1 header"
+        },
+        {
+          "param": "vgs",
+          "min": null,
+          "typ": null,
+          "max": 20,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1, Absolute Maximum Rating, VGS ± 20 V"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C, VGS = 10 V",
+          "min": null,
+          "typ": null,
+          "max": 33,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1, Absolute Maximum Rating, ID @ TC = 25 °C"
+        },
+        {
+          "param": "idm",
+          "min": null,
+          "typ": null,
+          "max": 110,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1, Absolute Maximum Rating, IDM"
+        },
+        {
+          "param": "ptot",
+          "min": null,
+          "typ": null,
+          "max": 130,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1, Absolute Maximum Rating, PD @ TC = 25 °C"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1, Absolute Maximum Rating, TJ (-55 to +175 °C)"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1, Absolute Maximum Rating, TSTG (-55 to +175 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "min": 2,
+          "typ": null,
+          "max": 4,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 2, Static, VGS(th)"
+        },
+        {
+          "param": "rds_on",
+          "min": null,
+          "typ": null,
+          "max": 0.044,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 2, Static, RDS(on); p. 1 header"
+        },
+        {
+          "param": "qg",
+          "min": null,
+          "typ": null,
+          "max": 7.1e-08,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 2, Dynamic, Qg"
+        },
+        {
+          "param": "ciss",
+          "min": null,
+          "typ": 1.96e-09,
+          "max": null,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 2, Dynamic, Ciss"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": null,
+          "max": 62,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1, Thermal Resistance, RthJA"
+        },
+        {
+          "param": "rth_jc",
+          "min": null,
+          "typ": null,
+          "max": 1.15,
+          "text": "",
+          "ref": "Infineon IRF540NPbF Rev. 2.1 p. 1, Thermal Resistance, RthJC"
+        }
       ]
     }
   ]

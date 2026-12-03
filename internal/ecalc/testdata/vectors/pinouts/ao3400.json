@@ -1,0 +1,133 @@
+{
+  "pinout": "ao3400",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "AO3400A Rev 3.1, PDF page 1: SOT23 top view (G lower left, S lower right, D top) and bottom view"
+        },
+        {
+          "number": "2",
+          "name": "S",
+          "type": "signal",
+          "ref": "AO3400A Rev 3.1, PDF page 1: SOT23 top view (G lower left, S lower right, D top) and bottom view"
+        },
+        {
+          "number": "3",
+          "name": "D",
+          "type": "signal",
+          "ref": "AO3400A Rev 3.1, PDF page 1: SOT23 top view (G lower left, S lower right, D top) and bottom view"
+        }
+      ],
+      "spec_count": 11,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p1 title, p2 RDS(ON) at 2.5 V"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1 (July 2023), PDF page 1, Absolute Maximum Ratings (VDS)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 12.0,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1 (July 2023), PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TA = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 5.7,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1 (July 2023), PDF page 1, Absolute Maximum Ratings (ID)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.4,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1 (July 2023), PDF page 1, Absolute Maximum Ratings (PD)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1 (July 2023), PDF page 1, Absolute Maximum Ratings (TJ, TSTG -55 to 150 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 250 µA",
+          "min": 0.65,
+          "typ": 1.05,
+          "max": 1.45,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1, PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 10 V, ID = 5.7 A",
+          "min": null,
+          "typ": 0.018,
+          "max": 0.0265,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1, PDF page 2, Electrical Characteristics (RDS(ON))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 4.5 V, ID = 5 A",
+          "min": null,
+          "typ": 0.019,
+          "max": 0.032,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1, PDF page 2, Electrical Characteristics (RDS(ON))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 2.5 V, ID = 3 A",
+          "min": null,
+          "typ": 0.024,
+          "max": 0.048,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1, PDF page 2, Electrical Characteristics (RDS(ON))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 4.5 V, VDS = 15 V, ID = 5.7 A",
+          "min": null,
+          "typ": 6e-09,
+          "max": 7e-09,
+          "text": "",
+          "ref": "Alpha & Omega AO3400A Rev 3.1, PDF page 2, Electrical Characteristics (Qg)"
+        }
+      ]
+    }
+  ]
+}

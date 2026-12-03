@@ -56,6 +56,109 @@
           "type": "power",
           "ref": "TI SLOS068AB, Table 4-1, column SOIC/.../PDIP"
         }
+      ],
+      "spec_count": 17,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Dual operational amplifier, single-supply capable",
+          "ref": "TI SLOS068AB p. 1, title and description"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 32,
+          "text": "",
+          "ref": "TI SLOS068AB p. 4, 5.1 Absolute Maximum Ratings, supply voltage"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLOS068AB p. 4, 5.1, TJ"
+        },
+        {
+          "param": "tstg",
+          "min": 208.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "TI SLOS068AB p. 4, 5.1, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 3,
+          "typ": null,
+          "max": 30,
+          "text": "",
+          "ref": "TI SLOS068AB p. 5, 5.3 Recommended Operating Conditions, VS"
+        },
+        {
+          "param": "icc",
+          "cond": "LM358, per amplifier, VS = 5 V, VO = 2.5 V, IO = 0 A, TA = 25 °C",
+          "min": null,
+          "typ": 0.00035,
+          "max": 0.0006,
+          "text": "",
+          "ref": "TI SLOS068AB p. 10, 5.7, IQ"
+        },
+        {
+          "param": "gbw",
+          "cond": "LM358",
+          "min": null,
+          "typ": 700000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS068AB p. 10, 5.7 Electrical Characteristics: LM358, LM358A, GBW"
+        },
+        {
+          "param": "slew",
+          "cond": "LM358, G = +1",
+          "min": null,
+          "typ": 300000,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS068AB p. 10, 5.7, SR"
+        },
+        {
+          "param": "vos",
+          "cond": "LM358, VS = 5 V to 30 V, VCM = 0 V, VO = 1.4 V, TA = 25 °C",
+          "min": null,
+          "typ": 0.003,
+          "max": 0.007,
+          "text": "",
+          "ref": "TI SLOS068AB p. 10, 5.7, VOS"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 2e-08,
+          "max": 2.5e-07,
+          "text": "",
+          "ref": "TI SLOS068AB p. 10, 5.7, IB (-20 / -250 nA)"
+        },
+        {
+          "param": "rth_ja",
+          "min": null,
+          "typ": 80.9,
+          "max": null,
+          "text": "",
+          "ref": "TI SLOS068AB p. 5, 5.4 Thermal Information, RθJA"
+        },
+        {
+          "param": "top",
+          "min": 273.15,
+          "typ": null,
+          "max": 343.15,
+          "text": "",
+          "ref": "TI SLOS068AB p. 5, 5.3, TA"
+        }
       ]
     }
   ]

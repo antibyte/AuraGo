@@ -1,0 +1,124 @@
+{
+  "pinout": "irlml2502",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "IRLML2502PbF, PDF page 1: Micro3 symbol (pin 1 G, pin 2 S, pin 3 D)"
+        },
+        {
+          "number": "2",
+          "name": "S",
+          "type": "signal",
+          "ref": "IRLML2502PbF, PDF page 1: Micro3 symbol (pin 1 G, pin 2 S, pin 3 D)"
+        },
+        {
+          "number": "3",
+          "name": "D",
+          "type": "signal",
+          "ref": "IRLML2502PbF, PDF page 1: Micro3 symbol (pin 1 G, pin 2 S, pin 3 D)"
+        }
+      ],
+      "spec_count": 10,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "N-channel enhancement MOSFET, logic level",
+          "ref": "PDF p1 title, p2 RDS(on) at 2.5 V"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF (24 April 2014), PDF page 1, Absolute Maximum Ratings (VDS)"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 12.0,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF (24 April 2014), PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TA = 25 °C, VGS = 4.5 V",
+          "min": null,
+          "typ": null,
+          "max": 4.2,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF (24 April 2014), PDF page 1, Absolute Maximum Ratings (ID)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TA = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.25,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF (24 April 2014), PDF page 1, Absolute Maximum Ratings (PD)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF (24 April 2014), PDF page 1, Absolute Maximum Ratings (TJ, TSTG -55 to +150 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = 250 µA",
+          "min": 0.6,
+          "typ": null,
+          "max": 1.2,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF, PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 4.5 V, ID = 4.2 A",
+          "min": null,
+          "typ": 0.035,
+          "max": 0.045,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF, PDF page 2, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = 2.5 V, ID = 3.6 A",
+          "min": null,
+          "typ": 0.05,
+          "max": 0.08,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF, PDF page 2, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = 5 V, VDS = 10 V, ID = 4 A",
+          "min": null,
+          "typ": 8e-09,
+          "max": 1.2e-08,
+          "text": "",
+          "ref": "International Rectifier IRLML2502PbF, PDF page 2, Electrical Characteristics (Qg)"
+        }
+      ]
+    }
+  ]
+}

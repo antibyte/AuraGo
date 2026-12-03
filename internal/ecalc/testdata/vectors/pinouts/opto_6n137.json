@@ -14,49 +14,150 @@
           "number": "1",
           "name": "NC",
           "type": "nc",
-          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 1 NC"
+          "ref": "Vishay 84732 Rev. 2.3, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 1 NC"
         },
         {
           "number": "2",
           "name": "A",
           "type": "signal",
-          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 2 A"
+          "ref": "Vishay 84732 Rev. 2.3, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 2 A"
         },
         {
           "number": "3",
           "name": "C",
           "type": "signal",
-          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 3 C"
+          "ref": "Vishay 84732 Rev. 2.3, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 3 C"
         },
         {
           "number": "4",
           "name": "NC",
           "type": "nc",
-          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 4 NC"
+          "ref": "Vishay 84732 Rev. 2.3, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 4 NC"
         },
         {
           "number": "5",
           "name": "GND",
           "type": "ground",
-          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 5 GND; description: 0.1 µF bypass between pin 5 and 8"
+          "ref": "Vishay 84732 Rev. 2.3, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 5 GND; description: 0.1 µF bypass between pin 5 and 8"
         },
         {
           "number": "6",
           "name": "VO",
           "type": "signal",
-          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 6 VO; truth table page 2; recommended operating conditions RL 330 Ω to 4 kΩ"
+          "ref": "Vishay 84732 Rev. 2.3, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 6 VO; truth table page 3; recommended operating conditions RL 330 Ω to 4 kΩ"
         },
         {
           "number": "7",
           "name": "VE",
           "type": "signal",
-          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 7 VE; description: enable function on pin 7; truth table page 2 (LED on: H -> L, L -> H, NC -> L)"
+          "ref": "Vishay 84732 Rev. 2.3, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 7 VE; description: enable function on pin 7; truth table page 3 (LED on: H -> L, L -> H, NC -> L)"
         },
         {
           "number": "8",
           "name": "VCC",
           "type": "power",
-          "ref": "Vishay 84732 Rev. 2.2, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 8 VCC; recommended operating conditions page 3, absolute maximum 7 V on page 2"
+          "ref": "Vishay 84732 Rev. 2.3, page 1 pin figure 'Single channel' (6N137, VO2601, VO2611): pin 8 VCC; recommended operating conditions page 3, absolute maximum 7 V on page 2"
+        }
+      ],
+      "spec_count": 14,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "High-speed logic-gate optocoupler, 10 MBd, single channel",
+          "ref": "Vishay 84732 Rev. 2.3 p. 1, title"
+        },
+        {
+          "param": "vr",
+          "min": null,
+          "typ": null,
+          "max": 5,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 2, ABSOLUTE MAXIMUM RATINGS, VR"
+        },
+        {
+          "param": "if_dc",
+          "min": null,
+          "typ": null,
+          "max": 0.02,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 2, ABSOLUTE MAXIMUM RATINGS, IF"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 7,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 2, ABSOLUTE MAXIMUM RATINGS, VCC"
+        },
+        {
+          "param": "viso",
+          "min": null,
+          "typ": null,
+          "max": 5000,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 5, SAFETY AND INSULATION RATINGS, VISO"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 2, ABSOLUTE MAXIMUM RATINGS, Tstg"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.5,
+          "typ": null,
+          "max": 5.5,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 3, RECOMMENDED OPERATING CONDITIONS, VCC"
+        },
+        {
+          "param": "icc",
+          "cond": "low level (LED on), IF = 10 mA, VCC = 5.5 V, VE = 0.5 V",
+          "min": null,
+          "typ": 0.0035,
+          "max": 0.005,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 3, ELECTRICAL CHARACTERISTICS, ICCL"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.05,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 2, ABSOLUTE MAXIMUM RATINGS, IO"
+        },
+        {
+          "param": "vf",
+          "min": null,
+          "typ": 1.38,
+          "max": 1.7,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 3, ELECTRICAL CHARACTERISTICS, VF"
+        },
+        {
+          "param": "tpd",
+          "cond": "low-to-high output, RL = 350 Ω, CL = 15 pF, IF = 7.5 mA, VCC = 5 V, Tamb = 25 °C (max 100 ns over temperature)",
+          "min": null,
+          "typ": 5e-08,
+          "max": 9e-08,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 4, SWITCHING CHARACTERISTICS, tPLH"
+        },
+        {
+          "param": "top",
+          "min": 233.15,
+          "typ": null,
+          "max": 373.15,
+          "text": "",
+          "ref": "Vishay 84732 Rev. 2.3 p. 2, ABSOLUTE MAXIMUM RATINGS, Tamb"
         }
       ]
     }

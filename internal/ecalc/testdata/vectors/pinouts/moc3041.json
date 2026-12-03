@@ -1,0 +1,91 @@
+{
+  "pinout": "moc3041",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "nc": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Anode",
+          "type": "signal",
+          "ref": "onsemi MOC3043M/D Rev. 4, page 1 schematic (ANODE 1, CATHODE 2, N/C 3, MAIN TERM. 4, NC* 5, MAIN TERM. 6)"
+        },
+        {
+          "number": "2",
+          "name": "Cathode",
+          "type": "signal",
+          "ref": "onsemi MOC3043M/D Rev. 4, page 1 schematic (ANODE 1, CATHODE 2, N/C 3, MAIN TERM. 4, NC* 5, MAIN TERM. 6)"
+        },
+        {
+          "number": "4",
+          "name": "MT",
+          "type": "signal",
+          "ref": "onsemi MOC3043M/D Rev. 4, page 1 schematic (ANODE 1, CATHODE 2, N/C 3, MAIN TERM. 4, NC* 5, MAIN TERM. 6)"
+        },
+        {
+          "number": "5",
+          "name": "NC*",
+          "type": "nc",
+          "ref": "onsemi MOC3043M/D Rev. 4, page 1 schematic (ANODE 1, CATHODE 2, N/C 3, MAIN TERM. 4, NC* 5, MAIN TERM. 6)"
+        }
+      ],
+      "spec_count": 7,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Zero-cross triac driver optocoupler",
+          "ref": "onsemi MOC3043M/D Rev. 4 (September 2022), p. 1 title and description"
+        },
+        {
+          "param": "vdrm",
+          "min": null,
+          "typ": null,
+          "max": 400.0,
+          "ref": "onsemi MOC3043M/D Rev. 4 (September 2022), p. 2, Maximum Ratings: Detector VDRM"
+        },
+        {
+          "param": "itsm",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "ref": "onsemi MOC3043M/D Rev. 4 (September 2022), p. 2, Maximum Ratings: Detector ITSM"
+        },
+        {
+          "param": "ift",
+          "min": null,
+          "typ": null,
+          "max": 0.015,
+          "ref": "onsemi MOC3043M/D Rev. 4 (September 2022), p. 3, Electrical Characteristics: IFT LED trigger current"
+        },
+        {
+          "param": "viso",
+          "min": 4170.0,
+          "typ": null,
+          "max": null,
+          "ref": "onsemi MOC3043M/D Rev. 4 (September 2022), p. 3, Electrical Characteristics: VISO (Note 4)"
+        },
+        {
+          "param": "vf",
+          "min": null,
+          "typ": 1.25,
+          "max": 1.5,
+          "ref": "onsemi MOC3043M/D Rev. 4 (September 2022), p. 3, Electrical Characteristics: Emitter VF"
+        },
+        {
+          "param": "ih",
+          "min": null,
+          "typ": 0.0004,
+          "max": null,
+          "ref": "onsemi MOC3043M/D Rev. 4 (September 2022), p. 3, Electrical Characteristics: IH"
+        }
+      ]
+    }
+  ]
+}

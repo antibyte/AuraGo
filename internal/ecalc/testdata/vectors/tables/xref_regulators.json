@@ -1,0 +1,78 @@
+{
+  "_doc": "Vectors of xref_regulators. The values restate the key data of the pinout items named in each ref; pins are the pin names left to right as listed on the pinout page. Numbers are SI (V, A, W, Hz, ohm, s); text cells are the English text; null is an empty cell.",
+  "table": "xref_regulators",
+  "cells": [
+    {
+      "key": "L78xx",
+      "column": "pins",
+      "want": "IN-GND-OUT",
+      "ref": "L78xx pin connections: input, ground, output: pinout item l78xx (STMicroelectronics L78 datasheet DS0422 Rev 38 (February 2025), Figure 2 Pin connections (top view))"
+    },
+    {
+      "key": "L79xx / LM79xx",
+      "column": "pins",
+      "want": "GND-IN-OUT",
+      "ref": "L79xx / LM79xx pin connections: ground, input, output: pinout item l79xx (STMicroelectronics L79 datasheet DS0428 Rev 24 (January 2019)"
+    },
+    {
+      "key": "L79xx / LM79xx",
+      "column": "vout",
+      "want": -5,
+      "ref": "L79xx / LM79xx L7905C output -5 V (magnitudes are not used for the output voltage): pinout item l79xx (STMicroelectronics L79 datasheet DS0428 Rev 24 (January 2019)"
+    },
+    {
+      "key": "LM317",
+      "column": "pins",
+      "want": "ADJ-OUT-IN",
+      "ref": "LM317 adjust, output, input: pinout item lm317 (Texas Instruments LM317 datasheet SLVS044Z (April 2025), section 5, Figure 5-2 and table Pin Functions)"
+    },
+    {
+      "key": "LM337",
+      "column": "pins",
+      "want": "ADJ-IN-OUT",
+      "ref": "LM337 adjustment, input, output: pinout item lm337 (Texas Instruments LM237, LM337 datasheet SLVS047L (January 2015), section 6, figure LM337 KCS (TO-220) package (top view) and table Pin Functions)"
+    },
+    {
+      "key": "LM317",
+      "column": "vout_max",
+      "want": 37,
+      "ref": "LM317 adjustable range up to 37 V: pinout item lm317 (Texas Instruments LM317 datasheet SLVS044Z (April 2025), section 5, Figure 5-2 and table Pin Functions)"
+    },
+    {
+      "key": "LM2940-5.0",
+      "column": "vdo",
+      "want": 1,
+      "ref": "LM2940-5.0 dropout 1 V max at IOUT = 1 A: pinout item lm2940 variant lm2940_5 (Texas Instruments LM2940-N, LM2940C datasheet SNVS769J (December 2014), section 5, NDE package figure (TO-220, front view) and Pin Functions table)"
+    },
+    {
+      "key": "L78xx",
+      "column": "iq",
+      "want": 0.008,
+      "ref": "L78xx quiescent current 8 mA max: pinout item l78xx (STMicroelectronics L78 datasheet DS0422 Rev 38 (February 2025), Figure 2 Pin connections (top view))"
+    },
+    {
+      "key": "MCP1700 (TO-92)",
+      "column": "pins",
+      "want": "GND-IN-OUT",
+      "ref": "MCP1700 (TO-92) GND, VIN, VOUT: pinout item mcp1700_to92 (Microchip MCP1700 datasheet DS20001826E (2018), page 1 (package types: 3-Pin TO-92) and Table 3-1 pin function table, page 11)"
+    },
+    {
+      "key": "MCP1700 (SOT-23)",
+      "column": "pins",
+      "want": "GND-OUT-IN",
+      "ref": "MCP1700 (SOT-23) GND, VOUT, VIN: pinout item mcp1700 (Microchip MCP1700 datasheet DS20001826E (2018), page 1 (package types: 3-Pin SOT-23) and Table 3-1 pin function table, page 11)"
+    },
+    {
+      "key": "LM2596",
+      "column": "package",
+      "want": "TO-220-5",
+      "ref": "LM2596 5-lead TO-220 named on the pinout page: pinout item lm2596 (Texas Instruments LM2596 datasheet SNVS124G (March 2023), section 6, Figure 6-1 (5-pin TO-220 NDH package, top view) and Table 6-1 Pin Functions)"
+    },
+    {
+      "key": "LM2576",
+      "column": "substitutes",
+      "want": "LM2596 – pin-compatible",
+      "ref": "LM2576 same five pins as the LM2596: pinout item lm2576 variant lm2576 (Texas Instruments LM2576, LM2576HV datasheet SNVS107G (March 2023), section 5, Figure 5-1 (KC package, 5-pin TO-220, top view) and Table 5-1 Pin Functions)"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "pinout": "fqp27p06",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 1: TO-220-3LD (case 340AT) drawing with G D S and the marking diagram"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 1: TO-220-3LD (case 340AT) drawing with G D S and the marking diagram"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 1: TO-220-3LD (case 340AT) drawing with G D S and the marking diagram"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "P-channel enhancement MOSFET",
+          "ref": "PDF p1 title (P-Channel)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 60.0,
+          "text": "",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 1, Absolute Maximum Ratings / PDF p2 V(BR)DSS"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 25.0,
+          "text": "",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 27.0,
+          "text": "",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 1, Absolute Maximum Ratings (ID @ TC = 25 °C)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 120.0,
+          "text": "",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 1, Absolute Maximum Ratings (PD @ TC = 25 °C)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "onsemi FQP27P06 Rev. 4, PDF page 1, Absolute Maximum Ratings (TJ, TSTG -55 to +175 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = -250 µA",
+          "min": 2.0,
+          "typ": null,
+          "max": 4.0,
+          "text": "",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = -10 V, ID = -13.5 A",
+          "min": null,
+          "typ": 0.055,
+          "max": 0.07,
+          "text": "",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 2, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "VGS = -10 V, VDS = -48 V, ID = -27 A",
+          "min": null,
+          "typ": 3.3e-08,
+          "max": 4.3e-08,
+          "text": "",
+          "ref": "onsemi FQP27P06 Rev. 4 (October 2024), PDF page 2, Electrical Characteristics (Qg)"
+        }
+      ]
+    }
+  ]
+}

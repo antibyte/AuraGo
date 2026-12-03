@@ -1,0 +1,690 @@
+- id: q2n7000
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N7000 (TO-92)", da: "2N7000 (TO-92)", de: "2N7000 (TO-92)", el: "2N7000 (TO-92)", en: "2N7000 (TO-92)", es: "2N7000 (TO-92)", fr: "2N7000 (TO-92)", hi: "2N7000 (TO-92)", it: "2N7000 (TO-92)", ja: "2N7000 (TO-92)", nl: "2N7000 (TO-92)", no: "2N7000 (TO-92)", pl: "2N7000 (TO-92)", pt: "2N7000 (TO-92)", sv: "2N7000 (TO-92)", zh: "2N7000 (TO-92)"}
+  doc: {en: "N-channel small-signal MOSFET 2N7000, 60 V and 200 mA, in the TO-92 case, drawn from the front: flat side towards you, leads pointing down; the numbers are positions from left to right.", de: "N-Kanal-Kleinsignal-MOSFET 2N7000, 60 V und 200 mA, im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten; die Nummern sind Positionen von links nach rechts."}
+  notes: {en: "Source is pin 1 on the left, drain pin 3 on the right: the BS170 in the same case runs the opposite way (drain left, source right), so a part wired in the other's footprint has source and drain the wrong way round and conducts through its body diode whatever the gate does. The 2N7002 in SOT-23 (gate, source, drain) is the SMD counterpart. Rated 200 mA continuous; the sheet gives RDS(on) at 10 V and at 4.5 V, but no gate charge.", de: "Source ist Pin 1 links, Drain Pin 3 rechts: Der BS170 im selben Gehäuse ist umgekehrt belegt (Drain links, Source rechts). Ein Bauteil im Footprint des anderen hat Source und Drain vertauscht und leitet dann unabhängig vom Gate über seine Body-Diode. Der 2N7002 im SOT-23 (Gate, Source, Drain) ist das SMD-Gegenstück. Belastbar mit 200 mA Dauerstrom; das Datenblatt nennt RDS(on) bei 10 V und bei 4,5 V, aber keine Gate-Ladung."}
+  tags: ["2n7000", "2n7000g", "bs170", "mosfet", "n-channel", "n-kanal", "transistor", "fet", "feldeffekttransistor", "kleinsignal", "small signal", "logic level", "logikpegel", "to92", "to-92", "gate", "drain", "source", "onsemi"]
+  source: "onsemi 2N7000/D Rev. 8 (April 2011), PDF page 2 (case 29 style 22, marking diagram and pin assignment: 1 Source, 2 Gate, 3 Drain), page 3 (electrical characteristics)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "60 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "200 mA", cond: {en: "continuous", de: "Dauerstrom"}}
+    - {param: ptot, max: "0.35 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "0.8 V", max: "3 V", cond: "VDS = VGS, ID = 1 mA"}
+    - {param: rds_on, max: "5 Ω", cond: "VGS = 10 V, ID = 0.5 A"}
+    - {param: rds_on, max: "6 Ω", cond: "VGS = 4.5 V, ID = 75 mA"}
+  pins:
+    - {number: "1", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+    - {number: "2", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: signal}
+
+- id: bs170
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BS170 (TO-92)", da: "BS170 (TO-92)", de: "BS170 (TO-92)", el: "BS170 (TO-92)", en: "BS170 (TO-92)", es: "BS170 (TO-92)", fr: "BS170 (TO-92)", hi: "BS170 (TO-92)", it: "BS170 (TO-92)", ja: "BS170 (TO-92)", nl: "BS170 (TO-92)", no: "BS170 (TO-92)", pl: "BS170 (TO-92)", pt: "BS170 (TO-92)", sv: "BS170 (TO-92)", zh: "BS170 (TO-92)"}
+  doc: {en: "N-channel small-signal MOSFET BS170, 60 V and 500 mA, in the TO-92 case, drawn from the front: flat side towards you, leads pointing down; the numbers are positions from left to right.", de: "N-Kanal-Kleinsignal-MOSFET BS170, 60 V und 500 mA, im TO-92-Gehäuse, von vorn gezeichnet: flache Seite zu dir, Anschlüsse nach unten; die Nummern sind Positionen von links nach rechts."}
+  notes: {en: "Drain is pin 1 on the left, source pin 3 on the right: the opposite of the 2N7000 in the same case (source left, drain right). The sheet specifies RDS(on) at 10 V only, so it is not a logic-level part; the 2N7000 sheet also gives 4.5 V. The package dissipation can limit the continuous current below the 0.5 A rating (the sheet's note). No gate charge in the sheet.", de: "Drain ist Pin 1 links, Source Pin 3 rechts: umgekehrt wie beim 2N7000 im selben Gehäuse (Source links, Drain rechts). Das Datenblatt gibt RDS(on) nur bei 10 V an, es ist also kein Logikpegel-Typ; das Datenblatt des 2N7000 nennt auch 4,5 V. Die Verlustleistung des Gehäuses kann den Dauerstrom unter die 0,5 A drücken (Hinweis im Datenblatt). Keine Gate-Ladung im Datenblatt."}
+  tags: ["bs170", "2n7000", "mosfet", "n-channel", "n-kanal", "transistor", "fet", "feldeffekttransistor", "kleinsignal", "small signal", "to92", "to-92", "gate", "drain", "source", "onsemi"]
+  source: "onsemi BS170/D Rev. 7 (November 2017), PDF page 1 (case 29 style 30, marking diagram and pin assignment: 1 Drain, 2 Gate, 3 Source), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to92
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET", de: "N-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "60 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "0.5 A", cond: {en: "continuous, package dissipation may limit it (sheet note)", de: "Dauerstrom, die Gehäuse-Verlustleistung kann ihn begrenzen (Hinweis im Datenblatt)"}}
+    - {param: ptot, max: "0.35 W", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "0.8 V", typ: "2 V", max: "3 V", cond: "VDS = VGS, ID = 1 mA"}
+    - {param: rds_on, typ: "1.8 Ω", max: "5 Ω", cond: "VGS = 10 V, ID = 200 mA"}
+  pins:
+    - {number: "1", name: "D", function: {en: "Drain", de: "Drain"}, type: signal, notes: {en: "Drain on the left: the BS170 runs the opposite way to the 2N7000 (source on the left).", de: "Drain links: Der BS170 ist umgekehrt belegt wie der 2N7000 (Source links)."}}
+    - {number: "2", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: q2n7002
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "2N7002 (SOT-23)", da: "2N7002 (SOT-23)", de: "2N7002 (SOT-23)", el: "2N7002 (SOT-23)", en: "2N7002 (SOT-23)", es: "2N7002 (SOT-23)", fr: "2N7002 (SOT-23)", hi: "2N7002 (SOT-23)", it: "2N7002 (SOT-23)", ja: "2N7002 (SOT-23)", nl: "2N7002 (SOT-23)", no: "2N7002 (SOT-23)", pl: "2N7002 (SOT-23)", pt: "2N7002 (SOT-23)", sv: "2N7002 (SOT-23)", zh: "2N7002 (SOT-23)"}
+  doc: {en: "N-channel small-signal MOSFET 2N7002, 60 V, in the SOT-23 case, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "N-Kanal-Kleinsignal-MOSFET 2N7002, 60 V, im SOT-23-Gehäuse, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Gate, source, drain: the order of the 2N7000 in TO-92 (source, gate, drain) is different. Marking K72 on the Diodes Incorporated part; other makers use other marks. The ratings quoted are for the minimum pad (170 mA, 0.37 W); on a 1 inch square pad the same sheet gives 210 mA and 0.54 W. The sheet specifies RDS(on) at 5 V and 10 V, so it counts as logic level (RDS(on) specified at 5 V or below); gate charge is given at 4.5 V.", de: "Gate, Source, Drain: Die Reihenfolge des 2N7000 im TO-92 (Source, Gate, Drain) ist anders. Beim Bauteil von Diodes Incorporated steht K72 als Kennzeichnung; andere Hersteller verwenden andere. Die genannten Grenzwerte gelten für die minimale Lötfläche (170 mA, 0,37 W); auf einer Fläche von 1 Zoll im Quadrat nennt dasselbe Datenblatt 210 mA und 0,54 W. Das Datenblatt gibt RDS(on) bei 5 V und 10 V an, er gilt daher als Logikpegel-Typ (RDS(on) bei 5 V oder darunter angegeben); die Gate-Ladung ist bei 4,5 V angegeben."}
+  tags: ["2n7002", "k72", "mosfet", "n-channel", "n-kanal", "transistor", "fet", "feldeffekttransistor", "kleinsignal", "small signal", "smd", "sot23", "sot-23", "to-236", "gate", "drain", "source", "diodes"]
+  source: "Diodes Incorporated 2N7002 datasheet DS11303 Rev. 40-2 (July 2024), PDF page 1 (SOT23 top view with D, G, S pads, marking K72), page 2 (ratings and electrical characteristics)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: marking, text: "K72"}
+    - {param: vds, max: "60 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "170 mA", cond: {en: "TA = 25 °C, minimum pad (note 5)", de: "TA = 25 °C, minimale Lötfläche (Anm. 5)"}}
+    - {param: ptot, max: "0.37 W", cond: {en: "TA = 25 °C, minimum pad (note 5)", de: "TA = 25 °C, minimale Lötfläche (Anm. 5)"}}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "1 V", max: "2.5 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, typ: "2.4 Ω", max: "5 Ω", cond: "VGS = 10 V, ID = 0.5 A"}
+    - {param: rds_on, typ: "3.2 Ω", max: "7.5 Ω", cond: "VGS = 5 V, ID = 0.05 A"}
+    - {param: qg, typ: "0.223 nC", cond: "VGS = 4.5 V, VDS = 10 V, ID = 250 mA"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: signal}
+
+- id: bss138
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BSS138 (SOT-23)", da: "BSS138 (SOT-23)", de: "BSS138 (SOT-23)", el: "BSS138 (SOT-23)", en: "BSS138 (SOT-23)", es: "BSS138 (SOT-23)", fr: "BSS138 (SOT-23)", hi: "BSS138 (SOT-23)", it: "BSS138 (SOT-23)", ja: "BSS138 (SOT-23)", nl: "BSS138 (SOT-23)", no: "BSS138 (SOT-23)", pl: "BSS138 (SOT-23)", pt: "BSS138 (SOT-23)", sv: "BSS138 (SOT-23)", zh: "BSS138 (SOT-23)"}
+  doc: {en: "N-channel logic-level MOSFET BSS138, 50 V, in the SOT-23 case, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "N-Kanal-Logikpegel-MOSFET BSS138, 50 V, im SOT-23-Gehäuse, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Gate, source, drain, like the 2N7002 and the BSS84. Marking SS plus a date code on the onsemi part. A common choice for bidirectional level shifters between 3.3 V and 5 V (with a pull-up on each side); that use is an application, not a statement of the sheet. Ratings are for the minimum pad (note 1: 350 °C/W).", de: "Gate, Source, Drain, wie beim 2N7002 und beim BSS84. Beim onsemi-Bauteil steht SS plus Datumscode. Verbreitet für bidirektionale Pegelwandler zwischen 3,3 V und 5 V (mit einem Pull-up je Seite); das ist eine Anwendung, keine Aussage des Datenblatts. Die Grenzwerte gelten für die minimale Lötfläche (Anm. 1: 350 °C/W)."}
+  tags: ["bss138", "ss", "mosfet", "n-channel", "n-kanal", "transistor", "fet", "feldeffekttransistor", "kleinsignal", "small signal", "logic level", "logikpegel", "level shifter", "pegelwandler", "smd", "sot23", "sot-23", "gate", "drain", "source", "onsemi"]
+  source: "onsemi BSS138/D Rev. 7 (April 2024), PDF page 1 (SOT-23-3 case 318-08, marking SS, pin table 1 Gate, 2 Source, 3 Drain), pages 2 and 3 (ratings and electrical characteristics)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: marking, text: "SS"}
+    - {param: vds, max: "50 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "0.22 A", cond: {en: "TA = 25 °C, continuous, minimum pad (note 1)", de: "TA = 25 °C, Dauerstrom, minimale Lötfläche (Anm. 1)"}}
+    - {param: ptot, max: "0.36 W", cond: {en: "TA = 25 °C, minimum pad (note 1)", de: "TA = 25 °C, minimale Lötfläche (Anm. 1)"}}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "0.8 V", typ: "1.3 V", max: "1.5 V", cond: "VDS = VGS, ID = 1 mA"}
+    - {param: rds_on, typ: "0.7 Ω", max: "3.5 Ω", cond: "VGS = 10 V, ID = 0.22 A"}
+    - {param: rds_on, typ: "1 Ω", max: "6 Ω", cond: "VGS = 4.5 V, ID = 0.22 A"}
+    - {param: qg, typ: "1.7 nC", max: "2.4 nC", cond: "VGS = 10 V, VDS = 25 V, ID = 0.22 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: signal}
+
+- id: bss84
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "BSS84 (SOT-23)", da: "BSS84 (SOT-23)", de: "BSS84 (SOT-23)", el: "BSS84 (SOT-23)", en: "BSS84 (SOT-23)", es: "BSS84 (SOT-23)", fr: "BSS84 (SOT-23)", hi: "BSS84 (SOT-23)", it: "BSS84 (SOT-23)", ja: "BSS84 (SOT-23)", nl: "BSS84 (SOT-23)", no: "BSS84 (SOT-23)", pl: "BSS84 (SOT-23)", pt: "BSS84 (SOT-23)", sv: "BSS84 (SOT-23)", zh: "BSS84 (SOT-23)"}
+  doc: {en: "P-channel small-signal MOSFET BSS84, 50 V, in the SOT-23 case, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "P-Kanal-Kleinsignal-MOSFET BSS84, 50 V, im SOT-23-Gehäuse, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Same pin order as the N-channel 2N7002 and BSS138 (gate, source, drain), but the channel is P: the gate is driven below the source, so as a high-side switch the source goes to the positive rail. All values are magnitudes (the sheet gives them negative). Marking SP plus a date code on the onsemi part. RDS(on) is specified at 5 V only (logic level by the catalog rule, RDS(on) at 5 V or below); a 3.3 V gate drive is outside the sheet's conditions.", de: "Gleiche Pinfolge wie beim N-Kanal-2N7002 und BSS138 (Gate, Source, Drain), aber der Kanal ist P: Das Gate wird unter die Source gezogen, als High-Side-Schalter liegt die Source also an der positiven Schiene. Alle Werte sind Beträge (das Datenblatt gibt sie negativ an). Beim onsemi-Bauteil steht SP plus Datumscode. RDS(on) ist nur bei 5 V angegeben (Logikpegel nach der Katalogregel, RDS(on) bei 5 V oder darunter); eine Gate-Ansteuerung mit 3,3 V liegt außerhalb der Bedingungen des Datenblatts."}
+  tags: ["bss84", "sp", "mosfet", "p-channel", "p-kanal", "transistor", "fet", "feldeffekttransistor", "kleinsignal", "small signal", "high side", "smd", "sot23", "sot-23", "gate", "drain", "source", "onsemi"]
+  source: "onsemi BSS84/D Rev. 5 (October 2021), PDF page 1 (SOT-23-3 case 318-08, marking SP, pin table 1 Gate, 2 Source, 3 Drain), pages 2 and 3 (ratings and electrical characteristics)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "P-channel enhancement MOSFET, logic level", de: "P-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: marking, text: "SP"}
+    - {param: vds, max: "50 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "0.13 A", cond: {en: "TA = 25 °C, continuous, minimum pad (note 1)", de: "TA = 25 °C, Dauerstrom, minimale Lötfläche (Anm. 1)"}}
+    - {param: ptot, max: "0.36 W", cond: {en: "TA = 25 °C, minimum pad (note 1)", de: "TA = 25 °C, minimale Lötfläche (Anm. 1)"}}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "0.8 V", typ: "1.7 V", max: "2 V", cond: "VDS = VGS, ID = -1 mA"}
+    - {param: rds_on, typ: "1.2 Ω", max: "10 Ω", cond: "VGS = -5 V, ID = -0.1 A"}
+    - {param: qg, typ: "0.9 nC", max: "1.3 nC", cond: "VGS = -5 V, VDS = -25 V, ID = -0.1 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "S", function: {en: "Source of the P-channel MOSFET, normally the more positive side", de: "Source des P-Kanal-MOSFET, normalerweise die positivere Seite"}, type: signal}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: signal}
+
+- id: ao3400
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "AO3400A (SOT-23)", da: "AO3400A (SOT-23)", de: "AO3400A (SOT-23)", el: "AO3400A (SOT-23)", en: "AO3400A (SOT-23)", es: "AO3400A (SOT-23)", fr: "AO3400A (SOT-23)", hi: "AO3400A (SOT-23)", it: "AO3400A (SOT-23)", ja: "AO3400A (SOT-23)", nl: "AO3400A (SOT-23)", no: "AO3400A (SOT-23)", pl: "AO3400A (SOT-23)", pt: "AO3400A (SOT-23)", sv: "AO3400A (SOT-23)", zh: "AO3400A (SOT-23)"}
+  doc: {en: "N-channel logic-level MOSFET AO3400A, 30 V and 5.7 A, in the SOT-23 case, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "N-Kanal-Logikpegel-MOSFET AO3400A, 30 V und 5,7 A, im SOT-23-Gehäuse, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "This page follows the AO3400A datasheet; the plain AO3400 is an earlier part with its own sheet, which was not checked, and the pin order shown is the one of the AO3400A. Gate, source, drain. The gate-source limit is only 12 V: do not drive it from a 15 V or 24 V rail. RDS(on) is specified down to 2.5 V. The sheet gives no marking code.", de: "Diese Seite folgt dem Datenblatt des AO3400A; der AO3400 ohne A ist ein früheres Bauteil mit eigenem Datenblatt, das nicht geprüft wurde, und die gezeigte Pinfolge ist die des AO3400A. Gate, Source, Drain. Die Gate-Source-Grenze liegt nur bei 12 V: nicht an einer 15-V- oder 24-V-Schiene betreiben. RDS(on) ist bis 2,5 V herunter angegeben. Das Datenblatt nennt keine Kennzeichnung."}
+  tags: ["ao3400", "ao3400a", "mosfet", "n-channel", "n-kanal", "transistor", "fet", "feldeffekttransistor", "logic level", "logikpegel", "lastschalter", "load switch", "smd", "sot23", "sot-23", "gate", "drain", "source", "alpha omega", "aos"]
+  source: "Alpha & Omega Semiconductor AO3400A datasheet Rev 3.1 (July 2023), page 1 (SOT23 top and bottom view, D, G, S, maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "30 V"}
+    - {param: vgs, max: "12 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "5.7 A", cond: "TA = 25 °C"}
+    - {param: ptot, max: "1.4 W", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "0.65 V", typ: "1.05 V", max: "1.45 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, typ: "18 mΩ", max: "26.5 mΩ", cond: "VGS = 10 V, ID = 5.7 A"}
+    - {param: rds_on, typ: "19 mΩ", max: "32 mΩ", cond: "VGS = 4.5 V, ID = 5 A"}
+    - {param: rds_on, typ: "24 mΩ", max: "48 mΩ", cond: "VGS = 2.5 V, ID = 3 A"}
+    - {param: qg, typ: "6 nC", max: "7 nC", cond: "VGS = 4.5 V, VDS = 15 V, ID = 5.7 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: signal}
+
+- id: ao3401
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "AO3401A (SOT-23)", da: "AO3401A (SOT-23)", de: "AO3401A (SOT-23)", el: "AO3401A (SOT-23)", en: "AO3401A (SOT-23)", es: "AO3401A (SOT-23)", fr: "AO3401A (SOT-23)", hi: "AO3401A (SOT-23)", it: "AO3401A (SOT-23)", ja: "AO3401A (SOT-23)", nl: "AO3401A (SOT-23)", no: "AO3401A (SOT-23)", pl: "AO3401A (SOT-23)", pt: "AO3401A (SOT-23)", sv: "AO3401A (SOT-23)", zh: "AO3401A (SOT-23)"}
+  doc: {en: "P-channel logic-level MOSFET AO3401A, 30 V and 4 A, in the SOT-23 case, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "P-Kanal-Logikpegel-MOSFET AO3401A, 30 V und 4 A, im SOT-23-Gehäuse, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "This page follows the AO3401A datasheet; the plain AO3401 is an earlier part with its own sheet, which was not checked. Gate, source, drain, the same order as the N-channel AO3400A, but P-channel: for a high-side switch the source goes to the positive rail and the gate is pulled towards ground. Values are magnitudes (the sheet gives them negative). The gate-source limit is 12 V. RDS(on) is specified down to -2.5 V. The sheet gives no marking code.", de: "Diese Seite folgt dem Datenblatt des AO3401A; der AO3401 ohne A ist ein früheres Bauteil mit eigenem Datenblatt, das nicht geprüft wurde. Gate, Source, Drain, dieselbe Folge wie beim N-Kanal-AO3400A, aber P-Kanal: Als High-Side-Schalter liegt die Source an der positiven Schiene, und das Gate wird Richtung Masse gezogen. Die Werte sind Beträge (das Datenblatt gibt sie negativ an). Die Gate-Source-Grenze liegt bei 12 V. RDS(on) ist bis -2,5 V herunter angegeben. Das Datenblatt nennt keine Kennzeichnung."}
+  tags: ["ao3401", "ao3401a", "mosfet", "p-channel", "p-kanal", "transistor", "fet", "feldeffekttransistor", "logic level", "logikpegel", "lastschalter", "load switch", "high side", "smd", "sot23", "sot-23", "gate", "drain", "source", "alpha omega", "aos"]
+  source: "Alpha & Omega Semiconductor AO3401A datasheet Rev 3.1 (December 2023), page 1 (SOT23 top and bottom view, D, G, S, maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "P-channel enhancement MOSFET, logic level", de: "P-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "30 V"}
+    - {param: vgs, max: "12 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "4 A", cond: "TA = 25 °C"}
+    - {param: ptot, max: "1.4 W", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "0.5 V", typ: "0.9 V", max: "1.3 V", cond: "VDS = VGS, ID = -250 µA"}
+    - {param: rds_on, typ: "41 mΩ", max: "50 mΩ", cond: "VGS = -10 V, ID = -4 A"}
+    - {param: rds_on, typ: "47 mΩ", max: "60 mΩ", cond: "VGS = -4.5 V, ID = -3.5 A"}
+    - {param: rds_on, typ: "60 mΩ", max: "85 mΩ", cond: "VGS = -2.5 V, ID = -2.5 A"}
+    - {param: qg, typ: "14 nC", cond: "VGS = -10 V, VDS = -15 V, ID = -4 A"}
+    - {param: qg, typ: "7 nC", cond: "VGS = -4.5 V, VDS = -15 V, ID = -4 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "S", function: {en: "Source of the P-channel MOSFET, normally the more positive side", de: "Source des P-Kanal-MOSFET, normalerweise die positivere Seite"}, type: signal}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: signal}
+
+- id: si2302
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "Si2302CDS (SOT-23)", da: "Si2302CDS (SOT-23)", de: "Si2302CDS (SOT-23)", el: "Si2302CDS (SOT-23)", en: "Si2302CDS (SOT-23)", es: "Si2302CDS (SOT-23)", fr: "Si2302CDS (SOT-23)", hi: "Si2302CDS (SOT-23)", it: "Si2302CDS (SOT-23)", ja: "Si2302CDS (SOT-23)", nl: "Si2302CDS (SOT-23)", no: "Si2302CDS (SOT-23)", pl: "Si2302CDS (SOT-23)", pt: "Si2302CDS (SOT-23)", sv: "Si2302CDS (SOT-23)", zh: "Si2302CDS (SOT-23)"}
+  doc: {en: "N-channel logic-level MOSFET Si2302CDS, 20 V, in the SOT-23 case, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "N-Kanal-Logikpegel-MOSFET Si2302CDS, 20 V, im SOT-23-Gehäuse, von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Pin 1 gate, pin 2 source, pin 3 drain (Vishay's top view). Marking N2. This page follows the current Vishay Si2302CDS; the older Si2302DS and the many look-alike 2302 parts of other makers have their own sheets and were not checked. The gate-source limit is only 8 V: do not drive it from 12 V. Ratings are on 1 inch square FR-4: 2.9 A and 0.86 W for 5 s, 2.6 A and 0.71 W steady state; the steady-state values are given.", de: "Pin 1 Gate, Pin 2 Source, Pin 3 Drain (Draufsicht bei Vishay). Kennzeichnung N2. Diese Seite folgt dem aktuellen Si2302CDS von Vishay; der ältere Si2302DS und die vielen ähnlichen 2302-Typen anderer Hersteller haben eigene Datenblätter und wurden nicht geprüft. Die Gate-Source-Grenze liegt nur bei 8 V: nicht mit 12 V ansteuern. Die Werte gelten auf 1 Zoll im Quadrat FR-4: 2,9 A und 0,86 W für 5 s, 2,6 A und 0,71 W im stationären Betrieb; angegeben sind die stationären Werte."}
+  tags: ["si2302", "si2302cds", "n2", "2302", "mosfet", "n-channel", "n-kanal", "transistor", "fet", "feldeffekttransistor", "logic level", "logikpegel", "trenchfet", "smd", "sot23", "sot-23", "to-236", "gate", "drain", "source", "vishay"]
+  source: "Vishay Siliconix Si2302CDS datasheet S12-2336-Rev. D (1 October 2012), document number 68645, page 1 (SOT-23 top view: 1 G, 2 S, 3 D; marking code N2; absolute maximum ratings), page 2 (specifications)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: marking, text: "N2"}
+    - {param: vds, max: "20 V"}
+    - {param: vgs, max: "8 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "2.6 A", cond: {en: "TA = 25 °C, steady state, TJ = 150 °C", de: "TA = 25 °C, stationär, TJ = 150 °C"}}
+    - {param: ptot, max: "0.71 W", cond: {en: "TA = 25 °C, steady state", de: "TA = 25 °C, stationär"}}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "0.4 V", max: "0.85 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, typ: "45 mΩ", max: "57 mΩ", cond: "VGS = 4.5 V, ID = 3.6 A"}
+    - {param: rds_on, typ: "56 mΩ", max: "75 mΩ", cond: "VGS = 2.5 V, ID = 3.1 A"}
+    - {param: qg, typ: "3.5 nC", max: "5.5 nC", cond: "VGS = 4.5 V, VDS = 10 V, ID = 3.6 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: signal}
+
+- id: irlml2502
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRLML2502 (SOT-23)", da: "IRLML2502 (SOT-23)", de: "IRLML2502 (SOT-23)", el: "IRLML2502 (SOT-23)", en: "IRLML2502 (SOT-23)", es: "IRLML2502 (SOT-23)", fr: "IRLML2502 (SOT-23)", hi: "IRLML2502 (SOT-23)", it: "IRLML2502 (SOT-23)", ja: "IRLML2502 (SOT-23)", nl: "IRLML2502 (SOT-23)", no: "IRLML2502 (SOT-23)", pl: "IRLML2502 (SOT-23)", pt: "IRLML2502 (SOT-23)", sv: "IRLML2502 (SOT-23)", zh: "IRLML2502 (SOT-23)"}
+  doc: {en: "N-channel logic-level HEXFET MOSFET IRLML2502, 20 V, in the Micro3 (SOT-23) case, drawn from above with the marking side up: pin 1 lower left, pin 2 lower right, pin 3 alone at the top.", de: "N-Kanal-Logikpegel-HEXFET-MOSFET IRLML2502, 20 V, im Micro3-Gehäuse (SOT-23), von oben mit der Beschriftung nach oben gezeichnet: Pin 1 unten links, Pin 2 unten rechts, Pin 3 allein oben."}
+  notes: {en: "Gate, source, drain (pins 1, 2, 3 in the maker's symbol). The gate-source limit is 12 V. The IRLML2502 is a Micro3 (SOT-23) part with a large-pad leadframe; the sheet's ratings are for a device surface-mounted on FR-4, so the 4.2 A depends on the copper area. The sheet's marking table lists the code G for the IRLML2502 (a part-number code followed by date characters); it is not used as a marking spec here because the full mark pattern was not verified.", de: "Gate, Source, Drain (Pin 1, 2, 3 im Symbol des Herstellers). Die Gate-Source-Grenze liegt bei 12 V. Der IRLML2502 ist ein Micro3-Bauteil (SOT-23) mit großer Anschlussfahne; die Werte des Datenblatts gelten für ein auf FR-4 aufgelötetes Bauteil, die 4,2 A hängen also von der Kupferfläche ab. Die Kennzeichnungstabelle des Datenblatts nennt den Code G für den IRLML2502 (ein Typcode, gefolgt von Datumszeichen); er ist hier nicht als Kennzeichnung eingetragen, weil das vollständige Muster nicht geprüft wurde."}
+  tags: ["irlml2502", "irlml2502pbf", "micro3", "hexfet", "mosfet", "n-channel", "n-kanal", "transistor", "fet", "feldeffekttransistor", "logic level", "logikpegel", "smd", "sot23", "sot-23", "to-236ab", "gate", "drain", "source", "infineon", "international rectifier"]
+  source: "International Rectifier (Infineon) IRLML2502PbF datasheet dated 24 April 2014, page 1 (Micro3 symbol: 1 gate, 2 source, 3 drain; absolute maximum ratings), page 2 (electrical characteristics), page 7 (package outline TO-236AB)"
+  shape:
+    type: to
+    package: sot23
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "20 V"}
+    - {param: vgs, max: "12 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "4.2 A", cond: "TA = 25 °C, VGS = 4.5 V"}
+    - {param: ptot, max: "1.25 W", cond: "TA = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "0.6 V", max: "1.2 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, typ: "35 mΩ", max: "45 mΩ", cond: "VGS = 4.5 V, ID = 4.2 A"}
+    - {param: rds_on, typ: "50 mΩ", max: "80 mΩ", cond: "VGS = 2.5 V, ID = 3.6 A"}
+    - {param: qg, typ: "8 nC", max: "12 nC", cond: "VGS = 5 V, VDS = 10 V, ID = 4 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+    - {number: "3", name: "D", function: {en: "Drain", de: "Drain"}, type: signal}
+
+- id: irlz44n
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRLZ44N (TO-220)", da: "IRLZ44N (TO-220)", de: "IRLZ44N (TO-220)", el: "IRLZ44N (TO-220)", en: "IRLZ44N (TO-220)", es: "IRLZ44N (TO-220)", fr: "IRLZ44N (TO-220)", hi: "IRLZ44N (TO-220)", it: "IRLZ44N (TO-220)", ja: "IRLZ44N (TO-220)", nl: "IRLZ44N (TO-220)", no: "IRLZ44N (TO-220)", pl: "IRLZ44N (TO-220)", pt: "IRLZ44N (TO-220)", sv: "IRLZ44N (TO-220)", zh: "IRLZ44N (TO-220)"}
+  doc: {en: "N-channel power MOSFET IRLZ44N, 55 V, 47 A, logic level, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRLZ44N, 55 V, 47 A, Logikpegel, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. Logic-level gate: RDS(on) is guaranteed at 5 V and at 4 V. The gate-source limit is 16 V (the IRFZ44N allows 20 V). It has the same pinout as the IRF540N and IRFZ44N.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Logikpegel-Gate: RDS(on) ist bei 5 V und bei 4 V garantiert. Die Gate-Source-Grenze liegt bei 16 V (der IRFZ44N erlaubt 20 V). Er hat dieselbe Belegung wie IRF540N und IRFZ44N."}
+  tags: ["irlz44n", "irlz44npbf", "hexfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "infineon", "international rectifier", "logic level", "logikpegel", "irlz44"]
+  source: "Infineon IRLZ44NPbF datasheet Rev. 2.1 (12 August 2026), page 1 (pin legend Gate, Drain, Source and TO-220 picture, absolute maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "55 V"}
+    - {param: vgs, max: "16 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "47 A", cond: "TC = 25 °C, VGS = 10 V"}
+    - {param: ptot, max: "110 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "1 V", max: "2 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, max: "22 mΩ", cond: "VGS = 10 V, ID = 25 A"}
+    - {param: rds_on, max: "25 mΩ", cond: "VGS = 5 V, ID = 25 A"}
+    - {param: rds_on, max: "35 mΩ", cond: "VGS = 4 V, ID = 21 A"}
+    - {param: qg, max: "48 nC", cond: "ID = 25 A, VDS = 44 V, VGS = 5 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: irfz44n
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRFZ44N (TO-220)", da: "IRFZ44N (TO-220)", de: "IRFZ44N (TO-220)", el: "IRFZ44N (TO-220)", en: "IRFZ44N (TO-220)", es: "IRFZ44N (TO-220)", fr: "IRFZ44N (TO-220)", hi: "IRFZ44N (TO-220)", it: "IRFZ44N (TO-220)", ja: "IRFZ44N (TO-220)", nl: "IRFZ44N (TO-220)", no: "IRFZ44N (TO-220)", pl: "IRFZ44N (TO-220)", pt: "IRFZ44N (TO-220)", sv: "IRFZ44N (TO-220)", zh: "IRFZ44N (TO-220)"}
+  doc: {en: "N-channel power MOSFET IRFZ44N, 55 V, 49 A, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRFZ44N, 55 V, 49 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. Standard-gate type: RDS(on) is specified at 10 V only, so for a 5 V gate drive the logic-level IRLZ44N (own page) is the part the family offers. Same G, D, S order as the IRF540N and IRLZ44N.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Standard-Gate-Typ: RDS(on) ist nur bei 10 V angegeben; bei 5-V-Ansteuerung bietet die Familie den Logikpegel-Typ IRLZ44N (eigene Seite). Dieselbe Folge G, D, S wie bei IRF540N und IRLZ44N."}
+  tags: ["irfz44n", "irfz44npbf", "hexfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "infineon", "international rectifier", "irfz44"]
+  source: "Infineon IRFZ44NPbF datasheet Rev. 2.1 (11 August 2026), page 1 (pin legend Gate, Drain, Source and TO-220 picture, absolute maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET", de: "N-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "55 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "49 A", cond: "TC = 25 °C, VGS = 10 V"}
+    - {param: ptot, max: "94 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, max: "17.5 mΩ", cond: "VGS = 10 V, ID = 25 A"}
+    - {param: qg, max: "63 nC", cond: "ID = 25 A, VDS = 44 V, VGS = 10 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: irf3205
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF3205 (TO-220)", da: "IRF3205 (TO-220)", de: "IRF3205 (TO-220)", el: "IRF3205 (TO-220)", en: "IRF3205 (TO-220)", es: "IRF3205 (TO-220)", fr: "IRF3205 (TO-220)", hi: "IRF3205 (TO-220)", it: "IRF3205 (TO-220)", ja: "IRF3205 (TO-220)", nl: "IRF3205 (TO-220)", no: "IRF3205 (TO-220)", pl: "IRF3205 (TO-220)", pt: "IRF3205 (TO-220)", sv: "IRF3205 (TO-220)", zh: "IRF3205 (TO-220)"}
+  doc: {en: "N-channel power MOSFET IRF3205, 55 V, 110 A, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRF3205, 55 V, 110 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. The 110 A is a calculated value from the junction temperature limit; the sheet's footnote gives the package limit as 75 A, so plan for 75 A at most. RDS(on) is specified at 10 V only.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Die 110 A sind ein aus der Sperrschichttemperatur berechneter Wert; die Fußnote des Datenblatts nennt als Grenze des Gehäuses 75 A, plane also höchstens mit 75 A. RDS(on) ist nur bei 10 V angegeben."}
+  tags: ["irf3205", "irf3205pbf", "hexfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "infineon", "international rectifier"]
+  source: "Infineon IRF3205PbF datasheet Rev. 2.1 (21 July 2026), page 1 (pin legend Gate, Drain, Source and TO-220 picture, absolute maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET", de: "N-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "55 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "110 A", cond: {en: "TC = 25 °C, VGS = 10 V, calculated; package limit 75 A (sheet note)", de: "TC = 25 °C, VGS = 10 V, berechnet; Grenze des Gehäuses 75 A (Hinweis im Datenblatt)"}}
+    - {param: ptot, max: "200 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, max: "8 mΩ", cond: "VGS = 10 V, ID = 62 A"}
+    - {param: qg, max: "146 nC", cond: "ID = 62 A, VDS = 44 V, VGS = 10 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: irf520n
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF520N (TO-220)", da: "IRF520N (TO-220)", de: "IRF520N (TO-220)", el: "IRF520N (TO-220)", en: "IRF520N (TO-220)", es: "IRF520N (TO-220)", fr: "IRF520N (TO-220)", hi: "IRF520N (TO-220)", it: "IRF520N (TO-220)", ja: "IRF520N (TO-220)", nl: "IRF520N (TO-220)", no: "IRF520N (TO-220)", pl: "IRF520N (TO-220)", pt: "IRF520N (TO-220)", sv: "IRF520N (TO-220)", zh: "IRF520N (TO-220)"}
+  doc: {en: "N-channel power MOSFET IRF520N, 100 V, 9.7 A, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRF520N, 100 V, 9,7 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. Often sold on small driver modules; the module's own pin order is a separate matter, this page is the bare TO-220 part. RDS(on) is specified at 10 V only, so it is not a logic-level part.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Wird oft auf kleinen Treiberplatinen verbaut; deren eigene Pinfolge ist eine andere Sache, diese Seite zeigt das blanke TO-220-Bauteil. RDS(on) ist nur bei 10 V angegeben, es ist also kein Logikpegel-Typ."}
+  tags: ["irf520n", "irf520npbf", "hexfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "infineon", "international rectifier"]
+  source: "Infineon IRF520NPbF datasheet Rev. 2.1 (24 July 2026), page 1 (pin legend Gate, Drain, Source and TO-220 picture, absolute maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET", de: "N-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "100 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "9.7 A", cond: "TC = 25 °C, VGS = 10 V"}
+    - {param: ptot, max: "48 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, max: "200 mΩ", cond: "VGS = 10 V, ID = 5.7 A"}
+    - {param: qg, max: "25 nC", cond: "ID = 5.7 A, VDS = 80 V, VGS = 10 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: irf740
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF740 (TO-220)", da: "IRF740 (TO-220)", de: "IRF740 (TO-220)", el: "IRF740 (TO-220)", en: "IRF740 (TO-220)", es: "IRF740 (TO-220)", fr: "IRF740 (TO-220)", hi: "IRF740 (TO-220)", it: "IRF740 (TO-220)", ja: "IRF740 (TO-220)", nl: "IRF740 (TO-220)", no: "IRF740 (TO-220)", pl: "IRF740 (TO-220)", pt: "IRF740 (TO-220)", sv: "IRF740 (TO-220)", zh: "IRF740 (TO-220)"}
+  doc: {en: "N-channel power MOSFET IRF740, 400 V, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRF740, 400 V, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. 400 V part for off-line and switch-mode circuits; RDS(on) is 0.55 Ω at 10 V, so conduction losses are far higher than with the low-voltage types in this batch. Maximum junction temperature is 150 °C (not 175 °C like the IRF types).", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. 400-V-Typ für Netz- und Schaltnetzteil-Schaltungen; RDS(on) beträgt 0,55 Ω bei 10 V, die Durchlassverluste liegen also weit über denen der Niedervolt-Typen dieses Satzes. Die maximale Sperrschichttemperatur ist 150 °C (nicht 175 °C wie bei den IRF-Typen)."}
+  tags: ["irf740", "irf740", "power mosfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "vishay", "siliconix"]
+  source: "Vishay IRF740 datasheet S21-0853-Rev. D (16 August 2021), page 1 (TO-220AB with G, D, S, absolute maximum ratings), page 2 (specifications)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET", de: "N-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "400 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "10 A", cond: "TC = 25 °C, VGS = 10 V"}
+    - {param: ptot, max: "125 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, max: "0.55 Ω", cond: "VGS = 10 V, ID = 6 A"}
+    - {param: qg, max: "63 nC", cond: "VGS = 10 V, ID = 10 A, VDS = 320 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: irf840
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF840 (TO-220)", da: "IRF840 (TO-220)", de: "IRF840 (TO-220)", el: "IRF840 (TO-220)", en: "IRF840 (TO-220)", es: "IRF840 (TO-220)", fr: "IRF840 (TO-220)", hi: "IRF840 (TO-220)", it: "IRF840 (TO-220)", ja: "IRF840 (TO-220)", nl: "IRF840 (TO-220)", no: "IRF840 (TO-220)", pl: "IRF840 (TO-220)", pt: "IRF840 (TO-220)", sv: "IRF840 (TO-220)", zh: "IRF840 (TO-220)"}
+  doc: {en: "N-channel power MOSFET IRF840, 500 V, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRF840, 500 V, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. 500 V part for off-line and switch-mode circuits; RDS(on) is 0.85 Ω at 10 V. Maximum junction temperature is 150 °C. The IRF740 (400 V) is in the same case with the same pin order.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. 500-V-Typ für Netz- und Schaltnetzteil-Schaltungen; RDS(on) beträgt 0,85 Ω bei 10 V. Die maximale Sperrschichttemperatur ist 150 °C. Der IRF740 (400 V) hat dasselbe Gehäuse mit derselben Pinfolge."}
+  tags: ["irf840", "irf840", "power mosfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "vishay", "siliconix"]
+  source: "Vishay IRF840 datasheet S21-0883-Rev. E (30 August 2021), page 1 (TO-220AB with G, D, S, absolute maximum ratings), page 2 (specifications)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET", de: "N-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "500 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "8 A", cond: "TC = 25 °C, VGS = 10 V"}
+    - {param: ptot, max: "125 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "150 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, max: "0.85 Ω", cond: "VGS = 10 V, ID = 4.8 A"}
+    - {param: qg, max: "63 nC", cond: "VGS = 10 V, ID = 8 A, VDS = 400 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: irf9540n
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF9540N (TO-220)", da: "IRF9540N (TO-220)", de: "IRF9540N (TO-220)", el: "IRF9540N (TO-220)", en: "IRF9540N (TO-220)", es: "IRF9540N (TO-220)", fr: "IRF9540N (TO-220)", hi: "IRF9540N (TO-220)", it: "IRF9540N (TO-220)", ja: "IRF9540N (TO-220)", nl: "IRF9540N (TO-220)", no: "IRF9540N (TO-220)", pl: "IRF9540N (TO-220)", pt: "IRF9540N (TO-220)", sv: "IRF9540N (TO-220)", zh: "IRF9540N (TO-220)"}
+  doc: {en: "P-channel power MOSFET IRF9540N, -100 V, -23 A (values are magnitudes), drawn from the front: label side towards you, leads pointing down.", de: "P-Kanal-Leistungs-MOSFET IRF9540N, -100 V, -23 A (Werte als Beträge), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. P-channel: the source goes to the positive rail for a high-side switch and the gate is pulled towards ground; all values are magnitudes (the sheet gives them negative). RDS(on) is specified at -10 V only.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. P-Kanal: Als High-Side-Schalter liegt die Source an der positiven Schiene, das Gate wird Richtung Masse gezogen; alle Werte sind Beträge (das Datenblatt gibt sie negativ an). RDS(on) ist nur bei -10 V angegeben."}
+  tags: ["irf9540n", "irf9540npbf", "hexfet", "mosfet", "p-channel", "p-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "infineon", "international rectifier"]
+  source: "Infineon IRF9540NPbF datasheet PD-94790A (dated 23 January 2004), page 1 (absolute maximum ratings), page 2 (electrical characteristics), page 8 (TO-220AB lead assignments: 1 Gate, 2 Drain, 3 Source, 4 Drain)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "P-channel enhancement MOSFET", de: "P-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "100 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "23 A", cond: "TC = 25 °C, VGS = -10 V"}
+    - {param: ptot, max: "140 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = -250 µA"}
+    - {param: rds_on, max: "117 mΩ", cond: "VGS = -10 V, ID = -11 A"}
+    - {param: qg, max: "97 nC", cond: "ID = -11 A, VDS = -80 V, VGS = -10 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the P-channel MOSFET, normally the more positive side", de: "Source des P-Kanal-MOSFET, normalerweise die positivere Seite"}, type: signal}
+
+- id: irf4905
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRF4905 (TO-220)", da: "IRF4905 (TO-220)", de: "IRF4905 (TO-220)", el: "IRF4905 (TO-220)", en: "IRF4905 (TO-220)", es: "IRF4905 (TO-220)", fr: "IRF4905 (TO-220)", hi: "IRF4905 (TO-220)", it: "IRF4905 (TO-220)", ja: "IRF4905 (TO-220)", nl: "IRF4905 (TO-220)", no: "IRF4905 (TO-220)", pl: "IRF4905 (TO-220)", pt: "IRF4905 (TO-220)", sv: "IRF4905 (TO-220)", zh: "IRF4905 (TO-220)"}
+  doc: {en: "P-channel power MOSFET IRF4905, -55 V, -74 A (values are magnitudes), drawn from the front: label side towards you, leads pointing down.", de: "P-Kanal-Leistungs-MOSFET IRF4905, -55 V, -74 A (Werte als Beträge), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. P-channel: the source goes to the positive rail for a high-side switch and the gate is pulled towards ground; all values are magnitudes (the sheet gives them negative). RDS(on) is specified at -10 V only.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. P-Kanal: Als High-Side-Schalter liegt die Source an der positiven Schiene, das Gate wird Richtung Masse gezogen; alle Werte sind Beträge (das Datenblatt gibt sie negativ an). RDS(on) ist nur bei -10 V angegeben."}
+  tags: ["irf4905", "irf4905pbf", "hexfet", "mosfet", "p-channel", "p-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "infineon", "international rectifier"]
+  source: "Infineon IRF4905PbF datasheet Rev. 2.1 (8 April 2026), page 1 (pin figure: Gate Pin 1, Drain Pin 2 and tab, Source Pin 3; absolute maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "P-channel enhancement MOSFET", de: "P-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "55 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "74 A", cond: "TC = 25 °C, VGS = -10 V"}
+    - {param: ptot, max: "200 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = -250 µA"}
+    - {param: rds_on, max: "20 mΩ", cond: "VGS = -10 V, ID = -38 A"}
+    - {param: qg, max: "180 nC", cond: "ID = -38 A, VDS = -44 V, VGS = -10 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the P-channel MOSFET, normally the more positive side", de: "Source des P-Kanal-MOSFET, normalerweise die positivere Seite"}, type: signal}
+
+- id: irlb8721
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRLB8721 (TO-220)", da: "IRLB8721 (TO-220)", de: "IRLB8721 (TO-220)", el: "IRLB8721 (TO-220)", en: "IRLB8721 (TO-220)", es: "IRLB8721 (TO-220)", fr: "IRLB8721 (TO-220)", hi: "IRLB8721 (TO-220)", it: "IRLB8721 (TO-220)", ja: "IRLB8721 (TO-220)", nl: "IRLB8721 (TO-220)", no: "IRLB8721 (TO-220)", pl: "IRLB8721 (TO-220)", pt: "IRLB8721 (TO-220)", sv: "IRLB8721 (TO-220)", zh: "IRLB8721 (TO-220)"}
+  doc: {en: "N-channel power MOSFET IRLB8721, 30 V, 62 A, logic level, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRLB8721, 30 V, 62 A, Logikpegel, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. Logic level for fast switching converters: RDS(on) is guaranteed at 4.5 V and the gate threshold is 1.35 V to 2.35 V at 25 µA (a lower test current than the 250 µA of most other sheets here, so the values are not directly comparable). Gate-source limit 20 V.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Logikpegel für schnelle Schaltwandler: RDS(on) ist bei 4,5 V garantiert, und die Gate-Schwelle liegt bei 1,35 V bis 2,35 V bei 25 µA (ein kleinerer Prüfstrom als die 250 µA der meisten anderen Datenblätter hier, die Werte sind also nicht unmittelbar vergleichbar). Gate-Source-Grenze 20 V."}
+  tags: ["irlb8721", "irlb8721pbf", "hexfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "infineon", "international rectifier"]
+  source: "Infineon IRLB8721PbF datasheet PD-97390 (dated 22 April 2009), page 1 (TO-220AB picture and table G Gate, D Drain, S Source; absolute maximum ratings), page 2 (static and dynamic characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "30 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "62 A", cond: "TC = 25 °C, VGS = 10 V"}
+    - {param: ptot, max: "65 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "1.35 V", typ: "1.8 V", max: "2.35 V", cond: "VDS = VGS, ID = 25 µA"}
+    - {param: rds_on, typ: "6.5 mΩ", max: "8.7 mΩ", cond: "VGS = 10 V, ID = 31 A"}
+    - {param: rds_on, typ: "13.1 mΩ", max: "16 mΩ", cond: "VGS = 4.5 V, ID = 25 A"}
+    - {param: qg, typ: "7.6 nC", max: "13 nC", cond: "VGS = 4.5 V, VDS = 15 V, ID = 25 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: fqp30n06l
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "FQP30N06L (TO-220)", da: "FQP30N06L (TO-220)", de: "FQP30N06L (TO-220)", el: "FQP30N06L (TO-220)", en: "FQP30N06L (TO-220)", es: "FQP30N06L (TO-220)", fr: "FQP30N06L (TO-220)", hi: "FQP30N06L (TO-220)", it: "FQP30N06L (TO-220)", ja: "FQP30N06L (TO-220)", nl: "FQP30N06L (TO-220)", no: "FQP30N06L (TO-220)", pl: "FQP30N06L (TO-220)", pt: "FQP30N06L (TO-220)", sv: "FQP30N06L (TO-220)", zh: "FQP30N06L (TO-220)"}
+  doc: {en: "N-channel power MOSFET FQP30N06L, 60 V, 32 A, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET FQP30N06L, 60 V, 32 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. The L suffix marks the gate-drive version: RDS(on) is specified at 5 V (35 mΩ max) as well as 10 V (logic level by the catalog rule: RDS(on) specified at 5 V or below). It is a planar QFET with higher RDS(on) than recent trench types of the same rating. The sheet is the Fairchild one (Rev. C1) hosted by onsemi.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Das L im Namen kennzeichnet die Version für niedrige Gate-Spannung: RDS(on) ist bei 5 V (35 mΩ max) und bei 10 V angegeben (Logikpegel nach der Katalogregel: RDS(on) bei 5 V oder darunter angegeben). Es ist ein planarer QFET mit höherem RDS(on) als neuere Trench-Typen gleicher Daten. Das Datenblatt ist das von Fairchild (Rev. C1), von onsemi bereitgestellt."}
+  tags: ["fqp30n06l", "fqp30n06l", "qfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "onsemi", "fairchild"]
+  source: "Fairchild/onsemi FQP30N06L datasheet Rev. C1 (November 2013), PDF page 2 (page 1 of the Fairchild sheet: TO-220 pin figure G D S, absolute maximum ratings), PDF page 3 (electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "60 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "32 A", cond: "TC = 25 °C"}
+    - {param: ptot, max: "79 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "1 V", max: "2.5 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, typ: "27 mΩ", max: "35 mΩ", cond: "VGS = 10 V, ID = 16 A"}
+    - {param: rds_on, typ: "35 mΩ", max: "45 mΩ", cond: "VGS = 5 V, ID = 16 A"}
+    - {param: qg, typ: "15 nC", max: "20 nC", cond: "VGS = 5 V, VDS = 48 V, ID = 32 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: fqp27p06
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "FQP27P06 (TO-220)", da: "FQP27P06 (TO-220)", de: "FQP27P06 (TO-220)", el: "FQP27P06 (TO-220)", en: "FQP27P06 (TO-220)", es: "FQP27P06 (TO-220)", fr: "FQP27P06 (TO-220)", hi: "FQP27P06 (TO-220)", it: "FQP27P06 (TO-220)", ja: "FQP27P06 (TO-220)", nl: "FQP27P06 (TO-220)", no: "FQP27P06 (TO-220)", pl: "FQP27P06 (TO-220)", pt: "FQP27P06 (TO-220)", sv: "FQP27P06 (TO-220)", zh: "FQP27P06 (TO-220)"}
+  doc: {en: "P-channel power MOSFET FQP27P06, -60 V, -27 A (values are magnitudes), drawn from the front: label side towards you, leads pointing down.", de: "P-Kanal-Leistungs-MOSFET FQP27P06, -60 V, -27 A (Werte als Beträge), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. P-channel: the source goes to the positive rail for a high-side switch and the gate is pulled towards ground; all values are magnitudes (the sheet gives them negative). The gate-source limit is 25 V.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. P-Kanal: Als High-Side-Schalter liegt die Source an der positiven Schiene, das Gate wird Richtung Masse gezogen; alle Werte sind Beträge (das Datenblatt gibt sie negativ an). Die Gate-Source-Grenze liegt bei 25 V."}
+  tags: ["fqp27p06", "fqp27p06", "qfet", "mosfet", "p-channel", "p-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "onsemi", "fairchild"]
+  source: "onsemi FQP27P06 datasheet Rev. 4 (October 2024), PDF page 1 (TO-220-3LD case 340AT, pin figure G D S, absolute maximum ratings), PDF page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "P-channel enhancement MOSFET", de: "P-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "60 V"}
+    - {param: vgs, max: "25 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "27 A", cond: "TC = 25 °C"}
+    - {param: ptot, max: "120 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = -250 µA"}
+    - {param: rds_on, typ: "55 mΩ", max: "70 mΩ", cond: "VGS = -10 V, ID = -13.5 A"}
+    - {param: qg, typ: "33 nC", max: "43 nC", cond: "VGS = -10 V, VDS = -48 V, ID = -27 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the P-channel MOSFET, normally the more positive side", de: "Source des P-Kanal-MOSFET, normalerweise die positivere Seite"}, type: signal}
+
+- id: stp55nf06l
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "STP55NF06L (TO-220)", da: "STP55NF06L (TO-220)", de: "STP55NF06L (TO-220)", el: "STP55NF06L (TO-220)", en: "STP55NF06L (TO-220)", es: "STP55NF06L (TO-220)", fr: "STP55NF06L (TO-220)", hi: "STP55NF06L (TO-220)", it: "STP55NF06L (TO-220)", ja: "STP55NF06L (TO-220)", nl: "STP55NF06L (TO-220)", no: "STP55NF06L (TO-220)", pl: "STP55NF06L (TO-220)", pt: "STP55NF06L (TO-220)", sv: "STP55NF06L (TO-220)", zh: "STP55NF06L (TO-220)"}
+  doc: {en: "N-channel power MOSFET STP55NF06L, 60 V, 55 A, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET STP55NF06L, 60 V, 55 A, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. ST's STripFET II; the same datasheet covers the STB55NF06L (D²PAK) and STB55NF06L-1 (I²PAK), which have other cases: only the TO-220 STP55NF06L is drawn here. Marking P55NF06L. RDS(on) is specified at 5 V and 10 V (logic level by the catalog rule: RDS(on) specified at 5 V or below); gate charge is given at 4.5 V. The sheet gives only a minimum and a typical gate threshold (1 V, 1.7 V).", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. STripFET II von ST; dasselbe Datenblatt behandelt den STB55NF06L (D²PAK) und STB55NF06L-1 (I²PAK) mit anderen Gehäusen: Gezeichnet ist nur der STP55NF06L im TO-220. Kennzeichnung P55NF06L. RDS(on) ist bei 5 V und 10 V angegeben (Logikpegel nach der Katalogregel: RDS(on) bei 5 V oder darunter angegeben); die Gate-Ladung ist bei 4,5 V angegeben. Das Datenblatt nennt für die Gate-Schwelle nur ein Minimum und einen typischen Wert (1 V, 1,7 V)."}
+  tags: ["stp55nf06l", "stp55nf06l", "stripfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to220", "to-220", "gate", "drain", "source", "st", "stmicroelectronics", "p55nf06l", "stripfet"]
+  source: "STMicroelectronics STP55NF06L datasheet Rev 4 (November 2006), page 1 (TO-220 pinout picture and internal schematic G(1), D(TAB or 2), S(3); order codes and marking P55NF06L), page 3 (Table 1 absolute maximum ratings), page 4 (Table 3 on/off states), page 5 (Table 4 dynamic)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "60 V"}
+    - {param: vgs, max: "16 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "55 A", cond: "TC = 25 °C"}
+    - {param: ptot, max: "95 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "1 V", typ: "1.7 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, typ: "14 mΩ", max: "18 mΩ", cond: "VGS = 10 V, ID = 27.5 A"}
+    - {param: rds_on, typ: "16 mΩ", max: "20 mΩ", cond: "VGS = 5 V, ID = 27.5 A"}
+    - {param: qg, typ: "27 nC", max: "37 nC", cond: "VGS = 4.5 V, VDD = 48 V, ID = 55 A"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: irfp250n
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRFP250N (TO-247)", da: "IRFP250N (TO-247)", de: "IRFP250N (TO-247)", el: "IRFP250N (TO-247)", en: "IRFP250N (TO-247)", es: "IRFP250N (TO-247)", fr: "IRFP250N (TO-247)", hi: "IRFP250N (TO-247)", it: "IRFP250N (TO-247)", ja: "IRFP250N (TO-247)", nl: "IRFP250N (TO-247)", no: "IRFP250N (TO-247)", pl: "IRFP250N (TO-247)", pt: "IRFP250N (TO-247)", sv: "IRFP250N (TO-247)", zh: "IRFP250N (TO-247)"}
+  doc: {en: "N-channel power MOSFET IRFP250N, 200 V, 30 A, TO-247AC, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRFP250N, 200 V, 30 A, TO-247AC, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. Drawn as TO-247; the case is the TO-247AC (the same drawing also serves TO-3P and TO-264 parts, whose lead order may differ: check the sheet). RDS(on) is specified at 10 V only.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Gezeichnet als TO-247; das Gehäuse ist das TO-247AC (dieselbe Zeichnung dient auch für TO-3P- und TO-264-Bauteile, deren Anschlussfolge abweichen kann: Datenblatt prüfen). RDS(on) ist nur bei 10 V angegeben."}
+  tags: ["irfp250n", "irfp250npbf", "hexfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to247", "to-247", "gate", "drain", "source", "infineon", "international rectifier"]
+  source: "Infineon IRFP250NPbF datasheet Rev. 2.1 (8 October 2024), page 1 (symbol figure Gate Pin 1, Drain Pin 2 and Tab, Source Pin 3, TO-247AC picture; absolute maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to247
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET", de: "N-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "200 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "30 A", cond: "TC = 25 °C, VGS = 10 V"}
+    - {param: ptot, max: "214 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, max: "75 mΩ", cond: "VGS = 10 V, ID = 18 A"}
+    - {param: qg, max: "123 nC", cond: "ID = 18 A, VDS = 160 V, VGS = 10 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: irfp260n
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "IRFP260N (TO-247)", da: "IRFP260N (TO-247)", de: "IRFP260N (TO-247)", el: "IRFP260N (TO-247)", en: "IRFP260N (TO-247)", es: "IRFP260N (TO-247)", fr: "IRFP260N (TO-247)", hi: "IRFP260N (TO-247)", it: "IRFP260N (TO-247)", ja: "IRFP260N (TO-247)", nl: "IRFP260N (TO-247)", no: "IRFP260N (TO-247)", pl: "IRFP260N (TO-247)", pt: "IRFP260N (TO-247)", sv: "IRFP260N (TO-247)", zh: "IRFP260N (TO-247)"}
+  doc: {en: "N-channel power MOSFET IRFP260N, 200 V, 50 A, TO-247AC, drawn from the front: label side towards you, leads pointing down.", de: "N-Kanal-Leistungs-MOSFET IRFP260N, 200 V, 50 A, TO-247AC, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten."}
+  notes: {en: "The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. The metal tab is connected to the drain (pin 2): a heat sink on the tab carries the drain voltage, so insulate it from metal at any other potential. Drawn as TO-247; the case is the TO-247AC (the same drawing also serves TO-3P and TO-264 parts, whose lead order may differ: check the sheet). RDS(on) is specified at 10 V only.", de: "Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Die Metallfahne ist mit dem Drain (Pin 2) verbunden: Ein Kühlkörper an der Fahne führt die Drain-Spannung, also gegen Metall mit anderem Potenzial isolieren. Gezeichnet als TO-247; das Gehäuse ist das TO-247AC (dieselbe Zeichnung dient auch für TO-3P- und TO-264-Bauteile, deren Anschlussfolge abweichen kann: Datenblatt prüfen). RDS(on) ist nur bei 10 V angegeben."}
+  tags: ["irfp260n", "irfp260npbf", "hexfet", "mosfet", "n-channel", "n-kanal", "power mosfet", "leistungs-mosfet", "transistor", "fet", "feldeffekttransistor", "to247", "to-247", "gate", "drain", "source", "infineon", "international rectifier"]
+  source: "Infineon IRFP260NPbF datasheet Rev. 2.1 (8 October 2024), page 1 (symbol figure Gate Pin 1, Drain Pin 2 and Tab, Source Pin 3, TO-247AC picture; absolute maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to247
+    pins: ["1", "2", "3"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET", de: "N-Kanal-Anreicherungs-MOSFET"}}
+    - {param: vds, max: "200 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "50 A", cond: "TC = 25 °C, VGS = 10 V"}
+    - {param: ptot, max: "300 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "2 V", max: "4 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, max: "40 mΩ", cond: "VGS = 10 V, ID = 28 A"}
+    - {param: qg, max: "234 nC", cond: "ID = 28 A, VDS = 160 V, VGS = 10 V"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, also on the tab", de: "Drain, auch an der Metallfahne"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}
+
+- id: aod4184
+  kind: pinout
+  category: pinouts
+  group: discretes
+  name: {cs: "AOD4184A (TO-252)", da: "AOD4184A (TO-252)", de: "AOD4184A (TO-252)", el: "AOD4184A (TO-252)", en: "AOD4184A (TO-252)", es: "AOD4184A (TO-252)", fr: "AOD4184A (TO-252)", hi: "AOD4184A (TO-252)", it: "AOD4184A (TO-252)", ja: "AOD4184A (TO-252)", nl: "AOD4184A (TO-252)", no: "AOD4184A (TO-252)", pl: "AOD4184A (TO-252)", pt: "AOD4184A (TO-252)", sv: "AOD4184A (TO-252)", zh: "AOD4184A (TO-252)"}
+  doc: {en: "N-channel logic-level MOSFET AOD4184A, 40 V and 50 A, in the TO-252 (DPAK) case, drawn from above with the marking side up and the tab at the top: gate lower left, source lower right. The middle lead is cut off in this case and not drawn; the tab is the drain (pin 2).", de: "N-Kanal-Logikpegel-MOSFET AOD4184A, 40 V und 50 A, im TO-252-Gehäuse (DPAK), von oben mit der Beschriftung nach oben und der Metallfahne oben gezeichnet: Gate unten links, Source unten rechts. Der mittlere Anschluss ist bei diesem Gehäuse abgetrennt und nicht gezeichnet; die Fahne ist der Drain (Pin 2)."}
+  notes: {en: "This page follows the AOD4184A datasheet (the id keeps the plan's aod4184). The tab is the drain and the only drain connection of the surface-mount case: it needs a copper area for heat as well as current. The 50 A is the sheet's package-limited rating at TC = 25 °C (note G); the 2.3 W ambient rating applies on a 1 in² FR-4 pad. The datasheet shows only the gate and source leads (G lower left, S lower right in its top view) and the tab.", de: "Diese Seite folgt dem Datenblatt des AOD4184A (die id bleibt wie im Plan aod4184). Die Fahne ist der Drain und der einzige Drain-Anschluss des SMD-Gehäuses: Sie braucht Kupferfläche für Wärme und Strom. Die 50 A sind der durch das Gehäuse begrenzte Wert des Datenblatts bei TC = 25 °C (Anm. G); die 2,3 W gelten an der Umgebung auf einer Fläche von 1 Zoll im Quadrat FR-4. Das Datenblatt zeigt in der Draufsicht nur die Anschlüsse Gate und Source (Gate unten links, Source unten rechts) und die Fahne."}
+  tags: ["aod4184", "aod4184a", "mosfet", "n-channel", "n-kanal", "transistor", "fet", "feldeffekttransistor", "logic level", "logikpegel", "smd", "to252", "to-252", "dpak", "gate", "drain", "source", "alpha omega", "aos"]
+  source: "Alpha & Omega Semiconductor AOD4184A datasheet Rev1.0 (September 2023), page 1 (TO252 DPAK top and bottom view, D, S, G, absolute maximum ratings), page 2 (electrical characteristics)"
+  shape:
+    type: to
+    package: to252
+    pins: ["1", "3", "2"]
+  specs:
+    - {param: type, text: {en: "N-channel enhancement MOSFET, logic level", de: "N-Kanal-Anreicherungs-MOSFET, Logikpegel"}}
+    - {param: vds, max: "40 V"}
+    - {param: vgs, max: "20 V", cond: {en: "± (either polarity)", de: "± (beide Polaritäten)"}}
+    - {param: id, max: "50 A", cond: {en: "TC = 25 °C, package limited (note G)", de: "TC = 25 °C, durch das Gehäuse begrenzt (Anm. G)"}}
+    - {param: ptot, max: "50 W", cond: "TC = 25 °C"}
+    - {param: tj, max: "175 °C"}
+    - {param: vgs_th, min: "1.7 V", typ: "2.1 V", max: "2.6 V", cond: "VDS = VGS, ID = 250 µA"}
+    - {param: rds_on, typ: "5.8 mΩ", max: "7 mΩ", cond: "VGS = 10 V, ID = 20 A"}
+    - {param: rds_on, typ: "7.6 mΩ", max: "9.5 mΩ", cond: "VGS = 4.5 V, ID = 15 A"}
+    - {param: qg, min: "21 nC", typ: "27 nC", max: "33 nC", cond: "VGS = 10 V, VDS = 20 V, ID = 20 A (Qg(10V))"}
+    - {param: qg, min: "10 nC", typ: "14 nC", max: "17 nC", cond: "VGS = 4.5 V, VDS = 20 V, ID = 20 A (Qg(4.5V))"}
+  pins:
+    - {number: "1", name: "G", function: {en: "Gate", de: "Gate"}, type: signal}
+    - {number: "2", name: "D", function: {en: "Drain, on the tab (the middle lead is cut off)", de: "Drain, an der Metallfahne (der mittlere Anschluss ist abgetrennt)"}, type: signal}
+    - {number: "3", name: "S", function: {en: "Source of the N-channel MOSFET", de: "Source des N-Kanal-MOSFET"}, type: signal}

@@ -38,6 +38,9 @@
         choke: linear([[0, '#4f8f6c'], [0.3, '#b9dfc6'], [0.65, '#86bd9c'], [1, '#3c7355']]),
         epoxy: linear([[0, '#43474d'], [0.5, '#23262a'], [1, '#131517']], { ink: 'light' }),
         ceramic: { kind: 'radial', cx: 0.36, cy: 0.3, r: 0.8, stops: [[0, '#f3cf93'], [0.55, '#cf9645'], [1, '#b47d34']], ink: 'sepia' },
+        // Glass of a small signal diode (DO-35) and the clear lens of an LED.
+        glass: linear([[0, '#9a4512'], [0.3, '#f4ad62'], [0.65, '#d98238'], [1, '#823710']]),
+        lens: { kind: 'radial', cx: 0.36, cy: 0.3, r: 0.8, stops: [[0, '#ffffff'], [0.55, '#dfe6ee'], [1, '#b6c2cf']], ink: 'dark' },
         dip: flat('#a9712c'),
         alumina: flat('#e6e2d8'),
         recess: flat('#0b0c0d'),

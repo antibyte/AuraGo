@@ -1,0 +1,198 @@
+{
+  "pinout": "ir2153",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "signal": 4,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "IR2153(D)(S) datasheet PD60062 revP, page 5, Lead Assignments (8-lead PDIP and 8-lead SOIC) and Lead Definitions"
+        },
+        {
+          "number": "2",
+          "name": "RT",
+          "type": "signal",
+          "ref": "IR2153(D)(S) datasheet PD60062 revP, page 5, Lead Assignments (8-lead PDIP and 8-lead SOIC) and Lead Definitions"
+        },
+        {
+          "number": "3",
+          "name": "CT",
+          "type": "signal",
+          "ref": "IR2153(D)(S) datasheet PD60062 revP, page 5, Lead Assignments (8-lead PDIP and 8-lead SOIC) and Lead Definitions"
+        },
+        {
+          "number": "4",
+          "name": "COM",
+          "type": "ground",
+          "ref": "IR2153(D)(S) datasheet PD60062 revP, page 5, Lead Assignments (8-lead PDIP and 8-lead SOIC) and Lead Definitions"
+        },
+        {
+          "number": "5",
+          "name": "LO",
+          "type": "signal",
+          "ref": "IR2153(D)(S) datasheet PD60062 revP, page 5, Lead Assignments (8-lead PDIP and 8-lead SOIC) and Lead Definitions"
+        },
+        {
+          "number": "6",
+          "name": "VS",
+          "type": "power",
+          "ref": "IR2153(D)(S) datasheet PD60062 revP, page 5, Lead Assignments (8-lead PDIP and 8-lead SOIC) and Lead Definitions"
+        },
+        {
+          "number": "7",
+          "name": "HO",
+          "type": "signal",
+          "ref": "IR2153(D)(S) datasheet PD60062 revP, page 5, Lead Assignments (8-lead PDIP and 8-lead SOIC) and Lead Definitions"
+        },
+        {
+          "number": "8",
+          "name": "VB",
+          "type": "power",
+          "ref": "IR2153(D)(S) datasheet PD60062 revP, page 5, Lead Assignments (8-lead PDIP and 8-lead SOIC) and Lead Definitions"
+        }
+      ],
+      "spec_count": 15,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Self-oscillating half-bridge driver, 600 V",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, page 1"
+        },
+        {
+          "param": "voffset_max",
+          "cond": "VOFFSET, product summary; VB absolute maximum 625 V",
+          "min": null,
+          "typ": null,
+          "max": 600.0,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, page 1 (product summary) and page 2 (absolute maximum ratings)"
+        },
+        {
+          "param": "ptot",
+          "cond": "8-lead DIP, TA ≤ 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 1.0,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, absolute maximum ratings, page 2"
+        },
+        {
+          "param": "tstg",
+          "min": 218.15,
+          "typ": null,
+          "max": 423.15,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, absolute maximum ratings, page 2"
+        },
+        {
+          "param": "vsupply",
+          "cond": "recommended supply voltage VCC (upper limit VCLAMP)",
+          "min": 10.0,
+          "typ": null,
+          "max": null,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, recommended operating conditions, page 2"
+        },
+        {
+          "param": "vsupply",
+          "cond": "VCC zener clamp voltage (VCLAMP), ICC = 5 mA",
+          "min": 14.4,
+          "typ": 15.6,
+          "max": 16.8,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, electrical characteristics, page 4"
+        },
+        {
+          "param": "icc",
+          "cond": "micropower start-up, VCC ≤ VCCUV-",
+          "min": null,
+          "typ": 7.5e-05,
+          "max": 0.00015,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, electrical characteristics, page 4 (IQCCUV)"
+        },
+        {
+          "param": "iq",
+          "cond": "quiescent VCC supply current, VBIAS = 12 V",
+          "min": null,
+          "typ": 0.0005,
+          "max": 0.00095,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, electrical characteristics, page 4 (IQCC)"
+        },
+        {
+          "param": "tpd",
+          "cond": "shutdown propagation delay",
+          "min": null,
+          "typ": 6.6e-07,
+          "max": null,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, electrical characteristics, page 5 (tsd)"
+        },
+        {
+          "param": "tdead",
+          "cond": "output dead time (HO or LO)",
+          "min": 7.5e-07,
+          "typ": 1.2e-06,
+          "max": 1.6499999999999999e-06,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, electrical characteristics, page 5 (td)"
+        },
+        {
+          "param": "fsw",
+          "cond": "RT = 36.9 kΩ, CT = 1 nF",
+          "min": 19400.0,
+          "typ": 20000.0,
+          "max": 20600.0,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, electrical characteristics, oscillator, page 4"
+        },
+        {
+          "param": "fsw",
+          "cond": "RT = 7.43 kΩ, CT = 1 nF",
+          "min": 94000.0,
+          "typ": 100000.0,
+          "max": 106000.0,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, electrical characteristics, oscillator, page 4"
+        },
+        {
+          "param": "rth_ja",
+          "cond": "8-lead DIP",
+          "min": null,
+          "typ": null,
+          "max": 125.0,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, absolute maximum ratings, page 2 (8-lead SOIC: 200 °C/W)"
+        },
+        {
+          "param": "top",
+          "cond": "operating junction temperature",
+          "min": 233.15,
+          "typ": null,
+          "max": 398.15,
+          "text": "",
+          "ref": "Infineon/IR IR2153(D)(S) datasheet PD60062 revP, recommended operating conditions, page 2"
+        }
+      ]
+    }
+  ]
+}

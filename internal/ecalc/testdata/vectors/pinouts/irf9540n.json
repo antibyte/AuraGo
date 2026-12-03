@@ -1,0 +1,115 @@
+{
+  "pinout": "irf9540n",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "G",
+          "type": "signal",
+          "ref": "Infineon IRF9540NPbF PD-94790A (dated 23 January 2004), PDF page 8: LEAD ASSIGNMENTS 1 - GATE, 2 - DRAIN, 3 - SOURCE, 4 - DRAIN (tab); TO-220AB outline"
+        },
+        {
+          "number": "2",
+          "name": "D",
+          "type": "signal",
+          "ref": "Infineon IRF9540NPbF PD-94790A (dated 23 January 2004), PDF page 8: LEAD ASSIGNMENTS 1 - GATE, 2 - DRAIN, 3 - SOURCE, 4 - DRAIN (tab); TO-220AB outline"
+        },
+        {
+          "number": "3",
+          "name": "S",
+          "type": "signal",
+          "ref": "Infineon IRF9540NPbF PD-94790A (dated 23 January 2004), PDF page 8: LEAD ASSIGNMENTS 1 - GATE, 2 - DRAIN, 3 - SOURCE, 4 - DRAIN (tab); TO-220AB outline"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "P-channel enhancement MOSFET",
+          "ref": "PDF p1 (P-Channel)"
+        },
+        {
+          "param": "vds",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 100.0,
+          "text": "",
+          "ref": "Infineon IRF9540N PD-94790A (dated 23 January 2004), PDF page 1, Absolute Maximum Ratings / PDF p2 V(BR)DSS"
+        },
+        {
+          "param": "vgs",
+          "cond": "± (either polarity)",
+          "min": null,
+          "typ": null,
+          "max": 20.0,
+          "text": "",
+          "ref": "Infineon IRF9540N PD-94790A (dated 23 January 2004), PDF page 1, Absolute Maximum Ratings (VGS)"
+        },
+        {
+          "param": "id",
+          "cond": "TC = 25 °C, VGS = -10 V",
+          "min": null,
+          "typ": null,
+          "max": 23.0,
+          "text": "",
+          "ref": "Infineon IRF9540N PD-94790A (dated 23 January 2004), PDF page 1, Absolute Maximum Ratings (ID @ TC = 25 °C)"
+        },
+        {
+          "param": "ptot",
+          "cond": "TC = 25 °C",
+          "min": null,
+          "typ": null,
+          "max": 140.0,
+          "text": "",
+          "ref": "Infineon IRF9540N PD-94790A (dated 23 January 2004), PDF page 1, Absolute Maximum Ratings (PD @ TC = 25 °C)"
+        },
+        {
+          "param": "tj",
+          "cond": "",
+          "min": null,
+          "typ": null,
+          "max": 448.15,
+          "text": "",
+          "ref": "Infineon IRF9540N PD-94790A (dated 23 January 2004), PDF page 1, Absolute Maximum Ratings (TJ, TSTG -55 to +175 °C)"
+        },
+        {
+          "param": "vgs_th",
+          "cond": "VDS = VGS, ID = -250 µA",
+          "min": 2.0,
+          "typ": null,
+          "max": 4.0,
+          "text": "",
+          "ref": "Infineon IRF9540N PD-94790A (dated 23 January 2004), PDF page 2, Electrical Characteristics (VGS(th))"
+        },
+        {
+          "param": "rds_on",
+          "cond": "VGS = -10 V, ID = -11 A",
+          "min": null,
+          "typ": null,
+          "max": 0.117,
+          "text": "",
+          "ref": "Infineon IRF9540N PD-94790A (dated 23 January 2004), PDF page 2, Electrical Characteristics (RDS(on))"
+        },
+        {
+          "param": "qg",
+          "cond": "ID = -11 A, VDS = -80 V, VGS = -10 V",
+          "min": null,
+          "typ": null,
+          "max": 9.7e-08,
+          "text": "",
+          "ref": "Infineon IRF9540N PD-94790A (dated 23 January 2004), PDF page 2, Electrical Characteristics (Qg)"
+        }
+      ]
+    }
+  ]
+}

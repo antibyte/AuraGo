@@ -1,0 +1,103 @@
+{
+  "pinout": "a3144",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Allegro 27621.6B, PDF page 2 Dwg. PH-003A 'Pinning is shown viewed from branded side': 1 SUPPLY, 2 GROUND, 3 OUTPUT"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Allegro 27621.6B, PDF page 2 Dwg. PH-003A 'Pinning is shown viewed from branded side': 1 SUPPLY, 2 GROUND, 3 OUTPUT"
+        },
+        {
+          "number": "3",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "Allegro 27621.6B, PDF page 2 Dwg. PH-003A 'Pinning is shown viewed from branded side': 1 SUPPLY, 2 GROUND, 3 OUTPUT"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Unipolar Hall-effect switch, open-collector output",
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 2 title and description"
+        },
+        {
+          "param": "interface",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Digital, open collector (sinks 25 mA)",
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 2 description and features"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.5,
+          "typ": null,
+          "max": 24.0,
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 3, Electrical Characteristics: Supply Voltage VCC, operating"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 28.0,
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 2, Absolute Maximum Ratings: Supply Voltage VCC"
+        },
+        {
+          "param": "iout",
+          "min": null,
+          "typ": null,
+          "max": 0.025,
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 2, Absolute Maximum Ratings: Continuous Output Current IOUT"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.0044,
+          "max": 0.009,
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 3, Electrical Characteristics: Supply Current ICC"
+        },
+        {
+          "param": "bop",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "70 G to 350 G (7 mT to 35 mT) at 25 °C; 35 G to 450 G over the temperature range",
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 3, Magnetic Characteristics: BOP, A3144"
+        },
+        {
+          "param": "brp",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "50 G to 330 G (5 mT to 33 mT) at 25 °C; 25 G to 430 G over the temperature range",
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 3, Magnetic Characteristics: BRP, A3144"
+        },
+        {
+          "param": "top",
+          "min": 233.15,
+          "typ": null,
+          "max": 358.15,
+          "ref": "Allegro 27621.6B (A3141 to A3144, 2002), p. 2, Absolute Maximum Ratings: Operating Temperature Range"
+        }
+      ]
+    }
+  ]
+}

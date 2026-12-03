@@ -225,7 +225,7 @@ func TestDesktopECalcPinoutsBrowser(t *testing.T) {
 	same("the rail count", eval(`()=>document.querySelector('.ec-rail-btn[data-rail="pinouts"] .ec-count').textContent`), strconv.Itoa(len(ids)))
 	page.MustEval(`()=>document.querySelector('.ec-rail-btn[data-rail="pinouts"]').click()`)
 	same("the sections of the Pinouts list", eval(`()=>JSON.stringify([...document.querySelectorAll('.ec-group-title')].map(h=>h.textContent))`),
-		`["`+strings.Join([]string{words["desktop.ecalc_group_data"], words["desktop.ecalc_group_audio"], words["desktop.ecalc_group_pc_power"], words["desktop.ecalc_group_boards"], words["desktop.ecalc_group_modules"], words["desktop.ecalc_group_debug"], words["desktop.ecalc_group_ics"], words["desktop.ecalc_group_vehicle_mains"]}, `","`)+`"]`)
+		`["`+strings.Join([]string{words["desktop.ecalc_group_data"], words["desktop.ecalc_group_audio"], words["desktop.ecalc_group_pc_power"], words["desktop.ecalc_group_boards"], words["desktop.ecalc_group_modules"], words["desktop.ecalc_group_displays"], words["desktop.ecalc_group_debug"], words["desktop.ecalc_group_ics"], words["desktop.ecalc_group_discretes"], words["desktop.ecalc_group_vehicle_mains"]}, `","`)+`"]`)
 
 	// A page for every shape has its parts: the legend lists the types in use, the table the pins, the wire column only with wires.
 	f.open("fx_pin_dsub")
@@ -616,4 +616,64 @@ func TestDesktopECalcPinoutSkinsBrowser(t *testing.T) {
 			t.Errorf("the pin type %s (%s) is not drawn by the Sub-D fixture: %s", pt.ID, pt.Hex, drawn)
 		}
 	}
+}
+
+// TestDesktopECalcPinoutSpecsBrowser checks the key data of a part (section.ec-pin-specs): its place between the pin table and the
+// notes, one table per non-empty section, the condition column only where a spec has a condition, the typeset symbols, the
+// numbers in the unit of the data and the follow-up of the shown variant. fx_pin_specs has four variants for it.
+func TestDesktopECalcPinoutSpecsBrowser(t *testing.T) {
+	f, _ := startPinouts(t)
+	page := f.Page
+	eval := func(js string, args ...interface{}) string { return page.MustEval(js, args...).String() }
+	same := func(what, got, want string) {
+		t.Helper()
+		if got != want {
+			t.Errorf("%s: %q, want %q", what, got, want)
+		}
+	}
+	words := f.Words
+	setVariant := func(id string) {
+		page.MustEval(`v=>{const r=document.querySelector('.ec-pinout-page [data-choice="variant"] input[value="'+v+'"]');r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}`, id)
+	}
+	summary := `()=>JSON.stringify([...document.querySelectorAll('.ec-pin-specs .ec-pin-spec-block')].map(b=>[b.dataset.section,b.querySelectorAll('tbody tr').length,b.querySelector('table').dataset.conditions,b.querySelectorAll('thead th').length]))`
+	f.open("fx_pin_specs")
+	same("the heading", eval(`()=>document.querySelector('.ec-pin-specs h3').textContent`), "Kenndaten")
+	same("the note", eval(`()=>document.querySelector('.ec-pin-specs-note').textContent`), words["desktop.ecalc_spec_note"])
+	same("the order of the page", eval(`()=>{const p=document.querySelector('.ec-pinout-page'),k=[...p.children].map(c=>c.className.split(' ').find(n=>/^ec-pin-(main|specs|notes)$/.test(n))||'').filter(Boolean);return k.join(',')}`), "ec-pin-main,ec-pin-specs")
+	same("three sections", eval(summary), `[["info",2,"false",2],["limit",5,"true",3],["char",6,"true",3]]`)
+	same("the section titles", eval(`()=>[...document.querySelectorAll('.ec-pin-spec-table caption')].map(c=>c.textContent).join('|')`), strings.Join([]string{words["desktop.ecalc_spec_info"], words["desktop.ecalc_spec_limits"], words["desktop.ecalc_spec_chars"]}, "|"))
+	same("a symbol is typeset", eval(`()=>document.querySelector('tr[data-param="vceo"] .ec-spec-sym').innerHTML`), "V<sub>CEO</sub>")
+	same("a limit is plain", eval(`()=>document.querySelector('tr[data-param="vceo"] .ec-spec-value').textContent`), "80 V")
+	same("a range with a typical value", eval(`()=>document.querySelector('tr[data-param="hfe"] .ec-spec-value').textContent`), "40 … 250 (typ. 100)")
+	same("a temperature in the unit of the data", eval(`()=>document.querySelector('tr[data-param="tstg"] .ec-spec-value').textContent`), "-65 … 150 °C")
+	same("one bound carries its prefix", eval(`()=>document.querySelector('tr[data-param="ft"] .ec-spec-value').textContent`), "min. 190 MHz")
+	// The conditions of the characteristics wrap inside the page: no sideways growth, no table wider than its block.
+	same("nothing grows sideways", eval(`()=>{const h=document.querySelector('.ec-page-host');return String(h.scrollWidth>h.clientWidth+1)}`), "false")
+	same("no table is wider than its block", eval(`()=>String([...document.querySelectorAll('.ec-pin-spec-scroll')].some(s=>s.scrollWidth>s.clientWidth+1))`), "false")
+	page.MustEval(`()=>document.querySelector('.ec-pin-specs').scrollIntoView({block:'start'})`)
+	f.Shot("pinout-specs-wide")
+	// The second variant has no condition in its characteristics: the column goes, and the limits list only its two entries.
+	setVariant("bd135")
+	same("variant without conditions", eval(summary), `[["info",1,"false",2],["limit",2,"false",2],["char",6,"false",2]]`)
+	setVariant("bd137")
+	same("a variant with the type only", eval(summary), `[["info",1,"false",2]]`)
+	setVariant("bd000")
+	same("no spec, no section", eval(`()=>String(document.querySelector('.ec-pin-specs').hidden)`), "true")
+	setVariant("bd139")
+	same("back to the first variant", eval(summary), `[["info",2,"false",2],["limit",5,"true",3],["char",6,"true",3]]`)
+	// The prefix of the unit is chosen by the value.
+	same("an automatic prefix", eval(`()=>document.querySelector('tr[data-param="vce_sat"] .ec-spec-value').textContent`), "typ. 500 mV")
+	// A phone-sized window: the tables stack and wrap, the page does not grow sideways.
+	f.CloseWindows()
+	page.MustSetViewport(390, 667, 1, false)
+	f.OpenApp(`.ec-app[data-compact="true"]`)
+	f.Wait(`()=>!!document.querySelector('.ec-page')`)
+	f.open("fx_pin_specs")
+	same("compact: nothing grows sideways", eval(`()=>{const h=document.querySelector('.ec-page-host');return String(h.scrollWidth>h.clientWidth+1||document.documentElement.scrollWidth>document.documentElement.clientWidth+1)}`), "false")
+	same("compact: no table is wider than its block", eval(`()=>String([...document.querySelectorAll('.ec-pin-spec-scroll')].some(s=>s.scrollWidth>s.clientWidth+1))`), "false")
+	page.MustEval(`()=>document.querySelector('.ec-pin-specs').scrollIntoView({block:'start'})`)
+	f.Shot("pinout-specs-compact")
+	// A page of a part with no specs has no section.
+	f.open("fx_pin_to92")
+	same("a part without key data", eval(`()=>String(document.querySelector('.ec-pin-specs').hidden)`), "true")
 }

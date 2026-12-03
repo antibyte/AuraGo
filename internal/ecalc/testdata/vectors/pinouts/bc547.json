@@ -1,0 +1,365 @@
+{
+  "pinout": "bc547",
+  "variants": [
+    {
+      "variant": "bc547",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800",
+          "min": 110.0,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, hFE and hFE classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 100 MHz",
+          "min": null,
+          "typ": 300000000.0,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 0.5 mA",
+          "min": null,
+          "typ": 0.09,
+          "max": 0.25,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        }
+      ]
+    },
+    {
+      "variant": "bc546",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 65.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220 and B 200 to 450",
+          "min": 110.0,
+          "typ": null,
+          "max": 450.0,
+          "text": "",
+          "ref": "onsemi BC546/D Rev. 8, p. 2 ON CHARACTERISTICS, hFE, BC546 (110 to 450 at IC = 2 mA)"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 100 MHz",
+          "min": null,
+          "typ": 300000000.0,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 0.5 mA",
+          "min": null,
+          "typ": 0.09,
+          "max": 0.25,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        }
+      ]
+    },
+    {
+      "variant": "bc548",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800",
+          "min": 110.0,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, hFE and hFE classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 100 MHz",
+          "min": null,
+          "typ": 300000000.0,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 0.5 mA",
+          "min": null,
+          "typ": 0.09,
+          "max": 0.25,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        }
+      ]
+    },
+    {
+      "variant": "bc549",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 30.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800",
+          "min": 110.0,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, hFE and hFE classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 100 MHz",
+          "min": null,
+          "typ": 300000000.0,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 0.5 mA",
+          "min": null,
+          "typ": 0.09,
+          "max": 0.25,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        }
+      ]
+    },
+    {
+      "variant": "bc550",
+      "counts": {
+        "signal": 3
+      },
+      "spec_count": 12,
+      "specs": [
+        {
+          "param": "vceo",
+          "min": null,
+          "typ": null,
+          "max": 45.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "ic",
+          "min": null,
+          "typ": null,
+          "max": 0.1,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 1 Absolute maximum ratings"
+        },
+        {
+          "param": "hfe",
+          "cond": "IC = 2 mA, VCE = 5 V; gain groups A 110 to 220, B 200 to 450, C 420 to 800",
+          "min": 110.0,
+          "typ": null,
+          "max": 800.0,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, hFE and hFE classification"
+        },
+        {
+          "param": "ft",
+          "cond": "IC = 10 mA, VCE = 5 V, f = 100 MHz",
+          "min": null,
+          "typ": 300000000.0,
+          "max": null,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, fT"
+        },
+        {
+          "param": "vce_sat",
+          "cond": "IC = 10 mA, IB = 0.5 mA",
+          "min": null,
+          "typ": 0.09,
+          "max": 0.25,
+          "text": "",
+          "ref": "onsemi BC550/D Rev. 6 (February 2026), p. 2 Electrical characteristics, VCE(sat)"
+        }
+      ],
+      "pins": [
+        {
+          "number": "1",
+          "name": "C",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "2",
+          "name": "B",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        },
+        {
+          "number": "3",
+          "name": "E",
+          "type": "signal",
+          "ref": "onsemi BC550/D Rev. 6, page 1 TO-92 drawing '1. Collector 2. Base 3. Emitter' (case 135AN / 135AR); onsemi BC546/D Rev. 8, page 1 (case 29, style 17); Diotec BC546 ... BC549 page 1 symbol C (1), B (2), E (3)"
+        }
+      ]
+    }
+  ]
+}

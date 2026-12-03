@@ -1,0 +1,394 @@
+# Operational amplifiers, audio amplifiers and timers of the ics group (key data from the maker's datasheet; see documentation/ecalc-sources/pinouts/ics/).
+
+- id: tl071
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TL071 (DIP-8)", da: "TL071 (DIP-8)", de: "TL071 (DIP-8)", el: "TL071 (DIP-8)", en: "TL071 (DIP-8)", es: "TL071 (DIP-8)", fr: "TL071 (DIP-8)", hi: "TL071 (DIP-8)", it: "TL071 (DIP-8)", ja: "TL071 (DIP-8)", nl: "TL071 (DIP-8)", "no": "TL071 (DIP-8)", pl: "TL071 (DIP-8)", pt: "TL071 (DIP-8)", sv: "TL071 (DIP-8)", zh: "TL071 (DIP-8)"}
+  doc: {en: "Single operational amplifier with JFET inputs (TL071, low noise), drawn as the 8-pin PDIP from above: notch at the top, pin 1 at the top left. The same pins are printed for the SOIC-8.", de: "Einzel-Operationsverstärker mit JFET-Eingängen (TL071, rauscharm), gezeichnet als 8-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Dieselben Pins sind für das SOIC-8 angegeben."}
+  notes: {en: "Pins 1 and 5: TI draws them for the PS package of the TL071C as OFFSET N1 and OFFSET N2 (input offset adjustment), while the D and P figure of the same sheet prints NC for both; leave them open unless you build the offset adjustment of the sheet, and do not tie them to ground or a supply. Pin 8 is not connected. Supply between VCC+ and VCC-: 4.5 V to 40 V (±2.25 V to ±20 V) on TI's current parts in PDIP, absolute maximum 42 V; 10 V to 30 V and an absolute maximum of 36 V on the older die (TI names the SO packages PS and NS and the M versions). The inputs do not work down to the negative supply: TI specifies an input voltage of at least VCC- + 4 V (VCC- + 2 V on the older die), so on a single supply the signal has to be biased to about half the supply, and a circuit drawn for an LM358 or LM324 with inputs at ground does not work. With a split supply the negative supply pin is not ground. The key data are those of the TL07xC column at ±15 V and 25 °C (sections 5.8 and 5.9); the TL07xH column of section 5.7 (next-generation die) has its own values. The TL072 (dual) and the TL074 (quad) have other pins; the TL074 has the pin assignment of the LM324.", de: "Pin 1 und 5: TI zeichnet sie für das PS-Gehäuse des TL071C als OFFSET N1 und OFFSET N2 (Abgleich der Eingangsoffsetspannung), die Abbildung für D und P im selben Datenblatt gibt aber NC an; offen lassen, solange der Offsetabgleich des Datenblatts nicht aufgebaut wird, und weder an Masse noch an eine Versorgung legen. Pin 8 ist nicht angeschlossen. Versorgung zwischen VCC+ und VCC-: 4,5 V bis 40 V (±2,25 V bis ±20 V) bei den aktuellen Teilen von TI im PDIP, absolutes Maximum 42 V; 10 V bis 30 V und ein absolutes Maximum von 36 V beim älteren Chip (TI nennt die SO-Gehäuse PS und NS sowie die M-Versionen). Die Eingänge arbeiten nicht bis zur negativen Versorgung: TI gibt eine Eingangsspannung von mindestens VCC- + 4 V an (VCC- + 2 V beim älteren Chip), bei Einfachversorgung muss das Signal also auf etwa die halbe Versorgung vorgespannt werden, und eine für LM358 oder LM324 gezeichnete Schaltung mit Eingängen an Masse funktioniert nicht. Bei geteilter Versorgung ist der negative Versorgungspin nicht Masse. Die Kenndaten sind die der Spalte TL07xC bei ±15 V und 25 °C (Abschnitte 5.8 und 5.9); die Spalte TL07xH in Abschnitt 5.7 (Chip der nächsten Generation) hat eigene Werte. TL072 (doppelt) und TL074 (vierfach) haben andere Pins; der TL074 hat die Belegung des LM324."}
+  tags: ["tl071", "tl071c", "tl071cp", "tl071h", "tl07x", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "jfet", "fet-input", "bifet", "single", "einzel", "audio", "low noise", "rauscharm", "dip8", "dip-8", "pinout", "belegung"]
+  source: "Texas Instruments TL07xx datasheet SLOS080W (July 2025), section 4, Figure 4-3 and Table 4-1 (TL071x D and P), Figure 4-4 and Table 4-2 (TL071C PS, offset pins); sections 5.1, 5.3, 5.8, 5.9"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Single operational amplifier with JFET inputs, low noise", de: "Einzel-Operationsverstärker mit JFET-Eingängen, rauscharm"}}
+    - {param: vsupply, min: "4.5 V", max: "40 V", cond: {en: "all packages except NS and PS; 10 V to 30 V for NS, PS and the M versions", de: "alle Gehäuse außer NS und PS; 10 V bis 30 V bei NS, PS und den M-Versionen"}}
+    - {param: vcc_max, max: "42 V", cond: {en: "all packages except NS and PS; 36 V for NS, PS and the M versions", de: "alle Gehäuse außer NS und PS; 36 V bei NS, PS und den M-Versionen"}}
+    - {param: tj, max: "150 °C"}
+    - {param: gbw, typ: "5.25 MHz", cond: {en: "TL07xC, VS = ±15 V, TA = 25 °C, all packages except NS and PS (3 MHz for NS, PS and M)", de: "TL07xC, VS = ±15 V, TA = 25 °C, alle Gehäuse außer NS und PS (3 MHz bei NS, PS und M)"}}
+    - {param: slew, min: "8 V/µs", typ: "20 V/µs", cond: {en: "TL07xC, VS = ±15 V, VI = 10 V, RL = 2 kΩ, CL = 100 pF", de: "TL07xC, VS = ±15 V, VI = 10 V, RL = 2 kΩ, CL = 100 pF"}}
+    - {param: vos, typ: "3 mV", max: "10 mV", cond: {en: "magnitude; TL07xC, VS = ±15 V, TA = 25 °C", de: "Betrag; TL07xC, VS = ±15 V, TA = 25 °C"}}
+    - {param: ib, typ: "65 pA", max: "200 pA", cond: {en: "TL07xC, VS = ±15 V, TA = 25 °C (7 nA over 0 °C to 70 °C)", de: "TL07xC, VS = ±15 V, TA = 25 °C (7 nA über 0 °C bis 70 °C)"}}
+    - {param: icc, typ: "1.4 mA", max: "2.5 mA", cond: {en: "per amplifier, VS = ±15 V, VO = 0, no load, TA = 25 °C", de: "je Verstärker, VS = ±15 V, VO = 0, ohne Last, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "N1/NC", function: {en: "Offset null 1 on the classic die; not connected on the TL07xH die", de: "Offsetabgleich 1 beim klassischen Chip; beim TL07xH-Chip nicht angeschlossen"}, type: signal, notes: {en: "Offset null on the classic die; NC in TI's D/P figure. Leave open unless you trim the offset.", de: "Offsetabgleich beim klassischen Chip; NC in TIs Abbildung für D/P. Offen lassen, solange kein Offset abgeglichen wird."}}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: signal}
+    - {number: "3", name: "IN+", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: signal}
+    - {number: "4", name: "VCC-", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "5", name: "N2/NC", function: {en: "Offset null 2 on the classic die; not connected on the TL07xH die", de: "Offsetabgleich 2 beim klassischen Chip; beim TL07xH-Chip nicht angeschlossen"}, type: signal, notes: {en: "Offset null on the classic die; NC in TI's D/P figure. Leave open unless you trim the offset.", de: "Offsetabgleich beim klassischen Chip; NC in TIs Abbildung für D/P. Offen lassen, solange kein Offset abgeglichen wird."}}
+    - {number: "6", name: "OUT", function: {en: "Output", de: "Ausgang"}, type: signal}
+    - {number: "7", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+    - {number: "8", name: "NC", function: {en: "Not connected", de: "Nicht angeschlossen"}, type: nc}
+
+- id: tl074
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TL074 (DIP-14)", da: "TL074 (DIP-14)", de: "TL074 (DIP-14)", el: "TL074 (DIP-14)", en: "TL074 (DIP-14)", es: "TL074 (DIP-14)", fr: "TL074 (DIP-14)", hi: "TL074 (DIP-14)", it: "TL074 (DIP-14)", ja: "TL074 (DIP-14)", nl: "TL074 (DIP-14)", "no": "TL074 (DIP-14)", pl: "TL074 (DIP-14)", pt: "TL074 (DIP-14)", sv: "TL074 (DIP-14)", zh: "TL074 (DIP-14)"}
+  doc: {en: "Quad operational amplifier with JFET inputs (TL074, low noise), drawn as the 14-pin PDIP from above: notch at the top, pin 1 at the top left. The pin assignment is that of the LM324 and the TL084.", de: "Vierfach-Operationsverstärker mit JFET-Eingängen (TL074, rauscharm), gezeichnet als 14-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Die Belegung ist die des LM324 und des TL084."}
+  notes: {en: "Positive supply on pin 4 and negative supply on pin 11, as on the LM324, with the four amplifiers around them. Supply between VCC+ and VCC-: 4.5 V to 40 V (±2.25 V to ±20 V) on TI's current parts in PDIP, absolute maximum 42 V; 10 V to 30 V and an absolute maximum of 36 V on the older die (TI names the SO packages PS and NS and the M versions). The inputs do not work down to the negative supply: TI specifies an input voltage of at least VCC- + 4 V (VCC- + 2 V on the older die), so on a single supply the signal has to be biased to about half the supply, and a circuit drawn for an LM358 or LM324 with inputs at ground does not work. With a split supply the negative supply pin is not ground. The key data are those of the TL07xC column at ±15 V and 25 °C (sections 5.8 and 5.9); the TL07xH column of section 5.7 (next-generation die) has its own values. The supply current is given per amplifier: about four times as much for the whole package.", de: "Positive Versorgung an Pin 4 und negative an Pin 11, wie beim LM324, mit den vier Verstärkern darum herum. Versorgung zwischen VCC+ und VCC-: 4,5 V bis 40 V (±2,25 V bis ±20 V) bei den aktuellen Teilen von TI im PDIP, absolutes Maximum 42 V; 10 V bis 30 V und ein absolutes Maximum von 36 V beim älteren Chip (TI nennt die SO-Gehäuse PS und NS sowie die M-Versionen). Die Eingänge arbeiten nicht bis zur negativen Versorgung: TI gibt eine Eingangsspannung von mindestens VCC- + 4 V an (VCC- + 2 V beim älteren Chip), bei Einfachversorgung muss das Signal also auf etwa die halbe Versorgung vorgespannt werden, und eine für LM358 oder LM324 gezeichnete Schaltung mit Eingängen an Masse funktioniert nicht. Bei geteilter Versorgung ist der negative Versorgungspin nicht Masse. Die Kenndaten sind die der Spalte TL07xC bei ±15 V und 25 °C (Abschnitte 5.8 und 5.9); die Spalte TL07xH in Abschnitt 5.7 (Chip der nächsten Generation) hat eigene Werte. Der Versorgungsstrom ist je Verstärker angegeben: für das ganze Gehäuse etwa das Vierfache."}
+  tags: ["tl074", "tl074c", "tl074cn", "tl074h", "tl07x", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "jfet", "fet-input", "bifet", "quad", "vierfach", "audio", "low noise", "rauscharm", "dip14", "dip-14", "pinout", "belegung"]
+  source: "Texas Instruments TL07xx datasheet SLOS080W (July 2025), section 4, Figure 4-8 and Table 4-6 (TL074x D, N, NS, PW packages); sections 5.1, 5.3, 5.8, 5.9"
+  shape:
+    type: dip
+    pins: 14
+  specs:
+    - {param: type, text: {en: "Quad operational amplifier with JFET inputs, low noise", de: "Vierfach-Operationsverstärker mit JFET-Eingängen, rauscharm"}}
+    - {param: vsupply, min: "4.5 V", max: "40 V", cond: {en: "all packages except NS and PS; 10 V to 30 V for NS, PS and the M versions", de: "alle Gehäuse außer NS und PS; 10 V bis 30 V bei NS, PS und den M-Versionen"}}
+    - {param: vcc_max, max: "42 V", cond: {en: "all packages except NS and PS; 36 V for NS, PS and the M versions", de: "alle Gehäuse außer NS und PS; 36 V bei NS, PS und den M-Versionen"}}
+    - {param: tj, max: "150 °C"}
+    - {param: gbw, typ: "5.25 MHz", cond: {en: "TL07xC, VS = ±15 V, TA = 25 °C, all packages except NS and PS (3 MHz for NS, PS and M)", de: "TL07xC, VS = ±15 V, TA = 25 °C, alle Gehäuse außer NS und PS (3 MHz bei NS, PS und M)"}}
+    - {param: slew, min: "8 V/µs", typ: "20 V/µs", cond: {en: "TL07xC, VS = ±15 V, VI = 10 V, RL = 2 kΩ, CL = 100 pF", de: "TL07xC, VS = ±15 V, VI = 10 V, RL = 2 kΩ, CL = 100 pF"}}
+    - {param: vos, typ: "3 mV", max: "10 mV", cond: {en: "magnitude; TL07xC, VS = ±15 V, TA = 25 °C", de: "Betrag; TL07xC, VS = ±15 V, TA = 25 °C"}}
+    - {param: ib, typ: "65 pA", max: "200 pA", cond: {en: "TL07xC, VS = ±15 V, TA = 25 °C (7 nA over 0 °C to 70 °C)", de: "TL07xC, VS = ±15 V, TA = 25 °C (7 nA über 0 °C bis 70 °C)"}}
+    - {param: icc, typ: "1.4 mA", max: "2.5 mA", cond: {en: "per amplifier, VS = ±15 V, VO = 0, no load, TA = 25 °C", de: "je Verstärker, VS = ±15 V, VO = 0, ohne Last, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Output of amplifier 1", de: "Ausgang von Verstärker 1"}, type: signal}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input of amplifier 1", de: "Invertierender Eingang von Verstärker 1"}, type: signal}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input of amplifier 1", de: "Nichtinvertierender Eingang von Verstärker 1"}, type: signal}
+    - {number: "4", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input of amplifier 2", de: "Nichtinvertierender Eingang von Verstärker 2"}, type: signal}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input of amplifier 2", de: "Invertierender Eingang von Verstärker 2"}, type: signal}
+    - {number: "7", name: "2OUT", function: {en: "Output of amplifier 2", de: "Ausgang von Verstärker 2"}, type: signal}
+    - {number: "8", name: "3OUT", function: {en: "Output of amplifier 3", de: "Ausgang von Verstärker 3"}, type: signal}
+    - {number: "9", name: "3IN-", function: {en: "Inverting input of amplifier 3", de: "Invertierender Eingang von Verstärker 3"}, type: signal}
+    - {number: "10", name: "3IN+", function: {en: "Non-inverting input of amplifier 3", de: "Nichtinvertierender Eingang von Verstärker 3"}, type: signal}
+    - {number: "11", name: "VCC-", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "12", name: "4IN+", function: {en: "Non-inverting input of amplifier 4", de: "Nichtinvertierender Eingang von Verstärker 4"}, type: signal}
+    - {number: "13", name: "4IN-", function: {en: "Inverting input of amplifier 4", de: "Invertierender Eingang von Verstärker 4"}, type: signal}
+    - {number: "14", name: "4OUT", function: {en: "Output of amplifier 4", de: "Ausgang von Verstärker 4"}, type: signal}
+
+- id: tl082
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TL082 (DIP-8)", da: "TL082 (DIP-8)", de: "TL082 (DIP-8)", el: "TL082 (DIP-8)", en: "TL082 (DIP-8)", es: "TL082 (DIP-8)", fr: "TL082 (DIP-8)", hi: "TL082 (DIP-8)", it: "TL082 (DIP-8)", ja: "TL082 (DIP-8)", nl: "TL082 (DIP-8)", "no": "TL082 (DIP-8)", pl: "TL082 (DIP-8)", pt: "TL082 (DIP-8)", sv: "TL082 (DIP-8)", zh: "TL082 (DIP-8)"}
+  doc: {en: "Dual operational amplifier with JFET inputs (TL082), drawn as the 8-pin PDIP from above: notch at the top, pin 1 at the top left. The pin assignment is the standard dual op-amp one, the same as the TL072, NE5532 and LM358.", de: "Doppel-Operationsverstärker mit JFET-Eingängen (TL082), gezeichnet als 8-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Die Belegung ist die übliche der Doppel-Operationsverstärker, dieselbe wie bei TL072, NE5532 und LM358."}
+  notes: {en: "Same pins as the TL072 (the TL072 item of the catalog covers both); the TL082 is the general-purpose type, the TL072 the low-noise one. Supply between VCC+ and VCC-: 4.5 V to 40 V (±2.25 V to ±20 V) on TI's current parts in PDIP, absolute maximum 42 V; 10 V to 30 V and an absolute maximum of 36 V on the older die (TI names the SO packages PS and NS and the M versions). The inputs do not work down to the negative supply: TI specifies an input voltage of at least VCC- + 4 V (VCC- + 2 V on the older die), so on a single supply the signal has to be biased to about half the supply, and a circuit drawn for an LM358 or LM324 with inputs at ground does not work. With a split supply the negative supply pin is not ground. The key data are those of the TL08xC column at ±15 V and 25 °C (sections 5.8 and 5.9); the TL08xH column of section 5.7 (next-generation die) has its own values. With a split supply pin 4 is the negative rail, not ground. The single TL081 and the quad TL084 are different packages.", de: "Dieselben Pins wie der TL072 (der Eintrag TL072 des Katalogs deckt beide ab); der TL082 ist der Allzwecktyp, der TL072 der rauscharme. Versorgung zwischen VCC+ und VCC-: 4,5 V bis 40 V (±2,25 V bis ±20 V) bei den aktuellen Teilen von TI im PDIP, absolutes Maximum 42 V; 10 V bis 30 V und ein absolutes Maximum von 36 V beim älteren Chip (TI nennt die SO-Gehäuse PS und NS sowie die M-Versionen). Die Eingänge arbeiten nicht bis zur negativen Versorgung: TI gibt eine Eingangsspannung von mindestens VCC- + 4 V an (VCC- + 2 V beim älteren Chip), bei Einfachversorgung muss das Signal also auf etwa die halbe Versorgung vorgespannt werden, und eine für LM358 oder LM324 gezeichnete Schaltung mit Eingängen an Masse funktioniert nicht. Bei geteilter Versorgung ist der negative Versorgungspin nicht Masse. Die Kenndaten sind die der Spalte TL08xC bei ±15 V und 25 °C (Abschnitte 5.8 und 5.9); die Spalte TL08xH in Abschnitt 5.7 (Chip der nächsten Generation) hat eigene Werte. Bei geteilter Versorgung ist Pin 4 die negative Schiene, nicht Masse. Der einzelne TL081 und der vierfache TL084 sind andere Gehäuse."}
+  tags: ["tl082", "tl082c", "tl082cp", "tl082h", "tl08x", "tl072", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "jfet", "fet-input", "bifet", "dual", "doppel", "dip8", "dip-8", "pinout", "belegung"]
+  source: "Texas Instruments TL08xx datasheet SLOS081O (September 2025), section 4, Figure 4-5 and Table 4-3 (TL082x D, DDF, DGK, JG, P, PS, PW); sections 5.1, 5.3, 5.8, 5.9"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Dual operational amplifier with JFET inputs", de: "Doppel-Operationsverstärker mit JFET-Eingängen"}}
+    - {param: vsupply, min: "4.5 V", max: "40 V", cond: {en: "all packages except NS and PS; 10 V to 30 V for NS, PS and the M versions", de: "alle Gehäuse außer NS und PS; 10 V bis 30 V bei NS, PS und den M-Versionen"}}
+    - {param: vcc_max, max: "42 V", cond: {en: "all packages except NS and PS; 36 V for NS, PS and the M versions", de: "alle Gehäuse außer NS und PS; 36 V bei NS, PS und den M-Versionen"}}
+    - {param: tj, max: "150 °C"}
+    - {param: gbw, typ: "5.25 MHz", cond: {en: "TL08xC, VS = ±15 V, TA = 25 °C, all packages except NS and PS (3 MHz for NS, PS and M)", de: "TL08xC, VS = ±15 V, TA = 25 °C, alle Gehäuse außer NS und PS (3 MHz bei NS, PS und M)"}}
+    - {param: slew, min: "8 V/µs", typ: "20 V/µs", cond: {en: "TL08xC, VS = ±15 V, VI = 10 V, RL = 2 kΩ, CL = 100 pF", de: "TL08xC, VS = ±15 V, VI = 10 V, RL = 2 kΩ, CL = 100 pF"}}
+    - {param: vos, typ: "3 mV", max: "10 mV", cond: {en: "magnitude; TL08xC, VS = ±15 V, TA = 25 °C", de: "Betrag; TL08xC, VS = ±15 V, TA = 25 °C"}}
+    - {param: ib, typ: "65 pA", max: "200 pA", cond: {en: "TL08xC, VS = ±15 V, TA = 25 °C (7 nA over 0 °C to 70 °C)", de: "TL08xC, VS = ±15 V, TA = 25 °C (7 nA über 0 °C bis 70 °C)"}}
+    - {param: icc, typ: "1.4 mA", max: "2.5 mA", cond: {en: "per amplifier, VS = ±15 V, VO = 0, no load, TA = 25 °C", de: "je Verstärker, VS = ±15 V, VO = 0, ohne Last, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Output of amplifier 1", de: "Ausgang von Verstärker 1"}, type: signal}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input of amplifier 1", de: "Invertierender Eingang von Verstärker 1"}, type: signal}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input of amplifier 1", de: "Nichtinvertierender Eingang von Verstärker 1"}, type: signal}
+    - {number: "4", name: "VCC-", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input of amplifier 2", de: "Nichtinvertierender Eingang von Verstärker 2"}, type: signal}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input of amplifier 2", de: "Invertierender Eingang von Verstärker 2"}, type: signal}
+    - {number: "7", name: "2OUT", function: {en: "Output of amplifier 2", de: "Ausgang von Verstärker 2"}, type: signal}
+    - {number: "8", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+
+- id: tl084
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TL084 (DIP-14)", da: "TL084 (DIP-14)", de: "TL084 (DIP-14)", el: "TL084 (DIP-14)", en: "TL084 (DIP-14)", es: "TL084 (DIP-14)", fr: "TL084 (DIP-14)", hi: "TL084 (DIP-14)", it: "TL084 (DIP-14)", ja: "TL084 (DIP-14)", nl: "TL084 (DIP-14)", "no": "TL084 (DIP-14)", pl: "TL084 (DIP-14)", pt: "TL084 (DIP-14)", sv: "TL084 (DIP-14)", zh: "TL084 (DIP-14)"}
+  doc: {en: "Quad operational amplifier with JFET inputs (TL084), drawn as the 14-pin PDIP from above: notch at the top, pin 1 at the top left. The pin assignment is that of the LM324 and the TL074.", de: "Vierfach-Operationsverstärker mit JFET-Eingängen (TL084), gezeichnet als 14-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Die Belegung ist die des LM324 und des TL074."}
+  notes: {en: "Positive supply on pin 4 and negative supply on pin 11, as on the LM324. Supply between VCC+ and VCC-: 4.5 V to 40 V (±2.25 V to ±20 V) on TI's current parts in PDIP, absolute maximum 42 V; 10 V to 30 V and an absolute maximum of 36 V on the older die (TI names the SO packages PS and NS and the M versions). The inputs do not work down to the negative supply: TI specifies an input voltage of at least VCC- + 4 V (VCC- + 2 V on the older die), so on a single supply the signal has to be biased to about half the supply, and a circuit drawn for an LM358 or LM324 with inputs at ground does not work. With a split supply the negative supply pin is not ground. The key data are those of the TL08xC column at ±15 V and 25 °C (sections 5.8 and 5.9); the TL08xH column of section 5.7 (next-generation die) has its own values. The supply current is given per amplifier: about four times as much for the whole package.", de: "Positive Versorgung an Pin 4 und negative an Pin 11, wie beim LM324. Versorgung zwischen VCC+ und VCC-: 4,5 V bis 40 V (±2,25 V bis ±20 V) bei den aktuellen Teilen von TI im PDIP, absolutes Maximum 42 V; 10 V bis 30 V und ein absolutes Maximum von 36 V beim älteren Chip (TI nennt die SO-Gehäuse PS und NS sowie die M-Versionen). Die Eingänge arbeiten nicht bis zur negativen Versorgung: TI gibt eine Eingangsspannung von mindestens VCC- + 4 V an (VCC- + 2 V beim älteren Chip), bei Einfachversorgung muss das Signal also auf etwa die halbe Versorgung vorgespannt werden, und eine für LM358 oder LM324 gezeichnete Schaltung mit Eingängen an Masse funktioniert nicht. Bei geteilter Versorgung ist der negative Versorgungspin nicht Masse. Die Kenndaten sind die der Spalte TL08xC bei ±15 V und 25 °C (Abschnitte 5.8 und 5.9); die Spalte TL08xH in Abschnitt 5.7 (Chip der nächsten Generation) hat eigene Werte. Der Versorgungsstrom ist je Verstärker angegeben: für das ganze Gehäuse etwa das Vierfache."}
+  tags: ["tl084", "tl084c", "tl084cn", "tl084h", "tl08x", "tl074", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "jfet", "fet-input", "bifet", "quad", "vierfach", "dip14", "dip-14", "pinout", "belegung"]
+  source: "Texas Instruments TL08xx datasheet SLOS081O (September 2025), section 4, Figure 4-7 and Table 4-5 (TL084x D, N, NS, PW, J, DYY); sections 5.1, 5.3, 5.8, 5.9"
+  shape:
+    type: dip
+    pins: 14
+  specs:
+    - {param: type, text: {en: "Quad operational amplifier with JFET inputs", de: "Vierfach-Operationsverstärker mit JFET-Eingängen"}}
+    - {param: vsupply, min: "4.5 V", max: "40 V", cond: {en: "all packages except NS and PS; 10 V to 30 V for NS, PS and the M versions", de: "alle Gehäuse außer NS und PS; 10 V bis 30 V bei NS, PS und den M-Versionen"}}
+    - {param: vcc_max, max: "42 V", cond: {en: "all packages except NS and PS; 36 V for NS, PS and the M versions", de: "alle Gehäuse außer NS und PS; 36 V bei NS, PS und den M-Versionen"}}
+    - {param: tj, max: "150 °C"}
+    - {param: gbw, typ: "5.25 MHz", cond: {en: "TL08xC, VS = ±15 V, TA = 25 °C, all packages except NS and PS (3 MHz for NS, PS and M)", de: "TL08xC, VS = ±15 V, TA = 25 °C, alle Gehäuse außer NS und PS (3 MHz bei NS, PS und M)"}}
+    - {param: slew, min: "8 V/µs", typ: "20 V/µs", cond: {en: "TL08xC, VS = ±15 V, VI = 10 V, RL = 2 kΩ, CL = 100 pF", de: "TL08xC, VS = ±15 V, VI = 10 V, RL = 2 kΩ, CL = 100 pF"}}
+    - {param: vos, typ: "3 mV", max: "10 mV", cond: {en: "magnitude; TL08xC, VS = ±15 V, TA = 25 °C", de: "Betrag; TL08xC, VS = ±15 V, TA = 25 °C"}}
+    - {param: ib, typ: "65 pA", max: "200 pA", cond: {en: "TL08xC, VS = ±15 V, TA = 25 °C (7 nA over 0 °C to 70 °C)", de: "TL08xC, VS = ±15 V, TA = 25 °C (7 nA über 0 °C bis 70 °C)"}}
+    - {param: icc, typ: "1.4 mA", max: "2.5 mA", cond: {en: "per amplifier, VS = ±15 V, VO = 0, no load, TA = 25 °C", de: "je Verstärker, VS = ±15 V, VO = 0, ohne Last, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Output of amplifier 1", de: "Ausgang von Verstärker 1"}, type: signal}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input of amplifier 1", de: "Invertierender Eingang von Verstärker 1"}, type: signal}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input of amplifier 1", de: "Nichtinvertierender Eingang von Verstärker 1"}, type: signal}
+    - {number: "4", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input of amplifier 2", de: "Nichtinvertierender Eingang von Verstärker 2"}, type: signal}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input of amplifier 2", de: "Invertierender Eingang von Verstärker 2"}, type: signal}
+    - {number: "7", name: "2OUT", function: {en: "Output of amplifier 2", de: "Ausgang von Verstärker 2"}, type: signal}
+    - {number: "8", name: "3OUT", function: {en: "Output of amplifier 3", de: "Ausgang von Verstärker 3"}, type: signal}
+    - {number: "9", name: "3IN-", function: {en: "Inverting input of amplifier 3", de: "Invertierender Eingang von Verstärker 3"}, type: signal}
+    - {number: "10", name: "3IN+", function: {en: "Non-inverting input of amplifier 3", de: "Nichtinvertierender Eingang von Verstärker 3"}, type: signal}
+    - {number: "11", name: "VCC-", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "12", name: "4IN+", function: {en: "Non-inverting input of amplifier 4", de: "Nichtinvertierender Eingang von Verstärker 4"}, type: signal}
+    - {number: "13", name: "4IN-", function: {en: "Inverting input of amplifier 4", de: "Invertierender Eingang von Verstärker 4"}, type: signal}
+    - {number: "14", name: "4OUT", function: {en: "Output of amplifier 4", de: "Ausgang von Verstärker 4"}, type: signal}
+
+- id: lm833
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM833 (DIP-8)", da: "LM833 (DIP-8)", de: "LM833 (DIP-8)", el: "LM833 (DIP-8)", en: "LM833 (DIP-8)", es: "LM833 (DIP-8)", fr: "LM833 (DIP-8)", hi: "LM833 (DIP-8)", it: "LM833 (DIP-8)", ja: "LM833 (DIP-8)", nl: "LM833 (DIP-8)", "no": "LM833 (DIP-8)", pl: "LM833 (DIP-8)", pt: "LM833 (DIP-8)", sv: "LM833 (DIP-8)", zh: "LM833 (DIP-8)"}
+  doc: {en: "Dual low-noise audio operational amplifier with bipolar inputs (LM833), drawn as the 8-pin PDIP from above: notch at the top, pin 1 at the top left. The pin assignment is the standard dual op-amp one, the same as the NE5532, TL072 and LM358.", de: "Doppel-Operationsverstärker für Audio mit bipolaren Eingängen und geringem Rauschen (LM833), gezeichnet als 8-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Die Belegung ist die übliche der Doppel-Operationsverstärker, dieselbe wie bei NE5532, TL072 und LM358."}
+  notes: {en: "Supply: TI recommends VCC+ 5 V to 18 V and VCC- -5 V to -18 V, i.e. a split supply of ±5 V to ±18 V (10 V to 36 V in total, absolute maximum 36 V between the supplies); TI specifies no operation below ±5 V (10 V in total), so it is not a part for a 3.3 V or 5 V single supply. Typical values at ±15 V, 25 °C: input offset voltage 0.15 mV, gain-bandwidth product 16 MHz, slew rate 7 V/µs, 4.5 nV/√Hz noise at 1 kHz. The input bias current is 300 nA typical, so large source resistances add offset and noise. TI quotes a phase margin of 55° with no load capacitance and 40° with 100 pF. Pin 4 is the negative supply, not ground, with a split supply. The pin order is that of the NE5532 and the other standard duals of the catalog.", de: "Versorgung: TI empfiehlt VCC+ 5 V bis 18 V und VCC- -5 V bis -18 V, also eine geteilte Versorgung von ±5 V bis ±18 V (insgesamt 10 V bis 36 V, absolutes Maximum 36 V zwischen den Versorgungen); TI gibt keinen Betrieb unterhalb von ±5 V (insgesamt 10 V) an, er ist also nichts für eine einfache Versorgung von 3,3 V oder 5 V. Typische Werte bei ±15 V, 25 °C: Eingangsoffsetspannung 0,15 mV, Verstärkungs-Bandbreite-Produkt 16 MHz, Anstiegsgeschwindigkeit 7 V/µs, 4,5 nV/√Hz Rauschen bei 1 kHz. Der Eingangsruhestrom beträgt typisch 300 nA, große Quellwiderstände erhöhen also Offset und Rauschen. TI nennt 55° Phasenreserve ohne Lastkapazität und 40° mit 100 pF. Pin 4 ist bei geteilter Versorgung die negative Versorgung, nicht Masse. Die Pinfolge ist die des NE5532 und der anderen üblichen Doppelverstärker des Katalogs."}
+  tags: ["lm833", "lm833n", "lm833p", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "audio", "low noise", "rauscharm", "dual", "doppel", "bipolar", "hifi", "preamp", "vorverstärker", "dip8", "dip-8", "pinout", "belegung"]
+  source: "Texas Instruments LM833 datasheet SLOS481B (October 2014), section 6 Pin Configuration and Functions (D, DGK, P package top view, p. 3); sections 7.1, 7.3, 7.5, 7.6"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Dual low-noise audio operational amplifier", de: "Doppel-Operationsverstärker für Audio, rauscharm"}}
+    - {param: vsupply, min: "10 V", max: "36 V", cond: {en: "split supply ±5 V to ±18 V (VCC+ 5 V to 18 V, VCC- -5 V to -18 V)", de: "geteilte Versorgung ±5 V bis ±18 V (VCC+ 5 V bis 18 V, VCC- -5 V bis -18 V)"}}
+    - {param: vcc_max, max: "36 V", cond: {en: "between VCC+ and VCC-", de: "zwischen VCC+ und VCC-"}}
+    - {param: tj, max: "150 °C"}
+    - {param: gbw, min: "10 MHz", typ: "16 MHz", cond: {en: "f = 100 kHz, VCC = ±15 V, TA = 25 °C", de: "f = 100 kHz, VCC = ±15 V, TA = 25 °C"}}
+    - {param: slew, min: "5 V/µs", typ: "7 V/µs", cond: {en: "AVD = 1, VIN = -10 V to 10 V, RL = 2 kΩ, CL = 100 pF, VCC = ±15 V", de: "AVD = 1, VIN = -10 V bis 10 V, RL = 2 kΩ, CL = 100 pF, VCC = ±15 V"}}
+    - {param: vos, typ: "0.15 mV", max: "2 mV", cond: {en: "VCC = ±15 V, TA = 25 °C, RS = 10 Ω", de: "VCC = ±15 V, TA = 25 °C, RS = 10 Ω"}}
+    - {param: ib, typ: "300 nA", max: "750 nA", cond: {en: "VCC = ±15 V, TA = 25 °C", de: "VCC = ±15 V, TA = 25 °C"}}
+    - {param: icc, typ: "2.05 mA", max: "2.5 mA", cond: {en: "per channel, VO = 0, VCC = ±15 V, TA = 25 °C", de: "je Kanal, VO = 0, VCC = ±15 V, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "1OUT", function: {en: "Output of amplifier 1", de: "Ausgang von Verstärker 1"}, type: signal}
+    - {number: "2", name: "1IN-", function: {en: "Inverting input of amplifier 1", de: "Invertierender Eingang von Verstärker 1"}, type: signal}
+    - {number: "3", name: "1IN+", function: {en: "Non-inverting input of amplifier 1", de: "Nichtinvertierender Eingang von Verstärker 1"}, type: signal}
+    - {number: "4", name: "VCC-", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "5", name: "2IN+", function: {en: "Non-inverting input of amplifier 2", de: "Nichtinvertierender Eingang von Verstärker 2"}, type: signal}
+    - {number: "6", name: "2IN-", function: {en: "Inverting input of amplifier 2", de: "Invertierender Eingang von Verstärker 2"}, type: signal}
+    - {number: "7", name: "2OUT", function: {en: "Output of amplifier 2", de: "Ausgang von Verstärker 2"}, type: signal}
+    - {number: "8", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+
+- id: ne5534
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "NE5534 (DIP-8)", da: "NE5534 (DIP-8)", de: "NE5534 (DIP-8)", el: "NE5534 (DIP-8)", en: "NE5534 (DIP-8)", es: "NE5534 (DIP-8)", fr: "NE5534 (DIP-8)", hi: "NE5534 (DIP-8)", it: "NE5534 (DIP-8)", ja: "NE5534 (DIP-8)", nl: "NE5534 (DIP-8)", "no": "NE5534 (DIP-8)", pl: "NE5534 (DIP-8)", pt: "NE5534 (DIP-8)", sv: "NE5534 (DIP-8)", zh: "NE5534 (DIP-8)"}
+  doc: {en: "Single low-noise bipolar operational amplifier (NE5534, NE5534A), drawn as the 8-pin PDIP from above: notch at the top, pin 1 at the top left. Unlike most single op-amps it has frequency compensation and balance pins instead of offset-null pins.", de: "Einzel-Operationsverstärker mit bipolaren Eingängen und geringem Rauschen (NE5534, NE5534A), gezeichnet als 8-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Anders als die meisten Einzelverstärker hat er Pins für Frequenzkompensation und Abgleich statt der Offset-Pins."}
+  notes: {en: "Pins 1 (BALANCE), 8 (COMP/BAL) and 5 (COMP) are not the offset pins of the 741: TI's table calls pin 1 external frequency compensation, pin 8 external offset adjustment / frequency compensation and pin 5 external offset adjustment. The sheet's slew rate and bandwidth depend on the compensation capacitor CC (CC = 0 or 22 pF); leave pins 1, 5 and 8 open unless you build one of the sheet's application circuits, and do not tie them to ground or a supply. Supply ±5 V to ±15 V (NE5534 recommended range; supply voltages above ±22 V can permanently damage the part). Typical values at ±15 V, 25 °C: input offset voltage 0.5 mV, input bias current 500 nA, slew rate 13 V/µs with no compensation capacitor and 6 V/µs with 22 pF, supply current 4 mA. Noise: 4 nV/√Hz typical at 1 kHz (NE5534A 3.5 nV/√Hz). It can drive 600 Ω loads. Pin 4 is the negative supply, not ground, with a split supply. The NE5532 (dual) has different pins.", de: "Pin 1 (BALANCE), 8 (COMP/BAL) und 5 (COMP) sind nicht die Offset-Pins des 741: Die Tabelle von TI nennt Pin 1 externe Frequenzkompensation, Pin 8 externer Offsetabgleich / Frequenzkompensation und Pin 5 externer Offsetabgleich. Anstiegsgeschwindigkeit und Bandbreite des Datenblatts hängen vom Kompensationskondensator CC ab (CC = 0 oder 22 pF); Pin 1, 5 und 8 offen lassen, solange keine der Anwendungsschaltungen des Datenblatts aufgebaut wird, und nicht an Masse oder eine Versorgung legen. Versorgung ±5 V bis ±15 V (empfohlener Bereich des NE5534; Versorgungsspannungen über ±22 V können den Baustein dauerhaft schädigen). Typische Werte bei ±15 V, 25 °C: Eingangsoffsetspannung 0,5 mV, Eingangsruhestrom 500 nA, Anstiegsgeschwindigkeit 13 V/µs ohne Kompensationskondensator und 6 V/µs mit 22 pF, Versorgungsstrom 4 mA. Rauschen: typisch 4 nV/√Hz bei 1 kHz (NE5534A 3,5 nV/√Hz). Er kann 600-Ω-Lasten treiben. Pin 4 ist bei geteilter Versorgung die negative Versorgung, nicht Masse. Der NE5532 (doppelt) hat andere Pins."}
+  tags: ["ne5534", "ne5534a", "ne5534n", "ne5534p", "sa5534", "5534", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "audio", "low noise", "rauscharm", "single", "einzel", "bipolar", "dip8", "dip-8", "pinout", "belegung"]
+  source: "Texas Instruments NE5534, NE5534A, SA5534, SA5534A datasheet SLOS070D (November 2014), section 6 Pin Configuration and Functions (D, P, PS package top view, p. 3); sections 7.1, 7.3, 7.5, 7.6"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Single low-noise bipolar operational amplifier", de: "Einzel-Operationsverstärker, bipolar, rauscharm"}}
+    - {param: vsupply, min: "10 V", max: "30 V", cond: {en: "split supply ±5 V to ±15 V", de: "geteilte Versorgung ±5 V bis ±15 V"}}
+    - {param: vcc_max, max: "22 V", cond: {en: "VCC+ (VCC- -22 V)", de: "VCC+ (VCC- -22 V)"}}
+    - {param: tj, max: "150 °C"}
+    - {param: gbw, typ: "10 MHz", cond: {en: "unity-gain bandwidth B1, CC = 22 pF, CL = 100 pF, VCC = ±15 V", de: "Bandbreite bei Verstärkung 1 (B1), CC = 22 pF, CL = 100 pF, VCC = ±15 V"}}
+    - {param: slew, typ: "13 V/µs", cond: {en: "CC = 0, VCC = ±15 V", de: "CC = 0, VCC = ±15 V"}}
+    - {param: slew, typ: "6 V/µs", cond: {en: "CC = 22 pF, VCC = ±15 V", de: "CC = 22 pF, VCC = ±15 V"}}
+    - {param: vos, typ: "0.5 mV", max: "4 mV", cond: {en: "VCC = ±15 V, TA = 25 °C, RS = 50 Ω", de: "VCC = ±15 V, TA = 25 °C, RS = 50 Ω"}}
+    - {param: ib, typ: "500 nA", max: "1500 nA", cond: {en: "VCC = ±15 V, TA = 25 °C", de: "VCC = ±15 V, TA = 25 °C"}}
+    - {param: icc, typ: "4 mA", max: "8 mA", cond: {en: "total supply current, VO = 0, no load, VCC = ±15 V, TA = 25 °C", de: "Gesamtversorgungsstrom, VO = 0, ohne Last, VCC = ±15 V, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "BALANCE", function: {en: "External frequency compensation (balance)", de: "Externe Frequenzkompensation (Abgleich)"}, type: signal}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: signal}
+    - {number: "3", name: "IN+", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: signal}
+    - {number: "4", name: "VCC-", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "5", name: "COMP", function: {en: "External offset voltage adjustment", de: "Externer Offsetabgleich"}, type: signal}
+    - {number: "6", name: "OUT", function: {en: "Output", de: "Ausgang"}, type: signal}
+    - {number: "7", name: "VCC+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+    - {number: "8", name: "COMP/BAL", function: {en: "External offset voltage adjustment / external frequency compensation", de: "Externer Offsetabgleich / externe Frequenzkompensation"}, type: signal}
+
+- id: op07
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "OP07 (DIP-8)", da: "OP07 (DIP-8)", de: "OP07 (DIP-8)", el: "OP07 (DIP-8)", en: "OP07 (DIP-8)", es: "OP07 (DIP-8)", fr: "OP07 (DIP-8)", hi: "OP07 (DIP-8)", it: "OP07 (DIP-8)", ja: "OP07 (DIP-8)", nl: "OP07 (DIP-8)", "no": "OP07 (DIP-8)", pl: "OP07 (DIP-8)", pt: "OP07 (DIP-8)", sv: "OP07 (DIP-8)", zh: "OP07 (DIP-8)"}
+  doc: {en: "Precision operational amplifier with very low offset voltage (OP07, OP07C, OP07D), drawn as the 8-pin PDIP from above: notch at the top, pin 1 at the top left. Pins 1 and 8 are the offset-null pins.", de: "Präzisions-Operationsverstärker mit sehr kleiner Offsetspannung (OP07, OP07C, OP07D), gezeichnet als 8-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Pin 1 und 8 sind die Offsetabgleich-Pins."}
+  notes: {en: "Offset null: pins 1 and 8 are TI's 'external input offset voltage adjustment' inputs (adjustment range ±4 mV at Rs = 20 kΩ, section 6.5); leave them open if you do not adjust the offset. Pin 5 is not connected. Supply: single supply 6 V to 36 V (absolute maximum 44 V) or split supply ±3 V to ±18 V (absolute maximum ±22 V), for 0 °C to 70 °C. The recommended common-mode input voltage at ±15 V is only -13 V to +13 V, so it is not a rail-to-rail part. It is slow: unity-gain bandwidth 0.6 MHz and slew rate 0.3 V/µs typical. The data below are those of the OP07C column; OP07D is the relaxed grade (VOS 150 µV maximum, IB 12 nA maximum). The sheet gives the power dissipation (80 mW typical, 150 mW maximum at ±15 V, no load), not a supply current, so there is no `icc` entry. Pin 4 is the negative supply, not ground, with a split supply. Absolute maximum differential input voltage ±30 V; each input must never exceed the supply voltage or 15 V, whichever is less (TI footnote).", de: "Offsetabgleich: Pin 1 und 8 sind bei TI die Eingänge für den „externen Abgleich der Eingangsoffsetspannung“ (Abgleichbereich ±4 mV bei Rs = 20 kΩ, Abschnitt 6.5); ohne Abgleich offen lassen. Pin 5 ist nicht angeschlossen. Versorgung: einfache Versorgung 6 V bis 36 V (absolutes Maximum 44 V) oder geteilte Versorgung ±3 V bis ±18 V (absolutes Maximum ±22 V), für 0 °C bis 70 °C. Die empfohlene Gleichtakt-Eingangsspannung bei ±15 V beträgt nur -13 V bis +13 V, es ist also kein Rail-to-Rail-Baustein. Er ist langsam: Bandbreite bei Verstärkung 1 typisch 0,6 MHz, Anstiegsgeschwindigkeit 0,3 V/µs. Die Werte unten sind die der Spalte OP07C; OP07D ist die gelockerte Klasse (VOS höchstens 150 µV, IB höchstens 12 nA). Das Datenblatt gibt die Verlustleistung an (80 mW typisch, 150 mW höchstens bei ±15 V, ohne Last), keinen Versorgungsstrom, daher gibt es keinen Eintrag `icc`. Pin 4 ist bei geteilter Versorgung die negative Versorgung, nicht Masse. Absolute Maximum der Differenzeingangsspannung ±30 V; jeder Eingang darf nie die Versorgungsspannung oder 15 V überschreiten, je nachdem, was kleiner ist (Fußnote von TI)."}
+  tags: ["op07", "op07c", "op07d", "op07cp", "op-07", "precision", "präzision", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "low offset", "offset", "single", "einzel", "dip8", "dip-8", "pinout", "belegung"]
+  source: "Texas Instruments OP07, OP07C, OP07D datasheet SLOS099H (March 2023), section 5 Pin Configuration and Functions, Figure 5-1 and Table 5-1 (D, P, PS package top view, p. 3); sections 6.1, 6.3, 6.5"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Precision operational amplifier, low offset", de: "Präzisions-Operationsverstärker, kleine Offsetspannung"}}
+    - {param: vsupply, min: "6 V", max: "36 V", cond: {en: "single supply, or split supply ±3 V to ±18 V; TA = 0 °C to 70 °C", de: "einfache Versorgung oder geteilte Versorgung ±3 V bis ±18 V; TA = 0 °C bis 70 °C"}}
+    - {param: vcc_max, max: "44 V", cond: {en: "single supply; ±22 V for a dual supply", de: "einfache Versorgung; ±22 V bei geteilter Versorgung"}}
+    - {param: tj, max: "150 °C"}
+    - {param: gbw, min: "0.4 MHz", typ: "0.6 MHz", cond: {en: "unity-gain bandwidth, VS = ±15 V, RL = 2 kΩ, TA = 25 °C", de: "Bandbreite bei Verstärkung 1, VS = ±15 V, RL = 2 kΩ, TA = 25 °C"}}
+    - {param: slew, typ: "0.3 V/µs", cond: {en: "VS = 5 V, RL = 2 kΩ, TA = 25 °C (as printed)", de: "VS = 5 V, RL = 2 kΩ, TA = 25 °C (wie gedruckt)"}}
+    - {param: vos, typ: "60 µV", cond: {en: "magnitude; OP07C, VS = ±15 V, TA = 25 °C", de: "Betrag; OP07C, VS = ±15 V, TA = 25 °C"}}
+    - {param: vos, max: "150 µV", cond: {en: "magnitude; OP07D, VS = ±15 V, TA = 25 °C", de: "Betrag; OP07D, VS = ±15 V, TA = 25 °C"}}
+    - {param: ib, typ: "1.8 nA", cond: {en: "magnitude; OP07C, VS = ±15 V, TA = 25 °C", de: "Betrag; OP07C, VS = ±15 V, TA = 25 °C"}}
+    - {param: ib, max: "12 nA", cond: {en: "magnitude; OP07D, VS = ±15 V, TA = 25 °C", de: "Betrag; OP07D, VS = ±15 V, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "OFFSET N1", function: {en: "Offset null input 1 (external input offset voltage adjustment)", de: "Offsetabgleich 1 (externer Abgleich der Eingangsoffsetspannung)"}, type: signal}
+    - {number: "2", name: "IN-", function: {en: "Inverting input", de: "Invertierender Eingang"}, type: signal}
+    - {number: "3", name: "IN+", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: signal}
+    - {number: "4", name: "V-", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "5", name: "NC", function: {en: "Not connected", de: "Nicht angeschlossen"}, type: nc}
+    - {number: "6", name: "OUT", function: {en: "Output", de: "Ausgang"}, type: signal}
+    - {number: "7", name: "V+", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+    - {number: "8", name: "OFFSET N2", function: {en: "Offset null input 2 (external input offset voltage adjustment)", de: "Offsetabgleich 2 (externer Abgleich der Eingangsoffsetspannung)"}, type: signal}
+
+- id: mcp6002
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP6002 (DIP-8)", da: "MCP6002 (DIP-8)", de: "MCP6002 (DIP-8)", el: "MCP6002 (DIP-8)", en: "MCP6002 (DIP-8)", es: "MCP6002 (DIP-8)", fr: "MCP6002 (DIP-8)", hi: "MCP6002 (DIP-8)", it: "MCP6002 (DIP-8)", ja: "MCP6002 (DIP-8)", nl: "MCP6002 (DIP-8)", "no": "MCP6002 (DIP-8)", pl: "MCP6002 (DIP-8)", pt: "MCP6002 (DIP-8)", sv: "MCP6002 (DIP-8)", zh: "MCP6002 (DIP-8)"}
+  doc: {en: "Dual 1 MHz low-power rail-to-rail CMOS operational amplifier (MCP6002), drawn as the 8-pin PDIP from above: notch at the top, pin 1 at the top left. The SOIC-8 and MSOP-8 have the same pin numbers.", de: "Doppel-CMOS-Operationsverstärker mit 1 MHz, geringer Stromaufnahme und Rail-to-Rail-Ein- und Ausgang (MCP6002), gezeichnet als 8-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. SOIC-8 und MSOP-8 haben dieselben Pinnummern."}
+  notes: {en: "Supply 1.8 V to 6.0 V (VDD - VSS, absolute maximum 7.0 V), so it runs from a single 3.3 V or 5 V supply; there is no negative supply pin, pin 4 is VSS (ground in the usual single-supply circuit). Input and output are rail to rail: the common-mode input range is VSS - 0.3 V to VDD + 0.3 V and the output swings to within 25 mV of the rails (maximum, 10 kΩ load, 0.5 V input overdrive). Typical values at 25 °C: gain-bandwidth product 1 MHz, slew rate 0.6 V/µs, supply current 100 µA per amplifier, input bias current 1 pA (19 pA at 85 °C, 1100 pA at 125 °C), input offset voltage at most ±4.5 mV. Phase margin 90° typical at G = +1 V/V. The pin order is the standard dual op-amp one; the supply range stops at 6 V (absolute maximum 7 V). The single MCP6001 and the quad MCP6004 have other pins.", de: "Versorgung 1,8 V bis 6,0 V (VDD - VSS, absolutes Maximum 7,0 V), der Baustein läuft also an einer einfachen Versorgung von 3,3 V oder 5 V; einen negativen Versorgungspin gibt es nicht, Pin 4 ist VSS (in der üblichen Schaltung mit einfacher Versorgung Masse). Ein- und Ausgang sind Rail-to-Rail: Der Gleichtakt-Eingangsbereich geht von VSS - 0,3 V bis VDD + 0,3 V, und der Ausgang schwingt bis auf 25 mV an die Versorgung (Höchstwert, 10 kΩ Last, 0,5 V Übersteuerung). Typische Werte bei 25 °C: Verstärkungs-Bandbreite-Produkt 1 MHz, Anstiegsgeschwindigkeit 0,6 V/µs, Versorgungsstrom 100 µA je Verstärker, Eingangsruhestrom 1 pA (19 pA bei 85 °C, 1100 pA bei 125 °C), Eingangsoffsetspannung höchstens ±4,5 mV. Phasenreserve typisch 90° bei G = +1 V/V. Die Pinfolge ist die übliche der Doppelverstärker; der Versorgungsbereich endet bei 6 V (absolutes Maximum 7 V). Der einzelne MCP6001 und der vierfache MCP6004 haben andere Pins."}
+  tags: ["mcp6002", "mcp6002-i/p", "mcp6001", "mcp6004", "mcp600x", "op-amp", "opamp", "operational amplifier", "operationsverstärker", "rail-to-rail", "rail to rail", "cmos", "low power", "dual", "doppel", "1 mhz", "dip8", "dip-8", "soic-8", "pinout", "belegung"]
+  source: "Microchip MCP6001/1R/1U/2/4 datasheet DS20001733L (2020), page 1 Package Types (MCP6002, 8-lead PDIP, SOIC, MSOP); page 3 absolute maximum ratings and DC electrical specifications; page 4 AC electrical specifications; page 11 Table 3-1"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Dual rail-to-rail CMOS operational amplifier, 1 MHz", de: "Doppel-CMOS-Operationsverstärker, Rail-to-Rail, 1 MHz"}}
+    - {param: vsupply, min: "1.8 V", max: "6.0 V"}
+    - {param: vcc_max, max: "7.0 V", cond: {en: "VDD - VSS", de: "VDD - VSS"}}
+    - {param: tj, max: "150 °C"}
+    - {param: gbw, typ: "1 MHz", cond: {en: "TA = 25 °C, VDD = 1.8 V to 5.5 V, RL = 10 kΩ, CL = 60 pF", de: "TA = 25 °C, VDD = 1,8 V bis 5,5 V, RL = 10 kΩ, CL = 60 pF"}}
+    - {param: slew, typ: "0.6 V/µs", cond: {en: "TA = 25 °C, VDD = 1.8 V to 5.5 V, RL = 10 kΩ, CL = 60 pF", de: "TA = 25 °C, VDD = 1,8 V bis 5,5 V, RL = 10 kΩ, CL = 60 pF"}}
+    - {param: vos, max: "4.5 mV", cond: {en: "magnitude (±4.5 mV); VCM = VSS, TA = 25 °C", de: "Betrag (±4,5 mV); VCM = VSS, TA = 25 °C"}}
+    - {param: ib, typ: "1 pA", cond: {en: "magnitude; TA = 25 °C", de: "Betrag; TA = 25 °C"}}
+    - {param: icc, min: "50 µA", typ: "100 µA", max: "170 µA", cond: {en: "per amplifier, IO = 0, VDD = 5.5 V, VCM = 5 V, TA = 25 °C", de: "je Verstärker, IO = 0, VDD = 5,5 V, VCM = 5 V, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "VOUTA", function: {en: "Output of amplifier A", de: "Ausgang von Verstärker A"}, type: signal}
+    - {number: "2", name: "VINA-", function: {en: "Inverting input of amplifier A", de: "Invertierender Eingang von Verstärker A"}, type: signal}
+    - {number: "3", name: "VINA+", function: {en: "Non-inverting input of amplifier A", de: "Nichtinvertierender Eingang von Verstärker A"}, type: signal}
+    - {number: "4", name: "VSS", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "5", name: "VINB+", function: {en: "Non-inverting input of amplifier B", de: "Nichtinvertierender Eingang von Verstärker B"}, type: signal}
+    - {number: "6", name: "VINB-", function: {en: "Inverting input of amplifier B", de: "Invertierender Eingang von Verstärker B"}, type: signal}
+    - {number: "7", name: "VOUTB", function: {en: "Output of amplifier B", de: "Ausgang von Verstärker B"}, type: signal}
+    - {number: "8", name: "VDD", function: {en: "Positive supply, 1.8 V to 6.0 V", de: "Positive Versorgung, 1,8 V bis 6,0 V"}, type: power}
+
+- id: tlc555
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TLC555 (DIP-8)", da: "TLC555 (DIP-8)", de: "TLC555 (DIP-8)", el: "TLC555 (DIP-8)", en: "TLC555 (DIP-8)", es: "TLC555 (DIP-8)", fr: "TLC555 (DIP-8)", hi: "TLC555 (DIP-8)", it: "TLC555 (DIP-8)", ja: "TLC555 (DIP-8)", nl: "TLC555 (DIP-8)", "no": "TLC555 (DIP-8)", pl: "TLC555 (DIP-8)", pt: "TLC555 (DIP-8)", sv: "TLC555 (DIP-8)", zh: "TLC555 (DIP-8)"}
+  doc: {en: "CMOS timer (TLC555), drawn as the 8-pin PDIP from above: notch at the top, pin 1 at the top left. It is the low-power, high-frequency CMOS version of the NE555 with the same pin numbers.", de: "CMOS-Timer (TLC555), gezeichnet als 8-poliges PDIP von oben: Kerbe oben, Pin 1 oben links. Er ist die stromsparende CMOS-Version des NE555 für höhere Frequenzen, mit denselben Pinnummern."}
+  notes: {en: "Same pin numbers as the NE555 (see the NE555 item). Supply VDD 2 V to 15 V for the TLC555C (3 V to 15 V for the TLC555I, 5 V to 15 V for the M and Q versions), absolute maximum 18 V. The supply current is about 180 µA typical at 5 V, and the astable frequency reaches 2.1 MHz typical (TI: timing applications up to 2.1 MHz). TI's absolute maximum ratings are 15 mA for the source current of the output and 150 mA for sink, discharge or output current. The inputs are CMOS with threshold and trigger currents of about 10 pA typical, which allows large timing resistors; the trigger level is about 1/3 and the threshold level about 2/3 of the supply, and they can be changed with the CONT pin (TI description).", de: "Dieselben Pinnummern wie der NE555 (siehe Eintrag NE555). Versorgung VDD 2 V bis 15 V beim TLC555C (3 V bis 15 V beim TLC555I, 5 V bis 15 V bei den M- und Q-Versionen), absolutes Maximum 18 V. Der Versorgungsstrom beträgt bei 5 V typisch etwa 180 µA, und die Frequenz im astabilen Betrieb erreicht typisch 2,1 MHz (TI: Zeitgeber-Anwendungen bis 2,1 MHz). Absolute Grenzwerte bei TI: 15 mA Quellstrom am Ausgang und 150 mA für Senken-, Entlade- oder Ausgangsstrom. Die Eingänge sind CMOS mit Schwellen- und Triggerströmen von typisch etwa 10 pA, das erlaubt große Zeitwiderstände; Trigger- und Schwellenpegel liegen bei etwa 1/3 und 2/3 der Versorgung und lassen sich über den Pin CONT verändern (Beschreibung bei TI)."}
+  tags: ["tlc555", "tlc555cp", "tlc555cn", "555", "ne555", "cmos timer", "cmos-timer", "timer", "zeitgeber", "monostable", "monostabil", "astable", "astabil", "oscillator", "oszillator", "low power", "dip8", "dip-8", "pinout", "belegung"]
+  source: "Texas Instruments TLC555 datasheet SLFS043K (January 2026), section 4, Figure 4-1 and Table 4-1 (D, P, PS, JG packages); sections 5.1, 5.3, 5.5, 5.6, 5.8"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "CMOS timer (low-power 555)", de: "CMOS-Timer (stromsparende 555)"}}
+    - {param: vsupply, min: "2 V", max: "15 V", cond: {en: "TLC555C (3 V for TLC555I, 5 V for TLC555M and TLC555Q)", de: "TLC555C (3 V beim TLC555I, 5 V beim TLC555M und TLC555Q)"}}
+    - {param: vcc_max, max: "18 V", cond: {en: "supply VDD", de: "Versorgung VDD"}}
+    - {param: icc, typ: "180 µA", max: "350 µA", cond: {en: "VDD = 5 V, TA = 25 °C, THRES tied to DISCH or TRIG", de: "VDD = 5 V, TA = 25 °C, THRES an DISCH oder TRIG"}}
+    - {param: fmax, min: "1.2 MHz", typ: "2.1 MHz", cond: {en: "astable mode, VDD = 5 V, TA = 25 °C, RA = 470 Ω, RB = 200 Ω, CT = 200 pF", de: "astabiler Betrieb, VDD = 5 V, TA = 25 °C, RA = 470 Ω, RB = 200 Ω, CT = 200 pF"}}
+  pins:
+    - {number: "1", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "2", name: "TRIG", function: {en: "Trigger input: start of timing, TRIG below 1/2 of the CONT voltage sets the output high", de: "Triggereingang: Start der Zeit, TRIG unter der Hälfte der CONT-Spannung setzt den Ausgang auf high"}, type: signal}
+    - {number: "3", name: "OUT", function: {en: "Timer output, high-current signal", de: "Timerausgang, Signal mit hohem Strom"}, type: signal}
+    - {number: "4", name: "RESET", function: {en: "Active-low reset: forces the output and the discharge pin low", de: "Reset, aktiv low: zwingt Ausgang und Entladepin auf low"}, type: signal}
+    - {number: "5", name: "CONT", function: {en: "Control voltage: 2/3 VDD, sets the comparator thresholds; bypass capacitor here", de: "Steuerspannung: 2/3 VDD, legt die Komparatorschwellen fest; hier Abblockkondensator"}, type: signal}
+    - {number: "6", name: "THRES", function: {en: "Threshold input: end of timing, THRES above the CONT voltage sets the output low", de: "Schwelleneingang: Ende der Zeit, THRES über der CONT-Spannung setzt den Ausgang auf low"}, type: signal}
+    - {number: "7", name: "DISCH", function: {en: "Open-collector discharge output for the timing capacitor", de: "Open-Collector-Entladeausgang für den Zeitkondensator"}, type: signal}
+    - {number: "8", name: "VDD", function: {en: "Supply voltage, 2 V to 15 V (TLC555C)", de: "Versorgungsspannung, 2 V bis 15 V (TLC555C)"}, type: power}
+
+- id: tda2822
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TDA2822M (DIP-8)", da: "TDA2822M (DIP-8)", de: "TDA2822M (DIP-8)", el: "TDA2822M (DIP-8)", en: "TDA2822M (DIP-8)", es: "TDA2822M (DIP-8)", fr: "TDA2822M (DIP-8)", hi: "TDA2822M (DIP-8)", it: "TDA2822M (DIP-8)", ja: "TDA2822M (DIP-8)", nl: "TDA2822M (DIP-8)", "no": "TDA2822M (DIP-8)", pl: "TDA2822M (DIP-8)", pt: "TDA2822M (DIP-8)", sv: "TDA2822M (DIP-8)", zh: "TDA2822M (DIP-8)"}
+  doc: {en: "Dual low-voltage audio power amplifier (TDA2822M) for portable players and radios, drawn as the 8-pin Minidip (DIP-8) from above: notch at the top, pin 1 at the top left. It works as two stereo channels or as one bridge amplifier.", de: "Doppel-Audio-Leistungsverstärker für niedrige Spannung (TDA2822M) für tragbare Player und Radios, gezeichnet als 8-poliges Minidip (DIP-8) von oben: Kerbe oben, Pin 1 oben links. Er arbeitet als zwei Stereokanäle oder als ein Brückenverstärker."}
+  notes: {en: "Supply 1.8 V to 15 V (stereo and bridge). The pin numbers do not follow the usual dual op-amp order: the outputs are pins 1 and 3, the supply pin 2 and ground pin 4, and the inputs follow as 5 (IN-, channel 2), 6 (IN+, channel 2), 7 (IN+, channel 1), 8 (IN-, channel 1), so channel 1 has its two inputs on pins 7 and 8 and channel 2 on pins 5 and 6. Typical output power per channel in stereo at 10 % distortion and 1 kHz: 380 mW into 8 Ω at 6 V (300 mW minimum), 1000 mW into 8 Ω at 9 V, 220 mW into 16 Ω at 6 V; the bridge version delivers about 1.35 W into 8 Ω at 6 V. Quiescent current 6 mA typical at 6 V. The closed-loop voltage gain is 39 dB typical in stereo and in bridge mode (f = 1 kHz). Absolute maximum supply 15 V, peak output current 1 A, power dissipation 1 W at 50 °C ambient (Rth j-amb 100 °C/W). The ST sheet is marked obsolete (September 2003); the part is still sold by many makers, and clones differ, the printed pins are those of the ST original.", de: "Versorgung 1,8 V bis 15 V (Stereo und Brücke). Die Pinnummern folgen nicht der üblichen Reihenfolge der Doppel-Operationsverstärker: Die Ausgänge sind Pin 1 und 3, die Versorgung Pin 2 und Masse Pin 4, danach folgen die Eingänge 5 (IN-, Kanal 2), 6 (IN+, Kanal 2), 7 (IN+, Kanal 1), 8 (IN-, Kanal 1); Kanal 1 hat seine beiden Eingänge also an Pin 7 und 8, Kanal 2 an Pin 5 und 6. Typische Ausgangsleistung je Kanal in Stereo bei 10 % Klirrfaktor und 1 kHz: 380 mW an 8 Ω bei 6 V (mindestens 300 mW), 1000 mW an 8 Ω bei 9 V, 220 mW an 16 Ω bei 6 V; die Brückenschaltung liefert etwa 1,35 W an 8 Ω bei 6 V. Ruhestrom typisch 6 mA bei 6 V. Die Spannungsverstärkung mit Gegenkopplung beträgt typisch 39 dB in Stereo und in Brückenschaltung (f = 1 kHz). Absolutes Maximum der Versorgung 15 V, Ausgangsspitzenstrom 1 A, Verlustleistung 1 W bei 50 °C Umgebung (Rth j-amb 100 °C/W). Das ST-Datenblatt ist als obsolet gekennzeichnet (September 2003); der Baustein wird von vielen Herstellern weiter verkauft, und Nachbauten unterscheiden sich, die gezeigten Pins sind die des ST-Originals."}
+  tags: ["tda2822", "tda2822m", "2822", "audio amplifier", "audioverstärker", "power amplifier", "endstufe", "dual", "stereo", "bridge", "brücke", "low voltage", "headphone", "kopfhörer", "minidip", "dip8", "dip-8", "pinout", "belegung"]
+  source: "STMicroelectronics TDA2822M datasheet (September 2003, obsolete), page 1 Pin Connection (top view), page 2 absolute maximum ratings and thermal data, page 3 electrical characteristics (VS = 6 V)"
+  shape:
+    type: dip
+    pins: 8
+  specs:
+    - {param: type, text: {en: "Dual low-voltage audio power amplifier (stereo or bridge)", de: "Doppel-Audio-Leistungsverstärker für niedrige Spannung (Stereo oder Brücke)"}}
+    - {param: vsupply, min: "1.8 V", max: "15 V"}
+    - {param: vcc_max, max: "15 V"}
+    - {param: pout, min: "300 mW", typ: "380 mW", cond: {en: "stereo, each channel, RL = 8 Ω, VS = 6 V, f = 1 kHz, d = 10 %", de: "Stereo, je Kanal, RL = 8 Ω, VS = 6 V, f = 1 kHz, d = 10 %"}}
+    - {param: pout, typ: "1000 mW", cond: {en: "stereo, each channel, RL = 8 Ω, VS = 9 V, f = 1 kHz, d = 10 %", de: "Stereo, je Kanal, RL = 8 Ω, VS = 9 V, f = 1 kHz, d = 10 %"}}
+    - {param: pout, min: "170 mW", typ: "220 mW", cond: {en: "stereo, each channel, RL = 16 Ω, VS = 6 V, f = 1 kHz, d = 10 %", de: "Stereo, je Kanal, RL = 16 Ω, VS = 6 V, f = 1 kHz, d = 10 %"}}
+    - {param: icc, typ: "6 mA", max: "9 mA", cond: {en: "quiescent, VS = 6 V, stereo", de: "Ruhestrom, VS = 6 V, Stereo"}}
+    - {param: ptot, max: "1 W", cond: {en: "Tamb = 50 °C (1.4 W at Tcase = 50 °C)", de: "Tamb = 50 °C (1,4 W bei Tcase = 50 °C)"}}
+    - {param: tj, max: "150 °C"}
+  pins:
+    - {number: "1", name: "OUT1", function: {en: "Output of channel 1, to the loudspeaker", de: "Ausgang von Kanal 1, zum Lautsprecher"}, type: signal}
+    - {number: "2", name: "VS", function: {en: "Supply voltage, 1.8 V to 15 V", de: "Versorgungsspannung, 1,8 V bis 15 V"}, type: power}
+    - {number: "3", name: "OUT2", function: {en: "Output of channel 2, to the loudspeaker", de: "Ausgang von Kanal 2, zum Lautsprecher"}, type: signal}
+    - {number: "4", name: "GND", function: {en: "Ground", de: "Masse"}, type: ground}
+    - {number: "5", name: "IN2-", function: {en: "Inverting input of channel 2", de: "Invertierender Eingang von Kanal 2"}, type: signal}
+    - {number: "6", name: "IN2+", function: {en: "Non-inverting input of channel 2", de: "Nichtinvertierender Eingang von Kanal 2"}, type: signal}
+    - {number: "7", name: "IN1+", function: {en: "Non-inverting input of channel 1", de: "Nichtinvertierender Eingang von Kanal 1"}, type: signal}
+    - {number: "8", name: "IN1-", function: {en: "Inverting input of channel 1", de: "Invertierender Eingang von Kanal 1"}, type: signal}
+
+- id: lm1875
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM1875 (TO-220-5)", da: "LM1875 (TO-220-5)", de: "LM1875 (TO-220-5)", el: "LM1875 (TO-220-5)", en: "LM1875 (TO-220-5)", es: "LM1875 (TO-220-5)", fr: "LM1875 (TO-220-5)", hi: "LM1875 (TO-220-5)", it: "LM1875 (TO-220-5)", ja: "LM1875 (TO-220-5)", nl: "LM1875 (TO-220-5)", "no": "LM1875 (TO-220-5)", pl: "LM1875 (TO-220-5)", pt: "LM1875 (TO-220-5)", sv: "LM1875 (TO-220-5)", zh: "LM1875 (TO-220-5)"}
+  doc: {en: "20 W audio power amplifier (LM1875) in the 5-lead TO-220 package, drawn from the front: label side towards you, leads pointing down, pins 1 to 5 from left to right.", de: "20-W-Audio-Leistungsverstärker (LM1875) im 5-poligen TO-220-Gehäuse, von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten, Pin 1 bis 5 von links nach rechts."}
+  notes: {en: "Same pins as the TDA2030 and TDA2050 (see the TDA2030 / LM1875 item of the catalog for the shared pin page). Supply 16 V to 60 V in total (±8 V to ±30 V split, or a single supply up to 60 V), absolute maximum 60 V. TI's sheet only says that with a single supply the tab is at ground potential (note on page 8); the connection of the tab with a split supply is not stated, so check before mounting the tab without an insulator. Typical values at ±25 V, RL = 8 Ω: 25 W output at 1 % THD, supply current 70 mA (100 mA tested limit) with no signal, gain-bandwidth product 5.5 MHz, slew rate 8 V/µs, offset voltage ±1 mV. Stable only for a closed-loop gain of 10 (20 dB) or more; the sheet's test circuit has a gain of 20 (26 dB). The amplifier always needs a heat sink, even with no load. Short-circuit and thermal protection are inside. Check each sold part against its own sheet; clones differ.", de: "Dieselben Pins wie TDA2030 und TDA2050 (siehe den Eintrag TDA2030 / LM1875 des Katalogs für die gemeinsame Pinseite). Versorgung 16 V bis 60 V gesamt (±8 V bis ±30 V geteilt oder einfache Versorgung bis 60 V), absolutes Maximum 60 V. TIs Datenblatt sagt nur, dass die Fahne bei einfacher Versorgung auf Massepotential liegt (Hinweis auf Seite 8); die Verbindung der Fahne bei geteilter Versorgung ist nicht angegeben, also vor der Montage ohne Isolierung prüfen. Typische Werte bei ±25 V, RL = 8 Ω: 25 W Ausgangsleistung bei 1 % Klirrfaktor, Versorgungsstrom 70 mA (100 mA Testgrenze) ohne Signal, Verstärkungs-Bandbreite-Produkt 5,5 MHz, Anstiegsgeschwindigkeit 8 V/µs, Offsetspannung ±1 mV. Nur stabil ab einer Schleifenverstärkung von 10 (20 dB); die Testschaltung des Datenblatts hat eine Verstärkung von 20 (26 dB). Der Verstärker braucht immer einen Kühlkörper, auch ohne Last. Kurzschluss- und Übertemperaturschutz sind eingebaut. Jedes gekaufte Teil gegen sein eigenes Datenblatt prüfen; Nachbauten unterscheiden sich."}
+  tags: ["lm1875", "lm1875t", "tda2030", "tda2050", "audio amplifier", "audioverstärker", "power amplifier", "endstufe", "leistungsverstärker", "hi-fi", "class ab", "heatsink", "kühlkörper", "to220", "to-220", "to-220-5", "pentawatt", "pinout", "belegung"]
+  source: "Texas Instruments LM1875 20W audio power amplifier SNAS524A (May 2004), page 1 Figure 1 Connection Diagram (NDH0005D / KC0005A / NEB0005E / NEB0005B, front view); page 2 absolute maximum ratings; page 3 electrical characteristics"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3", "4", "5"]
+  specs:
+    - {param: type, text: {en: "20 W audio power amplifier", de: "20-W-Audio-Leistungsverstärker"}}
+    - {param: vsupply, min: "16 V", max: "60 V", cond: {en: "total supply voltage, single or split", de: "Gesamtversorgung, einfach oder geteilt"}}
+    - {param: vcc_max, max: "60 V"}
+    - {param: tj, max: "150 °C"}
+    - {param: pout, typ: "25 W", cond: {en: "VCC = +25 V, VEE = -25 V, RL = 8 Ω, THD = 1 %, f = 1 kHz, TA = 25 °C", de: "VCC = +25 V, VEE = -25 V, RL = 8 Ω, THD = 1 %, f = 1 kHz, TA = 25 °C"}}
+    - {param: icc, typ: "70 mA", max: "100 mA", cond: {en: "POUT = 0, VCC = ±25 V, TA = 25 °C (tested limit 100 mA)", de: "POUT = 0, VCC = ±25 V, TA = 25 °C (Testgrenze 100 mA)"}}
+    - {param: gbw, typ: "5.5 MHz", cond: {en: "f = 20 kHz, VCC = ±25 V, TA = 25 °C", de: "f = 20 kHz, VCC = ±25 V, TA = 25 °C"}}
+    - {param: slew, typ: "8 V/µs", cond: {en: "20 W, 8 Ω, 70 kHz bandwidth, VCC = ±25 V", de: "20 W, 8 Ω, 70 kHz Bandbreite, VCC = ±25 V"}}
+    - {param: vos, typ: "1 mV", max: "15 mV", cond: {en: "magnitude; VCC = ±25 V, TA = 25 °C", de: "Betrag; VCC = ±25 V, TA = 25 °C"}}
+    - {param: ib, typ: "0.2 µA", max: "2 µA", cond: {en: "magnitude; VCC = ±25 V, TA = 25 °C", de: "Betrag; VCC = ±25 V, TA = 25 °C"}}
+  pins:
+    - {number: "1", name: "+IN", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: signal}
+    - {number: "2", name: "-IN", function: {en: "Inverting input (feedback)", de: "Invertierender Eingang (Gegenkopplung)"}, type: signal}
+    - {number: "3", name: "-VEE", function: {en: "Negative supply (ground with a single supply)", de: "Negative Versorgung (bei einfacher Versorgung Masse)"}, type: power}
+    - {number: "4", name: "OUTPUT", function: {en: "Amplifier output, to the loudspeaker", de: "Verstärkerausgang, zum Lautsprecher"}, type: signal}
+    - {number: "5", name: "VCC", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}
+
+- id: tda2050
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TDA2050 (Pentawatt)", da: "TDA2050 (Pentawatt)", de: "TDA2050 (Pentawatt)", el: "TDA2050 (Pentawatt)", en: "TDA2050 (Pentawatt)", es: "TDA2050 (Pentawatt)", fr: "TDA2050 (Pentawatt)", hi: "TDA2050 (Pentawatt)", it: "TDA2050 (Pentawatt)", ja: "TDA2050 (Pentawatt)", nl: "TDA2050 (Pentawatt)", "no": "TDA2050 (Pentawatt)", pl: "TDA2050 (Pentawatt)", pt: "TDA2050 (Pentawatt)", sv: "TDA2050 (Pentawatt)", zh: "TDA2050 (Pentawatt)"}
+  doc: {en: "32 W hi-fi audio power amplifier (TDA2050) in the 5-lead Pentawatt package (TO-220 style), drawn from the front: label side towards you, leads pointing down, pins 1 to 5 from left to right.", de: "32-W-Hi-Fi-Audio-Leistungsverstärker (TDA2050) im 5-poligen Pentawatt-Gehäuse (TO-220-Bauform), von vorn gezeichnet: Beschriftung zu dir, Anschlüsse nach unten, Pin 1 bis 5 von links nach rechts."}
+  notes: {en: "The metal tab is connected to pin 3, the negative supply (-VS): with a split supply it is not at ground, so insulate the heat sink or connect it to -VS; with a single supply -VS is ground and the heat sink may be grounded. Supply ±4.5 V to ±25 V (9 V to 50 V in total, single or split), absolute maximum ±25 V. Output power at ±22 V into 8 Ω: 25 W typical at 0.5 % distortion (22 W minimum), 32 W typical at 10 %; into 4 Ω at ±18 V: 28 W typical at 0.5 %. Quiescent current 55 mA typical at ±25 V (90 mA maximum). Peak output current 5 A, internally limited; short-circuit protection (output to ground) and thermal shutdown (150 °C) are inside. The sheet's test circuit puts a 2.2 Ω and 0.47 µF network on the output and 100 nF capacitors on each supply pin; follow that layout and use a heat sink (Rth j-case 3 °C/W maximum). Pin 1 is the non-inverting and pin 2 the inverting input, pin 4 the output. The pin order is the same as TDA2030 and LM1875. The ST sheet is marked obsolete (2011 revision); clones differ, the printed pins are those of the ST original.", de: "Die Metallfahne ist mit Pin 3, der negativen Versorgung (-VS), verbunden: Bei geteilter Versorgung liegt sie nicht auf Masse, der Kühlkörper muss also isoliert oder mit -VS verbunden werden; bei einfacher Versorgung ist -VS Masse und der Kühlkörper darf geerdet werden. Versorgung ±4,5 V bis ±25 V (insgesamt 9 V bis 50 V, einfach oder geteilt), absolutes Maximum ±25 V. Ausgangsleistung bei ±22 V an 8 Ω: 25 W typisch bei 0,5 % Klirrfaktor (mindestens 22 W), 32 W typisch bei 10 %; an 4 Ω bei ±18 V: 28 W typisch bei 0,5 %. Ruhestrom typisch 55 mA bei ±25 V (höchstens 90 mA). Ausgangsspitzenstrom 5 A, intern begrenzt; Kurzschlussschutz (Ausgang gegen Masse) und thermische Abschaltung (150 °C) sind eingebaut. Die Testschaltung des Datenblatts legt ein Netzwerk aus 2,2 Ω und 0,47 µF an den Ausgang und 100-nF-Kondensatoren an jeden Versorgungspin; diesen Aufbau übernehmen und einen Kühlkörper verwenden (Rth j-case höchstens 3 °C/W). Pin 1 ist der nichtinvertierende und Pin 2 der invertierende Eingang, Pin 4 der Ausgang. Die Pinfolge ist dieselbe wie bei TDA2030 und LM1875. Das ST-Datenblatt ist als obsolet gekennzeichnet (Revision 2011); Nachbauten unterscheiden sich, die gezeigten Pins sind die des ST-Originals."}
+  tags: ["tda2050", "tda2050v", "audio amplifier", "audioverstärker", "power amplifier", "endstufe", "leistungsverstärker", "hi-fi", "class ab", "heatsink", "kühlkörper", "tab", "pentawatt", "pentawatt v", "to220", "to-220", "to-220-5", "pinout", "belegung"]
+  source: "STMicroelectronics TDA2050 32 W hi-fi audio power amplifier, Doc ID 1461 Rev 3 (August 2011, obsolete), Figure 2 Pin connections (top view), page 2; Table 2 absolute maximum ratings and Table 3 thermal data (page 2); Table 4 electrical characteristics (page 3)"
+  shape:
+    type: to
+    package: to220
+    pins: ["1", "2", "3", "4", "5"]
+  specs:
+    - {param: type, text: {en: "32 W hi-fi audio power amplifier", de: "32-W-Hi-Fi-Audio-Leistungsverstärker"}}
+    - {param: vsupply, min: "9 V", max: "50 V", cond: {en: "±4.5 V to ±25 V, single or split supply", de: "±4,5 V bis ±25 V, einfache oder geteilte Versorgung"}}
+    - {param: vcc_max, max: "50 V", cond: {en: "±25 V", de: "±25 V"}}
+    - {param: ptot, max: "25 W", cond: {en: "TCASE = 75 °C", de: "TCASE = 75 °C"}}
+    - {param: tj, max: "150 °C"}
+    - {param: pout, min: "22 W", typ: "25 W", cond: {en: "d = 0.5 %, VS = ±22 V, RL = 8 Ω, f = 1 kHz, Tamb = 25 °C", de: "d = 0,5 %, VS = ±22 V, RL = 8 Ω, f = 1 kHz, Tamb = 25 °C"}}
+    - {param: pout, typ: "32 W", cond: {en: "d = 10 %, VS = ±22 V, RL = 8 Ω, f = 1 kHz, Tamb = 25 °C", de: "d = 10 %, VS = ±22 V, RL = 8 Ω, f = 1 kHz, Tamb = 25 °C"}}
+    - {param: pout, min: "24 W", typ: "28 W", cond: {en: "d = 0.5 %, VS = ±18 V, RL = 4 Ω, f = 1 kHz, Tamb = 25 °C", de: "d = 0,5 %, VS = ±18 V, RL = 4 Ω, f = 1 kHz, Tamb = 25 °C"}}
+    - {param: icc, typ: "55 mA", max: "90 mA", cond: {en: "quiescent drain current, VS = ±25 V", de: "Ruhestrom, VS = ±25 V"}}
+    - {param: icc, typ: "30 mA", max: "50 mA", cond: {en: "quiescent drain current, VS = ±4.5 V", de: "Ruhestrom, VS = ±4,5 V"}}
+    - {param: rth_jc, max: "3 °C/W"}
+  pins:
+    - {number: "1", name: "IN+", function: {en: "Non-inverting input", de: "Nichtinvertierender Eingang"}, type: signal}
+    - {number: "2", name: "IN-", function: {en: "Inverting input (feedback)", de: "Invertierender Eingang (Gegenkopplung)"}, type: signal}
+    - {number: "3", name: "-VS", function: {en: "Negative supply (ground with a single supply), also on the tab", de: "Negative Versorgung (bei einfacher Versorgung Masse), auch an der Metallfahne"}, type: power}
+    - {number: "4", name: "OUT", function: {en: "Amplifier output, to the loudspeaker", de: "Verstärkerausgang, zum Lautsprecher"}, type: signal}
+    - {number: "5", name: "+VS", function: {en: "Positive supply", de: "Positive Versorgung"}, type: power}

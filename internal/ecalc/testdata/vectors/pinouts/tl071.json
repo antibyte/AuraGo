@@ -1,0 +1,106 @@
+{
+  "pinout": "tl071",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 5,
+        "nc": 1
+      },
+      "pins": [
+        {
+          "number": "2",
+          "name": "IN-",
+          "type": "signal",
+          "ref": "TI SLOS080W, Figure 4-3 and Table 4-1 (TL071x, D and P package, pins 1 to 8)"
+        },
+        {
+          "number": "4",
+          "name": "VCC-",
+          "type": "power",
+          "ref": "TI SLOS080W, Figure 4-3 and Table 4-1 (TL071x, D and P package, pins 1 to 8)"
+        },
+        {
+          "number": "6",
+          "name": "OUT",
+          "type": "signal",
+          "ref": "TI SLOS080W, Figure 4-3 and Table 4-1 (TL071x, D and P package, pins 1 to 8)"
+        },
+        {
+          "number": "7",
+          "name": "VCC+",
+          "type": "power",
+          "ref": "TI SLOS080W, Figure 4-3 and Table 4-1 (TL071x, D and P package, pins 1 to 8)"
+        }
+      ],
+      "spec_count": 9,
+      "specs": [
+        {
+          "param": "type",
+          "min": null,
+          "typ": null,
+          "max": null,
+          "text": "Single operational amplifier with JFET inputs, low noise",
+          "ref": "TI SLOS080W (July 2025), p. 1 title and device table"
+        },
+        {
+          "param": "vsupply",
+          "min": 4.5,
+          "typ": null,
+          "max": 40.0,
+          "ref": "TI SLOS080W (July 2025), p. 11, section 5.3 Recommended Operating Conditions"
+        },
+        {
+          "param": "vcc_max",
+          "min": null,
+          "typ": null,
+          "max": 42.0,
+          "ref": "TI SLOS080W (July 2025), p. 10, section 5.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "tj",
+          "min": null,
+          "typ": null,
+          "max": 423.15,
+          "ref": "TI SLOS080W (July 2025), p. 10, section 5.1 Absolute Maximum Ratings"
+        },
+        {
+          "param": "gbw",
+          "min": null,
+          "typ": 5250000.0,
+          "max": null,
+          "ref": "TI SLOS080W (July 2025), p. 15, section 5.8 (DC) GBW"
+        },
+        {
+          "param": "slew",
+          "min": 8000000.0,
+          "typ": 20000000.0,
+          "max": null,
+          "ref": "TI SLOS080W (July 2025), p. 16, section 5.9 (AC) SR"
+        },
+        {
+          "param": "vos",
+          "min": null,
+          "typ": 0.003,
+          "max": 0.01,
+          "ref": "TI SLOS080W (July 2025), p. 15, section 5.8 (DC) VOS"
+        },
+        {
+          "param": "ib",
+          "min": null,
+          "typ": 6.5e-11,
+          "max": 2e-10,
+          "ref": "TI SLOS080W (July 2025), p. 15, section 5.8 (DC) IB"
+        },
+        {
+          "param": "icc",
+          "min": null,
+          "typ": 0.0014,
+          "max": 0.0025,
+          "ref": "TI SLOS080W (July 2025), p. 16, section 5.8 (DC) IQ"
+        }
+      ]
+    }
+  ]
+}
