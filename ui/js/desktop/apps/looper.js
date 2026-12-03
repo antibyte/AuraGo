@@ -94,6 +94,15 @@
         return (e && e.body && e.body.code) || '';
     }
 
+    // A preset write reports a stable code: a missing preset and a builtin
+    // one are not the same failure as a generic server error.
+    function presetErrorText(e, fallbackKey, t) {
+        const code = errorCode(e);
+        if (code === 'preset_not_found') return t('desktop.looper_preset_not_found');
+        if (code === 'preset_builtin') return t('desktop.looper_preset_builtin');
+        return t(fallbackKey);
+    }
+
     function loadDraft() {
         try {
             const raw = JSON.parse(window.localStorage.getItem(DRAFT_KEY) || 'null');
@@ -740,6 +749,11 @@
                 } else if (code === 'already_running') {
                     toast(t('desktop.looper_already_running'));
                     connectStatus();
+                } else if (code === 'paused_run_exists') {
+                    // A parked run still owns its checkpoint: it must be
+                    // resumed or stopped before another run may start.
+                    toast(t('desktop.looper_paused_run_exists'));
+                    connectStatus();
                 } else if (code === 'no_paused_run') {
                     // Another window ended or resumed the run first; show what is true now.
                     toast(t('desktop.looper_resume_error'));
@@ -813,7 +827,7 @@
                         updateDirty();
                         if (notify) notify({ title: t('desktop.looper_title'), message: t('desktop.looper_saved') });
                     } catch (e) {
-                        toast(t('desktop.looper_save_error'));
+                        toast(presetErrorText(e, 'desktop.looper_save_error', t));
                     }
                     return;
                 }
@@ -877,7 +891,7 @@
                 await loadPresets();
                 if (notify) notify({ title: t('desktop.looper_title'), message: t('desktop.looper_deleted') });
             } catch (e) {
-                toast(t('desktop.looper_delete_error'));
+                toast(presetErrorText(e, 'desktop.looper_delete_error', t));
             }
         });
 

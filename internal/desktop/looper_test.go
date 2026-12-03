@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -668,5 +669,79 @@ func TestLooperRunStateHolderEvaluationFailureLeavesScoresUntouched(t *testing.T
 	holder.RecordEvaluation(80, "better", "ok")
 	if state := holder.State(); state.EvalFailures != 0 || len(state.ScoreHistory) != 2 {
 		t.Fatalf("a valid review resets the failure streak: %+v", state)
+	}
+}
+
+// A parked run still owns its checkpoint: a new run may not replace it.
+func TestLooperTryStartRefusesAParkedRun(t *testing.T) {
+	t.Parallel()
+
+	holder := NewLooperRunStateHolder()
+	_, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if err := holder.TryStart(3, cancel); err != nil {
+		t.Fatalf("TryStart: %v", err)
+	}
+	holder.SaveResumeState(LooperResumeState{Round: 2})
+
+	_, cancel2 := context.WithCancel(context.Background())
+	defer cancel2()
+	if err := holder.TryStart(3, cancel2); !errors.Is(err, ErrLooperPausedRun) {
+		t.Fatalf("TryStart while a run is parked = %v, want ErrLooperPausedRun", err)
+	}
+	if _, ok := holder.GetResumeState(); !ok {
+		t.Fatal("the parked run must keep its resume snapshot")
+	}
+}
+
+// A preset write reports a missing preset and a builtin preset apart, so the
+// handler can answer 404 and 409 instead of a silent success.
+func TestLooperPresetStoreReportsTypedWriteErrors(t *testing.T) {
+	t.Parallel()
+
+	store := openLooperTestStore(t)
+	ctx := context.Background()
+
+	if _, err := store.SavePreset(ctx, LooperPreset{ID: 987654, Name: "Ghost", Goal: "g", Work: "w", Evaluate: "e"}); !errors.Is(err, ErrLooperPresetNotFound) {
+		t.Fatalf("SavePreset on a missing preset = %v, want ErrLooperPresetNotFound", err)
+	}
+	if err := store.DeletePreset(ctx, 987654); !errors.Is(err, ErrLooperPresetNotFound) {
+		t.Fatalf("DeletePreset on a missing preset = %v, want ErrLooperPresetNotFound", err)
+	}
+
+	presets, err := store.ListPresets(ctx)
+	if err != nil {
+		t.Fatalf("list presets: %v", err)
+	}
+	builtin := LooperPreset{}
+	for _, p := range presets {
+		if p.IsBuiltin {
+			builtin = p
+			break
+		}
+	}
+	if builtin.ID == 0 {
+		t.Fatal("no builtin preset was seeded")
+	}
+	if _, err := store.SavePreset(ctx, LooperPreset{ID: builtin.ID, Name: "Changed", Goal: "g", Work: "w", Evaluate: "e"}); !errors.Is(err, ErrLooperBuiltinPreset) {
+		t.Fatalf("SavePreset on a builtin preset = %v, want ErrLooperBuiltinPreset", err)
+	}
+	if err := store.DeletePreset(ctx, builtin.ID); !errors.Is(err, ErrLooperBuiltinPreset) {
+		t.Fatalf("DeletePreset on a builtin preset = %v, want ErrLooperBuiltinPreset", err)
+	}
+
+	id, err := store.SavePreset(ctx, LooperPreset{Name: "User", Goal: "g", Work: "w", Evaluate: "e"})
+	if err != nil {
+		t.Fatalf("SavePreset: %v", err)
+	}
+	if _, err := store.SavePreset(ctx, LooperPreset{ID: id, Name: "User 2", Goal: "g", Work: "w", Evaluate: "e"}); err != nil {
+		t.Fatalf("SavePreset update: %v", err)
+	}
+	stored, err := store.GetPreset(ctx, id)
+	if err != nil {
+		t.Fatalf("get preset: %v", err)
+	}
+	if stored.Name != "User 2" {
+		t.Fatalf("preset name = %q, want the updated name", stored.Name)
 	}
 }

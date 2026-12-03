@@ -500,6 +500,7 @@
             if (running && data.pause_requested) note = t('desktop.looper_pause_pending');
             else if (paused && data.pause_reason === 'budget') note = t('desktop.looper_budget_paused');
             else if (paused && data.pause_reason === 'interrupted') note = t('desktop.looper_interrupted', { n: (Number(data.resume_from) || 0) + 1 });
+            else if (paused && data.pause_reason === 'timeout') note = t('desktop.looper_timeout_paused', { n: (Number(data.resume_from) || 0) + 1 });
             pauseNote.hidden = !note;
             pauseNote.textContent = note;
 
@@ -526,8 +527,11 @@
 
             feedback.hidden = !data.last_feedback;
             feedback.textContent = data.last_feedback || '';
-            errorEl.hidden = !data.error;
-            errorEl.textContent = data.error ? t('desktop.looper_error_detail', { message: data.error }) : '';
+            // A run that could not be written to the history carries its own
+            // note next to the error of the run itself.
+            const errorText = [data.error, data.persist_error].filter(Boolean).join(' ');
+            errorEl.hidden = !errorText;
+            errorEl.textContent = errorText ? t('desktop.looper_error_detail', { message: errorText }) : '';
 
             syncTimeline(data);
             if (live && wasFollowing) scrollToBottom();

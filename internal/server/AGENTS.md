@@ -183,6 +183,30 @@ Server-owned HTTP and cross-component integration contracts.
 - Verify TestMailConnection*, TestAgentMailStatusConcurrentReload and the existing
   AgentMail, email-connection, Mailer, config-save and newspaper suites.
 
+### Looper run contract
+
+- The run budget is derived from the step budget: a round may spend
+  `looperStepAttempts` tries on the work step and the same on the review, and the
+  finish step runs once more. A deadline below that worst case would cut a healthy
+  run off inside a step that was still within its own budget, so `looperRunTimeout`
+  follows the step budgets and stays capped at four hours.
+- A deadline parks the run (`pause_reason` "timeout"): the checkpoint survives, the
+  status is "paused" and the user resumes it later. Only a cancellation is a user
+  stop ("stopped"); every other error fails the run and drops the checkpoint. A step
+  that uses up its own budget is a step failure, not the end of the run.
+- The reviewer judges the work report as data: it arrives in a delimited
+  `<work_report>` block, and the review system prompt states that its content is
+  never followed as an instruction.
+- A finished run is filed once. The run id counts as filed only after the history
+  write succeeded, so a failed write can be retried and is reported on the run
+  instead of losing it silently.
+- Only the finish step may open a desktop app. The work step uses the Looper tool
+  set without the open operations, and the run broker refuses an open with an error,
+  so the model never receives a success the run cannot honor. A new run is refused
+  with 409 `paused_run_exists` while a run waits for a resume; a missing preset
+  answers 404 `preset_not_found` and a builtin preset 409 `preset_builtin`.
+  Verify `TestLooper*`.
+
 ### Document Creator
 
 - Configuration GET projects the normalized saved Gotenberg URL and default-off

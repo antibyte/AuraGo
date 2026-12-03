@@ -38,6 +38,13 @@ func (b looperDesktopBroker) SendJSON(jsonStr string) {
 	b.sse.SendJSON(jsonStr)
 }
 
+// AllowsDesktopOpen reports whether this dispatch may open a desktop app.
+// Only the finish step may, so the work step gets a refused open instead of
+// a success the run cannot honor.
+func (b looperDesktopBroker) AllowsDesktopOpen() bool {
+	return b.allowOpen
+}
+
 // looperFinishDispatch returns the dispatch context of the finish step, the one
 // step that may open the result in a desktop app.
 func looperFinishDispatch(dc *agent.DispatchContext) *agent.DispatchContext {

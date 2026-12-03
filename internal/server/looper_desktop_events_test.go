@@ -161,17 +161,27 @@ func TestLooperFinishOpensTheResultInTheDesktop(t *testing.T) {
 		t.Fatalf("status = %q, want completed (logs %+v)", state.Status, state.Logs)
 	}
 
+	// The work step may not open a window: its open is refused with an
+	// error, so the model does not believe it opened the artifact. Only the
+	// finish step opens it.
 	client.mu.Lock()
 	outputs := append([]string(nil), client.toolOutputs...)
 	client.mu.Unlock()
 	opened := 0
+	refused := 0
 	for _, out := range outputs {
 		if strings.Contains(out, "desktop app open event emitted") {
 			opened++
 		}
+		if strings.Contains(out, "may not open desktop apps") {
+			refused++
+		}
 	}
-	if opened != 2 {
-		t.Fatalf("open_in_app succeeded %d times, want 2 (work and finish); tool outputs: %q", opened, outputs)
+	if opened != 1 {
+		t.Fatalf("open_in_app succeeded %d times, want 1 (the finish step only); tool outputs: %q", opened, outputs)
+	}
+	if refused != 1 {
+		t.Fatalf("the work step's open was refused %d times, want 1; tool outputs: %q", refused, outputs)
 	}
 
 	var opens []map[string]any

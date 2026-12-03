@@ -422,6 +422,16 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   Verify TestRunTool* and
   TestExecuteSkillGoBuiltinStillWorksWithoutPython.
 
+- `GetLooperWorkToolSchemas` returns the Looper tool set for a step that may not
+  open a desktop app: it copies every tool whose operation list contains an
+  open operation and drops it from the enum, leaving the cached schema
+  untouched. The Looper reaches the desktop only through `invoke_tool`, so the
+  decisive guard is the run broker: a broker that implements `DesktopOpenGate`
+  refuses an open operation with an error, so the model never receives the
+  success of a window the run drops. The gate applies to a direct call and to
+  a wrapped `invoke_tool` call alike.
+  Verify `TestGetLooperWorkToolSchemas*` and the Looper desktop-event tests.
+
 - Non-displacing tools (`prompts.NonDisplacingTools`, today local_wikipedia)
   never change which other tools a query gets, except where they follow the
   generic rules of configured, kept or requested tools. Otherwise no capped

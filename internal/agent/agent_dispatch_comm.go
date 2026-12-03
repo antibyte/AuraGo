@@ -1087,6 +1087,9 @@ func dispatchComm(ctx context.Context, tc ToolCall, dc *DispatchContext) (string
 				}
 				args["operation"] = "install_app"
 			}
+			if refusal := virtualDesktopOpenRefusal(dc, firstNonEmptyToolString(toolArgString(args, "operation"), tc.Operation)); refusal != "" {
+				return refusal
+			}
 			logger.Info("LLM requested virtual desktop operation",
 				"operation", toolArgString(args, "operation"),
 				"path", firstNonEmptyToolString(toolArgString(args, "path"), toolArgString(args, "file_path")),

@@ -4,12 +4,23 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
 	"time"
 
 	"aurago/internal/dbutil"
+)
+
+var (
+	// ErrLooperPausedRun reports a parked run that waits for a resume. It
+	// still owns its checkpoint, so a new run may not replace it.
+	ErrLooperPausedRun = errors.New("a paused looper run is waiting to be resumed")
+	// ErrLooperPresetNotFound reports a preset that does not exist.
+	ErrLooperPresetNotFound = errors.New("looper preset not found")
+	// ErrLooperBuiltinPreset reports a builtin preset, which is read-only.
+	ErrLooperBuiltinPreset = errors.New("looper preset is built in")
 )
 
 const (
@@ -110,6 +121,9 @@ type LooperRunState struct {
 	GoalExcerpt string `json:"goal_excerpt,omitempty"`
 	// EvalFailures counts consecutive rounds without a usable review score.
 	EvalFailures int `json:"eval_failures,omitempty"`
+	// PersistError reports that the finished run could not be written to the
+	// history. It stays apart from Error, which belongs to the run itself.
+	PersistError string `json:"persist_error,omitempty"`
 	// PauseReason says why a run waits for Resume: "budget" (daily budget used
 	// up) or "interrupted" (the server restarted mid-run). Empty for a pause
 	// the user asked for.
@@ -631,7 +645,7 @@ func (ps *LooperPresetStore) SavePreset(ctx context.Context, p LooperPreset) (in
 		}
 		return res.LastInsertId()
 	}
-	_, err := ps.db.ExecContext(ctx,
+	res, err := ps.db.ExecContext(ctx,
 		`UPDATE desktop_looper_presets SET
 			name=?, prepare=?, plan=?, action=?, test=?, exit_cond=?,
 			goal=?, work=?, evaluate=?, finish=?, target_score=?, stall_rounds=?,
@@ -643,7 +657,34 @@ func (ps *LooperPresetStore) SavePreset(ctx context.Context, p LooperPreset) (in
 	if err != nil {
 		return 0, fmt.Errorf("update looper preset: %w", err)
 	}
+	// The update only touches user presets. Without the row count a missing
+	// or builtin preset would be reported as a successful write.
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("update looper preset: %w", err)
+	}
+	if n == 0 {
+		return 0, ps.presetWriteError(ctx, p.ID)
+	}
 	return p.ID, nil
+}
+
+// presetWriteError tells a failed preset write apart: a builtin preset is
+// read-only, every other missing row is a preset that does not exist.
+func (ps *LooperPresetStore) presetWriteError(ctx context.Context, id int64) error {
+	var isBuiltin int
+	err := ps.db.QueryRowContext(ctx,
+		`SELECT is_builtin FROM desktop_looper_presets WHERE id = ?`, id).Scan(&isBuiltin)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return ErrLooperPresetNotFound
+	case err != nil:
+		return fmt.Errorf("check looper preset: %w", err)
+	case isBuiltin != 0:
+		return ErrLooperBuiltinPreset
+	default:
+		return ErrLooperPresetNotFound
+	}
 }
 
 // DeletePreset removes a user preset.
@@ -652,9 +693,12 @@ func (ps *LooperPresetStore) DeletePreset(ctx context.Context, id int64) error {
 	if err != nil {
 		return fmt.Errorf("delete looper preset: %w", err)
 	}
-	n, _ := res.RowsAffected()
+	n, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("delete looper preset: %w", err)
+	}
 	if n == 0 {
-		return fmt.Errorf("preset not found or is builtin")
+		return ps.presetWriteError(ctx, id)
 	}
 	return nil
 }
@@ -1012,11 +1056,16 @@ func emptyLooperState(maxRounds int) LooperRunState {
 }
 
 // TryStart atomically reserves a new run and stores its cancel function.
+// A parked run still owns its checkpoint, so it must be resumed or
+// discarded before another run may start.
 func (h *LooperRunStateHolder) TryStart(maxRounds int, cancel context.CancelFunc) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.state.Running {
 		return fmt.Errorf("a loop is already running")
+	}
+	if h.resumeState != nil || h.state.Paused {
+		return ErrLooperPausedRun
 	}
 	h.paused = false
 	h.resumeState = nil
@@ -1190,6 +1239,32 @@ func (h *LooperRunStateHolder) SetError(err string) {
 	h.state.Error = err
 	h.state.Stopped = false
 	h.state.Status = "failed"
+	h.touchLocked()
+}
+
+// NotePersistFailure records that a finished run could not be written to the
+// history. The terminal status and the run's own error stay as they are, but
+// the note makes the lost run visible instead of logging it away.
+func (h *LooperRunStateHolder) NotePersistFailure(msg string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	msg = strings.TrimSpace(msg)
+	if msg == "" {
+		return
+	}
+	h.state.PersistError = msg
+	h.touchLocked()
+}
+
+// ClearPersistFailure removes the note of a failed history write after a
+// later attempt succeeded.
+func (h *LooperRunStateHolder) ClearPersistFailure() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.state.PersistError == "" {
+		return
+	}
+	h.state.PersistError = ""
 	h.touchLocked()
 }
 

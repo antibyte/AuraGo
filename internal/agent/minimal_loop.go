@@ -552,6 +552,76 @@ func GetBuiltinToolSchemas(cfg *config.Config) []openai.Tool {
 	return builtinToolSchemasCached(ff)
 }
 
+// GetLooperWorkToolSchemas returns the Looper tool set for a step that must
+// not open a desktop app. Every tool whose operation list contains an open
+// operation loses it, so the model cannot ask for a window that the run would
+// drop. The cached schemas stay untouched.
+func GetLooperWorkToolSchemas(cfg *config.Config) []openai.Tool {
+	schemas := GetLooperToolSchemas(cfg)
+	out := make([]openai.Tool, 0, len(schemas))
+	for _, t := range schemas {
+		out = append(out, restrictDesktopOpenTool(t))
+	}
+	return out
+}
+
+// restrictDesktopOpenTool copies a tool schema and removes the open
+// operations from its operation list.
+func restrictDesktopOpenTool(t openai.Tool) openai.Tool {
+	if t.Function == nil {
+		return t
+	}
+	params, ok := t.Function.Parameters.(map[string]interface{})
+	if !ok {
+		return t
+	}
+	properties, ok := params["properties"].(map[string]interface{})
+	if !ok {
+		return t
+	}
+	operation, ok := properties["operation"].(map[string]interface{})
+	if !ok {
+		return t
+	}
+	enum, ok := operation["enum"].([]string)
+	if !ok {
+		return t
+	}
+	kept := make([]string, 0, len(enum))
+	for _, op := range enum {
+		if desktopOpenOperations[op] {
+			continue
+		}
+		kept = append(kept, op)
+	}
+	if len(kept) == len(enum) {
+		return t
+	}
+	newOperation := make(map[string]interface{}, len(operation))
+	for key, value := range operation {
+		newOperation[key] = value
+	}
+	newOperation["enum"] = kept
+	newProperties := make(map[string]interface{}, len(properties))
+	for key, value := range properties {
+		newProperties[key] = value
+	}
+	newProperties["operation"] = newOperation
+	newParams := make(map[string]interface{}, len(params))
+	for key, value := range params {
+		newParams[key] = value
+	}
+	newParams["properties"] = newProperties
+	copied := t
+	copied.Function = &openai.FunctionDefinition{
+		Name:        t.Function.Name,
+		Description: t.Function.Description,
+		Strict:      t.Function.Strict,
+		Parameters:  newParams,
+	}
+	return copied
+}
+
 // GetLooperToolSchemas returns a minimal base set for the Looper plus
 // discover_tools/invoke_tool so the agent can dynamically access all
 // enabled tools without sending 100+ schemas upfront.

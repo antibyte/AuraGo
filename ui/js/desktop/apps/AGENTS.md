@@ -1752,6 +1752,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - A pending pause (`pause_requested`) disables the pause button and says so;
   Stop on a paused run discards it (the server files it as `stopped`). A review
   without a usable score is a `failed` evaluate entry, never score 0.
+  A run that reaches its time budget parks itself with `pause_reason:
+  "timeout"`; the note names the round it resumes with.
 - Chart, gauge and hero use theme tokens; keep the grid rows explicit so the
   action bar cannot absorb the free row. Every new string needs all 16 locales.
 - The unused run view shows the decorative transparent `img/looper-empty.png`
@@ -1761,7 +1763,10 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   marks a fallback price. Starting or resuming under an exhausted budget answers
   402 with `code: "budget_exceeded"`, and a running loop pauses itself with
   `pause_reason: "budget"`. API errors carry `code` in `err.body.code` (the shared
-  `api()` helper sets no `status`), never match on the English message.
+  `api()` helper sets no `status`), never match on the English message. A start
+  while a run waits for a resume answers 409 `paused_run_exists`; a missing
+  preset answers 404 `preset_not_found` and a builtin one 409 `preset_builtin`.
+  The client translates each of these codes in all 16 locales.
 - The active run is checkpointed to `desktop_looper_active` after every round and
   restored paused (`pause_reason: "interrupted"`) on the next start; a graceful
   shutdown keeps the checkpoint instead of filing the run as stopped. A window
@@ -1771,13 +1776,17 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `checkpointMu` with the removal in `persistFinishedRun`, so a discarded run cannot be
   brought back by a late write. `init()` waits for the first status (max 1.5 s) before
   `restoreDraft()`, otherwise a stale draft would shadow the settings of a restored run.
+  A parked run keeps its checkpoint, so the server refuses another start until the run
+  is resumed or stopped.
 - History records keep their run settings (`config` on `GET .../runs/{id}`), which
   drive "Load into editor" and "Run again"; older records have none.
 - The desktop opens a window only when a `virtual_desktop_event` arrives over SSE.
   Looper tool calls run with `looperDesktopBroker`, which forwards just those events
   and drops all other tool feedback; `open_app`/`open_widget` pass only in the finish
   step, because an early Writer window would merely be refocused there, still showing
-  an old draft (`TestLooperFinishOpensTheResultInTheDesktop`).
+  an old draft (`TestLooperFinishOpensTheResultInTheDesktop`). The work step gets the
+  tool set without the open operations and the broker refuses an open with an error,
+  so the model never gets the success of a window the run drops.
 - Verify `TestDesktopLooperUIContract`, `TestDesktopLooperCostI18n`,
   `TestDesktopLooperDurationI18n`, `TestDesktopLooperActionButtonsShareConsistentStyle`
   and the opt-in `TestDesktopLooperBrowser` (`AURAGO_RUN_BROWSER_SMOKE=1`).

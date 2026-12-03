@@ -20,12 +20,16 @@ import (
 	"github.com/sashabaranov/go-openai"
 )
 
+// looperRunTimeout derives the budget of a whole run from the budget of its
+// steps. A round can spend looperStepAttempts tries on the work step and the
+// same on the review, and the finish step runs once more after the last
+// round. A run deadline below that worst case would cut a healthy run off
+// inside a step that was still within its own budget.
 func looperRunTimeout(maxRounds int) time.Duration {
-	base := 5 * time.Minute
-	perRound := 2 * time.Minute
-	timeout := base + time.Duration(maxRounds)*perRound
-	if timeout > 4*time.Hour {
-		timeout = 4 * time.Hour
+	round := time.Duration(looperStepAttempts) * (looperToolStepTimeout + looperReviewStepTimeout)
+	timeout := round + time.Duration(maxRounds)*round
+	if timeout > looperRunTimeoutCap {
+		timeout = looperRunTimeoutCap
 	}
 	return timeout
 }
@@ -41,6 +45,19 @@ func looperError(w http.ResponseWriter, status int, code, msg string) {
 }
 
 const looperBudgetMessage = "The daily budget is used up."
+
+// writeLooperPresetError maps a preset write failure to a stable code: a
+// missing preset is a 404, a builtin preset is a 409 because it is read-only.
+func writeLooperPresetError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, desktop.ErrLooperPresetNotFound):
+		looperError(w, http.StatusNotFound, "preset_not_found", err.Error())
+	case errors.Is(err, desktop.ErrLooperBuiltinPreset):
+		looperError(w, http.StatusConflict, "preset_builtin", err.Error())
+	default:
+		jsonError(w, err.Error(), http.StatusInternalServerError)
+	}
+}
 
 func validateLooperPrompts(w http.ResponseWriter, goal, work, evaluate, finish string) bool {
 	type field struct {
@@ -101,7 +118,7 @@ func handleLooperPresets(s *Server) http.HandlerFunc {
 			desktop.NormalizeLooperPreset(&p)
 			id, err := runner.store.SavePreset(r.Context(), p)
 			if err != nil {
-				jsonError(w, err.Error(), http.StatusInternalServerError)
+				writeLooperPresetError(w, err)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -149,7 +166,7 @@ func handleLooperPresetByID(s *Server) http.HandlerFunc {
 			desktop.NormalizeLooperPreset(&p)
 			_, err := runner.store.SavePreset(r.Context(), p)
 			if err != nil {
-				jsonError(w, err.Error(), http.StatusInternalServerError)
+				writeLooperPresetError(w, err)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -159,7 +176,7 @@ func handleLooperPresetByID(s *Server) http.HandlerFunc {
 				return
 			}
 			if err := runner.store.DeletePreset(r.Context(), id); err != nil {
-				jsonError(w, err.Error(), http.StatusInternalServerError)
+				writeLooperPresetError(w, err)
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -305,7 +322,11 @@ func handleLooperRun(s *Server) http.HandlerFunc {
 		}
 		if err := runner.TryStart(req.MaxRounds, loopCancel); err != nil {
 			loopCancel()
-			looperError(w, http.StatusConflict, "already_running", err.Error())
+			code := "already_running"
+			if errors.Is(err, desktop.ErrLooperPausedRun) {
+				code = "paused_run_exists"
+			}
+			looperError(w, http.StatusConflict, code, err.Error())
 			return
 		}
 		go func() {
