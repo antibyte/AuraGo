@@ -10,9 +10,9 @@
     },
     {
       "key": "1N4148",
-      "column": "vf_if",
-      "want": "10 mA",
-      "ref": "1N4148 VF is given at IF = 10 mA: pinout item d1n4148 variant d1n4148 (Vishay 1N4148 datasheet 81857 Rev. 1.6 (07-Nov-2024), page 1 (parts table, ratings) and page 3 (package dimensions, cathode identification))"
+      "column": "vf",
+      "want": 1,
+      "ref": "1N4148 VF 1 V max at IF = 10 mA (the only VF condition listed): pinout item d1n4148 variant d1n4148 (Vishay 1N4148 datasheet 81857 Rev. 1.6 (07-Nov-2024), page 1 (parts table, ratings) and page 3 (package dimensions, cathode identification))"
     },
     {
       "key": "1N4007",

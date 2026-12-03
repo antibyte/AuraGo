@@ -58,9 +58,9 @@
     },
     {
       "key": "BC547",
-      "column": "hfe_ic",
-      "want": "2 mA",
-      "ref": "BC547 hFE of the BC547 is given at IC = 2 mA: pinout item bc547 variant bc547 (onsemi BC550/D Rev. 6 (February 2026), page 1 (TO-92 drawing, '1. Collector 2. Base 3. Emitter', Absolute Maximum Ratings) and page 2 (Electrical Characteristics, hFE classification))"
+      "column": "hfe",
+      "want": 110,
+      "ref": "BC547 hFE min. 110 of the BC547 (IC = 2 mA, first condition listed): pinout item bc547 variant bc547 (onsemi BC550/D Rev. 6 (February 2026), page 1 (TO-92 drawing, '1. Collector 2. Base 3. Emitter', Absolute Maximum Ratings) and page 2 (Electrical Characteristics, hFE classification))"
     },
     {
       "key": "BC547",

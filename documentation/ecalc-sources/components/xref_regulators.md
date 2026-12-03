@@ -7,22 +7,21 @@ Guide-value note needed: yes (ratings of different parts are stated under differ
 | id | meaning (en) | Bedeutung (de) | unit | numeric? |
 |---|---|---|---|---|
 | part | Part | Bauteil | – | no (text) |
-| type | Kind | Art | – | no (text) |
-| package | Case | Gehäuse | – | no (text) |
+| substitutes | Substitutes (own comparison) | Ersatztypen (eigener Vergleich) | – | no (text) |
 | pins | Pins, left to right | Pins, von links nach rechts | – | no (text) |
+| package | Case | Gehäuse | – | no (text) |
+| type | Kind | Art | – | no (text) |
 | vmax | Max. input voltage (VIN) | Max. Eingangsspannung (VIN) | V | yes (dim voltage) |
 | imax | Max. output current (IOUT) | Max. Ausgangsstrom (IOUT) | A | yes (dim current) |
 | vout | Output voltage VOUT (typ.; range: min.) | Ausgangsspannung VOUT (typ.; Bereich: min.) | V | yes (dim voltage) |
 | vout_max | Range up to (VOUT max.) | Bereich bis (VOUT max.) | V | yes (dim voltage) |
-| vdo | Dropout or min. differential (max., else typ.) | Dropout bzw. Mindestdifferenz (max., sonst typ.) | V | yes (dim voltage) |
-| vdo_at | Test current of the dropout (IOUT) | Messstrom des Dropouts (IOUT) | – | no (text) |
+| vdo | Dropout or min. differential (max., else typ.; first condition listed) | Dropout bzw. Mindestdifferenz (max., sonst typ.; erste genannte Bedingung) | V | yes (dim voltage) |
 | iq | Quiescent current IQ (max., else typ.) | Ruhestrom IQ (max., sonst typ.) | A | yes (dim current) |
-| substitutes | Substitutes (own comparison) | Ersatztypen (eigener Vergleich) | – | no (text) |
 | remark | Remark | Hinweis | – | no (text) |
 
 ## How the cells are derived
 Each row is one part (a pinout item, or one variant of an item). `vmax`, `imax` and `ptot` are the first spec of the parameters vceo | vds | vrrm | vin_max | vdrm (voltage), ic | id | if_av | if_dc | it_rms | iout (current) and ptot (power) of the part's effective specs (variant specs merged over the item specs), value = max, else typ, else min; where the page lists a parameter under several conditions the first listed one counts (for example Ptot of the SOT-23 transistors on FR-5, not on alumina). `pins` are the pin names in the order of the drawing list of the page (`shape.pins`), the pin `case` of the TO-3 written as `case`; `package` is the case named in the item name.
-`vmax` is the first vin_max spec, `imax` the first iout spec (max, else typ, else min; negative values stay negative and only their magnitude is compared); `vout` is the typical value of the first vout spec, or its minimum when the spec has no typical value (adjustable range, selectable versions) and `vout_max` then its maximum; `vdo` is the first vdo spec (max, else typ) with `vdo_at` its test current from the condition (empty where the condition names none, as for the adjustable types, whose cell is a recommended minimum differential); `iq` the first iq spec (max, else typ). Pin names are shortened (INPUT, VIN, IN to IN; OUTPUT, VOUT to OUT; GROUND, COMMON to GND; ADJUST, ADJUSTMENT to ADJ; FEEDBACK to FB). The type labels are editorial and follow the type text of the page; MCP1700 and AP2112K are labelled Fixed because their pages do not state a polarity. For the L78xx the row shows the first listed version (5 V); the page also covers 12 V and 15 V.
+`vmax` is the first vin_max spec, `imax` the first iout spec (max, else typ, else min; negative values stay negative and only their magnitude is compared); `vout` is the typical value of the first vout spec, or its minimum when the spec has no typical value (adjustable range, selectable versions) and `vout_max` then its maximum; `vdo` is the first vdo spec (max, else typ) (its test current is on the pinout page; the adjustable types have none, their cell is a recommended minimum differential; the test checks the dropout rule with the current read from the condition); `iq` the first iq spec (max, else typ). Pin names are shortened (INPUT, VIN, IN to IN; OUTPUT, VOUT to OUT; GROUND, COMMON to GND; ADJUST, ADJUSTMENT to ADJ; FEEDBACK to FB). The type labels are editorial and follow the type text of the page; MCP1700 and AP2112K are labelled Fixed because their pages do not state a polarity. For the L78xx the row shows the first listed version (5 V); the page also covers 12 V and 15 V.
 
 ## Substitutes
 Generated from the columns, then ordered by closeness of the ratings; the other-package pairs and the first entries of pins differ are curated. Vocabulary (fixed, en / de): pin-compatible / pinkompatibel = same case, same pin order, same polarity or class, every rating (vmax, imax, ptot) at least as high where both are known; pins differ / andere Pinfolge = same case and class but another pin order, both orders named; other package / anderes Gehäuse = other case (curated pairs, vmax and imax at least as high), case and pin order named; lower rating / geringerer Grenzwert = same case and pin order with at least one rating lower, none below 40 %, the lower value named. At most two pin-compatible parts, two pin-differ parts, one other-package part and one lower-rating part per row. Only parts that are rows of the same table are named. For transistors a part with more than three times the voltage rating is not listed as pin-compatible.

@@ -60,6 +60,13 @@
         const filled = columns.map((column, index) => index).filter(index => rows.some(row => row[index] !== null && row[index] !== undefined));
         const shownColumns = rows.length && filled.length ? filled : columns.map((column, index) => index);
         const hiddenCount = columns.length - shownColumns.length;
+        // A column of long running text (the average cell above 36 characters or one above 90) gets a readable minimum width (data-long, CSS).
+        const isLong = index => {
+            if (!columns[index] || columns[index].dim !== 'text') return false;
+            const lengths = rows.map(row => row[index]).filter(value => typeof value === 'string' && value).map(value => value.length);
+            return lengths.length > 0 && (lengths.reduce((sum, n) => sum + n, 0) / lengths.length > 36 || Math.max(...lengths) > 90);
+        };
+        const longColumn = columns.map((column, index) => isLong(index));
         const columnIndex = new Map(columns.map((column, index) => [column.id, index]));
         const keyIndex = columnIndex.has(table.key) ? columnIndex.get(table.key) : 0;
         const comma = text => (options.decimalComma ? text.replace(/(\d)\.(\d)/g, '$1,$2') : text);
@@ -154,7 +161,7 @@
                     ? '<select class="ec-th-unit" data-unit="' + index + '" aria-label="' + esc(t('desktop.ecalc_table_unit', { name: column.name })) + '" title="' + esc(t('desktop.ecalc_table_unit', { name: column.name })) + '">'
                         + choices.map(option => '<option value="' + esc(option.id) + '"' + (option.id === current ? ' selected' : '') + '>' + esc(option.kind === 'auto' ? t('desktop.ecalc_unit_auto') : option.label) + '</option>').join('') + '</select>'
                     : headLabel(column) ? '<span class="ec-th-unit-static">' + esc(headLabel(column)) + '</span>' : '';
-                return '<th scope="col" data-col="' + esc(column.id) + '" data-dim="' + esc(column.dim) + '" aria-sort="none"' + (numeric[index] ? ' data-num="true"' : '') + '><div class="ec-th">'
+                return '<th scope="col" data-col="' + esc(column.id) + '" data-dim="' + esc(column.dim) + '" aria-sort="none"' + (numeric[index] ? ' data-num="true"' : '') + (longColumn[index] ? ' data-long="true"' : '') + '><div class="ec-th">'
                     + '<button type="button" class="ec-th-sort" data-sort="' + index + '" title="' + esc(t('desktop.ecalc_table_sort')) + '">'
                     + (column.label ? '<span class="ec-th-label">' + Typeset.labelHTML(column.label) + '</span>' : '') + '<span class="ec-th-name">' + esc(column.name) + '</span><span class="ec-sort-mark" aria-hidden="true"></span></button>' + unit + '</div></th>';
             }).join('') + '</tr>';
@@ -188,7 +195,7 @@
             computeView();
             bodyEl.innerHTML = shown.length ? shown.map(index => '<tr data-row="' + index + '">' + shownColumns.map(at => {
                 const value = rows[index][at], tag = at === keyIndex ? 'th scope="row"' : 'td';
-                return '<' + tag + (numeric[at] ? ' data-num="true"' : '') + (value === null ? ' data-empty="true"' : '') + (columns[at].dim === 'symbol' ? ' data-symbol="true"' : '') + '>' + cellMarkup(columns[at], value, texts[index][at], rowName(index)) + '</' + (at === keyIndex ? 'th' : 'td') + '>';
+                return '<' + tag + (numeric[at] ? ' data-num="true"' : '') + (longColumn[at] ? ' data-long="true"' : '') + (value === null ? ' data-empty="true"' : '') + (columns[at].dim === 'symbol' ? ' data-symbol="true"' : '') + '>' + cellMarkup(columns[at], value, texts[index][at], rowName(index)) + '</' + (at === keyIndex ? 'th' : 'td') + '>';
             }).join('') + '</tr>').join('') : '<tr class="ec-table-empty"><td colspan="' + Math.max(shownColumns.length, 1) + '">' + esc(t('desktop.ecalc_table_no_rows')) + '</td></tr>';
             countEl.textContent = query.trim() ? t('desktop.ecalc_table_rows_filtered', { shown: shown.length, total: rows.length }) : t('desktop.ecalc_table_rows', { total: rows.length });
             paintMatch(false);

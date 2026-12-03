@@ -7,21 +7,20 @@ Guide-value note needed: yes (ratings of different parts are stated under differ
 | id | meaning (en) | Bedeutung (de) | unit | numeric? |
 |---|---|---|---|---|
 | part | Part | Bauteil | – | no (text) |
-| type | Polarity | Polarität | – | no (text) |
-| package | Case | Gehäuse | – | no (text) |
+| substitutes | Substitutes (own comparison) | Ersatztypen (eigener Vergleich) | – | no (text) |
 | pins | Pins, left to right | Pins, von links nach rechts | – | no (text) |
+| package | Case | Gehäuse | – | no (text) |
+| type | Polarity | Polarität | – | no (text) |
 | vmax | Max. voltage (VCEO) | Max. Spannung (VCEO) | V | yes (dim voltage) |
 | imax | Max. current (IC) | Max. Strom (IC) | A | yes (dim current) |
 | ptot | Max. power (Ptot) | Max. Verlustleistung (Ptot) | W | yes (dim power) |
-| hfe | Min. hFE | Min. hFE | – | yes (dim number) |
-| hfe_ic | Test current of hFE (IC) | Messstrom für hFE (IC) | – | no (text) |
+| hfe | Min. hFE (first test condition on the part's page) | Min. hFE (erste Messbedingung der Seite) | – | yes (dim number) |
 | ft | Transition frequency fT (typ., else min.) | Transitfrequenz fT (typ., sonst min.) | Hz | yes (dim frequency) |
-| substitutes | Substitutes (own comparison) | Ersatztypen (eigener Vergleich) | – | no (text) |
 | remark | Remark | Hinweis | – | no (text) |
 
 ## How the cells are derived
 Each row is one part (a pinout item, or one variant of an item). `vmax`, `imax` and `ptot` are the first spec of the parameters vceo | vds | vrrm | vin_max | vdrm (voltage), ic | id | if_av | if_dc | it_rms | iout (current) and ptot (power) of the part's effective specs (variant specs merged over the item specs), value = max, else typ, else min; where the page lists a parameter under several conditions the first listed one counts (for example Ptot of the SOT-23 transistors on FR-5, not on alumina). `pins` are the pin names in the order of the drawing list of the page (`shape.pins`), the pin `case` of the TO-3 written as `case`; `package` is the case named in the item name.
-`hfe` is the minimum of the first hFE spec and `hfe_ic` its test current IC (copied from the condition); `ft` is the typ. value of the first fT spec, else min., else max.
+`hfe` is the minimum of the first hFE spec (its test current IC is on the pinout page and varies from 1 mA to 4 A; there is no separate column, to keep the table narrow); `ft` is the typ. value of the first fT spec, else min., else max.
 
 ## Substitutes
 Generated from the columns, then ordered by closeness of the ratings; the other-package pairs and the first entries of pins differ are curated. Vocabulary (fixed, en / de): pin-compatible / pinkompatibel = same case, same pin order, same polarity or class, every rating (vmax, imax, ptot) at least as high where both are known; pins differ / andere Pinfolge = same case and class but another pin order, both orders named; other package / anderes Gehäuse = other case (curated pairs, vmax and imax at least as high), case and pin order named; lower rating / geringerer Grenzwert = same case and pin order with at least one rating lower, none below 40 %, the lower value named. At most two pin-compatible parts, two pin-differ parts, one other-package part and one lower-rating part per row. Only parts that are rows of the same table are named. For transistors a part with more than three times the voltage rating is not listed as pin-compatible.

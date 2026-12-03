@@ -524,8 +524,8 @@ func checkXrefTable(cat *Catalog, t *Table) []string {
 		}
 		used[xp.item.ID] = true
 		row := &xrefRow{part: part, typ: c.cellText(r, "type", "en"), pkg: c.cellText(r, "package", "en"), pins: c.cellText(r, "pins", "en"),
-			limit: map[string]float64{}, logic: c.cellText(r, "logic", "en"), rds: c.cellNum(r, "rds_on"), rdsVGS: c.cellText(r, "rds_vgs", "en"),
-			vout: c.cellNum(r, "vout"), voutMax: c.cellNum(r, "vout_max"), vdo: c.cellNum(r, "vdo"), vdoAt: c.cellText(r, "vdo_at", "en"),
+			limit: map[string]float64{}, logic: c.cellText(r, "logic", "en"), rds: c.cellNum(r, "rds_on"), rdsVGS: xrefHidden("rds_vgs", xp.specs),
+			vout: c.cellNum(r, "vout"), voutMax: c.cellNum(r, "vout_max"), vdo: c.cellNum(r, "vdo"), vdoAt: xrefHidden("vdo_at", xp.specs),
 			vmin: c.cellNum(r, "vmin"), gbw: c.cellNum(r, "gbw"), slew: c.cellNum(r, "slew")}
 		rows[part] = row
 
@@ -582,9 +582,6 @@ func checkXrefTable(cat *Catalog, t *Table) []string {
 		}
 		// the class columns
 		for _, col := range t.Columns {
-			if col.ID == "substitutes" {
-				break
-			}
 			exp, ok := classExpect(col.ID, xp.specs, row.limit["imax"])
 			if !ok {
 				continue
@@ -994,4 +991,11 @@ func TestXrefClassRulesCanFail(t *testing.T) {
 			t.Errorf("%s: the reported problems do not mention %q:\n%s", tc.table, tc.want, joined)
 		}
 	}
+}
+
+// xrefHidden is a text the rules need but the table has no column for (the gate voltage of RDS(on), the test current of the
+// dropout): it is read from the specs of the part, so the columns stay narrow.
+func xrefHidden(col string, specs []Spec) string {
+	e, _ := classExpect(col, specs, math.NaN())
+	return e.text
 }

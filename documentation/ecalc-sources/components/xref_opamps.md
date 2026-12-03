@@ -7,14 +7,14 @@ Guide-value note needed: yes (ratings of different parts are stated under differ
 | id | meaning (en) | Bedeutung (de) | unit | numeric? |
 |---|---|---|---|---|
 | part | Part | Bauteil | – | no (text) |
-| type | Channels | Kanäle | – | no (text) |
-| package | Case | Gehäuse | – | no (text) |
+| substitutes | Substitutes (own comparison) | Ersatztypen (eigener Vergleich) | – | no (text) |
 | pins | Pins 1 to N | Pins 1 bis N | – | no (text) |
+| package | Case | Gehäuse | – | no (text) |
+| type | Channels | Kanäle | – | no (text) |
 | vmin | Min. supply voltage | Min. Versorgungsspannung | V | yes (dim voltage) |
 | vmax | Max. supply voltage | Max. Versorgungsspannung | V | yes (dim voltage) |
 | gbw | Gain-bandwidth product (typ., else min.) | Verstärkungs-Bandbreite-Produkt (typ., sonst min.) | Hz | yes (dim frequency) |
 | slew | Slew rate (typ., else min.) | Anstiegsgeschwindigkeit (typ., sonst min.) | – | yes (dim slew_rate) |
-| substitutes | Substitutes (own comparison) | Ersatztypen (eigener Vergleich) | – | no (text) |
 | remark | Remark | Hinweis | – | no (text) |
 
 ## How the cells are derived

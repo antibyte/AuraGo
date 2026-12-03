@@ -254,6 +254,7 @@
 .ec-table td:not([data-num]) { min-width: 12ch; max-width: 40ch; white-space: normal; }
 .ec-table :is(th, td)[data-num="true"] { text-align: right; }
 .ec-table tbody :is(th, td)[data-num="true"] { font-family: var(--ec-mono); font-size: 13px; }
+.ec-table :is(th, td)[data-long="true"] { min-width: 20rem; max-width: none; }
 .ec-table td[data-empty="true"] { color: var(--vd-theme-muted); }
 .ec-table thead th { position: sticky; top: 0; z-index: 2; padding-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--ec-line); background: var(--ec-sticky); vertical-align: bottom; white-space: normal; }
 .ec-table tbody th[scope="row"] { font-weight: 600; }
@@ -459,23 +460,31 @@
 .ec-pin-specs { display: grid; gap: 8px; min-width: 0; }
 .ec-pin-specs h3 { margin: 0; color: var(--vd-mat-heading-color, var(--vd-text)); font-family: var(--vd-mat-heading-font, inherit); font-size: 13.5px; font-weight: 600; }
 .ec-pin-specs-note { max-width: 80ch; margin: 0; color: var(--vd-theme-muted); font-size: 12.5px; }
-.ec-pin-specs-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.ec-pin-specs-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; container-type: inline-size; }
 .ec-pin-spec-block { min-width: 0; overflow: hidden; border: 1px solid var(--vd-mat-card-border, var(--vd-theme-border)); border-radius: var(--vd-mat-card-radius, var(--ds-radius-md)); background: var(--vd-mat-card, var(--vd-theme-panel-bg)); box-shadow: var(--vd-mat-card-shadow, none); }
 .ec-pin-spec-scroll { min-width: 0; overflow-x: auto; }
 .ec-app .ec-table.ec-pin-spec-table { width: 100%; table-layout: auto; }
-.ec-app .ec-table.ec-pin-spec-table :is(th, td) { min-width: 0; max-width: none; padding: 5px 10px; vertical-align: top; white-space: normal; overflow-wrap: anywhere; }
+.ec-app .ec-table.ec-pin-spec-table :is(th, td) { min-width: 0; max-width: none; padding: 5px 10px; vertical-align: top; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: auto; }
 .ec-app .ec-table.ec-pin-spec-table thead th { position: static; }
-.ec-app .ec-table.ec-pin-spec-table :is(th, td):nth-child(2) { min-width: 15ch; }
-.ec-app .ec-table.ec-pin-spec-table :is(th, td):nth-child(3) { min-width: 10ch; }
+.ec-app .ec-table.ec-pin-spec-table :is(thead th:nth-child(2), td.ec-spec-value:not(.ec-spec-text)) { white-space: nowrap; hyphens: none; }
 .ec-pin-spec-cap { padding: 7px 10px; border-bottom: 1px solid var(--ec-line); color: var(--vd-mat-heading-color, var(--vd-text)); font-size: 12.5px; font-weight: 600; text-align: left; }
 .ec-app .ec-table.ec-pin-spec-table tbody th[scope="row"] { width: 38%; font-weight: 400; }
 .ec-pinout-page[data-narrow="true"] .ec-table.ec-pin-spec-table tbody th[scope="row"] { width: 32%; }
 .ec-spec-sym { font-weight: 600; }
 .ec-spec-name { color: var(--vd-theme-muted); }
 .ec-spec-value { font-family: var(--ec-mono); font-size: 13px; }
-.ec-spec-value.ec-spec-text { font-family: inherit; font-size: inherit; }
+.ec-app .ec-table.ec-pin-spec-table td.ec-spec-text { min-width: 12ch; font-family: inherit; font-size: inherit; overflow-wrap: anywhere; }
+/* Narrow block: the condition moves under the value instead of a squeezed third column. */
+@container (max-width: 600px) {
+    .ec-pin-spec-table[data-conditions="true"] thead th:nth-child(3) { display: none; }
+    .ec-pin-spec-table[data-conditions="true"] tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+    .ec-pin-spec-table[data-conditions="true"] tbody th[scope="row"] { grid-column: 1; grid-row: 1; width: auto; }
+    .ec-pin-spec-table[data-conditions="true"] tbody td:nth-child(2) { grid-column: 2; grid-row: 1; text-align: right; }
+    .ec-pin-spec-table[data-conditions="true"] tbody td.ec-spec-cond { grid-column: 1 / -1; grid-row: 2; padding-top: 0; font-size: 12.5px; }
+    .ec-pin-spec-table[data-conditions="true"] tbody td.ec-spec-cond:empty { display: none; }
+    .ec-pin-spec-table[data-conditions="true"] thead tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+}
 .ec-spec-cond { color: var(--vd-theme-muted); }
-@media (min-width: 900px) { .ec-pinout-page[data-narrow="false"] .ec-pin-specs-body { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; } }
 @media (prefers-reduced-motion: no-preference) {
     body:not([data-animations="false"]) .ec-pin-ring { transition: stroke .1s ease; }
     body:not([data-animations="false"]) .ec-pin { transition: opacity .12s ease; }
