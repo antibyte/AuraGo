@@ -163,9 +163,11 @@
             specsEl.hidden = !list.length;
             specsBody.innerHTML = specGroups(list, specNumber, t).map(({ section, conditions, rows }) => {
                 const head = '<tr><th scope="col">' + esc(t('desktop.ecalc_spec_param')) + '</th><th scope="col">' + esc(t('desktop.ecalc_spec_value')) + '</th>' + (conditions ? '<th scope="col">' + esc(t('desktop.ecalc_spec_cond')) + '</th>' : '') + '</tr>';
-                const body = rows.map(({ spec, value }) => '<tr data-param="' + esc(spec.param) + '"><th scope="row">' + (spec.symbol ? '<span class="ec-spec-sym">' + Typeset.labelHTML(spec.symbol) + '</span> ' : '') + '<span class="ec-spec-name">' + esc(spec.name) + '</span></th>'
+                const syms = rows.some(({ spec }) => spec.symbol);
+                const wide = rows.some(({ spec }) => spec.symbol && spec.symbol.length >= 11);
+                const body = rows.map(({ spec, value }) => '<tr data-param="' + esc(spec.param) + '"><th scope="row">' + (syms ? '<span class="ec-spec-pname"><span class="ec-spec-sym">' + (spec.symbol ? Typeset.labelHTML(spec.symbol) : '') + '</span> <span class="ec-spec-name">' + esc(spec.name) + '</span></span>' : '<span class="ec-spec-name">' + esc(spec.name) + '</span>') + '</th>'
                     + '<td class="ec-spec-value' + (spec.text ? ' ec-spec-text' : '') + '">' + esc(value) + '</td>' + (conditions ? '<td class="ec-spec-cond">' + esc(spec.cond || '') + '</td>' : '') + '</tr>').join('');
-                return '<div class="ec-pin-spec-block" data-section="' + section + '"><div class="ec-pin-spec-scroll" role="region" tabindex="0" aria-label="' + esc(specTitle(section)) + '"><table class="ec-table ec-pin-spec-table" data-conditions="' + (conditions ? 'true' : 'false') + '"><caption class="ec-pin-spec-cap">' + esc(specTitle(section)) + '</caption><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
+                return '<div class="ec-pin-spec-block" data-section="' + section + '"><div class="ec-pin-spec-scroll" role="region" tabindex="0" aria-label="' + esc(specTitle(section)) + '"><table class="ec-table ec-pin-spec-table" data-conditions="' + (conditions ? 'true' : 'false') + '" data-symbols="' + (syms ? (wide ? 'wide' : 'true') : 'false') + '"><caption class="ec-pin-spec-cap">' + esc(specTitle(section)) + '</caption><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div></div>';
             }).join('');
         }
 

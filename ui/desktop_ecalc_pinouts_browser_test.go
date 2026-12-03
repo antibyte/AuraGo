@@ -650,6 +650,7 @@ func TestDesktopECalcPinoutSpecsBrowser(t *testing.T) {
 	// The conditions of the characteristics wrap inside the page: no sideways growth, no table wider than its block.
 	same("nothing grows sideways", eval(`()=>{const h=document.querySelector('.ec-page-host');return String(h.scrollWidth>h.clientWidth+1)}`), "false")
 	same("no table is wider than its block", eval(`()=>String([...document.querySelectorAll('.ec-pin-spec-scroll')].some(s=>s.scrollWidth>s.clientWidth+1))`), "false")
+	same("the names share one left edge", eval(`()=>String([...document.querySelectorAll('.ec-pin-spec-table:not([data-symbols="false"])')].some(tb=>{const x=[...tb.querySelectorAll('.ec-spec-name')].map(n=>n.getBoundingClientRect().left);return Math.max(...x)-Math.min(...x)>1}))`), "false")
 	page.MustEval(`()=>document.querySelector('.ec-pin-specs').scrollIntoView({block:'start'})`)
 	f.Shot("pinout-specs-wide")
 	// The second variant has no condition in its characteristics: the column goes, and the limits list only its two entries.
@@ -671,6 +672,8 @@ func TestDesktopECalcPinoutSpecsBrowser(t *testing.T) {
 	f.open("fx_pin_specs")
 	same("compact: nothing grows sideways", eval(`()=>{const h=document.querySelector('.ec-page-host');return String(h.scrollWidth>h.clientWidth+1||document.documentElement.scrollWidth>document.documentElement.clientWidth+1)}`), "false")
 	same("compact: no table is wider than its block", eval(`()=>String([...document.querySelectorAll('.ec-pin-spec-scroll')].some(s=>s.scrollWidth>s.clientWidth+1))`), "false")
+	same("compact: the names share one left edge", eval(`()=>String([...document.querySelectorAll('.ec-pin-spec-table:not([data-symbols="false"])')].some(tb=>{const x=[...tb.querySelectorAll('.ec-spec-name')].map(n=>n.getBoundingClientRect().left);return Math.max(...x)-Math.min(...x)>1}))`), "false")
+	same("compact: a row header fills its grid column", eval(`()=>String([...document.querySelectorAll('.ec-pin-spec-table[data-conditions="true"] tbody tr')].some(tr=>{const h=tr.querySelector('th').getBoundingClientRect().width,v=tr.querySelector('td.ec-spec-value').getBoundingClientRect().width;return h<tr.getBoundingClientRect().width-v-2}))`), "false")
 	page.MustEval(`()=>document.querySelector('.ec-pin-specs').scrollIntoView({block:'start'})`)
 	f.Shot("pinout-specs-compact")
 	// A page of a part with no specs has no section.
