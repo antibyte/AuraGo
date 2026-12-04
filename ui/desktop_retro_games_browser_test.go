@@ -808,6 +808,13 @@ func TestDesktopRetroGamesPlayerBrowser(t *testing.T) {
 	if caps, keys := page.MustEval(`()=>document.querySelectorAll('.rg-key-cap').length`).Int(), page.MustEval(`()=>document.querySelectorAll('.rg-key .rg-btn').length`).Int(); caps != 6 || keys != 6 {
 		t.Fatalf("cabinet keys: %d caps, %d buttons, want 6 and 6", caps, keys)
 	}
+	// The round keys are drawn by the sprite sheet, and the sheet is served.
+	if sprite := page.MustEval(`()=>getComputedStyle(document.querySelector('.rg-key .rg-btn'), '::before').backgroundImage`).Str(); !strings.Contains(sprite, "/img/retro-games/keys.webp") {
+		t.Fatalf("key sprite background-image = %q, want the keys sheet", sprite)
+	}
+	if status := page.MustEval(`()=>fetch('/img/retro-games/keys.webp').then(r=>r.status)`).Int(); status != 200 {
+		t.Fatalf("keys sheet status = %d, want 200", status)
+	}
 	if credit := page.MustEval(`()=>document.querySelector('.rg-marquee-credit').textContent`).Str(); credit != "CREDIT 01" {
 		t.Fatalf("marquee credit = %q", credit)
 	}

@@ -344,45 +344,31 @@
     background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03));
 }
 
-/* Joystick: red ball top on a black dust washer. */
+/* Joystick: a sprite of the lever on its dust washer; frame n (0..4, 2 = upright) sits at n * 25 %. */
 .rg-app .rg-stick {
-    position: relative;
-    flex: 0 0 44px;
-    width: 44px;
-    height: 52px;
-    background: linear-gradient(90deg, #4a4a52, #e6e6ee 42%, #3a3a42) 19px 22px / 6px 24px no-repeat;
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+    background: var(--rg-stick-img) no-repeat 50% 50% / 500% 100%;
 }
-.rg-app .rg-stick::before {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    left: 7px;
-    top: 0;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background:
-        radial-gradient(circle at 33% 28%, rgba(255, 255, 255, .8) 0 6%, transparent 9%),
-        radial-gradient(circle at 35% 30%, #ff9a9a 0 14%, #e3122b 34%, #7a0014 78%);
-    box-shadow: 0 4px 6px rgba(0, 0, 0, .55);
-}
-.rg-app .rg-stick::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    width: 44px;
-    height: 20px;
-    border-radius: 50%;
-    background: radial-gradient(ellipse at 50% 35%, #2a2a33, #050508 70%);
-    box-shadow: 0 2px 0 rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
+.rg-app .rg-cabinet:has(.rg-screen.is-booting) .rg-stick,
+.rg-app .rg-stick:hover { animation: rg-stick-wiggle .9s steps(1, end) 1; }
+@keyframes rg-stick-wiggle {
+    0% { background-position-x: 50%; }
+    11% { background-position-x: 25%; }
+    22% { background-position-x: 0; }
+    33% { background-position-x: 25%; }
+    44% { background-position-x: 50%; }
+    55% { background-position-x: 75%; }
+    66% { background-position-x: 100%; }
+    77% { background-position-x: 75%; }
+    88%, 100% { background-position-x: 50%; }
 }
 
 /* The six round arcade buttons, each with its caption. */
 .rg-app .rg-keys { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 10px 12px; }
 .rg-app .rg-key {
     --rg-key: #ffffff;
-    --rg-cap: var(--rg-key);
     --rg-ink: #12081f;
     --rg-glow: 0 0 12px -1px color-mix(in srgb, var(--rg-key) 70%, transparent);
     display: flex;
@@ -391,13 +377,26 @@
     gap: 9px;
     width: 78px;
 }
-.rg-app .rg-key.is-fav { --rg-key: #ff2bd6; --rg-ink: #ffffff; }
-.rg-app .rg-key.is-broken { --rg-key: #ffb000; }
-.rg-app .rg-key.is-mute { --rg-key: #00f0ff; }
-.rg-app .rg-key.is-restart { --rg-key: #f1ebff; }
-.rg-app .rg-key.is-full { --rg-key: #39ff88; }
-.rg-app .rg-key.is-external { --rg-key: #9d6bff; --rg-ink: #ffffff; }
+.rg-app .rg-key.is-fav { --rg-key: #ff2bd6; --rg-ink: #ffffff; --rg-spr: 0; }
+.rg-app .rg-key.is-broken { --rg-key: #ffb000; --rg-spr: 1; }
+.rg-app .rg-key.is-mute { --rg-key: #00f0ff; --rg-spr: 2; }
+.rg-app .rg-key.is-restart { --rg-key: #f1ebff; --rg-spr: 3; }
+.rg-app .rg-key.is-full { --rg-key: #39ff88; --rg-spr: 4; }
+.rg-app .rg-key.is-external { --rg-key: #9d6bff; --rg-ink: #ffffff; --rg-spr: 5; }
+/* The sprite is the button (collar, plunger, contact shadow); the host keeps the glyph, the glow and the hit area. */
+.rg-app .rg-key .rg-btn::before {
+    content: "";
+    position: absolute;
+    inset: -5%;
+    z-index: -1;
+    background: var(--rg-keys-img) no-repeat calc(var(--rg-spr) * 10%) calc(var(--rg-row, 0) * 50%) / 1100% 300%;
+    pointer-events: none;
+}
 .rg-app .rg-key .rg-btn {
+    --rg-row: 0;
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
     display: grid;
     place-items: center;
     width: 40px;
@@ -406,38 +405,39 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background:
-        radial-gradient(circle at 36% 28%, rgba(255, 255, 255, .75) 0 7%, transparent 9%),
-        radial-gradient(circle at 50% 46%, var(--rg-cap) 0 50%, color-mix(in srgb, var(--rg-cap) 55%, #000) 62%, #05030b 66% 100%);
+    background: none;
     color: var(--rg-ink);
     font-size: 19px;
     line-height: 1;
     text-shadow: none;
-    box-shadow: 0 4px 0 #000, 0 6px 8px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .1), var(--rg-glow);
-    transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+    box-shadow: var(--rg-glow);
+    transition: box-shadow .08s ease, filter .15s ease;
 }
 .rg-app .rg-key .rg-btn:hover {
-    background:
-        radial-gradient(circle at 36% 28%, rgba(255, 255, 255, .75) 0 7%, transparent 9%),
-        radial-gradient(circle at 50% 46%, var(--rg-cap) 0 50%, color-mix(in srgb, var(--rg-cap) 55%, #000) 62%, #05030b 66% 100%);
+    background: none;
     color: var(--rg-ink);
     filter: brightness(1.15);
-    box-shadow: 0 4px 0 #000, 0 0 16px -2px var(--rg-key), 0 0 0 1px rgba(255, 255, 255, .16);
+    box-shadow: 0 0 16px -2px var(--rg-key);
 }
 .rg-app .rg-key .rg-btn:active,
 .rg-app .rg-key .rg-full[aria-pressed="true"] {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 #000, 0 0 14px var(--rg-key);
+    --rg-row: 1;
+    padding-top: 2px;
+    transform: none;
+    box-shadow: 0 0 14px var(--rg-key);
 }
 .rg-app .rg-key .rg-btn:focus-visible { outline-offset: 3px; }
-/* Toggles show their state as light: an unlit cap is "off". */
+/* Toggles show their state as light: an unlit lamp is "off". */
 .rg-app .rg-key .rg-player-fav[aria-pressed="false"],
 .rg-app .rg-key .rg-player-broken[aria-pressed="false"],
 .rg-app .rg-key .rg-mute.is-muted {
-    --rg-cap: color-mix(in srgb, var(--rg-key) 30%, #1a1226);
+    --rg-row: 2;
     --rg-ink: #e9defa;
     --rg-glow: 0 0 0 0 transparent;
 }
+.rg-app .rg-key .rg-player-fav[aria-pressed="false"]:active,
+.rg-app .rg-key .rg-player-broken[aria-pressed="false"]:active,
+.rg-app .rg-key .rg-mute.is-muted:active { --rg-row: 1; }
 .rg-app .rg-key .rg-btn[aria-pressed="false"]:hover,
 .rg-app .rg-key .rg-mute.is-muted:hover { filter: brightness(1.3); }
 .rg-app .rg-key .rg-mute,
@@ -513,14 +513,16 @@
 @media (prefers-reduced-motion: reduce) {
     .rg-app .rg-cabinet, .rg-app .rg-marquee::before, .rg-app .rg-marquee::after, .rg-app .rg-screen.is-booting::after, .rg-overlay:not(.is-stalled)::before { animation: none; }
     .rg-app .rg-cabinet .rg-btn, .rg-app .rg-key .rg-btn { transition: none; }
-    .rg-app .rg-cabinet .rg-btn:active, .rg-app .rg-key .rg-btn:active { transform: none; }
+    .rg-app .rg-cabinet .rg-btn:active { transform: none; }
+    .rg-app .rg-stick, .rg-app .rg-cabinet:has(.rg-screen.is-booting) .rg-stick, .rg-app .rg-stick:hover { animation: none; }
 }
 .desktop-body[data-animations="false"] .rg-app .rg-cabinet,
 .desktop-body[data-animations="false"] .rg-app .rg-marquee::before,
 .desktop-body[data-animations="false"] .rg-app .rg-marquee::after,
 .desktop-body[data-animations="false"] .rg-app .rg-screen.is-booting::after,
-.desktop-body[data-animations="false"] .rg-overlay:not(.is-stalled)::before { animation: none; }
+.desktop-body[data-animations="false"] .rg-overlay:not(.is-stalled)::before,
+.desktop-body[data-animations="false"] .rg-app .rg-cabinet:has(.rg-screen.is-booting) .rg-stick,
+.desktop-body[data-animations="false"] .rg-app .rg-stick:hover { animation: none; }
 .desktop-body[data-animations="false"] .rg-app .rg-cabinet .rg-btn,
 .desktop-body[data-animations="false"] .rg-app .rg-key .rg-btn { transition: none; }
-.desktop-body[data-animations="false"] .rg-app .rg-cabinet .rg-btn:active,
-.desktop-body[data-animations="false"] .rg-app .rg-key .rg-btn:active { transform: none; }
+.desktop-body[data-animations="false"] .rg-app .rg-cabinet .rg-btn:active { transform: none; }

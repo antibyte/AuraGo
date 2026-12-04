@@ -1659,6 +1659,32 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   The plain `(pointer: coarse)` rule sets 78 px later in the sheet, so a nested
   `@container rg-app (max-width: 720px) { @media (pointer: coarse) { … } }` block repeats 58 px. Touch
   buttons stay 44 px.
+- Control sprites: the round keys (`.rg-key .rg-btn`, `.rg-sfx`, `.rg-chip-lamp`, `.rg-card-dot`, `.rg-card-fav`,
+  `.rg-attract-next`) and the two joysticks (`.rg-stick`, `.rg-card-stick`) are pictures, not CSS gradients.
+  Sheets: `ui/img/retro-games/keys.webp` (1408x384, 11 columns x 3 rows of 128 px cells) and
+  `ui/img/retro-games/stick.webp` (800x160, 5 cells of 160 px). Tokens on `.rg-app` (`desktop-app-retro-games.css`):
+  `--rg-keys-img`, `--rg-stick-img`, `--rg-spr: 8` (yellow). Platform rules set `--rg-spr` next to `--rg-hue`;
+  the six cabinet keys set `--rg-spr` 0..5 (`desktop-app-retro-games-cabinet.css`, `.is-fav` 0 to `.is-external` 5).
+- keys.webp column (`--rg-spr`): 0 pink, 1 amber, 2 cyan, 3 white, 4 green, 5 violet, 6 red, 7 orange, 8 yellow,
+  9 periwinkle, 10 ice. Row (`--rg-row`): 0 released and lit, 1 pressed and lit, 2 released with the lamp off
+  (off or not selected). New colours are appended as columns. The `1100% 300%` size and the `* 10%` step assume
+  11 x 3, so change them together with the sheet.
+- The sprite is the host's `::before` (`inset: -5%`, `z-index: -1`, host `isolation: isolate`); the glyph stays HTML
+  text above it. Rows: `.rg-key .rg-btn` 0, toggles off (`rg-player-fav`, `rg-player-broken`, `rg-mute.is-muted`) 2,
+  `.rg-full[aria-pressed="true"]` 1; `.rg-sfx` 0, `.is-off` 2; `.rg-chip-lamp` 2, pressed chip 0; `.rg-card-fav` 2,
+  `aria-pressed="true"` 0; `.rg-card-dot` 0; `.rg-attract-next` always 2. Any `:active` sets row 1. A press only
+  drops the glyph 2 px (`padding-top: 2px`); the control does not move.
+- Joystick frames (`stick.webp`, `background-position-x: n * 25%`): 0 tilt left 25 deg, 1 left 12, 2 upright, 3 right 12,
+  4 right 25. The dust washer is at the same place in every frame. `rg-stick-wiggle` (cabinet, 0.9 s, once while
+  `.rg-screen.is-booting` is set and on hover) and `rg-stick-nudge` (card deck, 0.45 s, once on card hover or focus)
+  step through the frames. Both are off for `prefers-reduced-motion` and `.desktop-body[data-animations="false"]`.
+  The cabinet joystick is hidden below 720 px.
+- Art: the masters `assets/retro-games-art/key-master.png` and `stick-strip.png` (transparent, Codex CLI image tool;
+  prompts in `*.prompt.txt`). `python scripts/build_retro_games_sprites.py` (Pillow) rebuilds both sheets;
+  `--preview <dir>` writes preview PNGs. All 11 colours come from the one red key master by hue rotation, so they share the same shape.
+- Test: `ui/desktop_retro_games_sprites_test.go` (`TestDesktopRetroGamesControlSprites`: sheet sizes, tokens, index
+  map, no `--rg-cap`, no old joystick-ball colour). `TestDesktopRetroGamesPlayerBrowser` checks that the key's `::before`
+  shows the keys sheet and that the file is served (200).
 - Traps for changes in this area:
   - The attract monitor never carries `rg-card*` classes. It sits before the grid, and the
     tests and the app take the first match of `.rg-card-play` and `.rg-card-fav`.

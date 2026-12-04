@@ -31,6 +31,10 @@
     /* Platform colour of an element and colour of the active view. */
     --rg-hue: var(--rg-yellow);
     --rg-neon: var(--rg-yellow);
+    /* Control sprites: the sheet column (--rg-spr, 8 = yellow) picks the colour, --rg-row the state (0 lit, 1 pressed, 2 unlit). */
+    --rg-keys-img: url("/img/retro-games/keys.webp");
+    --rg-stick-img: url("/img/retro-games/stick.webp");
+    --rg-spr: 8;
     /* One carpet tile, used behind the cabinets (wall) and under them (floor). */
     --rg-carpet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160' fill='none' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 30q8-12 16 0t16 0' stroke='%2300f0ff'/%3E%3Cpath d='M98 18l10 16H88z' stroke='%23ff2bd6'/%3E%3Cpath d='M112 86l8-8 8 8 8-8 8 8' stroke='%23ffe600'/%3E%3Ccircle cx='60' cy='70' r='6' stroke='%2339ff88'/%3E%3Cpath d='M22 104l12 12M34 104l-12 12' stroke='%23ff2bd6'/%3E%3Cpath d='M84 124q8 12 16 0t16 0' stroke='%239d6bff'/%3E%3Cpath d='M140 30v0M44 142v0M70 22v0M132 146v0M10 70v0' stroke='%23ffe600' stroke-width='5'/%3E%3Cpath d='M54 120l6-14' stroke='%2300f0ff'/%3E%3Cpath d='M128 50l14 6' stroke='%2339ff88'/%3E%3C/svg%3E");
     --rg-pixel: 'Press Start 2P', ui-monospace, monospace;
@@ -66,16 +70,26 @@
 .rg-app ::selection { background: var(--rg-pink); color: #0b0618; }
 
 /* Platform colour: any element with the attribute inside the app carries --rg-hue. */
-.rg-app [data-platform="msdos"] { --rg-hue: #ffb000; }
-.rg-app [data-platform="arcade"] { --rg-hue: #ff2bd6; }
-.rg-app [data-platform="console"] { --rg-hue: #ff4f6d; }
-.rg-app [data-platform="c64"] { --rg-hue: #8f8cff; }
-.rg-app [data-platform="amiga"] { --rg-hue: #ff7a2f; }
-.rg-app [data-platform="apple2"] { --rg-hue: #52ff7a; }
-.rg-app [data-platform="zx"] { --rg-hue: #19e3ff; }
-.rg-app [data-platform="win3"] { --rg-hue: #bcd0ee; }
+.rg-app [data-platform="msdos"] { --rg-hue: #ffb000; --rg-spr: 1; }
+.rg-app [data-platform="arcade"] { --rg-hue: #ff2bd6; --rg-spr: 0; }
+.rg-app [data-platform="console"] { --rg-hue: #ff4f6d; --rg-spr: 6; }
+.rg-app [data-platform="c64"] { --rg-hue: #8f8cff; --rg-spr: 9; }
+.rg-app [data-platform="amiga"] { --rg-hue: #ff7a2f; --rg-spr: 7; }
+.rg-app [data-platform="apple2"] { --rg-hue: #52ff7a; --rg-spr: 4; }
+.rg-app [data-platform="zx"] { --rg-hue: #19e3ff; --rg-spr: 2; }
+.rg-app [data-platform="win3"] { --rg-hue: #bcd0ee; --rg-spr: 10; }
 /* Console sub-systems have no attribute of their own: they use the console colour. */
-.rg-app .rg-systems .rg-chip { --rg-hue: #ff4f6d; }
+.rg-app .rg-systems .rg-chip { --rg-hue: #ff4f6d; --rg-spr: 6; }
+
+/* Round controls: the sprite sheet is the button. The art is 116 px of a 128 px cell, so 5 % overscan puts the collar on the control's edge. */
+.rg-sfx::before, .rg-chip-lamp::before, .rg-card-dot::before, .rg-card-fav::before, .rg-attract-next::before {
+    content: "";
+    position: absolute;
+    inset: -5%;
+    z-index: -1;
+    background: var(--rg-keys-img) no-repeat calc(var(--rg-spr) * 10%) calc(var(--rg-row, 0) * 50%) / 1100% 300%;
+    pointer-events: none;
+}
 
 /* View colour: the root follows the active view, every nav sign carries its own. */
 .rg-app[data-view="hall"], .rg-nav-item[data-view="hall"] { --rg-neon: var(--rg-yellow); }
@@ -161,28 +175,32 @@
 .rg-sfx {
     position: relative;
     flex: 0 0 auto;
+    --rg-spr: 2;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
     width: 30px;
     height: 30px;
     padding: 0;
-    border: 1px solid #0b3f47;
+    border: 0;
     border-radius: 50%;
-    background: radial-gradient(circle at 50% 40%, #07323a, #04121a 70%);
-    color: var(--rg-cyan);
+    isolation: isolate;
+    background: none;
+    color: #04121a;
     font: 15px/1 var(--rg-vga);
-    text-shadow: 0 0 8px var(--rg-cyan);
-    box-shadow: 0 2px 0 #000, 0 0 12px -2px rgba(0, 240, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .16);
+    text-shadow: none;
+    box-shadow: 0 0 12px -2px rgba(0, 240, 255, .75);
     cursor: pointer;
-    transition: transform .08s ease, box-shadow .15s ease, filter .15s ease;
+    transition: box-shadow .15s ease, filter .15s ease;
 }
 .rg-sfx:hover { filter: brightness(1.2); }
-.rg-sfx:active { transform: translateY(2px); box-shadow: 0 0 0 #000, 0 0 12px -2px rgba(0, 240, 255, .75), inset 0 1px 0 rgba(255, 255, 255, .16); }
+.rg-sfx:active { --rg-row: 1; padding-top: 2px; }
 .rg-sfx.is-off {
-    border-color: #2a2040;
-    background: radial-gradient(circle at 50% 40%, #150e26, #0b0716 70%);
+    --rg-row: 2;
     color: #8e80c8;
-    text-shadow: none;
-    box-shadow: 0 2px 0 #000, inset 0 1px 0 rgba(255, 255, 255, .06);
+    box-shadow: none;
 }
+.rg-sfx.is-off:active { --rg-row: 1; }
 .rg-sfx.is-off::after {
     content: "";
     position: absolute;
@@ -313,32 +331,29 @@
     transition: color .15s ease, border-color .15s ease, background-color .15s ease;
 }
 .rg-chip-lamp {
+    --rg-row: 2;
+    position: relative;
+    isolation: isolate;
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background:
-        radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .55) 0 12%, transparent 13%),
-        radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--rg-hue) 38%, #120a22) 0 58%, #05030b 60% 100%);
-    box-shadow: 0 2px 0 #000, 0 0 0 1px rgba(255, 255, 255, .08);
-    transition: transform .08s ease, box-shadow .15s ease;
+    transition: box-shadow .15s ease;
 }
 .rg-chip-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .rg-chip-count { font-size: 14px; color: var(--rg-muted); }
 .rg-chip:hover { color: var(--rg-text); background-color: rgba(255, 255, 255, .04); }
-.rg-chip:hover .rg-chip-lamp { box-shadow: 0 2px 0 #000, 0 0 8px -2px var(--rg-hue), 0 0 0 1px rgba(255, 255, 255, .14); }
-.rg-chip:active .rg-chip-lamp { transform: translateY(1px); }
+.rg-chip:hover .rg-chip-lamp { box-shadow: 0 0 8px -2px var(--rg-hue); }
+.rg-chip:active .rg-chip-lamp { --rg-row: 1; }
 .rg-chip[aria-pressed="true"] {
     color: var(--rg-hue);
     background-color: color-mix(in srgb, var(--rg-hue) 8%, transparent);
     border-color: color-mix(in srgb, var(--rg-hue) 35%, transparent);
 }
 .rg-chip[aria-pressed="true"] .rg-chip-lamp {
-    transform: translateY(1px);
-    background:
-        radial-gradient(circle at 35% 30%, #fff 0 12%, transparent 14%),
-        radial-gradient(circle at 50% 55%, var(--rg-hue) 0 58%, #05030b 60% 100%);
-    box-shadow: 0 1px 0 #000, 0 0 10px 1px var(--rg-hue), 0 0 0 1px rgba(255, 255, 255, .12);
+    --rg-row: 0;
+    box-shadow: 0 0 10px 1px var(--rg-hue);
 }
+.rg-chip[aria-pressed="true"]:active .rg-chip-lamp { --rg-row: 1; }
 .rg-chip[aria-pressed="true"] .rg-chip-count { color: inherit; }
 
 /* Service panel: a small screwed plate with the amber service button. */
@@ -774,60 +789,68 @@
     background: linear-gradient(180deg, #2a1f44, #171028 55%, #0f0a1c);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), inset 0 -1px 0 #000;
 }
-.rg-card-stick { position: relative; flex: 0 0 auto; width: 24px; height: 12px; margin: 10px 8px 0 0; border-radius: 50%; background: #05030b; box-shadow: 0 1px 0 rgba(255, 255, 255, .1); }
-.rg-card-stick::before {
-    content: "";
-    position: absolute;
-    left: 4.5px;
-    top: -9px;
+/* Joystick on the deck: the sprite's dust washer sits on the deck, the ball rises above its middle. */
+.rg-card-stick {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    margin: 0 5px 6px -3px;
+    background: var(--rg-stick-img) no-repeat 50% 50% / 500% 100%;
+}
+.rg-card:hover .rg-card-stick, .rg-card:focus-within .rg-card-stick { animation: rg-stick-nudge .45s steps(1, end) 1; }
+/* Frames of the stick sheet: 2 upright, 3 right 12 deg, 4 right 25 deg. */
+@keyframes rg-stick-nudge {
+    0% { background-position-x: 50%; }
+    20% { background-position-x: 75%; }
+    40% { background-position-x: 100%; }
+    65% { background-position-x: 75%; }
+    85%, 100% { background-position-x: 50%; }
+}
+/* The dot is 15 px with its collar; the negative margin keeps the old 11 px of room in the row. */
+.rg-card-dot {
+    --rg-row: 0;
+    position: relative;
+    isolation: isolate;
+    flex: 0 0 auto;
     width: 15px;
     height: 15px;
+    margin: -2px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ff9a9a 0 14%, #e3122b 34%, #7a0014 78%);
-    box-shadow: 0 2px 3px rgba(0, 0, 0, .7);
-}
-.rg-card-dot {
-    flex: 0 0 auto;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .85) 0 12%, transparent 14%), radial-gradient(circle at 50% 50%, var(--rg-hue) 0 70%, color-mix(in srgb, var(--rg-hue) 50%, #000));
-    box-shadow: 0 0 0 2px #05030b;
     transition: box-shadow .18s ease;
 }
-.rg-card-dot + .rg-card-dot { background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .9) 0 12%, transparent 14%), radial-gradient(circle at 50% 50%, #f1ebff 0 70%, #9a8fbc); }
-.rg-card:hover .rg-card-dot, .rg-card:focus-within .rg-card-dot { box-shadow: 0 0 0 2px #05030b, 0 0 9px 1px color-mix(in srgb, var(--rg-hue) 80%, transparent); }
+.rg-card-dot + .rg-card-dot { --rg-spr: 3; }
+.rg-card:hover .rg-card-dot, .rg-card:focus-within .rg-card-dot { box-shadow: 0 0 9px 1px color-mix(in srgb, var(--rg-hue) 80%, transparent); }
 /* The favourite button: a real arcade button on the deck. */
 .rg-card-fav {
     position: absolute;
     right: 10px;
     bottom: 9px;
     z-index: 1;
+    --rg-spr: 0;
+    --rg-row: 2;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    isolation: isolate;
     width: 30px;
     height: 30px;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background:
-        radial-gradient(circle at 36% 28%, rgba(255, 255, 255, .4) 0 8%, transparent 10%),
-        radial-gradient(circle at 50% 46%, #4a1440 0 55%, #3a1030 64%, #05030b 68%);
+    background: none;
     color: #ff7fe3;
     font-size: 16px;
     line-height: 1;
-    box-shadow: 0 3px 0 #000, 0 0 0 2px #05030b;
     cursor: pointer;
-    transition: transform .08s ease, box-shadow .12s ease, filter .15s ease;
+    transition: box-shadow .12s ease, filter .15s ease;
 }
 .rg-card-fav:hover { filter: brightness(1.2); }
-.rg-card-fav:active { transform: translateY(2px); box-shadow: 0 1px 0 #000, 0 0 0 2px #05030b; }
 .rg-card-fav[aria-pressed="true"] {
-    background:
-        radial-gradient(circle at 36% 28%, rgba(255, 255, 255, .7) 0 8%, transparent 10%),
-        radial-gradient(circle at 50% 46%, #ff2bd6 0 55%, #b0108f 64%, #05030b 68%);
+    --rg-row: 0;
     color: #fff;
-    box-shadow: 0 3px 0 #000, 0 0 0 2px #05030b, 0 0 12px rgba(255, 43, 214, .85);
+    box-shadow: 0 0 12px rgba(255, 43, 214, .85);
 }
-.rg-card-fav[aria-pressed="true"]:active { box-shadow: 0 1px 0 #000, 0 0 0 2px #05030b, 0 0 12px rgba(255, 43, 214, .85); }
+.rg-card-fav:active, .rg-card-fav[aria-pressed="true"]:active { --rg-row: 1; padding-top: 2px; }
 /* Marked broken: grey picture and a dull marquee; the badge sits on the tube. */
 .rg-card.is-broken .rg-thumb img { filter: grayscale(.55); opacity: .7; }
 .rg-card.is-broken .rg-card-marquee { filter: grayscale(.7) brightness(.85); }
@@ -929,25 +952,28 @@
 .rg-attract-next {
     flex: 0 0 auto;
     align-self: center;
+    --rg-row: 2;
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
     width: 38px;
     height: 38px;
     margin-right: 16px;
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background:
-        radial-gradient(circle at 36% 28%, rgba(255, 255, 255, .45) 0 8%, transparent 10%),
-        radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--rg-hue) 55%, #1a1226) 0 55%, color-mix(in srgb, var(--rg-hue) 30%, #05030b) 64%, #05030b 68%);
+    background: none;
     color: #fff;
     font: 11px/1 var(--rg-vga);
     letter-spacing: -.1em;
     text-shadow: 0 1px 0 rgba(0, 0, 0, .7);
-    box-shadow: 0 4px 0 #000, 0 0 0 2px #05030b;
     cursor: pointer;
-    transition: transform .08s ease, box-shadow .12s ease, filter .15s ease;
+    transition: box-shadow .12s ease, filter .15s ease;
 }
-.rg-attract-next:hover { filter: brightness(1.2); box-shadow: 0 4px 0 #000, 0 0 0 2px #05030b, 0 0 14px -2px var(--rg-hue); }
-.rg-attract-next:active { transform: translateY(3px); box-shadow: 0 1px 0 #000, 0 0 0 2px #05030b; }
+.rg-attract-next:hover { filter: brightness(1.2); box-shadow: 0 0 14px -2px var(--rg-hue); }
+.rg-attract-next:active { --rg-row: 1; padding-top: 2px; }
 /* Channel switch: the tube flashes and the picture jumps 3 px. */
 .rg-attract.is-switching .rg-attract-tube { animation: rg-channel .18s steps(3, end) 1; }
 @keyframes rg-channel {
@@ -1108,13 +1134,14 @@
 /* ---- Motion: every animation stops for reduced motion and for animations off ---- */
 @media (prefers-reduced-motion: reduce) {
     .rg-sign::before, .rg-sign::after, .rg-nav-item[aria-current="page"], .rg-coin, .rg-empty::after, .rg-attract-cta, .rg-card:hover .rg-card-cta, .rg-card:focus-within .rg-card-cta,
-    .rg-attract.is-switching .rg-attract-tube, .rg-app.is-loading .rg-search, .rg-progressbar::after, .rg-skeleton-thumb, .rg-more[aria-busy="true"], .rg-index-update[aria-busy="true"] { animation: none; }
+    .rg-attract.is-switching .rg-attract-tube, .rg-app.is-loading .rg-search, .rg-progressbar::after, .rg-skeleton-thumb, .rg-more[aria-busy="true"], .rg-index-update[aria-busy="true"],
+    .rg-card:hover .rg-card-stick, .rg-card:focus-within .rg-card-stick { animation: none; }
     .rg-app.is-loading .rg-search { border-color: var(--rg-yellow); }
     .rg-progressbar::after { left: 0; width: 100%; opacity: .4; transform: none; }
     .rg-skeleton-thumb { background: #1d0f34; }
     .rg-card, .rg-card::after, .rg-card-marquee, .rg-thumb img, .rg-card-dot, .rg-card-cta, .rg-card-fav, .rg-btn, .rg-retry, .rg-more, .rg-sfx, .rg-nav-item, .rg-chip, .rg-chip-lamp, .rg-index-update, .rg-attract, .rg-attract-tube, .rg-attract-next,
     .rg-app .rg-head .rg-sort, .rg-app .rg-head .rg-decade, .rg-search { transition: none; }
-    .rg-card:hover, .rg-card:focus-within, .rg-card:has(.rg-card-play:active), .rg-btn:active, .rg-card-fav:active, .rg-chip:active .rg-chip-lamp, .rg-retry:active, .rg-more:active, .rg-sfx:active, .rg-index-update:active, .rg-attract-next:active, .rg-attract-play:active .rg-attract-tube { transform: none; }
+    .rg-card:hover, .rg-card:focus-within, .rg-card:has(.rg-card-play:active), .rg-btn:active, .rg-retry:active, .rg-more:active, .rg-index-update:active, .rg-attract-play:active .rg-attract-tube { transform: none; }
 }
 .desktop-body[data-animations="false"] .rg-sign::before,
 .desktop-body[data-animations="false"] .rg-sign::after,
@@ -1129,7 +1156,9 @@
 .desktop-body[data-animations="false"] .rg-progressbar::after,
 .desktop-body[data-animations="false"] .rg-skeleton-thumb,
 .desktop-body[data-animations="false"] .rg-more[aria-busy="true"],
-.desktop-body[data-animations="false"] .rg-index-update[aria-busy="true"] { animation: none; }
+.desktop-body[data-animations="false"] .rg-index-update[aria-busy="true"],
+.desktop-body[data-animations="false"] .rg-card:hover .rg-card-stick,
+.desktop-body[data-animations="false"] .rg-card:focus-within .rg-card-stick { animation: none; }
 .desktop-body[data-animations="false"] .rg-app.is-loading .rg-search { border-color: var(--rg-yellow); }
 .desktop-body[data-animations="false"] .rg-progressbar::after { left: 0; width: 100%; opacity: .4; transform: none; }
 .desktop-body[data-animations="false"] .rg-skeleton-thumb { background: #1d0f34; }
@@ -1157,8 +1186,6 @@
 .desktop-body[data-animations="false"] .rg-card:has(.rg-card-play:active),
 .desktop-body[data-animations="false"] .rg-retry:active,
 .desktop-body[data-animations="false"] .rg-more:active,
-.desktop-body[data-animations="false"] .rg-sfx:active,
-.desktop-body[data-animations="false"] .rg-attract-next:active,
 .desktop-body[data-animations="false"] .rg-attract-play:active .rg-attract-tube { transform: none; }
 
 /* The closed hall also switches off the floor: no blinking sign, a dull credit LED. */

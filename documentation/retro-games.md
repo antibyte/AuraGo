@@ -74,6 +74,23 @@ A game opens in a cabinet instead of the list.
   instruction plate next to the keys lists the controls of the platform.
 - **Start:** every start, including a restart, plays a short power-on effect on the screen.
 
+## Control sprites
+
+The round buttons and the joysticks are pictures from two sprite sheets in `ui/img/retro-games/`
+(`keys.webp` and `stick.webp`), not drawn in CSS.
+
+- **Buttons:** each button comes in 11 colours, one per key or platform. Each colour has three pictures:
+  released with the lamp on, pressed with the lamp on, and released with the lamp off. The lamp-off picture
+  shows that a toggle is off or that an item is not selected. A press shows the pressed picture and moves the
+  symbol on the button 2 px down; the button stays in place.
+- **Joysticks:** the lever has five positions, from 25 degrees left to 25 degrees right. The cabinet joystick
+  swings through them once when the game starts and when you hover over it. The lever on a game card moves once
+  when you hover over or focus the card. Both stop with reduced motion and when desktop animations are off.
+  The cabinet joystick is hidden in narrow windows.
+- **Rebuilding:** the art is generated from raw masters in `assets/retro-games-art/`. Run
+  `python scripts/build_retro_games_sprites.py` (needs Pillow) to rebuild both sheets; the script's docstring
+  describes the layout.
+
 ## Hall sounds
 
 The hall has short, quiet arcade tones, for example a coin sound when a game starts and a short blip when you
