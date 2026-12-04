@@ -4,12 +4,20 @@
     const SG = root.AuraSaga = root.AuraSaga || {};
 
     const FORMAT = 'aura-saga-save';
+    // MAX_BYTES counts UTF-16 code units (string length), as decode does.
     const MAX_BYTES = 400000;
+    const LOG_MAX = 200;
     // MIGRATIONS[n] takes an envelope of save version n and returns it upgraded to version n + 1.
     const MIGRATIONS = {};
 
     function fail(error) {
         return { ok: false, state: null, log: [], error: error };
+    }
+
+    // Keeps only strings and plain objects of a list, and of those the last LOG_MAX.
+    function cleanLog(list) {
+        if (!Array.isArray(list)) return [];
+        return list.filter((x) => typeof x === 'string' || SG.util.isObj(x)).slice(-LOG_MAX);
     }
 
     function wrap(pack, state, meta) {
@@ -23,7 +31,7 @@
             at: at,
             title: typeof m.title === 'string' ? m.title : '',
             state: SG.util.clone(state),
-            log: Array.isArray(m.log) ? SG.util.clone(m.log) : []
+            log: cleanLog(Array.isArray(m.log) ? SG.util.clone(m.log) : [])
         };
     }
 
@@ -55,13 +63,19 @@
         return {
             ok: true,
             state: SG.state.normalise(pack, env.state),
-            log: Array.isArray(env.log) ? env.log : [],
+            log: cleanLog(env.log),
             error: null
         };
     }
 
     function encode(envelope) {
-        return JSON.stringify(envelope);
+        let text;
+        try {
+            text = JSON.stringify(envelope);
+        } catch (e) {
+            return null;
+        }
+        return typeof text === 'string' && text.length <= MAX_BYTES ? text : null;
     }
 
     function decode(text) {
@@ -74,7 +88,7 @@
     }
 
     SG.saveCore = {
-        FORMAT: FORMAT, MAX_BYTES: MAX_BYTES, MIGRATIONS: MIGRATIONS,
+        FORMAT: FORMAT, MAX_BYTES: MAX_BYTES, LOG_MAX: LOG_MAX, MIGRATIONS: MIGRATIONS,
         wrap: wrap, unwrap: unwrap, encode: encode, decode: decode
     };
 })(typeof window !== 'undefined' ? window : globalThis);

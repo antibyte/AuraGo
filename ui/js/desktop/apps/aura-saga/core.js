@@ -53,6 +53,18 @@
         return '{' + parts.join(',') + '}';
     }
 
+    const GUILLEMETS = new RegExp('[{}' + String.fromCharCode(0x2039) + String.fromCharCode(0x203a) + ']', 'g');
+
+    // One line of plain text: control and format characters become spaces, engine markers go, cut at max code points.
+    function plainLine(text, max) {
+        if (typeof text !== 'string') return '';
+        let out = text.replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}]/gu, ' ');
+        out = out.replace(GUILLEMETS, '').split('[[').join('').split(']]').join('');
+        out = out.replace(/\s+/g, ' ').trim();
+        if (Number.isInteger(max) && max > 0) out = Array.from(out).slice(0, max).join('').trim();
+        return out;
+    }
+
     SG.VERSION = 1;
     SG.PACK_FORMAT = 1;
     SG.APP_ID = 'aura-saga';
@@ -61,6 +73,6 @@
     SG.BASE_VERBS = Object.freeze(['look', 'take', 'use', 'talk', 'give']);
     SG.util = {
         clamp: clamp, clone: clone, isId: isId, isObj: isObj, asArray: asArray,
-        deepFreeze: deepFreeze, stableStringify: stableStringify
+        deepFreeze: deepFreeze, stableStringify: stableStringify, plainLine: plainLine
     };
 })(typeof window !== 'undefined' ? window : globalThis);

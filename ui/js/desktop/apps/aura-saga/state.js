@@ -114,9 +114,9 @@
         if (isObj(r.seen)) {
             Object.keys(r.seen).forEach((k) => { if (r.seen[k] && seenOk(pack, k)) out.seen[k] = true; });
         }
-        out.journal = list(r.journal).filter((x) => typeof x === 'string');
+        out.journal = uniq(list(r.journal).filter((x) => typeof x === 'string' && x.length <= 120 && /^[a-z0-9_.]+$/.test(x))).slice(-400);
         out.chronicle = list(r.chronicle).filter((x) => typeof x === 'string')
-            .map((x) => x.slice(0, CHRONICLE_CHARS)).slice(-CHRONICLE_MAX);
+            .map((x) => SG.util.plainLine(x, CHRONICLE_CHARS)).filter((x) => x).slice(-CHRONICLE_MAX);
         if (isObj(r.windows)) {
             Object.keys(r.windows).forEach((id) => {
                 const w = r.windows[id];

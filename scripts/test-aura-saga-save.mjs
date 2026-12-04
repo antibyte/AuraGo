@@ -88,6 +88,16 @@ await check('normalise clamps a tampered meter', () => {
     assert.equal(res.state.meters.m, 6);
 });
 
+await check('the log is bounded and cleaned, encode refuses an oversized save', () => {
+    assert.equal(SG.saveCore.LOG_MAX, 200);
+    const long = Array.from({ length: 250 }, (_, i) => 'e' + i);
+    const back = SG.saveCore.unwrap(pack, SG.saveCore.wrap(pack, sample(), { log: long }));
+    assert.deepEqual(j(back.log), long.slice(50));
+    const mixed = SG.saveCore.unwrap(pack, SG.saveCore.wrap(pack, sample(), { log: [1, null, 'a', { k: 1 }, [2]] }));
+    assert.deepEqual(j(mixed.log), ['a', { k: 1 }]);
+    assert.equal(SG.saveCore.encode(SG.saveCore.wrap(pack, sample(), { title: 'x'.repeat(400001) })), null);
+});
+
 await check('decode limits', () => {
     assert.equal(SG.saveCore.FORMAT, 'aura-saga-save');
     assert.equal(SG.saveCore.MAX_BYTES, 400000);

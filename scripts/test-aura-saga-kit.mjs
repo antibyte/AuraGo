@@ -34,6 +34,16 @@ await check('util.clone is deep', () => {
     assert.deepEqual(j(copy), { a: [1, { b: 9 }] });
 });
 
+await check('util.plainLine makes one clean line', () => {
+    const { plainLine } = SG.util;
+    const lf = String.fromCharCode(10);
+    const raw = 'a' + lf + lf + 'b' + String.fromCharCode(0) + ' {meter:x} [[word:a.b]] ' + String.fromCharCode(0x202e) + 'c';
+    assert.equal(plainLine(raw, 100), 'a b meter:x word:a.b c');
+    const emoji = String.fromCodePoint(0x1f600);
+    assert.equal(plainLine('ab' + emoji + 'cd', 3), 'ab' + emoji);
+    assert.equal(plainLine(42, 5), '');
+});
+
 await check('util.isId and isObj', () => {
     const { isId, isObj } = SG.util;
     assert.equal(isId('steg'), true);

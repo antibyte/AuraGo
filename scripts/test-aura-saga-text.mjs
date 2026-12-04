@@ -232,6 +232,15 @@ await check('normalise keeps only the known pending values in order', () => {
     assert.deepEqual(j(n.pending), ['enter', 'phase']);
 });
 
+await check('normalise cleans the chronicle and the journal', () => {
+    const n = SG.state.normalise(pack, {
+        chronicle: ['a' + String.fromCharCode(10) + 'b', 7, '   '],
+        journal: ['saga.x.journal.a', 'Bad Key', 'saga.x.journal.a', 5]
+    });
+    assert.deepEqual(j(n.chronicle), ['a b']);
+    assert.deepEqual(j(n.journal), ['saga.x.journal.a']);
+});
+
 await check('digest is sorted and holds ids only', () => {
     const st = fresh();
     st.flags = { zeta: true, alpha: true };
