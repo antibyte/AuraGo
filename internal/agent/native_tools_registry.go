@@ -40,6 +40,9 @@ func builtinToolSchemas(ff ToolFeatureFlags) []openai.Tool {
 	if ff.SandboxEnabled {
 		executePythonDesc = "Save and execute a Python script on the HOST system (unsandboxed). Use ONLY for persistent tools (save_tool), registered skills, or when execute_sandbox is unavailable. Prefer execute_sandbox for all other code execution."
 	}
+	if ff.IsolatedPythonExecution {
+		executePythonDesc = "Execute a Python script in an isolated sandbox container (working directory /sandbox). The script cannot see agent workspace files, and files it writes are discarded after the run. Read, write and check workspace files with filesystem; put any file content the script needs into the code."
+	}
 	tools := buildCoreToolSchemas(ff, buildExecuteSkillProps(ff))
 	tools = appendExecutionToolSchemas(tools, ff, executePythonDesc)
 	tools = appendMemoryToolSchemas(tools, ff)
@@ -72,6 +75,7 @@ func builtinToolSchemasCached(ff ToolFeatureFlags) []openai.Tool {
 // Used in tests to enumerate all possible tool schemas.
 func allBuiltinToolFeatureFlags() ToolFeatureFlags {
 	return ToolFeatureFlags{
+		IsolatedPythonExecution: true, IsolatedShellExecution: true,
 		HomeAssistantEnabled: true, DockerEnabled: true, CoAgentEnabled: true, SudoEnabled: true,
 		RuViewEnabled:   true,
 		KaggleEnabled:   true,
@@ -131,6 +135,8 @@ func (ff ToolFeatureFlags) Key() string {
 		}
 	}
 
+	appendToolFeatureKeyPart("isolated_python", ff.IsolatedPythonExecution)
+	appendToolFeatureKeyPart("isolated_shell", ff.IsolatedShellExecution)
 	appendToolFeatureKeyPart("home_assistant", ff.HomeAssistantEnabled)
 	appendToolFeatureKeyPart("docker", ff.DockerEnabled)
 	appendToolFeatureKeyPart("co_agent", ff.CoAgentEnabled)

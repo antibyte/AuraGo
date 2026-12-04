@@ -132,6 +132,9 @@ func dispatchPython(tc ToolCall, dc *DispatchContext, contexts ...context.Contex
 		if pyErr != nil {
 			sb.WriteString(fmt.Sprintf("[EXECUTION ERROR]: %s\n", security.Scrub(pyErr.Error())))
 		}
+		if tools.RequiresIsolatedExecution(ctx, false) {
+			sb.WriteString(isolatedExecutionWorkspaceNote + "\n")
+		}
 		return sb.String()
 
 	case "save_tool":

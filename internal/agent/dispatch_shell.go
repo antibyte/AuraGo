@@ -11,6 +11,10 @@ import (
 
 var sandboxExecuteCodeFunc = tools.SandboxExecuteCodeContext
 
+// isolatedExecutionWorkspaceNote tells the model that execute_shell/execute_python
+// ran in a container that cannot see the agent workspace.
+const isolatedExecutionWorkspaceNote = "[Isolated sandbox: this tool runs in a temporary container without the agent workspace. Files saved with filesystem or file_editor are not visible here, and files created here are discarded. Use filesystem to read or check workspace files.]"
+
 func dispatchShell(tc ToolCall, dc *DispatchContext) string {
 	return dispatchShellWithContext(context.Background(), tc, dc)
 }
@@ -114,6 +118,9 @@ func dispatchShellWithContext(ctx context.Context, tc ToolCall, dc *DispatchCont
 			sb.WriteString("[Shell: /bin/sh (POSIX sh). Bash-specific syntax (e.g. process substitution <(...), [[ ]], arrays) is NOT available. Use POSIX-compatible alternatives.]\n")
 		} else {
 			setToolOutcome(ctx, ToolResultSuccess)
+		}
+		if tools.RequiresIsolatedExecution(ctx, true) {
+			sb.WriteString(isolatedExecutionWorkspaceNote + "\n")
 		}
 		return sb.String()
 

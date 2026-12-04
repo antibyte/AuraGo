@@ -409,6 +409,8 @@ func buildToolFlagsFromConfig(cfg *config.Config) ToolFeatureFlags {
 		ManusEnabled:                 cfg.Manus.Enabled && strings.TrimSpace(cfg.Manus.APIKey) != "",
 		EvomapEnabled:                cfg.Evomap.Enabled,
 		SandboxEnabled:               sandboxEnabled,
+		IsolatedPythonExecution:      tools.IsolatedExecutionConfigured(cfg, false),
+		IsolatedShellExecution:       tools.IsolatedExecutionConfigured(cfg, true),
 		MeshCentralEnabled:           cfg.MeshCentral.Enabled,
 		HomepageEnabled:              homepageEnabled,
 		HomepageAllowLocalServer:     cfg.Homepage.AllowLocalServer,

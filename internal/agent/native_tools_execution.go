@@ -178,8 +178,12 @@ func appendExecutionToolSchemas(tools []openai.Tool, ff ToolFeatureFlags, execut
 	))
 
 	if ff.AllowShell {
+		executeShellIntro := "Run a shell command on the local system."
+		if ff.IsolatedShellExecution {
+			executeShellIntro = "Run a shell command in an isolated container without the agent workspace; use filesystem for workspace files."
+		}
 		tools = append(tools, tool("execute_shell",
-			"Run a shell command on the local system. Use for system info and commands that truly need a shell. For background work, do not pipe through tail because that masks the command exit code; AuraGo already keeps bounded logs. Wait with wait_for_event(process_exited), not sleep polling. Do not use for Virtual Desktop paths such as Apps/, Widgets/, agent_workspace/virtual_desktop, or Code Studio /workspace paths; use virtual_desktop instead. Do not use for homepage project files; use homepage instead.",
+			executeShellIntro+" Use for system info and commands that truly need a shell. For background work, do not pipe through tail because that masks the command exit code; AuraGo already keeps bounded logs. Wait with wait_for_event(process_exited), not sleep polling. Do not use for Virtual Desktop paths such as Apps/, Widgets/, agent_workspace/virtual_desktop, or Code Studio /workspace paths; use virtual_desktop instead. Do not use for homepage project files; use homepage instead.",
 			schema(map[string]interface{}{
 				"command":    prop("string", "The shell command to execute"),
 				"background": prop("boolean", "Run as background process (default false); then use wait_for_event with event_type process_exited before reporting success"),

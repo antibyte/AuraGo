@@ -128,6 +128,9 @@ func tool(name, description string, params map[string]interface{}) openai.Tool {
 
 // ToolFeatureFlags controls which optional tool schemas are included.
 type ToolFeatureFlags struct {
+	// execute_python / execute_shell run in an isolated container without the agent workspace.
+	IsolatedPythonExecution bool
+	IsolatedShellExecution  bool
 	MeshCoreEnabled         bool
 	HomeAssistantEnabled    bool
 	DockerEnabled           bool

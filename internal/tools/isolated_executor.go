@@ -15,9 +15,20 @@ import (
 	"aurago/internal/security"
 )
 
+func isolatedExecutionForPermissions(perms RuntimePermissions, shell bool) bool {
+	return !perms.AllowUnsafeHostExecution && !(shell && runtime.GOOS != "windows" && perms.AllowUnsandboxedShell)
+}
+
 func isolatedExecutionRequired(ctx context.Context, shell bool) bool {
 	perms, _ := EffectiveRuntimePermissions(ctx)
-	return !perms.AllowUnsafeHostExecution && !(shell && runtime.GOOS != "windows" && perms.AllowUnsandboxedShell)
+	return isolatedExecutionForPermissions(perms, shell)
+}
+
+// IsolatedExecutionConfigured reports whether the config routes execute_shell
+// (shell=true) or execute_python (shell=false) into the isolated container.
+// Used for tool descriptions; dispatch keeps using the context-aware check.
+func IsolatedExecutionConfigured(cfg *config.Config, shell bool) bool {
+	return isolatedExecutionForPermissions(RuntimePermissionsFromConfig(cfg), shell)
 }
 
 // RequiresIsolatedExecution reports the effective execution mode for dispatch.
