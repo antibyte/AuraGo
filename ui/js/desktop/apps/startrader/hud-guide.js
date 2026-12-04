@@ -16,10 +16,12 @@
         return !!f && !f.tipsOff && (f.guide === 2 || f.guide === 3);
     }
 
-    // Legacy saves (no flags.guide) keep the old launch toasts; guided careers and tipsOff never see them.
+    // Legacy saves (no flags.guide) keep the old launch toasts exactly as before; a guided career mutes them while the help
+    // runs or is switched off, and lets them back in once the help is done (4).
     function quiet(world) {
         const f = world && world.flags;
-        return !!f && (!!f.tipsOff || typeof f.guide === 'number');
+        if (!f || typeof f.guide !== 'number') return false;
+        return f.guide !== 4 || !!f.tipsOff;
     }
 
     function systemName(world, sim, id) {

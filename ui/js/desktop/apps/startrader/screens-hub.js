@@ -407,7 +407,7 @@
             const hintText = el('span', { className: 'stt-hub__hint-text' });
             const hint = el('button', {
                 className: 'stt-hub__hint', attrs: { type: 'button' }, signal: ctx.signal,
-                on: { click: () => { if (guideUi) guideUi.unhide(); if (hint.dataset.tab) ctx.actions.tab(hint.dataset.tab, hint.dataset.tab === 'status' ? { section: 'ship' } : undefined); } }
+                on: { click: () => { if (guideUi && hint.dataset.tab !== 'admin') guideUi.unhide(); if (hint.dataset.tab) ctx.actions.tab(hint.dataset.tab, hint.dataset.tab === 'status' ? { section: 'ship' } : undefined); } }
             }, [hintText]);
             hint.hidden = true;
             const launch = kit.button({

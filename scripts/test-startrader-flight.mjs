@@ -2539,8 +2539,10 @@ await check('flight-guide-legend-quiet', GUIDE, () => {
     assert.equal(G.legend({ controls: 'mouse' }, '3d')[1].id, 'turn');
     assert.equal(G.quiet({ flags: {} }), false, 'legacy keeps the old toasts');
     assert.equal(G.quiet({ flags: { guide: 3 } }), true);
-    assert.equal(G.quiet({ flags: { guide: 4 } }), true);
-    assert.equal(G.quiet({ flags: { tipsOff: true } }), true);
+    assert.equal(G.quiet({ flags: { guide: 3, tipsOff: true } }), true);
+    assert.equal(G.quiet({ flags: { guide: 4 } }), false, 'a finished help lets the old toasts back in');
+    assert.equal(G.quiet({ flags: { guide: 4, tipsOff: true } }), true);
+    assert.equal(G.quiet({ flags: { tipsOff: true } }), false, 'legacy with tips off keeps the old toasts as before');
     assert.equal(G.quiet(null), false);
 });
 

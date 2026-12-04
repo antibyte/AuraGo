@@ -97,14 +97,21 @@
         return true;
     }
 
-    // "Restart help": works on any save, old ones included.
+    // "Restart help": works on any save, old ones included. The steps then count from here: the trades, jumps and profit of
+    // this moment and the port the player stands at become the baselines (guideT0, guideJ0, guideP0, guideDock).
     function reset(world) {
         const f = flagsOf(world);
         if (!f) return false;
+        const st = world.player && world.player.stats ? world.player.stats : {};
         f.guide = STAGE.WELCOME;
         delete f.tipsOff;
         delete f.guideHide;
         delete f.guideTabs;
+        f.guideT0 = Number(st.trades) || 0;
+        f.guideJ0 = Number(st.jumps) || 0;
+        f.guideP0 = Number(st.profit) || 0;
+        const here = world.loc && typeof world.loc.dock === 'string' && world.loc.dock.length <= 64 ? world.loc.dock : '';
+        if (here) f.guideDock = here; else delete f.guideDock;
         return true;
     }
 
@@ -203,17 +210,34 @@
         }, '');
     }
 
-    function wellDone(world) {
+    // The profit made since the help started (the restart baseline guideP0, else zero).
+    function profitSince(world) {
         const st = world.player && world.player.stats ? world.player.stats : {};
-        return st.profit > 0;
+        const f = flagsOf(world) || {};
+        return (Number(st.profit) || 0) - (typeof f.guideP0 === 'number' ? f.guideP0 : 0);
+    }
+
+    function wellDone(world) {
+        return profitSince(world) > 0;
     }
 
     // ---- the view ----
 
     function stepsOf(world) {
-        const steps = safe(() => ST.player.firstSteps(world), []);
+        const f = flagsOf(world) || {};
         const done = {};
-        steps.forEach(function (s) { done[s.id] = !!s.done; });
+        if (typeof f.guideP0 === 'number') {
+            // a restarted help: progress since the restart
+            const st = world.player && world.player.stats ? world.player.stats : {};
+            const course = safe(() => ST.course.get(world), null);
+            const here = world.loc ? world.loc.dock : null;
+            done.buy = (Number(st.trades) || 0) > (Number(f.guideT0) || 0) || heldCargo(world);
+            done.plan = !!course || (Number(st.jumps) || 0) > (Number(f.guideJ0) || 0);
+            done.land = !!here && typeof f.guideDock === 'string' && here !== f.guideDock;
+            done.sell = profitSince(world) > 0;
+        } else {
+            safe(() => ST.player.firstSteps(world), []).forEach(function (s) { done[s.id] = !!s.done; });
+        }
         // landing at another port of the same system skips the planning
         if (done.land) done.plan = true;
         return done;
@@ -288,6 +312,7 @@
     ST.guide = {
         STAGE: STAGE, TAB_BITS: TAB_BITS, TAB_KEY: TAB_KEY, flightOn: flightOn,
         begin: begin, dismissWelcome: dismissWelcome, onLaunch: onLaunch, hideStep: hideStep, unhide: unhide, off: off, finish: finish,
-        reset: reset, markTab: markTab, tabSeen: tabSeen, suggestBuy: suggestBuy, suggestSell: suggestSell, view: view
+        reset: reset, markTab: markTab, tabSeen: tabSeen, suggestBuy: suggestBuy, suggestSell: suggestSell, view: view,
+        profitSince: profitSince
     };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -302,7 +302,7 @@
             bigPortraits.length = 0;
             const portrait = newPortrait(60);
             bigPortraits.push(portrait);
-            const profit = w && w.player && w.player.stats ? w.player.stats.profit : 0;
+            const profit = ST.guide && ST.guide.profitSince ? ST.guide.profitSince(w) : (w && w.player && w.player.stats ? w.player.stats.profit : 0);
             const close = kit.button({ kind: 'primary', size: 'lg', labelKey: 'startrader.guide.done.close', onClick: function () { onFinish(); drop(close); } });
             const rows = ['jobs', 'fuel', 'upgrades'].map(function (k) {
                 return el('li', { className: 'stt-guide-done__item', text: t('startrader.guide.done.' + k) });

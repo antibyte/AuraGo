@@ -2370,6 +2370,19 @@ await check('guide-state', async () => {
     assert.equal(world.flags.guideTabs, undefined);
     assert.equal(G.reset(old), true);
     assert.equal(old.flags.guide, 2);
+    // a restart on a career that already traded counts the steps from the restart on
+    const vet = JSON.parse(JSON.stringify(world));
+    vet.player.stats.trades = 9; vet.player.stats.jumps = 4; vet.player.stats.profit = 900; vet.flags.landedElsewhere = 1;
+    vet.player.cargo = {};
+    assert.equal(G.reset(vet), true);
+    vet.flags.guide = 3;
+    const vetHere = Object.assign({}, here, { tab: 'market' });
+    assert.notEqual(G.view(vet, vetHere).mode, 'welldone', 'old profit does not count');
+    assert.equal(G.view(vet, vetHere).step, 'buy', 'the loop starts again with buying');
+    vet.player.stats.profit = 1000;
+    assert.equal(G.view(vet, vetHere).mode, 'welldone', 'new profit ends the replay');
+    assert.equal(G.profitSince(vet), 100);
+    delete vet.flags.guideP0;
     // every flag is a scalar and survives the save clamp
     G.markTab(world, 'cantina');
     G.hideStep(world, 'buy_go');
