@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "Robot",
   "cyd_creator.icons.motif.bird": "Fågel",
   "cyd_creator.icons.motif.rocket": "Raket",
-  "cyd_creator.icons.category_characters": "Figurer och djur"
+  "cyd_creator.icons.category_characters": "Figurer och djur",
+  "cyd_creator.designer.undo": "Ångra (Ctrl+Z)",
+  "cyd_creator.designer.redo": "Gör om (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "Duplicera (Ctrl+D)",
+  "cyd_creator.home.rename": "Byt namn på projekt",
+  "cyd_creator.home.rename_project": "Byt namn på {{name}}",
+  "cyd_creator.home.filter_projects": "Filtrera projekt",
+  "cyd_creator.home.filter_empty": "Inga matchande projekt.",
+  "cyd_creator.dock.copy_log": "Kopiera logg",
+  "cyd_creator.dock.copied": "Kopierat",
+  "cyd_creator.monitor.copy": "Kopiera"
 }

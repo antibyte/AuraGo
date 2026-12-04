@@ -743,6 +743,7 @@ for (const file of ['cyd-creator-designer.js', 'cyd-creator-interact.js']) {
         render() { seen.render++; }, fit() { seen.fit = (seen.fit || 0) + 1; }, dispose() { seen.disposed = true; },
         previewMove(ids, delta) { seen.moves.push(delta); }, previewResize(id, r) { seen.resizes.push(r); },
         showGuides() {}, showMarquee() {}, showDrop(r) { seen.drops.push(r); }, announce(text) { (seen.said = seen.said || []).push(text); },
+        showHud(text) { (seen.huds = seen.huds || []).push(text); },
         hostRect: () => ({ left: host.x, top: host.y, right: host.x + 320 * (d.zoom || 1), bottom: host.y + 240 * (d.zoom || 1) }),
         clientToWorld: (x, y) => G.toWorld({ x, y }, { left: host.x, top: host.y }, d.zoom || 1)
     }) };
@@ -1028,6 +1029,25 @@ for (const file of ['cyd-creator-designer.js', 'cyd-creator-interact.js']) {
     eq('+ zooms in', d.zoom, 2);
     key('0');
     check('0 fits the screen', seen.fit === 1);
+    d.setZoom(1);
+    const plainWheel = fire(viewport, 'wheel', { deltaY: -120, ctrlKey: false });
+    const zoomInWheel = fire(viewport, 'wheel', { deltaY: -120, ctrlKey: true });
+    const zoomedIn = d.zoom;
+    const zoomOutWheel = fire(viewport, 'wheel', { deltaY: 120, ctrlKey: true });
+    eq('Ctrl+wheel steps zoom and plain wheel stays native',
+        [plainWheel.defaultPrevented, zoomInWheel.defaultPrevented, zoomedIn, zoomOutWheel.defaultPrevented, d.zoom],
+        [false, true, 2, true, 1]);
+    seen.huds = [];
+    drag(els.w_btn, [210, 30], [250, 30], { end: null });
+    const hudDuringDrag = seen.huds[seen.huds.length - 1];
+    key('Escape');
+    const hudAfterCancel = seen.huds[seen.huds.length - 1];
+    drag(els.w_btn, [210, 30], [240, 30]);
+    const hudAfterRelease = seen.huds[seen.huds.length - 1];
+    check('drag drives the live HUD and clears it on cancel and release',
+        typeof hudDuringDrag === 'string' && hudDuringDrag.length > 0 && !hudAfterCancel && !hudAfterRelease);
+    iStore.undo();
+    d.setZoom(2);
 
     // ── palette: a press adds at the centre, a drag drops into the container under the pointer ──
     const palette = new El('div');
@@ -1254,6 +1274,40 @@ for (const file of ['cyd-creator-designer.js', 'cyd-creator-interact.js']) {
     tool('align-left').focus();
     d.select([]);
     check('a focused tool disabled by a selection change hands the focus to the canvas', tool('align-left').disabled === true && fakeDoc.activeElement === canvas.root);
+
+    // toolbar undo / redo / duplicate, lock / hide aria-pressed, and canvas.showHud
+    const btnX0 = M.findWidget(dStore.get(), 'w_btn').widget.x;
+    d.select(['w_btn']);
+    d.commands.nudge(8, 0);
+    const canUndoAfterEdit = !tool('undo').disabled && tool('redo').disabled;
+    fire(tool('undo'), 'click');
+    const canRedoAfterUndo = tool('redo').disabled === false;
+    fire(tool('redo'), 'click');
+    const doneRedo = tool('redo').disabled === true && M.findWidget(dStore.get(), 'w_btn').widget.x === btnX0 + 8;
+    fire(tool('undo'), 'click');
+    check('toolbar undo and redo track history state and run commands', canUndoAfterEdit && canRedoAfterUndo && doneRedo && M.findWidget(dStore.get(), 'w_btn').widget.x === btnX0);
+    d.select(['w_btn']);
+    const dupEnabled = !tool('duplicate').disabled;
+    fire(tool('duplicate'), 'click');
+    const dupId = d.selection[0];
+    dStore.undo();
+    d.select([]);
+    check('toolbar duplicate enables with selection and clones the widget', dupEnabled && dupId && dupId !== 'w_btn' && tool('duplicate').disabled === true);
+    d.select(['w_btn']);
+    const pressedDefault = tool('lock').attrs['aria-pressed'] === 'false' && tool('hide').attrs['aria-pressed'] === 'false';
+    fire(tool('lock'), 'click');
+    const lockPressed = tool('lock').attrs['aria-pressed'] === 'true';
+    fire(tool('lock'), 'click');
+    fire(tool('hide'), 'click');
+    const hidePressed = tool('hide').attrs['aria-pressed'] === 'true';
+    fire(tool('hide'), 'click');
+    d.select([]);
+    check('lock and hide toolbar buttons sync aria-pressed with selection state', pressedDefault && lockPressed && hidePressed && tool('lock').attrs['aria-pressed'] === 'false');
+    const hudEl = all(canvas.overlay, el => el.attrs.class === 'cydc-hud')[0];
+    canvas.showHud('10 × 20', { x: 100, y: 120 });
+    const hudShown = !!hudEl && !hudEl.hidden && hudEl.text === undefined && textOf(hudEl) === '10 × 20';
+    canvas.showHud('');
+    check('canvas.showHud displays and hides the live HUD badge', hudShown && !!hudEl && hudEl.hidden === true);
 
     // bounded timers, reveal, dispose
     for (let i = 0; i < 50; i++) { canvas.announce('n' + i); canvas.flash(['w_btn']); d.select([i % 2 ? 'w_btn' : 'w_pnl']); }
@@ -1912,6 +1966,20 @@ for (const file of ['cyd-creator-designer.js', 'cyd-creator-interact.js']) {
     check('the released lock enables them again', fieldset().disabled !== true);
     d.select(['w_btn', 'w_img']);
     check('a multi selection lists the widgets', panel() === 'multi' && all(insp, el => el.tagName === 'LI').length === 2);
+    const multiSub = all(insp, el => el.attrs.class === 'cydc-insp-sub')[0];
+    const multiItems = all(insp, el => el.attrs.class === 'cydc-multi-item');
+    const multiChips = all(insp, el => el.attrs.class === 'cydc-multi-actions');
+    check('multi selection shows bounding box and quick-action chips inside its fieldset',
+        !!multiSub && textOf(multiSub).includes('×') && multiItems.length === 2 && multiChips.length === 1 && !fieldset().disabled);
+    fire(multiItems[0], 'click');
+    check('clicking a multi-select item narrows selection to that widget', d.selection.join() === 'w_btn' && panel() === 'w_btn');
+    d.select(['w_btn', 'w_img']);
+    inst.readonly = true;
+    shellBus.emit('readonly:changed', true);
+    const multiDisabledRo = fieldset().disabled === true;
+    inst.readonly = false;
+    shellBus.emit('readonly:changed', false);
+    check('read-only disables multi-select quick actions', multiDisabledRo && !fieldset().disabled);
     d.commands.run('settings', [{ op: 'set_settings', set: { wifi: 'optional' } }]);
     d.setScreen(d.SYSTEM_WIFI);
     check('the Wi-Fi system screen shows its hint', panel() === 'system' && !fieldset());

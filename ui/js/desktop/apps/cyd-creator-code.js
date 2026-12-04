@@ -568,6 +568,7 @@
                 },
                 owner: b
             });
+            input.addEventListener('input', () => d.setError(''));
             input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); d.el.querySelector('[data-cc-dialog-action="ok"]').click(); } });
             input.select();
             return d.promise;

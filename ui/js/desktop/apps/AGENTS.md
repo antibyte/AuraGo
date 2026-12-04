@@ -2298,6 +2298,11 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   (`checkCYDCreatorModule`; `knownOversizedContinuations` does not exempt them; `app.js` is near 900 lines).
 - `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
   Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
+  Recent projects offer inline rename (`api.renameProject`) and a conditional live filter (`.cydc-home-filter`, shown only
+  for 5+ projects so 1–4-project height stays fixed). New Project enforces NV3041A portrait exclusion
+  (`syncOrientation()`), supports Enter-to-create on the name field, and clears dialog errors on input.
+- `cyd-creator-dock.js` shows build history (with `duration_ms` appended to `usageLine`), status, Copy log
+  (`data-cc-log-action="copy"`, 1.5 s `"Copied"` feedback), cancel, download, Problems, and tab registration.
 - `cyd-creator-app.js` builds one `inst` per window and composes dock, code, agent, home and, when
   `P.designer` exists, the designer. `inst.flushAll()` → Promise<boolean> saves layout and code. `inst.api` is
   `Object.create(P.api)` whose `startJob` flushes first and throws the save error when that fails (override
@@ -2371,13 +2376,16 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 
 - `cyd-creator-icons.js` loads before the inspector and provides the image/button
   library through `inst.iconCatalog` and `inst.importIcon`, with the same flush,
-  project-switch and autosave protection as image upload. Snapshot a selection
+  project-switch and autosave protection as image upload. Double-clicking `.cydc-icon-choice`
+  inserts immediately (when editable), and opening scrolls the active choice into view. Snapshot a selection
   before awaiting import. Commit assignment as one undoable transaction and
   retain imported assets during concurrent local edits. Lazy previews use
   RGB565 PNGs or alpha masks; animate only the selection, respect reduced
   motion, and dispose observers with the dialog. Names/filters/errors belong
   to all 16 CYD locales. Browser test: `TestDesktopCYDCreatorIconsBrowser`.
   Shared motif/artwork/export rules live in `assets/cyd-icons/AGENTS.md`; category translations follow the catalog's category IDs.
+- Inspector asset rows (`cyd-creator-inspector-fields.js`, `cyd-creator-inspector.js`) place the Icon library chip inside `.cydc-asset-row` next to Upload image with the format hint below. Multi-selection shows the combined bounding box in `.cydc-insp-sub`, quick-action chips (`.cydc-multi-actions` inside `<fieldset>`), and clickable `.cydc-multi-item` rows to narrow selection to one widget.
+- Canvas toolbar & viewport (`cyd-creator-canvas.js`, `cyd-creator-interact.js`) include Undo/Redo (`canUndo`/`canRedo`), Duplicate, Lock/Hide `aria-pressed` sync, a live `.cydc-hud` coordinate/dimension readout during drag and resize, `Ctrl/Cmd+wheel` zoom, and widget double-click to select, open Properties, and focus the first editable field (`prop:text`, `prop:title`, `name`).
 - Image widgets fit their source proportionally into the current widget rectangle, including live resize previews, masks and all animation frames. Icon insertion/replacement preserves that rectangle, including edits made during import. The picker size selects source resolution and memory use; it is independent of image widget geometry. Button icons retain their selected source size.
 - The eleven designer modules load right after `cyd-creator-events.js` in this order (`cydDesignerScripts`,
   `TestCYDCreatorDesignerModulesLoadInOrder`): `cyd-creator-geometry`, `-model`, `-render` (pure, run in Node),
@@ -2539,8 +2547,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `flash.error_device_url` and `flash.error_tls_pin` (decision D4: set `cyd_creator.ota.public_url`). Without Web
   Serial the dialog says why (`flash.unsupported_<reason>`) and offers only "Download image" (merged.bin at 0x0).
 - Monitor (`P.monitor`): dock tab `monitor` (order 1, `cyd_creator.dock.monitor`), states disconnected, connected,
-  flashing and lost; 5000-line ring buffer, timestamps, filter, pause, clear, reset, baud rates 9600–921600
-  (default 115200; baud and timestamps remembered in `aurago.cydcreator.monitor.v1`). `Backtrace:` lines get
+  flashing and lost; 5000-line ring buffer, timestamps, filter, pause, clear, Copy (`data-cc-monitor-action="copy"`, copies
+  visible filtered lines with timestamps when enabled, else sets `monitor.attach_empty` notice), reset, baud rates
+  9600–921600 (default 115200; baud and timestamps remembered in `aurago.cydcreator.monitor.v1`). `Backtrace:` lines get
   "Decode" (`POST builds/{id}/decode-backtrace` with the build last flashed from this browser, else the newest
   green one); "Attach log" hands at most 16 KiB of the selected or visible lines to `inst.agent.attachLog`.
 - OTA dialog (`P.devices.open`): devices with state (pending, online, offline), board, build, last seen, target,

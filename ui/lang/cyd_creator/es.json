@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "Robot",
   "cyd_creator.icons.motif.bird": "Pájaro",
   "cyd_creator.icons.motif.rocket": "Cohete",
-  "cyd_creator.icons.category_characters": "Personajes y animales"
+  "cyd_creator.icons.category_characters": "Personajes y animales",
+  "cyd_creator.designer.undo": "Deshacer (Ctrl+Z)",
+  "cyd_creator.designer.redo": "Rehacer (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "Duplicar (Ctrl+D)",
+  "cyd_creator.home.rename": "Renombrar proyecto",
+  "cyd_creator.home.rename_project": "Renombrar {{name}}",
+  "cyd_creator.home.filter_projects": "Filtrar proyectos",
+  "cyd_creator.home.filter_empty": "No hay proyectos coincidentes.",
+  "cyd_creator.dock.copy_log": "Copiar registro",
+  "cyd_creator.dock.copied": "Copiado",
+  "cyd_creator.monitor.copy": "Copiar"
 }

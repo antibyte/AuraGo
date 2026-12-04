@@ -297,8 +297,10 @@
             });
             case 'symbol': return F.select(label, key, [['', t.or('cyd_creator.designer.symbol_none', 'No symbol')]].concat((d.inst.caps.symbols || []).map(s => [s, P.render.symbolGlyph(s) + '  ' + s])), str(value), v => commit(v, true));
             case 'list': return F.list(label, key, Array.isArray(value) ? value.map(str) : [], ps.name === 'keys', guard(key, listCheck(w, spec, ps)), v => commit(v));
-            case 'asset': return [F.asset(d, label, key, str(value), ui.uploading.has(w.id), v => setWidget(w.id, { props: { [ps.name]: v || null, icon_frames: null, icon_animate: null, icon_origin: null } }, null, true), file => upload(w.id, file)),
-                P.iconLibrary ? h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'icon-library', on: { click: () => P.iconLibrary.open(d, w.id, bag) } }, t.or('cyd_creator.icons.title', 'Icon library')) : null];
+            case 'asset': return F.asset(d, label, key, str(value), ui.uploading.has(w.id),
+                v => setWidget(w.id, { props: { [ps.name]: v || null, icon_frames: null, icon_animate: null, icon_origin: null } }, null, true),
+                file => upload(w.id, file),
+                P.iconLibrary ? h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'icon-library', on: { click: () => P.iconLibrary.open(d, w.id, bag) } }, t.or('cyd_creator.icons.title', 'Icon library')) : null);
             default: return F.text(label, key, str(value), guard(key, textCheck(limit), { maxlength: limit }), v => commit(v));
             }
         }
@@ -486,10 +488,28 @@
                     section(t.or('cyd_creator.designer.section_events', 'Events'), eventsEditor(w, spec))));
         }
 
-        function multiPanel(ids) {
+        function multiPanel(ids, ro) {
+            const rects = ids.map(id => M.absRect(d.project(), id, d.env())).filter(Boolean);
+            const bounds = rects.length ? P.geometry.bounds(rects) : null;
+            const glyphs = (P.designerPalette && P.designerPalette.GLYPHS) || {};
             return h('div', { class: 'cydc-insp', 'data-cc-inspect': 'multi' },
-                h('div', { class: 'cydc-insp-head' }, h('h3', {}, t.or('cyd_creator.designer.multi_title', '{count} widgets selected', { count: ids.length }))),
-                h('ul', { class: 'cydc-multi-list', role: 'list' }, ids.map(id => { const w = current(id); return w ? h('li', {}, h('span', {}, str(w.name) || widgetLabel(w.type)), h('span', { class: 'cydc-layer-type' }, widgetLabel(w.type))) : null; })),
+                h('div', { class: 'cydc-insp-head' },
+                    h('h3', {}, t.or('cyd_creator.designer.multi_title', '{count} widgets selected', { count: ids.length })),
+                    bounds ? h('span', { class: 'cydc-insp-sub' }, Math.round(bounds.x) + ', ' + Math.round(bounds.y) + ' · ' + Math.round(bounds.w) + ' × ' + Math.round(bounds.h)) : null),
+                h('fieldset', { class: 'cydc-fieldset', disabled: ro },
+                    h('div', { class: 'cydc-multi-actions' },
+                        h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'multi:duplicate', on: { click: () => d.commands.duplicate() } }, icon('copy'), t.or('cyd_creator.designer.duplicate', 'Duplicate (Ctrl+D)')),
+                        h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'multi:lock', on: { click: () => d.commands.toggle('locked') } }, icon('lock'), t.or('cyd_creator.designer.lock', 'Lock')),
+                        h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'multi:hide', on: { click: () => d.commands.toggle('hidden') } }, icon('eye-off'), t.or('cyd_creator.designer.hide', 'Hide')),
+                        h('button', { type: 'button', class: 'cydc-chip', 'data-cc-focus': 'multi:delete', on: { click: () => d.commands.remove() } }, icon('trash'), t.or('cyd_creator.designer.delete', 'Delete')))),
+                h('ul', { class: 'cydc-multi-list', role: 'list' }, ids.map(id => {
+                    const w = current(id);
+                    if (!w) return null;
+                    return h('li', {}, h('button', { type: 'button', class: 'cydc-multi-item', 'data-cc-multi-id': id, on: { click: () => d.select([id]) } },
+                        h('span', { class: 'cydc-insp-glyph', 'aria-hidden': 'true' }, glyphs[w.type] || '◆'),
+                        h('span', { class: 'cydc-layer-name' }, str(w.name) || widgetLabel(w.type)),
+                        h('span', { class: 'cydc-layer-type' }, widgetLabel(w.type))));
+                })),
                 h('p', { class: 'cydc-panel-hint' }, t.or('cyd_creator.designer.multi_hint', 'Use the toolbar above the screen to align, distribute, lock or delete them.')));
         }
 
@@ -515,7 +535,7 @@
                 ui.issuesOf = () => { const cur = current(id); return cur ? d.issuesFor(cur) : []; };
                 node = widgetPanel(one, ro);
             } else if (panel === 'multi') {
-                node = multiPanel(d.selection);
+                node = multiPanel(d.selection, ro);
             } else {
                 ui.issuesOf = () => d.issues.filter(i => !i.widget && !i.screen);
                 node = projectPanel(ro);

@@ -44,7 +44,7 @@
         const selection = Object.assign({ style: 'modern', tone: 'color', motif: 'home', size: Math.max(d.screenSize().w, d.screenSize().h) >= 800 ? 48 : 32 }, origin({ icon: (w.props || {}).icon_origin }) || origin(old) || {});
         selection.animated = !!(w.props || {}).icon_animate;
         Object.assign(selection, overrides || {});
-        let catalog, category = '', query = '', disposed = false, pending = false, observer;
+        let catalog, category = '', query = '', disposed = false, pending = false, scrolled = false, observer;
         const body = dom(h('div', { class: 'cydc-icon-picker' }, iconText('loading', 'Loading icons…')));
         const dialog = P.dialog.open(d.inst.root, {
             owner, title: iconText('title', 'Icon library'), body, className: 'cydc-icon-dialog',
@@ -111,9 +111,23 @@
                         h('small', {}, iconText('memory_hint', 'Shared images count once. The final size is checked on import. Resize images using their canvas handles.')))),
                 h('div', { class: 'cydc-icon-grid', 'aria-label': iconText('title', 'Icon library') }, visible.map(m => h('button', {
                     type: 'button', class: 'cydc-icon-choice', 'aria-pressed': m.id === selection.motif ? 'true' : 'false', 'data-cc-icon': m.id, 'data-cc-focus': 'icon:' + m.id,
-                    on: { click() { selection.motif = m.id; render(); } }
+                    on: {
+                        click() { selection.motif = m.id; render(); },
+                        dblclick() {
+                            if (pending || d.readonly()) return;
+                            selection.motif = m.id;
+                            render();
+                            const btn = dialog && dialog.el && typeof dialog.el.querySelector === 'function' ? dialog.el.querySelector('[data-cc-dialog-action="insert"]') : null;
+                            if (btn && !btn.disabled) btn.click();
+                        }
+                    }
                 }, preview(m, false), h('span', {}, name(m.id))))),
                 visible.length ? null : h('p', { role: 'status' }, iconText('empty', 'No matching icons'))));
+            if (!scrolled) {
+                scrolled = true;
+                const hit = typeof body.querySelector === 'function' ? body.querySelector('.cydc-icon-choice[aria-pressed="true"]') : null;
+                if (hit && typeof hit.scrollIntoView === 'function') hit.scrollIntoView({ block: 'nearest' });
+            }
             const loadMask = el => { el.style.maskImage = el.dataset.ccMask; el.style.webkitMaskImage = el.dataset.ccMask; };
             if (window.IntersectionObserver) observer = new IntersectionObserver(entries => {
                 for (const entry of entries) if (entry.isIntersecting) { loadMask(entry.target); observer.unobserve(entry.target); }

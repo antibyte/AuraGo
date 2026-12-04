@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "Robot",
   "cyd_creator.icons.motif.bird": "Uccello",
   "cyd_creator.icons.motif.rocket": "Razzo",
-  "cyd_creator.icons.category_characters": "Personaggi e animali"
+  "cyd_creator.icons.category_characters": "Personaggi e animali",
+  "cyd_creator.designer.undo": "Annulla (Ctrl+Z)",
+  "cyd_creator.designer.redo": "Ripeti (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "Duplica (Ctrl+D)",
+  "cyd_creator.home.rename": "Rinomina progetto",
+  "cyd_creator.home.rename_project": "Rinomina {{name}}",
+  "cyd_creator.home.filter_projects": "Filtra progetti",
+  "cyd_creator.home.filter_empty": "Nessun progetto corrispondente.",
+  "cyd_creator.dock.copy_log": "Copia registro",
+  "cyd_creator.dock.copied": "Copiato",
+  "cyd_creator.monitor.copy": "Copia"
 }

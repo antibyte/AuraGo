@@ -48,6 +48,7 @@
         let gesture = null;
         const locked = () => d.readonly() || d.isSystem();
         const radius = () => Math.max(2, GUIDE_PX / (d.zoom || 1));
+        const setHud = (text, rect) => { if (typeof canvas.showHud === 'function') canvas.showHud(text, rect); };
         const far = (a, ev) => Math.hypot(ev.clientX - a.x, ev.clientY - a.y) >= THRESHOLD;
         // world is a pointer's unrounded device position: measured against the screen host, so a
         // viewport scrolled during a gesture keeps the widget under the pointer.
@@ -127,11 +128,14 @@
                 canvas.previewMove(ids, delta);
                 canvas.showGuides(snapped.guides);
                 canvas.showDrop(drop && drop.widget.id !== parentId ? drop.rect : null);
+                const movedRect = G.translate(abs0, delta.x, delta.y);
+                setHud(ids.length === 1 ? 'x: ' + Math.round(movedRect.x) + ', y: ' + Math.round(movedRect.y) : Math.round(movedRect.x) + ', ' + Math.round(movedRect.y) + ' · ' + ids.length, movedRect);
             }, (ev, cancelled) => {
                 gesture = null;
                 canvas.root.classList.remove('is-dragging');
                 canvas.showGuides(null);
                 canvas.showDrop(null);
+                setHud(null);
                 if (!moved) return;
                 if (cancelled) { canvas.render(); return; }
                 commitMove(ids, delta, drop, parentId);
@@ -199,10 +203,12 @@
                 last = G.clampInto(r, frame);
                 if (last.x !== r.x || last.y !== r.y) canvas.showGuides(null);
                 canvas.previewResize(id, last);
+                setHud(Math.round(last.w) + ' × ' + Math.round(last.h), last);
             }, (ev, cancelled) => {
                 gesture = null;
                 canvas.root.classList.remove('is-resizing');
                 canvas.showGuides(null);
+                setHud(null);
                 if (!moved) return;
                 if (cancelled) { canvas.render(); return; }
                 const clamped = G.clampInto(last, frame);
@@ -388,6 +394,29 @@
         }
 
         bag.on(canvas.viewport, 'pointerdown', onPointerDown);
+        bag.on(canvas.viewport, 'wheel', event => {
+            if (!event.ctrlKey && !event.metaKey) return;
+            event.preventDefault();
+            const step = event.deltaY < 0 ? 1 : (event.deltaY > 0 ? -1 : 0);
+            if (step) d.setZoom((d.zoom || 1) + step);
+        }, { passive: false });
+        bag.on(canvas.viewport, 'dblclick', event => {
+            if (locked() || gesture) return;
+            const wEl = event.target && event.target.closest ? event.target.closest('[data-cc-widget-id]') : null;
+            if (!wEl) return;
+            d.select([wEl.dataset.ccWidgetId]);
+            if (typeof d.inst.showPanel === 'function') d.inst.showPanel('properties');
+            const rootEl = d.inst.root;
+            if (!rootEl || typeof rootEl.querySelector !== 'function') return;
+            for (const key of ['prop:text', 'prop:title', 'name']) {
+                const field = rootEl.querySelector('[data-cc-field="' + key + '"]');
+                if (field && !field.disabled) {
+                    field.focus();
+                    if (typeof field.select === 'function') field.select();
+                    break;
+                }
+            }
+        });
         // A used key stops here, so desktop-wide shortcuts (Delete on a selected desktop icon) do
         // not run as well; keys the designer does not use (Ctrl+S, Tab) bubble on. Enter, Delete,
         // Backspace and F2 never leave the canvas, its toolbar included (as in the palette and the

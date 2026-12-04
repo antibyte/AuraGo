@@ -835,6 +835,29 @@ function makeDock(prefs, listed, logs, rootHeight) {
     eq('a reload keeps a build reported while it ran, and its selection', [d.dock.builds.list().map(x => x.id), d.dock.builds.selected().id], [['cb_12', 'cb_8'], 'cb_12']);
     d.dock.dispose();
 }
+{
+    const copied = [];
+    const hadNav = Object.prototype.hasOwnProperty.call(sandbox, 'navigator');
+    const prevNav = sandbox.navigator;
+    sandbox.navigator = { clipboard: { writeText: text => { copied.push(text); return Promise.resolve(); } } };
+    const d = makeDock(null, [Object.assign(dockBuild('cb_copy', 'succeeded', 1), { usage: { flash_used: 100, flash_total: 200, ram_used: 50, ram_total: 100, duration_ms: 4200 } })], { cb_copy: 'line one\nline two\n' });
+    try {
+        const copyBtn = findNode(d.dock.el, n => n.dataset && n.dataset.ccLogAction === 'copy');
+        const hiddenBeforeLog = copyBtn.hidden === true;
+        d.release();
+        await settle();
+        const usageEl = findNode(d.dock.el, n => n.dataset && n.dataset.ccBuildUsage !== undefined);
+        const shownWithLog = copyBtn.hidden === false;
+        const hasDuration = !!usageEl && usageEl.textContent.includes(P.format.duration(4200));
+        copyBtn.click();
+        await settle();
+        check('build log shows duration, reveals Copy log when non-empty and copies the log text',
+            hiddenBeforeLog && shownWithLog && hasDuration && copied[0] === 'line one\nline two' && copyBtn.textContent === d.inst.t('cyd_creator.dock.copied'));
+    } finally {
+        d.dock.dispose();
+        if (hadNav) sandbox.navigator = prevNav; else delete sandbox.navigator;
+    }
+}
 
 // ── dialog (cyd-creator-core.js): only the topmost dialog takes keys; owners close theirs ──
 const docKeys = [];
@@ -1531,11 +1554,11 @@ function homeProject(id, minute) {
 // create(body) and del(id) → promises of the API answers.
 async function makeHome(opts) {
     const o = opts || {};
-    const calls = { list: 0, create: [], open: [], del: [], notify: [] };
+    const calls = { list: 0, create: [], rename: [], open: [], del: [], notify: [] };
     const inst = {
         t: P.i18n({}), bus: P.createBus(), root: attachedHost(), readonly: false,
         caps: {
-            boards: [{ id: 'cyd_2432s028r', label: 'CYD 2.8"', status: 'verified', chip: 'esp32', display: { width: 320, height: 240, driver: 'ili9341' } }],
+            boards: o.boards || [{ id: 'cyd_2432s028r', label: 'CYD 2.8"', status: 'verified', chip: 'esp32', display: { width: 320, height: 240, driver: 'ili9341' } }],
             themes: [{ id: 'dark_sun', tokens: {} }], languages: ['en', 'de']
         },
         domId: suffix => 'cc_home_test_' + suffix,
@@ -1543,6 +1566,7 @@ async function makeHome(opts) {
         api: {
             listProjects: () => { calls.list++; return o.list ? o.list(calls.list) : Promise.resolve([]); },
             createProject: body => { calls.create.push(body); return o.create ? o.create(body) : Promise.resolve({ id: 'ccp_new' }); },
+            renameProject: (id, name) => { calls.rename.push([id, name]); return o.rename ? o.rename(id, name) : Promise.resolve({ id, name }); },
             deleteProject: id => { calls.del.push(id); return o.del ? o.del(id) : Promise.resolve(true); }
         },
         confirm: () => Promise.resolve(true),
@@ -1619,6 +1643,57 @@ function rejectable() {
     const lists = h.calls.list;
     await h.home.refresh();
     eq('a disposed start screen does not refresh', h.calls.list, lists);
+}
+{
+    // NV3041A portrait lock in New Project, project rename, and conditional 5+-project filter
+    const hOri = await makeHome({
+        boards: [
+            { id: 'cyd_2432s028r', label: 'CYD 2.8"', status: 'verified', chip: 'esp32', display: { width: 320, height: 240, driver: 'ili9341' } },
+            { id: 'cyd_nv3041a', label: 'CYD 4.3" NV3041A', status: 'verified', chip: 'esp32s3', display: { width: 480, height: 272, driver: 'NV3041A', native_orientation: 'landscape' } }
+        ]
+    });
+    hOri.home.openNewProject('designer');
+    const iliRadio = hOri.inDialog('ccBoard', 'cyd_2432s028r');
+    const nvRadio = hOri.inDialog('ccBoard', 'cyd_nv3041a');
+    const orientSel = hOri.inDialog('ccField', 'orientation');
+    orientSel.value = 'portrait';
+    iliRadio.checked = false;
+    nvRadio.checked = true;
+    nvRadio.parentNode.parentNode.dispatch('change');
+    const opts = Array.from(orientSel.children);
+    const portraitDisabled = opts.filter(o => o.value.startsWith('portrait')).every(o => o.disabled === true);
+    const landscapeEnabled = opts.filter(o => o.value.startsWith('landscape')).every(o => !o.disabled);
+    eq('NV3041A board in New Project disables portrait orientations and resets to landscape',
+        [portraitDisabled, landscapeEnabled, orientSel.value], [true, true, 'landscape']);
+    pressKey('Escape');
+    hOri.home.dispose();
+
+    const hRen = await makeHome({ list: () => Promise.resolve([homeProject('ccp_1', 1)]) });
+    const renBtn = findNode(hRen.home.el, n => n.dataset && n.dataset.ccAction === 'rename-project');
+    renBtn.click();
+    const listsBefore = hRen.calls.list;
+    hRen.inDialog('ccField', 'rename-project').value = 'Renamed Clock';
+    hRen.inDialog('ccDialogAction', 'ok').click();
+    await settle();
+    eq('project rename submits the new name and refreshes the list', [hRen.calls.rename, hRen.calls.list - listsBefore], [[['ccp_1', 'Renamed Clock']], 1]);
+    hRen.home.dispose();
+
+    const hFour = await makeHome({ list: () => Promise.resolve([1, 2, 3, 4].map(i => homeProject('ccp_' + i, i))) });
+    const fourFilter = findNode(hFour.home.el, n => n.dataset && n.dataset.ccHomeFilter !== undefined);
+    eq('home project filter stays hidden below 5 projects', fourFilter.hidden, true);
+    hFour.home.dispose();
+
+    const hFive = await makeHome({ list: () => Promise.resolve([1, 2, 3, 4, 5].map(i => homeProject('ccp_' + i, i))) });
+    const fiveFilter = findNode(hFive.home.el, n => n.dataset && n.dataset.ccHomeFilter !== undefined);
+    const shownIds = () => hFive.home.el.querySelectorAll('[data-cc-action="open"]').map(n => n.dataset.ccProjectId);
+    const fiveShownBefore = [fiveFilter.hidden, shownIds().length];
+    fiveFilter.value = 'ccp_3';
+    fiveFilter.dispatch('input');
+    const filteredIds = shownIds();
+    fiveFilter.value = '';
+    fiveFilter.dispatch('input');
+    eq('home project filter shows at 5+ projects and filters live', [fiveShownBefore, filteredIds, shownIds().length], [[false, 5], ['ccp_3'], 5]);
+    hFive.home.dispose();
 }
 
 // ── window (cyd-creator-app.js) on the fake DOM: the real modules against a stubbed P.api ──
@@ -2289,6 +2364,67 @@ function holdLayout() {
         [store.get().name, e.inst.layoutVersion, e.inst.layoutSaver.token(), e.be.version(), e.inst.layoutSaver.dirty()],
         ['Mine again', e.be.version(), e.be.version(), e.be.version(), false]);
     e.dispose();
+}
+{
+    // ── monitor (cyd-creator-monitor.js): Copy button with empty vs populated buffer ──
+    sandbox.TextDecoder = TextDecoder;
+    sandbox.TextEncoder = TextEncoder;
+    for (const file of ['cyd-creator-serial.js', 'cyd-creator-monitor.js']) {
+        const full = path.join(apps, file);
+        vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
+    }
+    const copied = [];
+    const hadNav = Object.prototype.hasOwnProperty.call(sandbox, 'navigator');
+    const prevNav = sandbox.navigator;
+    sandbox.navigator = { clipboard: { writeText: text => { copied.push(text); return Promise.resolve(); } } };
+    const savedMgr = P.serial.manager;
+    const tabs = {};
+    const projectBag = P.util.bag();
+    const root = attachedHost();
+    const inst = {
+        t: P.i18n({}), bus: P.createBus(), root, projectBag, projectId: 'ccp_mon', api: {}, builds: { list: () => [] }, lastGreenBuild: () => null,
+        dock: { registerTab(id, def) { tabs[id] = def; } }
+    };
+    const fakeLease = {
+        open: async () => {},
+        setSignals: async () => {},
+        startReader(onData) {
+            onData(new TextEncoder().encode('boot ok\nhello\n'));
+            return async () => {};
+        },
+        close: async () => {},
+        release: async () => {}
+    };
+    P.serial.manager = {
+        ensure: async () => ({ ok: true }),
+        support: () => ({ ok: true }),
+        hasPort: () => true,
+        port: () => null,
+        on: () => () => {},
+        acquire: async () => fakeLease
+    };
+    try {
+        P.monitor.attach(inst);
+        const host = attachedHost();
+        tabs.monitor.mount(host);
+        const copyBtn = findNode(host, n => n.dataset && n.dataset.ccMonitorAction === 'copy');
+        const notice = findNode(host, n => n.dataset && n.dataset.ccMonitorNotice !== undefined);
+        const connectBtn = findNode(host, n => n.dataset && n.dataset.ccMonitorAction === 'connect');
+        copyBtn.click();
+        await settle();
+        const emptyNotice = [!notice.hidden, notice.textContent === inst.t('cyd_creator.monitor.attach_empty'), copied.length];
+        connectBtn.click();
+        await settle();
+        copyBtn.click();
+        await settle();
+        eq('monitor Copy warns on empty buffer and copies visible lines after data arrives',
+            [emptyNotice, copied, copyBtn.textContent === inst.t('cyd_creator.dock.copied')],
+            [[true, true, 0], ['boot ok\nhello'], true]);
+    } finally {
+        projectBag.dispose();
+        P.serial.manager = savedMgr;
+        if (hadNav) sandbox.navigator = prevNav; else delete sandbox.navigator;
+    }
 }
 console.warn = consoleWarn;
 

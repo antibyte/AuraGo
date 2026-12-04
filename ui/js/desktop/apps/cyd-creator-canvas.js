@@ -40,6 +40,9 @@
         const root = dom(h('div', { class: 'cydc-canvas', tabindex: '0', role: 'group', 'aria-roledescription': t('cyd_creator.designer.canvas_role'), 'aria-label': t('cyd_creator.designer.canvas_label'), 'aria-describedby': hintId, ref: ref('root') },
             h('div', { class: 'cydc-canvas-bar', role: 'toolbar', 'aria-label': t('cyd_creator.designer.toolbar_label'), ref: ref('bar') },
                 h('div', { class: 'cydc-tool-group' },
+                    tool('undo', 'undo', 'cyd_creator.designer.undo'),
+                    tool('redo', 'redo', 'cyd_creator.designer.redo')),
+                h('div', { class: 'cydc-tool-group' },
                     tool('zoom-out', 'zoom-out', 'cyd_creator.designer.zoom_out'),
                     h('span', { class: 'cydc-zoom-label', ref: ref('zoom') }),
                     tool('zoom-in', 'zoom-in', 'cyd_creator.designer.zoom_in'),
@@ -54,8 +57,9 @@
                     tool('distribute-v', 'distribute-v', 'cyd_creator.designer.distribute_v')),
                 h('div', { class: 'cydc-tool-group' }, ZORDER.map(z => tool('z-' + z, 'z-' + z, 'cyd_creator.designer.z_' + z))),
                 h('div', { class: 'cydc-tool-group' },
-                    tool('lock', 'lock', 'cyd_creator.designer.lock'),
-                    tool('hide', 'eye-off', 'cyd_creator.designer.hide'),
+                    tool('duplicate', 'copy', 'cyd_creator.designer.duplicate'),
+                    tool('lock', 'lock', 'cyd_creator.designer.lock', { 'aria-pressed': 'false' }),
+                    tool('hide', 'eye-off', 'cyd_creator.designer.hide', { 'aria-pressed': 'false' }),
                     tool('delete', 'trash', 'cyd_creator.designer.delete'))),
             h('div', { class: 'cydc-canvas-viewport', ref: ref('viewport') },
                 h('div', { class: 'cydc-canvas-stage' },
@@ -66,7 +70,8 @@
                                 h('div', { class: 'cydc-overlay-sel', ref: ref('sel') }),
                                 h('div', { class: 'cydc-guides', ref: ref('guides') }),
                                 h('div', { class: 'cydc-marquee', hidden: true, ref: ref('marquee') }),
-                                h('div', { class: 'cydc-drop', hidden: true, ref: ref('drop') })))),
+                                h('div', { class: 'cydc-drop', hidden: true, ref: ref('drop') }),
+                                h('div', { class: 'cydc-hud', hidden: true, ref: ref('hud') })))),
                     h('div', { class: 'cydc-device-label', ref: ref('label') }))),
             h('p', { class: 'cydc-sr-only', id: hintId }, t('cyd_creator.designer.canvas_hint')),
             h('div', { class: 'cydc-sr-only', 'aria-live': 'polite', ref: ref('live') })));
@@ -245,9 +250,14 @@
             refs.zoom.textContent = z() + '×';
             refs.snap.value = String(d.snap);
             tools.get('grid').setAttribute('aria-pressed', String(d.showGrid));
+            const selWidgets = d.selection.map(id => d.find(id)).filter(Boolean).map(f => f.widget);
+            tools.get('lock').setAttribute('aria-pressed', String(selWidgets.length > 0 && selWidgets.every(w => !!w.locked)));
+            tools.get('hide').setAttribute('aria-pressed', String(selWidgets.length > 0 && selWidgets.every(w => !!w.hidden)));
+            setDisabled(tools.get('undo'), ro || !(d.store && typeof d.store.canUndo === 'function' && d.store.canUndo()));
+            setDisabled(tools.get('redo'), ro || !(d.store && typeof d.store.canRedo === 'function' && d.store.canRedo()));
             const need = { 'distribute-h': 3, 'distribute-v': 3 };
             tools.forEach((b, cmd) => {
-                if (/^(align|distribute|z-|lock|hide|delete)/.test(cmd)) setDisabled(b, ro || n < (need[cmd] || 1));
+                if (/^(align|distribute|z-|duplicate|lock|hide|delete)/.test(cmd)) setDisabled(b, ro || n < (need[cmd] || 1));
             });
             setDisabled(tools.get('zoom-out'), z() <= G.ZOOM_MIN);
             setDisabled(tools.get('zoom-in'), z() >= G.ZOOM_MAX);
@@ -292,6 +302,17 @@
             (guides && guides.y || []).forEach(y => { const g = document.createElement('div'); g.className = 'cydc-guide cydc-guide-h'; g.style.top = px(y * scale); refs.guides.appendChild(g); });
         }
         function showRect(el, r) { el.hidden = !r; if (r) place(el, r, z()); }
+        function showHud(text, anchor) {
+            if (!text) { refs.hud.hidden = true; refs.hud.textContent = ''; return; }
+            const scale = z();
+            refs.hud.hidden = false;
+            refs.hud.textContent = String(text);
+            if (anchor) {
+                const top = anchor.y * scale < 28 ? Math.round((anchor.y + anchor.h) * scale) + 6 : Math.max(4, Math.round(anchor.y * scale) - 24);
+                refs.hud.style.left = px(Math.max(4, Math.round(anchor.x * scale)));
+                refs.hud.style.top = px(top);
+            }
+        }
 
         function flash(ids) {
             ids.forEach(id => {
@@ -346,7 +367,9 @@
             if (!b || b.disabled) return;
             const cmd = b.dataset.ccCmd;
             const c = d.commands;
-            if (cmd === 'zoom-in') d.setZoom(z() + 1);
+            if (cmd === 'undo') c.undo();
+            else if (cmd === 'redo') c.redo();
+            else if (cmd === 'zoom-in') d.setZoom(z() + 1);
             else if (cmd === 'zoom-out') d.setZoom(z() - 1);
             else if (cmd === 'zoom-fit') fit(true);
             else if (cmd === 'grid') d.setGrid(!d.showGrid);
@@ -354,6 +377,7 @@
             else if (cmd === 'distribute-h') c.distribute('h');
             else if (cmd === 'distribute-v') c.distribute('v');
             else if (cmd.startsWith('z-')) c.zorder(cmd.slice(2));
+            else if (cmd === 'duplicate') c.duplicate();
             else if (cmd === 'lock') c.toggle('locked');
             else if (cmd === 'hide') c.toggle('hidden');
             else if (cmd === 'delete') c.remove();
@@ -379,7 +403,7 @@
 
         return {
             root, viewport: refs.viewport, host: refs.host, screenEl: refs.screen, overlay: refs.overlay,
-            render, renderOverlay, fit, widgetEl, previewMove, previewResize, showGuides, flash, announce,
+            render, renderOverlay, fit, widgetEl, previewMove, previewResize, showGuides, flash, announce, showHud,
             showMarquee: r => showRect(refs.marquee, r),
             showDrop: r => showRect(refs.drop, r),
             hostRect: () => refs.host.getBoundingClientRect(),

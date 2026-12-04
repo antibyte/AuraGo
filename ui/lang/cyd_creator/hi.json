@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "रोबोट",
   "cyd_creator.icons.motif.bird": "पक्षी",
   "cyd_creator.icons.motif.rocket": "रॉकेट",
-  "cyd_creator.icons.category_characters": "पात्र और जानवर"
+  "cyd_creator.icons.category_characters": "पात्र और जानवर",
+  "cyd_creator.designer.undo": "पूर्ववत करें (Ctrl+Z)",
+  "cyd_creator.designer.redo": "फिर से करें (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "प्रतिलिपि बनाएँ (Ctrl+D)",
+  "cyd_creator.home.rename": "प्रोजेक्ट का नाम बदलें",
+  "cyd_creator.home.rename_project": "{{name}} का नाम बदलें",
+  "cyd_creator.home.filter_projects": "प्रोजेक्ट फ़िल्टर करें",
+  "cyd_creator.home.filter_empty": "कोई मेल खाने वाला प्रोजेक्ट नहीं।",
+  "cyd_creator.dock.copy_log": "लॉग कॉपी करें",
+  "cyd_creator.dock.copied": "कॉपी किया गया",
+  "cyd_creator.monitor.copy": "कॉपी करें"
 }

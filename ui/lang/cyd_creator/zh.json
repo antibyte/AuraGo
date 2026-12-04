@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "机器人",
   "cyd_creator.icons.motif.bird": "鸟",
   "cyd_creator.icons.motif.rocket": "火箭",
-  "cyd_creator.icons.category_characters": "角色与动物"
+  "cyd_creator.icons.category_characters": "角色与动物",
+  "cyd_creator.designer.undo": "撤销 (Ctrl+Z)",
+  "cyd_creator.designer.redo": "重做 (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "复制一份 (Ctrl+D)",
+  "cyd_creator.home.rename": "重命名项目",
+  "cyd_creator.home.rename_project": "重命名 {{name}}",
+  "cyd_creator.home.filter_projects": "筛选项目",
+  "cyd_creator.home.filter_empty": "没有匹配的项目。",
+  "cyd_creator.dock.copy_log": "复制日志",
+  "cyd_creator.dock.copied": "已复制",
+  "cyd_creator.monitor.copy": "复制"
 }

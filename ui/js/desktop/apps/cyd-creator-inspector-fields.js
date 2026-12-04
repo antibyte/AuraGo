@@ -239,7 +239,7 @@
             }), n.node);
         }
 
-        function asset(d, label, key, value, uploading, onSelect, onUpload) {
+        function asset(d, label, key, value, uploading, onSelect, onUpload, extra) {
             const assets = Array.isArray(d.project().assets) ? d.project().assets : [];
             const base = file => String(file || '').split('/').pop();
             const statusId = P.util.uid('cc_hint');
@@ -252,9 +252,10 @@
                             'data-cc-field': key + ':upload', 'data-cc-focus': key + ':upload',
                             on: { change: e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) onUpload(f); } }
                         })),
-                    uploading
-                        ? h('span', { class: 'cydc-field-hint', id: statusId, role: 'status' }, t.or('cyd_creator.designer.asset_uploading', 'Uploading…'))
-                        : h('span', { class: 'cydc-field-hint', id: statusId }, t.or('cyd_creator.designer.asset_hint', 'PNG or JPEG; SVG becomes a PNG in the widget’s size.'))));
+                    extra || null),
+                uploading
+                    ? h('span', { class: 'cydc-field-hint', id: statusId, role: 'status' }, t.or('cyd_creator.designer.asset_uploading', 'Uploading…'))
+                    : h('span', { class: 'cydc-field-hint', id: statusId }, t.or('cyd_creator.designer.asset_hint', 'PNG or JPEG; SVG becomes a PNG in the widget’s size.')));
         }
 
         return { text: textField, textarea, number, optionalNumber, check, select, color, list, asset, isSVG, rasterizeSVG };

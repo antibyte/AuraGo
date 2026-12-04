@@ -113,6 +113,7 @@
         const state = { status: 'disconnected', lease: null, stopReader: null, splitter: null, paused: false, filter: '', seq: 0, rendered: 0, disposed: false, decoded: new Map() };
         let partialTimer = 0;
         let renderTimer = 0;
+        let copyTimer = 0;
 
         const statusPill = el('span', { class: 'cydc-pill', role: 'status', dataset: { ccMonitorStatus: 'disconnected' } });
         const connectBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--primary', dataset: { ccMonitorAction: 'connect' }, text: t('cyd_creator.monitor.connect') });
@@ -124,6 +125,7 @@
         const filterInput = el('input', { type: 'search', class: 'cydc-input cydc-monitor-filter', placeholder: t('cyd_creator.monitor.filter'), 'aria-label': t('cyd_creator.monitor.filter'), dataset: { ccMonitorFilter: '' } });
         const pauseBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', 'aria-pressed': 'false', dataset: { ccMonitorAction: 'pause' }, text: t('cyd_creator.monitor.pause') });
         const clearBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccMonitorAction: 'clear' }, text: t('cyd_creator.monitor.clear') });
+        const copyBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccMonitorAction: 'copy' }, text: t('cyd_creator.monitor.copy') });
         const attachBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccMonitorAction: 'attach' }, text: t('cyd_creator.monitor.attach') });
         const notice = el('p', { class: 'cydc-monitor-notice', hidden: true, dataset: { ccMonitorNotice: '' } });
         const lines = el('div', { class: 'cydc-monitor-lines', role: 'log', 'aria-live': 'off', tabindex: '0', dataset: { ccMonitorLines: '' } });
@@ -131,7 +133,7 @@
         const panel = el('div', { class: 'cydc-monitor' },
             el('div', { class: 'cydc-log-head cydc-monitor-head' }, statusPill, connectBtn, disconnectBtn, resetBtn, baudSelect,
                 el('label', { class: 'cydc-checkline' }, stampBox, el('span', { text: t('cyd_creator.monitor.timestamps') })),
-                filterInput, el('span', { class: 'cydc-dock-spacer' }), pauseBtn, clearBtn, attachBtn),
+                filterInput, el('span', { class: 'cydc-dock-spacer' }), pauseBtn, clearBtn, copyBtn, attachBtn),
             notice, empty, lines);
 
         // The agent panel is created after the monitor (app.js): look it up when it is needed.
@@ -304,6 +306,16 @@
             if (!state.paused) renderAll();
         });
         b.on(clearBtn, 'click', () => { ring.clear(); state.decoded.clear(); renderAll(); });
+        b.on(copyBtn, 'click', () => {
+            const text = ring.all().filter(visible).map(e => (prefs.timestamps ? formatTime(e.time) + ' ' : '') + e.text).join('\n');
+            if (!text.trim()) { setStatus(state.status, 'cyd_creator.monitor.attach_empty'); return; }
+            if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') return;
+            navigator.clipboard.writeText(text).then(() => {
+                copyBtn.textContent = t('cyd_creator.dock.copied');
+                clearTimeout(copyTimer);
+                copyTimer = setTimeout(() => { copyBtn.textContent = t('cyd_creator.monitor.copy'); }, 1500);
+            }, () => {});
+        });
         b.on(attachBtn, 'click', () => {
             const target = agent();
             if (!target) return;
@@ -340,6 +352,7 @@
                 state.disposed = true;
                 clearTimeout(partialTimer);
                 clearTimeout(renderTimer);
+                clearTimeout(copyTimer);
                 stopSession();
                 b.dispose();
             }

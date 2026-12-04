@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "Ρομπότ",
   "cyd_creator.icons.motif.bird": "Πουλί",
   "cyd_creator.icons.motif.rocket": "Πύραυλος",
-  "cyd_creator.icons.category_characters": "Χαρακτήρες και ζώα"
+  "cyd_creator.icons.category_characters": "Χαρακτήρες και ζώα",
+  "cyd_creator.designer.undo": "Αναίρεση (Ctrl+Z)",
+  "cyd_creator.designer.redo": "Επανάληψη (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "Διπλότυπο (Ctrl+D)",
+  "cyd_creator.home.rename": "Μετονομασία έργου",
+  "cyd_creator.home.rename_project": "Μετονομασία {{name}}",
+  "cyd_creator.home.filter_projects": "Φιλτράρισμα έργων",
+  "cyd_creator.home.filter_empty": "Δεν βρέθηκαν έργα.",
+  "cyd_creator.dock.copy_log": "Αντιγραφή καταγραφής",
+  "cyd_creator.dock.copied": "Αντιγράφηκε",
+  "cyd_creator.monitor.copy": "Αντιγραφή"
 }

@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "Robot",
   "cyd_creator.icons.motif.bird": "Pták",
   "cyd_creator.icons.motif.rocket": "Raketa",
-  "cyd_creator.icons.category_characters": "Postavy a zvířata"
+  "cyd_creator.icons.category_characters": "Postavy a zvířata",
+  "cyd_creator.designer.undo": "Zpět (Ctrl+Z)",
+  "cyd_creator.designer.redo": "Znovu (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "Duplikovat (Ctrl+D)",
+  "cyd_creator.home.rename": "Přejmenovat projekt",
+  "cyd_creator.home.rename_project": "Přejmenovat {{name}}",
+  "cyd_creator.home.filter_projects": "Filtrovat projekty",
+  "cyd_creator.home.filter_empty": "Žádné odpovídající projekty.",
+  "cyd_creator.dock.copy_log": "Kopírovat protokol",
+  "cyd_creator.dock.copied": "Zkopírováno",
+  "cyd_creator.monitor.copy": "Kopírovat"
 }

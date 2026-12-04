@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "Robot",
   "cyd_creator.icons.motif.bird": "Vogel",
   "cyd_creator.icons.motif.rocket": "Raket",
-  "cyd_creator.icons.category_characters": "Figuren en dieren"
+  "cyd_creator.icons.category_characters": "Figuren en dieren",
+  "cyd_creator.designer.undo": "Ongedaan maken (Ctrl+Z)",
+  "cyd_creator.designer.redo": "Opnieuw uitvoeren (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "Dupliceren (Ctrl+D)",
+  "cyd_creator.home.rename": "Project hernoemen",
+  "cyd_creator.home.rename_project": "{{name}} hernoemen",
+  "cyd_creator.home.filter_projects": "Projecten filteren",
+  "cyd_creator.home.filter_empty": "Geen overeenkomende projecten.",
+  "cyd_creator.dock.copy_log": "Logboek kopiëren",
+  "cyd_creator.dock.copied": "Gekopieerd",
+  "cyd_creator.monitor.copy": "Kopiëren"
 }

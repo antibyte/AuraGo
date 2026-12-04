@@ -117,14 +117,15 @@
 .cydc-app .cydc-icon-detail { display: flex; gap: 16px; align-items: center; margin: 12px 0; padding: 12px; background: var(--cc-mat-well-color); border-radius: var(--cc-radius); }
 .cydc-app .cydc-icon-detail p { margin: 5px 0; }
 .cydc-app .cydc-icon-detail small { color: var(--cc-muted); }
-.cydc-app .cydc-icon-samples { display: flex; gap: 4px; }
-.cydc-app .cydc-icon-sample { width: 76px; height: 76px; display: grid; place-items: center; border: 1px solid var(--cc-border); }
+.cydc-app .cydc-icon-samples { display: flex; gap: 8px; }
+.cydc-app .cydc-icon-sample { width: 76px; height: 76px; display: grid; place-items: center; border: 1px solid var(--cc-border); border-radius: 6px; }
 .cydc-app .cydc-icon-sample.is-light { background: var(--cc-icon-light); }
 .cydc-app .cydc-icon-sample.is-dark { background: var(--cc-icon-dark); }
 .cydc-app .cydc-icon-sample.is-light .cydc-icon-art { color: var(--cc-icon-dark) !important; }
 .cydc-app .cydc-icon-sample.is-dark .cydc-icon-art { color: var(--cc-icon-light) !important; }
-.cydc-app .cydc-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 5px; max-height: 310px; overflow: auto; }
-.cydc-app .cydc-icon-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 86px; padding: 7px 4px; border: 1px solid var(--cc-mat-btn-border); border-radius: var(--cc-radius); background: var(--cc-mat-btn); box-shadow: var(--cc-mat-btn-shadow); color: var(--cc-mat-btn-text); cursor: pointer; font: inherit; font-size: 11px; overflow-wrap: anywhere; }
+.cydc-app .cydc-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; padding: 2px; max-height: 310px; overflow: auto; }
+.cydc-app .cydc-icon-choice { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 86px; padding: 7px 4px; border: 1px solid var(--cc-mat-btn-border); border-radius: var(--cc-radius); background: var(--cc-mat-btn); box-shadow: var(--cc-mat-btn-shadow); color: var(--cc-mat-btn-text); cursor: pointer; font: inherit; font-size: 11px; overflow-wrap: anywhere; transition: border-color 120ms ease, background-color 120ms ease; }
+.cydc-app .cydc-icon-choice:hover:not([aria-pressed="true"]) { background: var(--cc-mat-btn-hover); border-color: var(--cc-border-strong); }
 .cydc-app .cydc-icon-choice[aria-pressed="true"] { border-color: var(--cc-accent); background: var(--cc-mat-selected); color: var(--cc-mat-selected-text); }
 .cydc-app .cydc-icon-choice .cydc-icon-art { color: currentColor !important; }
 .cydc-app .cydc-icon-choice:focus-visible { outline: 2px solid var(--cc-focus); outline-offset: -3px; }
@@ -205,6 +206,9 @@
 }
 .cydc-app .cydc-pill[data-state="conflict"], .cydc-app .cydc-pill[data-state="failed"] { color: var(--cc-danger-ink); border-color: color-mix(in srgb, var(--cc-danger) 50%, transparent); }
 .cydc-app .cydc-pill[data-state="offline"], .cydc-app .cydc-pill[data-state="locked"], .cydc-app .cydc-pill[data-tone="warning"] { color: var(--cc-warn-ink); border-color: color-mix(in srgb, var(--cc-warn) 50%, transparent); }
+.cydc-app .cydc-pill[data-state="dirty"] { color: var(--cc-warn-ink); border-color: color-mix(in srgb, var(--cc-warn) 45%, transparent); }
+.cydc-app .cydc-pill[data-state="saving"] { color: var(--cc-accent-ink); border-color: color-mix(in srgb, var(--cc-accent) 45%, transparent); }
+.cydc-app .cydc-pill[data-state="saved"] { color: var(--cc-ok-ink); border-color: color-mix(in srgb, var(--cc-ok) 35%, transparent); }
 .cydc-app .cydc-pill-remove { border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; }
 .cydc-app .cydc-tag {
     display: inline-flex;
@@ -293,8 +297,12 @@
 .cydc-app .cydc-action-icon { font-size: 22px; color: var(--cc-accent-ink); }
 .cydc-app .cydc-action-text { color: var(--cc-muted); line-height: 1.45; }
 .cydc-app .cydc-home-recent h3 { margin: 0 0 10px; color: var(--vd-mat-heading-color, inherit); font-family: var(--vd-mat-heading-font, inherit); font-weight: var(--vd-mat-heading-weight, bold); letter-spacing: var(--vd-mat-heading-tracking, normal); text-transform: var(--vd-mat-heading-transform, none); font-size: 15px; }
+.cydc-app .cydc-home-recent-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.cydc-app .cydc-home-recent-head h3 { margin: 0; }
+.cydc-app .cydc-home-filter { width: min(240px, 50%); min-height: 30px; padding: 4px 10px; font-size: 12px; }
 .cydc-app .cydc-project-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cydc-app .cydc-project-row { display: flex; align-items: center; gap: 6px; }
+.cydc-app .cydc-project-row .cydc-icon-btn[data-cc-action="delete-project"]:hover:not(:disabled) { color: var(--cc-danger-ink); background: color-mix(in srgb, var(--cc-danger) 14%, transparent); }
 .cydc-app .cydc-project-open {
     flex: 1 1 auto;
     display: grid;
@@ -327,6 +335,7 @@
     cursor: pointer;
 }
 .cydc-app .cydc-board-option:has(input:checked), .cydc-app .cydc-theme-option:has(input:checked) { border-color: var(--cc-accent); background: var(--cc-mat-selected); color: var(--cc-mat-selected-text); }
+.cydc-app .cydc-board-option:hover, .cydc-app .cydc-theme-option:hover { border-color: var(--cc-border-strong); background: var(--cc-control-hover); }
 .cydc-app .cydc-board-text { flex: 1 1 auto; display: grid; gap: 2px; }
 .cydc-app .cydc-board-label { font-weight: 600; }
 .cydc-app .cydc-board-meta { color: var(--cc-muted); font-size: 12px; }
@@ -416,6 +425,7 @@
     cursor: pointer;
 }
 .cydc-app .cydc-panel-tab[aria-selected="true"] { color: var(--cc-text); border-bottom-color: var(--cc-accent); }
+.cydc-app .cydc-panel-tab:hover:not([aria-selected="true"]), .cydc-app .cydc-dock-tab:hover:not([aria-selected="true"]) { color: var(--cc-text); }
 .cydc-app .cydc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--cc-accent); animation: cydc-pulse 1.4s ease-in-out infinite; }
 @keyframes cydc-pulse { 50% { opacity: 0.35; } }
 .cydc-app .cydc-panel { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
@@ -481,6 +491,8 @@
 .cydc-app .cydc-dock { position: relative; display: flex; flex-direction: column; height: var(--cc-dock-h); min-height: 0; border-top: 1px solid var(--cc-mat-divider); background: var(--cc-mat-side); }
 .cydc-app .cydc-dock.is-collapsed { height: auto; }
 .cydc-app .cydc-dock-handle { position: absolute; left: 0; right: 0; top: -4px; height: 8px; cursor: ns-resize; z-index: 2; touch-action: none; }
+.cydc-app .cydc-dock-handle::after { content: ''; position: absolute; left: 50%; top: 3px; width: 48px; height: 2px; transform: translateX(-50%); border-radius: 999px; background: transparent; transition: background-color 140ms ease; }
+.cydc-app .cydc-dock-handle:hover::after, .cydc-app .cydc-dock-handle:focus-visible::after { background: var(--cc-accent); }
 .cydc-app .cydc-dock.is-collapsed .cydc-dock-handle { display: none; }
 .cydc-app .cydc-dock-bar { display: flex; align-items: center; gap: 4px; padding: 0 6px; border-bottom: 1px solid var(--cc-mat-divider); background: var(--cc-mat-bar); box-shadow: var(--cc-mat-bar-edge); }
 .cydc-app .cydc-dock-tabs { display: flex; gap: 2px; }
@@ -548,10 +560,10 @@
 /* History and job card share one scroller (no box scrolling inside another); it shrinks to nothing
    before the composer is cut off. */
 .cydc-app .cydc-agent-scroll { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; }
-.cydc-app .cydc-agent-log { flex: 0 0 auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.cydc-app .cydc-agent-log { flex: 0 0 auto; padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 8px; }
 .cydc-app .cydc-agent-empty { padding: 24px 16px; }
 .cydc-app .cydc-msg { max-width: 92%; padding: 8px 11px; border-radius: 12px; border: 1px solid var(--cc-mat-divider); background: var(--cc-mat-card-color); box-shadow: var(--cc-mat-card-shadow); }
-.cydc-app .cydc-msg--user { align-self: flex-end; background: var(--cc-accent-soft); border-color: transparent; box-shadow: none; }
+.cydc-app .cydc-msg--user { align-self: flex-end; background: var(--cc-accent-soft); border-color: color-mix(in srgb, var(--cc-accent) 30%, transparent); box-shadow: none; }
 .cydc-app .cydc-msg--system { align-self: center; background: transparent; color: var(--cc-muted); font-size: 12px; box-shadow: none; }
 .cydc-app .cydc-msg.is-pending { opacity: 0.7; }
 .cydc-app .cydc-msg-text { white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
@@ -591,6 +603,7 @@
 .cydc-app .cydc-rev { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px; min-height: 320px; }
 .cydc-app .cydc-rev-list { list-style: none; margin: 0; padding: 4px; display: grid; gap: 4px; align-content: start; overflow: auto; }
 .cydc-app .cydc-rev-item { display: grid; gap: 3px; width: 100%; padding: 8px 10px; border: 1px solid var(--cc-mat-divider); border-radius: var(--cc-radius); background: var(--cc-mat-card-color); color: var(--cc-text); font: inherit; text-align: left; cursor: pointer; }
+.cydc-app .cydc-rev-item:hover:not([aria-pressed="true"]) { border-color: var(--cc-border-strong); background: var(--cc-control-hover); }
 .cydc-app .cydc-rev-item[aria-pressed="true"] { border-color: var(--cc-accent); background: var(--cc-mat-selected); color: var(--cc-mat-selected-text); }
 .cydc-app .cydc-rev-item time { color: var(--cc-muted); font-size: 11px; }
 .cydc-app .cydc-rev-item .cydc-tag { justify-self: start; }
@@ -647,7 +660,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     .cydc-app .cydc-spinner, .cydc-app .cydc-dot { animation: none; }
-    .cydc-app .cydc-action-card, .cydc-app .cydc-tree-tools { transition: none; }
+    .cydc-app .cydc-action-card, .cydc-app .cydc-tree-tools, .cydc-app .cydc-icon-choice, .cydc-app .cydc-dock-handle::after { transition: none; }
 }
 
 /* ==== CYD Creator designer (plan 4b) — begin ============================================== */
@@ -710,8 +723,9 @@
 
 /* ── canvas ─────────────────────────────────────────────────────────────────── */
 .cydc-app .cydc-canvas { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0; background: var(--cc-mat-canvas); }
-.cydc-app .cydc-canvas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: 36px; padding: 2px 8px; border-bottom: 1px solid var(--cc-mat-divider); background: var(--cc-mat-bar-color); }
+.cydc-app .cydc-canvas-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; padding: 2px 8px; border-bottom: 1px solid var(--cc-mat-divider); background: var(--cc-mat-bar-color); }
 .cydc-app .cydc-tool-group { display: flex; align-items: center; gap: 2px; }
+.cydc-app .cydc-tool-group + .cydc-tool-group { padding-left: 8px; border-left: 1px solid var(--cc-mat-divider); }
 .cydc-app .cydc-tool { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--cc-text); font: inherit; cursor: pointer; }
 .cydc-app .cydc-tool-sm { width: 26px; height: 26px; }
 .cydc-app .cydc-tool:hover:not(:disabled) { background: var(--cc-control-hover); }
@@ -728,7 +742,7 @@
    change them together (TestCYDCreatorDesignerStaticContracts/css pins both). */
 .cydc-app .cydc-canvas-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; width: max-content; min-width: 100%; min-height: 100%; padding: 24px; }
 .cydc-app .cydc-device-frame { padding: 14px; border-radius: 18px; background: var(--cc-bezel); box-shadow: var(--cc-bezel-shadow); }
-.cydc-app .cydc-screen-host { position: relative; overflow: hidden; }
+.cydc-app .cydc-screen-host { position: relative; overflow: hidden; box-shadow: 0 0 0 1px var(--cc-halo); }
 .cydc-app .cydc-screen { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 0 0; user-select: none; -webkit-user-select: none; line-height: 1.2; }
 .cydc-app .cydc-screen img, .cydc-drag-ghost img { image-rendering: pixelated; }
 .cydc-app .cydc-w { position: absolute; }
@@ -762,6 +776,7 @@
 .cydc-app .cydc-guide-h { left: 0; right: 0; height: 1px; }
 .cydc-app .cydc-marquee { position: absolute; border: 1px dashed var(--cc-accent); background: color-mix(in srgb, var(--cc-accent) 12%, transparent); }
 .cydc-app .cydc-drop { position: absolute; outline: 2px dashed var(--cc-ok); outline-offset: -2px; background: color-mix(in srgb, var(--cc-ok) 14%, transparent); }
+.cydc-app .cydc-hud { position: absolute; z-index: 2; padding: 2px 6px; border: 1px solid var(--cc-border-strong); border-radius: 4px; background: var(--cc-panel-strong); color: var(--cc-text); font-family: var(--cc-mono); font-size: 11px; font-variant-numeric: tabular-nums; line-height: 1.3; white-space: nowrap; pointer-events: none; }
 /* above the selection boxes and half a dot off the corner: the selected widget's top-right resize
    handle stays three quarters visible under it (the overlay ignores the pointer, so the handle still
    takes the drag) */
@@ -908,6 +923,9 @@
 .cydc-app .cydc-theme-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cydc-app .cydc-board { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .cydc-app .cydc-multi-list li { display: flex; gap: 8px; min-width: 0; }
+.cydc-app .cydc-multi-item { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 4px 8px; border: 1px solid var(--cc-mat-divider); border-radius: 6px; background: var(--cc-mat-card-color); color: var(--cc-text); font: inherit; text-align: left; cursor: pointer; }
+.cydc-app .cydc-multi-item:hover { border-color: var(--cc-accent); background: var(--cc-control-hover); }
+.cydc-app .cydc-multi-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ── touch ──────────────────────────────────────────────────────────────────── */
 @media (pointer: coarse) {
@@ -956,6 +974,7 @@
     .cydc-app .cydc-handle { border-color: Canvas; background: Highlight; }
     .cydc-app .cydc-marquee { border-color: Highlight; }
     .cydc-app .cydc-drop { outline-color: Highlight; }
+    .cydc-app .cydc-hud { forced-color-adjust: auto; border-color: CanvasText; }
     .cydc-app .cydc-canvas:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
     .cydc-app .cydc-tool[aria-pressed="true"], .cydc-app .cydc-tool[aria-pressed="true"]:hover:not(:disabled),
     .cydc-app .cydc-chip[aria-pressed="true"], .cydc-app .cydc-chip[aria-pressed="true"]:hover:not(:disabled),

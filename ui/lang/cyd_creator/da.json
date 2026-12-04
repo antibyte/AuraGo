@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "Robot",
   "cyd_creator.icons.motif.bird": "Fugl",
   "cyd_creator.icons.motif.rocket": "Raket",
-  "cyd_creator.icons.category_characters": "Figurer og dyr"
+  "cyd_creator.icons.category_characters": "Figurer og dyr",
+  "cyd_creator.designer.undo": "Fortryd (Ctrl+Z)",
+  "cyd_creator.designer.redo": "Gentag (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "Dupliker (Ctrl+D)",
+  "cyd_creator.home.rename": "Omdøb projekt",
+  "cyd_creator.home.rename_project": "Omdøb {{name}}",
+  "cyd_creator.home.filter_projects": "Filtrer projekter",
+  "cyd_creator.home.filter_empty": "Ingen matchende projekter.",
+  "cyd_creator.dock.copy_log": "Kopiér log",
+  "cyd_creator.dock.copied": "Kopieret",
+  "cyd_creator.monitor.copy": "Kopiér"
 }

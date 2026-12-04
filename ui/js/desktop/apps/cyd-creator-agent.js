@@ -82,7 +82,7 @@
         const attachmentsRow = el('div', { class: 'cydc-attachments', hidden: true });
         const input = el('textarea', { class: 'cydc-input cydc-agent-input', rows: '3', placeholder: t('cyd_creator.agent.placeholder'), 'aria-label': t('cyd_creator.agent.placeholder'), dataset: { ccAgentInput: '' } });
         const generateBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--ghost', dataset: { ccAgentAction: 'generate' }, text: t('cyd_creator.agent.generate_code'), title: t('cyd_creator.agent.generate_code_hint') });
-        const sendBtn = el('button', { type: 'submit', class: 'cydc-btn cydc-btn--primary', dataset: { ccAgentAction: 'send' }, text: t('cyd_creator.agent.send') });
+        const sendBtn = el('button', { type: 'submit', class: 'cydc-btn cydc-btn--primary', dataset: { ccAgentAction: 'send' }, text: t('cyd_creator.agent.send'), title: t('cyd_creator.agent.send') + ' (Ctrl+Enter)' });
         const composerHint = el('p', { class: 'cydc-form-help', dataset: { ccComposerHint: '' }, hidden: true });
         const composer = el('form', { class: 'cydc-agent-composer', dataset: { ccComposer: '' } },
             attachmentsRow, input, composerHint, el('div', { class: 'cydc-composer-actions' }, generateBtn, el('span', { class: 'cydc-dock-spacer' }), sendBtn));

@@ -230,14 +230,20 @@
         const statusLine = el('span', { class: 'cydc-build-status', role: 'status', dataset: { ccBuildStatus: '' } });
         const usageLine = el('span', { class: 'cydc-build-usage', dataset: { ccBuildUsage: '' } });
         const cancelBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small', dataset: { ccLogAction: 'cancel' }, hidden: true, text: t('cyd_creator.build.cancel') });
+        const copyBtn = el('button', { type: 'button', class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccLogAction: 'copy' }, hidden: true, text: t('cyd_creator.dock.copy_log') });
         const downloadLink = el('a', { class: 'cydc-btn cydc-btn--small cydc-btn--ghost', dataset: { ccLogAction: 'download' }, hidden: true, download: '', text: t('cyd_creator.dock.download_log') });
         const followBox = el('input', { type: 'checkbox', checked: true, dataset: { ccLogFollow: '' } });
         const logPre = el('pre', { class: 'cydc-log-lines', role: 'log', 'aria-live': 'off', tabindex: '0', dataset: { ccLog: '' } });
         const logEmpty = el('p', { class: 'cydc-empty cydc-log-empty', text: t('cyd_creator.dock.no_build') });
         const logPanel = el('div', { class: 'cydc-log' },
-            el('div', { class: 'cydc-log-head' }, buildSelect, statusLine, usageLine, el('span', { class: 'cydc-dock-spacer' }), cancelBtn, downloadLink,
+            el('div', { class: 'cydc-log-head' }, buildSelect, statusLine, usageLine, el('span', { class: 'cydc-dock-spacer' }), cancelBtn, copyBtn, downloadLink,
                 el('label', { class: 'cydc-checkline' }, followBox, el('span', { text: t('cyd_creator.dock.follow') }))),
             logEmpty, logPre);
+        let copyTimer = 0;
+        b.add(() => clearTimeout(copyTimer));
+        function syncCopyBtn() {
+            copyBtn.hidden = !(selectedBuild() && state.lines.length > 0);
+        }
 
         function selectedBuild() { return state.builds.find(x => x.id === state.selected) || null; }
 
@@ -269,9 +275,11 @@
             const u = build.usage || {};
             const flash = P.format.percent(u.flash_used, u.flash_total);
             const ram = P.format.percent(u.ram_used, u.ram_total);
-            usageLine.textContent = flash || ram ? t('cyd_creator.build.usage', { flash: flash || '–', ram: ram || '–' }) : '';
+            const usageText = flash || ram ? t('cyd_creator.build.usage', { flash: flash || '–', ram: ram || '–' }) : '';
+            usageLine.textContent = usageText && u.duration_ms > 0 ? usageText + ' · ' + P.format.duration(u.duration_ms) : usageText;
             // Read-only viewers may cancel too: the server allows the cancel routes in read-only mode.
             cancelBtn.hidden = !ACTIVE_BUILD.has(build.status);
+            syncCopyBtn();
             downloadLink.hidden = false;
             downloadLink.href = inst.api.buildLogUrl(build.id);
             downloadLink.download = build.id + '-build.log';
@@ -296,6 +304,7 @@
             const nodes = state.lines.map(lineNode);
             if (state.truncated) nodes.unshift(noteNode());
             logPre.replaceChildren(...nodes);
+            syncCopyBtn();
             if (state.follow) logPre.scrollTop = logPre.scrollHeight;
         }
 
@@ -324,6 +333,7 @@
                 const note = logPre.firstChild;
                 for (let i = 0; i < overflow && note.nextSibling; i++) note.nextSibling.remove();
             }
+            syncCopyBtn();
             if (state.follow) logPre.scrollTop = logPre.scrollHeight;
         }
 
@@ -452,6 +462,14 @@
         b.on(logPre, 'scroll', () => {
             const atEnd = logPre.scrollHeight - logPre.scrollTop - logPre.clientHeight < 24;
             if (!atEnd && state.follow) { state.follow = false; followBox.checked = false; }
+        });
+        b.on(copyBtn, 'click', () => {
+            if (!state.lines.length || typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') return;
+            navigator.clipboard.writeText(state.lines.join('\n')).then(() => {
+                copyBtn.textContent = t('cyd_creator.dock.copied');
+                clearTimeout(copyTimer);
+                copyTimer = setTimeout(() => { copyBtn.textContent = t('cyd_creator.dock.copy_log'); }, 1500);
+            }, () => {});
         });
         b.on(cancelBtn, 'click', async () => {
             const build = selectedBuild();

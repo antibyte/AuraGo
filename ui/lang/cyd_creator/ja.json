@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "ロボット",
   "cyd_creator.icons.motif.bird": "鳥",
   "cyd_creator.icons.motif.rocket": "ロケット",
-  "cyd_creator.icons.category_characters": "キャラクターと動物"
+  "cyd_creator.icons.category_characters": "キャラクターと動物",
+  "cyd_creator.designer.undo": "元に戻す (Ctrl+Z)",
+  "cyd_creator.designer.redo": "やり直す (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "複製 (Ctrl+D)",
+  "cyd_creator.home.rename": "プロジェクト名を変更",
+  "cyd_creator.home.rename_project": "{{name}} の名前を変更",
+  "cyd_creator.home.filter_projects": "プロジェクトを絞り込む",
+  "cyd_creator.home.filter_empty": "一致するプロジェクトはありません。",
+  "cyd_creator.dock.copy_log": "ログをコピー",
+  "cyd_creator.dock.copied": "コピーしました",
+  "cyd_creator.monitor.copy": "コピー"
 }

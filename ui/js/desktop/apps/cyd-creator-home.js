@@ -56,7 +56,7 @@
         const { el, bag } = P.util;
         const t = inst.t;
         const b = bag();
-        const state = { projects: [], seq: 0, disposed: false };
+        const state = { projects: [], query: '', seq: 0, disposed: false };
 
         function actionCard(action, titleKey, textKey) {
             return el('button', { type: 'button', class: 'cydc-action-card', dataset: { ccAction: action } },
@@ -69,6 +69,7 @@
         const designerCard = actionCard('new-designer', 'cyd_creator.home.new_designer', 'cyd_creator.home.new_designer_text');
         const importCard = actionCard('import', 'cyd_creator.home.import', 'cyd_creator.home.import_text');
         const toolchainHost = el('div', { class: 'cydc-home-toolchain', dataset: { ccToolchain: '' } });
+        const filterInput = el('input', { type: 'search', class: 'cydc-input cydc-home-filter', placeholder: t('cyd_creator.home.filter_projects'), 'aria-label': t('cyd_creator.home.filter_projects'), dataset: { ccHomeFilter: '' }, hidden: true });
         const list = el('ul', { class: 'cydc-project-list', dataset: { ccProjects: '' } });
         const listEmpty = el('p', { class: 'cydc-empty', text: t('cyd_creator.home.no_projects') });
         const readonlyNote = el('p', { class: 'cydc-banner', hidden: true, text: t('cyd_creator.app.readonly_hint') });
@@ -81,7 +82,9 @@
             toolchainHost,
             el('div', { class: 'cydc-home-actions' }, agentCard, designerCard, importCard),
             el('section', { class: 'cydc-home-recent', 'aria-labelledby': inst.domId('home-recent') },
-                el('h3', { id: inst.domId('home-recent'), text: t('cyd_creator.home.recent') }),
+                el('div', { class: 'cydc-home-recent-head' },
+                    el('h3', { id: inst.domId('home-recent'), text: t('cyd_creator.home.recent') }),
+                    filterInput),
                 listEmpty, list),
             el('img', {
                 class: 'cydc-home-logo', src: window.AuraLazyAssets?.versionedURL(logoPath) || logoPath,
@@ -94,8 +97,12 @@
         }
 
         function renderProjects() {
-            listEmpty.hidden = state.projects.length > 0;
-            list.replaceChildren(...state.projects.map(project => {
+            filterInput.hidden = state.projects.length < 5;
+            const q = state.projects.length >= 5 ? state.query.trim().toLowerCase() : '';
+            const visible = q ? state.projects.filter(project => String(project.name || '').toLowerCase().includes(q) || boardLabel(project.board).toLowerCase().includes(q)) : state.projects;
+            listEmpty.hidden = visible.length > 0;
+            listEmpty.textContent = t(state.projects.length > 0 && q ? 'cyd_creator.home.filter_empty' : 'cyd_creator.home.no_projects');
+            list.replaceChildren(...visible.map(project => {
                 const badges = [];
                 if (project.locked_by_job) badges.push(el('span', { class: 'cydc-tag', dataset: { tone: 'accent' }, text: t('cyd_creator.home.badge_agent') }));
                 if (project.has_draft) badges.push(el('span', { class: 'cydc-tag', dataset: { tone: 'warning' }, text: t('cyd_creator.home.badge_draft') }));
@@ -107,12 +114,17 @@
                     el('span', { class: 'cydc-project-meta', text: [boardLabel(project.board), themeName(t, project.theme), P.format.time(project.updated_at)].filter(Boolean).join(' · ') }),
                     badges.length ? el('span', { class: 'cydc-project-badges' }, badges) : null);
                 open.addEventListener('click', () => inst.openProject(project.id));
+                const rename = el('button', {
+                    type: 'button', class: 'cydc-icon-btn', dataset: { ccAction: 'rename-project', ccProjectId: project.id },
+                    disabled: inst.readonly || !!project.locked_by_job, 'aria-label': t('cyd_creator.home.rename_project', { name: project.name }), title: t('cyd_creator.home.rename'), text: '✎'
+                });
+                rename.addEventListener('click', () => renameProject(project));
                 const del = el('button', {
                     type: 'button', class: 'cydc-icon-btn', dataset: { ccAction: 'delete-project', ccProjectId: project.id },
                     disabled: inst.readonly || !!project.locked_by_job, 'aria-label': t('cyd_creator.home.delete_project', { name: project.name }), title: t('cyd_creator.home.delete'), text: '×'
                 });
                 del.addEventListener('click', () => deleteProject(project, del));
-                return el('li', { class: 'cydc-project-row' }, open, del);
+                return el('li', { class: 'cydc-project-row' }, open, rename, del);
             }));
         }
 
@@ -155,6 +167,45 @@
             }
         }
 
+        function renameProject(project) {
+            if (inst.readonly || project.locked_by_job) return null;
+            const input = el('input', { class: 'cydc-input', type: 'text', value: project.name || '', maxlength: String(NAME_MAX), autofocus: true, dataset: { ccField: 'rename-project' } });
+            const d = P.dialog.open(inst.root, {
+                title: t('cyd_creator.home.rename'),
+                body: field('cyd_creator.home.name', input),
+                actions: [{ id: 'cancel', label: t('cyd_creator.app.cancel') }, { id: 'ok', label: t('cyd_creator.app.ok'), kind: 'primary' }],
+                owner: b,
+                async onAction(id, dialog) {
+                    if (id !== 'ok') { dialog.close(null); return; }
+                    const next = input.value.trim();
+                    if (!next) { dialog.setError(t('cyd_creator.home.name_required')); input.focus(); return; }
+                    if (next === project.name) { dialog.close(null); return; }
+                    dialog.setError('');
+                    dialog.setBusy(true);
+                    try {
+                        const updated = await inst.api.renameProject(project.id, next);
+                        if (dialog.closed) { if (!state.disposed) refresh(); return; }
+                        dialog.close(updated);
+                        await refresh();
+                    } catch (err) {
+                        if (dialog.closed) { inst.notify('error', P.errors.message(t, err)); return; }
+                        dialog.setBusy(false);
+                        dialog.setError(P.errors.message(t, err));
+                    }
+                }
+            });
+            input.addEventListener('input', () => d.setError(''));
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && !event.isComposing) {
+                    event.preventDefault();
+                    const ok = d.el.querySelector('[data-cc-dialog-action="ok"]');
+                    if (ok && !ok.disabled) ok.click();
+                }
+            });
+            input.select();
+            return d.promise;
+        }
+
         // ── new project dialog ──
         function field(labelKey, control, helpKey) {
             return el('label', { class: 'cydc-form-field' }, el('span', { class: 'cydc-form-label', text: t(labelKey) }), control,
@@ -190,6 +241,20 @@
                 ORIENTATIONS.map(o => el('option', { value: o, text: t('cyd_creator.orientation.' + o) })));
             const languageSelect = el('select', { class: 'cydc-select', dataset: { ccField: 'language' } },
                 languages.map(code => el('option', { value: code, selected: code === uiLang, text: languageName(code) })));
+            function syncOrientation() {
+                const boardId = (boardGroup.querySelector('input:checked') || {}).value || '';
+                const board = boards.find(x => x.id === boardId);
+                const display = (board && board.display) || {};
+                const native = display.driver === 'NV3041A' ? (display.native_orientation || 'landscape') : '';
+                const opts = Array.from(orientationSelect.children);
+                opts.forEach(opt => {
+                    opt.disabled = !!native && opt.value.startsWith('portrait') !== (native === 'portrait');
+                });
+                const current = opts.find(opt => opt.value === orientationSelect.value);
+                if (native && (!current || current.disabled)) orientationSelect.value = native;
+            }
+            boardGroup.addEventListener('change', syncOrientation);
+            syncOrientation();
             const body = [
                 field('cyd_creator.home.name', nameInput),
                 mode === 'agent' ? field('cyd_creator.home.description', descInput, 'cyd_creator.home.description_help') : null,
@@ -230,6 +295,15 @@
                     }
                 }
             });
+            nameInput.addEventListener('input', () => d.setError(''));
+            descInput.addEventListener('input', () => d.setError(''));
+            nameInput.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && !event.isComposing) {
+                    event.preventDefault();
+                    const createBtn = d.el.querySelector('[data-cc-dialog-action="create"]');
+                    if (createBtn && !createBtn.disabled) createBtn.click();
+                }
+            });
             return d.promise;
         }
 
@@ -243,6 +317,7 @@
             }
         }
 
+        b.on(filterInput, 'input', () => { state.query = filterInput.value; renderProjects(); });
         b.on(agentCard, 'click', () => openNewProject('agent'));
         b.on(designerCard, 'click', () => openNewProject('designer'));
         b.on(importCard, 'click', importZip);

@@ -865,5 +865,15 @@
   "cyd_creator.icons.motif.robot": "Robot",
   "cyd_creator.icons.motif.bird": "Fugl",
   "cyd_creator.icons.motif.rocket": "Rakett",
-  "cyd_creator.icons.category_characters": "Figurer og dyr"
+  "cyd_creator.icons.category_characters": "Figurer og dyr",
+  "cyd_creator.designer.undo": "Angre (Ctrl+Z)",
+  "cyd_creator.designer.redo": "Gjør om (Ctrl+Y)",
+  "cyd_creator.designer.duplicate": "Dupliser (Ctrl+D)",
+  "cyd_creator.home.rename": "Gi prosjekt nytt navn",
+  "cyd_creator.home.rename_project": "Gi {{name}} nytt navn",
+  "cyd_creator.home.filter_projects": "Filtrer prosjekter",
+  "cyd_creator.home.filter_empty": "Ingen samsvarende prosjekter.",
+  "cyd_creator.dock.copy_log": "Kopier logg",
+  "cyd_creator.dock.copied": "Kopiert",
+  "cyd_creator.monitor.copy": "Kopier"
 }
