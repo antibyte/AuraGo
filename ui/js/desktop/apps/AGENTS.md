@@ -6638,6 +6638,8 @@ registration lives in `internal/desktop/types.go`.
 
 - `startrader/AGENTS.md` — Space trading game modules: load order contract, DOM-free core rules, text keys, state classes, file map and traps.
 
+- `aura-saga/AGENTS.md` — Text-adventure engine modules: `AuraSaga` namespace, DOM-free core rules, 700-line limit, `modules.json` load order and the frozen P1 contract; story authoring is in `assets/aura-saga/AGENTS.md`.
+
 - `looper.js` / `looper-monitor.js` own Looper v2 (`window.LooperApp` +
   `window.LooperMonitor`). A loop is goal + work + evaluate + optional finish.
   Visible controls are rounds (1–50), target score (50–100), stall rounds
