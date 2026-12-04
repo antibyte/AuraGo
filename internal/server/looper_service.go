@@ -659,6 +659,10 @@ func (r *LooperRunner) persistFinishedRun(cfg desktop.LooperRunConfig, startedAt
 	r.clearActiveRun(ctx)
 }
 
+// looperDesktopPathRule keeps desktop-style paths on the virtual desktop file
+// tool, because filesystem, execute_shell and execute_python resolve elsewhere.
+const looperDesktopPathRule = "Paths that start with Desktop/, Documents/, Downloads/, Pictures/ or Shared/ are virtual desktop files: create, read and change them with virtual_desktop_files (write_file, read_file, patch_file). filesystem, execute_shell and execute_python work in another folder and do not see them; the finish step opens the same path with virtual_desktop_apps open_in_app."
+
 func looperSystemPrompt(cfg *config.Config) string {
 	base := agent.MinimalSystemPromptBuilder(nil)
 	rules := "Looper rules:\n" +
@@ -673,10 +677,20 @@ func looperSystemPrompt(cfg *config.Config) string {
 		}
 		// The hint only belongs in the prompt of a run whose tools include
 		// discover_tools; it is static per run, so prompt-cache reuse holds.
-		if slices.ContainsFunc(agent.GetLooperToolSchemas(cfg), func(tool openai.Tool) bool {
-			return tool.Function != nil && tool.Function.Name == "discover_tools"
-		}) {
+		schemas := agent.GetLooperToolSchemas(cfg)
+		hasTool := func(name string) bool {
+			return slices.ContainsFunc(schemas, func(tool openai.Tool) bool {
+				return tool.Function != nil && tool.Function.Name == name
+			})
+		}
+		if hasTool("discover_tools") {
 			rules += "\n- " + agent.MinimalLoopDiscoverHint
+		}
+		// virtual_desktop_files is in the Looper set exactly when the desktop is
+		// enabled for agents (the focused tools replace the mega schema), so the
+		// rule follows the tool.
+		if hasTool("virtual_desktop_files") {
+			rules += "\n- " + looperDesktopPathRule
 		}
 	}
 	return base + "\n\n" + rules
@@ -938,9 +952,9 @@ func buildLooperFinishSystemPrompt(basePrompt string) string {
 	basePrompt = strings.TrimSpace(basePrompt)
 	const finishRules = "Looper finish step rules:\n" +
 		"- If the finish instruction asks to open, show, present, export, or hand off a result in the desktop, perform the concrete desktop tool action before final text.\n" +
-		"- Use virtual_desktop write_document/write_file/open_in_app/open_app as appropriate. Do not merely say that you will open something.\n" +
-		"- For Writer documents, create or update a workspace document, then call virtual_desktop open_in_app with app_id \"writer\" and the document path.\n" +
-		"- For view-only files, call virtual_desktop open_in_app with app_id \"viewer\" and the file path. For code files, use app_id \"code-studio\"."
+		"- Use virtual_desktop_files write_file (Office documents: office_document through invoke_tool) and virtual_desktop_apps open_in_app/open_app as appropriate. Do not merely say that you will open something.\n" +
+		"- For Writer documents, create or update a workspace document, then call virtual_desktop_apps open_in_app with app_id \"writer\" and the document path.\n" +
+		"- For view-only files, call virtual_desktop_apps open_in_app with app_id \"viewer\" and the file path. For code files, use app_id \"code-studio\"."
 	if basePrompt == "" {
 		return finishRules
 	}

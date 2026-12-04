@@ -34,9 +34,10 @@ func toolOperations(schema openai.Tool) []string {
 }
 
 // The work step of a Looper run may not offer an open operation: the run
-// would drop the window, so the model must not ask for one. Today the Looper
-// reaches the desktop only through invoke_tool, whose calls the run broker
-// refuses; the schema guard keeps that true for every tool set.
+// would drop the window, so the model must not ask for one. The Looper reaches
+// the desktop through the focused virtual_desktop_files/virtual_desktop_apps
+// tools (and invoke_tool, whose calls the run broker refuses); the schema guard
+// keeps open operations out of every work tool set.
 func TestGetLooperWorkToolSchemasDropsOpenOperations(t *testing.T) {
 	t.Parallel()
 
@@ -126,4 +127,70 @@ type looperGateBroker struct {
 // AllowsDesktopOpen reports whether this dispatch may open a desktop app.
 func (b looperGateBroker) AllowsDesktopOpen() bool {
 	return b.allow
+}
+
+func TestGetLooperToolSchemasOffersTheDesktopFileAndAppTools(t *testing.T) {
+	t.Parallel()
+
+	enabled := &config.Config{}
+	enabled.VirtualDesktop.Enabled = true
+	enabled.VirtualDesktop.AllowAgentControl = true
+	enabled.Tools.VirtualDesktop.Enabled = true
+
+	find := func(schemas []openai.Tool, name string) (openai.Tool, bool) {
+		for _, s := range schemas {
+			if s.Function != nil && s.Function.Name == name {
+				return s, true
+			}
+		}
+		return openai.Tool{}, false
+	}
+	has := func(ops []string, op string) bool {
+		for _, o := range ops {
+			if o == op {
+				return true
+			}
+		}
+		return false
+	}
+
+	for _, name := range []string{"virtual_desktop_files", "virtual_desktop_apps"} {
+		if _, ok := find(GetLooperToolSchemas(&config.Config{}), name); ok {
+			t.Fatalf("%s offered with the desktop disabled", name)
+		}
+		if _, ok := find(GetLooperWorkToolSchemas(&config.Config{}), name); ok {
+			t.Fatalf("%s offered in the work set with the desktop disabled", name)
+		}
+	}
+
+	full := GetLooperToolSchemas(enabled)
+	work := GetLooperWorkToolSchemas(enabled)
+	apps, ok := find(full, "virtual_desktop_apps")
+	if !ok {
+		t.Fatal("the Looper set lacks virtual_desktop_apps")
+	}
+	if _, ok := find(full, "virtual_desktop_files"); !ok {
+		t.Fatal("the Looper set lacks virtual_desktop_files")
+	}
+	if !has(toolOperations(apps), "open_in_app") {
+		t.Fatalf("virtual_desktop_apps must offer open_in_app for the finish step: %v", toolOperations(apps))
+	}
+
+	workFiles, ok := find(work, "virtual_desktop_files")
+	if !ok {
+		t.Fatal("the work set lacks virtual_desktop_files")
+	}
+	for _, op := range []string{"write_file", "read_file", "patch_file"} {
+		if !has(toolOperations(workFiles), op) {
+			t.Fatalf("work virtual_desktop_files lacks %s: %v", op, toolOperations(workFiles))
+		}
+	}
+	workApps, ok := find(work, "virtual_desktop_apps")
+	if !ok {
+		t.Fatal("the work set lacks virtual_desktop_apps")
+	}
+	ops := toolOperations(workApps)
+	if has(ops, "open_app") || has(ops, "open_in_app") || !has(ops, "list_apps") {
+		t.Fatalf("work virtual_desktop_apps operations = %v", ops)
+	}
 }

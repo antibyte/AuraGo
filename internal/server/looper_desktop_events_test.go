@@ -26,6 +26,7 @@ const looperStoryPath = "Documents/Looper/short-story.md"
 type looperDesktopClient struct {
 	mu          sync.Mutex
 	finish      string
+	finishTool  string // tool name of the finish call; defaults to virtual_desktop
 	calls       int
 	toolOutputs []string
 }
@@ -49,11 +50,15 @@ func (c *looperDesktopClient) CreateChatCompletion(_ context.Context, req openai
 	case strings.Contains(last.Content, "independent reviewer"):
 		return looperDesktopText(`{"score":95,"done":true,"feedback":"good","summary":"finished"}`), nil
 	case last.Content == c.finish:
-		return looperDesktopToolCalls(
+		name := c.finishTool
+		if name == "" {
+			name = "virtual_desktop"
+		}
+		return looperDesktopToolCalls(name,
 			map[string]any{"operation": "open_in_app", "app_id": "writer", "path": looperStoryPath},
 		), nil
 	case strings.Contains(last.Content, "Work instructions"):
-		return looperDesktopToolCalls(
+		return looperDesktopToolCalls("virtual_desktop",
 			map[string]any{"operation": "write_file", "path": looperStoryPath, "content": "# Story\n\nOnce upon a time."},
 			map[string]any{"operation": "open_in_app", "app_id": "writer", "path": looperStoryPath},
 		), nil
@@ -72,14 +77,14 @@ func looperDesktopText(text string) openai.ChatCompletionResponse {
 	}}}
 }
 
-func looperDesktopToolCalls(calls ...map[string]any) openai.ChatCompletionResponse {
+func looperDesktopToolCalls(name string, calls ...map[string]any) openai.ChatCompletionResponse {
 	msg := openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant}
 	for i, args := range calls {
 		raw, _ := json.Marshal(args)
 		msg.ToolCalls = append(msg.ToolCalls, openai.ToolCall{
 			ID:       "call_" + string(rune('a'+i)),
 			Type:     openai.ToolTypeFunction,
-			Function: openai.FunctionCall{Name: "virtual_desktop", Arguments: string(raw)},
+			Function: openai.FunctionCall{Name: name, Arguments: string(raw)},
 		})
 	}
 	return openai.ChatCompletionResponse{Choices: []openai.ChatCompletionChoice{{Message: msg, FinishReason: openai.FinishReasonToolCalls}}}
@@ -125,9 +130,15 @@ func drainSSE(ch chan string) []string {
 // The desktop opens an app window only when a virtual_desktop_event reaches
 // it over SSE, so the Looper's finish step must deliver its open_in_app event.
 func TestLooperFinishOpensTheResultInTheDesktop(t *testing.T) {
+	for _, tool := range []string{"virtual_desktop", "virtual_desktop_apps"} {
+		t.Run(tool, func(t *testing.T) { testLooperFinishOpensTheResultInTheDesktop(t, tool) })
+	}
+}
+
+func testLooperFinishOpensTheResultInTheDesktop(t *testing.T, finishTool string) {
 	cfg := looperDesktopConfig(t)
-	finish := "Open " + looperStoryPath + " in the Writer app with virtual_desktop open_in_app so the user can read the finished story."
-	client := &looperDesktopClient{finish: finish}
+	finish := "Open " + looperStoryPath + " in the Writer app with virtual_desktop_apps open_in_app so the user can read the finished story."
+	client := &looperDesktopClient{finish: finish, finishTool: finishTool}
 	sse := NewSSEBroadcaster()
 	events := sse.subscribe()
 	defer sse.unsubscribe(events)

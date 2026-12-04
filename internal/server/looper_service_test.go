@@ -247,6 +247,28 @@ func TestEstimateLooperCostUSDPositive(t *testing.T) {
 	}
 }
 
+func TestLooperSystemPromptCarriesTheDesktopPathRuleOnlyWithVirtualDesktop(t *testing.T) {
+	t.Parallel()
+	cfg := &config.Config{}
+	cfg.VirtualDesktop.Enabled = true
+	cfg.VirtualDesktop.AllowAgentControl = true
+	cfg.Tools.VirtualDesktop.Enabled = true
+	// The focused desktop file tool is in the Looper set with the desktop enabled.
+	if !slices.ContainsFunc(agent.GetLooperToolSchemas(cfg), func(tool openai.Tool) bool {
+		return tool.Function != nil && tool.Function.Name == "virtual_desktop_files"
+	}) {
+		t.Fatal("the Looper tool set must offer virtual_desktop_files")
+	}
+	if got := looperSystemPrompt(cfg); !strings.Contains(got, "\n- "+looperDesktopPathRule) {
+		t.Fatalf("the Looper prompt must carry the desktop path rule:\n%s", got)
+	}
+	for name, c := range map[string]*config.Config{"empty": {}, "nil": nil} {
+		if got := looperSystemPrompt(c); strings.Contains(got, looperDesktopPathRule) {
+			t.Fatalf("%s config offers no virtual_desktop_files and must not carry the rule:\n%s", name, got)
+		}
+	}
+}
+
 func TestLooperSystemPromptCarriesTheDiscoverHintOnlyWithDiscoverTools(t *testing.T) {
 	t.Parallel()
 	cfg := &config.Config{}

@@ -634,7 +634,10 @@ func GetLooperToolSchemas(cfg *config.Config) []openai.Tool {
 		"smart_file_read": true, "file_reader_advanced": true,
 		"web_scraper": true, "manage_memory": true, "query_memory": true,
 		"virtual_desktop": true,
-		"discover_tools":  true, "invoke_tool": true, "execute_skill": true,
+		// With the desktop enabled the focused tools replace the virtual_desktop
+		// mega schema, so the Looper needs them by name.
+		"virtual_desktop_files": true, "virtual_desktop_apps": true,
+		"discover_tools": true, "invoke_tool": true, "execute_skill": true,
 		"run_tool": true,
 	}
 
