@@ -23,6 +23,9 @@
   const SELECT_LIFT = 0.0065;
   const PIECE_TOP = 0.1;
   const FIT_MARGIN = 1.045;
+  const LIFT_MS = 170;
+  const TABLE_RADIUS = 0.78;
+  const TABLE_THICKNESS = 0.024;
 
   function easeInOut(t) {
     return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -38,6 +41,7 @@
 
   const {
     createGrainTexture, createGrainVariants, createStudioEnvironment, createCoordTexture, createPoolTexture,
+    createFeltTexture, createShadowTexture, createBackdropTexture,
     SKINS, PIECE_MATERIALS, squareName, squareCoords, parsePosition, kingSquare
   } = window.ChessStage3D || {};
 
@@ -84,7 +88,9 @@
     guard.renderer = renderer;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap || THREE.PCFShadowMap;
+    /* The vendored three.js dropped PCFSoftShadowMap and warns when it is asked
+       for, so the board asks for the filter it actually renders. */
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     if ('toneMapping' in renderer && THREE.ACESFilmicToneMapping) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.1;
@@ -133,13 +139,12 @@
 
     const squareGeometry = new THREE.PlaneGeometry(SQUARE, SQUARE);
     squareGeometry.rotateX(-Math.PI / 2);
-    const markerGeometry = new THREE.PlaneGeometry(SQUARE * 0.93, SQUARE * 0.93);
-    markerGeometry.rotateX(-Math.PI / 2);
-    const dotGeometry = new THREE.CircleGeometry(SQUARE * 0.135, 24);
-    dotGeometry.rotateX(-Math.PI / 2);
-    const ringGeometry = new THREE.RingGeometry(SQUARE * 0.28, SQUARE * 0.38, 32);
-    ringGeometry.rotateX(-Math.PI / 2);
     const padGeometry = new THREE.CylinderGeometry(SQUARE * 0.28, SQUARE * 0.28, 0.0012, 24);
+
+    /* The marks on the squares live in their own layer (chess-3d-markers.js). */
+    const markers = window.ChessMarkers3D ? window.ChessMarkers3D.create({
+      THREE: THREE, group: markerGroup, square: SQUARE, lift: MARKER_LIFT, reduced: reduced, squarePosition: squarePosition
+    }) : null;
 
     const squares = new Map();
     const baseMaterial = new THREE.MeshStandardMaterial({ color: 0x4f3520, map: frameGrain, roughness: 0.58, metalness: 0.04 });
@@ -189,17 +194,60 @@
     frame.add(filletMesh);
     boardGroup.add(frame);
 
-    /* The lamp pool is emissive, so it stays soft without another shadow pass. */
+    /* The table: felt with one emissive lamp pool, so the pool stays soft
+       without another shadow pass, a wooden rim around it and a soft contact
+       shadow that grounds the board. */
+    const tableY = -BASE_THICKNESS - 0.0005;
     const poolTexture = ownTex(createPoolTexture(THREE));
-    const floorMaterial = new THREE.MeshStandardMaterial({
-      color: 0x0f1713, roughness: 0.94, metalness: 0,
-      emissive: 0xffdca8, emissiveIntensity: 0.2, emissiveMap: poolTexture || null
+    const feltTexture = ownTex(createFeltTexture(THREE));
+    if (feltTexture) feltTexture.repeat.set(26, 26);
+    const tableMaterial = new THREE.MeshStandardMaterial({
+      color: 0x0f1713, roughness: 0.96, metalness: 0,
+      map: feltTexture || null,
+      emissive: 0xffdca8, emissiveIntensity: 0.22, emissiveMap: poolTexture || null
     });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), floorMaterial);
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -BASE_THICKNESS - 0.0005;
-    floor.receiveShadow = true;
-    scene.add(floor);
+    const tableTopGeometry = new THREE.CircleGeometry(TABLE_RADIUS, 96);
+    tableTopGeometry.rotateX(-Math.PI / 2);
+    const tableTop = new THREE.Mesh(tableTopGeometry, tableMaterial);
+    tableTop.position.y = tableY;
+    tableTop.receiveShadow = true;
+    scene.add(tableTop);
+
+    const tableRimMaterial = new THREE.MeshStandardMaterial({ color: 0x5d3d25, map: frameGrain, roughness: 0.5, metalness: 0.05 });
+    const tableRimGeometry = new THREE.RingGeometry(TABLE_RADIUS - 0.03, TABLE_RADIUS, 96);
+    tableRimGeometry.rotateX(-Math.PI / 2);
+    const tableRim = new THREE.Mesh(tableRimGeometry, tableRimMaterial);
+    tableRim.position.y = tableY + 0.0004;
+    tableRim.receiveShadow = true;
+    scene.add(tableRim);
+    const tableSideGeometry = new THREE.CylinderGeometry(TABLE_RADIUS, TABLE_RADIUS * 0.985, TABLE_THICKNESS, 96, 1, true);
+    const tableSide = new THREE.Mesh(tableSideGeometry, tableRimMaterial);
+    tableSide.position.y = tableY - TABLE_THICKNESS / 2;
+    scene.add(tableSide);
+
+    /* The blurred square of the texture covers its middle 55 %. */
+    const shadowSize = (BOARD_SIZE + FRAME_WIDTH * 2) / 0.55;
+    const shadowTexture = ownTex(createShadowTexture(THREE));
+    const shadowGeometry = new THREE.PlaneGeometry(shadowSize, shadowSize);
+    shadowGeometry.rotateX(-Math.PI / 2);
+    const shadowMaterial = new THREE.MeshBasicMaterial({
+      map: shadowTexture || null, color: 0x000000, transparent: true,
+      opacity: shadowTexture ? 0.62 : 0, depthWrite: false, toneMapped: false
+    });
+    const contactShadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+    contactShadow.position.y = tableY + 0.0002;
+    scene.add(contactShadow);
+
+    /* The room behind the table: a gradient dome, so the board stands in a dim
+       room with a warm haze at the horizon instead of in a black void. */
+    let backdropTexture = createBackdropTexture(THREE, 0x0d1017);
+    const backdropMaterial = new THREE.MeshBasicMaterial({
+      map: backdropTexture, color: 0xffffff, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false
+    });
+    const backdropGeometry = new THREE.SphereGeometry(6, 32, 24);
+    const backdrop = new THREE.Mesh(backdropGeometry, backdropMaterial);
+    backdrop.renderOrder = -1;
+    scene.add(backdrop);
 
     for (let rank = 0; rank < 8; rank += 1) {
       for (let file = 0; file < 8; file += 1) {
@@ -220,7 +268,7 @@
     }
 
     const coordMeshes = [];
-    const coordGeom = new THREE.PlaneGeometry(FRAME_WIDTH * 0.62, FRAME_WIDTH * 0.62);
+    const coordGeom = new THREE.PlaneGeometry(FRAME_WIDTH * 0.72, FRAME_WIDTH * 0.72);
     coordGeom.rotateX(-Math.PI / 2);
 
     function rebuildCoordinates(colorStr, orientation) {
@@ -230,13 +278,16 @@
         item.material.dispose();
         if (item.texture) item.texture.dispose();
       }
-      const rotY = orientation === 'b' ? Math.PI : 0;
+      /* The flat plane carries its texture top towards the camera, and the board
+         group turns a further half turn when black is at the bottom, so the
+         glyphs need the opposite half turn to read upright for the player. */
+      const rotY = orientation === 'b' ? 0 : Math.PI;
       const rimCoord = (BOARD_SIZE + FRAME_WIDTH) / 2;
       for (let i = 0; i < 8; i++) {
         const fileChar = FILES[i].toUpperCase();
         const fileTex = createCoordTexture(THREE, fileChar, colorStr);
         if (fileTex) {
-          const mat = new THREE.MeshBasicMaterial({ map: fileTex, transparent: true, opacity: 0.82, depthWrite: false });
+          const mat = new THREE.MeshBasicMaterial({ map: fileTex, transparent: true, opacity: 0.9, depthWrite: false });
           const zEdge = orientation === 'b' ? rimCoord : -rimCoord;
           const m = new THREE.Mesh(coordGeom, mat);
           m.position.set((3.5 - i) * SQUARE, frameTopY + 0.0006, zEdge);
@@ -247,7 +298,7 @@
         const rankChar = String(i + 1);
         const rankTex = createCoordTexture(THREE, rankChar, colorStr);
         if (rankTex) {
-          const mat = new THREE.MeshBasicMaterial({ map: rankTex, transparent: true, opacity: 0.82, depthWrite: false });
+          const mat = new THREE.MeshBasicMaterial({ map: rankTex, transparent: true, opacity: 0.9, depthWrite: false });
           const xEdge = orientation === 'b' ? -rimCoord : rimCoord;
           const m = new THREE.Mesh(coordGeom, mat);
           m.position.set(xEdge, frameTopY + 0.0006, (i - 3.5) * SQUARE);
@@ -285,7 +336,6 @@
       lastFrame: 0,
       requestedSet: app.pieceSet === 'figures' ? 'figures' : 'classic',
       pieces: new Map(),
-      markers: [],
       selected: null,
       hovered: null,
       targets: [],
@@ -331,9 +381,16 @@
       baseMaterial.color.setHex(palette.frame);
       frameMaterial.color.setHex(palette.frameHi);
       brassMaterial.color.setHex(palette.brass);
-      floorMaterial.color.setHex(palette.floor);
+      /* The felt takes a hint of the dark squares, like a cloth in the colours of the board. */
+      tableMaterial.color.setHex(palette.floor).lerp(new THREE.Color(palette.dark), 0.22);
+      tableRimMaterial.color.setHex(palette.frame);
       scene.background.setHex(palette.floor);
       if (scene.fog) scene.fog.color.setHex(palette.floor);
+      /* One gradient per skin; without a canvas the dome stays the floor colour. */
+      if (backdropTexture) backdropTexture.dispose();
+      backdropTexture = createBackdropTexture(THREE, palette.floor);
+      backdropMaterial.map = backdropTexture;
+      backdropMaterial.color.setHex(backdropTexture ? 0xffffff : palette.floor);
       rebuildCoordinates(palette.coord, orientationSide);
     }
 
@@ -490,11 +547,22 @@
     }
 
     function updateSelectedLift() {
+      /* A move in flight owns the height of its piece; the lift waits for it. */
+      if (state.tweens.some((entry) => !entry.lift)) return;
       state.pieces.forEach((entry, sq) => {
         const targetY = (state.selected === sq && !reduced) ? (PIECE_LIFT + SELECT_LIFT) : PIECE_LIFT;
-        if (!state.tweens.length) {
+        const from = entry.mesh.position.y;
+        if (reduced || Math.abs(from - targetY) < 1e-5) {
           entry.mesh.position.y = targetY;
+          return;
         }
+        /* A second lift replaces the first instead of fighting it. */
+        if (entry.liftTween) entry.liftTween.duration = 0;
+        const lift = tween(LIFT_MS, (progress) => {
+          entry.mesh.position.y = from + (targetY - from) * easeInOut(progress);
+        });
+        lift.lift = true;
+        entry.liftTween = lift;
       });
     }
 
@@ -559,55 +627,11 @@
       updateSelectedLift();
     }
 
-    function clearMarkers() {
-      while (state.markers.length) {
-        const marker = state.markers.pop();
-        markerGroup.remove(marker.mesh);
-        marker.mesh.material.dispose();
-      }
-    }
-
-    function addMarker(geometry, name, color, opacity) {
-      const material = new THREE.MeshBasicMaterial({
-        color: color,
-        transparent: true,
-        opacity: opacity,
-        depthWrite: false
-      });
-      const mesh = new THREE.Mesh(geometry, material);
-      const position = squarePosition(name);
-      mesh.position.set(position.x, MARKER_LIFT + state.markers.length * 0.00004, position.z);
-      markerGroup.add(mesh);
-      state.markers.push({ mesh: mesh });
-    }
-
+    /* The marks the board shows right now; the layer owns what they look like. */
     function renderMarkers(snapshotData) {
-      clearMarkers();
+      if (!markers) return;
       if (state.queue.length && state.shown) snapshotData = Object.assign({}, snapshotData, state.shown);
-      if (snapshotData.lastMove) {
-        addMarker(markerGeometry, snapshotData.lastMove.from, 0xf2b84b, 0.34);
-        addMarker(markerGeometry, snapshotData.lastMove.to, 0xf2b84b, 0.42);
-      }
-      if (snapshotData.hintMove && snapshotData.hintMove.length >= 4) {
-        addMarker(ringGeometry, snapshotData.hintMove.slice(0, 2), 0x27c7a6, 0.72);
-        addMarker(ringGeometry, snapshotData.hintMove.slice(2, 4), 0x27c7a6, 0.85);
-      }
-      if (snapshotData.checkSquare) {
-        addMarker(markerGeometry, snapshotData.checkSquare, 0xe64848, 0.52);
-      }
-      if (state.selected) {
-        addMarker(markerGeometry, state.selected, 0x3b9eff, 0.38);
-      }
-      if (state.hovered && state.hovered !== state.selected) {
-        addMarker(markerGeometry, state.hovered, 0xffffff, 0.14);
-      }
-      state.targets.forEach((target) => {
-        if (target.captured) {
-          addMarker(ringGeometry, target.to, 0x16221b, 0.62);
-        } else {
-          addMarker(dotGeometry, target.to, 0x16221b, 0.52);
-        }
-      });
+      markers.show(snapshotData, { selected: state.selected, hovered: state.hovered, targets: state.targets });
     }
 
     function snapshot() {
@@ -791,7 +815,10 @@
         state.targets = [];
         updateSelectedLift();
         if (typeof api.onMove === 'function') api.onMove(from, name);
-        renderMarkers(current);
+        /* The move is applied by now: draw what the board shows, not what it
+           showed when the click came in. The stale snapshot would put the
+           markers of the previous move back and hide a check. */
+        renderMarkers(snapshot() || current);
         return;
       }
       selectSquare(name);
@@ -962,6 +989,7 @@
         entry.update(progress);
       });
       if (controls) controls.update();
+      if (markers) markers.update(now);
       renderer.render(scene, camera);
       /* The first frame compiles the shaders and can stall; the glide starts
          once that frame is on screen so the stall cannot eat it. */
@@ -1009,7 +1037,7 @@
         renderer.domElement.removeEventListener('pointerup', onPointerUp);
         renderer.domElement.removeEventListener('pointermove', onPointerMove);
         renderer.domElement.removeEventListener('pointerleave', onPointerLeave);
-        clearMarkers();
+        if (markers) markers.dispose();
         while (coordMeshes.length) {
           const item = coordMeshes.pop();
           coordGroup.remove(item.mesh);
@@ -1023,16 +1051,22 @@
         baseMaterial.dispose();
         frameMaterial.dispose();
         brassMaterial.dispose();
-        floorMaterial.dispose();
+        tableMaterial.dispose();
+        tableRimMaterial.dispose();
+        shadowMaterial.dispose();
+        backdropMaterial.dispose();
         squareGeometry.dispose();
-        markerGeometry.dispose();
-        dotGeometry.dispose();
-        ringGeometry.dispose();
         padGeometry.dispose();
         coordGeom.dispose();
         cornerGeom.dispose();
         filletRing.dispose();
+        tableTopGeometry.dispose();
+        tableRimGeometry.dispose();
+        tableSideGeometry.dispose();
+        shadowGeometry.dispose();
+        backdropGeometry.dispose();
         ownedTextures.forEach(tex => tex.dispose());
+        if (backdropTexture) backdropTexture.dispose();
         if (envTarget) envTarget.dispose();
         if (controls && controls.dispose) controls.dispose();
         renderer.dispose();
@@ -1049,6 +1083,7 @@
     try {
       return buildChess3D(config, guard);
     } catch (error) {
+      if (window.console && console.warn) console.warn('chess: the 3D board could not be built', error);
       if (guard.renderer) {
         try { guard.renderer.dispose(); } catch (e) {}
         const canvas = guard.renderer.domElement;

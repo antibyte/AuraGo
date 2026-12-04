@@ -59,7 +59,7 @@ try {
         await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
         await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
         await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
-        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
             await page.addScriptTag({url: `${origin}/js/${file}`});
         }
         await page.evaluate(words => {
@@ -279,7 +279,7 @@ try {
         await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
         await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
         await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
-        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
             await page.addScriptTag({url: `${origin}/js/${file}`});
         }
         await page.evaluate(words => {
@@ -326,7 +326,7 @@ try {
         await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
         await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
         await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
-        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
             await page.addScriptTag({url: `${origin}/js/${file}`});
         }
         await page.evaluate(words => {

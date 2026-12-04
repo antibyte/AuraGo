@@ -1,8 +1,9 @@
 /* AuraGo chess - stage assets for the 3D board.
  *
  * Pure builders for the textures and the studio environment that chess-3d.js
- * composes: square and frame grain, the piece-coordinate sprites, the lamp
- * pool on the floor and the image-based lighting of the Staunton pieces.
+ * composes: square and frame grain, the piece-coordinate sprites, the felt of
+ * the table with its lamp pool, the contact shadow under the board, the room
+ * behind it and the image-based lighting of the pieces.
  * The board skins, piece materials and the FEN helpers (square names, position
  * map, king square) live here too: they are pure data and parsing.
  * Nothing here touches the scene; every function returns a disposable resource.
@@ -25,19 +26,25 @@
     return tex;
   }
 
+  /* xorshift32: the same seed gives the same sequence, so the grain of a board
+     looks the same on every start. */
+  function makeRandom(seed) {
+    let state = seed >>> 0;
+    return () => {
+      state ^= state << 13; state >>>= 0;
+      state ^= state >> 17; state >>>= 0;
+      state ^= state << 5; state >>>= 0;
+      return (state >>> 0) / 4294967296;
+    };
+  }
+
   function createGrainTexture(THREE, contrast, streaks) {
     const surface = canvas2d(128, 128);
     if (!surface) return null;
     const ctx = surface.ctx;
     ctx.fillStyle = '#f4f4f4';
     ctx.fillRect(0, 0, 128, 128);
-    let seed = 0x9e3779b9;
-    const rnd = () => {
-      seed ^= seed << 13; seed >>>= 0;
-      seed ^= seed >> 17; seed >>>= 0;
-      seed ^= seed << 5; seed >>>= 0;
-      return (seed >>> 0) / 4294967296;
-    };
+    const rnd = makeRandom(0x9e3779b9);
     for (let y = 0; y < 128; y++) {
       const wave = Math.sin((y / 128) * Math.PI * (streaks || 6)) * 0.5 + 0.5;
       const shade = Math.round(244 - wave * contrast - rnd() * (contrast * 0.45));
@@ -114,17 +121,18 @@
     const ctx = surface.ctx;
     ctx.clearRect(0, 0, 64, 64);
     ctx.fillStyle = color || '#efe4c8';
-    ctx.font = '700 34px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.font = '700 38px system-ui, -apple-system, Segoe UI, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, 32, 34);
     return srgbTexture(THREE, surface.canvas);
   }
 
-  /* White lamp pool for the floor's emissive map: the material's emissive
+  /* White lamp pool for the table's emissive map: the material's emissive
      colour tints it, so one texture serves every board skin. The falloff is
      computed per pixel instead of drawn as a canvas gradient, which dithers
-     when the floor magnifies it. */
+     when the table magnifies it. It reaches zero at the rim of the disc it is
+     mapped on, so it never repeats and never shows a seam. */
   function createPoolTexture(THREE) {
     const size = 256;
     const surface = canvas2d(size, size);
@@ -140,14 +148,77 @@
       }
     }
     surface.ctx.putImageData(image, 0, 0);
+    return srgbTexture(THREE, surface.canvas);
+  }
+
+  /* Fine speckle for the felt of the table. It stays near white, so the
+     material colour tints it and one texture serves every skin. */
+  function createFeltTexture(THREE) {
+    const size = 128;
+    const surface = canvas2d(size, size);
+    if (!surface) return null;
+    const image = surface.ctx.createImageData(size, size);
+    const data = image.data;
+    const rnd = makeRandom(0x2545f491);
+    for (let index = 0; index < size * size; index += 1) {
+      const shade = 212 + Math.round(rnd() * 43);
+      data[index * 4] = data[index * 4 + 1] = data[index * 4 + 2] = shade;
+      data[index * 4 + 3] = 255;
+    }
+    surface.ctx.putImageData(image, 0, 0);
     const tex = srgbTexture(THREE, surface.canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    /* The floor is 4 m wide; 3.2 repeats and this offset centre a 1.25 m tile,
-       so the pool reaches about 0.3 m past the board before it fades out. */
-    tex.repeat.set(3.2, 3.2);
-    tex.offset.set((1 - 1 / 3.2) / 2, (1 - 1 / 3.2) / 2);
     return tex;
+  }
+
+  /* Soft dark square that grounds the board on the table: black with the
+     falloff in the alpha channel. The shape is drawn outside the canvas and
+     only its blur lands inside, so the shadow has no hard edge at all. */
+  function createShadowTexture(THREE) {
+    const size = 256;
+    const surface = canvas2d(size, size);
+    if (!surface) return null;
+    const ctx = surface.ctx;
+    ctx.clearRect(0, 0, size, size);
+    ctx.shadowColor = 'rgba(0, 0, 0, 1)';
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetX = size;
+    ctx.fillStyle = 'rgba(0, 0, 0, 1)';
+    /* The blurred square covers the middle 55 % of the texture: a plane sized
+       to the board divided by that share shows it under the whole board. */
+    ctx.fillRect(58 - size, 58, size - 116, size - 116);
+    return srgbTexture(THREE, surface.canvas);
+  }
+
+  /* Vertical gradient for the room behind the table: a warm haze around the
+     horizon, the floor colour under it and darkness straight down, so the
+     table stands in a dim room instead of a void. The speckle keeps the dark
+     ramp from banding. */
+  function createBackdropTexture(THREE, floorHex) {
+    const surface = canvas2d(64, 512);
+    if (!surface) return null;
+    const ctx = surface.ctx;
+    const floor = new THREE.Color(floorHex);
+    const tone = (color) => '#' + color.getHexString();
+    const ramp = ctx.createLinearGradient(0, 0, 0, 512);
+    /* Canvas top is the zenith of the dome, the middle its horizon. The glow
+       sits above the horizon, where a low camera sees it; the floor of the
+       room under it stays dim, so the board keeps the brightest spot. */
+    ramp.addColorStop(0, tone(floor.clone().multiplyScalar(0.4)));
+    ramp.addColorStop(0.3, tone(floor.clone().multiplyScalar(0.7)));
+    ramp.addColorStop(0.46, tone(floor.clone().lerp(new THREE.Color(0xffd9a8), 0.14)));
+    ramp.addColorStop(0.53, tone(floor.clone().lerp(new THREE.Color(0xffd9a8), 0.06)));
+    ramp.addColorStop(0.74, tone(floor.clone().multiplyScalar(0.7)));
+    ramp.addColorStop(1, tone(floor.clone().multiplyScalar(0.3)));
+    ctx.fillStyle = ramp;
+    ctx.fillRect(0, 0, 64, 512);
+    const rnd = makeRandom(0x85ebca6b);
+    for (let i = 0; i < 1800; i += 1) {
+      ctx.fillStyle = rnd() < 0.5 ? 'rgba(255, 255, 255, 0.018)' : 'rgba(0, 0, 0, 0.03)';
+      ctx.fillRect(Math.floor(rnd() * 64), Math.floor(rnd() * 512), 1, 1);
+    }
+    return srgbTexture(THREE, surface.canvas);
   }
 
   const FILES = 'abcdefgh';
@@ -221,6 +292,9 @@
     createStudioEnvironment,
     createCoordTexture,
     createPoolTexture,
+    createFeltTexture,
+    createShadowTexture,
+    createBackdropTexture,
     SKINS,
     PIECE_MATERIALS,
     squareName,

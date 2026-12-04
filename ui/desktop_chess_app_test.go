@@ -23,6 +23,7 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"'/js/desktop/apps/chess-fx.js'",
 		"'/js/desktop/apps/chess-table.js'",
 		"'/js/desktop/apps/chess-3d-stage.js'",
+		"'/js/desktop/apps/chess-3d-markers.js'",
 		"'/js/desktop/apps/chess-3d-sound.js'",
 		"'/js/desktop/apps/chess-3d-queue.js'",
 		"'/js/desktop/apps/chess-3d-figures.js'",
@@ -108,9 +109,30 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"createStudioEnvironment",
 		"createCoordTexture",
 		"createPoolTexture",
+		/* the felt table, its contact shadow and the room behind the board */
+		"createFeltTexture",
+		"createShadowTexture",
+		"createBackdropTexture",
 	} {
 		if !strings.Contains(stage, want) {
 			t.Fatalf("desktop chess 3D stage missing marker %q", want)
+		}
+	}
+
+	markers := readEmbeddedText(t, "js/desktop/apps/chess-3d-markers.js")
+	for _, want := range []string{
+		"window.ChessMarkers3D",
+		/* the layer decides which marks a position and a selection ask for */
+		"function show(data, view)",
+		/* marks are kept by key, so a new position only touches what changed */
+		"const marks = new Map();",
+		"if (!wanted.has(key)) drop(key);",
+		/* a mark fades in, and reduced motion gets the steady opacity instead */
+		"FADE_MS",
+		"reduced",
+	} {
+		if !strings.Contains(markers, want) {
+			t.Fatalf("desktop chess 3D markers missing marker %q", want)
 		}
 	}
 
@@ -148,8 +170,13 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		   entry instead of by square key. */
 		"const live = new Set();",
 		"if (!live.has(entry)) removePiece(entry);",
-		/* the lamp pool on the floor and the camera glide that starts after the first frame */
+		/* the felt table under the board, the marks layer and the camera glide
+		   that starts after the first frame */
 		"createPoolTexture",
+		"createFeltTexture",
+		"createBackdropTexture",
+		"window.ChessMarkers3D",
+		"markers.show(",
 		"createGrainVariants",
 		"state.introPending = false",
 		"!window.ChessStage3D",
@@ -354,6 +381,7 @@ func TestDesktopChessAppFilesStaySmall(t *testing.T) {
 		"js/desktop/apps/chess-fx.js",
 		"js/desktop/apps/chess-table.js",
 		"js/desktop/apps/chess-3d-stage.js",
+		"js/desktop/apps/chess-3d-markers.js",
 		"js/desktop/apps/chess-3d-sound.js",
 		"js/desktop/apps/chess-3d-queue.js",
 		"js/desktop/apps/chess-3d-figures.js",
