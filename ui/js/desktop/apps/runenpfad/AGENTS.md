@@ -171,7 +171,7 @@ The Sky Stair, the Rune-Weaver, the wall and ledge moves, the tower and the menu
 - `ui/js/desktop/apps/runenpfad/levels-sky.js` — DOM-free world 6 (appends to `RunenpfadLevels`, 48 lines): the `skyreach` world, its enemy defs and the campaign levels 26 to 30, the last one with the storm eagle.
 - `ui/js/desktop/apps/runenpfad/hero-art.js` — canvas-facing hero drawing (global `RunenpfadHeroArt`, 236 lines): `HERO_H` 62, `sheetsFor`, `clipFor` (the move, action and trav clips of each hero), `ensure`, `ready`, `draw` (false until the three sheets are registered, so the pack sprite stays as fallback) and `onEvent`.
 - `ui/js/desktop/apps/runenpfad/sky-art.js` — canvas-facing skyreach art (global `RunenpfadSkyArt`, 291 lines): the wind, the rune pillars, the lightning strikes and the eagle's telegraphs, through `drawWorld` and `drawOverlay`.
-- `ui/js/desktop/apps/runenpfad/sfx-sky.js` — DOM-free sky sound recipes (appends to `RunenpfadSfx`, 185 lines): gusts, lightning and the sky enemies.
+- `ui/js/desktop/apps/runenpfad/sfx-sky.js` — DOM-free sky sound recipes (appends to `RunenpfadSfx`, 189 lines): gusts, lightning and the sky enemies.
 - `ui/js/desktop/apps/runenpfad/music-sky.js` — DOM-free sky music (global `RunenpfadSkyMusic`, 117 lines): `skyreach` (D lydian, 92 bpm) and the eagle's `boss_skyreach` (dorian, 132 bpm), registered into the music themes and skipped when their hosts are missing.
 
 Changed files:

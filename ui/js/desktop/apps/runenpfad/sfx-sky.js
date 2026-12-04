@@ -122,11 +122,10 @@
             wind(b, t, 0.9, g * 0.8, sr, 300, 1500, 0.6, 0.25);
             b.o('sine', 700 * sr, 1100 * sr, t + 0.2, 0.7, g * 0.06, { atk: 0.4 });
         }),
-        // Gust attack: a roaring blast of wind (held noise with a falling brown push), a whistling top and a dull gust thump at the start.
+        // Gust attack: a roaring blast of wind (held noise with a falling brown push) and a whistling top; no pitched sweep, the recorded wind sample sits under it.
         sk_gust: wrap(function (b, t, g, sr) {
             wind(b, t, 1.5, g, sr, 900, 400, 0.18, 0.7);
             sustained(b, t, 1.3, g * 0.22, 'white', 'highpass', 3200, 2200, 0.5, 0.3, 0.6);
-            b.o('sine', 70 * sr, 40 * sr, t, 0.5, g * 0.5, { atk: 0.05 });
         }),
         // Lightning tell: static crackle that gets faster with a rising whine, like air charging up.
         sk_bolt_tell: wrap(function (b, t, g, sr, o) {
@@ -137,13 +136,15 @@
                 b.n(at, 0.014, g * (0.15 + i * 0.03), { color: 'crackle', type: 'bandpass', f0: 2000 + jit(o, i) * 4000, q: 2 });
             }
         }),
-        // Lightning strike: a sharp electric crack, a sub thump and a long rolling rumble with a few late crackles.
+        // Lightning strike: a sharp electric crack, a soft unpitched low body and a ~2 s rumble that rolls in three staggered swells, with a few late crackles (no pitched sweep, the recorded thunder sits under it).
         sk_thunder: wrap(function (b, t, g, sr, o) {
             const out = b.sat('warm');
             b.n(t, 0.04, g, { color: 'crackle', type: 'highpass', f0: 1800, q: 0.7, atk: 0.001, to: out });
             b.n(t, 0.22, g * 0.7, { color: 'white', type: 'bandpass', f0: 5200, f1: 900, q: 0.8, atk: 0.001, to: out });
-            b.o('sine', 90 * sr, 34 * sr, t, 0.5, g * 0.9, { atk: 0.004, to: out });
+            b.n(t, 0.5, g * 0.3, { color: 'brown', type: 'lowpass', f0: 120, f1: 80, q: 0.7, atk: 0.02, to: out });
             b.n(t + 0.05, 1.5, g * 0.5, { color: 'brown', type: 'lowpass', f0: 520, f1: 70, q: 0.8, atk: 0.06, to: out });
+            b.n(t + 0.5, 1.2, g * 0.34, { color: 'brown', type: 'lowpass', f0: 380, f1: 70, q: 0.8, atk: 0.2, to: out });
+            b.n(t + 0.95, 1.1, g * 0.26, { color: 'brown', type: 'lowpass', f0: 300, f1: 60, q: 0.8, atk: 0.28, to: out });
             for (let i = 0; i < 8; i++) b.n(t + 0.1 + i * 0.07 + jit(o, i) * 0.04, 0.02, g * (0.34 - i * 0.03), { color: 'crackle', type: 'bandpass', f0: 1500 + jit(o, i + 10) * 3200, q: 1.6 });
         }),
         // Badge earned: a short bright rising bell figure with a coin sparkle on the last note.
@@ -180,6 +181,9 @@
 
     Sfx.SKY_PATTERNS = {
         tell: { gust: { synth: 'sk_gust_tell', sg: 0.7 }, lightning: { synth: 'sk_bolt_tell', sg: 0.7 } },
-        attack: { gust: { synth: 'sk_gust', sg: 0.8 }, lightning: { synth: 'sk_thunder', sg: 0.9 } }
+        attack: {
+            gust: { sound: 'wind-strong', gain: 0.55, rate: 1, synth: 'sk_gust', sg: 0.45 },
+            lightning: { sound: 'thunder', gain: 0.65, rate: 1.05, synth: 'sk_thunder', sg: 0.5 }
+        }
     };
 })(typeof window !== 'undefined' ? window : globalThis);
