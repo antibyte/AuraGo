@@ -81,7 +81,7 @@
         const w = windowOf(pack, windowId);
         const reads = w ? w.reads : [];
         const values = reads.map(function (ref) { return [String(ref), readValue(state, String(ref))]; });
-        const text = SG.util.stableStringify({ chronicle: (state.chronicle || []).length, reads: values });
+        const text = SG.util.stableStringify({ chronicle: (state.chronicle || []).slice(), reads: values });
         return ('00000000' + (SG.rng.hash32(text) >>> 0).toString(16)).slice(-8);
     }
 
@@ -154,7 +154,7 @@
     // Works on a draft: appends one trimmed fact of at most 140 characters and keeps the last 12.
     function chronicle(draft, fact) {
         if (!draft || typeof fact !== 'string') return draft;
-        const text = Array.from(fact.trim()).slice(0, FACT_MAX).join('').trim();
+        const text = SG.util.plainLine(fact, FACT_MAX);
         if (!text) return draft;
         const list = Array.isArray(draft.chronicle) ? draft.chronicle : [];
         list.push(text);

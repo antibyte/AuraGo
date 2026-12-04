@@ -152,4 +152,20 @@ await check('chronicle trims, cuts and keeps the last 12', () => {
     assert.deepEqual(plain(empty.chronicle), ['eins']);
 });
 
+await check('V5 chronicle stores one plain line', () => {
+    const draft = { chronicle: [] };
+    SG.director.chronicle(draft, 'a' + String.fromCodePoint(10) + 'b' + String.fromCodePoint(0x202e));
+    assert.deepEqual(plain(draft.chronicle), ['a b']);
+});
+
+await check('V6 inputsHash sees chronicle content', () => {
+    const full = (last) => edit((s) => {
+        s.chronicle = Array.from({ length: 11 }, (_, i) => 'Fakt ' + i);
+        s.chronicle.push(last);
+    });
+    const h = SG.director.inputsHash(pack, full('Ende A'), 'ankunft');
+    assert.notEqual(SG.director.inputsHash(pack, full('Ende B'), 'ankunft'), h);
+    assert.equal(SG.director.inputsHash(pack, full('Ende A'), 'ankunft'), h);
+});
+
 summary();

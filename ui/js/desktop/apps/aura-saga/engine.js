@@ -138,7 +138,7 @@
             director.chronicle(draft, fact);
             return;
         }
-        const text = fact.trim().slice(0, CHRONICLE_CHARS);
+        const text = SG.util.plainLine(fact, CHRONICLE_CHARS);
         if (!text) return;
         if (!Array.isArray(draft.chronicle)) draft.chronicle = [];
         draft.chronicle.push(text);

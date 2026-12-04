@@ -9,15 +9,18 @@
     const MAX_LABEL = 60;
     const MAX_FACT = 140;
     const MAX_REPLY_WORDS = 80;
+    const CHARS_PER_WORD = 16;
+    const MAX_SPRITES = 4;
     const FOREIGN_SHARE = 0.2;
     const LINE_BREAK = /[\r\n\p{Zl}\p{Zp}]/u;
+    const CONTROL = /[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}]/u;
+    const MARKER = new RegExp('[{}' + String.fromCodePoint(0x2039) + String.fromCodePoint(0x203a) + ']|\\[\\[|\\]\\]', 'u');
     const LETTERS = /\p{L}/gu;
     const LATIN = /\p{Script=Latin}/u;
     const HAN = /\p{Script=Han}/u;
     const JAPANESE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u;
     const GREEK = /\p{Script=Greek}/u;
     const DEVANAGARI = /\p{Script=Devanagari}/u;
-    const FOREIGN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Devanagari}\p{Script=Greek}]/u;
 
     function own(obj, key) {
         return !!obj && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key);
@@ -39,6 +42,12 @@
         return Array.from(s).length;
     }
 
+    function hygiene(text, at, errors) {
+        if (LINE_BREAK.test(text)) errors.push(at + ': line break');
+        else if (CONTROL.test(text)) errors.push(at + ': control character');
+        if (MARKER.test(text)) errors.push(at + ': marker character');
+    }
+
     function done(errors, value) {
         return { ok: errors.length === 0, errors: errors, value: value };
     }
@@ -46,14 +55,16 @@
     function scriptOk(text, locale) {
         if (typeof text !== 'string') return false;
         const lang = String(locale || '').toLowerCase().split(/[-_]/)[0];
-        if (lang === 'ja') return JAPANESE.test(text);
-        if (lang === 'zh') return HAN.test(text);
-        if (lang === 'el') return GREEK.test(text);
-        if (lang === 'hi') return DEVANAGARI.test(text);
         const letters = text.match(LETTERS) || [];
-        if (!letters.some(function (c) { return LATIN.test(c); })) return false;
-        const foreign = letters.filter(function (c) { return FOREIGN.test(c); }).length;
-        return foreign <= letters.length * FOREIGN_SHARE;
+        if (!letters.length) return false;
+        const scripts = { ja: JAPANESE, zh: HAN, el: GREEK, hi: DEVANAGARI };
+        if (own(scripts, lang)) {
+            const inside = letters.filter(function (c) { return scripts[lang].test(c); }).length;
+            return inside >= letters.length / 2;
+        }
+        const latin = letters.filter(function (c) { return LATIN.test(c); }).length;
+        if (!latin) return false;
+        return letters.length - latin <= letters.length * FOREIGN_SHARE;
     }
 
     function checkParagraphs(w, list, errors, value, texts) {
@@ -64,17 +75,21 @@
         if (list.length > MAX_PARAGRAPHS) errors.push('paragraphs: more than ' + MAX_PARAGRAPHS);
         const clean = [];
         let count = 0;
+        let chars = 0;
         list.forEach(function (para, i) {
             const at = 'paragraphs[' + i + ']';
             const text = trimmed(para);
             if (text === null) { errors.push(at + ': not a string'); return; }
             if (!text) { errors.push(at + ': empty'); return; }
-            if (LINE_BREAK.test(text)) errors.push(at + ': line break');
+            hygiene(text, at, errors);
             count += SG.text.wordCount(text);
+            chars += charLength(text);
             clean.push(text);
             texts.push([at, text]);
         });
         if (count > w.maxWords) errors.push('paragraphs: ' + count + ' words, limit ' + w.maxWords);
+        const maxChars = w.maxWords * CHARS_PER_WORD;
+        if (chars > maxChars) errors.push('paragraphs: ' + chars + ' characters, limit ' + maxChars);
         value.paragraphs = clean;
     }
 
@@ -84,7 +99,8 @@
             return;
         }
         const clean = [];
-        list.forEach(function (s, i) {
+        if (list.length > MAX_SPRITES) errors.push('sprites: more than ' + MAX_SPRITES);
+        list.slice(0, MAX_SPRITES).forEach(function (s, i) {
             const sheet = isObj(s) ? trimmed(s.sheet) : null;
             if (sheet === null || w.sprites.indexOf(sheet) < 0) {
                 errors.push('sprites[' + i + ']: sheet not allowed: ' + String(isObj(s) ? s.sheet : s));
@@ -92,9 +108,16 @@
             }
             const out = { sheet: sheet };
             const clip = trimmed(s.clip);
-            if (clip) out.clip = clip;
-            if (typeof s.slot === 'number' && Number.isFinite(s.slot)) out.slot = s.slot;
-            else if (trimmed(s.slot)) out.slot = trimmed(s.slot);
+            if (given(s.clip)) {
+                if (clip && SG.util.isId(clip)) out.clip = clip;
+                else { errors.push('sprites[' + i + ']: clip is not an id'); return; }
+            }
+            if (given(s.slot)) {
+                const slot = typeof s.slot === 'string' ? s.slot.trim() : s.slot;
+                if (Number.isInteger(slot) && slot >= 0 && slot <= 9) out.slot = slot;
+                else if (typeof slot === 'string' && SG.util.isId(slot)) out.slot = slot;
+                else { errors.push('sprites[' + i + ']: slot not allowed'); return; }
+            }
             clean.push(out);
         });
         value.sprites = clean;
@@ -121,6 +144,7 @@
                 }
                 out.bundle = id;
             }
+            hygiene(label, at, errors);
             clean.push(out);
             texts.push([at, label]);
         });
@@ -153,6 +177,7 @@
             if (fact === null) errors.push('fact: not a string');
             else if (charLength(fact) > MAX_FACT) errors.push('fact: longer than ' + MAX_FACT);
             else if (fact) {
+                hygiene(fact, 'fact', errors);
                 value.fact = fact;
                 texts.push(['fact', fact]);
             }
@@ -177,9 +202,12 @@
         if (!reply) {
             errors.push('reply: missing or empty');
         } else {
-            if (LINE_BREAK.test(reply)) errors.push('reply: line break');
+            hygiene(reply, 'reply', errors);
             const count = SG.text.wordCount(reply);
             if (count > MAX_REPLY_WORDS) errors.push('reply: ' + count + ' words, limit ' + MAX_REPLY_WORDS);
+            const chars = charLength(reply);
+            const maxChars = MAX_REPLY_WORDS * CHARS_PER_WORD;
+            if (chars > maxChars) errors.push('reply: ' + chars + ' characters, limit ' + maxChars);
             if (!scriptOk(reply, locale)) errors.push('script: reply does not fit locale ' + String(locale));
             value.reply = reply;
         }

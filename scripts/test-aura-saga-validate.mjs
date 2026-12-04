@@ -140,4 +140,40 @@ await check('scriptOk per writing system', () => {
     }
 });
 
+const CP = (n) => String.fromCodePoint(n);
+
+await check('V1 free text may not hold control characters or markers', () => {
+    const win = (change) => plain(SG.aiValidate.window(pack, 'begegnung', { ...GOOD, ...change }, 'de'));
+    expectOneError(win({ fact: 'Erst' + CP(10) + 'zweit' }), 'fact', 'fact line feed');
+    expectOneError(win({ paragraphs: ['Der Wert {meter:x} steigt.'] }), 'marker character', 'paragraph marker');
+    expectOneError(win({ options: [{ label: 'Gehen' + CP(0x202e) + 'nein' }] }), 'control character', 'label bidi');
+    expectOneError(plain(SG.aiValidate.talk(pack, 'faehrmann', { ...GOOD_TALK, reply: 'Ja' + CP(9) + 'nein' }, 'de')), 'reply: control character', 'reply tab');
+});
+
+await check('V2 character limits next to the word limits', () => {
+    const long = 'a'.repeat(5000);
+    const r = plain(SG.aiValidate.window(pack, 'begegnung', { ...GOOD, paragraphs: [long] }, 'de'));
+    assert.ok(r.errors.some((e) => e.startsWith('paragraphs: 5000 characters, limit 2240')), r.errors.join('; '));
+    const t = plain(SG.aiValidate.talk(pack, 'faehrmann', { ...GOOD_TALK, reply: long }, 'de'));
+    assert.ok(t.errors.some((e) => e.startsWith('reply: 5000 characters, limit 1280')), t.errors.join('; '));
+});
+
+await check('V3 sprites are bounded', () => {
+    const win = (sprites) => plain(SG.aiValidate.window(pack, 'begegnung', { ...GOOD, sprites }, 'de'));
+    const ok = { sheet: 'reiher' };
+    assert.ok(win([ok, ok, ok, ok, ok, ok]).errors.includes('sprites: more than 4'));
+    assert.ok(win([{ sheet: 'reiher', clip: 'x'.repeat(100) + ' ' }]).errors.some((e) => e.includes('clip is not an id')));
+    assert.ok(win([{ sheet: 'reiher', slot: 1.5 }]).errors.some((e) => e.includes('slot not allowed')));
+    const good = win([{ sheet: 'reiher', clip: 'walk', slot: 2 }]);
+    assert.equal(good.ok, true, good.errors.join('; '));
+});
+
+await check('V4 script check counts every foreign letter', () => {
+    const s = SG.aiValidate.scriptOk;
+    assert.equal(s('Это почти полностью русское предложение про паром и Fährmann', 'de'), false, 'cyrillic in de');
+    assert.equal(s('The ferryman waits at the pier, ' + CP(0x6e21), 'ja'), false, 'english in ja');
+    assert.equal(s('渡し守のHansは鍵を待っている。', 'ja'), true, 'latin name in ja');
+    assert.equal(s('Der Fährmann wartet am Steg und sagt zu dem müden Reisenden nur ein einziges Wort: ' + CP(0x3b1), 'de'), true, 'one greek letter in de');
+});
+
 summary();
