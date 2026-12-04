@@ -1,6 +1,7 @@
 package meshcore
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 	"time"
@@ -31,10 +32,10 @@ func staleChatRows(t *testing.T, s *store) int {
 	return n
 }
 
-// The retention sweep is a write-heavy maintenance job. It must not run on
-// every read of the conversation list, or a desktop poll blocks the single
-// database connection for the length of a full sweep.
-func TestMessengerRetentionSweepIsThrottledOnTheReadPath(t *testing.T) {
+// The retention sweep is a write-heavy maintenance job. It must never run on a
+// read: every request shares the single database connection, so a sweep inside
+// a poll stalled the desktop for its full duration.
+func TestMessengerConversationsNeverRunTheRetentionSweep(t *testing.T) {
 	s, err := openStore(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -46,24 +47,17 @@ func TestMessengerRetentionSweepIsThrottledOnTheReadPath(t *testing.T) {
 	m.cfg = cfg
 	m.mu.Unlock()
 
-	old := time.Now().Add(-200 * 24 * time.Hour).Unix()
-
-	// The first read sweeps, because no sweep has run yet.
-	seedStaleChatRow(t, s, "conv-first", old)
-	if _, err = m.Conversations(); err != nil {
-		t.Fatal(err)
-	}
-	if staleChatRows(t, s) != 0 {
-		t.Fatal("the first read did not run the retention sweep")
-	}
-
-	// The next read is throttled, so the stale row survives the sweep.
-	seedStaleChatRow(t, s, "conv-second", old)
-	if _, err = m.Conversations(); err != nil {
-		t.Fatal(err)
+	seedStaleChatRow(t, s, "conv-read", time.Now().Add(-200*24*time.Hour).Unix())
+	for i := 0; i < 3; i++ {
+		if _, err = m.Conversations(); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if staleChatRows(t, s) != 1 {
-		t.Fatal("the throttled read still ran the retention sweep")
+		t.Fatal("reading the conversation list ran the retention sweep")
+	}
+	if !s.lastPrune.IsZero() {
+		t.Fatal("a read claimed the retention sweep")
 	}
 
 	// A forced sweep always runs.
@@ -72,6 +66,44 @@ func TestMessengerRetentionSweepIsThrottledOnTheReadPath(t *testing.T) {
 	}
 	if staleChatRows(t, s) != 0 {
 		t.Fatal("the forced retention sweep did not run")
+	}
+}
+
+// Retention keeps applying while no radio traffic arrives, so the manager owns
+// the sweep instead of a receive batch.
+func TestMessengerPruneLoopSweepsWithoutRadioTraffic(t *testing.T) {
+	s, err := openStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := pruneTick
+	pruneTick = 5 * time.Millisecond
+	defer func() {
+		pruneTick = old
+		s.db.Close()
+	}()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	m := &Manager{store: s, root: ctx, status: Status{State: "connected"}, runs: map[string][]time.Time{}}
+	m.cfg = Config{HistoryDays: 90, HistoryMessages: 10000, RetentionDays: 7, MaxMessages: 1000}
+	seedStaleChatRow(t, s, "conv-loop", time.Now().Add(-200*24*time.Hour).Unix())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		m.pruneLoop(ctx)
+	}()
+	deadline := time.Now().Add(5 * time.Second)
+	for staleChatRows(t, s) != 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the background retention loop did not sweep")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the background retention loop did not stop")
 	}
 }
 

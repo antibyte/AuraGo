@@ -104,39 +104,13 @@ func benchConfig() Config {
 }
 
 // BenchmarkConversations measures the bootstrap read path: the conversation
-// list every desktop poll requests.
+// list every desktop poll and every app open requests. The retention sweep is a
+// background job (pruneLoop), so this read never pays for it.
 func BenchmarkConversations(b *testing.B) {
 	m, _ := benchDataset(b, 20, 500, 1000)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		if _, err := m.Conversations(); err != nil {
-			b.Fatal(err)
-		}
-	}
-}
-
-// BenchmarkConversationsSteadyState measures a bootstrap poll after the
-// retention sweep has already run, which is the cost the desktop poll pays.
-func BenchmarkConversationsSteadyState(b *testing.B) {
-	m, _ := benchDataset(b, 20, 500, 1000)
-	if _, err := m.Conversations(); err != nil {
-		b.Fatal(err)
-	}
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		if _, err := m.Conversations(); err != nil {
-			b.Fatal(err)
-		}
-	}
-}
-
-// BenchmarkConversationsNoPrune isolates the conversation query from the
-// retention sweep that currently runs on the same read path.
-func BenchmarkConversationsNoPrune(b *testing.B) {
-	m, _ := benchDataset(b, 20, 500, 1000)
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		if _, err := m.store.conversations(m.Status()); err != nil {
 			b.Fatal(err)
 		}
 	}

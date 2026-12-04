@@ -22,10 +22,14 @@ type store struct {
 }
 
 // pruneInterval throttles the retention sweep. The sweep runs several write
-// transactions across the whole chat history and the security inbox, so
-// executing it on every read made the desktop bootstrap slow and serialised
-// the single database connection behind it.
+// transactions across the whole chat history and the security inbox, so it
+// never runs on a request path; Manager.pruneLoop calls it in the background.
 const pruneInterval = 5 * time.Minute
+
+// pruneTick is how often the background loop asks whether the sweep is due.
+// The store still throttles the sweep itself to pruneInterval, so this only
+// bounds how long a due sweep waits.
+var pruneTick = 30 * time.Second
 
 // pruneDue runs the retention sweep at most once per pruneInterval. Callers
 // that change the retention limits pass force to sweep immediately.

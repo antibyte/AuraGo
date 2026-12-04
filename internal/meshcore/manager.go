@@ -96,7 +96,7 @@ func (m *Manager) Configure(cfg Config, docker bool) error {
 	m.queue = queue
 	m.mu.Unlock()
 	if cfg.Enabled {
-		m.wg.Add(2)
+		m.wg.Add(3)
 		go func() { defer m.wg.Done(); m.connectLoop(ctx, cfg, docker, queue) }()
 		go func() {
 			defer m.wg.Done()
@@ -109,6 +109,7 @@ func (m *Manager) Configure(cfg Config, docker bool) error {
 				}
 			}
 		}()
+		go func() { defer m.wg.Done(); m.pruneLoop(ctx) }()
 	}
 	return nil
 }
@@ -127,6 +128,29 @@ func (m *Manager) Close() error {
 	m.mu.Unlock()
 	m.wg.Wait()
 	return m.store.db.Close()
+}
+
+// pruneLoop keeps history retention off the request paths. The sweep rewrites
+// large parts of the chat history while every read shares the single database
+// connection, so a desktop poll or conversation open must never wait for it.
+// It runs for as long as the manager is configured, independent of radio
+// traffic, and the store still throttles the sweep itself.
+func (m *Manager) pruneLoop(ctx context.Context) {
+	ticker := time.NewTicker(pruneTick)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			m.mu.Lock()
+			cfg := m.cfg
+			m.mu.Unlock()
+			if err := m.store.pruneDue(cfg, false); err != nil {
+				m.issue("persistence", true)
+			}
+		}
+	}
 }
 
 // Suspend revokes current work before a changed configuration is published.

@@ -7138,8 +7138,12 @@ registration lives in `internal/desktop/types.go`.
   `zipper.*` in all 16 `ui/lang/desktop/*.json` files. The open-dialog filter
   uses `desktop.file_dialog_zip`. `desktopIsArchiveFile`,
   `fileManagerIsArchive` and `isOpenableArchive` share one extension pattern;
-  bookshelf formats still win. Exposes `window.ZipperApp`. No child DOX file
-  needed.
+  bookshelf formats still win. `ui/img/zipper-logo.webp` is a transparent
+  ImageGen logo loaded through the versioned asset helper. `ui/css/zipper.css`
+  centers it behind the independently scrolling archive list, below the header
+  and empty message. It dims when entries are visible. Keep the image
+  decorative and pointer-transparent.
+  Exposes `window.ZipperApp`. No child DOX file needed.
 - `viewer.js` / `viewer-3d.js` - Viewer and STL viewer accept optional
   `archiveEntry` with the zip `path` and `forceNew: true`. Archive members
   load from `/api/desktop/viewer/content?path=&entry=` or

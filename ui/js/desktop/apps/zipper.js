@@ -45,6 +45,8 @@
                     :[{url:'/api/desktop/download?path='+encodeURIComponent(zipPath),name:baseName(zipPath)}],signal)};
         });
 
+        const logoPath = '/img/zipper-logo.webp';
+        const logoSrc = window.AuraLazyAssets?.versionedURL(logoPath) || logoPath;
         host.innerHTML = `<div class="zipper-app">
             <div class="vd-toolbar zipper-toolbar">
                 <button class="vd-tool-button vd-tool-button-icon" type="button" data-action="open" title="${esc(t('zipper.open'))}">${iconMarkup('folder-open', 'Open', 'vd-tool-icon', 15)}</button>
@@ -54,19 +56,22 @@
                 <span class="zipper-path vd-path">${esc(zipPath || t('zipper.no_archive'))}</span>
             </div>
             <div class="zipper-breadcrumb" data-breadcrumb></div>
-            <div class="zipper-list" data-list>
-                <table class="zipper-table">
-                    <thead>
-                        <tr>
-                            <th class="zipper-col-check"><input type="checkbox" data-select-all></th>
-                            <th class="zipper-col-name" data-sort="name">${esc(t('zipper.name'))}</th>
-                            <th class="zipper-col-size" data-sort="size">${esc(t('zipper.size'))}</th>
-                            <th class="zipper-col-compressed" data-sort="compressed">${esc(t('zipper.compressed'))}</th>
-                            <th class="zipper-col-modified" data-sort="modified">${esc(t('zipper.modified'))}</th>
-                        </tr>
-                    </thead>
-                    <tbody data-tbody></tbody>
-                </table>
+            <div class="zipper-archive-pane">
+                <img class="zipper-logo" src="${esc(logoSrc)}" alt="" draggable="false">
+                <div class="zipper-list" data-list>
+                    <table class="zipper-table">
+                        <thead>
+                            <tr>
+                                <th class="zipper-col-check"><input type="checkbox" data-select-all></th>
+                                <th class="zipper-col-name" data-sort="name">${esc(t('zipper.name'))}</th>
+                                <th class="zipper-col-size" data-sort="size">${esc(t('zipper.size'))}</th>
+                                <th class="zipper-col-compressed" data-sort="compressed">${esc(t('zipper.compressed'))}</th>
+                                <th class="zipper-col-modified" data-sort="modified">${esc(t('zipper.modified'))}</th>
+                            </tr>
+                        </thead>
+                        <tbody data-tbody></tbody>
+                    </table>
+                </div>
             </div>
             <div class="zipper-status" data-status></div>
             <div class="zipper-preview" data-preview hidden>

@@ -265,18 +265,10 @@ func (s *store) conversation(id string) (Conversation, error) {
 }
 
 func (m *Manager) Conversations() ([]Conversation, error) {
-	st := m.Status()
-	m.mu.Lock()
-	cfg := m.cfg
-	m.mu.Unlock()
-	cfg = cfg.withRetentionDefaults()
-	// The retention sweep is a write-heavy maintenance job. It stays on this
-	// path so the history limits keep applying, but the store throttles it so
-	// a poll does not pay for a full sweep.
-	if err := m.store.pruneDue(cfg, false); err != nil {
-		return nil, err
-	}
-	return m.store.conversations(st)
+	// The retention sweep is a write-heavy maintenance job that every read
+	// shares the single database connection with. It runs in pruneLoop, never
+	// here: a sweep inside a poll stalled the desktop for its full duration.
+	return m.store.conversations(m.Status())
 }
 
 // withRetentionDefaults fills the retention limits that a zero value means
