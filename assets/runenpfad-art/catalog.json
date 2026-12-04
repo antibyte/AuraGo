@@ -11790,23 +11790,23 @@
    "rows": 1,
    "pivot": "bottom",
    "kind": "portrait",
-   "default": "neutral",
+   "default": "knight",
    "clips": {
-    "neutral": {
+    "knight": {
      "frames": [
       0
      ],
      "ms": 200,
      "loop": false
     },
-    "happy": {
+    "ranger": {
      "frames": [
       1
      ],
      "ms": 200,
      "loop": false
     },
-    "angry": {
+    "runeweaver": {
      "frames": [
       2
      ],

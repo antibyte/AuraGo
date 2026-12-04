@@ -25755,23 +25755,23 @@
    "ch": 384,
    "pivot": "bottom",
    "refH": 339,
-   "default": "neutral",
+   "default": "knight",
    "clips": {
-    "neutral": {
+    "knight": {
      "frames": [
       0
      ],
      "ms": 200,
      "loop": false
     },
-    "happy": {
+    "ranger": {
      "frames": [
       1
      ],
      "ms": 200,
      "loop": false
     },
-    "angry": {
+    "runeweaver": {
      "frames": [
       2
      ],

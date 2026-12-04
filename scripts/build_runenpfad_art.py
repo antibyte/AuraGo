@@ -279,7 +279,7 @@ def clips_for(sheet_id, kind, count):
             "hurt": {"frames": [5], "ms": 200, "loop": False},
             "cast": {"frames": [6, 7], "ms": 160, "loop": True},
         }
-    if kind == "portrait":
+    if kind == "portrait" and sheet_id != "portrait-heroes":
         return "neutral", {
             "neutral": {"frames": [0], "ms": 200, "loop": False},
             "happy": {"frames": [1], "ms": 200, "loop": False},
