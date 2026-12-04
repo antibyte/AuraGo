@@ -62,12 +62,17 @@ const FILES = {
                 { id: 'wahr', do: [{ record: { entry: 'log', variant: 'wahr' } }] },
                 { id: 'falsch', do: [{ record: { entry: 'log', variant: 'falsch' } }] }
             ]
-        }
+        },
+        arm: { lines: 1, choices: [{ id: 'zahlen', cost: { mut: 1 }, do: [] }] }
     },
     rules: [
         { id: 'haus_beat', when: { at: 'haus' }, do: [{ beat: 'eintrag' }] },
         { id: 'warn', when: { meter: 'kraft', lte: 0 }, do: [{ journal: 'warn' }] },
-        { id: 'ende', when: { all: [{ flag: 'gepfiffen' }, { meter: 'kraft', lte: 0 }] }, do: [{ ending: 'nacht' }] }
+        { id: 'ende', when: { all: [{ flag: 'gepfiffen' }, { meter: 'kraft', lte: 0 }] }, do: [{ ending: 'nacht' }] },
+        { id: 'arm_beat', when: { flag: 'arm_an' }, do: [{ beat: 'arm' }] },
+        { id: 'steg_beat', when: { all: [{ at: 'steg' }, { flag: 'steg_an' }] }, do: [{ beat: 'eintrag' }] },
+        { id: 'tick', once: false, when: { flag: 'tick_an' }, do: [{ add: { mut: 1 } }] },
+        { id: 'tock', when: { flag: 'tick_an' }, do: [{ journal: 'tock' }] }
     ],
     windows: {
         begegnung: {
@@ -309,6 +314,56 @@ await check('an enter window is due once and applyOption plays it', () => {
     assert.deepEqual(plain(SG.triggers.windowsDue(pack, s4.state, { kind: 'enter' })), []);
     const back = step(step(s4.state, 'go:n').state, 'go:s');
     assert.deepEqual(brief(back.events), ['place steg', 'text saga.engfx.place.steg.desc']);
+});
+
+await check('a beat whose only choice cannot be paid does not wait', () => {
+    const st = plain(s0.state);
+    st.flags.arm_an = true;
+    const r = step(st, 'look');
+    assert.equal(r.state.beat, null);
+    assert.ok(!plain(r.events).some((e) => e.t === 'choices'), 'choices event emitted');
+    assert.ok(brief(r.events).includes('text saga.engfx.beat.arm.1'));
+    assert.ok(ids(list(r.state)).includes('look'));
+});
+
+await check('a blocked enter window waits in pending and opens after the choice', () => {
+    const st = plain(s2.state);
+    st.flags.steg_an = true;
+    const a = step(st, 'go:s');
+    const types = plain(a.events).map((e) => e.t);
+    assert.ok(types.includes('choices') && !types.includes('window'), brief(a.events).join(' | '));
+    assert.deepEqual(plain(a.state.pending), ['enter']);
+    const b = step(a.state, 'choose:wahr');
+    assert.ok(brief(b.events).includes('window begegnung 1'), brief(b.events).join(' | '));
+    assert.deepEqual(plain(b.state.pending), []);
+});
+
+await check('applyOption refuses after an ending and for a used-up window', () => {
+    const ended = step(c2.state, 'pfeifen').state;
+    assert.equal(ended.ending, 'nacht');
+    const r = option(ended, 'begegnung', { bundle: 'mut' });
+    assert.equal(r.state, ended);
+    assert.deepEqual(brief(r.events), ['refuse unknown saga.ui.refuse.unknown']);
+    const w = step(s2.state, 'go:s').state;
+    const once = option(w, 'begegnung', { bundle: 'mut' });
+    assert.equal(once.state.windows.begegnung.played, 1);
+    const twice = option(once.state, 'begegnung', { bundle: 'mut' });
+    assert.equal(twice.state, once.state);
+    assert.deepEqual(brief(twice.events), ['refuse unknown saga.ui.refuse.unknown']);
+    assert.equal(twice.state.windows.begegnung.played, 1);
+});
+
+await check('a repeating rule ticks once per command and not after a window option', () => {
+    const st = plain(s0.state);
+    st.flags.tick_an = true;
+    const a = step(st, 'look');
+    assert.equal(a.state.meters.mut, 1);
+    assert.deepEqual(journals(a.events), ['journal saga.engfx.journal.tock']);
+    const b = step(a.state, 'look');
+    assert.equal(b.state.meters.mut, 2);
+    assert.deepEqual(journals(b.events), []);
+    const c = option(b.state, 'begegnung', {});
+    assert.equal(c.state.meters.mut, 2);
 });
 
 await check('apply never mutates its input state', () => {

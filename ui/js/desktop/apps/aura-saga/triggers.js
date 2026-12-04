@@ -4,7 +4,6 @@
     const SG = root.AuraSaga = root.AuraSaga || {};
 
     const NO_CTX = Object.freeze({});
-    const MAX_FIRINGS = 32;
     const MAX_BEATS = 32;
 
     function hasOwn(obj, key) {
@@ -18,19 +17,20 @@
         return false;
     }
 
-    // Rules in file order, repeated until none fires; the budget caps the firings of one run.
-    function runRules(pack, draft, events, budget) {
+    // Rules in file order, repeated until a pass fires nothing. A rule fires at most once per run (`run.fired`);
+    // a repeating rule only ticks when `run.repeat` is set.
+    function runRules(pack, draft, events, run) {
         let fired = true;
-        while (fired && budget.left > 0) {
+        while (fired) {
             fired = false;
-            for (let i = 0; i < pack.rules.length && budget.left > 0; i += 1) {
+            for (let i = 0; i < pack.rules.length; i += 1) {
                 const rule = pack.rules[i];
                 const key = 'rule:' + rule.id;
                 const once = rule.once !== false;
-                if (once && draft.seen[key]) continue;
+                if (once ? draft.seen[key] : (!run.repeat || run.fired[rule.id])) continue;
                 if (!SG.rules.test(pack, draft, rule.when, NO_CTX)) continue;
-                budget.left -= 1;
                 if (once) draft.seen[key] = true;
+                else run.fired[rule.id] = true;
                 SG.rules.apply(pack, draft, Array.isArray(rule.do) ? rule.do : [], events);
                 fired = true;
             }
@@ -66,7 +66,7 @@
         SG.rules.apply(pack, draft, Array.isArray(beat.do) ? beat.do : [], events);
         if (draft.ending) return;
         const options = choiceOptions(pack, draft, beatId, beat);
-        if (options.length > 0) {
+        if (options.some((o) => o.enabled)) {
             draft.beat = { id: beatId };
             events.push({ t: 'choices', beat: beatId, options: options });
         }
@@ -103,19 +103,27 @@
         const kind = trigger && typeof trigger.kind === 'string' ? trigger.kind : 'command';
         if (!draft.seen || typeof draft.seen !== 'object') draft.seen = {};
         if (!Array.isArray(draft.queue)) draft.queue = [];
-        const budget = { left: MAX_FIRINGS };
-        runRules(pack, draft, events, budget);
+        const record = { fired: {}, repeat: kind === 'command' };
+        runRules(pack, draft, events, record);
         let beats = 0;
         while (draft.queue.length > 0 && !draft.beat && !draft.ending && beats < MAX_BEATS) {
             beats += 1;
             playBeat(pack, draft, events, draft.queue.shift());
-            runRules(pack, draft, events, budget);
+            runRules(pack, draft, events, record);
         }
-        if (!draft.beat && !draft.ending && !draft.talk && !hasEvent(events, 'window')) {
-            const wantEnter = kind === 'start' || kind === 'enter' || hasEvent(events, 'place');
-            const wantPhase = kind === 'start' || kind === 'phase' || hasEvent(events, 'phase');
-            const list = due(pack, draft, wantEnter, wantPhase);
-            if (list.length > 0) events.push({ t: 'window', id: list[0].id, instance: list[0].instance });
+        const pending = Array.isArray(draft.pending) ? draft.pending : [];
+        const wantEnter = kind === 'start' || kind === 'enter' || hasEvent(events, 'place') || pending.indexOf('enter') >= 0;
+        const wantPhase = kind === 'start' || kind === 'phase' || hasEvent(events, 'phase') || pending.indexOf('phase') >= 0;
+        if (draft.ending) {
+            draft.pending = [];
+        } else if (draft.beat || draft.talk) {
+            draft.pending = (wantEnter ? ['enter'] : []).concat(wantPhase ? ['phase'] : []);
+        } else {
+            draft.pending = [];
+            if (!hasEvent(events, 'window')) {
+                const list = due(pack, draft, wantEnter, wantPhase);
+                if (list.length > 0) events.push({ t: 'window', id: list[0].id, instance: list[0].instance });
+            }
         }
         if (draft.ending) {
             draft.talk = null;

@@ -176,6 +176,10 @@
         if (!hasOwn(pack.windows, windowId)) return refusal(state, 'unknown');
         const spec = pack.windows[windowId];
         const pick = choice && typeof choice === 'object' ? choice : {};
+        if (state.ending) return refusal(state, 'unknown');
+        const prior = state.windows && hasOwn(state.windows, windowId) ? state.windows[windowId] : null;
+        const done = prior && typeof prior.played === 'number' ? prior.played : 0;
+        if (done >= (typeof spec.instances === 'number' ? spec.instances : 1)) return refusal(state, 'unknown');
         const draft = SG.util.clone(state);
         const events = [];
         if (!draft.windows || typeof draft.windows !== 'object') draft.windows = {};
@@ -191,7 +195,7 @@
             SG.rules.apply(pack, draft, spec.bundles[pick.bundle], events);
         }
         if (typeof pick.fact === 'string' && pick.fact.trim()) chronicle(draft, pick.fact);
-        SG.triggers.run(pack, draft, events, { kind: 'command' });
+        SG.triggers.run(pack, draft, events, { kind: 'option' });
         return { state: draft, events: events };
     }
 

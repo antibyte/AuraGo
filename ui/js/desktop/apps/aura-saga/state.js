@@ -38,7 +38,7 @@
             turns: 0, place: s.start.place, chapter: 0, phase: 0,
             flags: {}, meters: meters, items: [], sets: sets, slots: slots, records: {},
             visited: {}, seen: {}, journal: [], chronicle: [], windows: {},
-            talk: null, beat: null, queue: [], ending: null
+            talk: null, beat: null, queue: [], pending: [], ending: null
         };
     }
 
@@ -130,6 +130,7 @@
         }
         if (isObj(r.beat) && typeof r.beat.id === 'string' && hasOwn(pack.beats, r.beat.id)) out.beat = { id: r.beat.id };
         out.queue = list(r.queue).filter((id) => typeof id === 'string' && hasOwn(pack.beats, id));
+        out.pending = ['enter', 'phase'].filter((k) => list(r.pending).indexOf(k) >= 0);
         if (typeof r.ending === 'string' && s.endings.indexOf(r.ending) >= 0) out.ending = r.ending;
         return out;
     }

@@ -38,7 +38,7 @@ function draft(over = {}) {
     return Object.assign({
         v: 1, story: 'fix', seed: 'seed-1', turns: 0, place: 'a', chapter: 0, phase: 0,
         flags: {}, meters: { m: 3 }, items: [], sets: { words: [] }, slots: { bag: [] }, records: {},
-        visited: { a: true }, seen: {}, journal: [], chronicle: [], windows: {}, talk: null, beat: null, queue: [], ending: null
+        visited: { a: true }, seen: {}, journal: [], chronicle: [], windows: {}, talk: null, beat: null, queue: [], pending: [], ending: null
     }, over);
 }
 

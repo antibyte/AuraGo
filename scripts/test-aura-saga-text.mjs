@@ -193,7 +193,7 @@ await check('initial state shape', () => {
     assert.deepEqual(j(SG.state.initial(pack, 'seed-1')), {
         v: 1, story: 'fix', seed: 'seed-1', turns: 0, place: 'steg', chapter: 0, phase: 0,
         flags: {}, meters: { tide: 0, watches: 6 }, items: [], sets: { words: [] }, slots: { tasche: [] }, records: {},
-        visited: {}, seen: {}, journal: [], chronicle: [], windows: {}, talk: null, beat: null, queue: [], ending: null
+        visited: {}, seen: {}, journal: [], chronicle: [], windows: {}, talk: null, beat: null, queue: [], pending: [], ending: null
     });
 });
 
@@ -225,6 +225,11 @@ await check('normalise repairs a damaged object', () => {
     assert.deepEqual(n.talk, { person: 'kind' });
     assert.deepEqual([n.beat, n.queue, n.ending], [null, [], 'ende']);
     assert.deepEqual(j(SG.state.normalise(pack, null)), j(SG.state.initial(pack, '')));
+});
+
+await check('normalise keeps only the known pending values in order', () => {
+    const n = SG.state.normalise(pack, { pending: ['phase', 'x', 'enter', 'phase'] });
+    assert.deepEqual(j(n.pending), ['enter', 'phase']);
 });
 
 await check('digest is sorted and holds ids only', () => {
