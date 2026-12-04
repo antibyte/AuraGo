@@ -379,6 +379,18 @@
         });
     }
 
+    // A story verb with target 'none' takes its cases from the things entry of the same id; that entry is no place content.
+    function verbEntries(cx, path, v) {
+        const verbs = cx.src.story.verbs;
+        if (!Array.isArray(v)) return;
+        v.forEach((x, i) => {
+            const id = typeof x === 'string' ? x : (isObj(x) ? x.id : undefined);
+            if (typeof id === 'string' && hasOwn(verbs, id) && isObj(verbs[id]) && verbs[id].target === 'none') {
+                err(cx, 'places', at(path, i), 'thing ' + id + ' is the entry of a story verb and cannot stand in a place');
+            }
+        });
+    }
+
     function checkPlaces(cx) {
         const F = 'places';
         eachKey(cx, F, '', cx.src.places, (p, pl) => {
@@ -387,6 +399,7 @@
             optCond(cx, F, at(p, 'open'), pl.open);
             exitMap(cx, at(p, 'exits'), pl.exits, false);
             presence(cx, at(p, 'things'), pl.things, cx.things, 'thing');
+            verbEntries(cx, at(p, 'things'), pl.things);
             presence(cx, at(p, 'people'), pl.people, cx.people, 'person');
             if (pl.sprites !== undefined && (!Array.isArray(pl.sprites) || pl.sprites.some((s) => !isObj(s)))) {
                 err(cx, F, at(p, 'sprites'), 'must be an array of objects');
@@ -399,6 +412,7 @@
                 optBool(cx, F, at(vp, 'text'), v.text);
                 exitMap(cx, at(vp, 'exits'), v.exits, true);
                 presence(cx, at(vp, 'things'), v.things, cx.things, 'thing');
+                verbEntries(cx, at(vp, 'things'), v.things);
                 presence(cx, at(vp, 'people'), v.people, cx.people, 'person');
             });
         });

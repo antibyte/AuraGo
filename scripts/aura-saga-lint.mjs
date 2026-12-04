@@ -51,6 +51,13 @@ export function isEntry(metaUrl) {
         && path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(metaUrl).toLowerCase();
 }
 
+// The value of an option: the next argument. It must exist, must not be empty and must not be another option.
+export function optionValue(argv, i, flag) {
+    const value = argv[i + 1];
+    if (value === undefined || value === '' || String(value).startsWith('--')) throw new Error(`${flag} needs a value`);
+    return String(value);
+}
+
 export function packDir(storyId, root = ROOT_DIR) {
     return path.join(root, 'ui', '3d', 'aura-saga', 'v1', storyId);
 }
@@ -275,8 +282,30 @@ function checkMarkers(pack, table, errors) {
     }
 }
 
+// Words of a text with its markers counted: meter, name and word markers are one word, a record marker counts as
+// the longest variant text of its entry (one word when there is none).
+function countWords(SG, story, table, prefix, text) {
+    let total = Number(SG.text.wordCount(stripMarkers(text)));
+    for (const match of String(text).matchAll(MARKER_RE)) {
+        const curly = match[1];
+        if (match[2] !== undefined || /^(meter|name):/.test(curly)) {
+            total += 1;
+            continue;
+        }
+        const entry = /^record:(.+)$/.exec(curly || '');
+        if (!entry) continue;
+        let longest = 0;
+        for (const variant of list(obj(story.records)[entry[1]])) {
+            const variantText = table[`${prefix}record.${entry[1]}.${variant}`];
+            if (typeof variantText === 'string') longest = Math.max(longest, Number(SG.text.wordCount(stripMarkers(variantText))));
+        }
+        total += longest || 1;
+    }
+    return total;
+}
+
 function checkWords(SG, pack, table, prefix, errors) {
-    const count = (text) => Number(SG.text.wordCount(stripMarkers(text)));
+    const count = (text) => countWords(SG, pack.story, table, prefix, text);
     const cap = (suffix, max) => {
         const key = prefix + suffix;
         if (typeof table[key] !== 'string') return;
@@ -358,6 +387,17 @@ function checkWindows(pack, found, errors) {
     }
 }
 
+// A beat whose choices are all unpayable or conditional is skipped by the engine; that decision is an authoring mistake.
+function checkChoices(pack, errors) {
+    for (const id of keys(pack.beats)) {
+        const choices = list(obj(pack.beats[id]).choices);
+        if (choices.length === 0) continue;
+        if (!choices.some((choice) => !obj(choice).when && !obj(choice).cost)) {
+            errors.push(`beats.json: beat ${id} has no choice without when and cost (the decision could be skipped)`);
+        }
+    }
+}
+
 function checkAi(pack, errors) {
     const ai = obj(pack.ai);
     const personas = obj(ai.persons);
@@ -389,19 +429,26 @@ function checkAi(pack, errors) {
 
 function checkReach(pack, found, errors) {
     const start = obj(pack.story.start);
-    const targets = new Set([start.place]);
-    const addExits = (exits) => {
-        const map = obj(exits);
-        for (const dir of Object.keys(map)) if (map[dir] && map[dir].to) targets.add(map[dir].to);
+    const reached = new Set();
+    const queue = [];
+    const visit = (id) => {
+        if (typeof id !== 'string' || reached.has(id)) return;
+        reached.add(id);
+        queue.push(id);
     };
-    for (const id of keys(pack.places)) {
-        const place = obj(pack.places[id]);
-        addExits(place.exits);
-        for (const variant of list(place.variants)) addExits(variant.exits);
+    visit(start.place);
+    for (const id of found.move) visit(id);
+    while (queue.length > 0) {
+        const place = obj(pack.places[queue.shift()]);
+        for (const exits of [place.exits, ...list(place.variants).map((variant) => obj(variant).exits)]) {
+            const map = obj(exits);
+            for (const dir of Object.keys(map)) if (map[dir] && map[dir].to) visit(map[dir].to);
+        }
     }
-    for (const id of found.move) targets.add(id);
     for (const id of keys(pack.places)) {
-        if (!targets.has(id)) errors.push(`places.json: place ${id} is unreachable (no exit, move effect or start leads there)`);
+        if (!reached.has(id)) {
+            errors.push(`places.json: place ${id} is unreachable (no path of exits from the start or from a move effect leads there)`);
+        }
     }
     const queued = new Set(found.beat);
     if (start.beat) queued.add(start.beat);
@@ -463,6 +510,7 @@ export function lintFiles(files, table, options = {}) {
     checkMarkers(pack, flat, errors);
     checkWords(SG, pack, flat, prefix, errors);
     checkWindows(pack, found, errors);
+    checkChoices(pack, errors);
     checkAi(pack, errors);
     checkReach(pack, found, errors);
     checkArt(pack, Array.isArray(options.artFiles) ? options.artFiles : null, errors, warnings);
@@ -478,7 +526,17 @@ export function lintStory(storyId, { locale = 'de', root = ROOT_DIR } = {}) {
     } catch (err) {
         return { errors: [`story: ${err.message}`], warnings: [] };
     }
-    const table = readStoryTable(storyId, locale, root);
+    const tableFile = path.join(root, 'ui', 'lang', 'aura-saga', storyId, `${locale}.json`);
+    const tablePath = path.relative(root, tableFile).split(path.sep).join('/');
+    let table;
+    try {
+        table = readStoryTable(storyId, locale, root);
+    } catch (err) {
+        return { errors: [`table: ${tablePath}: ${err && err.message ? err.message : String(err)}`], warnings: [] };
+    }
+    if (!table || typeof table !== 'object' || Array.isArray(table)) {
+        return { errors: [`table: ${tablePath} is not an object`], warnings: [] };
+    }
     const artDir = path.join(packDir(storyId, root), 'art');
     const artFiles = fs.existsSync(artDir) ? fs.readdirSync(artDir) : null;
     return lintFiles(files, table, { locale, artFiles });
@@ -488,8 +546,13 @@ function parseArgs(argv) {
     const args = { story: null, locale: 'de', root: ROOT_DIR };
     for (let i = 0; i < argv.length; i += 1) {
         const arg = argv[i];
-        if (arg === '--locale') args.locale = String(argv[++i] || '');
-        else if (arg === '--root') args.root = path.resolve(String(argv[++i] || '.'));
+        if (arg === '--locale') {
+            args.locale = optionValue(argv, i, arg);
+            i += 1;
+        } else if (arg === '--root') {
+            args.root = path.resolve(optionValue(argv, i, arg));
+            i += 1;
+        }
         else if (!arg.startsWith('--') && args.story === null) args.story = arg;
         else throw new Error(`unknown argument ${arg}`);
     }

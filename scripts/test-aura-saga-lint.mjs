@@ -1,7 +1,10 @@
 // AuraSaga linter suite: the probe story lints clean, and each mutated copy trips the check it targets.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { check, summary, readPackFiles, readTable, ROOT_DIR } from './aura-saga-test-kit.mjs';
-import { lintFiles, lintStory } from './aura-saga-lint.mjs';
+import { lintFiles, lintStory, optionValue } from './aura-saga-lint.mjs';
 
 const BASE_FILES = readPackFiles('ui/3d/aura-saga/v1/probe');
 const BASE_TABLE = readTable('ui/lang/aura-saga/probe/de.json');
@@ -89,6 +92,60 @@ await check('a stock phrase is a warning', () => {
     });
     assert.ok(result.warnings.some((w) => w.includes(`${DESC} contains stock phrase "plötzlich"`)),
         result.warnings.join('\n'));
+});
+
+await check('a beat whose choices all cost something is an error', () => {
+    const beatId = Object.keys(BASE_FILES.beats).find((id) => (BASE_FILES.beats[id].choices || []).length > 0);
+    assert.ok(beatId, 'probe has a beat with choices');
+    const meter = Object.keys(BASE_FILES.story.meters)[0];
+    const result = mutate((files) => {
+        for (const choice of files.beats[beatId].choices) choice.cost = { [meter]: 1 };
+    });
+    expectError(result, (e) => e.includes(`beats.json: beat ${beatId} has no choice without when and cost`),
+        'skippable decision reported');
+});
+
+await check('two places that only lead to each other are unreachable', () => {
+    const result = mutate((files) => {
+        files.places.insel_a = { exits: { n: { to: 'insel_b' } } };
+        files.places.insel_b = { exits: { s: { to: 'insel_a' } } };
+    });
+    for (const id of ['insel_a', 'insel_b']) {
+        expectError(result, (e) => e.includes(`place ${id} is unreachable`), `${id} reported`);
+    }
+});
+
+await check('a record marker counts as its longest variant text', () => {
+    const entry = Object.keys(BASE_FILES.story.records)[0];
+    const result = mutate((files, table) => {
+        for (const variant of files.story.records[entry]) {
+            table[`${PREFIX}record.${entry}.${variant}`] = Array(10).fill('Wort').join(' ');
+        }
+        table[DESC] = `${Array(85).fill('Wort').join(' ')} {record:${entry}}`;
+    });
+    expectError(result, (e) => e.includes(`${DESC} has 95 words (max 90)`), 'marker words counted');
+});
+
+await check('a broken table file is a clean lint error', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-saga-lint-'));
+    try {
+        fs.cpSync(path.join(ROOT_DIR, 'ui', '3d', 'aura-saga', 'v1', 'probe'),
+            path.join(root, 'ui', '3d', 'aura-saga', 'v1', 'probe'), { recursive: true });
+        const tableDir = path.join(root, 'ui', 'lang', 'aura-saga', 'probe');
+        fs.mkdirSync(tableDir, { recursive: true });
+        fs.writeFileSync(path.join(tableDir, 'de.json'), '{ broken');
+        const result = lintStory('probe', { root });
+        assert.equal(result.errors.length, 1, result.errors.join('\n'));
+        assert.ok(result.errors[0].startsWith('table: '), result.errors[0]);
+    } finally {
+        fs.rmSync(root, { recursive: true, force: true });
+    }
+});
+
+await check('optionValue needs a real value', () => {
+    assert.throws(() => optionValue(['--locale', '--root'], 0, '--locale'), /--locale needs a value/);
+    assert.throws(() => optionValue(['--seed'], 0, '--seed'), /--seed needs a value/);
+    assert.equal(optionValue(['--locale', 'en'], 0, '--locale'), 'en');
 });
 
 summary();

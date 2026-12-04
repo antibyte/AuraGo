@@ -77,6 +77,7 @@
     { "in": "gib dem fährmann den schlüssel", "one": "give:faehrmann>schluessel" },
     { "in": "gib den schlüssel dem fährmann", "one": "give:faehrmann>schluessel" },
     { "in": "ueberreiche dem faehrmann den schluessel", "one": "give:faehrmann>schluessel" },
+    { "in": "zeig dem fährmann den schlüssel", "one": "give:faehrmann>schluessel" },
     { "in": "fährmann", "one": "talk:faehrmann" },
     { "in": "des fährmanns", "one": "talk:faehrmann" },
     { "in": "truhe", "one": "look:kiste" },

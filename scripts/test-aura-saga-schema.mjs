@@ -124,4 +124,8 @@ await check('error: bad unlockedBy', () => expectError((f) => {
     f.ai.persons.faehrmann.knows[0].unlockedBy = 'quest:x';
 }, 'ai.json', 'invalid unlockedBy "quest:x"'));
 
+await check('error: the entry of a story verb cannot stand in a place', () => expectError((f) => {
+    f.places.steg.variants[0].things = [{ id: 'pfeifen' }];
+}, 'places.json', 'steg.variants[0].things[0]: thing pfeifen is the entry of a story verb and cannot stand in a place'));
+
 summary();
