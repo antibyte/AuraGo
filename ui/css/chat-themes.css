@@ -3347,12 +3347,14 @@
 
 
 /* === chat-dark-sun.css === */
-/* Dark Sun — "Eclipse over the ember plain".
+/* Dark Sun — "Eclipse over the obsidian mirror sea".
    Scene stack (root stacking context, back to front):
-     body background       violet-black sky, star specks, ember glow at the horizon
-     body::before          static eclipse + lava horizon SVG (fades out while the engine is live)
-     #dark-sun-sky         WebGL stars, corona, prominences, disc, glint, eruption, light wave (z 0)
-     #dark-sun-scene       2D layered ridges with cinder cone, basalt plain with glowing fissures, 2D eclipse fallback (z 0)
+     body background       violet-black sky with star specks and a faint nebula
+     body::before          static eclipse + sea horizon SVG (fades out while the engine is live)
+     body::after           static sea shimmer (fades out while the engine is live)
+     #dark-sun-sky         WebGL nebula, stars, meteors, corona, prominences, disc, glint, eruption,
+                           light wave and the mirror sea with the reflected eclipse (z 0)
+     #dark-sun-scene       2D fallback eclipse + sea surface when WebGL is unavailable (z 0)
      #chat-box             haze sheet (::before), watermark (::after), messages            (z 1)
      #dark-sun-overlay     embers, sparks, pointer heat and the light wave over the chat (z 2, screen)
    Weather state from the engine: html[data-darksun="calm"|"flare"] while live,
@@ -3387,14 +3389,14 @@
     --success: #f0b85c;
     --success-bg: rgba(240, 184, 92, 0.15);
     --user-bubble:
-        radial-gradient(125% 130% at 100% 0%, rgba(255, 178, 92, 0.18) 0%, transparent 56%),
-        linear-gradient(148deg, rgba(44, 16, 13, 0.95) 0%, rgba(68, 22, 14, 0.95) 56%, rgba(92, 30, 16, 0.94) 100%); /* Forged Solar Glass */
-    --user-bubble-tail: rgba(88, 28, 15, 0.95);
+        radial-gradient(125% 130% at 100% 0%, rgba(255, 178, 92, 0.2) 0%, transparent 56%),
+        linear-gradient(148deg, rgba(44, 16, 13, 0.8) 0%, rgba(68, 22, 14, 0.82) 56%, rgba(92, 30, 16, 0.84) 100%); /* Forged Solar Glass */
+    --user-bubble-tail: rgba(88, 28, 15, 0.84);
     --user-bubble-shadow: rgba(244, 102, 44, 0.16);
     --bot-bubble:
-        radial-gradient(120% 95% at 100% 0%, rgba(255, 168, 84, 0.055) 0%, transparent 52%),
-        linear-gradient(168deg, rgba(22, 13, 18, 0.92) 0%, rgba(13, 8, 11, 0.96) 56%, rgba(9, 5, 8, 0.98) 100%); /* Rim-Lit Obsidian Monolith */
-    --bot-bubble-tail: rgba(10, 6, 9, 0.98);
+        radial-gradient(120% 95% at 100% 0%, rgba(255, 168, 84, 0.07) 0%, transparent 52%),
+        linear-gradient(168deg, rgba(22, 13, 18, 0.62) 0%, rgba(13, 8, 11, 0.68) 56%, rgba(9, 5, 8, 0.74) 100%); /* Rim-Lit Obsidian Monolith */
+    --bot-bubble-tail: rgba(10, 6, 9, 0.74);
     --surface-shadow: 0 24px 52px -12px rgba(0, 0, 0, 0.62);
     --surface-shadow-strong: 0 34px 88px -10px rgba(0, 0, 0, 0.72);
     --surface-highlight: rgba(255, 202, 138, 0.1);
@@ -3421,10 +3423,10 @@
     --ds-obsidian: linear-gradient(180deg, rgba(30, 17, 21, 0.84), rgba(12, 7, 10, 0.94));
     --ds-obsidian-hover: linear-gradient(180deg, rgba(48, 25, 27, 0.92), rgba(19, 10, 13, 0.97));
     --ds-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.74 0 0 0 0 0.52 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-    --ds-horizon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='rf' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%231c0e15'/%3E%3Cstop offset='1' stop-color='%230b0609'/%3E%3C/linearGradient%3E%3ClinearGradient id='rc' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23150a0f'/%3E%3Cstop offset='1' stop-color='%23060306'/%3E%3C/linearGradient%3E%3ClinearGradient id='r0' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23160b12'/%3E%3Cstop offset='1' stop-color='%23080407'/%3E%3C/linearGradient%3E%3ClinearGradient id='r1' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23110709'/%3E%3Cstop offset='1' stop-color='%23050204'/%3E%3C/linearGradient%3E%3ClinearGradient id='r2' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%230a0406'/%3E%3Cstop offset='1' stop-color='%23030102'/%3E%3C/linearGradient%3E%3ClinearGradient id='e0' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%238c3424' stop-opacity='0.1'/%3E%3Cstop offset='0.78' stop-color='%23c85a2c' stop-opacity='0.2'/%3E%3Cstop offset='1' stop-color='%239c4026' stop-opacity='0.16'/%3E%3C/linearGradient%3E%3ClinearGradient id='e1' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23a43a22' stop-opacity='0.18'/%3E%3Cstop offset='0.52' stop-color='%23e05c28' stop-opacity='0.34'/%3E%3Cstop offset='0.78' stop-color='%23ffc476' stop-opacity='0.62'/%3E%3Cstop offset='1' stop-color='%23c84a22' stop-opacity='0.34'/%3E%3C/linearGradient%3E%3ClinearGradient id='e2' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23b84220' stop-opacity='0.26'/%3E%3Cstop offset='0.52' stop-color='%23f46a28' stop-opacity='0.48'/%3E%3Cstop offset='0.78' stop-color='%23ffd89a' stop-opacity='0.78'/%3E%3Cstop offset='1' stop-color='%23d85224' stop-opacity='0.42'/%3E%3C/linearGradient%3E%3CradialGradient id='cg'%3E%3Cstop offset='0' stop-color='%23ffd89a' stop-opacity='0.6'/%3E%3Cstop offset='1' stop-color='%23ff6e24' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cpath fill='url(%23rf)' d='M0,126 L80,112 L175,124 L270,104 L365,122 L460,108 L555,124 L645,106 L740,120 L830,102 L925,118 L1015,108 L1110,122 L1200,104 L1290,118 L1380,110 L1440,118 L1440,320 L0,320 Z'/%3E%3Cpath fill='none' stroke='url(%23e0)' stroke-width='0.9' d='M0,126 L80,112 L175,124 L270,104 L365,122 L460,108 L555,124 L645,106 L740,120 L830,102 L925,118 L1015,108 L1110,122 L1200,104 L1290,118 L1380,110 L1440,118'/%3E%3Cpath fill='url(%23r0)' d='M0,162 L95,142 L185,158 L290,126 L395,152 L505,118 L615,148 L725,124 L835,150 L945,114 L1055,142 L1165,120 L1275,146 L1365,128 L1440,140 L1440,320 L0,320 Z'/%3E%3Cpath fill='none' stroke='url(%23e1)' stroke-width='1.1' d='M0,162 L95,142 L185,158 L290,126 L395,152 L505,118 L615,148 L725,124 L835,150 L945,114 L1055,142 L1165,120 L1275,146 L1365,128 L1440,140'/%3E%3Cpath fill='url(%23rc)' d='M940,206 L982,158 L992,138 L1000,147 L1006,132 L1014,146 L1058,164 L1076,206 L1076,320 L940,320 Z'/%3E%3Cpath fill='none' stroke='url(%23e1)' stroke-width='1.4' d='M992,138 L1000,147 L1006,132'/%3E%3Cpath fill='none' stroke='url(%23e2)' stroke-width='1' d='M1006,132 L1014,146 L1058,164'/%3E%3Ccircle cx='1001' cy='143' r='7' fill='url(%23cg)'/%3E%3Cpath fill='url(%23r1)' d='M0,204 L76,182 L162,198 L256,162 L348,190 L442,154 L544,186 L638,164 L736,194 L838,152 L934,184 L1032,164 L1128,192 L1224,158 L1326,184 L1440,170 L1440,320 L0,320 Z'/%3E%3Cpath fill='none' stroke='url(%23e1)' stroke-width='1.35' d='M0,204 L76,182 L162,198 L256,162 L348,190 L442,154 L544,186 L638,164 L736,194 L838,152 L934,184 L1032,164 L1128,192 L1224,158 L1326,184 L1440,170'/%3E%3Cpath fill='url(%23r2)' d='M0,250 L88,232 L174,246 L272,218 L364,240 L456,210 L562,238 L654,220 L748,244 L854,212 L948,236 L1046,220 L1144,246 L1238,214 L1338,238 L1440,224 L1440,320 L0,320 Z'/%3E%3Cpath fill='none' stroke='url(%23e2)' stroke-width='1.65' d='M0,250 L88,232 L174,246 L272,218 L364,240 L456,210 L562,238 L654,220 L748,244 L854,212 L948,236 L1046,220 L1144,246 L1238,214 L1338,238 L1440,224'/%3E%3Cg fill='none' stroke='%23ff6e24' stroke-opacity='0.52' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M36,302 L98,288 L138,296 L198,280'/%3E%3Cpath d='M138,296 L168,290 L194,294'/%3E%3Cpath d='M306,310 L356,294 L424,301 L472,286 L532,298'/%3E%3Cpath d='M472,286 L498,291 L524,287'/%3E%3Cpath d='M636,292 L702,305 L766,290 L824,302'/%3E%3Cpath d='M760,286 L820,296 L868,290 L926,304 L988,297 L1042,309'/%3E%3Cpath d='M896,312 L958,296 L1018,306 L1090,290'/%3E%3Cpath d='M1176,302 L1242,286 L1306,297 L1384,283 L1440,292'/%3E%3C/g%3E%3Cg fill='none' stroke='%23ffe6b4' stroke-opacity='0.82' stroke-width='0.9' stroke-linecap='round'%3E%3Cpath d='M36,302 L98,288 L138,296 L198,280'/%3E%3Cpath d='M138,296 L168,290 L194,294'/%3E%3Cpath d='M306,310 L356,294 L424,301 L472,286 L532,298'/%3E%3Cpath d='M472,286 L498,291 L524,287'/%3E%3Cpath d='M636,292 L702,305 L766,290 L824,302'/%3E%3Cpath d='M760,286 L820,296 L868,290 L926,304 L988,297 L1042,309'/%3E%3Cpath d='M896,312 L958,296 L1018,306 L1090,290'/%3E%3Cpath d='M1176,302 L1242,286 L1306,297 L1384,283 L1440,292'/%3E%3C/g%3E%3Cg fill='%23ffd89a' fill-opacity='0.7'%3E%3Ccircle cx='138' cy='296' r='1.6'/%3E%3Ccircle cx='472' cy='286' r='1.6'/%3E%3Ccircle cx='868' cy='290' r='1.7'/%3E%3Ccircle cx='1018' cy='306' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+    --ds-horizon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 420' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='b' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23220d12'/%3E%3Cstop offset='.16' stop-color='%230f0710'/%3E%3Cstop offset='.55' stop-color='%2307040a'/%3E%3Cstop offset='1' stop-color='%23030205'/%3E%3C/linearGradient%3E%3ClinearGradient id='h' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23ff7a32' stop-opacity='.1'/%3E%3Cstop offset='.5' stop-color='%23ff9a4a' stop-opacity='.26'/%3E%3Cstop offset='.78' stop-color='%23ffd08c' stop-opacity='.85'/%3E%3Cstop offset='1' stop-color='%23ff7a32' stop-opacity='.16'/%3E%3C/linearGradient%3E%3CradialGradient id='g' cx='.5' cy='.5' r='.5'%3E%3Cstop offset='.82' stop-color='%23ffb45c' stop-opacity='0'/%3E%3Cstop offset='.9' stop-color='%23ffd69a' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%23ff8a3c' stop-opacity='0'/%3E%3C/radialGradient%3E%3ClinearGradient id='v' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffb05c' stop-opacity='.55'/%3E%3Cstop offset='.4' stop-color='%23f4662c' stop-opacity='.24'/%3E%3Cstop offset='1' stop-color='%23a02810' stop-opacity='0'/%3E%3C/linearGradient%3E%3Cfilter id='f' x='-150%' y='-30%' width='400%' height='160%'%3E%3CfeGaussianBlur stdDeviation='34'/%3E%3C/filter%3E%3C/defs%3E%3Crect width='1440' height='420' fill='url(%23b)'/%3E%3Cellipse cx='1123' cy='0' rx='96' ry='400' fill='url(%23v)' filter='url(%23f)'/%3E%3Cellipse cx='1123' cy='148' rx='92' ry='88' fill='%23040207'/%3E%3Cellipse cx='1123' cy='148' rx='96' ry='92' fill='url(%23g)'/%3E%3Crect width='1440' height='2.5' fill='url(%23h)'/%3E%3Cpath d='M1157 138h40' stroke='%23ffb56c' stroke-opacity='0.101' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M854 7h19' stroke='%23c9703c' stroke-opacity='0.033' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M608 292h68' stroke='%238f8fd0' stroke-opacity='0.045' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M1291 363h78' stroke='%23c9703c' stroke-opacity='0.033' stroke-width='2.0' stroke-linecap='round'/%3E%3Cpath d='M701 83h33' stroke='%23c9703c' stroke-opacity='0.018' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M1195 142h40' stroke='%238f8fd0' stroke-opacity='0.025' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M1016 58h20' stroke='%238f8fd0' stroke-opacity='0.053' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M838 240h58' stroke='%23c9703c' stroke-opacity='0.023' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M1299 160h47' stroke='%23ffb56c' stroke-opacity='0.080' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M679 163h48' stroke='%23ffb56c' stroke-opacity='0.142' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M78 185h39' stroke='%23ffb56c' stroke-opacity='0.093' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M51 87h12' stroke='%23c9703c' stroke-opacity='0.019' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M674 345h81' stroke='%23ffb56c' stroke-opacity='0.132' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M964 163h40' stroke='%23c9703c' stroke-opacity='0.065' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M161 262h68' stroke='%238f8fd0' stroke-opacity='0.036' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M880 11h12' stroke='%238f8fd0' stroke-opacity='0.025' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M1088 384h68' stroke='%23c9703c' stroke-opacity='0.026' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M557 24h27' stroke='%238f8fd0' stroke-opacity='0.016' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M65 57h22' stroke='%23c9703c' stroke-opacity='0.013' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M949 11h19' stroke='%23ffb56c' stroke-opacity='0.063' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M377 114h42' stroke='%238f8fd0' stroke-opacity='0.017' stroke-width='1.0' stroke-linecap='round'/%3E%3Cpath d='M1015 10h14' stroke='%23ffb56c' stroke-opacity='0.089' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M52 6h12' stroke='%23c9703c' stroke-opacity='0.047' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M385 20h17' stroke='%238f8fd0' stroke-opacity='0.014' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M1046 15h14' stroke='%23c9703c' stroke-opacity='0.014' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M319 128h37' stroke='%23ffb56c' stroke-opacity='0.085' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M440 214h50' stroke='%23c9703c' stroke-opacity='0.028' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M1207 11h23' stroke='%23c9703c' stroke-opacity='0.018' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M948 253h62' stroke='%23ffb56c' stroke-opacity='0.142' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M748 81h31' stroke='%23c9703c' stroke-opacity='0.020' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M547 10h15' stroke='%23c9703c' stroke-opacity='0.017' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M1080 157h42' stroke='%23c9703c' stroke-opacity='0.030' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M891 47h31' stroke='%23c9703c' stroke-opacity='0.013' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M251 180h38' stroke='%23ffb56c' stroke-opacity='0.077' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M656 97h11' stroke='%238f8fd0' stroke-opacity='0.019' stroke-width='1.0' stroke-linecap='round'/%3E%3Cpath d='M469 166h45' stroke='%23c9703c' stroke-opacity='0.026' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M1015 58h18' stroke='%23c9703c' stroke-opacity='0.025' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M264 329h76' stroke='%238f8fd0' stroke-opacity='0.048' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M994 222h38' stroke='%23c9703c' stroke-opacity='0.024' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M512 359h69' stroke='%23ffb56c' stroke-opacity='0.185' stroke-width='2.0' stroke-linecap='round'/%3E%3Cpath d='M104 241h27' stroke='%238f8fd0' stroke-opacity='0.030' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M677 33h25' stroke='%23ffb56c' stroke-opacity='0.118' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M658 25h22' stroke='%23c9703c' stroke-opacity='0.023' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M349 91h13' stroke='%23ffb56c' stroke-opacity='0.041' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M68 8h15' stroke='%238f8fd0' stroke-opacity='0.015' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M516 104h14' stroke='%238f8fd0' stroke-opacity='0.022' stroke-width='1.0' stroke-linecap='round'/%3E%3Cpath d='M256 18h12' stroke='%238f8fd0' stroke-opacity='0.017' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M-36 18h7' stroke='%23c9703c' stroke-opacity='0.018' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M747 24h11' stroke='%238f8fd0' stroke-opacity='0.022' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M492 29h13' stroke='%238f8fd0' stroke-opacity='0.026' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M-27 40h18' stroke='%23c9703c' stroke-opacity='0.017' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M580 243h57' stroke='%23ffb56c' stroke-opacity='0.146' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M1340 291h66' stroke='%23ffb56c' stroke-opacity='0.149' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M78 80h37' stroke='%23ffb56c' stroke-opacity='0.111' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M1183 259h43' stroke='%23ffb56c' stroke-opacity='0.195' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M676 311h50' stroke='%238f8fd0' stroke-opacity='0.025' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M829 14h8' stroke='%23ffb56c' stroke-opacity='0.040' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M1170 197h45' stroke='%23ffb56c' stroke-opacity='0.110' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M1085 249h58' stroke='%238f8fd0' stroke-opacity='0.030' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M530 164h24' stroke='%23c9703c' stroke-opacity='0.019' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M592 279h40' stroke='%238f8fd0' stroke-opacity='0.032' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M1345 363h58' stroke='%23ffb56c' stroke-opacity='0.135' stroke-width='2.0' stroke-linecap='round'/%3E%3Cpath d='M336 13h12' stroke='%23ffb56c' stroke-opacity='0.073' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M490 407h33' stroke='%23c9703c' stroke-opacity='0.040' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M484 256h60' stroke='%23ffb56c' stroke-opacity='0.095' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M1211 295h58' stroke='%23c9703c' stroke-opacity='0.038' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M292 18h10' stroke='%23ffb56c' stroke-opacity='0.076' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M233 120h29' stroke='%238f8fd0' stroke-opacity='0.022' stroke-width='1.0' stroke-linecap='round'/%3E%3Cpath d='M561 96h12' stroke='%23c9703c' stroke-opacity='0.015' stroke-width='1.0' stroke-linecap='round'/%3E%3Cpath d='M261 90h14' stroke='%23ffb56c' stroke-opacity='0.123' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M895 62h18' stroke='%23ffb56c' stroke-opacity='0.137' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M472 9h8' stroke='%23c9703c' stroke-opacity='0.030' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M852 72h26' stroke='%23ffb56c' stroke-opacity='0.144' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M333 322h62' stroke='%23c9703c' stroke-opacity='0.022' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M505 131h25' stroke='%23ffb56c' stroke-opacity='0.107' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M989 302h27' stroke='%23c9703c' stroke-opacity='0.038' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M270 290h32' stroke='%23ffb56c' stroke-opacity='0.196' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M1055 10h22' stroke='%23c9703c' stroke-opacity='0.020' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M164 68h25' stroke='%23c9703c' stroke-opacity='0.018' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M153 297h74' stroke='%23c9703c' stroke-opacity='0.084' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M285 140h21' stroke='%238f8fd0' stroke-opacity='0.017' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M1062 20h18' stroke='%23ffb56c' stroke-opacity='0.071' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M-23 32h16' stroke='%23c9703c' stroke-opacity='0.033' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M807 27h14' stroke='%238f8fd0' stroke-opacity='0.024' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M162 85h34' stroke='%23c9703c' stroke-opacity='0.018' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M618 241h61' stroke='%23ffb56c' stroke-opacity='0.185' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M168 152h41' stroke='%23ffb56c' stroke-opacity='0.082' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M1191 33h15' stroke='%23c9703c' stroke-opacity='0.019' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M1247 13h8' stroke='%23ffb56c' stroke-opacity='0.071' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M895 365h66' stroke='%23ffb56c' stroke-opacity='0.142' stroke-width='2.0' stroke-linecap='round'/%3E%3Cpath d='M1034 7h21' stroke='%238f8fd0' stroke-opacity='0.020' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M69 18h11' stroke='%23ffb56c' stroke-opacity='0.096' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M366 338h36' stroke='%23ffb56c' stroke-opacity='0.106' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M231 207h26' stroke='%23ffb56c' stroke-opacity='0.073' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M1417 287h48' stroke='%23ffb56c' stroke-opacity='0.093' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M559 290h32' stroke='%23c9703c' stroke-opacity='0.045' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M5 35h18' stroke='%23ffb56c' stroke-opacity='0.064' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M26 185h28' stroke='%238f8fd0' stroke-opacity='0.027' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M69 332h35' stroke='%23ffb56c' stroke-opacity='0.149' stroke-width='1.9' stroke-linecap='round'/%3E%3Cpath d='M134 94h15' stroke='%23ffb56c' stroke-opacity='0.061' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M377 172h49' stroke='%238f8fd0' stroke-opacity='0.020' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M1295 45h30' stroke='%23c9703c' stroke-opacity='0.016' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M976 6h22' stroke='%23ffb56c' stroke-opacity='0.078' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M573 152h19' stroke='%23ffb56c' stroke-opacity='0.132' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M1218 6h24' stroke='%23c9703c' stroke-opacity='0.023' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M247 311h72' stroke='%23ffb56c' stroke-opacity='0.091' stroke-width='1.8' stroke-linecap='round'/%3E%3Cpath d='M59 269h24' stroke='%23c9703c' stroke-opacity='0.021' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M835 62h23' stroke='%23c9703c' stroke-opacity='0.025' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M1035 36h14' stroke='%23c9703c' stroke-opacity='0.030' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M967 208h37' stroke='%238f8fd0' stroke-opacity='0.028' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M797 186h18' stroke='%238f8fd0' stroke-opacity='0.023' stroke-width='1.3' stroke-linecap='round'/%3E%3Cpath d='M714 164h33' stroke='%238f8fd0' stroke-opacity='0.032' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M-28 369h78' stroke='%238f8fd0' stroke-opacity='0.035' stroke-width='2.0' stroke-linecap='round'/%3E%3Cpath d='M725 255h64' stroke='%23ffb56c' stroke-opacity='0.172' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M1265 260h46' stroke='%23ffb56c' stroke-opacity='0.120' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M397 251h46' stroke='%23c9703c' stroke-opacity='0.021' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M187 275h52' stroke='%23ffb56c' stroke-opacity='0.147' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M809 257h36' stroke='%23c9703c' stroke-opacity='0.031' stroke-width='1.6' stroke-linecap='round'/%3E%3Cpath d='M1378 248h45' stroke='%23ffb56c' stroke-opacity='0.069' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M1319 400h62' stroke='%23c9703c' stroke-opacity='0.068' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M310 132h31' stroke='%23c9703c' stroke-opacity='0.033' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M1055 56h26' stroke='%23ffb56c' stroke-opacity='0.053' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M1076 240h22' stroke='%238f8fd0' stroke-opacity='0.037' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M401 9h10' stroke='%238f8fd0' stroke-opacity='0.017' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M1201 9h24' stroke='%23c9703c' stroke-opacity='0.022' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M753 15h14' stroke='%23c9703c' stroke-opacity='0.022' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M51 12h8' stroke='%23ffb56c' stroke-opacity='0.086' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M928 167h47' stroke='%23c9703c' stroke-opacity='0.018' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M691 239h25' stroke='%23ffb56c' stroke-opacity='0.098' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M1188 26h15' stroke='%23ffb56c' stroke-opacity='0.080' stroke-width='0.7' stroke-linecap='round'/%3E%3Cpath d='M1314 130h26' stroke='%23c9703c' stroke-opacity='0.019' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M1311 98h36' stroke='%238f8fd0' stroke-opacity='0.029' stroke-width='1.0' stroke-linecap='round'/%3E%3Cpath d='M896 114h40' stroke='%238f8fd0' stroke-opacity='0.030' stroke-width='1.0' stroke-linecap='round'/%3E%3Cpath d='M1282 400h90' stroke='%238f8fd0' stroke-opacity='0.037' stroke-width='2.1' stroke-linecap='round'/%3E%3Cpath d='M910 44h13' stroke='%238f8fd0' stroke-opacity='0.018' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M459 15h20' stroke='%23c9703c' stroke-opacity='0.030' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M1029 123h18' stroke='%238f8fd0' stroke-opacity='0.026' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M1044 82h29' stroke='%23c9703c' stroke-opacity='0.019' stroke-width='0.9' stroke-linecap='round'/%3E%3Cpath d='M292 14h19' stroke='%23ffb56c' stroke-opacity='0.035' stroke-width='0.6' stroke-linecap='round'/%3E%3Cpath d='M1364 166h49' stroke='%23ffb56c' stroke-opacity='0.097' stroke-width='1.2' stroke-linecap='round'/%3E%3Cpath d='M-31 210h18' stroke='%23c9703c' stroke-opacity='0.034' stroke-width='1.4' stroke-linecap='round'/%3E%3Cpath d='M868 276h36' stroke='%238f8fd0' stroke-opacity='0.023' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M1082 127h21' stroke='%238f8fd0' stroke-opacity='0.058' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M1413 136h33' stroke='%238f8fd0' stroke-opacity='0.035' stroke-width='1.1' stroke-linecap='round'/%3E%3Cpath d='M-28 285h57' stroke='%23ffb56c' stroke-opacity='0.096' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M1182 105h40' stroke='%23c9703c' stroke-opacity='0.031' stroke-width='1.0' stroke-linecap='round'/%3E%3Cpath d='M858 236h19' stroke='%238f8fd0' stroke-opacity='0.026' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M612 240h32' stroke='%23ffb56c' stroke-opacity='0.061' stroke-width='1.5' stroke-linecap='round'/%3E%3Cpath d='M376 67h28' stroke='%23ffb56c' stroke-opacity='0.103' stroke-width='0.8' stroke-linecap='round'/%3E%3Cpath d='M1028 109h22' stroke='%238f8fd0' stroke-opacity='0.016' stroke-width='1.0' stroke-linecap='round'/%3E%3C/svg%3E");
 }
 
-/* ── Scene: sky, static eclipse and lava horizon (works without JavaScript) ── */
+/* ── Scene: sky, static eclipse and obsidian sea (works without JavaScript) ── */
 [data-theme="dark-sun"] body {
     background:
         radial-gradient(circle at 12% 18%, rgba(255, 246, 228, 0.58) 0 0.8px, transparent 1.6px),
@@ -3435,7 +3437,7 @@
         radial-gradient(circle at 8% 52%, rgba(255, 236, 206, 0.3) 0 0.6px, transparent 1.3px),
         radial-gradient(circle at 64% 40%, rgba(255, 236, 206, 0.32) 0 0.6px, transparent 1.3px),
         radial-gradient(circle at 93% 56%, rgba(255, 236, 206, 0.3) 0 0.6px, transparent 1.3px),
-        radial-gradient(ellipse 95% 36% at 74% 100%, rgba(255, 114, 38, 0.24) 0%, rgba(156, 44, 18, 0.12) 44%, transparent 74%),
+        radial-gradient(ellipse 60% 30% at 18% 54%, rgba(92, 74, 190, 0.2) 0%, transparent 70%),
         radial-gradient(ellipse 68% 46% at 78% 30%, rgba(148, 48, 22, 0.22) 0%, transparent 62%),
         linear-gradient(180deg, #04020a 0%, #09040e 36%, #13060a 70%, #1b0807 100%);
     color: var(--text-primary);
@@ -3455,16 +3457,40 @@
     z-index: 0;
     pointer-events: none;
     background:
-        var(--ds-horizon) center bottom / 100% 310px no-repeat,
+        var(--ds-horizon) center bottom / 100% 43% no-repeat,
+        linear-gradient(180deg, transparent calc(57% - 170px), rgba(255, 96, 34, 0.17) 57%, transparent calc(57% + 3px)),
         radial-gradient(circle at calc(78% - 76px) calc(30% - 62px), rgba(255, 253, 244, 0.95) 0 3px, rgba(255, 224, 168, 0.52) 12px, transparent 42px),
-        radial-gradient(ellipse 340px 15px at calc(78% - 76px) calc(30% - 62px), rgba(255, 236, 198, 0.36) 0%, transparent 72%),
         radial-gradient(circle at 78% 30%, #050309 0 98px, rgba(255, 246, 224, 0.98) 100px, rgba(255, 198, 112, 0.64) 108px, rgba(255, 124, 44, 0.3) 132px, rgba(214, 72, 28, 0.12) 186px, transparent 290px),
+        radial-gradient(ellipse 340px 15px at calc(78% - 76px) calc(30% - 62px), rgba(255, 236, 198, 0.36) 0%, transparent 72%),
         radial-gradient(ellipse 460px 190px at 78% 30%, rgba(255, 152, 64, 0.22) 0%, rgba(196, 58, 24, 0.08) 54%, transparent 82%);
     opacity: 1;
     transition: opacity 0.9s ease;
 }
 
+/* Static sea shimmer: a slow light swell drifting under the eclipse (hidden while the engine is live). */
+[data-theme="dark-sun"] body::after {
+    content: '';
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 43%;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse 30% 72% at 50% 0%, rgba(255, 178, 96, 0.2), transparent 72%);
+    background-size: 220% 100%;
+    mix-blend-mode: screen;
+    opacity: 1;
+    transition: opacity 0.9s ease;
+    animation: darksunSeaShimmer 11s ease-in-out infinite alternate;
+}
+
 html[data-darksun][data-theme="dark-sun"] body::before {
+    opacity: 0;
+}
+
+html[data-darksun][data-theme="dark-sun"] body::after {
     opacity: 0;
 }
 
@@ -3743,7 +3769,7 @@ html[data-darksun][data-theme="dark-sun"] body::before {
     background-color: rgba(120, 40, 16, 0);
     background-image:
         linear-gradient(180deg, rgba(5, 3, 8, 0.52) 0%, rgba(5, 3, 8, 0.26) 7%, rgba(5, 3, 8, 0.1) 15%, transparent 28%),
-        linear-gradient(180deg, transparent 74%, rgba(36, 11, 8, 0.22) 100%),
+        linear-gradient(90deg, rgba(5, 3, 8, 0.32) 0%, transparent 15%, transparent 86%, rgba(5, 3, 8, 0.2) 100%),
         radial-gradient(circle at 22% 68%, rgba(244, 102, 44, 0.05) 0, transparent 42%);
     background-size: auto, auto, 200% 200%;
     opacity: 1;
@@ -3980,16 +4006,29 @@ html[data-darksun="flare"][data-theme="dark-sun"] #chat-box::before {
 [data-theme="dark-sun"] .bubble.bot {
     background: var(--bot-bubble);
     color: var(--text-primary);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
     border-color: rgba(214, 128, 76, 0.22);
     box-shadow:
         inset 0 1px 0 rgba(255, 224, 178, 0.11),
         inset 0 0 0 1px rgba(255, 174, 102, 0.035),
         inset 0 -1px 0 rgba(0, 0, 0, 0.54),
         inset 2px 0 0 rgba(255, 146, 62, 0.34),
+        inset 0 -22px 30px -20px rgba(255, 132, 56, 0.2),
         0 22px 46px -12px rgba(0, 0, 0, 0.68),
         0 0 26px rgba(244, 102, 44, 0.05);
     backdrop-filter: blur(16px) saturate(1.1);
     -webkit-backdrop-filter: blur(16px) saturate(1.1);
+}
+
+/* Hovering a message sweeps a band of reflected light across its glass. */
+[data-theme="dark-sun"] .msg-row:hover .bubble::after {
+    background:
+        linear-gradient(104deg, transparent 28%, rgba(255, 176, 96, 0.12) 46%, rgba(255, 232, 190, 0.2) 50%, rgba(255, 176, 96, 0.12) 54%, transparent 72%) 180% 0 / 220% 100% no-repeat,
+        linear-gradient(195deg, rgba(255, 214, 156, 0.085), transparent 36%),
+        var(--ds-grain) 0 0 / 160px 160px repeat,
+        linear-gradient(180deg, transparent 72%, rgba(0, 0, 0, 0.2) 100%);
+    opacity: 0.9;
+    animation: darksunGlassSweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 [data-theme="dark-sun"] .bubble.bot::before {
@@ -4012,6 +4051,8 @@ html[data-darksun="flare"][data-theme="dark-sun"] #chat-box::before {
         inset -2px 0 0 rgba(255, 196, 128, 0.18),
         0 22px 44px -10px rgba(0, 0, 0, 0.64),
         0 0 28px rgba(244, 102, 44, 0.12);
+    backdrop-filter: blur(14px) saturate(1.15);
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
 }
 
 [data-theme="dark-sun"] .bubble.user::after {
@@ -4279,19 +4320,19 @@ html[data-darksun="flare"][data-theme="dark-sun"] #chat-box::before {
     line-height: 1.55;
 }
 
-/* ── Composer: sculpted volcanic console & miniature eclipse send jewel ── */
+/* ── Composer: glass console over the sea & miniature eclipse send jewel ── */
 [data-theme="dark-sun"] .app-footer {
     position: relative;
     z-index: 30;
-    background: linear-gradient(180deg, rgba(20, 11, 15, 0.86) 0%, rgba(8, 4, 7, 0.96) 100%);
-    border-top: 1px solid rgba(226, 112, 52, 0.38);
+    background: linear-gradient(180deg, rgba(16, 9, 14, 0.34) 0%, rgba(7, 4, 8, 0.62) 100%);
+    border-top: 1px solid rgba(226, 112, 52, 0.26);
     box-shadow:
-        0 -18px 48px -8px rgba(0, 0, 0, 0.62),
-        0 -1px 0 rgba(255, 172, 86, 0.14),
-        inset 0 1px 0 rgba(255, 214, 162, 0.09),
+        0 -18px 48px -8px rgba(0, 0, 0, 0.5),
+        0 -1px 0 rgba(255, 172, 86, 0.12),
+        inset 0 1px 0 rgba(255, 214, 162, 0.08),
         0 0 calc(44px * var(--darksun-flash, 0)) rgba(255, 148, 56, calc(0.58 * var(--darksun-flash, 0)));
-    backdrop-filter: blur(20px) saturate(1.16);
-    -webkit-backdrop-filter: blur(20px) saturate(1.16);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
     transition: box-shadow 0.18s ease, border-color 1.4s ease, background 1.4s ease;
 }
 
@@ -4335,6 +4376,7 @@ html[data-darksun="flare"][data-theme="dark-sun"] #chat-box::before {
     border-color: rgba(255, 176, 88, 0.78);
     box-shadow:
         inset 0 1px 0 rgba(255, 220, 172, 0.1),
+        inset 0 -2px 0 rgba(255, 160, 72, 0.62),
         0 0 0 3px rgba(244, 102, 44, 0.16),
         0 0 32px rgba(244, 102, 44, 0.2),
         0 16px 32px -8px rgba(0, 0, 0, 0.52);
@@ -4660,7 +4702,7 @@ html[data-darksun="flare"][data-theme="dark-sun"] .bubble.bot {
 
 html[data-darksun="flare"][data-theme="dark-sun"] .app-footer {
     border-top-color: rgba(255, 168, 78, 0.68);
-    background: linear-gradient(180deg, rgba(38, 16, 16, 0.9), rgba(9, 4, 7, 0.97));
+    background: linear-gradient(180deg, rgba(40, 16, 16, 0.46), rgba(9, 4, 7, 0.68));
 }
 
 html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
@@ -4791,6 +4833,24 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
     }
 }
 
+@keyframes darksunGlassSweep {
+    from {
+        background-position: -8% 0, 0 0, 0 0, 0 0;
+    }
+    to {
+        background-position: 108% 0, 0 0, 0 0, 0 0;
+    }
+}
+
+@keyframes darksunSeaShimmer {
+    from {
+        background-position: 22% 0;
+    }
+    to {
+        background-position: 32% 0;
+    }
+}
+
 @keyframes darksunBeacon {
     0%, 100% {
         box-shadow:
@@ -4808,11 +4868,19 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 @media (max-width: 767px) {
     [data-theme="dark-sun"] body::before {
         background:
-            var(--ds-horizon) center bottom / 165% 210px no-repeat,
+            radial-gradient(circle at 74% calc(64% + 58px), #040207 0 48px, rgba(255, 214, 154, 0.72) 50px, rgba(255, 138, 60, 0.26) 60px, transparent 84px),
+            radial-gradient(ellipse 36% 30% at 74% 66%, rgba(255, 150, 62, 0.32), transparent 72%),
+            repeating-linear-gradient(180deg, rgba(255, 176, 108, 0.075) 0 1px, transparent 1px 6px) 0 100% / 100% 36% no-repeat,
+            linear-gradient(180deg, transparent 0, transparent 63.7%, rgba(255, 156, 76, 0.55) 64%, #220d12 64.4%, #0f0710 68%, #07040a 80%, #030205 100%),
             radial-gradient(circle at calc(74% - 42px) calc(16% - 34px), rgba(255, 253, 244, 0.92) 0 2.2px, rgba(255, 224, 168, 0.48) 9px, transparent 28px),
             radial-gradient(ellipse 210px 10px at calc(74% - 42px) calc(16% - 34px), rgba(255, 236, 198, 0.32) 0%, transparent 72%),
             radial-gradient(circle at 74% 16%, #050309 0 54px, rgba(255, 246, 224, 0.96) 56px, rgba(255, 198, 112, 0.6) 62px, rgba(255, 124, 44, 0.28) 80px, rgba(214, 72, 28, 0.11) 118px, transparent 190px),
             radial-gradient(ellipse 260px 120px at 74% 16%, rgba(255, 152, 64, 0.2) 0%, transparent 80%);
+    }
+
+    [data-theme="dark-sun"] body::after {
+        height: 36%;
+        background: radial-gradient(ellipse 46% 72% at 50% 0%, rgba(255, 178, 96, 0.2), transparent 72%);
     }
 
     [data-theme="dark-sun"] .greeting-row {
@@ -4848,7 +4916,9 @@ html[data-darksun="flare"][data-theme="dark-sun"] .chat-robot-mascot {
 
 @media (prefers-reduced-motion: reduce) {
     [data-theme="dark-sun"] #chat-box::before,
+    [data-theme="dark-sun"] body::after,
     [data-theme="dark-sun"] .msg-row,
+    [data-theme="dark-sun"] .msg-row:hover .bubble::after,
     [data-theme="dark-sun"] .message-stack::after,
     [data-theme="dark-sun"] .scroll-to-bottom-btn.has-new,
     [data-theme="dark-sun"] .app-header::after,

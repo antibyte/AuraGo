@@ -2,14 +2,15 @@
     'use strict';
 
     // ═══════════════════════════════════════════════════════════════
-    //  DARK SUN — ECLIPSE SCENE ENGINE
+    //  DARK SUN — ECLIPSE OVER THE OBSIDIAN MIRROR SEA
     //
     //  Layers (back to front, see css/chat-themes.css):
-    //    #dark-sun-sky       WebGL  stars, corona, prominences, the dark disc,
-    //                               diamond-ring glint, eruption plume, light wave
-    //    #dark-sun-scene     2D     layered volcanic ridges with a cinder-cone
-    //                               landmark, basalt slab plain with glowing
-    //                               fissures and vents, 2D eclipse fallback
+    //    #dark-sun-sky       WebGL  nebula, stars, meteors, corona, prominences, the
+    //                               dark disc, diamond-ring glint, eruption plume,
+    //                               light wave and the mirror sea with the reflected
+    //                               eclipse, its glitter path and pointer ripples
+    //    #dark-sun-scene     2D     fallback only: eclipse, sea surface and drifting
+    //                               ripple glints when WebGL is unavailable
     //    (chat content)
     //    #dark-sun-overlay   2D     embers, sparks, pointer heat and the light
     //                               wave over the chat (screen blend)
@@ -22,6 +23,9 @@
     const SUN_X = 0.78;                  // fraction of the canvas width
     const SUN_Y = 0.30;                  // fraction of the canvas height
     const SUN_RADIUS = 0.15;             // fraction of the canvas height
+    const MIRROR_K = 0.62;               // vertical compression of the sky reflection
+    const HORIZON_MAX = 0.62;            // horizon never sits below this fraction of the chat lane
+    const HORIZON_CLEAR = 150;           // px of open water kept above the composer
     const FLARE_MIN = 20000;
     const FLARE_MAX = 35000;
     const FLARE_DURATION = 5000;
@@ -32,7 +36,7 @@
     const HEAT_RADIUS = 90;
     const SKY_MAX_W = 1280;
     const SKY_MAX_H = 720;
-    const CRACK_COUNT = 30;
+    const RIPPLE_COUNT = 96;
 
     const SKY_VERTEX = `
         attribute vec2 a_position;
@@ -57,6 +61,10 @@
         uniform float u_glint;
         uniform float u_flash;
         uniform float u_glow;
+        uniform float u_horizon;
+        uniform vec3 u_ripple;
+
+        const float MIRROR_K = 0.62;
 
         float hash(vec2 p) {
             vec3 h = fract(vec3(p.xyx) * 0.1031);
@@ -90,6 +98,10 @@
             return atan(sin(a), cos(a));
         }
 
+        float sq(float x) {
+            return x * x;
+        }
+
         // Premultiplied "over" compositing into the accumulator.
         void over(inout vec3 col, inout float a, vec3 c, float alpha) {
             alpha = clamp(alpha, 0.0, 1.0);
@@ -97,37 +109,160 @@
             a = a * (1.0 - alpha) + alpha;
         }
 
-        void main() {
-            vec2 uv = gl_FragCoord.xy / u_res;
-            float aspect = u_res.x / u_res.y;
-            vec2 p = vec2(uv.x * aspect, 1.0 - uv.y);
+        // ─── Sea surface ───
+        // Fades one wave octave out before it can alias on the far, compressed water.
+        float band(float depth, float freq) {
+            float foot = freq * 0.085 / (depth * depth + 0.0004) / u_res.y;
+            return 1.0 - smoothstep(0.16, 0.5, foot);
+        }
+
+        float waveH(vec2 w, float t, float depth) {
+            float h = 0.0;
+            h += sin(w.x * 0.9 + w.y * 2.6 + t * 0.8) * 0.30 * band(depth, 1.4);
+            h += sin(w.x * -2.3 + w.y * 5.2 - t * 1.2) * 0.26 * band(depth, 3.2);
+            h += (noise(w * vec2(3.4, 7.5) + vec2(t * 0.35, -t * 0.6)) - 0.5) * 0.70 * band(depth, 6.0);
+            h += (noise(w * vec2(7.5, 17.0) - vec2(t * 0.5, t * 0.9)) - 0.5) * 0.50 * band(depth, 13.0);
+            return h;
+        }
+
+        // Cheap sky for the mirror: no stars or nebula detail, the ripples blur them anyway.
+        vec3 skyLite(vec2 p) {
+            float R = u_radius;
+            float s = clamp(p.y / u_horizon, 0.0, 1.0);
+            vec3 col = mix(mix(vec3(0.018, 0.014, 0.046), vec3(0.050, 0.022, 0.066), smoothstep(0.0, 0.62, s)), vec3(0.170, 0.052, 0.050), smoothstep(0.58, 1.0, s));
             vec2 q = p - u_sun;
             float d = length(q);
             float ang = atan(q.y, q.x);
+            col = mix(col, vec3(0.50, 0.17, 0.07), clamp(exp(-max(0.0, d - R) * 1.5) * 0.5, 0.0, 1.0));
+            float streak = 0.72 + 0.28 * sin(ang * 9.0 + u_time * 0.12) * sin(ang * 4.0 - u_time * 0.07);
+            float radial = exp(-max(0.0, d - R) * 4.6 * (1.0 + 0.25 * (1.0 - streak)));
+            float inner = exp(-max(0.0, d - R) * 16.5);
+            float outside = smoothstep(R - 0.008, R + 0.008, d);
+            vec3 coronaCol = mix(mix(vec3(0.68, 0.16, 0.09), vec3(0.98, 0.46, 0.14), clamp(radial * 1.35, 0.0, 1.0)), vec3(1.0, 0.93, 0.78), clamp(inner * 1.15 + radial * radial * 0.45, 0.0, 1.0));
+            float corona = (radial * (0.4 + 0.6 * streak) + inner * 0.62) * (1.0 + u_glow * 0.58 + u_flare * 0.52);
+            col = mix(col, coronaCol, clamp(corona * 0.92, 0.0, 1.0) * outside);
+            float disc = 1.0 - smoothstep(R - 0.004, R + 0.004, d);
+            col = mix(col, vec3(0.012, 0.007, 0.016), disc);
+            col += vec3(1.0, 0.91, 0.74) * exp(-abs(d - R) * 60.0) * 0.9;
+            vec2 gp = u_sun + vec2(cos(u_glint), sin(u_glint)) * R;
+            col += vec3(1.0, 0.94, 0.84) * exp(-length(p - gp) * 13.0) * 0.85;
+            float fa = wrapAngle(ang - u_flareAngle);
+            float reach = R * (0.3 + 2.35 * u_flare);
+            float plume = exp(-sq(fa * (3.5 + 4.0 * (1.0 - u_flare)))) * smoothstep(R + reach, R + reach * 0.06, d) * outside * u_flare;
+            col = mix(col, vec3(1.0, 0.56, 0.22), clamp(plume * 0.95, 0.0, 1.0));
+            col += vec3(0.95, 0.34, 0.10) * exp(-(1.0 - s) * 7.0) * (0.6 + 0.6 * exp(-sq((p.x - u_sun.x) * 1.8))) * (0.34 + u_flare * 0.3);
+            if (u_wave > 0.0) {
+                float ring = exp(-sq((d - u_wave * 2.2) * 15.0)) * (1.0 - u_wave);
+                col = mix(col, vec3(1.0, 0.82, 0.58), ring * 0.44);
+            }
+            return col;
+        }
+
+        // Obsidian mirror: perspective ripples, compressed sky reflection, glitter path.
+        vec4 seaLayer(vec2 p, float aspect) {
+            float t = u_time;
+            float h = u_horizon;
+            float depth = max(p.y - h, 0.0);
+            float seaH = max(1.0 - h, 0.001);
+            float dn = clamp(depth / seaH, 0.0, 1.0);
+            float dist = 0.085 / max(depth, 0.002);
+            vec2 w = vec2((p.x - aspect * 0.5) * dist, dist);
+
+            float e = 0.05;
+            float h0 = waveH(w, t, depth);
+            vec2 grad = vec2(waveH(w + vec2(e, 0.0), t, depth) - h0, waveH(w + vec2(0.0, e), t, depth) - h0) / e;
+
+            // Pointer ripples: concentric rings spreading from the last touch on the water.
+            vec2 rq = (p - u_ripple.xy) * vec2(aspect, 1.0);
+            float rd = length(rq);
+            float ring = sin(rd * 92.0 - t * 8.0) * exp(-rd * 5.5) * u_ripple.z;
+
+            vec2 nrm = grad * (0.5 + 0.8 * dn) + vec2(ring * 1.7, ring * 1.0);
+            float ampX = 0.010 + 0.030 * dn;
+            float ampY = 0.024 + 0.090 * dn;
+            vec2 pr = vec2(p.x + nrm.x * ampX, h - depth * MIRROR_K + nrm.y * ampY);
+            pr.y = min(pr.y, h - 0.002);
+
+            vec3 refl = vec3(0.0);
+            float smear = 0.016 + 0.05 * dn;
+            for (int i = 0; i < 3; i++) {
+                float fi = float(i) - 1.0;
+                refl += skyLite(vec2(pr.x + nrm.x * ampX * fi, pr.y + fi * smear));
+            }
+            refl /= 3.0;
+
+            float fres = 0.28 + 0.72 * pow(1.0 - dn, 2.2);
+            vec3 body = mix(vec3(0.018, 0.011, 0.028), vec3(0.003, 0.002, 0.007), smoothstep(0.0, 0.85, dn));
+            vec3 col = body + refl * fres * 0.86;
+
+            // Glitter path: the corona's light scattered by wave facets beneath the eclipse.
+            float pathW = 0.075 + 0.26 * dn;
+            float path = exp(-sq((p.x - u_sun.x) / pathW));
+            float sp = noise(w * vec2(6.0, 15.0) + vec2(t * 0.8, -t * 1.6));
+            float sp2 = noise(w * vec2(11.0, 27.0) - vec2(t * 1.2, t * 2.0));
+            float sparkle = smoothstep(0.34, 0.62, sp * sp2 * 2.3) * band(depth, 6.0);
+            col += vec3(1.0, 0.80, 0.50) * sparkle * path * (0.25 + 0.75 * dn) * (0.75 + u_flare * 0.9 + u_glow * 0.3);
+            // Away from the glitter path the facets only catch the stars.
+            col += vec3(0.82, 0.80, 1.0) * sparkle * (1.0 - path) * 0.09 * (0.3 + 0.7 * dn);
+
+            // Crest highlights give the near water its relief.
+            float crest = smoothstep(0.16, 0.46, h0) * band(depth, 1.8);
+            col += vec3(1.0, 0.60, 0.30) * crest * (0.035 + 0.07 * path);
+            col += vec3(1.0, 0.72, 0.42) * max(ring, 0.0) * 0.2;
+
+            // Horizon filament where the sea meets the sky.
+            float hz = exp(-depth * 150.0);
+            col += vec3(1.0, 0.56, 0.24) * hz * (0.12 + 0.24 * exp(-sq((p.x - u_sun.x) * 2.2)) + u_flare * 0.2);
+
+            col *= 1.0 - 0.30 * smoothstep(0.55, 1.0, dn);
+            return vec4(col * 0.97, 0.97);
+        }
+
+        // ─── Sky ───
+        vec4 skyFull(vec2 p, float aspect) {
             float R = u_radius;
             float t = u_time;
+            float s = clamp(p.y / u_horizon, 0.0, 1.0);
+            vec2 q = p - u_sun;
+            float d = length(q);
+            float ang = atan(q.y, q.x);
 
             vec3 col = vec3(0.0);
             float a = 0.0;
 
-            // Deep astronomical twilight: indigo-obsidian zenith warming toward the caldera horizon.
-            float skyGrad = smoothstep(0.0, 0.92, 1.0 - uv.y);
-            vec3 skyZenith = vec3(0.022, 0.013, 0.042);
-            vec3 skyMid = vec3(0.058, 0.022, 0.044);
-            vec3 skyLow = vec3(0.16, 0.048, 0.032);
-            vec3 skyBase = mix(mix(skyZenith, skyMid, smoothstep(0.0, 0.58, skyGrad)), skyLow, smoothstep(0.52, 1.0, skyGrad));
-            over(col, a, skyBase, 0.52);
+            // Deep astronomical twilight: indigo-obsidian zenith warming toward the sea horizon.
+            vec3 skyZenith = vec3(0.018, 0.014, 0.046);
+            vec3 skyMid = vec3(0.050, 0.022, 0.066);
+            vec3 skyLow = vec3(0.170, 0.052, 0.050);
+            vec3 skyBase = mix(mix(skyZenith, skyMid, smoothstep(0.0, 0.62, s)), skyLow, smoothstep(0.58, 1.0, s));
+            over(col, a, skyBase, 0.58);
 
-            // Volcanic ash & solar dust veil, illuminated near the eclipse rather than muddying the whole sky.
-            float neb = fbm(p * 1.65 + vec2(t * 0.011, -t * 0.006));
-            float nebDetail = fbm(p * 3.4 - vec2(t * 0.016, t * 0.008));
-            float sunProx = exp(-max(0.0, d - R) * 1.65);
-            vec3 nebCol = mix(vec3(0.11, 0.035, 0.075), vec3(0.56, 0.19, 0.07), clamp(neb * 0.65 + sunProx * 0.55, 0.0, 1.0));
-            over(col, a, nebCol, (0.03 + neb * nebDetail * 0.11) * (0.45 + 0.85 * sunProx));
+            // Two-tone nebula: violet dust lanes far from the eclipse, ember-lit ash near it.
+            float neb = fbm(p * 1.55 + vec2(t * 0.011, -t * 0.006));
+            float nebDetail = fbm(p * 3.3 - vec2(t * 0.016, t * 0.008));
+            float sunProx = exp(-max(0.0, d - R) * 1.5);
+            vec3 nebWarm = mix(vec3(0.13, 0.04, 0.09), vec3(0.60, 0.20, 0.07), clamp(neb * 0.65 + sunProx * 0.55, 0.0, 1.0));
+            vec3 nebCool = mix(vec3(0.05, 0.05, 0.17), vec3(0.22, 0.11, 0.36), nebDetail);
+            vec3 nebCol = mix(nebCool, nebWarm, clamp(sunProx * 1.4 + 0.14, 0.0, 1.0));
+            over(col, a, nebCol, (0.035 + neb * nebDetail * 0.17) * (0.5 + 0.95 * sunProx) * (1.0 - 0.5 * s));
+            // Violet dust lanes on the far side of the sky, where the corona does not reach.
+            over(col, a, nebCool, neb * (0.10 + 0.22 * nebDetail) * (1.0 - sunProx) * (1.0 - 0.6 * s));
 
-            // Dual-scale starfield, naturally veiled inside the bright inner corona glare.
-            float glareMask = smoothstep(R * 1.08, R * 2.55, d) * smoothstep(0.10, 0.58, uv.y);
-            vec2 sg = p * 96.0;
+            // Cool airglow ribbon on the far horizon, opposite the eclipse: the only cold light in the scene.
+            float airglow = exp(-(1.0 - s) * 15.0) * (1.0 - smoothstep(0.1, 0.92, p.x / aspect));
+            airglow *= 0.45 + 0.55 * noise(vec2(p.x * 2.6 + t * 0.05, s * 9.0));
+            over(col, a, vec3(0.16, 0.32, 0.48), airglow * 0.24);
+
+            // Corona glow rising from the horizon, strongest beneath the eclipse.
+            float low = exp(-(1.0 - s) * 7.0);
+            float sunColumn = 0.6 + 0.6 * exp(-sq((p.x - u_sun.x) * 1.8));
+            over(col, a, vec3(0.95, 0.34, 0.10), low * sunColumn * (0.34 + u_flare * 0.3));
+
+            // Stars: three scales wheeling slowly around the eclipse, veiled in the inner glare.
+            float glareMask = smoothstep(R * 1.08, R * 2.6, d) * smoothstep(0.08, 0.6, 1.0 - s);
+            float srot = t * 0.0045;
+            vec2 ps = vec2(q.x * cos(srot) - q.y * sin(srot), q.x * sin(srot) + q.y * cos(srot)) + u_sun;
+            vec2 sg = ps * 104.0;
             vec2 sc = floor(sg);
             vec2 sf = fract(sg) - 0.5;
             float sh = hash(sc);
@@ -136,18 +271,36 @@
             vec3 starTint = mix(vec3(0.86, 0.90, 1.0), vec3(1.0, 0.88, 0.74), fract(sh * 17.3));
             over(col, a, starTint, star * twinkle * glareMask * 0.88);
 
-            vec2 sg2 = p * 43.0 + vec2(13.7, 7.1);
+            vec2 sg2 = ps * 46.0 + vec2(13.7, 7.1);
             vec2 sc2 = floor(sg2);
             vec2 sf2 = fract(sg2) - 0.5;
             float sh2 = hash(sc2);
             float brightStar = smoothstep(0.992, 1.0, sh2) * exp(-length(sf2) * 26.0);
             over(col, a, vec3(1.0, 0.95, 0.88), brightStar * glareMask * 0.75);
 
-            // Magma glow rising from the plain, bent by heat shimmer and stronger beneath the eclipse.
-            float shimmer = noise(vec2(p.x * 7.5 + t * 0.32, uv.y * 34.0 - t * 1.25)) - 0.5;
-            float low = exp(-(uv.y + shimmer * 0.035) * 6.8);
-            float sunColumn = 0.72 + 0.52 * exp(-pow((uv.x - u_sun.x / max(aspect, 0.001)) * 2.4, 2.0));
-            over(col, a, mix(vec3(0.76, 0.22, 0.08), vec3(1.0, 0.48, 0.14), low), low * sunColumn * (0.34 + u_flare * 0.32));
+            vec2 sg3 = ps * 21.0 + vec2(4.2, 19.4);
+            vec2 sc3 = floor(sg3);
+            vec2 sf3 = fract(sg3) - 0.5;
+            float sh3 = hash(sc3);
+            float giant = smoothstep(0.9965, 1.0, sh3) * exp(-length(sf3) * 15.0);
+            vec3 giantTint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.82, 0.62), fract(sh3 * 31.7));
+            over(col, a, giantTint, giant * (0.7 + 0.3 * sin(t * 1.3 + sh3 * 60.0)) * glareMask * 0.9);
+
+            // Shooting star: one meteor every few seconds streaking across the upper sky.
+            float mPeriod = 13.0;
+            float mt = floor(t / mPeriod);
+            float mf = fract(t / mPeriod) / 0.13;
+            if (mf < 1.0) {
+                float mside = hash(vec2(mt, 3.3)) > 0.5 ? 1.0 : -1.0;
+                vec2 m0 = vec2(hash(vec2(mt, 1.7)) * aspect, hash(vec2(mt, 5.3)) * 0.36 * u_horizon);
+                vec2 mdir = normalize(vec2(mside, 0.32 + 0.34 * hash(vec2(mt, 9.1))));
+                vec2 mr = p - (m0 + mdir * mf * 0.62);
+                float along = dot(mr, mdir);
+                float across = dot(mr, vec2(-mdir.y, mdir.x));
+                float mstreak = exp(along * 9.5) * step(along, 0.004) * exp(-sq(across) * 5200.0);
+                float mhead = exp(-dot(mr, mr) * 900.0);
+                over(col, a, vec3(1.0, 0.93, 0.84), clamp((mstreak + mhead) * sin(mf * 3.14159) * 0.9, 0.0, 1.0));
+            }
 
             // Magnetic K-corona: tilted dipole helmet streamers + fine polar plumes around the disc.
             // Sampled on the unit circle so there is never an atan seam at ±π.
@@ -181,7 +334,7 @@
                 float da = wrapAngle(ang - pa);
                 float loopH = R * (0.24 + 0.10 * sin(t * 0.28 + fi * 1.3));
                 float arch = sin(clamp((d - R) / max(loopH, 0.001), 0.0, 1.0) * 3.14159);
-                float prominence = exp(-pow(da * 8.5, 2.0)) * smoothstep(R + loopH * 1.18, R + loopH * 0.12, d) * outside;
+                float prominence = exp(-sq(da * 8.5)) * smoothstep(R + loopH * 1.18, R + loopH * 0.12, d) * outside;
                 prominence *= (0.52 + 0.48 * fbm(vec2(da * 22.0, d * 32.0 - t * 0.42))) * (0.65 + 0.35 * arch);
                 vec3 promCol = mix(vec3(0.98, 0.34, 0.20), vec3(1.0, 0.78, 0.44), clamp(1.0 - (d - R) / max(loopH, 0.001), 0.0, 1.0));
                 over(col, a, promCol, prominence * 0.76);
@@ -191,16 +344,16 @@
             float fa = wrapAngle(ang - u_flareAngle);
             float reach = R * (0.3 + 2.35 * u_flare);
             float plumeShape = smoothstep(R + reach, R + reach * 0.06, d) * outside;
-            float plume = exp(-pow(fa * (3.5 + 4.0 * (1.0 - u_flare)), 2.0)) * plumeShape;
+            float plume = exp(-sq(fa * (3.5 + 4.0 * (1.0 - u_flare)))) * plumeShape;
             plume *= (0.48 + 0.52 * fbm(vec2(fa * 14.0 + t * 0.8, d * 18.0 - t * 1.5))) * u_flare;
-            float plumeCore = exp(-pow(fa * 11.5, 2.0)) * plumeShape * u_flare;
+            float plumeCore = exp(-sq(fa * 11.5)) * plumeShape * u_flare;
             over(col, a, vec3(1.0, 0.56, 0.22), plume * 0.95);
             over(col, a, vec3(1.0, 0.93, 0.74), plumeCore * 0.84);
 
             // Light wave: an expanding shock ring launched by the eruption.
             if (u_wave > 0.0) {
                 float wr = u_wave * 2.2;
-                float ring = exp(-pow((d - wr) * 15.0, 2.0)) * (1.0 - u_wave);
+                float ring = exp(-sq((d - wr) * 15.0)) * (1.0 - u_wave);
                 over(col, a, vec3(1.0, 0.82, 0.58), ring * 0.44);
             }
 
@@ -217,8 +370,8 @@
 
             // Baily's beads + cinema anamorphic diamond-ring glint travelling along the lunar limb.
             float ga = wrapAngle(ang - u_glint);
-            float beads = exp(-pow(ga * 9.5, 2.0)) * exp(-abs(d - R) * 105.0) * smoothstep(0.42, 0.82, noise(vec2(ang * 28.0, 4.7)));
-            float glintCore = exp(-pow(ga * 24.0, 2.0)) * exp(-abs(d - R) * 95.0);
+            float beads = exp(-sq(ga * 9.5)) * exp(-abs(d - R) * 105.0) * smoothstep(0.42, 0.82, noise(vec2(ang * 28.0, 4.7)));
+            float glintCore = exp(-sq(ga * 24.0)) * exp(-abs(d - R) * 95.0);
             vec2 gp = u_sun + vec2(cos(u_glint), sin(u_glint)) * R;
             vec2 gq = p - gp;
             // Tilted anamorphic lens flare (-7.5 deg) + soft secondary diffraction ray + warm iris halo.
@@ -226,15 +379,22 @@
             float anamorphic = exp(-abs(ar.y) * 195.0) * exp(-abs(ar.x) * 6.2);
             float crossRay = exp(-abs(ar.x) * 220.0) * exp(-abs(ar.y) * 14.0) * 0.42;
             float glintHalo = exp(-length(gq) * 18.0) * 0.34;
-            float glint = (glintCore * 1.28 + beads * 0.55 + anamorphic * 0.62 + crossRay + glintHalo) * (0.78 + 0.22 * sin(t * 0.8));
+            float glint = (glintCore * 1.28 + beads * 0.55 + (anamorphic * 0.62 + crossRay + glintHalo) * outside) * (0.78 + 0.22 * sin(t * 0.8));
             vec3 glintTint = mix(vec3(1.0, 0.82, 0.56), vec3(1.0, 0.98, 0.93), clamp(glintCore + beads, 0.0, 1.0));
             over(col, a, glintTint, clamp(glint, 0.0, 1.0));
 
-            // Flash tint while the eruption wave passes.
-            over(col, a, vec3(1.0, 0.85, 0.65), u_flash * 0.18);
-            a = min(a, 0.98);
+            return vec4(col, min(a, 0.98));
+        }
 
-            gl_FragColor = vec4(col, a);
+        void main() {
+            vec2 uv = gl_FragCoord.xy / u_res;
+            float aspect = u_res.x / u_res.y;
+            vec2 p = vec2(uv.x * aspect, 1.0 - uv.y);
+            vec4 c = p.y > u_horizon ? seaLayer(p, aspect) : skyFull(p, aspect);
+            // Flash tint while the eruption wave passes.
+            float flash = u_flash * 0.18;
+            c.rgb = c.rgb * (1.0 - flash) + vec3(1.0, 0.85, 0.65) * flash;
+            gl_FragColor = c;
         }
     `;
 
@@ -247,12 +407,14 @@
     let sceneTime = 0;
     let headerEl = null, footerEl = null;
     let groundLine = 0;
+    let horizonPx = 0;
+    let viewHeight = 1;
 
     // ─── Canvases ───
     let canvas, ctx;              // overlay: embers, sparks, wave (above the chat)
-    let sceneCanvas, sctx;        // scene: plain, ridges, cracks, 2D fallback (behind the chat)
+    let sceneCanvas, sctx;        // scene: 2D eclipse + sea fallback (behind the chat)
     let skyCanvas, gl, skyProgram;
-    let uTime, uRes, uSun, uRadius, uFlare, uFlareAngle, uWave, uGlint, uFlash, uGlow;
+    let uTime, uRes, uSun, uRadius, uFlare, uFlareAngle, uWave, uGlint, uFlash, uGlow, uHorizon, uRipple;
     let skyPositionBuffer;
     let skyActive = false;
 
@@ -266,11 +428,11 @@
     let sparkCount = 0;
 
     // ─── Scene caches ───
-    let plainCache = null;        // { image, top, height }
-    let crackCache = null;        // glow layer drawn over the plain
-    let crackPoints = [];         // spawn points for embers
+    let plainCache = null;        // { image, top, height } — fallback sea surface
+    let crackCache = null;        // glowing horizon + reflection column, breathes with the flare
+    let crackPoints = [];         // ember spawn points along the horizon
+    let ripples = [];             // drifting glints for the fallback sea
     let coronaCache = null;       // 2D fallback streamers
-    const ridgePhases = new Float32Array(12); // 4 ridges x 3 harmonics, reseeded per start()
     let emberSprites = [];
 
     // ─── Bubble tracking ───
@@ -290,8 +452,9 @@
     let glintAngle = -0.6;
     let flareCount = 0;
 
-    // ─── Pointer heat ───
+    // ─── Pointer heat and water ripples ───
     let heatX = 0, heatY = 0, heatVX = 0, heatStrength = 0, heatLastTime = 0;
+    let rippleX = 0, rippleY = 0, rippleStrength = 0;
 
     // ═══════════════════════════════════════════════════════════════
     //  UTILITIES
@@ -374,7 +537,7 @@
             preserveDrawingBuffer: false
         });
         if (!gl) {
-            console.warn('[DarkSun] WebGL not available, sky disabled');
+            console.warn('[DarkSun] WebGL not available, sea falls back to 2D');
             return false;
         }
 
@@ -412,6 +575,8 @@
         uGlint = gl.getUniformLocation(skyProgram, 'u_glint');
         uFlash = gl.getUniformLocation(skyProgram, 'u_flash');
         uGlow = gl.getUniformLocation(skyProgram, 'u_glow');
+        uHorizon = gl.getUniformLocation(skyProgram, 'u_horizon');
+        uRipple = gl.getUniformLocation(skyProgram, 'u_ripple');
         gl.deleteShader(vs);
         gl.deleteShader(fs);
 
@@ -425,7 +590,7 @@
         gl.enableVertexAttribArray(posLoc);
         gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-        // The fullscreen pass writes premultiplied sky; nothing to blend against.
+        // The fullscreen pass writes premultiplied sky and sea; nothing to blend against.
         gl.disable(gl.BLEND);
         return true;
     }
@@ -451,6 +616,7 @@
         const w = `${Math.round(rect.width)}px`;
         const h = `${Math.round(rect.height + extraH)}px`;
         groundLine = Math.round(rect.height);
+        viewHeight = Math.max(1, Math.round(rect.height + extraH));
         for (let i = 0; i < layers.length; i++) {
             const el = layers[i];
             if (!el) continue;
@@ -489,18 +655,20 @@
             sceneCanvas.height = canvas.height;
             sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         }
+        // The horizon sits in the chat lane, well above the composer, so the water stays visible.
+        horizonPx = Math.max(90, Math.min(groundLine * HORIZON_MAX, groundLine - HORIZON_CLEAR));
         rebuildPools();
         buildEmberSprites(dpr);
         buildPlain(w, h, dpr);
         buildCorona(h, dpr);
-        // Seed the sky with embers so the plain is alive immediately.
+        // Seed the sky with embers so the scene is alive immediately.
         for (let i = 0; i < Math.min(MAX_EMBERS, 70); i++) spawnEmber(w, h, true);
 
         if (skyActive && gl && skyCanvas) {
             const sRect = skyCanvas.getBoundingClientRect();
             const sw = Math.max(1, Math.round(sRect.width));
             const sh = Math.max(1, Math.round(sRect.height));
-            // The corona is soft; it does not need device-pixel resolution.
+            // The corona and the ripples are soft; they do not need device-pixel resolution.
             const skyScale = Math.min(0.75, SKY_MAX_W / sw, SKY_MAX_H / sh);
             skyCanvas.width = Math.max(1, Math.floor(sw * skyScale));
             skyCanvas.height = Math.max(1, Math.floor(sh * skyScale));
@@ -509,192 +677,20 @@
     }
 
     // ═══════════════════════════════════════════════════════════════
-    //  SCENE: LAYERED VOLCANIC SKYLINE, BASALT PLAIN, FISSURES (cached per resize)
+    //  FALLBACK SCENE: 2D ECLIPSE AND OBSIDIAN SEA (cached per resize)
     // ═══════════════════════════════════════════════════════════════
-
-    // Layered volcanic skyline: farthest caldera rim, far fault mesas, mid crags
-    // and the near scarp, each with faulted harmonics plus rare sharpened dikes.
-    const RIDGES = [
-        { crest: 224, amp: [8, 4, 2.5], wave: [780, 320, 140], fillTop: '#1c0e15', fillBot: '#0b0609', edgeWarm: '236, 128, 84', edgeCool: '142, 62, 46', edgeAlpha: 0.15 },
-        { crest: 184, amp: [15, 7, 4], wave: [620, 230, 104], fillTop: '#160b12', fillBot: '#0c0508', edgeWarm: '255, 168, 86', edgeCool: '164, 58, 34', edgeAlpha: 0.24 },
-        { crest: 122, amp: [22, 10, 6], wave: [490, 185, 84], fillTop: '#110709', fillBot: '#070305', edgeWarm: '255, 152, 68', edgeCool: '198, 66, 28', edgeAlpha: 0.38 },
-        { crest: 58, amp: [27, 13, 8], wave: [410, 148, 66], fillTop: '#0a0406', fillBot: '#030102', edgeWarm: '255, 194, 112', edgeCool: '224, 82, 32', edgeAlpha: 0.56 }
-    ];
-
-    function ridgeProfile(index, x) {
-        const r = RIDGES[index];
-        let y = 0;
-        for (let k = 0; k < r.amp.length; k++) {
-            const t = (x / r.wave[k]) * Math.PI * 2 + ridgePhases[index * r.amp.length + k];
-            if (k === 2) {
-                // Lone volcanic dikes: rare sharpened spires breaking the crest line.
-                const spike = Math.sin(t);
-                y += r.amp[k] * (spike > 0 ? Math.pow(spike, 3.2) * 1.9 : spike * 0.18);
-            } else {
-                // Volcanic caldera silhouettes: sculpted faulted crags rather than uniform sine waves.
-                y += r.amp[k] * (Math.abs(Math.sin(t)) * 1.38 - 0.68 + 0.32 * Math.sin(2.0 * t + 0.65));
-            }
-        }
-        return y;
-    }
-
-    // The cinder-cone landmark rises behind the mid crags, left of the eclipse.
-    // Its crater smoulders on the glow cache so it breathes with the fissures.
-    function drawCinderCone(c, g, sunX, width, crestScale, top, footY) {
-        const coneX = sunX - width * 0.085;
-        const coneH = Math.max(46, Math.round(86 * crestScale));
-        const coneW = coneH * 2.3;
-        const apexY = footY - coneH;
-        const rimX0 = coneX - coneW * 0.5;
-        const rimX1 = coneX + coneW * 0.5;
-        // Asymmetric flanks with a truncated crater notch.
-        const pts = [
-            [rimX0, footY + 26],
-            [coneX - coneW * 0.18, apexY + coneH * 0.34],
-            [coneX - coneW * 0.05, apexY],
-            [coneX + coneW * 0.01, apexY + 7],
-            [coneX + coneW * 0.07, apexY - 2],
-            [coneX + coneW * 0.22, apexY + coneH * 0.42],
-            [rimX1, footY + 26]
-        ];
-        c.beginPath();
-        c.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-        c.closePath();
-        const coneGrad = c.createLinearGradient(0, apexY, 0, footY + 26);
-        coneGrad.addColorStop(0, '#150a0f');
-        coneGrad.addColorStop(1, '#060306');
-        c.fillStyle = coneGrad;
-        c.fill();
-
-        // Sunward rim: the right flank and crater lip catch the eclipse light.
-        const rim = c.createLinearGradient(rimX0, 0, rimX1, 0);
-        rim.addColorStop(0, 'rgba(120, 52, 38, 0.05)');
-        rim.addColorStop(0.62, 'rgba(214, 96, 44, 0.22)');
-        rim.addColorStop(1, 'rgba(255, 176, 92, 0.5)');
-        c.beginPath();
-        c.moveTo(pts[1][0], pts[1][1]);
-        for (let i = 2; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-        c.strokeStyle = rim;
-        c.lineWidth = 1.3;
-        c.shadowBlur = 12;
-        c.shadowColor = 'rgba(255, 148, 62, 0.5)';
-        c.stroke();
-        c.shadowBlur = 0;
-
-        if (!g) return;
-        const craterX = coneX + coneW * 0.01;
-        const craterY = apexY + 5;
-        const crater = g.createRadialGradient(craterX, craterY, 0, craterX, craterY, 14);
-        crater.addColorStop(0, 'rgba(255, 236, 190, 0.85)');
-        crater.addColorStop(0.3, 'rgba(255, 158, 66, 0.45)');
-        crater.addColorStop(1, 'rgba(200, 60, 24, 0)');
-        g.fillStyle = crater;
-        g.beginPath();
-        g.arc(craterX, craterY, 14, 0, Math.PI * 2);
-        g.fill();
-        // Embers occasionally escape the crater, tying the cone to the rising glow.
-        for (let k = 0; k < 3; k++) crackPoints.push([craterX + rand(-2, 2), craterY + rand(-3, 2) + top]);
-    }
-
-    // Receding slab seams: terraced basalt plates with a sunward magma bleed.
-    function drawPlateSeams(c, g, sunX, width, plainTop, imgH) {
-        const seamCount = 8;
-        const seamBase = plainTop + 14;
-        const span = Math.max(30, imgH - seamBase - 6);
-        for (let s = 0; s < seamCount; s++) {
-            const depth = Math.pow((s + 1) / (seamCount + 1), 1.55);
-            const y0 = seamBase + span * depth;
-            const pts = [];
-            const step = Math.max(16, 30 + depth * 34);
-            let ph = rand(0, Math.PI * 2);
-            for (let x = -12; x <= width + 12; x += step) {
-                ph += 0.55;
-                pts.push([x, y0 + Math.sin(ph) * (2.5 + depth * 5) + rand(-1.2, 1.2)]);
-            }
-            c.beginPath();
-            c.moveTo(pts[0][0], pts[0][1]);
-            for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-            c.lineWidth = 0.9 + depth * 2.6;
-            c.strokeStyle = `rgba(3, 1, 3, ${0.3 + depth * 0.22})`;
-            c.stroke();
-
-            // Cross joints break the seams into receding slabs.
-            const joints = 2 + Math.floor(rand(0, 3));
-            const nextDepth = Math.pow((s + 2) / (seamCount + 1), 1.55);
-            for (let j = 0; j < joints; j++) {
-                const jx = rand(0, width);
-                const jy = y0 + rand(-2, 2);
-                c.beginPath();
-                c.moveTo(jx, jy);
-                c.lineTo(jx + rand(-8, 8), jy + span * Math.max(0.12, nextDepth - depth) * rand(0.7, 1));
-                c.lineWidth = 0.8 + depth * 1.4;
-                c.strokeStyle = `rgba(3, 1, 3, ${0.24 + depth * 0.16})`;
-                c.stroke();
-            }
-
-            if (!g) continue;
-            // Warm hairline where the seam passes beneath the eclipse column.
-            const glintPts = pts.filter((p) => Math.abs(p[0] - sunX) < width * 0.16);
-            if (glintPts.length < 2) continue;
-            g.beginPath();
-            g.moveTo(glintPts[0][0], glintPts[0][1]);
-            for (let i = 1; i < glintPts.length; i++) g.lineTo(glintPts[i][0], glintPts[i][1]);
-            g.lineWidth = 1 + depth * 1.2;
-            g.strokeStyle = `rgba(255, 116, 40, ${0.07 + depth * 0.07})`;
-            g.shadowBlur = 5;
-            g.shadowColor = 'rgba(255, 116, 40, 0.5)';
-            g.stroke();
-            g.shadowBlur = 0;
-        }
-    }
-
-    // Foreground boulders: fractured clinker blocks with sunward rim light.
-    function drawBoulders(c, sunX, width, imgH, groundLine) {
-        const count = 5;
-        for (let b = 0; b < count; b++) {
-            const depth = rand(0.4, 1);
-            const bx = rand(width * 0.06, width * 0.94);
-            const bottomSpan = Math.max(10, imgH - groundLine - 12);
-            const by = groundLine + rand(-16, bottomSpan);
-            const r = 6 + depth * 15;
-            const verts = [];
-            const n = 7 + Math.floor(rand(0, 3));
-            const a0 = rand(0, Math.PI * 2);
-            for (let v = 0; v < n; v++) {
-                const a = a0 + (v / n) * Math.PI * 2;
-                const rr = r * rand(0.72, 1.18);
-                verts.push([bx + Math.cos(a) * rr, by + Math.sin(a) * rr * 0.72]);
-            }
-            c.beginPath();
-            c.moveTo(verts[0][0], verts[0][1]);
-            for (let i = 1; i < verts.length; i++) c.lineTo(verts[i][0], verts[i][1]);
-            c.closePath();
-            const body = c.createRadialGradient(bx - r * 0.3, by - r * 0.4, r * 0.1, bx, by, r * 1.25);
-            body.addColorStop(0, '#0d0709');
-            body.addColorStop(1, '#030103');
-            c.fillStyle = body;
-            c.fill();
-            const rim = c.createLinearGradient(bx - r, 0, bx + r, 0);
-            const lit = bx < sunX;
-            rim.addColorStop(lit ? 1 : 0, 'rgba(255, 176, 92, 0.34)');
-            rim.addColorStop(0.5, 'rgba(150, 66, 40, 0.1)');
-            rim.addColorStop(lit ? 0 : 1, 'rgba(90, 44, 34, 0.06)');
-            c.strokeStyle = rim;
-            c.lineWidth = 1 + depth * 0.8;
-            c.stroke();
-        }
-    }
 
     function buildPlain(width, height, dpr) {
         plainCache = null;
         crackCache = null;
         crackPoints = [];
+        ripples = [];
         if (!sctx) return;
-        // Compress the skyline on short panes so the foreground plain keeps its room.
-        const crestScale = Math.max(0.6, Math.min(1, groundLine / 520));
-        const top = Math.max(0, Math.floor(groundLine - RIDGES[0].crest * crestScale - 64));
-        const imgH = Math.max(1, height - top);
+        const hY = Math.max(0, Math.min(height - 1, horizonPx));
+        const imgH = Math.max(1, Math.round(height - hY));
+        const sunX = width * SUN_X;
+        const R = height * SUN_RADIUS;
+        const mirrorY = (hY - height * SUN_Y) * MIRROR_K;
 
         const image = document.createElement('canvas');
         image.width = Math.max(1, Math.floor(width * dpr));
@@ -703,208 +699,132 @@
         if (!c) return;
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        // The glow cache carries every emissive vein; the static cache carries the rock.
+        // The glow cache carries the emissive layer; the static cache carries the water body.
         const glow = document.createElement('canvas');
         glow.width = image.width;
         glow.height = image.height;
         const g = glow.getContext('2d');
-        c.lineCap = 'round';
-        c.lineJoin = 'round';
-        if (g) {
-            g.setTransform(dpr, 0, 0, dpr, 0, 0);
-            g.lineCap = 'round';
-            g.lineJoin = 'round';
-        }
+        if (g) g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const sunX = width * SUN_X;
-        const groundCache = groundLine - top;
+        // Far water mirrors the horizon glow; near water sinks into obsidian.
+        const base = c.createLinearGradient(0, 0, 0, imgH);
+        base.addColorStop(0, 'rgba(34, 13, 18, 0.95)');
+        base.addColorStop(0.16, 'rgba(15, 7, 16, 0.96)');
+        base.addColorStop(0.55, 'rgba(7, 4, 10, 0.98)');
+        base.addColorStop(1, 'rgba(3, 2, 5, 0.99)');
+        c.fillStyle = base;
+        c.fillRect(0, 0, width, imgH);
 
-        // Warm aerial haze: ember-red light pools at the horizon while the zenith
-        // above the far rim stays astronomical.
-        const hazeTop = Math.max(0, groundCache - RIDGES[0].crest * crestScale - 58);
-        const haze = c.createLinearGradient(0, hazeTop, 0, groundCache);
-        haze.addColorStop(0, 'rgba(58, 22, 20, 0)');
-        haze.addColorStop(0.55, 'rgba(74, 26, 20, 0.07)');
-        haze.addColorStop(1, 'rgba(96, 32, 22, 0.13)');
-        c.fillStyle = haze;
-        c.fillRect(0, hazeTop, width, groundCache - hazeTop);
-
-        // Ridge bands, farthest first; mist pockets gather in the draws between them.
-        for (let r = 0; r < RIDGES.length; r++) {
-            const ridge = RIDGES[r];
-            const crest = groundCache - ridge.crest * crestScale;
-
-            if (r > 0) {
-                const hazeY = crest - 26;
-                const mist = c.createRadialGradient(sunX, crest + 18, 10, sunX, crest + 24, width * 0.62);
-                mist.addColorStop(0, `rgba(255, 118, 46, ${0.05 + r * 0.02})`);
-                mist.addColorStop(0.5, `rgba(128, 36, 22, ${0.03 + r * 0.012})`);
-                mist.addColorStop(1, 'rgba(20, 8, 12, 0)');
-                c.fillStyle = mist;
-                c.fillRect(0, Math.max(0, hazeY), width, imgH - Math.max(0, hazeY));
-            }
-
-            c.beginPath();
-            c.moveTo(0, imgH);
-            for (let x = 0; x <= width; x += 2) c.lineTo(x, crest + ridgeProfile(r, x));
-            c.lineTo(width, imgH);
-            c.closePath();
-            const bodyGrad = c.createLinearGradient(0, crest - 30, 0, imgH);
-            bodyGrad.addColorStop(0, ridge.fillTop);
-            bodyGrad.addColorStop(1, ridge.fillBot);
-            c.fillStyle = bodyGrad;
-            c.fill();
-
-            // Directionally rim-lit ridge crest: brightest gold directly beneath the eclipsed sun,
-            // cooling to smoked ember-crimson toward the shadowed western flank.
-            c.beginPath();
-            for (let x = 0; x <= width; x += 2) {
-                const y = crest + ridgeProfile(r, x);
-                if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
-            }
-            const rimGrad = c.createLinearGradient(0, 0, width, 0);
-            const sunStop = Math.max(0.15, Math.min(0.92, SUN_X));
-            rimGrad.addColorStop(0, `rgba(${ridge.edgeCool}, ${ridge.edgeAlpha * 0.36})`);
-            rimGrad.addColorStop(Math.max(0.05, sunStop - 0.28), `rgba(${ridge.edgeCool}, ${ridge.edgeAlpha * 0.68})`);
-            rimGrad.addColorStop(sunStop, `rgba(${ridge.edgeWarm}, ${ridge.edgeAlpha})`);
-            rimGrad.addColorStop(1, `rgba(${ridge.edgeCool}, ${ridge.edgeAlpha * 0.54})`);
-            c.strokeStyle = rimGrad;
-            c.lineWidth = r === RIDGES.length - 1 ? 1.45 : 1.15;
-            c.shadowBlur = r === RIDGES.length - 1 ? 10 : 6;
-            c.shadowColor = `rgba(${ridge.edgeWarm}, ${ridge.edgeAlpha * 0.65})`;
-            c.stroke();
-            c.shadowBlur = 0;
-
-            // The cinder cone rises out of the far band, behind the mid crags.
-            if (r === 1) drawCinderCone(c, g, sunX, width, crestScale, top, crest + 18);
-        }
-
-        // Cooled obsidian plain below the foreground ridge.
-        const plainTop = groundCache - RIDGES[RIDGES.length - 1].crest * crestScale + 8;
-        const basalt = c.createLinearGradient(0, plainTop, 0, imgH);
-        basalt.addColorStop(0, 'rgba(18, 9, 10, 0)');
-        basalt.addColorStop(0.32, 'rgba(13, 7, 8, 0.92)');
-        basalt.addColorStop(1, 'rgba(4, 2, 3, 1)');
-        c.fillStyle = basalt;
-        c.fillRect(0, plainTop, width, imgH - plainTop);
-
-        // Baked ember wash: the plain catches a broad reflection of the corona.
+        // Mirrored eclipse disc, compressed below the horizon like the shader's reflection.
         c.save();
-        c.globalCompositeOperation = 'lighter';
-        const wash = c.createRadialGradient(sunX, groundCache, 12, sunX, groundCache, width * 0.55);
-        wash.addColorStop(0, 'rgba(255, 108, 40, 0.085)');
-        wash.addColorStop(0.45, 'rgba(196, 58, 24, 0.035)');
-        wash.addColorStop(1, 'rgba(120, 32, 16, 0)');
-        c.fillStyle = wash;
-        c.fillRect(0, plainTop, width, imgH - plainTop);
+        c.beginPath();
+        c.rect(0, 0, width, imgH);
+        c.clip();
+        c.beginPath();
+        c.ellipse(sunX, mirrorY, R * 0.96, R * 0.96 * MIRROR_K, 0, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(4, 2, 7, 0.9)';
+        c.fill();
         c.restore();
 
-        drawPlateSeams(c, g, sunX, width, plainTop, imgH);
-        drawBoulders(c, sunX, width, imgH, groundLine);
+        if (g) {
+            const hz = g.createLinearGradient(0, 0, width, 0);
+            hz.addColorStop(0, 'rgba(255, 120, 50, 0.08)');
+            hz.addColorStop(Math.max(0.05, Math.min(0.95, SUN_X)), 'rgba(255, 206, 140, 0.7)');
+            hz.addColorStop(1, 'rgba(255, 120, 50, 0.14)');
+            g.fillStyle = hz;
+            g.fillRect(0, 0, width, 2);
 
-        // Cracks: perspective-foreshortened magma fissures across the basalt plates,
-        // denser beneath the eclipse where the magma column feeds them.
-        const bandTop = plainTop + 12;
-        const stroke = (pts, widthPx, color, blur) => {
-            if (!g) return;
+            // Corona reflection column beneath the eclipse: a wide swell plus the bright glitter core.
+            g.save();
+            g.translate(sunX, 0);
+            g.save();
+            g.scale(0.78, 1);
+            const column = g.createRadialGradient(0, 0, 2, 0, 0, imgH * 1.05);
+            column.addColorStop(0, 'rgba(255, 190, 112, 0.5)');
+            column.addColorStop(0.32, 'rgba(246, 112, 48, 0.26)');
+            column.addColorStop(0.7, 'rgba(190, 56, 22, 0.1)');
+            column.addColorStop(1, 'rgba(160, 40, 16, 0)');
+            g.fillStyle = column;
+            g.fillRect(-width, 0, width * 2, imgH);
+            g.restore();
+            g.save();
+            g.scale(0.22, 1);
+            const core = g.createRadialGradient(0, 0, 2, 0, 0, imgH * 0.95);
+            core.addColorStop(0, 'rgba(255, 236, 196, 0.42)');
+            core.addColorStop(0.4, 'rgba(255, 168, 84, 0.2)');
+            core.addColorStop(1, 'rgba(244, 102, 44, 0)');
+            g.fillStyle = core;
+            g.fillRect(-width, 0, width * 2, imgH);
+            g.restore();
+            g.restore();
+
+            g.save();
             g.beginPath();
-            g.moveTo(pts[0][0], pts[0][1]);
-            for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-            g.lineWidth = widthPx;
-            g.strokeStyle = color;
-            g.shadowBlur = blur;
-            g.shadowColor = color;
+            g.rect(0, 0, width, imgH);
+            g.clip();
+            // The mirrored disc occludes the column, then catches the corona on its rim.
+            g.beginPath();
+            g.ellipse(sunX, mirrorY, R * 0.96, R * 0.96 * MIRROR_K, 0, 0, Math.PI * 2);
+            g.fillStyle = 'rgba(4, 2, 7, 0.94)';
+            g.fill();
+            g.strokeStyle = 'rgba(255, 214, 150, 0.62)';
+            g.lineWidth = 1.8;
+            g.shadowBlur = 14;
+            g.shadowColor = 'rgba(255, 150, 62, 0.8)';
             g.stroke();
-        };
-        for (let n = 0; n < CRACK_COUNT; n++) {
-            const points = [];
-            let x = Math.random() > 0.45 ? sunX + rand(-width * 0.24, width * 0.24) : rand(-20, width + 20);
-            let y = rand(bandTop, imgH - 4);
-            const dir = Math.random() > 0.5 ? 1 : -1;
-            const segments = 8 + Math.floor(rand(0, 16));
-            points.push([x, y]);
-            for (let i = 0; i < segments; i++) {
-                const depthStep = (y - bandTop) / Math.max(1, imgH - bandTop);
-                const len = rand(7, 20) * (0.72 + depthStep * 0.45);
-                const angle = rand(-0.36, 0.36) + (Math.random() > 0.85 ? rand(-0.9, 0.9) : 0);
-                x += Math.cos(angle) * len * dir;
-                y += Math.sin(angle) * len * (0.34 + depthStep * 0.28);
-                y = Math.max(bandTop, Math.min(imgH - 2, y));
-                points.push([x, y]);
-                if (i % 3 === 0) crackPoints.push([x, y + top]);
-            }
-            const depth = (y - bandTop) / Math.max(1, imgH - bandTop);
-            // Dark fractured basalt lip on the static plain cache.
-            c.beginPath();
-            c.moveTo(points[0][0], points[0][1]);
-            for (let i = 1; i < points.length; i++) c.lineTo(points[i][0], points[i][1]);
-            c.lineWidth = 3.2 + depth * 3.0;
-            c.strokeStyle = 'rgba(2, 1, 2, 0.72)';
-            c.stroke();
-
-            stroke(points, 2.8 + depth * 2.8, 'rgba(224, 62, 18, 0.36)', 16);
-            stroke(points, 1.5 + depth * 1.6, 'rgba(255, 118, 38, 0.62)', 8);
-            stroke(points, 0.65 + depth * 0.75, 'rgba(255, 232, 182, 0.92)', 3);
-            if (Math.random() > 0.45 && points.length > 4) {
-                const from = points[2 + Math.floor(rand(0, points.length - 3))];
-                const branch = [[from[0], from[1]]];
-                let bx = from[0], by = from[1];
-                for (let i = 0; i < 4; i++) {
-                    bx += rand(5, 13) * (Math.random() > 0.5 ? 1 : -1);
-                    by += rand(-4, 6);
-                    branch.push([bx, by]);
-                }
-                stroke(branch, 1.15, 'rgba(255, 134, 52, 0.52)', 7);
-                stroke(branch, 0.5, 'rgba(255, 218, 158, 0.72)', 2);
-            }
-        }
-
-        // Master fissures: the two great magma veins beneath the eclipse run the
-        // whole plain, wider and hotter than the ordinary field cracks.
-        for (let f = 0; f < 2; f++) {
-            const points = [];
-            let x = sunX + (f === 0 ? -1 : 1) * rand(width * 0.05, width * 0.17);
-            let y = bandTop + rand(4, 18);
-            const dir = x > sunX ? -1 : 1;
-            const segments = 24 + Math.floor(rand(0, 12));
-            points.push([x, y]);
-            for (let i = 0; i < segments; i++) {
-                const depthStep = (y - bandTop) / Math.max(1, imgH - bandTop);
-                const len = rand(13, 34) * (0.7 + depthStep * 0.85);
-                const angle = rand(-0.26, 0.26) + (Math.random() > 0.82 ? rand(-0.6, 0.6) : 0);
-                x += Math.cos(angle) * len * dir;
-                y += Math.sin(angle) * len * (0.3 + depthStep * 0.42);
-                y = Math.max(bandTop, Math.min(imgH - 2, y));
-                points.push([x, y]);
-                if (i % 2 === 0) crackPoints.push([x, y + top]);
-            }
-            const depth = (y - bandTop) / Math.max(1, imgH - bandTop);
-            c.beginPath();
-            c.moveTo(points[0][0], points[0][1]);
-            for (let i = 1; i < points.length; i++) c.lineTo(points[i][0], points[i][1]);
-            c.lineWidth = 4.2 + depth * 3.4;
-            c.strokeStyle = 'rgba(2, 1, 2, 0.78)';
-            c.stroke();
-            stroke(points, 4.2 + depth * 3.4, 'rgba(224, 62, 18, 0.4)', 18);
-            stroke(points, 2.2 + depth * 2.1, 'rgba(255, 118, 38, 0.66)', 9);
-            stroke(points, 1 + depth * 0.9, 'rgba(255, 236, 190, 0.95)', 3);
-        }
-
-        // Junction knots: branch and bend points smoulder brighter than the veins.
-        if (g && crackPoints.length) {
-            g.fillStyle = 'rgba(255, 222, 150, 0.55)';
-            g.shadowBlur = 7;
-            g.shadowColor = 'rgba(255, 140, 56, 0.8)';
-            for (let n = 0; n < 12; n++) {
-                const p = crackPoints[Math.floor(rand(0, crackPoints.length))];
-                g.beginPath();
-                g.arc(p[0], p[1] - top, rand(1.1, 2.3), 0, Math.PI * 2);
-                g.fill();
-            }
+            g.restore();
             g.shadowBlur = 0;
+
+            // The swell in front of the mirrored disc carries the light path down to the viewer.
+            g.save();
+            g.translate(sunX, imgH * 0.6);
+            g.scale(0.9, 1);
+            const swell = g.createRadialGradient(0, 0, 2, 0, 0, imgH * 0.6);
+            swell.addColorStop(0, 'rgba(255, 172, 96, 0.28)');
+            swell.addColorStop(0.5, 'rgba(232, 92, 40, 0.12)');
+            swell.addColorStop(1, 'rgba(160, 40, 16, 0)');
+            g.fillStyle = swell;
+            g.fillRect(-width, -imgH, width * 2, imgH * 2);
+            g.restore();
         }
 
-        plainCache = { image: image, top: top, height: imgH };
+        // Ripple glints: denser, longer and brighter toward the viewer, strongest in the glitter path.
+        for (let i = 0; i < RIPPLE_COUNT; i++) {
+            const depth = Math.pow(Math.random(), 1.6);
+            const x = Math.random();
+            const near = Math.exp(-Math.pow((x - SUN_X) / 0.26, 2));
+            ripples.push({
+                x: x,
+                y: 0.03 + depth * 0.95,
+                len: rand(14, 46) * (0.35 + depth) * (0.8 + near * 0.9),
+                alpha: rand(0.05, 0.2) * (0.45 + 1.35 * near),
+                speed: rand(-0.012, 0.012),
+                freq: rand(0.6, 1.8),
+                phase: rand(0, Math.PI * 2)
+            });
+        }
+        // The glitter path itself: short bright dashes that stay under the eclipse.
+        for (let i = 0; i < 44; i++) {
+            const depth = Math.pow(Math.random(), 1.3);
+            const spread = (Math.random() + Math.random() - 1) * 0.17;
+            ripples.push({
+                x: Math.max(0, Math.min(1, SUN_X + spread * (0.45 + depth))),
+                y: 0.04 + depth * 0.92,
+                len: rand(18, 64) * (0.5 + depth),
+                alpha: rand(0.16, 0.42) * (1 - depth * 0.45),
+                speed: rand(-0.008, 0.008),
+                freq: rand(0.9, 2.4),
+                phase: rand(0, Math.PI * 2)
+            });
+        }
+
+        // Ember spawn points along the horizon, densest beneath the eclipse.
+        for (let i = 0; i < 72; i++) {
+            const x = Math.random() > 0.3 ? sunX + rand(-width * 0.34, width * 0.34) : rand(0, width);
+            crackPoints.push([x, hY + rand(-2, 3)]);
+        }
+
+        plainCache = { image: image, top: hY, height: imgH };
         crackCache = g ? glow : null;
     }
 
@@ -970,28 +890,30 @@
     function drawPlain(width, height) {
         if (!sctx || !plainCache) return;
         sctx.drawImage(plainCache.image, 0, plainCache.top, width, plainCache.height);
-        // Directional corona reflection + magma heat breathing across the skyline stack.
-        const glowTop = groundLine - 185;
-        const glow = sctx.createLinearGradient(0, glowTop, 0, groundLine + 24);
-        const strength = 0.09 + 0.035 * Math.sin(sceneTime * 0.5) + flareIntensity * 0.22 + afterglow * 0.06;
-        glow.addColorStop(0, 'rgba(255, 96, 30, 0)');
-        glow.addColorStop(1, `rgba(255, 92, 28, ${strength})`);
-        sctx.fillStyle = glow;
-        sctx.fillRect(0, glowTop, width, groundLine + 24 - glowTop);
-
-        const sunPool = sctx.createRadialGradient(width * SUN_X, groundLine + 10, 8, width * SUN_X, groundLine + 10, width * 0.44);
-        const poolAlpha = 0.08 + 0.025 * Math.sin(sceneTime * 0.35) + flareIntensity * 0.16;
-        sunPool.addColorStop(0, `rgba(255, 168, 78, ${poolAlpha})`);
-        sunPool.addColorStop(0.55, `rgba(230, 82, 28, ${poolAlpha * 0.42})`);
-        sunPool.addColorStop(1, 'rgba(160, 40, 16, 0)');
-        sctx.fillStyle = sunPool;
-        sctx.fillRect(0, glowTop, width, height - glowTop);
-
+        // Horizon filament, reflection column and disc rim breathe with the corona.
         if (crackCache) {
-            sctx.globalAlpha = Math.min(1, 0.58 + 0.16 * Math.sin(sceneTime * 0.45) + flareIntensity * 0.48 + afterglow * 0.15);
+            sctx.globalAlpha = Math.min(1, 0.62 + 0.14 * Math.sin(sceneTime * 0.45) + flareIntensity * 0.4 + afterglow * 0.12);
             sctx.drawImage(crackCache, 0, plainCache.top, width, plainCache.height);
             sctx.globalAlpha = 1;
         }
+        // Drifting ripple glints: the water is never still.
+        sctx.save();
+        sctx.globalCompositeOperation = 'lighter';
+        sctx.lineCap = 'round';
+        for (let i = 0; i < ripples.length; i++) {
+            const r = ripples[i];
+            const y = plainCache.top + r.y * plainCache.height;
+            const x = ((((r.x + sceneTime * r.speed) % 1) + 1) % 1) * width;
+            const alpha = r.alpha * (0.5 + 0.5 * Math.sin(sceneTime * r.freq + r.phase)) * (1 + flareIntensity * 0.8);
+            if (alpha < 0.01) continue;
+            sctx.strokeStyle = `rgba(255, 178, 108, ${Math.min(0.6, alpha)})`;
+            sctx.lineWidth = 0.7 + r.y * 1.5;
+            sctx.beginPath();
+            sctx.moveTo(x - r.len / 2, y);
+            sctx.lineTo(x + r.len / 2, y);
+            sctx.stroke();
+        }
+        sctx.restore();
     }
 
     function drawEclipse2D(width, height) {
@@ -1043,6 +965,22 @@
             sctx.fillStyle = ring;
             sctx.fillRect(0, 0, width, height);
         }
+        const gx = cxp + Math.cos(glintAngle) * R, gy = cyp + Math.sin(glintAngle) * R;
+
+        // Tilted anamorphic diamond-ring streak matching the WebGL sky shader; the disc occludes it.
+        sctx.save();
+        sctx.translate(gx, gy);
+        sctx.rotate(-0.13);
+        const streak = sctx.createLinearGradient(-R * 2.2, 0, R * 2.2, 0);
+        streak.addColorStop(0, 'rgba(255, 210, 150, 0)');
+        streak.addColorStop(0.42, 'rgba(255, 234, 196, 0.34)');
+        streak.addColorStop(0.5, 'rgba(255, 252, 242, 0.72)');
+        streak.addColorStop(0.58, 'rgba(255, 234, 196, 0.34)');
+        streak.addColorStop(1, 'rgba(255, 210, 150, 0)');
+        sctx.fillStyle = streak;
+        sctx.fillRect(-R * 2.2, -1.6, R * 4.4, 3.2);
+        sctx.restore();
+
         const moonGrad = sctx.createRadialGradient(cxp - R * 0.25, cyp - R * 0.2, R * 0.1, cxp, cyp, R);
         moonGrad.addColorStop(0, '#040208');
         moonGrad.addColorStop(0.82, '#07040a');
@@ -1058,27 +996,12 @@
         sctx.stroke();
         sctx.shadowBlur = 0;
 
-        const gx = cxp + Math.cos(glintAngle) * R, gy = cyp + Math.sin(glintAngle) * R;
         const glint = sctx.createRadialGradient(gx, gy, 0, gx, gy, R * 0.55);
         glint.addColorStop(0, 'rgba(255, 253, 244, 0.98)');
         glint.addColorStop(0.18, 'rgba(255, 228, 174, 0.54)');
         glint.addColorStop(1, 'rgba(255, 186, 104, 0)');
         sctx.fillStyle = glint;
         sctx.fillRect(gx - R, gy - R, R * 2, R * 2);
-
-        // Tilted anamorphic diamond-ring streak matching the WebGL sky shader.
-        sctx.save();
-        sctx.translate(gx, gy);
-        sctx.rotate(-0.13);
-        const streak = sctx.createLinearGradient(-R * 2.2, 0, R * 2.2, 0);
-        streak.addColorStop(0, 'rgba(255, 210, 150, 0)');
-        streak.addColorStop(0.42, 'rgba(255, 234, 196, 0.34)');
-        streak.addColorStop(0.5, 'rgba(255, 252, 242, 0.72)');
-        streak.addColorStop(0.58, 'rgba(255, 234, 196, 0.34)');
-        streak.addColorStop(1, 'rgba(255, 210, 150, 0)');
-        sctx.fillStyle = streak;
-        sctx.fillRect(-R * 2.2, -1.6, R * 4.4, 3.2);
-        sctx.restore();
 
         if (flash > 0.01) {
             sctx.fillStyle = `rgba(255, 210, 160, ${0.12 * flash})`;
@@ -1113,15 +1036,16 @@
     function spawnEmber(width, height, scatter) {
         if (emberCount >= MAX_EMBERS) return false;
         const i = emberCount++;
-        if (crackPoints.length && Math.random() > 0.25) {
+        // Embers are born on the horizon, as if the sea itself were smouldering.
+        if (crackPoints.length && Math.random() > 0.2) {
             const p = crackPoints[Math.floor(rand(0, crackPoints.length))];
-            ex[i] = p[0] + rand(-6, 6);
-            ey[i] = Math.min(height - 2, p[1] + rand(-4, 4));
+            ex[i] = p[0] + rand(-7, 7);
+            ey[i] = p[1] + rand(-3, 2);
         } else {
             ex[i] = rand(0, width);
-            ey[i] = rand(groundLine - 40, height - 4);
+            ey[i] = horizonPx + rand(-2, 4);
         }
-        if (scatter) ey[i] = rand(height * 0.25, height);
+        if (scatter) ey[i] = rand(height * 0.16, Math.max(height * 0.2, horizonPx));
         ed[i] = rand(0.55, 1.45);
         es[i] = rand(1.2, 3.4) * (0.7 + ed[i] * 0.3);
         evx[i] = rand(-0.25, 0.25);
@@ -1210,10 +1134,10 @@
             const glow = eb[i] * (0.82 + 0.18 * Math.sin(sceneTime * 2.2 + ep[i]));
             const alpha = fade * glow * (0.76 + flareIntensity * 0.24);
             if (alpha <= 0.01) continue;
-            // Newborn embers leave the cracks white-hot, cooling into amber and ruby cinders aloft.
+            // Newborn embers leave the horizon white-hot, cooling into amber and ruby cinders aloft.
             const tier = life < 0.24 ? 0 : (es[i] < 2.2 && life < 0.62 ? 1 : 2);
             const sprite = emberSprites[Math.min(emberSprites.length - 1, tier)];
-            const size = sprite.size * (0.56 + es[i] * 0.21);
+            const size = sprite.size * (0.42 + es[i] * 0.15);
             ctx.globalAlpha = Math.min(1, alpha);
             ctx.drawImage(sprite.image, ex[i] - size / 2, ey[i] - size / 2, size, size);
         }
@@ -1302,10 +1226,12 @@
         sceneTime += dt / 60;
         glintAngle += dt / 60 * 0.06;
         heatStrength *= Math.exp(-dt * 0.1);
+        rippleStrength *= Math.exp(-dt * 0.005);
+        if (rippleStrength < 0.004) rippleStrength = 0;
     }
 
     // ═══════════════════════════════════════════════════════════════
-    //  WEBGL SKY RENDER
+    //  WEBGL SKY AND SEA RENDER
     // ═══════════════════════════════════════════════════════════════
 
     function renderSky() {
@@ -1322,6 +1248,8 @@
         gl.uniform1f(uGlint, glintAngle);
         gl.uniform1f(uFlash, flash);
         gl.uniform1f(uGlow, afterglow);
+        gl.uniform1f(uHorizon, Math.max(0.05, Math.min(0.95, horizonPx / viewHeight)));
+        gl.uniform3f(uRipple, rippleX / viewHeight, rippleY / viewHeight, rippleStrength);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
@@ -1344,8 +1272,11 @@
 
         if (sctx) {
             sctx.clearRect(0, 0, width, height);
-            if (!skyActive) drawEclipse2D(width, height);
-            drawPlain(width, height);
+            // The WebGL pass already paints sky and sea; the 2D layers only stand in for it.
+            if (!skyActive) {
+                drawEclipse2D(width, height);
+                drawPlain(width, height);
+            }
         }
 
         ctx.clearRect(0, 0, width, height);
@@ -1369,6 +1300,12 @@
             const vy = (y - heatY) / elapsed * 16;
             heatVX = vx;
             heatStrength = Math.min(1, heatStrength + Math.hypot(vx, vy) * 0.05);
+            // Touching the water rings it: the faster the stroke, the stronger the ripples.
+            if (y > horizonPx) {
+                rippleX = x;
+                rippleY = y;
+                rippleStrength = Math.min(1, rippleStrength + Math.hypot(vx, vy) * 0.07 + 0.06);
+            }
         }
         heatX = x;
         heatY = y;
@@ -1393,7 +1330,6 @@
         canvas.style.display = 'block';
         if (sceneCanvas) sceneCanvas.style.display = 'block';
         if (skyCanvas) skyCanvas.style.display = 'block';
-        for (let i = 0; i < ridgePhases.length; i++) ridgePhases[i] = rand(0, Math.PI * 2);
         flareActive = false;
         flareIntensity = 0;
         waveProgress = 0;
@@ -1401,6 +1337,7 @@
         afterglow = 0;
         heatStrength = 0;
         heatLastTime = 0;
+        rippleStrength = 0;
         glintAngle = rand(-1.2, 0.2);
         resize();
         nextFlareTime = performance.now() + rand(6000, 11000);
@@ -1430,10 +1367,6 @@
             stop();
         }
     }
-
-    // ═══════════════════════════════════════════════════════════════
-    //  INIT
-    // ═══════════════════════════════════════════════════════════════
 
     function init() {
         if (document.readyState === 'loading') {
