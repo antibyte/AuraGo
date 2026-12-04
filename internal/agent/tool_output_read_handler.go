@@ -31,6 +31,9 @@ type archivedOutputOriginKey struct{}
 
 type archivedOutputOrigin struct {
 	Tool, Operation string
+	// SelfAuthored is set by a filesystem read that returned exactly the bytes
+	// the agent itself wrote (see selfAuthoredFiles).
+	SelfAuthored bool
 }
 
 func setArchivedOutputOrigin(ctx context.Context, out *memory.CompressedToolOutput) {

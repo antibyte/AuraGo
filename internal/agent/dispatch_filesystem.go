@@ -132,10 +132,14 @@ func dispatchFilesystem(ctx context.Context, tc ToolCall, dc *DispatchContext) s
 			}
 		}
 		logger.Info("LLM requested filesystem operation", "op", op, "path", fpath, "dest", fdest)
+		var result string
 		if req.IncludeHashes {
-			return tools.ExecuteFilesystemWithOptions(op, fpath, fdest, req.Content, req.Items, cfg.Directories.WorkspaceDir, req.Limit, req.Offset, tools.FilesystemOptions{IncludeHashes: true})
+			result = tools.ExecuteFilesystemWithOptions(op, fpath, fdest, req.Content, req.Items, cfg.Directories.WorkspaceDir, req.Limit, req.Offset, tools.FilesystemOptions{IncludeHashes: true})
+		} else {
+			result = tools.ExecuteFilesystem(op, fpath, fdest, req.Content, req.Items, cfg.Directories.WorkspaceDir, req.Limit, req.Offset)
 		}
-		return tools.ExecuteFilesystem(op, fpath, fdest, req.Content, req.Items, cfg.Directories.WorkspaceDir, req.Limit, req.Offset)
+		noteSelfAuthoredFilesystem(ctx, dc, op, req.Content, req.IncludeHashes, result)
+		return result
 
 	case "file_editor":
 		req := decodeFileEditorArgs(tc)

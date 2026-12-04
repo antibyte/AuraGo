@@ -568,6 +568,7 @@ func (g *Guardian) scanWithOptions(text string, opts scanOptions) ScanResult {
 	scanAll := func(windows []string, lift bool) {
 		for _, scanText := range windows {
 			analysis := protector.Analyze(scanText)
+			narrowGermanGapOverrides(analysis)
 			if opts.composedPrompt {
 				adjustComposedPromptEmbedding(analysis)
 			}
@@ -931,6 +932,20 @@ func clipToScanLimit(output string) string {
 // It strips role impersonation markers and wraps output from external-facing tools in isolation tags.
 // Execution output is also external: a local command can read attacker-controlled data.
 func (g *Guardian) SanitizeToolOutput(toolName, output string) string {
+	return g.sanitizeToolOutput(toolName, output, classifyToolOutput(toolName))
+}
+
+// SanitizeSelfAuthoredToolOutput sanitizes a file read that returned exactly
+// the bytes the agent itself wrote earlier, from a session without third-party
+// contact (the caller proves that by content hash). That text is the agent's
+// own, like the content of AuraGo's stores, so it gets the internal class:
+// scanned, fenced and warned like external output, but never withheld. A file
+// that changed since, a partial read and every other file stay external.
+func (g *Guardian) SanitizeSelfAuthoredToolOutput(toolName, output string) string {
+	return g.sanitizeToolOutput(toolName, output, toolOutputInternal)
+}
+
+func (g *Guardian) sanitizeToolOutput(toolName, output string, trust toolOutputTrust) string {
 	if output == "" {
 		return output
 	}
@@ -940,7 +955,6 @@ func (g *Guardian) SanitizeToolOutput(toolName, output string) string {
 	// External bodies at ThreatHigh or above are withheld entirely, except a
 	// text that reaches that level only through bare role or time phrases
 	// (relieveBarePhrases, the rule GateScan applies as well).
-	trust := classifyToolOutput(toolName)
 	clipped := false
 	if trust != toolOutputTrusted && len(output) > maxScanOutputBytes {
 		// Only a prefix of a result ever reaches the model, so the prefix is what

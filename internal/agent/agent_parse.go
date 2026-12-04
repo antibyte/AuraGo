@@ -256,6 +256,14 @@ func DispatchToolCallResult(ctx context.Context, tc *ToolCall, dc *DispatchConte
 	sanitized = checked.Text
 	if tc.Action == "read_tool_output" || tc.Action == "retrieve_original_output" {
 		sanitized = guardian.SanitizeArchivedToolOutput(origin.Tool, sanitized)
+	} else if origin.SelfAuthored {
+		// The read returned the agent's own write from an untainted session:
+		// scanned and warned, never withheld (see selfAuthoredFiles).
+		if logger != nil {
+			logger.Info("[Guardian] Filesystem read returned the agent's own write, scanning it as internal text",
+				"tool", origin.Tool, "op", origin.Operation)
+		}
+		sanitized = guardian.SanitizeSelfAuthoredToolOutput(origin.Tool, sanitized)
 	} else {
 		sanitized = guardian.SanitizeToolOutput(origin.Tool, sanitized)
 	}
