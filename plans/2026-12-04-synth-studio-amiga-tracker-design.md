@@ -355,7 +355,7 @@ Rules that apply to the keyboard:
   {kind:'tracker', song:<base64 .mod>, mode:'song'|'pattern', start, end, frames}
   ```
 
-  It has the same field shape and meaning as kind `rb338` (`start`/`end` are the clip's tick span, `frames` the rendered length). The module limit is 1 MiB instead of 512 KiB.
+  It has the same field shape and role as kind `rb338`: `start`/`end` give the rendered span of the song, here in order units (song mode: `0` to the song length; pattern mode: `p` to `p+1`), and `frames` is the rendered length. The clip's place on the timeline is the clip's own `start`/`length`, as for RB-338. The module limit is 1 MiB instead of 512 KiB.
 - The PCM is re-rendered deterministically by the tracker render Worker and cached as an AudioBuffer, exactly like RB-338 clips.
 - Project version stays 4. Older code rejects the unknown kind with its existing error.
 - A module over 1 MiB is refused with a clear message (section 11).
