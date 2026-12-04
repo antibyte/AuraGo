@@ -1,0 +1,25 @@
+{
+  "prolog": { "lines": 3 },
+  "eintrag": {
+    "lines": 2,
+    "choices": [
+      { "id": "wahr", "do": [ { "record": { "entry": "fahrt", "variant": "wahr" } }, { "journal": "eintrag" } ] },
+      { "id": "schonend", "do": [ { "record": { "entry": "fahrt", "variant": "schonend" } }, { "journal": "eintrag" } ] },
+      { "id": "gefaerbt", "do": [ { "record": { "entry": "fahrt", "variant": "gefaerbt" } }, { "journal": "eintrag" } ] }
+    ]
+  },
+  "antwort": {
+    "lines": 2,
+    "choices": [
+      { "id": "bleiben", "do": [ { "set": "ende" }, { "ending": "bleiben" } ] },
+      { "id": "weiter", "do": [] }
+    ]
+  },
+  "rast": {
+    "lines": 1,
+    "choices": [
+      { "id": "bleiben", "do": [ { "set": "ende" }, { "ending": "bleiben" } ] },
+      { "id": "weiter", "do": [] }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "steg": {
+    "exits": { "n": { "to": "haus" }, "down": { "to": "ufer" } },
+    "things": ["fluss", "bank"],
+    "people": [ { "id": "faehrmann" } ]
+  },
+  "haus": {
+    "open": { "phase": "daemmerung" },
+    "exits": { "s": { "to": "steg" }, "in": { "to": "kammer", "when": { "has": "schluessel" } } },
+    "things": ["buch", "schrank", { "id": "lampe", "when": { "not": { "flag": "found_lampe" } } }]
+  },
+  "kammer": {
+    "exits": { "out": { "to": "haus" }, "down": { "to": "ufer" } },
+    "things": [ { "id": "brief", "when": { "not": { "flag": "found_brief" } } } ]
+  },
+  "ufer": {
+    "exits": { "up": { "to": "steg" } },
+    "things": ["fluss", { "id": "muschel", "when": { "not": { "flag": "found_muschel" } } }],
+    "people": [ { "id": "kind" } ],
+    "variants": [
+      { "id": "flut", "when": { "meter": "tide", "gte": 2 }, "text": true,
+        "exits": { "up": null, "boat": { "to": "kahn" } } }
+    ]
+  },
+  "kahn": {
+    "exits": { "out": { "to": "ufer" } },
+    "things": ["ruder"]
+  },
+  "drueben": {
+    "exits": {}
+  }
+}

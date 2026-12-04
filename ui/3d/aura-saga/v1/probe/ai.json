@@ -1,0 +1,39 @@
+{
+  "tone": "Knapp, konkret, zweite Person Singular, Präsens. Dinge und Handlungen tragen die Gefühle, nichts wird erklärt. Abend an einem Fluss: Wasser, Holz, Teer, schwindendes Licht.",
+  "world": [
+    "Ein Fährsteg an einem breiten Fluss, am Abend. Am anderen Ufer steht am Hang das Haus des Vaters der Spielfigur.",
+    "Der Vater liegt im Sterben. Die Spielfigur war elf Jahre nicht bei ihm.",
+    "Wer übersetzen will, trägt sich im Fährhaus ins Fährbuch ein: Name, Datum, Grund.",
+    "Mit jeder Wache steigt das Wasser. Nachts ist das Fährhaus verriegelt.",
+    "Nachts pfeift man nicht am Fluss."
+  ],
+  "persons": {
+    "faehrmann": {
+      "persona": "Alter Fährmann, wortkarg und genau, seit vierzig Jahren auf dem Fluss. Fährt nicht für jeden, aber für einen Grund. Spricht in kurzen Sätzen und sieht beim Reden auf seine Hände.",
+      "knows": [
+        { "fact": "Die Spielfigur will zum Haus ihres Vaters am anderen Ufer.", "unlockedBy": "beat:prolog" },
+        { "fact": "Der Vater hat ihm vor elf Jahren einen Brief für die Spielfigur mitgegeben. Er hat ihn nie abgegeben.", "unlockedBy": "topic:faehrmann.brief" }
+      ],
+      "talkBundles": { "vertrauen": [ { "add": { "helfer": 1 } } ] },
+      "topics": ["wer", "buch", "fahrt", "brief"],
+      "fragments": {
+        "brief": { "has": "Die Spielfigur trägt den alten Brief des Vaters bei sich.", "lacks": "Er spricht den Brief nicht von sich aus an." },
+        "lampe": { "has": "Die Spielfigur hat die Sturmlampe aus dem Fährhaus genommen.", "lacks": "Die Lampe hängt noch am Haken im Fährhaus." },
+        "muschel": { "has": "Die Spielfigur trägt eine Flussmuschel vom Ufer bei sich.", "lacks": "Er spricht nicht über das Ufer." }
+      }
+    }
+  },
+  "windows": {
+    "begegnung": {
+      "purpose": "Der Fährmann prüft, ob die Spielfigur mit anpackt, bevor er ihr traut.",
+      "brief": "Die Spielfigur kommt aus dem Fährhaus zurück auf den Steg. Der Fährmann hat an der Fähre eine kleine Arbeit, bei der eine zweite Hand hilft. Biete die Wahl an, mitzuhelfen oder nicht."
+    },
+    "traum": {
+      "purpose": "Ein kurzes Wachbild bei Einbruch der Nacht, das den Vater oder die Zeichen des Flusses berührt.",
+      "brief": "Die Nacht bricht herein. Zeige ein Bild von höchstens drei Sätzen zwischen Erinnerung und Fluss. Keine neuen Tatsachen."
+    }
+  },
+  "secrets": [
+    { "fact": "Der Pfiff von drüben kam vom Vater, der wach am offenen Fenster liegt.", "unlockedBy": "flag:gehoert" }
+  ]
+}

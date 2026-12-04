@@ -1,0 +1,66 @@
+{
+  "fluss": { "verbs": {} },
+  "bank": {
+    "verbs": {
+      "use": [ { "do": [ { "beat": "rast" } ] } ]
+    }
+  },
+  "buch": {
+    "verbs": {
+      "use": [
+        { "when": { "not": { "seen": "beat:eintrag" } }, "do": [ { "beat": "eintrag" } ] },
+        { "say": "voll" }
+      ]
+    }
+  },
+  "schrank": {
+    "verbs": {
+      "use": [
+        { "when": { "not": { "has": "schluessel" } }, "cost": { "watches": 1 }, "do": [ { "give": "schluessel" } ] },
+        { "say": "leer" }
+      ]
+    }
+  },
+  "lampe": {
+    "verbs": {
+      "take": [ { "do": [ { "set": "found_lampe" } ] } ]
+    }
+  },
+  "brief": {
+    "verbs": {
+      "take": [ { "do": [ { "set": "found_brief" } ] } ]
+    }
+  },
+  "muschel": {
+    "verbs": {
+      "take": [ { "do": [ { "set": "found_muschel" } ] } ]
+    }
+  },
+  "ruder": {
+    "verbs": {
+      "use": [
+        { "when": { "record": "fahrt" }, "cost": { "watches": 2 },
+          "do": [ { "set": "ende" }, { "move": "drueben" }, { "ending": "ueberfahrt" } ] },
+        { "say": "kette" }
+      ]
+    }
+  },
+  "pfeifen": {
+    "verbs": {
+      "pfeifen": [
+        { "when": { "all": [ { "phase": "nacht" }, { "not": { "flag": "gehoert" } } ] },
+          "do": [ { "set": "gehoert" }, { "add": { "count": 1 } }, { "beat": "antwort" } ], "say": "nacht" },
+        { "when": { "phase": "nacht" }, "do": [ { "add": { "count": 1 } } ], "say": "wieder" },
+        { "say": "default" }
+      ]
+    }
+  },
+  "warten": {
+    "verbs": {
+      "warten": [
+        { "when": { "phase": "nacht" }, "cost": { "watches": 1 }, "say": "nacht" },
+        { "cost": { "watches": 1 }, "say": "default" }
+      ]
+    }
+  }
+}

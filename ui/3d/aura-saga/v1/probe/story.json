@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "id": "probe",
+  "sourceLocale": "de",
+  "start": { "place": "steg", "beat": "prolog" },
+  "meters": {
+    "watches": { "min": 0, "max": 6, "start": 6, "hud": "counter" },
+    "tide": { "min": 0, "max": 3, "start": 0, "hud": "gauge" },
+    "helfer": { "min": 0, "max": 2, "start": 0, "hud": "pips" },
+    "count": { "min": 0, "max": 3, "start": 0, "hud": "hidden" }
+  },
+  "sets": { "words": ["wasser", "licht"] },
+  "slots": { "tasche": { "cap": 2, "pool": ["brief", "lampe", "muschel"] } },
+  "items": ["schluessel"],
+  "records": { "fahrt": ["wahr", "schonend", "gefaerbt"] },
+  "chapters": [ { "id": "abend", "phases": ["daemmerung", "nacht"] } ],
+  "verbs": { "pfeifen": { "target": "none" }, "warten": { "target": "none" } },
+  "endings": ["ueberfahrt", "bleiben", "nacht"],
+  "grades": { "nacht": { "tint": "#1a2a4a", "mode": "multiply", "amount": 0.55, "vignette": 0.35 } },
+  "synth": "calm"
+}

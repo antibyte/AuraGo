@@ -1,0 +1,26 @@
+{
+  "faehrmann": {
+    "greet": [
+      { "when": { "seen": "topic:faehrmann.wer" }, "say": "wieder" },
+      { "say": "erst" }
+    ],
+    "topics": [
+      { "id": "wer", "once": true, "lines": 2 },
+      { "id": "buch", "when": { "not": { "record": "fahrt" } }, "lines": 1 },
+      { "id": "fahrt", "when": { "record": "fahrt" }, "once": true, "lines": 2 },
+      { "id": "brief", "when": { "slot": "tasche", "contains": "brief" }, "once": true, "lines": 2,
+        "do": [ { "add": { "helfer": 1 } } ] }
+    ]
+  },
+  "kind": {
+    "greet": [
+      { "when": { "inSet": "words", "id": "licht" }, "say": "wieder" },
+      { "say": "erst" }
+    ],
+    "topics": [
+      { "id": "wasser", "once": true, "lines": 2, "do": [ { "learn": { "set": "words", "id": "wasser" } } ] },
+      { "id": "licht", "when": { "inSet": "words", "id": "wasser" }, "once": true, "lines": 2,
+        "do": [ { "learn": { "set": "words", "id": "licht" } } ] }
+    ]
+  }
+}

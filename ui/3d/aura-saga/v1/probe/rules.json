@@ -1,0 +1,17 @@
+[
+  { "id": "nacht_faellt", "when": { "meter": "watches", "lte": 3 },
+    "do": [ { "advance": "phase" }, { "add": { "tide": 1 } }, { "cue": { "kind": "grade", "id": "nacht" } }, { "journal": "nacht" } ] },
+  { "id": "flut", "when": { "meter": "watches", "lte": 2 },
+    "do": [ { "add": { "tide": 1 } }, { "journal": "flut" } ] },
+  { "id": "faehre",
+    "when": { "all": [ { "at": "steg" }, { "meter": "helfer", "gte": 1 }, { "seen": "topic:faehrmann.fahrt" }, { "not": { "flag": "ende" } } ] },
+    "do": [ { "set": "ende" }, { "move": "drueben" }, { "ending": "ueberfahrt" } ] },
+  { "id": "brief_abgeben",
+    "when": { "all": [ { "at": "drueben" }, { "slot": "tasche", "contains": "brief" } ] },
+    "do": [ { "journal": "brief" } ] },
+  { "id": "stille", "when": { "meter": "count", "gte": 2 },
+    "do": [ { "journal": "stille" } ] },
+  { "id": "wache_aus",
+    "when": { "all": [ { "meter": "watches", "lte": 0 }, { "not": { "flag": "ende" } } ] },
+    "do": [ { "set": "ende" }, { "ending": "nacht" } ] }
+]

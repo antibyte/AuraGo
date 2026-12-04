@@ -1,0 +1,36 @@
+{
+  "begegnung": {
+    "trigger": "enter",
+    "at": ["steg"],
+    "when": { "visited": "haus" },
+    "instances": 1,
+    "cooldown": 0,
+    "reads": ["meter:helfer", "meter:watches", "slot:tasche", "place", "phase"],
+    "cast": ["faehrmann"],
+    "images": [],
+    "sprites": [],
+    "bundles": { "mut": [ { "add": { "helfer": 1 } } ] },
+    "maxWords": 140,
+    "fallbacks": [
+      { "id": "a", "lines": 2, "options": [ { "id": "ja", "bundle": "mut" }, { "id": "nein" } ] },
+      { "id": "b", "lines": 2, "options": [ { "id": "ja", "bundle": "mut" }, { "id": "nein" } ] }
+    ]
+  },
+  "traum": {
+    "trigger": "phase",
+    "at": [],
+    "when": { "phase": "nacht" },
+    "instances": 2,
+    "cooldown": 0,
+    "reads": ["meter:tide", "meter:count", "phase"],
+    "cast": [],
+    "images": [],
+    "sprites": [],
+    "bundles": {},
+    "maxWords": 120,
+    "fallbacks": [
+      { "id": "a", "lines": 2 },
+      { "id": "b", "lines": 2 }
+    ]
+  }
+}
