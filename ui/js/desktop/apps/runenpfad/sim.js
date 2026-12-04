@@ -372,6 +372,7 @@
             const cleanElapsed = Math.round(sim.elapsed * 10) / 10;
             sim.newBest = !!prevBest && cleanElapsed < prevBest; // a first clear sets the time, it does not beat one
             if (!prevBest || cleanElapsed < prevBest) sim.profile.bestTimeByLevel[stage.id] = cleanElapsed;
+            if (profileApi() && profileApi().refillPurses) profileApi().refillPurses(sim.profile, 20);
             if (stage.id >= sim.profile.unlockedLevel && stage.id < levelsApi().CAMPAIGN_LEVELS.length) {
                 sim.profile.unlockedLevel = stage.id + 1;
             }

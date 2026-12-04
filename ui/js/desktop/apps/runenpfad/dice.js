@@ -21,10 +21,24 @@
         return stage.dicePurse;
     }
 
+    // The stage table is the working copy; it starts from the profile's stored purse (default PURSE) and is
+    // written back (clamped 0..PURSE, full purses are not stored) after every change, so hub visits do not refill it.
     function purse(state) {
         const table = purseTable(state.sim);
-        if (typeof table[state.opponent] !== 'number') table[state.opponent] = PURSE;
+        if (typeof table[state.opponent] !== 'number') {
+            const saved = state.sim.profile && state.sim.profile.dicePurse;
+            const n = saved && typeof saved[state.opponent] === 'number' ? saved[state.opponent] : PURSE;
+            table[state.opponent] = Math.max(0, Math.min(PURSE, Math.floor(n)));
+        }
         return table[state.opponent];
+    }
+
+    function persist(state) {
+        const prof = state.sim.profile;
+        if (!prof) return;
+        const n = Math.max(0, Math.min(PURSE, Math.floor(purse(state))));
+        if (!prof.dicePurse || typeof prof.dicePurse !== 'object') prof.dicePurse = {};
+        if (n >= PURSE) delete prof.dicePurse[state.opponent]; else prof.dicePurse[state.opponent] = n;
     }
 
     function coins(state) { return Math.max(0, Math.floor((state.sim.profile && state.sim.profile.coins) || 0)); }
@@ -91,12 +105,14 @@
         if (state.result === 'win') {
             pay(state, state.stake);
             table[state.opponent] = purse(state) - state.stake;
+            persist(state);
             state.delta = state.stake;
             setFlag(state, 'dice.wins', Math.min(99, flag(state, 'dice.wins') + 1));
             if (state.opponent === 'barkeep') setFlag(state, 'barkeep.dice_won', 1);
         } else if (state.result === 'lose') {
             pay(state, -state.stake);
             table[state.opponent] = purse(state) + state.stake;
+            persist(state);
             state.delta = -state.stake;
         }
         state.phase = 'done';
@@ -125,6 +141,7 @@
         pay(state, -state.stake);
         const table = purseTable(state.sim);
         table[state.opponent] = purse(state) + state.stake;
+        persist(state);
         state.result = 'lose';
         state.delta = -state.stake;
         state.phase = 'done';

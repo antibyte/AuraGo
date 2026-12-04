@@ -74,6 +74,7 @@
         Object.keys(d.exits || {}).forEach(function (m) {
             cells(m).forEach(function (c) { room.exits.push({ cx: c.cx, cy: c.cy, to: d.exits[m].to, at: d.exits[m].at || null }); });
         });
+        const killedHere = (ps.killed && ps.killed[roomId]) || {};
         let npcN = npcBase(it.place, roomId);
         let mobN = 0;
         let pickN = 0;
@@ -96,6 +97,8 @@
                 });
             } else if (t.mob && !cleared) {
                 cells(t.at).forEach(function (c) {
+                    // Mobs killed earlier in this stage run stay dead (ids stay stable so the indices still line up).
+                    if (killedHere['m_' + mobN]) { mobN++; return; }
                     const p = cc(c.cx, c.cy);
                     const mob = M().create(t.mob, 'm_' + mobN, p.x, p.y, mobN);
                     it.mobs.push(mob);
@@ -404,6 +407,12 @@
         }
         stepHero(sim, it, input, dt);
         it.mobs.forEach(function (m) { M().step(sim, it, m, dt); });
+        it.mobs.forEach(function (m) {
+            if (m.state !== 'dead' || m === it.guardian) return;
+            const ps = placeState(sim, it.placeId);
+            if (!ps.killed) ps.killed = {};
+            (ps.killed[it.roomId] || (ps.killed[it.roomId] = {}))[m.id] = 1;
+        });
         it.mobs = it.mobs.filter(function (m) { return m.state !== 'dead' || m.deadT < 0.6; });
         if (it.guardian && it.mobs.indexOf(it.guardian) < 0) it.guardian = null;
         M().stepShots(sim, it, dt);

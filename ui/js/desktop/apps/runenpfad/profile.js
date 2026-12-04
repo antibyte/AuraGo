@@ -5,6 +5,7 @@
     const STORAGE_KEY = 'aurago.runenpfad.v1';
     const SAVE_VERSION = 1;
 
+    const DICE_PURSE = 60;
     const FACTIONS = ['coven', 'circle', 'kobolds'];
     const STORY_ITEMS = { glow_mushroom: 9, sun_shard: 9, gear_part: 9, hex_charm: 1, lucky_amulet: 3, discount_token: 3, rune_attune: 2, bell_bronze: 1, dragon_scale: 1, desk_key: 1, room_key: 1, clan_charm: 1, turnip: 3, ham: 3, frostberry: 3, honey: 3 };
     const QUEST_IDS = ['witch_mushrooms', 'seer_shards', 'alchemist_gears'];
@@ -42,7 +43,8 @@
             inventory: {},
             quests: { active: [], done: [] },
             loot: [],
-            seen: []
+            seen: [],
+            dicePurse: {}
         };
     }
 
@@ -108,6 +110,29 @@
         return out.sort().slice(0, cap);
     }
 
+    // Rune dice purses of the opponents (coins left, 0..DICE_PURSE). Only purses below the full amount are stored.
+    function importPurses(v) {
+        const out = {};
+        if (isPlainObject(v)) {
+            Object.keys(v).filter(function (k) { return SEEN_RE.test(k); }).sort().slice(0, 12).forEach(function (k) {
+                const n = clampInt(v[k], 0, DICE_PURSE, DICE_PURSE);
+                if (n < DICE_PURSE) out[k] = n;
+            });
+        }
+        return out;
+    }
+
+    // A won campaign level refills every stored purse by `by` coins (cap DICE_PURSE). Mutates and returns the profile.
+    function refillPurses(profile, by) {
+        const t = profile && profile.dicePurse;
+        if (!isPlainObject(t)) return profile;
+        Object.keys(t).forEach(function (k) {
+            const n = Math.min(DICE_PURSE, (Number(t[k]) || 0) + by);
+            if (n >= DICE_PURSE) delete t[k]; else t[k] = n;
+        });
+        return profile;
+    }
+
     function importProfile(raw) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.v !== SAVE_VERSION) {
             return null;
@@ -159,7 +184,8 @@
             inventory: story.inventory,
             quests: story.quests,
             loot: idList(raw.loot, LOOT_RE, 48),
-            seen: idList(raw.seen, SEEN_RE, 24)
+            seen: idList(raw.seen, SEEN_RE, 24),
+            dicePurse: importPurses(raw.dicePurse)
         };
     }
 
@@ -233,6 +259,8 @@
         FLAG_RE: FLAG_RE,
         LOOT_RE: LOOT_RE,
         SEEN_RE: SEEN_RE,
+        DICE_PURSE: DICE_PURSE,
+        refillPurses: refillPurses,
         createDefaultProfile: createDefaultProfile,
         importProfile: importProfile,
         exportProfile: exportProfile,
