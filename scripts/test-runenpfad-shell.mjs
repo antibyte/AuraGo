@@ -19,7 +19,7 @@ vm.createContext(sandbox);
 // Profile needs the level tables; same order as module-loader.js up to levels.
 const MODULES = ['biomes', 'fx', 'physics', 'behaviors', 'bosses', 'variety', 'profile', 'runes', 'zones', 'zones-extra', 'gauntlets', 'swing', 'puzzles', 'dragons',
     'npcs', 'npc-story', 'npc-story-late', 'dialogue', 'trade', 'duel-patterns', 'duel', 'place-rooms', 'interior-mobs', 'interior', 'places', 'folk', 'folk-story', 'village-rooms', 'village',
-    'cutscenes', 'levels', 'gamepad', 'hud'];
+    'cutscenes', 'levels', 'input', 'gamepad', 'hud'];
 for (const m of MODULES) {
     const abs = path.join(rootDir, `ui/js/desktop/apps/runenpfad/${m}.js`);
     if (fs.existsSync(abs)) vm.runInContext(fs.readFileSync(abs, 'utf8'), sandbox, { filename: abs });
@@ -326,6 +326,32 @@ check('round card keys map onto the card buttons', () => {
     assert.equal(Hud.cardKeys(ev('Enter', { repeat: true }), ctx()), true, 'auto-repeat is swallowed');
     assert.equal(Hud.cardKeys(ev('KeyP'), ctx()), true, 'P is swallowed');
     assert.deepEqual(clicks, [], 'nothing is clicked inside the guard window');
+});
+
+check('input.js: held attack, jump edges, dialog gate', () => {
+    const Input = sandbox.RunenpfadInput;
+    assert.ok(Input, 'input.js exports RunenpfadInput');
+    let dialog = false;
+    const inp = Input.create({ dialogOpen: () => dialog });
+    const down = (code, extra) => inp.keyDown(Object.assign({ code: code, repeat: false }, extra));
+    down('KeyJ');
+    let r = inp.read(false, null);
+    assert.equal(r.attackHeld, true, 'KeyJ held gives attackHeld');
+    assert.equal(r.attackPressed, true, 'the press edge is set too');
+    assert.equal(r.moves, true, 'moves flag is on');
+    inp.clearEdges();
+    inp.keyUp({ code: 'KeyJ' });
+    assert.equal(inp.read(false, null).attackHeld, false, 'release clears attackHeld');
+    down('Space');
+    r = inp.read(true, null);
+    assert.equal(r.jumpPressed, true, 'Space sets jumpPressed');
+    assert.equal(r.jumpKey, true, 'Space sets jumpKey');
+    assert.equal(inp.read(false, null).jumpPressed, false, 'read(true) clears the edges');
+    dialog = true;
+    down('Enter');
+    assert.equal(inp.read(false, null).attackPressed, false, 'attack edge is ignored while a dialog is open');
+    inp.reset();
+    assert.equal(inp.read(false, null).attackHeld, false, 'reset releases everything');
 });
 
 console.log(`Runenpfad shell tests: ${passed} checks passed`);

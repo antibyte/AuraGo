@@ -59,9 +59,10 @@
         let cardShownAt = 0;
         let newUnlock = false; // the stage just won opened the next level (win card cue)
 
-        const keyState = Object.create(null);
-        const edgeState = { jumpPressed: false, attackPressed: false, dashPressed: false, healPressed: false, talkPressed: false };
-        const touchState = Object.create(null);
+        const input = root.RunenpfadInput.create({ dialogOpen: function () { return anyDialogOpen(); } });
+        const keyState = input.keyState;
+        const edgeState = input.edgeState;
+        const touchState = input.touchState;
 
         function t(key) {
             const v = texts[key];
@@ -219,17 +220,16 @@
         const levelsDialog = wm.dialog;
         const levelsCloseBtn = wm.closeBtn;
 
-        // Workshop & Hero dialog
-        const shopDialog = el('dialog', 'rp-dialog rp-shop-dialog');
-        const shopHead = el('div', 'rp-dialog-head');
-        const shopTitle = el('h2');
-        const shopCloseBtn = el('button', 'rp-btn');
-        shopCloseBtn.type = 'button';
-        shopHead.append(shopTitle, shopCloseBtn);
-        const shopCoins = el('p');
-        const heroGrid = el('div', 'rp-hero-grid');
-        const shopGrid = el('div', 'rp-shop-grid');
-        shopDialog.append(shopHead, shopCoins, heroGrid, shopGrid);
+        // Workshop & Hero dialog (shop-ui.js)
+        const shopUi = root.RunenpfadShopUi.create({
+            el: el, t: t, fill: fill, Levels: Levels, Sim: Sim, setButton: hud.setButton, pips: hud.pips, cue: cue,
+            profile: function () { return profile; }, setProfile: function (p) { profile = p; }, sim: function () { return sim; },
+            audio: function () { return audio; }, lockReason: function () { return stageLocked() ? lockedText() : ''; },
+            heroArmed: function () { return heroArmed; }, flushStory: flushStory, onOpen: function () { keepShopFocus(); }, onOpened: function () { syncAudioActive(); },
+            onChanged: function () { writeProfile(); paintHud(); }, onChooseHero: chooseHero
+        });
+        const shopDialog = shopUi.dialog;
+        const shopCloseBtn = shopUi.closeBtn;
 
         shell.append(stageWrap, hud.root, hud.bossCard, touch, loadingCard, errorCard, winCard, loseCard, pauseDialog, levelsDialog, shopDialog);
         if (talk) shell.append(talk.root);
@@ -380,8 +380,7 @@
             restartBtn.textContent = t('runenpfad.pause_restart');
             resetBtn.textContent = resetArmed ? t('runenpfad.pause_reset_confirm') : t('runenpfad.pause_reset');
             wm.paintCopy();
-            shopTitle.textContent = t('runenpfad.shop_title');
-            setBtn(shopCloseBtn, t('runenpfad.close'), 'Esc');
+            shopUi.paintCopy();
             winTitle.textContent = t('runenpfad.win_title');
             setBtn(winNextBtn, t('runenpfad.win_next'), 'Enter');
             setBtn(winReplayBtn, t('runenpfad.win_replay'), 'R');
@@ -465,7 +464,7 @@
             cardKind = null;
             cardShownAt = 0;
             hud.cancelWin();
-            clearEdges();
+            input.clearEdges();
             if (shell.contains(document.activeElement) && document.activeElement !== shell) shell.focus({ preventScroll: true });
             const keepLevel = options.levelId === undefined && sim && sim.mode === 'campaign' && sim.levelId === 0; // the village restarts as the village
             sim = Sim.createSimulation({
@@ -555,11 +554,7 @@
         }
 
         function openShop() {
-            flushStory();
-            renderShopModal();
-            keepShopFocus();
-            shopDialog.showModal();
-            syncAudioActive();
+            shopUi.open();
         }
 
         function openPause() {
@@ -577,111 +572,6 @@
             resumeBtn.focus({ preventScroll: true });
         }
 
-        function renderShopModal() {
-            shopCoins.textContent = t('runenpfad.hud_coins') + ': ' + profile.coins + ' · ' + t('runenpfad.hud_stars') + ': ' + Sim.totalStars(profile);
-            heroGrid.replaceChildren();
-            ['knight', 'ranger'].forEach(function (heroId) {
-                const def = Levels.HERO_DEFS[heroId];
-                const chosen = profile.hero === heroId;
-                const card = el('div', 'rp-hero-card' + (chosen ? ' is-selected' : ''));
-                card.append(el('div', 'rp-shop-title', t(def.nameKey)));
-                card.append(el('p', 'rp-shop-desc', t(def.descKey)));
-                const pick = el('button', chosen ? 'rp-btn-primary' : 'rp-btn', t(chosen ? 'runenpfad.hero_selected' : heroArmed === heroId ? 'runenpfad.hero_switch_confirm' : 'runenpfad.hero_choose'));
-                pick.type = 'button';
-                pick.dataset.rpPickHero = heroId;
-                pick.disabled = stageLocked();
-                if (chosen) pick.setAttribute('aria-current', 'true');
-                pick.addEventListener('click', function () {
-                    cue('ui_select');
-                    chooseHero(heroId);
-                    renderShopModal();
-                    const again = heroGrid.querySelector('[data-rp-pick-hero="' + heroId + '"]');
-                    if (again) again.focus({ preventScroll: true });
-                });
-                card.append(pick);
-                heroGrid.append(card);
-            });
-
-            shopGrid.replaceChildren();
-            Levels.UPGRADE_DEFS.forEach(function (track) {
-                const lvl = profile.upgrades[track.id] || 1;
-                const cost = Sim.upgradeCost(track.id, lvl, profile);
-                const item = el('div', 'rp-shop-item');
-                const head = el('div', 'rp-shop-title', t(track.nameKey));
-                head.title = fill('runenpfad.shop_level', { level: lvl, max: track.maxLevel });
-                head.append(hud.pips(lvl, track.maxLevel));
-                item.append(head, el('p', 'rp-shop-desc', t(track.descKey)));
-                const buyBtn = el('button', 'rp-btn-gold', cost === null ? t('runenpfad.shop_max') : fill('runenpfad.shop_buy', { cost: cost }));
-                buyBtn.type = 'button';
-                buyBtn.dataset.rpBuyTrack = track.id;
-                buyBtn.disabled = cost === null || profile.coins < cost;
-                buyBtn.addEventListener('click', function () {
-                    flushStory();
-                    const res = Sim.buyUpgrade(profile, track.id);
-                    if (res.ok) {
-                        profile = res.profile;
-                        writeProfile();
-                        if (audio && typeof audio.play === 'function') audio.play('ui_buy'); else if (audio && audio.isEnabled()) audio.playUiClick();
-                        if (sim && sim.state === 'playing') {
-                            const ex = Sim.exportProfile(profile); // merge: keep the story state the sim already holds
-                            sim.profile.coins = ex.coins;
-                            sim.profile.upgrades = ex.upgrades;
-                            sim.stats = Sim.heroStats(sim.heroId, profile);
-                            sim.player.maxHp = sim.stats.maxHp + (sim.mealHp ? 1 : 0); // the stew heart survives the rebuild
-                            sim.player.hp = Math.min(sim.player.maxHp, sim.player.hp + 1);
-                            sim.player.potions = Math.max(sim.player.potions, sim.stats.potions);
-                        }
-                        paintHud();
-                        renderShopModal();
-                        const again = shopGrid.querySelector('[data-rp-buy-track="' + track.id + '"]:not(:disabled)') || shopCloseBtn;
-                        again.focus({ preventScroll: true });
-                    }
-                });
-                item.append(buyBtn);
-                shopGrid.append(item);
-            });
-        }
-
-        function readInput(consume) {
-            const left = !!(keyState.ArrowLeft || keyState.KeyA || touchState.ArrowLeft);
-            const right = !!(keyState.ArrowRight || keyState.KeyD || touchState.ArrowRight);
-            const up = !!(keyState.ArrowUp || keyState.KeyW || touchState.ArrowUp);
-            const down = !!(keyState.ArrowDown || keyState.KeyS || touchState.ArrowDown);
-            const inp = {
-                left: left,
-                right: right,
-                up: up,
-                down: down,
-                jump: !!(keyState.Space || keyState.ArrowUp || keyState.KeyW || touchState.Space || touchState.ArrowUp),
-                // Inside a building jumpPressed is the dash: only Space (or the touch jump button) may start it, not Up or W.
-                jumpCut: true, // releasing jump early shortens the hop (sim.js reads it)
-                jumpPressed: edgeState.jumpPressed && !(sim && sim.interior && !edgeState.spaceHit && !touchState.Space),
-                jumpKey: !!(keyState.Space || touchState.Space || edgeState.spaceHit),
-                attackPressed: edgeState.attackPressed,
-                dashPressed: edgeState.dashPressed,
-                healPressed: edgeState.healPressed,
-                talkPressed: edgeState.talkPressed
-            };
-            // Edges survive frames without a simulation substep (high refresh rates).
-            if (consume) clearEdges();
-            return inp;
-        }
-
-        function clearEdges() {
-            edgeState.jumpPressed = false;
-            edgeState.spaceHit = false;
-            edgeState.attackPressed = false;
-            edgeState.dashPressed = false;
-            edgeState.healPressed = false;
-            edgeState.talkPressed = false;
-        }
-
-        function resetInputs() {
-            Object.keys(keyState).forEach(function (k) { keyState[k] = false; });
-            Object.keys(touchState).forEach(function (k) { touchState[k] = false; });
-            clearEdges();
-        }
-
         function tick(nowMs) {
             if (disposed) return;
             rafId = root.requestAnimationFrame(tick);
@@ -697,7 +587,7 @@
                 const slow = sim.fx && sim.fx.slowmo > 0;
                 const simDt = dt * (slow ? 0.35 : 1);
                 const willStep = sim.accum + Math.min(0.1, Math.max(0, simDt)) >= Sim.STEP;
-                const events = Sim.stepSimulation(sim, simDt, readInput(willStep));
+                const events = Sim.stepSimulation(sim, simDt, input.read(willStep, sim));
                 if (slow) sim.fx.slowmo = Math.max(0, sim.fx.slowmo - dt);
                 const camera = renderer ? renderer.getCamera() : null;
                 if (renderer) renderer.handleEvents(events, sim);
@@ -717,7 +607,7 @@
                 }
                 if (sim.uiRequest) consumeUiRequest();
             } else if (sim && (document.hidden || (ctx.isActive && !ctx.isActive()))) {
-                resetInputs();
+                input.reset();
             }
             if (renderer && sim) {
                 renderer.render(sim, nowMs);
@@ -745,16 +635,8 @@
             if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(ev.code)) {
                 if (!anyDialogOpen()) ev.preventDefault();
             }
+            input.keyDown(ev);
             if (!ev.repeat) {
-                if (ev.code === 'Space' || ev.code === 'ArrowUp' || ev.code === 'KeyW') edgeState.jumpPressed = true;
-                if (ev.code === 'Space') edgeState.spaceHit = true;
-                if (ev.code === 'KeyJ' || ev.code === 'KeyZ' || ev.code === 'Enter') {
-                    if (!anyDialogOpen()) edgeState.attackPressed = true;
-                }
-                if (ev.code === 'KeyK' || ev.code === 'ShiftLeft' || ev.code === 'ShiftRight' || ev.code === 'KeyX') edgeState.dashPressed = true;
-                if (ev.code === 'KeyQ' || ev.code === 'KeyH') edgeState.healPressed = true;
-                if (ev.code === 'KeyE') edgeState.talkPressed = 'e';
-                else if (ev.code === 'ArrowUp' || ev.code === 'KeyW') edgeState.talkPressed = 'up';
                 if (ev.code === 'KeyP' || ev.code === 'Escape') {
                     if (anyDialogOpen()) {
                         if (pauseDialog.open) pauseDialog.close();
@@ -772,13 +654,12 @@
                     startStage({ mode: sim.mode, levelId: sim.levelId, endlessFloor: sim.endlessFloor });
                 }
             }
-            keyState[ev.code] = true;
         }
 
         function onKeyUp(ev) {
             // no synthetic click on the focused card, dialogue or games button (their keys are handled above)
             if ((cardKind || gamesOpen() || shell.dataset.rpEncounter === 'dialogue') && ev.code === 'Space') ev.preventDefault();
-            keyState[ev.code] = false;
+            input.keyUp(ev);
         }
 
         function disarmHero() {
@@ -802,7 +683,7 @@
                 heroBtn.classList.add('is-armed');
                 heroArmTimer = root.setTimeout(function () {
                     disarmHero();
-                    if (shopDialog.open) renderShopModal();
+                    if (shopDialog.open) shopUi.render();
                 }, 4000);
                 return;
             }
@@ -913,10 +794,10 @@
         root.addEventListener('keyup', onKeyUp, { signal: controller.signal });
         shell.addEventListener('pointerdown', function () { if (audio) audio.unlock(); }, { signal: controller.signal });
         document.addEventListener('visibilitychange', function () {
-            if (document.hidden) resetInputs();
+            if (document.hidden) input.reset();
             syncAudioActive();
         }, { signal: controller.signal });
-        root.addEventListener('blur', resetInputs, { signal: controller.signal });
+        root.addEventListener('blur', input.reset, { signal: controller.signal });
 
         const ro = typeof ResizeObserver === 'function'
             ? new ResizeObserver(function () {

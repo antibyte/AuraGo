@@ -348,6 +348,66 @@
         if (P) P.fxBurst(sim, 'rune', rune.x, rune.y, first ? 6 : 8, { color: '#7ee8fa', speed: 120, life: 0.5 });
     }
 
+    function makeRng(seed) {
+        let s = (Number(seed) || 1) >>> 0;
+        if (s === 0) s = 1337;
+        return function () {
+            s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+            return s / 4294967296;
+        };
+    }
+
+    // Place the optional rune path on a wide, flat, hazard-free stretch of existing ground.
+    function createResonancePath(stage, cfg) {
+        if (cfg.hub || cfg.id === 0) return null;
+        const tile = stage.tileSize;
+        const patternIndex = stage.id === 1 ? 0 : ((stage.mode === 'endless' ? cfg.endlessFloor : stage.id) - 2) % 3 + 1;
+        const patterns = [
+            { offsets: [0, 24, 120], lifts: [0, -64, 0] },
+            { offsets: [0, 24, 60, 120], lifts: [0, -64, -88, 0] },
+            { offsets: [0, 24, 70, 120], lifts: [0, -64, 0, -64] },
+            { offsets: [0, 24, 60, 120], lifts: [0, -54, -88, -64] }
+        ];
+        const pattern = patterns[patternIndex];
+        const surfaces = safeGroundSpans(stage, 5, 144);
+        if (!surfaces.length) return null;
+
+        const spawnTile = stage.spawn.x / tile;
+        surfaces.sort(function (a, b) {
+            const aContains = spawnTile >= a.start && spawnTile <= a.end ? 0 : 1;
+            const bContains = spawnTile >= b.start && spawnTile <= b.end ? 0 : 1;
+            return aContains - bContains || Math.abs((a.start + a.end) / 2 - spawnTile) - Math.abs((b.start + b.end) / 2 - spawnTile) || (b.end - b.start) - (a.end - a.start);
+        });
+        const desiredX = stage.spawn.x + 34;
+        const eligible = surfaces.filter(function (s) {
+            return (s.end + 1) * tile - Math.max((s.start + 0.5) * tile, desiredX) >= pattern.offsets[pattern.offsets.length - 1] && !(stage.gauntlets || []).some(function (gz) { return gz.x0 < (s.end + 1) * tile && gz.x1 > s.start * tile; });
+        });
+        if (!eligible.length) return null;
+        let span = eligible[0];
+        if (stage.id !== 1) {
+            const seed = stage.mode === 'endless'
+                ? ((cfg.seed || 9001) + (cfg.endlessFloor || 1) * 10007)
+                : ((cfg.id || 1) * 48271 + 17);
+            span = eligible[Math.floor(makeRng(seed)() * eligible.length)];
+        }
+        if (!span) return null;
+        const startX = Math.max((span.start + 0.5) * tile, desiredX);
+        return {
+            groundY: span.y * tile,
+            runes: Array.from({ length: pattern.offsets.length }, function (_, i) {
+                return { x: startX + pattern.offsets[i], y: span.y * tile - 22 + pattern.lifts[i] };
+            }),
+            nextRune: 0,
+            timeLimit: 12,
+            timeLeft: 12,
+            started: false,
+            expired: false,
+            needsLeave: false,
+            complete: false,
+            rewardCoins: 3
+        };
+    }
+
     root.RunenpfadVariety = {
         MODS: MODS,
         RUNE_POWER_DURATION: RUNE_POWER_DURATION,
@@ -355,6 +415,7 @@
         pickMod: pickMod,
         applyToStage: applyToStage,
         safeGroundSpans: safeGroundSpans,
+        createResonancePath: createResonancePath,
         placeSkyRay: placeSkyRay,
         GUST: GUST,
         stepWind: stepWind,

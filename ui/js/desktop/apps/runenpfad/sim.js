@@ -69,7 +69,7 @@
         const hubWanted = options.mode !== 'endless' && Number(options.levelId) === 0 && !!root.RunenpfadVillage;
         const levelId = hubWanted ? 0 : Math.min(levels.CAMPAIGN_LEVELS.length, Math.max(1, Math.floor(Number(options.levelId) || 1)));
         const endlessFloor = Math.min(9999, Math.max(1, Math.floor(Number(options.endlessFloor) || 1)));
-        const heroId = options.hero === 'ranger' ? 'ranger' : (options.hero === 'knight' ? 'knight' : profile.hero);
+        const heroId = levels.HERO_DEFS[options.hero] ? options.hero : (levels.HERO_DEFS[profile.hero] ? profile.hero : 'knight');
         const stage = levels.buildStage(mode === 'endless' ? { mode: 'endless', endlessFloor: endlessFloor, seed: options.seed || 9001 } : levelId);
         const stats = profileRef ? profileRef.heroStats(heroId, profile) : levels.HERO_DEFS[heroId];
         const fxApiRef = fxApi();

@@ -139,6 +139,8 @@
                 '/js/desktop/apps/runenpfad/cutscene-ui.js',
                 '/js/desktop/apps/runenpfad/crafts-ui.js',
                 '/js/desktop/apps/runenpfad/games-ui.js',
+                '/js/desktop/apps/runenpfad/shop-ui.js',
+                '/js/desktop/apps/runenpfad/input.js',
                 '/js/desktop/apps/runenpfad/gamepad.js',
                 '/js/desktop/apps/runenpfad/app.js'
             ]

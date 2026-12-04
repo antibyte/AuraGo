@@ -228,36 +228,19 @@
 
     const HERO_DEFS = {
         knight: {
-            id: 'knight',
-            nameKey: 'runenpfad.hero_knight',
-            descKey: 'runenpfad.hero_knight_desc',
-            pack: 'human-characters-animated',
-            prefix: 'knight_',
-            baseHp: 5,
-            speed: 235,
-            jumpVel: 565,
-            maxAirJumps: 0,
-            baseDamage: 2,
-            attackCooldown: 0.34,
-            attackDuration: 0.24,
-            dashEnabled: false,
-            slamEnabled: true
+            id: 'knight', nameKey: 'runenpfad.hero_knight', descKey: 'runenpfad.hero_knight_desc', pack: 'human-characters-animated', prefix: 'knight_',
+            baseHp: 5, speed: 235, jumpVel: 565, maxAirJumps: 0, baseDamage: 2, attackCooldown: 0.34, attackDuration: 0.24,
+            dashEnabled: false, slamEnabled: true, blinkEnabled: false, attackKind: 'melee'
         },
         ranger: {
-            id: 'ranger',
-            nameKey: 'runenpfad.hero_ranger',
-            descKey: 'runenpfad.hero_ranger_desc',
-            pack: 'human-characters-animated',
-            prefix: 'ranger_',
-            baseHp: 4,
-            speed: 270,
-            jumpVel: 575,
-            maxAirJumps: 1,
-            baseDamage: 1,
-            attackCooldown: 0.26,
-            attackDuration: 0.20,
-            dashEnabled: true,
-            slamEnabled: false
+            id: 'ranger', nameKey: 'runenpfad.hero_ranger', descKey: 'runenpfad.hero_ranger_desc', pack: 'human-characters-animated', prefix: 'ranger_',
+            baseHp: 4, speed: 270, jumpVel: 575, maxAirJumps: 1, baseDamage: 1, attackCooldown: 0.26, attackDuration: 0.20,
+            dashEnabled: true, slamEnabled: false, blinkEnabled: false, attackKind: 'arrow'
+        },
+        runeweaver: {
+            id: 'runeweaver', nameKey: 'runenpfad.hero_runeweaver', descKey: 'runenpfad.hero_runeweaver_desc', pack: 'human-characters-animated', prefix: 'ranger_',
+            baseHp: 4, speed: 250, jumpVel: 570, maxAirJumps: 0, baseDamage: 1, attackCooldown: 0.30, attackDuration: 0.22,
+            dashEnabled: false, slamEnabled: false, blinkEnabled: true, attackKind: 'bolt'
         }
     };
 
@@ -334,7 +317,7 @@
     // Variety zones (zones.js) join the endless pool next to the classic archetypes.
     const NEW_ZONES = ['bounce_grove', 'updraft_shaft', 'conveyor_works', 'pendulum_hall', 'secret_vault', 'lantern_path', 'rope_chasm'];
     // Extra zones (zones-extra.js) by world: geyser fields in the desert and glacier, flame jets in the desert and citadel, rune gates anywhere.
-    const EXTRA_ZONES = [['rune_gate'], ['rune_gate'], ['rune_gate', 'geyser_field', 'flame_jets'], ['rune_gate', 'geyser_field'], ['rune_gate', 'flame_jets']];
+    const EXTRA_ZONES = [['rune_gate'], ['rune_gate'], ['rune_gate', 'geyser_field', 'flame_jets'], ['rune_gate', 'geyser_field'], ['rune_gate', 'flame_jets'], ['rune_gate', 'flame_jets']];
     // Round 4 zones (swing.js, puzzles.js, dragons.js); dragon strafes start in world 2.
     const R4_ZONES = ['swing_gorge', 'rune_sequence', 'lever_bridge', 'ritual_chain'];
     // Zone modules in dispatch order: the first one whose has(zone) is true builds the zone.
@@ -364,62 +347,13 @@
         };
     }
 
-    // Place the optional rune path on a wide, flat, hazard-free stretch of existing ground.
-    function createResonancePath(stage, cfg) {
-        if (cfg.hub || cfg.id === 0) return null;
-        const tile = stage.tileSize;
-        const patternIndex = stage.id === 1 ? 0 : ((stage.mode === 'endless' ? cfg.endlessFloor : stage.id) - 2) % 3 + 1;
-        const patterns = [
-            { offsets: [0, 24, 120], lifts: [0, -64, 0] },
-            { offsets: [0, 24, 60, 120], lifts: [0, -64, -88, 0] },
-            { offsets: [0, 24, 70, 120], lifts: [0, -64, 0, -64] },
-            { offsets: [0, 24, 60, 120], lifts: [0, -54, -88, -64] }
-        ];
-        const pattern = patterns[patternIndex];
-        const variety = root.RunenpfadVariety;
-        const surfaces = variety ? variety.safeGroundSpans(stage, 5, 144) : [];
-        if (!surfaces.length) return null;
-
-        const spawnTile = stage.spawn.x / tile;
-        surfaces.sort(function (a, b) {
-            const aContains = spawnTile >= a.start && spawnTile <= a.end ? 0 : 1;
-            const bContains = spawnTile >= b.start && spawnTile <= b.end ? 0 : 1;
-            return aContains - bContains || Math.abs((a.start + a.end) / 2 - spawnTile) - Math.abs((b.start + b.end) / 2 - spawnTile) || (b.end - b.start) - (a.end - a.start);
-        });
-        const desiredX = stage.spawn.x + 34;
-        const eligible = surfaces.filter(function (s) {
-            return (s.end + 1) * tile - Math.max((s.start + 0.5) * tile, desiredX) >= pattern.offsets[pattern.offsets.length - 1] && !(stage.gauntlets || []).some(function (gz) { return gz.x0 < (s.end + 1) * tile && gz.x1 > s.start * tile; });
-        });
-        if (!eligible.length) return null;
-        let span = eligible[0];
-        if (stage.id !== 1) {
-            const seed = stage.mode === 'endless'
-                ? ((cfg.seed || 9001) + (cfg.endlessFloor || 1) * 10007)
-                : ((cfg.id || 1) * 48271 + 17);
-            span = eligible[Math.floor(makeRng(seed)() * eligible.length)];
-        }
-        if (!span) return null;
-        const startX = Math.max((span.start + 0.5) * tile, desiredX);
-        return {
-            groundY: span.y * tile,
-            runes: Array.from({ length: pattern.offsets.length }, function (_, i) {
-                return { x: startX + pattern.offsets[i], y: span.y * tile - 22 + pattern.lifts[i] };
-            }),
-            nextRune: 0,
-            timeLimit: 12,
-            timeLeft: 12,
-            started: false,
-            expired: false,
-            needsLeave: false,
-            complete: false,
-            rewardCoins: 3
-        };
-    }
+    // Endless worlds rotate through the first five; every seventh floor visits world 6 once it exists.
+    function towerWorld(idx) { return WORLDS.length > 5 && idx % 7 === 0 ? 5 : (idx - 1) % 5; }
 
     function createEndlessConfig(floor, seed) {
         const idx = Math.max(1, Math.floor(Number(floor) || 1));
         const rng = makeRng((seed || 9001) + idx * 7919);
-        const worldIndex = (idx - 1) % WORLDS.length;
+        const worldIndex = towerWorld(idx);
         const pool = ['bridge_gap', 'step_ledge', 'ladder_tower', 'mushroom_canopy', 'moving_bridge', 'crumble_chasm', 'thorn_hollow', 'cannon_bastion', 'spike_gallery', 'boulder_gallery', 'rune_shrine', 'ambush_den'].concat(NEW_ZONES, EXTRA_ZONES[worldIndex], R4_ZONES, worldIndex > 0 ? ['dragon_strafe'] : []);
         if (worldIndex === 3) pool.push('ice_slide');
         const zones = ['meadow'];
@@ -435,6 +369,7 @@
             : worldIndex === 1 ? ['goblin', 'spider_drone', 'boar', 'slime', 'stalker', 'bomber_drone', 'crystal_bat', 'sporecap']
             : worldIndex === 2 ? ['wolf', 'boar', 'quadcopter', 'security_orb', 'stalker', 'scarab']
             : worldIndex === 3 ? ['wolf', 'service_robot', 'spider_drone', 'quadcopter', 'sentry_bot', 'frost_wraith', 'crystal_bat']
+            : worldIndex === 5 ? ['gale_sprite', 'thunder_ram', 'sky_sentinel', 'frost_wraith', 'crystal_bat', 'drakeling']
             : ['service_robot', 'spider_drone', 'quadcopter', 'security_orb', 'combat_mech', 'sentry_bot', 'bomber_drone', 'clock_knight'];
         const enemies = [];
         const enemyCount = 3 + Math.min(5, Math.floor(idx / 2));
@@ -451,7 +386,7 @@
         }
         if (idx % 6 === 5) zones.splice(zones.length - 1, 0, 'thorn_roller');
         else if (idx % 6 === 4) zones.splice(zones.length - 1, 0, 'moon_steps');
-        const bosses = ['boss_boar', 'boss_goblin', 'boss_orb', 'boss_quad', 'boss_mech'];
+        const bosses = ['boss_boar', 'boss_goblin', 'boss_orb', 'boss_quad', 'boss_mech', 'boss_eagle'];
         return {
             id: 1000 + idx,
             mode: 'endless',
@@ -1028,7 +963,7 @@
             }
             variety.applyToStage(stage, mod);
         }
-        stage.resonancePath = createResonancePath(stage, cfg);
+        stage.resonancePath = variety && variety.createResonancePath ? variety.createResonancePath(stage, cfg) : null;
         stage.skyRays = variety ? variety.placeSkyRay(stage, cfg) : [];
         const specialEnemy = cfg.hub || cfg.id === 0 ? null : cfg.mode === 'endless'
             ? ((cfg.endlessFloor % 6) === 1 ? 'lantern_moth' : ((cfg.endlessFloor % 6) === 2 ? 'bell_toad' : null))

@@ -139,7 +139,7 @@
         }
         const levels = levelsApi();
         const def = createDefaultProfile();
-        const hero = raw.hero === 'ranger' ? 'ranger' : 'knight';
+        const hero = (levels.HERO_DEFS ? levels.HERO_DEFS[raw.hero] : (raw.hero === 'ranger' || raw.hero === 'runeweaver')) ? raw.hero : 'knight';
         const upgrades = {};
         levels.UPGRADE_DEFS.forEach(function (track) {
             upgrades[track.id] = clampInt(raw.upgrades && raw.upgrades[track.id], 1, track.maxLevel, 1);
