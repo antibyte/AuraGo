@@ -51,6 +51,18 @@ await check('parse: comments and structure headings are ignored', () => {
     ]);
 });
 
+await check('parse: a heading without a space is an error and does not join the block above', () => {
+    const { entries, errors } = parseMarkdown('### a\nErster Text\n###zweiter.key\nZweiter Text\n', 'x.md');
+    assert.ok(errors.some((e) => /^x\.md:3: a line that starts with # must be a heading/.test(e)), errors.join('\n'));
+    assert.ok(!entries[0].text.includes('zweiter'), entries[0].text);
+});
+
+await check('parse: a comment over two lines is an error and its text stays out', () => {
+    const { entries, errors } = parseMarkdown('### a\nText\n<!-- Anfang\nEnde -->\nMehr\n', 'x.md');
+    assert.ok(errors.some((e) => /^x\.md:3: a comment must be one whole line/.test(e)), errors.join('\n'));
+    assert.ok(entries.every((e) => !e.text.includes('-->')), JSON.stringify(entries));
+});
+
 await check('parse: text before the first key is an error', () => {
     const { entries, errors } = parseMarkdown('Streuner\n### a\nText', 'x.md');
     assert.equal(errors.length, 1);

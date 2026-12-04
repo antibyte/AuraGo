@@ -23,7 +23,8 @@ function slash(p) {
 
 // parseMarkdown(text, fileName) -> { entries: [{ key, text, line }], errors: [string] }
 // A block starts at '### <key>' and runs to the next heading. '#' and '##' headings only structure the file.
-// Lines starting with '<!--' are comments. Inside a block a single line break becomes a space and one or more
+// A comment is one whole line ('<!-- ... -->'); any other line with '<!--' or '-->' is an error, and so is a line
+// starting with '#' that is not a heading. Inside a block a single line break becomes a space and one or more
 // blank lines between paragraphs become one '\n'; leading and trailing blank lines are dropped.
 export function parseMarkdown(text, fileName) {
     const entries = [];
@@ -61,8 +62,16 @@ export function parseMarkdown(text, fileName) {
     lines.forEach((raw, index) => {
         const lineNo = index + 1;
         const line = raw.trim();
-        if (line.startsWith('<!--')) return;
+        if (line.startsWith('<!--') && line.endsWith('-->')) return;
+        if (line.includes('<!--') || line.includes('-->')) {
+            errors.push(`${fileName}:${lineNo}: a comment must be one whole line (<!-- ... -->)`);
+            return;
+        }
         const heading = HEADING_RE.exec(line);
+        if (!heading && line.startsWith('#')) {
+            errors.push(`${fileName}:${lineNo}: a line that starts with # must be a heading ("### key")`);
+            return;
+        }
         if (heading) {
             finish();
             strayReported = false;

@@ -45,5 +45,23 @@ await check('existing story is refused', () => {
     assert.throws(() => scaffoldStory('beispiel', { root: TMP }), /already exists/);
 });
 
+await check('a title that would break the text file is refused before anything is written', () => {
+    assert.throws(() => scaffoldStory('titelfehler', { root: TMP, title: '# Titel' }), /invalid title/);
+    assert.equal(fs.existsSync(path.join(TMP, 'ui/3d/aura-saga/v1/titelfehler')), false);
+    assert.equal(fs.existsSync(path.join(TMP, 'assets/aura-saga/stories/titelfehler')), false);
+});
+
+await check('a reserved Windows file name is refused as an id', () => {
+    assert.throws(() => scaffoldStory('con', { root: TMP }), /reserved file name on Windows/);
+});
+
+await check('an existing table file stops the scaffold and leaves no pack behind', () => {
+    const table = path.join(TMP, 'ui/lang/aura-saga/fremd/de.json');
+    fs.mkdirSync(path.dirname(table), { recursive: true });
+    fs.writeFileSync(table, '{}\n');
+    assert.throws(() => scaffoldStory('fremd', { root: TMP }), /already exists/);
+    assert.equal(fs.existsSync(path.join(TMP, 'ui/3d/aura-saga/v1/fremd')), false);
+});
+
 fs.rmSync(TMP, { recursive: true, force: true });
 summary();

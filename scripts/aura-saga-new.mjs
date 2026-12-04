@@ -3,8 +3,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT_DIR } from './aura-saga-test-kit.mjs';
-import { compileStory } from './aura-saga-text.mjs';
-import { ID_RE, PACK_FILES, isEntry } from './aura-saga-lint.mjs';
+import { compileStory, parseMarkdown } from './aura-saga-text.mjs';
+import { ID_RE, PACK_FILES, isEntry, optionValue } from './aura-saga-lint.mjs';
 
 const DEFAULT_TITLE = 'Neue Geschichte';
 const rel = (root, file) => path.relative(root, file).split(path.sep).join('/');
@@ -71,34 +71,59 @@ function storyText(id, title) {
     return [head, ''].concat(blocks.map(([key, text]) => `### ${key}\n${text}\n`)).join('\n');
 }
 
+const RESERVED_IDS = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/;
+const CONTROL_RE = /[\p{Cc}\p{Cf}]/u;
+
+// Why a cleaned title would break the text file, or null.
+function titleProblemOf(title) {
+    if (Array.from(title).length > 80) return 'longer than 80 characters';
+    if (CONTROL_RE.test(title)) return 'contains a control or format character';
+    if (title.startsWith('#')) return 'starts with #';
+    if (title.includes('<!--') || title.includes('-->')) return 'contains a comment marker';
+    return null;
+}
+
 export function scaffoldStory(id, { root = ROOT_DIR, title = DEFAULT_TITLE } = {}) {
     const storyId = String(id == null ? '' : id);
     if (!ID_RE.test(storyId)) {
         throw new Error(`invalid story id "${storyId}": a-z, 0-9 and _, starting with a letter, at most 40 characters`);
     }
+    if (RESERVED_IDS.test(storyId)) throw new Error(`invalid story id "${storyId}": reserved file name on Windows`);
     const rootDir = path.resolve(root);
     const packDir = path.join(rootDir, 'ui', '3d', 'aura-saga', 'v1', storyId);
     const sourceDir = path.join(rootDir, 'assets', 'aura-saga', 'stories', storyId);
-    for (const dir of [packDir, sourceDir]) {
-        if (fs.existsSync(dir)) throw new Error(`story ${storyId} already exists: ${rel(rootDir, dir)}`);
+    const tableFile = path.join(rootDir, 'ui', 'lang', 'aura-saga', storyId, 'de.json');
+    for (const target of [packDir, sourceDir, tableFile]) {
+        if (fs.existsSync(target)) throw new Error(`story ${storyId} already exists: ${rel(rootDir, target)}`);
     }
     const cleanTitle = String(title == null ? '' : title).replace(/\s+/g, ' ').trim() || DEFAULT_TITLE;
+    const titleProblem = titleProblemOf(cleanTitle);
+    if (titleProblem) throw new Error(`invalid title: ${titleProblem}`);
+    const text = storyText(storyId, cleanTitle);
+    const parsed = parseMarkdown(text, 'story.md');
+    if (parsed.errors.length) throw new Error(`text compile failed: ${parsed.errors.join('; ')}`);
     const files = packFiles(storyId);
-    fs.mkdirSync(packDir, { recursive: true });
-    for (const name of PACK_FILES) {
-        fs.writeFileSync(path.join(packDir, `${name}.json`), `${JSON.stringify(files[name], null, 2)}\n`);
-    }
     const textDir = path.join(sourceDir, 'text', 'de');
-    fs.mkdirSync(textDir, { recursive: true });
     const textFile = path.join(textDir, 'story.md');
-    fs.writeFileSync(textFile, storyText(storyId, cleanTitle));
-    const compiled = compileStory(storyId, 'de', rootDir);
-    const compileErrors = Array.from((compiled && compiled.errors) || []);
-    if (compileErrors.length) throw new Error(`text compile failed: ${compileErrors.join('; ')}`);
-    const tableFile = path.join(rootDir, 'ui', 'lang', 'aura-saga', storyId, 'de.json');
-    if (!fs.existsSync(tableFile)) {
+    try {
+        fs.mkdirSync(packDir, { recursive: true });
+        for (const name of PACK_FILES) {
+            fs.writeFileSync(path.join(packDir, `${name}.json`), `${JSON.stringify(files[name], null, 2)}\n`);
+        }
+        fs.mkdirSync(textDir, { recursive: true });
+        fs.writeFileSync(textFile, text);
+        const compiled = compileStory(storyId, 'de', rootDir);
+        const compileErrors = Array.from((compiled && compiled.errors) || []);
+        if (compileErrors.length) throw new Error(`text compile failed: ${compileErrors.join('; ')}`);
         fs.mkdirSync(path.dirname(tableFile), { recursive: true });
         fs.writeFileSync(tableFile, `${JSON.stringify(compiled.table, null, 2)}\n`);
+    } catch (err) {
+        // The checks above guarantee that this call created all three: remove them again.
+        fs.rmSync(packDir, { recursive: true, force: true });
+        fs.rmSync(sourceDir, { recursive: true, force: true });
+        fs.rmSync(tableFile, { force: true });
+        try { fs.rmdirSync(path.dirname(tableFile)); } catch (ignored) { /* not empty or already gone */ }
+        throw err;
     }
     return { id: storyId, packDir, textFile, tableFile };
 }
@@ -107,9 +132,13 @@ function parseArgs(argv) {
     const args = { id: null, root: ROOT_DIR, title: DEFAULT_TITLE };
     for (let i = 0; i < argv.length; i += 1) {
         const arg = argv[i];
-        if (arg === '--root') args.root = path.resolve(String(argv[++i] || '.'));
-        else if (arg === '--title') args.title = String(argv[++i] || '');
-        else if (!arg.startsWith('--') && args.id === null) args.id = arg;
+        if (arg === '--root') {
+            args.root = path.resolve(optionValue(argv, i, arg));
+            i += 1;
+        } else if (arg === '--title') {
+            args.title = optionValue(argv, i, arg);
+            i += 1;
+        } else if (!arg.startsWith('--') && args.id === null) args.id = arg;
         else throw new Error(`unknown argument ${arg}`);
     }
     if (!args.id) throw new Error('usage: node scripts/aura-saga-new.mjs <id> [--root <dir>] [--title <text>]');
