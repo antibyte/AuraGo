@@ -299,7 +299,6 @@
                 fromEnemy: false, damage: dmg, life: 0.3, pierce: 99, hitIds: hit, color: '#7ee8fa', dead: false
             });
         } else if (kind === 'bolt') {
-            pushEvent(sim, 'attack_bolt', { x: p.x, y: p.y, dir: p.facing, charged: true });
             sim.projectiles.push(boltShot(sim, dmg, true));
         } else {
             sim.projectiles.push({

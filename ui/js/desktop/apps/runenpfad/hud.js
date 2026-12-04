@@ -504,7 +504,7 @@
             notice.classList.toggle('is-empty', !sim.notice);
             paintTalkMark(sim.notice === 'runenpfad.npc.ui.talk_hint');
             // The chosen hero (profile) can run ahead of the stage hero once a stage is finished.
-            const heroId = profile && Levels.HERO_DEFS[profile.hero] ? profile.hero : sim.heroId;
+            const heroId = profile && Object.prototype.hasOwnProperty.call(Levels.HERO_DEFS, profile.hero) ? profile.hero : sim.heroId;
             if (heroBtn.__rpHero !== heroId) {
                 heroBtn.__rpHero = heroId;
                 setButton(heroBtn, t('runenpfad.btn_hero') + ': ' + t(Levels.HERO_DEFS[heroId].nameKey));

@@ -600,7 +600,7 @@
             w.t = GUST_TIME;
             w.strength = 0;
             e.telegraph = null;
-            pushEvent(sim, 'gust', { x: sim.player.x, y: sim.player.y });
+            pushEvent(sim, 'gust', { x: sim.player.x, y: sim.player.y, boss: true }); // boss_attack carries the sound
             fxShake(sim, 3);
         },
         run: function (sim, e, dt, api, ai) {
@@ -610,7 +610,7 @@
             w.t -= dt;
             w.strength = Math.max(0, Math.min(1, (w.dur - w.t) / GUST_FADE, w.t / GUST_FADE));
             if (w.t > 0) return false;
-            pushEvent(sim, 'gust_end', { x: sim.player.x, y: sim.player.y });
+            pushEvent(sim, 'gust_end', { x: sim.player.x, y: sim.player.y, boss: true });
             sim.wind = null; // stepWind re-inits a calm cycle
             return true;
         }
@@ -665,6 +665,8 @@
             if (name === 'summon') return summonedAlive(sim, summonDef(e)) < summonCap(e);
             return true;
         });
+        if (!list.length) list = (e.phase === 2 ? cfg.p2 : cfg.p1).filter(function (name) { return name !== 'summon' && name !== 'roar'; });
+        if (!list.length) list = [(e.phase === 2 ? cfg.p2 : cfg.p1)[0]];
         const other = list.filter(function (name) { return name !== ai.last; });
         if (other.length) list = other;
         return list[Math.floor(rand(sim) * list.length)];

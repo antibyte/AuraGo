@@ -892,7 +892,7 @@
                     if (!baseCue) continue;
                     const d = ev.detail || null;
                     if (d && (d.skyRay && (ev.type === 'step' || ev.type === 'land') || ev.type === 'land' && (d.slam || d.moonStep))) continue;
-                    if (ev.type === 'enemy_kill' && d && d.boss) continue;
+                    if ((ev.type === 'enemy_kill' || ev.type === 'gust' || ev.type === 'gust_end') && d && d.boss) continue; // the eagle's gust sounds through boss_attack
                     const cue = resolveCue(ev, baseCue, d);
                     const detailKey = d && ev.type.indexOf('resonance_') === 0 && Number.isInteger(d.index)
                         ? 'i' + d.index

@@ -650,6 +650,12 @@ assert.ok(MusicScores && typeof MusicScores.compose === 'function' && typeof Mus
         const ir = AudioDsp.buildRoomImpulse(dspCtx, biome);
         assert.ok(ir, 'room IR builds for ' + biome);
     });
+    ['skyreach', 'no_such_biome'].forEach((biome) => {
+        let frames = null;
+        const ctx2 = { sampleRate: 44100, createBuffer(ch, n) { frames = n; return { getChannelData() { return new Float32Array(n); } }; } };
+        AudioDsp.buildRoomImpulse(ctx2, biome, { seconds: 1.8, wet: 0.12 });
+        assert.ok(Number.isFinite(frames) && frames >= 64, 'room IR has finite frames for ' + biome);
+    });
     // Every biome provides 5 distinct stage compositions across seeds 0..4 plus distinct tempo multipliers.
     ['woodland', 'cavern', 'desert', 'glacier', 'citadel'].forEach((biome) => {
         const th = Music.THEMES[biome];
@@ -872,6 +878,13 @@ assert.equal(PlaceMusic.themeFor(interiorSim('in_obs')), 'in_obs');
     const skyStage = { biome: { id: 'skyreach' }, ambience: { primary: 'wind-strong', secondary: 'wind-gentle', reverb: 'skyreach' } };
     const skyAmb = Mix.ambienceFor({ stage: skyStage });
     assert.equal(skyAmb.biome, 'skyreach', 'ambienceFor carries the skyreach reverb');
+    // the real stage (levels.js rebuilds stage.ambience without the reverb; the biome keeps it)
+    if (fs.existsSync(path.join(root, 'ui/js/desktop/apps/runenpfad/levels-sky.js'))) {
+        ['levels.js', 'levels-sky.js'].forEach(load);
+        const realSky = sandbox.RunenpfadLevels.buildStage(26);
+        assert.equal(Mix.ambienceFor({ stage: realSky }).biome, 'skyreach', 'a Levels.buildStage sky level routes to the skyreach room');
+        assert.equal(Mix.ambienceFor({ stage: sandbox.RunenpfadLevels.buildStage(1) }).biome, undefined, 'a woodland stage keeps its own room');
+    }
     assert.equal(skyAmb.primary, 'wind-strong');
     assert.equal(skyStage.ambience.biome, undefined, 'the stage ambience is not mutated');
     assert.equal(Mix.ambienceFor({ stage: { biome: { id: 'desert' }, ambience: { primary: 'wind-strong', secondary: '' } } }).biome, undefined, 'desert keeps the sample-based guess');

@@ -222,7 +222,7 @@
         const towerUi = root.RunenpfadTowerUi.create({
             t: t, fill: fill, el: el, formatTime: hud.formatTime, profile: function () { return profile; },
             onRecorded: adoptSimProfile, onStartDaily: startDaily, onAgain: function () { startDaily(towerUi.todayYmd()); },
-            onBack: function () { launchStage({ mode: 'campaign', levelId: campaignCap() }); openLevels(root.RunenpfadWorldmapUi.VIEW_ENDLESS, true); }
+            onBack: function () { launchStage({ mode: 'campaign', levelId: Math.min(campaignCap(), Math.max(1, profile.unlockedLevel)) }); openLevels(root.RunenpfadWorldmapUi.VIEW_ENDLESS, true); }
         });
 
         // World Map / Level Select dialog (worldmap-ui.js): tabs, tiles, village entry and the story chronicle
@@ -514,6 +514,7 @@
         function startDaily(ymd) {
             cue('ui_select');
             if (levelsDialog.open) levelsDialog.close(); // the close handler re-syncs the audio
+            dailyRun = null; // every start or Again is a fresh attempt: startStage opens a zeroed run
             startStage({ mode: 'endless', endlessFloor: 1, seed: ymd, daily: ymd });
         }
         function endDailyFloor(won) {

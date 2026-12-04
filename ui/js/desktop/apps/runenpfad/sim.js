@@ -86,7 +86,8 @@
         const hubWanted = options.mode !== 'endless' && Number(options.levelId) === 0 && !!root.RunenpfadVillage;
         const levelId = hubWanted ? 0 : Math.min(levels.CAMPAIGN_LEVELS.length, Math.max(1, Math.floor(Number(options.levelId) || 1)));
         const endlessFloor = Math.min(9999, Math.max(1, Math.floor(Number(options.endlessFloor) || 1)));
-        const heroId = levels.HERO_DEFS[options.hero] ? options.hero : (levels.HERO_DEFS[profile.hero] ? profile.hero : 'knight');
+        const isHero = function (id) { return Object.prototype.hasOwnProperty.call(levels.HERO_DEFS, id); };
+        const heroId = isHero(options.hero) ? options.hero : (isHero(profile.hero) ? profile.hero : 'knight');
         const daily = Math.max(0, Math.floor(Number(options.daily) || 0));
         const stage = levels.buildStage(mode === 'endless' ? { mode: 'endless', endlessFloor: endlessFloor, seed: options.seed || 9001, daily: daily } : levelId);
         const stats = heroStatsFor(heroId, profile, stage);
@@ -845,6 +846,7 @@
             performPlayerAttack(sim, input);
         }
         if (movesOn) Moves.charge(sim, input, dt, stats);
+        else if (p.charge || p.chargeFull || p.releaseTimer) { p.charge = 0; p.chargeFull = false; p.releaseTimer = 0; } // a held charge does not outlive a dialogue, door or duel
 
         zoneHook('applyForces', sim, p, dt);
         const prevY = p.y;

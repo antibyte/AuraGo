@@ -502,7 +502,7 @@
         const stage = sim && sim.stage;
         if (!stage) return undefined;
         // A stage with its own reverb (skyreach) tells the audio controller which room to use; wind-strong alone would pick the desert.
-        const reverb = (stage.biome && stage.biome.reverb) || (stage.ambience && stage.ambience.reverb);
+        const reverb = (stage.biome && (stage.biome.reverb || (stage.biome.ambience && stage.biome.ambience.reverb))) || (stage.ambience && stage.ambience.reverb);
         return reverb && stage.ambience ? Object.assign({}, stage.ambience, { biome: reverb }) : stage.ambience;
     }
 

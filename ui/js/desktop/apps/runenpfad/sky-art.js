@@ -69,16 +69,31 @@
             ctx.lineWidth = 1.5;
             ctx.strokeRect(x - w / 2, top + 8, w, hgt - 17);
             ctx.strokeRect(x - w / 2 - 4, top, w + 8, 8);
+            // stone: block courses, a shaded edge on each side and a pale top light
+            ctx.strokeStyle = 'rgba(70, 82, 150, 0.28)';
+            ctx.lineWidth = 1;
+            for (let c = 1; c < 5; c++) {
+                const cy = top + 8 + ((hgt - 17) * c) / 5;
+                ctx.beginPath();
+                ctx.moveTo(x - w / 2, cy + (c % 2) * 1.5);
+                ctx.lineTo(x + w / 2, cy + (c % 2) * 1.5);
+                ctx.stroke();
+            }
+            ctx.fillStyle = 'rgba(52, 62, 130, 0.3)';
+            ctx.fillRect(x - w / 2, top + 8, 3, hgt - 17);
+            ctx.fillRect(x + w / 2 - 4, top + 8, 4, hgt - 17);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.fillRect(x - w / 2 - 4, top, w + 8, 2);
             // runes: dim on the windward face, glowing on the lee face (the side the gust blows towards) while a gust is coming
             const lit = dir !== 0;
             const lee = dir || 1;
-            const glow = lit ? 0.55 + 0.4 * pulse(view, view.nowSec || 0, 7) : 0.28;
+            const glow = lit ? 0.55 + 0.4 * pulse(view, view.nowSec || 0, 7) : 0.45;
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
             [-1, 1].forEach(function (side) {
                 const isLee = side === lee;
                 const cx = x + side * w * 0.22;
-                const a = isLee ? glow : 0.16;
+                const a = isLee ? glow : 0.3;
                 if (isLee && lit) {
                     ctx.globalCompositeOperation = 'lighter';
                     ctx.fillStyle = 'rgba(126, 232, 250, ' + (a * 0.22).toFixed(3) + ')';
@@ -109,53 +124,66 @@
             });
         }
 
-        // ---- gust telegraph ----
+        // ---- gust telegraph: bold arrows sweeping across the arena in the wind direction, alpha rising over the warn, lit lee zones ----
         function drawGustTelegraph(sim, view, tg) {
             const dir = tg.dir < 0 ? -1 : 1;
             const prog = Math.max(0, Math.min(1, tg.t / (tg.dur || 1)));
             const ground = groundOf(sim, tg);
             const reduced = !!view.reducedMotion;
             const top = view.sy + 10;
-            const rows = 7;
+            const rows = 6;
+            const gap = 150;
             const x0 = view.sx;
             const W = view.viewW;
+            const rise = 0.35 + 0.6 * prog;
             ctx.save();
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
+            ctx.fillStyle = 'rgba(190, 215, 255, ' + (0.04 + 0.1 * prog).toFixed(3) + ')'; // the whole arena dims towards the blow
+            ctx.fillRect(x0, top, W, ground - top);
             for (let r = 0; r < rows; r++) {
-                const y = top + ((ground - top - 20) * (r + 0.5)) / rows;
-                const a = (0.2 + 0.4 * prog) * (0.6 + 0.4 * hash(r, 3));
-                const shift = reduced ? 0 : ((tg.t * (260 + hash(r, 4) * 160)) % 120);
-                ctx.strokeStyle = 'rgba(214, 234, 255, ' + a.toFixed(3) + ')';
-                ctx.lineWidth = 2.5;
-                for (let x = x0 - 120; x < x0 + W + 120; x += 120) {
-                    const hx = x + hash(r, 5) * 60 + (dir > 0 ? shift : -shift);
+                const y = top + ((ground - top - 24) * (r + 0.5)) / rows;
+                const a = rise * (0.7 + 0.3 * hash(r, 3));
+                const shift = reduced ? 0 : ((tg.t * (300 + hash(r, 4) * 200)) % gap) * dir; // marching with the wind, wraps seamlessly
+                const lean = r % 2 ? 4 : -4;
+                ctx.strokeStyle = 'rgba(226, 240, 255, ' + a.toFixed(3) + ')';
+                ctx.fillStyle = 'rgba(226, 240, 255, ' + a.toFixed(3) + ')';
+                ctx.lineWidth = 4.5;
+                for (let x = x0 - gap; x < x0 + W + gap; x += gap) {
+                    const hx = x + hash(r, 5) * 60 + shift;
                     ctx.beginPath();
-                    ctx.moveTo(hx, y);
-                    ctx.lineTo(hx + dir * 54, y + (r % 2 ? 4 : -4));
+                    ctx.moveTo(hx - dir * 40, y - lean);
+                    ctx.lineTo(hx + dir * 46, y + lean);
                     ctx.stroke();
-                    // an arrow head every other streak says which way the wind will blow
-                    if ((Math.round((x - x0) / 120) + r) % 2 === 0) {
-                        ctx.beginPath();
-                        ctx.moveTo(hx + dir * 42, y - 7);
-                        ctx.lineTo(hx + dir * 56, y + (r % 2 ? 4 : -4));
-                        ctx.lineTo(hx + dir * 42, y + 9);
-                        ctx.stroke();
-                    }
+                    ctx.beginPath(); // solid arrow head at the downwind end
+                    ctx.moveTo(hx + dir * 66, y + lean);
+                    ctx.lineTo(hx + dir * 40, y + lean - 13);
+                    ctx.lineTo(hx + dir * 40, y + lean + 13);
+                    ctx.closePath();
+                    ctx.fill();
                 }
             }
-            // the lee zones of the pillars: this is where the hero finds shelter
+            // the lee zones of the pillars: this is where the hero finds shelter (a soft glow band fading away from the stone)
             const pillars = (sim.stage && sim.stage.skyPillars) || [];
-            const p = 0.5 + 0.5 * pulse(view, tg.t, 9);
+            const p = reduced ? 0.7 : 0.5 + 0.5 * pulse(view, tg.t, 7);
             pillars.forEach(function (pl) {
                 const reach = (pl.w || 30) / 2 + SHELTER_REACH;
-                const lx = dir > 0 ? pl.x : pl.x - reach;
-                ctx.fillStyle = 'rgba(126, 232, 250, ' + (0.1 + 0.14 * p * (0.4 + prog * 0.6)).toFixed(3) + ')';
-                ctx.fillRect(lx, pl.y - (pl.h || 84) - 6, reach, (pl.h || 84) + 6);
-                ctx.strokeStyle = 'rgba(126, 232, 250, ' + (0.45 + 0.35 * p).toFixed(3) + ')';
+                const hgt = (pl.h || 84) + 6;
+                const y = pl.y - hgt;
+                const near = pl.x;
+                const far = pl.x + dir * reach;
+                const grad = ctx.createLinearGradient(near, 0, far, 0);
+                const k = (0.3 + 0.35 * p) * (0.5 + 0.5 * prog);
+                grad.addColorStop(0, 'rgba(126, 240, 255, ' + k.toFixed(3) + ')');
+                grad.addColorStop(1, 'rgba(126, 240, 255, ' + (k * 0.2).toFixed(3) + ')');
+                ctx.fillStyle = grad;
+                ctx.fillRect(Math.min(near, far), y, reach, hgt);
+                ctx.fillStyle = 'rgba(190, 250, 255, ' + (0.4 + 0.4 * p).toFixed(3) + ')'; // lit ground strip
+                ctx.fillRect(Math.min(near, far), pl.y - 3, reach, 3);
+                ctx.strokeStyle = 'rgba(160, 245, 255, ' + (0.55 + 0.35 * p).toFixed(3) + ')';
                 ctx.lineWidth = 2;
                 ctx.setLineDash([8, 6]);
-                ctx.strokeRect(lx, pl.y - (pl.h || 84) - 6, reach, (pl.h || 84) + 6);
+                ctx.strokeRect(Math.min(near, far), y, reach, hgt);
                 ctx.setLineDash([]);
             });
             ctx.restore();

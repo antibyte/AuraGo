@@ -162,7 +162,7 @@
         }
         const levels = levelsApi();
         const def = createDefaultProfile();
-        const hero = (levels.HERO_DEFS ? levels.HERO_DEFS[raw.hero] : (raw.hero === 'ranger' || raw.hero === 'runeweaver')) ? raw.hero : 'knight';
+        const hero = (levels.HERO_DEFS ? Object.prototype.hasOwnProperty.call(levels.HERO_DEFS, raw.hero) : (raw.hero === 'ranger' || raw.hero === 'runeweaver')) ? raw.hero : 'knight';
         const upgrades = {};
         levels.UPGRADE_DEFS.forEach(function (track) {
             upgrades[track.id] = clampInt(raw.upgrades && raw.upgrades[track.id], 1, track.maxLevel, 1);
@@ -265,7 +265,7 @@
 
     function heroStats(heroId, profile) {
         const levels = levelsApi();
-        const def = levels.HERO_DEFS[heroId] || levels.HERO_DEFS.knight;
+        const def = Object.prototype.hasOwnProperty.call(levels.HERO_DEFS, heroId) ? levels.HERO_DEFS[heroId] : levels.HERO_DEFS.knight;
         const upg = (profile && profile.upgrades) || {};
         const vit = clampInt(upg.vitality, 1, 5, 1);
         const might = clampInt(upg.might, 1, 5, 1);

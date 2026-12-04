@@ -381,15 +381,19 @@
         desert: { sec: 1.7, decay: 2.7, preMs: 24, dampHz: 6800, erAmp: 0.36 },
         glacier: { sec: 2.4, decay: 2.3, preMs: 30, dampHz: 7600, erAmp: 0.48 },
         citadel: { sec: 2.9, decay: 2.0, preMs: 42, dampHz: 5400, erAmp: 0.54 },
-        interior: { sec: 0.9, decay: 3.4, preMs: 10, dampHz: 4200, erAmp: 0.38 }
+        interior: { sec: 0.9, decay: 3.4, preMs: 10, dampHz: 4200, erAmp: 0.38 },
+        skyreach: { sec: 1.8, decay: 2.8, preMs: 26, dampHz: 8200, erAmp: 0.22 }
     };
 
     function buildRoomImpulse(ac, biome, spec) {
         const sr = ac.sampleRate || 44100;
         const p = ROOM_PRESETS[biome] || spec || ROOM_PRESETS.woodland;
-        const sec = (spec && spec.sec) || p.sec;
-        const decay = (spec && spec.decay) || p.decay;
-        const frames = Math.max(64, Math.round(sec * sr));
+        const base = ROOM_PRESETS.woodland;
+        let sec = (spec && spec.sec) || p.sec || p.seconds;
+        let decay = (spec && spec.decay) || p.decay;
+        if (!(sec > 0) || !isFinite(sec)) sec = base.sec;
+        if (!(decay > 0) || !isFinite(decay)) decay = base.decay;
+        const frames = Math.max(64, Math.round(sec * sr) || 64);
         const buf = ac.createBuffer(2, frames, sr);
         const preSamp = Math.round(((p.preMs || 20) * 0.001) * sr);
         const erTaps = [0.006, 0.013, 0.021, 0.031, 0.044, 0.059, 0.076];

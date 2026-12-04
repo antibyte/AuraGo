@@ -238,6 +238,8 @@
         const P = physics();
         // The eagle's gust (bosses.js) owns sim.wind while w.boss is set.
         if (sim.wind && sim.wind.boss) return;
+        // While the stage boss is awake the eagle's own gusts are the only wind (the shelter mechanic stays readable).
+        if (sky && (stage.enemies || []).some(function (e) { return e.def && e.def.boss && !e.dead && e.ai && e.ai.state !== 'wait'; })) { sim.wind = null; return; }
         if (!sim.wind) sim.wind = { state: 'calm', t: windRoll(sim, G.calmMin, G.calmMax), dur: 0, strength: 0, dir: -1 };
         const w = sim.wind;
         const p = sim.player;

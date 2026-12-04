@@ -122,7 +122,7 @@
             earth_roots: ['earth_roots', 'earth_dark']
         };
 
-        const WORLD_BACKING = ['#3b2313', '#271e38', '#6e4720', '#2c4a63', '#252c3d'];
+        const WORLD_BACKING = ['#3b2313', '#271e38', '#6e4720', '#2c4a63', '#252c3d', '#3c4380'];
 
         function tileVariant(assetId, tx, ty, seed) {
             const list = TILE_VARIANTS[assetId];

@@ -953,6 +953,8 @@
             ctx.beginPath();
             ctx.rect(x0, y0, W, H);
             ctx.clip();
+            const mir = function () { ctx.translate(2 * x0 + W, 0); ctx.scale(-1, 1); }; // x -> mirrored in the view; applying it twice undoes it
+            if (w.dir > 0) mir(); // the eagle's gust can blow to the right: everything flows right
             ctx.lineCap = 'round';
             for (let i = 0; i < n; i++) {
                 const len = (gusting ? 90 : 60) + gustHash(i, 1) * (gusting ? 170 : 80);
@@ -998,6 +1000,7 @@
                 ctx.globalCompositeOperation = 'source-over';
                 // Streaks bend around the hero and trail off to the left.
                 const p = sim.player;
+                if (w.dir > 0) { mir(); ctx.translate(2 * p.x, 0); ctx.scale(-1, 1); } // back to world x, then flip around the hero
                 const by = p.y - 22;
                 ctx.lineWidth = 2;
                 for (let k = 0; k < 5; k++) {

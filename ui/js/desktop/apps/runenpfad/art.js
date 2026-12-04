@@ -234,6 +234,7 @@
                     break;
                 case 'charge_release':
                     if (d.kind === 'melee' && p) add('fx-slash', p.x + face * 44, p.y - 28, 132, { flip: face < 0, tint: '#ffe9a8', tintAmount: 0.5 });
+                    else if (d.kind === 'bolt' && p) add('fx-hit', x + face * 24, y - 30, 48, { tint: '#c4b5fd', tintAmount: 0.7, alpha: 0.9 });
                     break;
                 case 'player_stun':
                     for (let i = 0; i < 3; i++) add('fx-sparkle', x + (i - 1) * 14, y - 62 - (i % 2) * 5, 30, { tint: '#fde047', delay: i * 0.07, life: 0.55 });

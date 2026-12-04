@@ -232,6 +232,17 @@ const WALL = [10, 0, 11];
     assert.equal(sim.player.animState, 'release');
     assert.equal(sim.player.charge, 0);
 
+    // moves off (dialogue, door, duel...): a full charge is dropped and never fires later
+    const off = mk('knight');
+    tick(off, { attackPressed: true, attackHeld: true }, 1);
+    tick(off, { attackHeld: true }, 39);
+    assert.equal(off.player.chargeFull, true);
+    Sim.stepSimulation(off, 1 / 60, {});
+    assert.ok(off.player.charge === 0 && !off.player.chargeFull, 'charge cleared while moves are off');
+    const offLog = [];
+    tick(off, {}, 5, offLog);
+    assert.ok(!types(offLog).includes('charge_release'), 'no ghost release after moves come back');
+
     const early = mk('knight');
     const el = [];
     tick(early, { attackPressed: true, attackHeld: true }, 1, el);
@@ -321,6 +332,7 @@ function fly(sim, n) { for (let i = 0; i < n; i++) Combat.stepProjectiles(sim, 1
     const hit = sim.events.find((e) => e.type === 'bolt_hit');
     assert.ok(hit && hit.detail.big === true);
     assert.equal(bolt.dead, true);
+    assert.ok(sim.events.some((e) => e.type === 'charge_release' && e.detail.kind === 'bolt') && !sim.events.some((e) => e.type === 'attack_bolt'), 'a charged bolt casts once: charge_release only');
 
     // Normal bolt: 430 px/s, 1.1 s life, homes toward a foe above its line.
     const h = mk('runeweaver');
@@ -422,4 +434,5 @@ function fly(sim, n) { for (let i = 0; i < n; i++) Combat.stepProjectiles(sim, 1
     assert.equal(w.player.animState, 'victory');
 }
 
+['constructor', 'toString', '__proto__'].forEach((bad) => assert.equal(Sim.createSimulation({ levelId: 1, hero: bad }).heroId, 'knight', 'prototype keys are no hero ids: ' + bad));
 console.log('Runenpfad moves checks passed: wall slide/jump/coyote, ledge, charge, charged hits per hero, bolt homing, blink, stun, tower stats.');

@@ -206,4 +206,46 @@ check('a dead eagle takes its gust with it', () => {
     }
 });
 
+check('ordinary sky wind pauses while the eagle is awake', () => {
+    const { sim, boss } = eagleSim(['gust'], 5);
+    try {
+        sim.wind = { state: 'warn', t: 1, dur: 2, strength: 0, dir: -1 };
+        boss.ai = { state: 'idle', t: 0, pattern: null, step: 0, cool: 99, last: null, enraged: false, n: 0 };
+        const ev = tick(sim, 60 * 12).map((x) => x.e.type);
+        assert.equal(sim.wind, null, 'no ordinary wind object while the eagle is engaged');
+        assert.ok(!ev.some((t) => /^gust/.test(t)), 'no gust cues from the ordinary cycle: ' + ev.join(','));
+        boss.ai.state = 'wait';
+        boss.dead = false;
+        sim.player.x = boss.x - 2000;
+        assert.ok(tick(sim, 60 * 14).some((x) => x.e.type === 'gust_warn'), 'the ordinary cycle resumes while the eagle sleeps');
+    } finally {
+        restore();
+    }
+});
+
+check('pickPattern never returns undefined when every pattern is filtered', () => {
+    const { sim } = eagleSim(['summon'], 5);
+    try {
+        for (let i = 0; i < 40; i++) {
+            tick(sim, 30);
+            const boss = sim.stage.enemies.find((e) => e.def.boss);
+            if (boss.ai && boss.ai.state === 'telegraph') assert.equal(boss.ai.pattern, 'summon');
+        }
+    } finally {
+        restore();
+    }
+});
+
+check('the eagle gust sounds once: plain gust events are tagged as boss', () => {
+    const { sim } = eagleSim(['gust'], 5);
+    try {
+        const ev = tick(sim, 60 * 8);
+        const g = ev.filter((x) => x.e.type === 'gust' || x.e.type === 'gust_end');
+        assert.ok(g.length >= 2 && g.every((x) => x.e.detail.boss === true), 'boss gust events carry boss:true (audio skips them)');
+        assert.ok(ev.some((x) => x.e.type === 'boss_attack' && x.e.detail.pattern === 'gust'));
+    } finally {
+        restore();
+    }
+});
+
 console.log(`Runenpfad sky checks passed: ${passed} groups`);
