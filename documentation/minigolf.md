@@ -19,17 +19,21 @@ One to four players share the same device and take turns after every shot. Names
 take up to 24 characters; a duplicate name gets a number. Each player picks one of
 eight colours, unique within the round, and that colour marks the player's ball,
 HUD chip, scorecard row and podium step. Other players' translucent ball markers
-show their names and never block the active ball. Pull back from the ball and
+show their names and never block the active ball; a marker that overlaps the
+active ball (both on the tee) is hidden. Pull back from the ball and
 release to putt. Strength follows the on-screen drag distance (independent of
 camera zoom); releasing next to the ball, a right click, a second finger or
 Escape cancels the drag. A dotted line of aim dots shows the roll up to the first
 rail and a short stretch of the rebound. The dots grow with the distance, so they
-stay readable from the overview camera. A color-graded ring marks the
+stay readable from the overview camera; they travel away from the ball while the
+scene moves, taper towards the end of the preview, and a small ring marks the
+first rail contact. A color-graded ring marks the
 strength, and the strength readout adds the estimated flat roll distance (full
 strength rolls 28 m on flat felt, on the moon as well). The preview applies
 bumper kicks and boost pads, and it ends at a teleporter or a cannon, or in the
 cup when a live ball would drop in; the ring around the cup then glows. Arrow keys adjust aim and strength while
-held (Shift gives finer steps); Space putts. At the start of a turn the aim
+held (Shift gives finer steps); Space putts. C switches between Camera and Aim, M
+toggles the lane map and F goes to the ball. At the start of a turn the aim
 follows the course path ahead of the ball, and points at the cup once the ball is
 near it or off the path. A gentle aim assist snaps shots within four degrees toward the cup, and after a penalty the rest marker sits at the penalised player's lie. A left-drag that starts away from the ball
 pans the view along the ground (it stays within the course bounds plus a short
@@ -45,12 +49,15 @@ the distance to the cup and the best score for the hole. A chip per player
 with the score and the active turn (it counts the stroke as the ball is hit),
 and turn and hole banners. While you aim, a
 power meter sits at the ball with the strength in percent and the estimated roll,
-and it stays for a moment after each change. Toasts appear above the panels (the
-main menu clears the ones left over from play), and a hint line covers the first shots of a session. A putt attempted in camera
+and it stays for a moment after each change. An arrow on the stage edge points at
+the cup while you aim and the cup is out of view. Toasts appear above the panels (the
+main menu clears the ones left over from play), and a hint line covers the first shots of a session; hint and toasts share the bottom edge, so a toast never covers the hint. A putt attempted in camera
 mode asks for Aim instead. A near miss says "So close!", and a shot that is forced
 to rest says that the ball took too long. A ball that is too fast for the cup clips the far rim, hops a few centimetres and rolls on; the rim does not throw it off the course. The lane map, drawn from the
 course collision geometry and water volumes, shows the bounds, water, tee, cup and
-every ball; its toggle is saved. Water and out-of-bounds cost one penalty stroke
+every ball, and the aim of the active player as a line of the estimated flat roll
+distance; its toggle is saved. The progress bar in the top bar tints every hole
+with its world colour and fills it once the hole is played. Water and out-of-bounds cost one penalty stroke
 and return the ball to its previous shot position. Twelve unsuccessful putts
 finish the hole with 13. Ten strokes bring a warning that two are left, and the
 eleventh stroke is announced as the last one. A shot that is still moving after 20
@@ -264,6 +271,8 @@ distance so the lane stays as clear as on a small course.
   floating dust per world.
 - **Ball trail:** a band in the player's colour behind a ball that moves faster
   than 0.6 m/s. It is on medium and high only.
+- **Ball marking:** a ring round the ball's equator and a dot on one pole, both a
+  darker shade of the player colour, make the roll of the ball visible.
 - **Cup celebration:** confetti in the world colours, a gold ring that spreads over
   the green in 0.8 s, a glitter column and a flag that waves hard for about 2 s.
 - **Flag:** the cloth opens while the ball is within 1.8 m of the cup and closes
@@ -275,7 +284,8 @@ distance so the lane stays as clear as on a small course.
 - **Impacts:** particles follow the surface: wood chips on wood, stone dust on
   stone, sparks on metal, and a light puff on grass and sand.
 - **Out of bounds:** a dust puff marks where the ball left the course. If the same
-  player plays on after the penalty, the ball pops in at its lie.
+  player plays on after the penalty, the ball pops in at its lie and the rest
+  marker at the lie breathes a little.
 - **Camera after a shot:** the view glides onto the ball in 0.4 s and keeps the
   viewing direction and any zoom the player chose. The focus button still returns to
   the 3 to 8 m close-up.
@@ -294,6 +304,7 @@ disables:
   the cup glow while aiming,
 - sway, flicker, the dish, the teleporter rings and the waving of the flags (a
   flag near the cup still opens, without waving),
+- the travelling aim dots and the breathing rest marker,
 - the animation of the water, the sky and Pirate Bay's sea life (creatures stay
   visible on `medium` and `high`, frozen in pose),
 - the mascots of the Jungle Temple: they stay visible and keep their pose.

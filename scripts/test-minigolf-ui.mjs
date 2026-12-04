@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { MAX_NAME_LENGTH, PALETTE, DEFAULT_COLORS, FLOOR_SURFACES, colorValue, assignColors, cleanName, uniqueNames, worldIds, formatToPar, fillText, powerHex, createQualityGovernor, flagPolePivot, clothPinFactors, edgeSamples } from '../ui/js/desktop/apps/minigolf-shared.js';
-import { formatPower, formatDistance, placeMeter } from '../ui/js/desktop/apps/minigolf-hud.js';
+import { formatPower, formatDistance, placeMeter, placePointer } from '../ui/js/desktop/apps/minigolf-hud.js';
 import { holeStars, starTally } from '../ui/js/desktop/apps/minigolf-menus.js';
 import { laneGeometry, obstacleOutlines } from '../ui/js/desktop/apps/minigolf-minimap.js';
 import { rankPlayers, relativeToPar, holeGrade, finishedHoles, gradeTitle } from '../ui/js/desktop/apps/minigolf-scorecard.js';
@@ -115,6 +115,35 @@ assert.deepEqual(placeMeter({ x: 100, y: 200, visible: true }, 800, 600, 96), { 
 assert.deepEqual(placeMeter({ x: 780, y: 200, visible: true }, 800, 600, 96), { x: 676, y: 88 }, 'mirrors left at the right edge');
 assert.deepEqual(placeMeter({ x: 100, y: 40, visible: true }, 800, 600, 96), { x: 108, y: 56 }, 'mirrors below at the top edge');
 assert.deepEqual(placeMeter({ visible: false }, 800, 600, 96), { x: 352, y: 492 }, 'hidden ball: bottom centre');
+// Cup pointer (polish round): on the stage edge in the direction of the cup, inset 24 px, turned to that direction.
+{
+    const right = placePointer({ x: 1, y: 0 }, 800, 600, 44);
+    assert.deepEqual([right.x, right.y], [754, 278], 'right edge, vertically centred');
+    close(right.angle, 0, 1e-9, 'points right');
+    const down = placePointer({ x: 0, y: 1 }, 800, 600, 44);
+    assert.deepEqual([down.x, down.y], [378, 554], 'bottom edge, horizontally centred');
+    close(down.angle, Math.PI / 2, 1e-9, 'points down');
+    const diagonal = placePointer({ x: Math.SQRT1_2, y: Math.SQRT1_2 }, 800, 600, 44);
+    assert.deepEqual([diagonal.x, diagonal.y], [654, 554], 'a diagonal stops at the nearer edge');
+    close(diagonal.angle, Math.PI / 4, 1e-9, 'points along the diagonal');
+    const left = placePointer({ x: -1, y: 0 }, 800, 600, 44);
+    assert.deepEqual([left.x, left.y], [2, 278], 'left edge');
+    close(Math.abs(left.angle), Math.PI, 1e-9, 'points left');
+    assert.deepEqual([placePointer({ x: 1, y: 0 }, 30, 30, 44).x, placePointer({ x: 1, y: 0 }, 30, 30, 44).y], [-7, -7], 'a stage smaller than the inset keeps the pointer at its centre');
+    close(placePointer(null, 800, 600, 44).angle, 0, 1e-9, 'no direction is treated as right');
+    // HUD panels in the corners: the pointer slides along the top edge out of the plaque, or drops below the panels.
+    const zones = { left: [210, 250], right: [550, 190] };
+    const upLeft = placePointer({ x: -Math.SQRT1_2, y: -Math.SQRT1_2 }, 800, 600, 44, 24, zones);
+    assert.deepEqual([upLeft.x, upLeft.y], [216, 2], 'top edge: slides right, clear of the plaque and the map');
+    close(upLeft.angle, -Math.PI * .75, 1e-9, 'still points up-left');
+    const upRight = placePointer({ x: Math.SQRT1_2, y: -Math.SQRT1_2 }, 800, 600, 44, 24, zones);
+    assert.deepEqual([upRight.x, upRight.y], [500, 2], 'top edge: slides left, clear of the chips');
+    const leftSide = placePointer({ x: -1 / Math.sqrt(1.04), y: -.2 / Math.sqrt(1.04) }, 800, 600, 44, 24, zones);
+    assert.deepEqual([leftSide.x, leftSide.y], [2, 256], 'left edge beside the map: drops below the panels');
+    const crowded = placePointer({ x: -Math.SQRT1_2, y: -Math.SQRT1_2 }, 800, 600, 44, 24, { left: [300, 250], right: [340, 190] });
+    assert.deepEqual([crowded.x, crowded.y], [102, 256], 'no room on the top edge: drops below the panels');
+    assert.deepEqual([placePointer({ x: 1, y: 0 }, 800, 600, 44, 24, zones).x, placePointer({ x: 1, y: 0 }, 800, 600, 44, 24, zones).y], [754, 278], 'a free edge is untouched');
+}
 
 // Stars and the plaque distance (polish round 2).
 assert.deepEqual([[undefined, 3], [0, 3], [1, 2], [1, 3], [2, 3], [3, 3], [4, 3]].map(([strokes, par]) => holeStars(strokes, par)), [0, 0, 3, 3, 3, 2, 1], 'one star over par, two at par, three under; no value gives none');

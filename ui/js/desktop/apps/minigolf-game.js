@@ -505,6 +505,13 @@ export function mountGame(host, context = {}) {
             if (!event.repeat) shoot();
             return;
         }
+        // Single keys for the three view toggles. A focused button does not stop them, a text field does.
+        const shortcut = { c: 'camera', m: 'map', f: 'focus' }[event.key.toLowerCase()];
+        if (shortcut && !event.repeat && !panelKind && !event.target.closest('input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea')) {
+            event.preventDefault();
+            actions[shortcut]();
+            return;
+        }
         if (!name || typing || cameraMode || !allowAim()) return;
         event.preventDefault();
         held.fine = event.shiftKey;
@@ -552,8 +559,14 @@ export function mountGame(host, context = {}) {
         if (!busy && !panelKind && !loading) refreshPreview();
         if (busy && !panelKind && snapshot?.position && (plaqueLeft -= dt * 1000) <= 0) { plaqueLeft = 250; updatePlaque(snapshot.position); }
         if (round && course && !panelKind && snapshot && settings.showMap) {
-            view.hud.map.update(round.players, round.turnIndex, round.players.map((player, index) => index === round.turnIndex ? (snapshot.position || player.position) : player.position), snapshot.obstacles || []);
+            // The map shows the aim of the active player as the flat roll distance of the chosen power.
+            const dir = allowAim() && !cameraMode ? snapTowardCup(direction()) : null;
+            view.hud.map.update(round.players, round.turnIndex, round.players.map((player, index) => index === round.turnIndex ? (snapshot.position || player.position) : player.position), snapshot.obstacles || [],
+                dir ? { x: dir[0], z: dir[1], length: strengthToPower(strength) * MAX_ROLL } : null);
         }
+        // While the player aims, an arrow on the stage edge points at the cup once it is out of view.
+        const cup = !busy && course?.cup && scene && allowAim() ? scene.screenPosition(course.cup) : null;
+        view.hud.cupPointer(cup && !cup.visible ? scene.offscreenDirection(course.cup) : null);
         meterLeft = Math.max(0, meterLeft - dt * 1000);
         const meterOn = !!scene && allowAim() && !cameraMode && (dragActive || meterLeft > 0);
         const ball = scene && (meterOn || tutorial.step) ? scene.screenPosition?.() || { visible: false } : { visible: false };

@@ -42,9 +42,13 @@ p.mg-loading{padding:24px}
 .mg-progress{display:flex;flex-direction:column;gap:6px;min-width:0}
 .mg-progress-label{overflow:hidden;font-weight:650;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mg-progress-track{display:flex;gap:3px;margin:0;padding:0;list-style:none}
-.mg-progress-track li{flex:1;height:5px;border-radius:3px;background:var(--mg-hairline)}
-.mg-progress-track li[data-state=done]{background:var(--mg-accent)}
-.mg-progress-track li[data-state=current]{background:var(--mg-accent-2);box-shadow:0 0 0 1px var(--mg-accent);animation:mg-pulse 1.6s ease-in-out infinite}
+.mg-progress-track li{--mg-world:var(--mg-accent);flex:1;height:5px;border-radius:3px;background:color-mix(in srgb,var(--mg-world) 30%,transparent)}
+.mg-progress-track li[data-state=done]{background:var(--mg-world)}
+.mg-progress-track li[data-state=current]{background:var(--mg-world);box-shadow:0 0 0 1px var(--mg-world);animation:mg-pulse 1.6s ease-in-out infinite}
+/* The menu brand bar and the round progress carry the three world colours: Pirate Bay, Jungle Temple, Moon Station. */
+.mg-brand-bar i[data-world=pirate],.mg-progress-track li[data-world=pirate]{--mg-world:#12b3ad}
+.mg-brand-bar i[data-world=temple],.mg-progress-track li[data-world=temple]{--mg-world:#d6a03c}
+.mg-brand-bar i[data-world=moon],.mg-progress-track li[data-world=moon]{--mg-world:#a66bff}
 .mg-topbar-actions{display:flex;gap:6px}
 .mg-app .mg-top-button{min-width:40px;min-height:40px;border-color:transparent;background:transparent}
 .mg-app .mg-top-button:is(:hover,:focus-visible):not(:disabled){background:var(--mg-control-hover)}
@@ -81,7 +85,7 @@ p.mg-loading{padding:24px}
 
 /* 4 HUD: plaque, chips, power meter, banner and hint line */
 /* Glass surfaces (plaque, chips, map, banner, toasts, hint, coach, loading) share --mg-glass; panels stay opaque. */
-.mg-plaque,.mg-chip,.mg-map-frame,.mg-banner,.mg-toast,.mg-hint,.mg-coach-bubble,.mg-stage .mg-loading,.mg-app .mg-map .mg-map-toggle{background:var(--mg-glass);-webkit-backdrop-filter:var(--mg-glass-blur);backdrop-filter:var(--mg-glass-blur);border:1px solid var(--mg-hairline)}
+.mg-plaque,.mg-chip,.mg-map-frame,.mg-banner,.mg-toast,.mg-hint,.mg-coach-bubble,.mg-cup-pointer,.mg-stage .mg-loading,.mg-app .mg-map .mg-map-toggle{background:var(--mg-glass);-webkit-backdrop-filter:var(--mg-glass-blur);backdrop-filter:var(--mg-glass-blur);border:1px solid var(--mg-hairline)}
 .mg-plaque{grid-area:plaque;justify-self:start;display:grid;gap:1px;max-width:min(300px,100%);padding:8px 14px 9px 18px;border-radius:var(--mg-radius);box-shadow:inset 4px 0 0 var(--mg-accent),var(--mg-elev-1)}
 .mg-plaque-world{font-size:13px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--mg-muted)}
 .mg-plaque-hole{font-size:18px;line-height:1.3;font-variant-numeric:tabular-nums}
@@ -103,6 +107,8 @@ p.mg-loading{padding:24px}
 .mg-meter-arc{fill:none;stroke-width:8;stroke-linecap:round}
 .mg-meter-percent{position:relative;font-size:22px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
 .mg-meter-distance{position:relative;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--mg-text) 10%,transparent);font-size:13px;font-weight:650;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mg-cup-pointer{position:absolute;left:0;top:0;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--mg-accent);box-shadow:var(--mg-elev-1);pointer-events:none;will-change:transform}
+.mg-cup-pointer .mg-icon{width:24px;height:24px;stroke-width:2.6}
 .mg-banner{position:absolute;left:0;right:0;top:14px;width:max-content;max-width:min(520px,calc(100% - 28px));margin:0 auto;display:grid;gap:2px;padding:10px 22px 10px 24px;border-radius:var(--mg-radius);box-shadow:inset 5px 0 0 var(--mg-banner-color,var(--mg-player,var(--mg-accent))),var(--mg-elev-2);text-align:center}
 .mg-banner strong{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:20px;line-height:1.25}
 .mg-banner[data-grade]{--mg-banner-color:var(--mg-grade-color)}
@@ -116,7 +122,7 @@ p.mg-loading{padding:24px}
 .mg-banner-icon .mg-icon{width:22px;height:22px;fill:currentColor}
 .mg-banner [data-banner-lines]{display:grid}
 .mg-banner [data-banner-lines] span{color:var(--mg-muted);overflow-wrap:anywhere}
-.mg-hint{position:absolute;left:14px;bottom:12px;max-width:calc(100% - 28px);margin:0;padding:4px 10px;border-radius:var(--mg-radius);color:var(--mg-muted);font-size:13px;box-shadow:var(--mg-elev-1)}
+.mg-hint{align-self:flex-start;max-width:100%;margin:0;padding:4px 10px;border-radius:var(--mg-radius);color:var(--mg-muted);font-size:13px;box-shadow:var(--mg-elev-1)}
 @container (max-width:800px){
     .mg-hud{padding:10px}
 }
@@ -131,9 +137,10 @@ p.mg-loading{padding:24px}
     .mg-hud:has(.mg-banner:not([hidden])) .mg-plaque{visibility:hidden}
 }
 
-/* 5 Toasts and loading: toasts sit above the panels */
-.mg-toasts{position:absolute;left:50%;bottom:18px;z-index:4;width:min(520px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px;transform:translateX(-50%);pointer-events:none}
-.mg-app:not([data-panel=""]) .mg-toasts{top:10px;bottom:auto}
+/* 5 Hint, toasts and loading: the hint line stays on the bottom edge and the toast stack sits above it, so a toast never covers the hint */
+.mg-bottom{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:flex;flex-direction:column-reverse;align-items:center;gap:8px;pointer-events:none}
+.mg-app:not([data-panel=""]) .mg-bottom{top:10px;bottom:auto}
+.mg-toasts{width:min(520px,100%);display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .mg-toast{display:flex;align-items:center;gap:10px;padding:9px 14px;border-left:5px solid var(--mg-accent);border-radius:var(--mg-radius);color:var(--mg-text);box-shadow:var(--mg-elev-2);font-size:14px;cursor:pointer;pointer-events:auto}
 .mg-toast .mg-icon{color:var(--mg-accent)}
 .mg-toast[data-kind=success]{border-left-color:#3f9e6b}
@@ -199,7 +206,7 @@ p.mg-loading{padding:24px}
 .mg-panel .mg-title{margin:0;font-size:40px;letter-spacing:-1.6px}
 .mg-tagline{margin:4px 0 0;font-size:15px;color:var(--mg-muted)}
 .mg-brand-bar{display:flex;gap:4px;height:4px;margin:0 0 6px}
-.mg-brand-bar i{flex:1;border-radius:2px;background:var(--mg-accent)}
+.mg-brand-bar i{flex:1;border-radius:2px;background:var(--mg-world,var(--mg-accent))}
 .mg-panel .mg-section-title{margin:22px 0 12px;font-size:18px;letter-spacing:0}
 .mg-resume-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border:2px solid var(--mg-accent);border-radius:var(--mg-radius);background:color-mix(in srgb,var(--mg-accent) 12%,var(--mg-surface))}
 .mg-panel .mg-resume-card h2{margin:0 0 4px;font-size:20px;letter-spacing:0}

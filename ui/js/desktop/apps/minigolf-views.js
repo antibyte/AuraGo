@@ -28,6 +28,7 @@ const ICONS = {
     flag: '<path d="M6 21V4M6 4h11l-2 4 2 4H6"/>', chevron: '<path d="M9 5l7 7-7 7"/>',
     alert: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.1"/>',
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>',
+    arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>',
     replay: '<path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/>'
 };
 export const icon = name => `<svg class="mg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${ICONS[name] || ICONS.star}</svg>`;
@@ -45,7 +46,7 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
         <div class="mg-stage">
             <div class="mg-canvas"></div><div class="mg-hud" data-hud></div><div class="mg-coach" data-coach hidden></div>
             <div class="mg-loading" data-loading hidden><span class="mg-spinner" aria-hidden="true"></span><span>${esc(tr('loading'))}</span></div>
-            <div class="mg-overlay" hidden></div><div class="mg-toasts" data-toasts aria-hidden="true"></div>
+            <div class="mg-overlay" hidden></div><div class="mg-bottom"><p class="mg-hint" data-hint hidden></p><div class="mg-toasts" data-toasts aria-hidden="true"></div></div>
             <div class="mg-announcer" data-announcer role="status" aria-live="polite"></div>
         </div>
         <footer class="mg-controls">
@@ -58,7 +59,7 @@ export function createView(host, tr, { assetURL = path => path, onFocusLost } = 
     const $ = selector => root.querySelector(selector);
     const panel = $('.mg-overlay'), loadingEl = $('[data-loading]'), slider = $('[data-power]'), powerOut = $('[data-power-value]');
     const progressLabel = $('[data-progress-label]'), progressTrack = $('[data-progress-track]'), cameraButton = $('[data-action="camera"]');
-    const hud = createHud({ hud: $('[data-hud]'), toasts: $('[data-toasts]'), announcer: $('[data-announcer]') }, { tr, esc, icon });
+    const hud = createHud({ hud: $('[data-hud]'), toasts: $('[data-toasts]'), announcer: $('[data-announcer]'), hint: $('[data-hint]') }, { tr, esc, icon });
     const coach = createCoach($('[data-coach]'), { tr, esc, onFocusLost: () => onFocusLost?.() });
     const menus = createMenus({ showPanel, panel, tr, esc, icon, assetURL, logo: host.dataset.golfIcon });
     let restoreFocus = null, lastLabel = null, courseList = [];

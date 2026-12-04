@@ -105,13 +105,29 @@ export function createMinimap(element) {
         lane.beginPath(); lane.arc(px(cx), pz(cz), 1.6 * unit, 0, Math.PI * 2); lane.fillStyle = colors.cup; lane.fill();
         drawn = true;
     }
-    function drawLive(outlines, players, active, positions) {
+    function drawLive(outlines, players, active, positions, aim) {
         live.clearRect(0, 0, liveCanvas.width, liveCanvas.height);
         live.fillStyle = colors.wall;
         for (const outline of outlines) {
             live.beginPath(); live.moveTo(px(outline[0]), pz(outline[1]));
             for (let i = 2; i < outline.length; i += 2) live.lineTo(px(outline[i]), pz(outline[i + 1]));
             live.closePath(); live.fill();
+        }
+        // Aim line of the active player: the flat roll distance of the chosen power, in the player's colour over a dark edge.
+        const from = players[active] && !players[active].done ? positions[active] : null;
+        if (aim && from) {
+            const x0 = px(from[0]), y0 = pz(from[2]), x1 = px(from[0] + aim.x * aim.length), y1 = pz(from[2] + aim.z * aim.length);
+            const dx = x1 - x0, dy = y1 - y0, length = Math.hypot(dx, dy);
+            if (length > 4 * ratio) {
+                const ux = dx / length, uy = dy / length, head = Math.min(7 * ratio, length * .5);
+                const path = () => {
+                    live.beginPath(); live.moveTo(x0, y0); live.lineTo(x1, y1);
+                    live.moveTo(x1 - ux * head - uy * head * .6, y1 - uy * head + ux * head * .6); live.lineTo(x1, y1); live.lineTo(x1 - ux * head + uy * head * .6, y1 - uy * head - ux * head * .6);
+                };
+                live.lineCap = 'round'; live.lineJoin = 'round';
+                live.strokeStyle = colors.cup; live.lineWidth = 4.2 * ratio; path(); live.stroke();
+                live.strokeStyle = colorValue(players[active].color); live.lineWidth = 2.2 * ratio; path(); live.stroke();
+            }
         }
         balls = 0;
         const ball = (index, big) => {
@@ -126,20 +142,23 @@ export function createMinimap(element) {
         players.forEach((player, index) => { if (index !== active && !player.done) ball(index, false); });
         if (players[active] && !players[active].done) ball(active, true);
     }
-    function update(players, active, positions, poses) {
-        last = { players, active, positions, poses };
+    // aim: { x, z, length } in world metres (unit direction and flat roll distance), or null while the player cannot aim.
+    function update(players, active, positions, poses, aim = null) {
+        last = { players, active, positions, poses, aim };
         if (!visible || !projection || !course) return;
         const outlines = obstacleOutlines(course, poses), parts = [];
         for (const outline of outlines) for (let i = 0; i < outline.length; i += 2) parts.push(Math.round(px(outline[i])), Math.round(pz(outline[i + 1])));
         players.forEach((player, index) => { if (!player.done && positions[index]) parts.push(index === active ? 'a' : 'b', player.color, Math.round(px(positions[index][0])), Math.round(pz(positions[index][2]))); });
+        const from = aim && players[active] && !players[active].done ? positions[active] : null;
+        if (from) parts.push('aim', Math.round(px(from[0] + aim.x * aim.length)), Math.round(pz(from[2] + aim.z * aim.length)));
         const key = parts.join(',');
         if (key === liveKey) return;
-        liveKey = key; drawLive(outlines, players, active, positions);
+        liveKey = key; drawLive(outlines, players, active, positions, from ? aim : null);
     }
     function redraw() {
         layout(); drawLane(); liveKey = '';
         if (!projection) { live.clearRect(0, 0, liveCanvas.width, liveCanvas.height); balls = 0; }
-        else if (last) update(last.players, last.active, last.positions, last.poses);
+        else if (last) update(last.players, last.active, last.positions, last.poses, last.aim);
     }
     const observer = new ResizeObserver(redraw);
     observer.observe(frameEl);

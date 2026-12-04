@@ -41,32 +41,61 @@ export function placeMeter(ball, width, height, size) {
     return { x: Math.round(cx - half), y: Math.round(cy - half) };
 }
 
+// Edge pointer to the cup. `direction` is the unit screen direction from the stage centre ({ x: right, y: down });
+// the pointer sits where that ray meets the stage box, `inset` px from the edge, and turns to the same angle.
+// `zones` are the HUD panels in the corners ({ left: [right, bottom], right: [left, bottom] } in stage pixels): a
+// pointer inside one slides along a top or bottom edge out of it, or drops below the panels from a side edge.
+export function placePointer(direction, width, height, size, inset = 24, zones = null) {
+    const half = size / 2, cx = width / 2, cy = height / 2, dx = Number(direction?.x) || 0, dy = Number(direction?.y) || 0;
+    const reachX = (cx - inset) / Math.max(1e-6, Math.abs(dx)), reachY = (cy - inset) / Math.max(1e-6, Math.abs(dy));
+    const reach = Math.max(0, Math.min(reachX, reachY)), sideEdge = reachX <= reachY;
+    let x = cx + dx * reach, y = cy + dy * reach;
+    if (zones) {
+        const { left, right } = zones;
+        const inLeft = !!left && x - half < left[0] && y - half < left[1], inRight = !!right && x + half > right[0] && y - half < right[1];
+        if (inLeft || inRight) {
+            const freeFrom = left ? left[0] + half + 6 : inset, freeTo = right ? right[0] - half - 6 : width - inset;
+            if (!sideEdge && freeFrom <= freeTo) x = Math.max(freeFrom, Math.min(freeTo, x));
+            else y = Math.max(left ? left[1] : 0, right ? right[1] : 0) + half + 6;
+        }
+    }
+    return { x: Math.round(x - half), y: Math.round(y - half), angle: Math.atan2(dy, dx) };
+}
+
 // key: [kind, seconds] (spec 4.5)
 export const TOASTS = Object.freeze({ sunk: ['success', 3], new_best: ['success', 6], water: ['warning', 3.5], out: ['warning', 3.5], limit: ['warning', 5], near_miss: ['info', 2.2], stuck: ['info', 4], limit_warning: ['warning', 3.5], limit_last: ['warning', 3.5], tutorial_camera: ['info', 3], quality_changed: ['info', 4], audio_error: ['warning', 6], storage_error: ['warning', 8], progress_reset: ['info', 8] });
 const MAX_TOASTS = 3;
 const MAX_TICK_MS = 120;
+const POINTER_SIZE = 44;
 
 // Heads-up display over the 3D stage. Every countdown follows the frame clock that
 // the game feeds to tick(), so banners and toasts pause with the window.
 export function createHud(elements, { tr, esc, icon }) {
-    const { hud, toasts, announcer } = elements;
+    const { hud, toasts, announcer, hint } = elements;
     hud.innerHTML = `<div class="mg-plaque" data-plaque><span class="mg-plaque-world" data-plaque-world></span><strong class="mg-plaque-hole" data-plaque-hole></strong><span class="mg-plaque-name" data-plaque-name></span><span class="mg-plaque-meta" data-plaque-meta hidden></span></div>
         <ol class="mg-chips" data-chips aria-label="${esc(tr('players'))}"></ol>
         <div class="mg-map" data-map></div>
         <div class="mg-banner" data-banner hidden><strong data-banner-title></strong><span data-banner-lines></span></div>
         <div class="mg-meter" data-meter hidden aria-hidden="true"><svg viewBox="0 0 96 96"><circle class="mg-meter-track" cx="48" cy="48" r="40"/><circle class="mg-meter-arc" data-meter-arc cx="48" cy="48" r="40" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 48 48)"/></svg><strong class="mg-meter-percent" data-meter-percent></strong><span class="mg-meter-distance" data-meter-distance></span></div>
-        <p class="mg-hint" data-hint hidden></p>`;
+        <div class="mg-cup-pointer" data-cup-pointer hidden aria-hidden="true">${icon('arrow')}</div>`;
     const $ = selector => hud.querySelector(selector);
     const plaque = { world: $('[data-plaque-world]'), hole: $('[data-plaque-hole]'), name: $('[data-plaque-name]'), meta: $('[data-plaque-meta]') };
     const mapElement = $('[data-map]');
     mapElement.innerHTML = `<button class="mg-map-toggle" data-action="map" aria-pressed="true" aria-label="${esc(tr('map'))}" title="${esc(tr('map'))}">${icon('map')}</button><div class="mg-map-frame" role="img" aria-label="${esc(tr('hole_map'))}"><canvas class="mg-map-lane"></canvas><canvas class="mg-map-live"></canvas></div>`;
     const map = createMinimap(mapElement);
     const chips = $('[data-chips]'), banner = $('[data-banner]'), bannerTitle = $('[data-banner-title]'), bannerLines = $('[data-banner-lines]');
-    const meter = $('[data-meter]'), arc = $('[data-meter-arc]'), percent = $('[data-meter-percent]'), distance = $('[data-meter-distance]'), hint = $('[data-hint]');
-    let clock = 0, bannerLeft = 0, bannerCount = 0, bannerText = null, hintText = '', meterAt = '';
+    const meter = $('[data-meter]'), arc = $('[data-meter-arc]'), percent = $('[data-meter-percent]'), distance = $('[data-meter-distance]'), pointer = $('[data-cup-pointer]');
+    let clock = 0, bannerLeft = 0, bannerCount = 0, bannerText = null, hintText = '', meterAt = '', pointerAt = '';
     const live = []; // { key, el, left }
 
     function announce(text) { announcer.textContent = text; }
+    // The HUD panels in the top corners as [inner x, bottom y] in stage pixels: plaque and map on the left, the chips on the right.
+    function hudZones() {
+        const base = hud.getBoundingClientRect();
+        const box = selector => { const rect = hud.querySelector(selector).getBoundingClientRect(); return rect.width ? [rect.left - base.left, rect.right - base.left, rect.bottom - base.top] : null; };
+        const left = [box('.mg-plaque'), box('.mg-map')].filter(Boolean), right = box('.mg-chips');
+        return { left: left.length ? [Math.max(...left.map(rect => rect[1])), Math.max(...left.map(rect => rect[2]))] : null, right: right ? [right[0], right[2]] : null };
+    }
     function dismiss(entry) { entry.el.remove(); const index = live.indexOf(entry); if (index >= 0) live.splice(index, 1); }
     function onToastClick(event) { const entry = live.find(item => item.el === event.target.closest('.mg-toast')); if (entry) dismiss(entry); }
     toasts.addEventListener('click', onToastClick);
@@ -116,6 +145,14 @@ export function createHud(elements, { tr, esc, icon }) {
             const next = `translate(${at.x}px, ${at.y}px)`;
             if (next !== meterAt) { meterAt = next; meter.style.transform = next; }
         },
+        // direction: result of scene.offscreenDirection() while the cup is outside the stage, or null to hide.
+        cupPointer(direction) {
+            if (!direction) { if (!pointer.hidden) pointer.hidden = true; return; }
+            if (pointer.hidden) pointer.hidden = false;
+            const at = placePointer(direction, hud.clientWidth, hud.clientHeight, POINTER_SIZE, 24, hudZones());
+            const next = `translate(${at.x}px, ${at.y}px) rotate(${at.angle.toFixed(3)}rad)`;
+            if (next !== pointerAt) { pointerAt = next; pointer.style.transform = next; }
+        },
         banner(title, lines, color, seconds, grade = '') {
             const extra = (lines || []).filter(Boolean);
             banner.style.setProperty('--mg-player', color);
@@ -155,11 +192,11 @@ export function createHud(elements, { tr, esc, icon }) {
             if (!banner.hidden && (bannerLeft -= dt) <= 0) { banner.hidden = true; banner.classList.remove('mg-banner-in'); }
             for (const entry of live.slice()) if ((entry.left -= dt) <= 0) dismiss(entry);
         },
-        inspect() { return { meter: !meter.hidden, bannerCount, banner: bannerText, toasts: live.map(item => item.key), map: map.inspect() }; },
+        inspect() { return { meter: !meter.hidden, pointer: !pointer.hidden, bannerCount, banner: bannerText, toasts: live.map(item => item.key), map: map.inspect() }; },
         dispose() {
             map.dispose();
             toasts.removeEventListener('click', onToastClick);
-            live.length = 0; toasts.replaceChildren(); hud.replaceChildren();
+            live.length = 0; toasts.replaceChildren(); hud.replaceChildren(); hint.textContent = ''; hint.hidden = true;
         }
     };
 }

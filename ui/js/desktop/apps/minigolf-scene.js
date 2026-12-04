@@ -47,6 +47,26 @@ function powerColor(value) {
     return powerTint;
 }
 
+// Ball marking: a ring round the ball's own equator and a dot on one pole, both a darker
+// shade of the player colour. They live in the ball's object space, so a rolling ball
+// visibly turns; a plain tinted sphere hides its spin. The template mesh is untouched.
+function markBall(material) {
+    material.onBeforeCompile = shader => {
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vGolfBall;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGolfBall = position;');
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vGolfBall;')
+            .replace('#include <color_fragment>', `#include <color_fragment>
+vec3 golfBallDir = normalize(vGolfBall);
+float golfBallRing = 1.0 - smoothstep(0.11, 0.17, abs(golfBallDir.y));
+float golfBallDot = smoothstep(0.86, 0.91, golfBallDir.y);
+diffuseColor.rgb *= 1.0 - 0.36 * max(golfBallRing, golfBallDot);`);
+    };
+    material.customProgramCacheKey = () => 'auragolf-ball';
+    return material;
+}
+
 function nameTag(text) {
     const label = Array.from(String(text || '').trim()).slice(0, MAX_NAME_LENGTH).join('') || 'Player';
     const surface = document.createElement('canvas');
@@ -118,7 +138,13 @@ const DRAG_DEAD_ZONE = 14;
 // Aim dots: a chain of instanced spheres along the predicted path. The radius grows with distance so the dots keep a minimum
 // on-screen size from the overview camera and stay small in the close aim camera.
 const AIM_DOT_SPACING = .28, AIM_DOT_FIRST = .32, AIM_DOT_MAX = 96, AIM_DOT_RADIUS = .045, AIM_DOT_MAX_RADIUS = .09, AIM_DOT_MIN_PX = 2.5, TAIL_SCALE = .75, TAIL_TINT = .55;
+// The dots travel away from the ball while aiming (metres per second) and taper towards the end of the preview.
+const AIM_FLOW_SPEED = .5, AIM_TAPER = .3;
+// The power ring, the bounce mark and the end marker keep a minimum on-screen size (pixels) from the far overview camera.
+const AIM_RING_MIN_PX = 9, AIM_END_MIN_PX = 3, AIM_BOUNCE_MIN_PX = 4.5, POWER_RING_RADIUS = .7, END_RADIUS = .07, BOUNCE_RADIUS = .12;
 const FLAG_NEAR = 1.8, FLAG_FAR = 2.2, FLAG_OPEN = .6, FLAG_RATE = 1 / .25;
+// A ghost closer than this (m, horizontal) to the active ball is hidden: two ball radii and a little air.
+const GHOST_OVERLAP = .34;
 const GLIDE_TIME = .4, SHAKE_TIME = .25, POP_TIME = .3, ORBIT_SWEEP = Math.PI * 2 / 3, ORBIT_BLEND = .4;
 const smoothstep = t => t * t * (3 - 2 * t);
 // easeOutBack with a 1.08 overshoot
@@ -200,8 +226,11 @@ export function createScene(host, options) {
     let aimCount = 0;
     const cupGlow = new THREE.Mesh(new THREE.RingGeometry(.35, .43, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd35a, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
     cupGlow.renderOrder = 2; cupGlow.visible = false;
-    const previewEnd = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffedb3, transparent: true, opacity: .9, depthWrite: false }));
+    const previewEnd = new THREE.Mesh(new THREE.SphereGeometry(END_RADIUS, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffedb3, transparent: true, opacity: .9, depthWrite: false }));
     previewEnd.visible = false;
+    // Ring on the lane where the preview meets its first rail; the dots after it are the rebound.
+    const bounceMark = new THREE.Mesh(new THREE.RingGeometry(BOUNCE_RADIUS - .03, BOUNCE_RADIUS, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
+    bounceMark.renderOrder = 2; bounceMark.visible = false;
     let preview = null, previewDirty = false, lastPreviewPower = -1;
     const forward = new THREE.Vector3();
     const powerRing = new THREE.Mesh(new THREE.RingGeometry(.56, .7, 48), new THREE.MeshBasicMaterial({ color: 0xdf914f, transparent: true, opacity: .85, side: THREE.DoubleSide, depthWrite: false }));
@@ -211,7 +240,7 @@ export function createScene(host, options) {
     restMark.rotation.x = -Math.PI / 2;
     restMark.visible = false;
     const blob = createBallShadow();
-    scene.add(aimDots, cupGlow, previewEnd, powerRing, restMark, blob);
+    scene.add(aimDots, cupGlow, previewEnd, bounceMark, powerRing, restMark, blob);
     const ball = new THREE.Group();
     scene.add(ball);
     const ghosts = new THREE.Group();
@@ -235,6 +264,8 @@ export function createScene(host, options) {
     // Chosen quality and effective tier stay separate; auto follows the governor.
     const tier = () => quality === 'auto' ? governor.tier : quality;
     const cfg = () => tierConfig(tier());
+    // Decorative motion runs on medium and high unless the player asked for reduced motion.
+    const motionOn = () => !reduced && cfg().motion;
     // One shader clock and motion switch feed the sky, water and every patched prop material.
     const shaderState = createShaderState();
     const fx = createFx(scene, LOOKS.pirate);
@@ -326,9 +357,9 @@ export function createScene(host, options) {
         if (quality === 'auto') governor.reset(elapsed);
         applyTier();
     }
-    // Walks the polyline at AIM_DOT_SPACING from AIM_DOT_FIRST; dots on segments from the first contact on belong to the tail.
-    function sampleAim(points, contact) {
-        let n = 0, walked = 0, next = AIM_DOT_FIRST;
+    // Walks the polyline at AIM_DOT_SPACING from AIM_DOT_FIRST (+ a travelling offset); dots on segments from the first contact on belong to the tail.
+    function sampleAim(points, contact, phase = 0) {
+        let n = 0, walked = 0, next = AIM_DOT_FIRST + phase;
         for (let i = 1; i < points.length && n < AIM_DOT_MAX; i++) {
             const a = points[i - 1], b = points[i], length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
             if (length < 1e-6) continue;
@@ -345,29 +376,43 @@ export function createScene(host, options) {
         aimCount = n; aimDots.count = n;
         if (aimDots.instanceColor) aimDots.instanceColor.needsUpdate = true;
     }
+    // Pixels per metre at `position` on screen; the camera moves, so this changes every frame.
+    function pixelsPerMeter(position) {
+        const span = 2 * Math.tan(camera.fov * Math.PI / 360);
+        return Math.max(1, host.clientHeight) / (span * Math.max(.1, camera.position.distanceTo(position)));
+    }
     // Radius in metres that keeps AIM_DOT_MIN_PX on screen, clamped; recomputed every frame because the camera moves.
     function fitAimDots() {
-        if (!aimDots.visible) return;
-        const span = 2 * Math.tan(camera.fov * Math.PI / 360), height = Math.max(1, host.clientHeight), cam = camera.position;
-        for (let i = 0; i < aimCount; i++) {
-            const x = aimPoints[i * 3], y = aimPoints[i * 3 + 1], z = aimPoints[i * 3 + 2];
-            const distance = Math.max(.1, Math.hypot(x - cam.x, y - cam.y, z - cam.z)), perMeter = height / (span * distance);
-            const r = Math.min(AIM_DOT_MAX_RADIUS, Math.max(AIM_DOT_RADIUS, AIM_DOT_MIN_PX / perMeter)) * (aimTail[i] ? TAIL_SCALE : 1);
-            dotMatrix.compose(dotPosition.set(x, y + r, z), dotRotation, dotScale.setScalar(r));
-            aimDots.setMatrixAt(i, dotMatrix);
+        if (aimDots.visible) {
+            const taper = aimCount > 1 ? AIM_TAPER / (aimCount - 1) : 0;
+            for (let i = 0; i < aimCount; i++) {
+                const x = aimPoints[i * 3], y = aimPoints[i * 3 + 1], z = aimPoints[i * 3 + 2];
+                const perMeter = pixelsPerMeter(dotPosition.set(x, y, z));
+                const r = Math.min(AIM_DOT_MAX_RADIUS, Math.max(AIM_DOT_RADIUS, AIM_DOT_MIN_PX / perMeter)) * (aimTail[i] ? TAIL_SCALE : 1) * (1 - taper * i);
+                dotMatrix.compose(dotPosition.set(x, y + r, z), dotRotation, dotScale.setScalar(r));
+                aimDots.setMatrixAt(i, dotMatrix);
+            }
+            aimDots.instanceMatrix.needsUpdate = true;
         }
-        aimDots.instanceMatrix.needsUpdate = true;
+        // The end marker and the bounce ring follow the dots: never smaller than their pixel floor from far away.
+        if (previewEnd.visible) previewEnd.scale.setScalar(Math.max(1, AIM_END_MIN_PX / pixelsPerMeter(previewEnd.position) / END_RADIUS));
+        if (bounceMark.visible) bounceMark.scale.setScalar(Math.max(1, AIM_BOUNCE_MIN_PX / pixelsPerMeter(bounceMark.position) / BOUNCE_RADIUS));
     }
     function updateAim() {
         const aiming = canAim && !cameraMode;
         powerRing.visible = aiming;
         const points = aiming && preview?.points?.length >= 2 ? preview.points : null;
-        if (points && (previewDirty || lastPreviewPower !== aimPower)) {
-            sampleAim(points, preview.contactIndex);
+        // The dots travel along the path while the scene moves; a still scene keeps them where they are.
+        const flow = points && motionOn() ? (elapsed * AIM_FLOW_SPEED) % AIM_DOT_SPACING : 0;
+        if (points && (previewDirty || lastPreviewPower !== aimPower || flow)) {
+            sampleAim(points, preview.contactIndex, flow);
             aimDots.material.color.copy(powerColor(aimPower));
             const end = points[points.length - 1];
             previewEnd.position.set(end[0], end[1] - .1, end[2]);
             previewEnd.material.color.setHex(preview.cup ? look.fx.gold : preview.hazard ? 0xff6b5e : 0xffedb3);
+            const hit = preview.contactIndex >= 0 ? points[preview.contactIndex] : null;
+            bounceMark.visible = !!hit;
+            if (hit) { bounceMark.position.set(hit[0], hit[1] - .16 + .014, hit[2]); bounceMark.material.color.copy(powerColor(aimPower)); }
             previewDirty = false;
             lastPreviewPower = aimPower;
             aimDots.visible = aimCount > 0;
@@ -375,14 +420,18 @@ export function createScene(host, options) {
         }
         aimDots.visible = !!points && aimCount > 0;
         previewEnd.visible = !!points;
+        if (!points) bounceMark.visible = false;
         cupGlow.visible = aiming && !!preview?.cup;
         if (cupGlow.visible) cupGlow.material.opacity = reduced ? .8 : .55 + .35 * Math.sin(elapsed * 4);
         if (aiming) {
             const ground = ball.position.y - .155;
             powerRing.position.set(ball.position.x, ground + .012, ball.position.z);
-            powerRing.scale.setScalar(.4 + 1.05 * aimPower);
+            // The ring grows with the power and never drops below its pixel floor, so it stays readable on a large course.
+            powerRing.scale.setScalar(Math.max(.4 + 1.05 * aimPower, AIM_RING_MIN_PX / pixelsPerMeter(ball.position) / POWER_RING_RADIUS));
             powerRing.material.color.copy(powerColor(aimPower));
         }
+        // The lie of a penalty stroke breathes a little, so it reads as a marker and not as part of the lane.
+        if (restMark.visible) restMark.scale.setScalar(motionOn() ? 1 + .12 * Math.sin(elapsed * 4) : 1);
         if (putter) {
             putter.visible = canAim || swing > 0;
             putter.position.copy(ball.position).add(puttOffset.set(-aimDirection[0] * (.38 + swing * .25), -.13, -aimDirection[1] * (.38 + swing * .25)));
@@ -488,6 +537,15 @@ export function createScene(host, options) {
         const x = (screenPoint.x + 1) * width / 2, y = (1 - screenPoint.y) * height / 2;
         return { x, y, visible: Number.isFinite(x) && Number.isFinite(y) && screenPoint.z > -1 && screenPoint.z < 1 && x >= 0 && x <= width && y >= 0 && y <= height };
     }
+    // Screen direction (x right, y down, length 1) from the stage centre towards a world point, also when the point
+    // lies behind the camera; the HUD puts its edge pointer there. null for a point straight above or below the view axis.
+    function offscreenDirection(position) {
+        if (!position || position.length < 3) return null;
+        screenPoint.set(position[0], position[1], position[2]).applyMatrix4(camera.matrixWorldInverse);
+        const length = Math.hypot(screenPoint.x, screenPoint.y);
+        if (!Number.isFinite(length) || length < 1e-6) return null;
+        return { x: screenPoint.x / length, y: -screenPoint.y / length };
+    }
     function setBall(position, rotation, color) {
         ball.position.fromArray(position);
         if (rotation) ball.quaternion.fromArray(rotation);
@@ -501,30 +559,48 @@ export function createScene(host, options) {
         blob.position.set(ball.position.x, ball.position.y - .152, ball.position.z);
         updateAim();
     }
+    // Ghosts are kept between turns: a mark and its name tag are reused for the same player, so no canvas
+    // texture is rebuilt on every turn. A mark that is not needed any more leaves the scene.
     function setGhosts(players, active) {
-        disposeTree(ghosts); ghosts.clear(); tags = [];
+        const pool = ghosts.children.slice();
+        tags = [];
         players.forEach((player, index) => {
             if (index === active || player.done || !player.position) return;
-            const mark = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), new THREE.MeshBasicMaterial({ color: colorValue(player.color), transparent: true, opacity: .33, depthWrite: false }));
-            mark.position.fromArray(player.position); ghosts.add(mark);
-            const tag = nameTag(player.name);
-            tag.position.set(player.position[0], player.position[1] + .46, player.position[2]);
-            ghosts.add(tag);
-            tags.push({ sprite: tag, x: player.position[0], y: player.position[1], z: player.position[2] });
+            let mark = pool.find(node => node.userData.name === player.name);
+            if (mark) pool.splice(pool.indexOf(mark), 1);
+            else {
+                mark = new THREE.Group();
+                mark.userData.name = player.name;
+                const sphere = new THREE.Mesh(new THREE.SphereGeometry(.16, 12, 8), new THREE.MeshBasicMaterial({ color: colorValue(player.color), transparent: true, opacity: .33, depthWrite: false }));
+                const tag = nameTag(player.name);
+                mark.userData.sphere = sphere; mark.userData.tag = tag;
+                mark.add(sphere, tag);
+                ghosts.add(mark);
+            }
+            mark.userData.sphere.material.color.set(colorValue(player.color));
+            mark.position.fromArray(player.position);
+            tags.push({ mark, sprite: mark.userData.tag, x: player.position[0], y: player.position[1], z: player.position[2] });
         });
+        for (const stale of pool) { ghosts.remove(stale); disposeTree(stale); }
+    }
+    function clearGhosts() {
+        for (const mark of ghosts.children.slice()) { ghosts.remove(mark); disposeTree(mark); }
+        tags = [];
     }
     // Keeps every tag 20 to 30 px tall on screen (0.34 m when that already fits) and hides it while its ghost sits under the active ball.
     function fitTags() {
         if (!tags.length) return;
         const span = 2 * Math.tan(camera.fov * Math.PI / 360), height = host.clientHeight;
         for (const tag of tags) {
-            const sprite = tag.sprite, near = Math.hypot(tag.x - ball.position.x, tag.z - ball.position.z) < .55;
-            sprite.visible = !near;
-            if (near) continue;
-            const perMeter = height / (span * Math.max(.1, sprite.position.distanceTo(camera.position)));
+            const sprite = tag.sprite, gap = Math.hypot(tag.x - ball.position.x, tag.z - ball.position.z);
+            // A ghost that overlaps the active ball (both on the tee, the same lie) is hidden: two spheres in one place fight over the depth.
+            tag.mark.visible = gap >= GHOST_OVERLAP;
+            sprite.visible = gap >= .55;
+            if (!sprite.visible) continue;
+            const perMeter = height / (span * Math.max(.1, tag.mark.position.distanceTo(camera.position)));
             const size = perMeter > 0 ? THREE.MathUtils.clamp(.34, 20 / perMeter, 30 / perMeter) : .34;
             sprite.scale.set(sprite.userData.aspect * size, size, 1);
-            sprite.position.y = tag.y + .3 + size / 2;
+            sprite.position.y = .3 + size / 2;
         }
     }
     // Sun and shadow camera cover the loaded island: ±9 m around its centre for the small P2 islands, wider for large ones.
@@ -569,6 +645,7 @@ export function createScene(host, options) {
         if (disposed || generation !== version) { disposeTree(gltf.scene); return false; }
         if (courseRoot) { scene.remove(courseRoot); disposeTree(courseRoot); }
         disposeTree(ball); ball.clear(); ballColorKey = null;
+        clearGhosts();
         if (putter) { scene.remove(putter); disposeTree(putter); putter = null; }
         props?.dispose(); props = null; sky?.dispose(); water?.dispose();
         petDecor?.dispose(); petDecor = null;
@@ -608,7 +685,7 @@ export function createScene(host, options) {
         const template = courseRoot.getObjectByName('ball-template');
         if (template) {
             template.removeFromParent(); template.position.set(0, 0, 0); template.quaternion.identity();
-            template.traverse(node => { if (node.isMesh) node.material = node.material.clone(); });
+            template.traverse(node => { if (node.isMesh) node.material = markBall(node.material.clone()); });
             ball.add(template);
         } else throw Error('ball_asset');
         putter = courseRoot.getObjectByName('putter-template');
@@ -756,7 +833,7 @@ export function createScene(host, options) {
             if (node) { node.position.fromArray(pose.position); node.quaternion.fromArray(pose.rotation); }
         }
         swing = Math.max(0, swing - dt * 3);
-        const motion = !reduced && cfg().motion;
+        const motion = motionOn();
         if (motion) shaderState.golfTime.value += dt;
         if (!reduced) for (const spin of spinNodes) spin.node.rotateOnAxis(spin.axis, spin.speed * dt);
         // The hole flag is authored in world space. Turning the node about Z orbits
@@ -833,7 +910,7 @@ export function createScene(host, options) {
         if (change && quality === 'auto') { applyTier(); if (change === 'down') options.onQuality?.('low'); }
     }
     return {
-        canvas, load, update, setBall, setGhosts, setAim, focusBall, burst, resetTrail: () => fx.resetTrail(), setQuality, frameTurn, setRestMark, panAt, setPreview, cancelDrag, screenPosition, skipIntro,
+        canvas, load, update, setBall, setGhosts, setAim, focusBall, burst, resetTrail: () => fx.resetTrail(), setQuality, frameTurn, setRestMark, panAt, setPreview, cancelDrag, screenPosition, offscreenDirection, skipIntro,
         glideToBall, orbitCup, shake, popBall, kickFlag: (amount = 1.2) => fx.kickFlag(amount),
         setFollow(value) { followEnabled = !!value; },
         setAimCamera(value) { aimCamEnabled = !!value; if (!value) camTween = null; },
