@@ -13,7 +13,7 @@ const appDir = path.join(root, 'ui/js/desktop/apps/startrader');
 const cssFile = path.join(root, 'ui/css/desktop-app-startrader-flight.css');
 const textFile = path.join(root, 'assets/startrader/i18n/en/j.json');
 const allowMissing = process.argv.includes('--allow-missing');
-const MY_FILES = ['input', 'prop-art', 'hud-radar', 'hud', 'view2d-fx', 'view2d-sky', 'view2d-scene', 'view2d-ships', 'view2d'];
+const MY_FILES = ['input', 'prop-art', 'hud-radar', 'hud', 'hud-guide', 'view2d-fx', 'view2d-sky', 'view2d-scene', 'view2d-ships', 'view2d'];
 const HUD = ['hud', 'hud-radar'];
 const VIEW = ['view2d', 'view2d-fx', 'view2d-sky', 'view2d-scene', 'view2d-ships'];
 const J = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
@@ -2479,6 +2479,101 @@ await check('flow-logic-hints-arrival-failures', ['flow-logic'], () => {
     const b = { id: 'm2', state: 'active' };
     deq(L.newFailures([a, b], seen).map((m) => m.id), ['m1'], 'only failed missions');
     deq(L.newFailures([a, { id: 'm3', state: 'failed' }], seen).map((m) => m.id), ['m3'], 'each mission once');
+});
+
+// ---- starter help in flight (hud-guide) ------------------------------------------------------------------------
+const GUIDE = ['hud-guide', 'input'];
+const gkeys = { land: 'L', jump: 'J', auto: 'P', map: 'M', sos: 'G' };
+
+function guideEnv(o = {}) {
+    const env = makeEnv({ modules: ['input', 'hud-guide'] });
+    const ST = env.ST;
+    ST.galaxy.system = (seed, g, id) => ({ name: 'Sys' + id });
+    ST.sim.landInfo = () => o.land || null;
+    ST.sim.canJump = () => o.canJump || { ok: true, reason: null, need: 0 };
+    ST.course = { nextHop: () => o.hop || null };
+    ST.routes = { gateOf: () => ({ toG: 1 }) };
+    ST.world = { galaxy: () => ({}) };
+    ST.galaxy.universe = () => ({ galaxies: [{ name: 'A' }, { name: 'Gal B' }] });
+    ST.ships.stats = () => ({ fuel: 100 });
+    return env;
+}
+
+await check('flight-guide-objective', GUIDE, () => {
+    const id = (env, sim, world) => { const r = env.ST.hudGuide.objective(world || mkWorld(), sim, gkeys); return r && r.id; };
+    let env = guideEnv();
+    assert.equal(id(env, mkSim()), 'pick_port');
+    assert.equal(id(env, mkSim({ end: { kind: 'dead' } })), null);
+    assert.equal(id(env, mkSim({ jump: { toS: 4 } })), 'charging');
+    deq(env.ST.hudGuide.objective(mkWorld(), mkSim({ jump: { toS: 4 } }), gkeys), { id: 'charging', params: { system: 'Sys4' } });
+    assert.equal(id(env, mkSim({ travel: { t: 1, total: 5 } })), 'travel');
+    assert.equal(id(env, mkSim({ nav: { kind: 'body', id: 'g0-s0-b1' } })), 'to_port');
+    assert.equal(id(env, mkSim({ nav: { kind: 'body', id: 'g0-s0-star' } })), 'pick_port', 'a body without a port');
+    const low = mkWorld();
+    low.player.ship.fuel = 20;
+    assert.equal(id(env, mkSim(), low), 'sos');
+    env = guideEnv({ land: { kind: 'ready', bodyId: 'b' } });
+    deq(env.ST.hudGuide.objective(mkWorld(), mkSim(), gkeys), { id: 'land', params: { key: 'L', port: 'Lykos Prime' } });
+    env = guideEnv({ land: { kind: 'blocked', bodyId: 'b', reason: 'fast' } });
+    assert.equal(id(env, mkSim()), 'land_wait');
+    env = guideEnv({ land: { kind: 'noport', bodyId: 'b' } });
+    assert.equal(id(env, mkSim()), 'pick_port');
+    const hop = { kind: 'jump', s: 2 };
+    env = guideEnv({ hop });
+    deq(env.ST.hudGuide.objective(mkWorld(), mkSim(), gkeys), { id: 'jump', params: { key: 'J', system: 'Sys2' } });
+    env = guideEnv({ hop, canJump: { ok: false, reason: 'near_body', need: 100 } });
+    assert.equal(id(env, mkSim()), 'to_jump', 'nav not on the jump point');
+    assert.equal(id(env, mkSim({ nav: { kind: 'jump', id: 2 } })), 'clear');
+    env = guideEnv({ hop, canJump: { ok: false, reason: 'docking', need: 0 } });
+    assert.equal(id(env, mkSim()), 'jump_blocked');
+    env = guideEnv({ hop: { kind: 'gate', s: 0, toG: 1 } });
+    assert.equal(env.ST.hudGuide.objective(mkWorld(), mkSim(), gkeys).params.system, 'Gal B');
+});
+
+await check('flight-guide-legend-quiet', GUIDE, () => {
+    const G = guideEnv().ST.hudGuide;
+    const rows = G.legend({ controls: 'keyboard' }, '2d');
+    deq(rows.map((r) => r.id), ['thrust', 'turn', 'map', 'auto', 'jump', 'land', 'help']);
+    deq(rows.map((r) => r.codes), [['KeyW', 'KeyS'], ['KeyA', 'KeyD'], ['KeyM'], ['KeyP'], ['KeyJ'], ['KeyL'], ['F1']]);
+    assert.equal(G.legend({ controls: 'mouse' }, '2d')[1].id, 'aim');
+    assert.equal(G.legend({ controls: 'mouse' }, '3d')[1].id, 'turn');
+    assert.equal(G.quiet({ flags: {} }), false, 'legacy keeps the old toasts');
+    assert.equal(G.quiet({ flags: { guide: 3 } }), true);
+    assert.equal(G.quiet({ flags: { guide: 4 } }), true);
+    assert.equal(G.quiet({ flags: { tipsOff: true } }), true);
+    assert.equal(G.quiet(null), false);
+});
+
+await check('flight-guide-dom', GUIDE, () => {
+    const env = guideEnv();
+    const host = new FakeEl('div');
+    const g = env.ST.hudGuide.create({ host, el: elHelper(env), t, settings: () => ({ controls: 'keyboard' }) });
+    assert.equal(g.root.parentNode, host);
+    const sim = mkSim();
+    const on = { flags: { guide: 3 }, seed: 's', player: { ship: { fuel: 60 } }, loc: { g: 0, s: 0 } };
+    g.update(sim, on, { now: 1000, viewKind: '2d' });
+    assert.equal(g.root.hidden, false);
+    assert.equal(byClass(g.root, 'stt-hud-guide-row').length, 7);
+    assert.ok(byClass(g.root, 'stt-hud-guide-goal')[0].children.length > 0);
+    const caps = byClass(g.root, 'stt-hud-guide-cap').map((n) => n.textContent);
+    assert.ok(caps.includes('W') && caps.includes('F1'), caps.join());
+    // within the write interval nothing is rebuilt
+    const goal = byClass(g.root, 'stt-hud-guide-goal')[0];
+    const first = goal.children[0];
+    g.update(sim, on, { now: 1100, viewKind: '2d' });
+    assert.equal(goal.children[0], first);
+    g.update(sim, on, { now: 1300, viewKind: '2d' });
+    assert.equal(goal.children[0], first, 'same signature keeps the nodes');
+    g.update(sim, { flags: {} , seed: 's', player: { ship: { fuel: 60 } }, loc: { g: 0, s: 0 } }, { now: 1400 });
+    assert.equal(g.root.hidden, true, 'legacy save: no panel');
+    g.update(sim, { flags: { guide: 3, tipsOff: true } }, { now: 1500 });
+    assert.equal(g.root.hidden, true, 'tipsOff');
+    g.update(sim, on, { now: 1600 });
+    assert.equal(g.root.hidden, false);
+    g.update(null, on, { now: 1700 });
+    assert.equal(g.root.hidden, true, 'no sim (hyper, hub)');
+    g.dispose();
+    assert.equal(g.root.parentNode, null);
 });
 
 console.log((failed ? 'FAILED' : 'ok') + ' ' + passed + ' passed' + (pending ? ', ' + pending + ' pending' : ''));

@@ -309,6 +309,7 @@
                 settings: () => S.ctx.settings, lang: S.ctx.locale, fmt: S.ctx.fmt, signal: S.ctx.signal,
                 onAction: (id) => runAction(id)
             }), 'hud') || null;
+            if (!S.guideHud && ST.hudGuide) S.guideHud = guard(() => ST.hudGuide.create({ host: (S.hud && S.hud.root) || S.ctx.layers.hud, el: S.kit.el, t: S.ctx.texts.t, settings: () => S.ctx.settings }), 'guide') || null;
         }
 
         function ensureInput() {
@@ -767,7 +768,7 @@
             // launchHint: how to plan a course when there is none, else the keys of a short trip for the first flights
             S.track(entered.then(() => {
                 if (S.sim !== sim || S.state !== 'space' || S.disposed) return;
-                const key = guard(() => ST.flowLogic.launchHint(world, sim), 'hint');
+                const key = ST.hudGuide && ST.hudGuide.quiet(world) ? null : guard(() => ST.flowLogic.launchHint(world, sim), 'hint');
                 if (key) S.toast(key, 'info');
             }));
             return true;
@@ -844,6 +845,7 @@
                 return;
             }
             if (S.hud && S.state === 'space') guard(() => S.hud.update(S.sim, S.world, frame), 'hud');
+            if (S.guideHud) guard(() => S.guideHud.update(S.state === 'space' ? S.sim : null, S.world, frame), 'guide');
         }
 
         function frame(ts) {
@@ -964,6 +966,8 @@
         function disposeParts() {
             if (S.hud) guard(() => S.hud.dispose(), 'hud');
             S.hud = null;
+            if (S.guideHud) guard(() => S.guideHud.dispose(), 'guide');
+            S.guideHud = null;
             if (S.input) guard(() => S.input.dispose(), 'input');
             S.input = null;
             disposeView();

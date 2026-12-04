@@ -1,1 +1,24 @@
-{}
+{
+ "startrader.flightguide.tag": "ALS NÄCHSTES",
+ "startrader.flightguide.keys_title": "Tasten",
+ "startrader.flightguide.goal_charging": "Sprung lädt, nächster Halt {system}.",
+ "startrader.flightguide.goal_travel": "Schnellreise läuft.",
+ "startrader.flightguide.goal_land": "{port}: Drück {key} zum Landen.",
+ "startrader.flightguide.goal_land_wait": "{port}: Die Landeanzeige in der Mitte sagt dir, was noch fehlt.",
+ "startrader.flightguide.goal_to_jump": "Dein Navi-Ziel ist nicht der Sprungpunkt: Drück {map}, nochmal KURS SETZEN, dann {auto}.",
+ "startrader.flightguide.goal_jump": "Drück {key} für den Sprung nach {system}.",
+ "startrader.flightguide.goal_clear": "Drück {auto}: Der Autopilot fliegt zum Sprungpunkt und springt dort von selbst. Oder flieg selbst weiter hinaus und drück {key}.",
+ "startrader.flightguide.goal_jump_blocked": "Das NAV-Feld zeigt, warum der Sprung noch nicht geht.",
+ "startrader.flightguide.goal_to_port": "{key} bringt dich per Schnellreise zu {port}.",
+ "startrader.flightguide.goal_pick_port": "Drück {map}, wähl auf der Systemkarte einen Hafen, dann {auto} für die Schnellreise.",
+ "startrader.flightguide.goal_sos": "Treibstoff fast leer: {key} ruft Hilfe.",
+ "startrader.flightguide.key_thrust": "Schub / Bremse",
+ "startrader.flightguide.key_turn": "Drehen",
+ "startrader.flightguide.key_aim": "Zielen",
+ "startrader.flightguide.key_mouse": "Maus",
+ "startrader.flightguide.key_map": "Karte",
+ "startrader.flightguide.key_auto": "Schnellreise",
+ "startrader.flightguide.key_jump": "Springen",
+ "startrader.flightguide.key_land": "Landen",
+ "startrader.flightguide.key_help": "Hilfe"
+}

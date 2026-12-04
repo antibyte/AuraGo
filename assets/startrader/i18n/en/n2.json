@@ -1,1 +1,24 @@
-{}
+{
+ "startrader.flightguide.tag": "NEXT",
+ "startrader.flightguide.keys_title": "Keys",
+ "startrader.flightguide.goal_charging": "Jump charging, next stop {system}.",
+ "startrader.flightguide.goal_travel": "Quick travel under way.",
+ "startrader.flightguide.goal_land": "{port}: press {key} to land.",
+ "startrader.flightguide.goal_land_wait": "{port}: the landing prompt in the middle says what is still missing.",
+ "startrader.flightguide.goal_to_jump": "Your nav target is not the jump point: press {map}, SET COURSE again, then {auto}.",
+ "startrader.flightguide.goal_jump": "Press {key} to jump to {system}.",
+ "startrader.flightguide.goal_clear": "Press {auto}: the autopilot flies to the jump point and jumps by itself. Or fly further out and press {key}.",
+ "startrader.flightguide.goal_jump_blocked": "The NAV panel says why the jump cannot start yet.",
+ "startrader.flightguide.goal_to_port": "{key} takes you to {port} by quick travel.",
+ "startrader.flightguide.goal_pick_port": "Press {map}, pick a port on the system map, then {auto} for quick travel.",
+ "startrader.flightguide.goal_sos": "Fuel almost gone: {key} calls for help.",
+ "startrader.flightguide.key_thrust": "Thrust / brake",
+ "startrader.flightguide.key_turn": "Turn",
+ "startrader.flightguide.key_aim": "Aim",
+ "startrader.flightguide.key_mouse": "Mouse",
+ "startrader.flightguide.key_map": "Map",
+ "startrader.flightguide.key_auto": "Quick travel",
+ "startrader.flightguide.key_jump": "Jump",
+ "startrader.flightguide.key_land": "Land",
+ "startrader.flightguide.key_help": "Help"
+}

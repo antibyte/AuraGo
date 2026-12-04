@@ -858,6 +858,80 @@
     opacity: 0.92;
 }
 
+/* ---- starter help in flight: the next goal and the keys (shown while the starter help runs) ------------------------ */
+.stt-app .stt-hud-guide {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    justify-self: start;
+    box-sizing: border-box;
+    width: clamp(180px, 30cqmin, 290px);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4em;
+    background: linear-gradient(180deg, rgba(16, 14, 34, 0.9), rgba(10, 8, 22, 0.85));
+}
+
+.stt-app .stt-hud-guide-tag {
+    font-family: var(--stt-hud-head);
+    font-weight: 700;
+    font-size: 1.05em;
+    letter-spacing: 0.18em;
+    color: var(--stt-hud-amber);
+}
+
+.stt-app .stt-hud-guide-goal {
+    font-size: 1.1em;
+    line-height: 1.5;
+    color: var(--stt-hud-cream);
+    overflow-wrap: anywhere;
+}
+
+.stt-app .stt-hud-guide-name {
+    font-weight: 700;
+    color: var(--stt-hud-cyan);
+}
+
+.stt-app .stt-hud-guide-cap {
+    margin: -0.2em 0.2em;
+    vertical-align: middle;
+    color: var(--stt-hud-amber);
+    border-color: var(--stt-hud-edge);
+}
+
+.stt-app .stt-hud-guide-keys {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+    margin-top: 0.1em;
+    padding-top: 0.5em;
+    border-top: 1px solid rgba(255, 179, 71, 0.22);
+}
+
+.stt-app .stt-hud-guide-keys-title {
+    font-family: var(--stt-hud-head);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-size: 0.9em;
+    opacity: 0.7;
+}
+
+.stt-app .stt-hud-guide-row {
+    display: grid;
+    grid-template-columns: 3.7em minmax(0, 1fr);
+    align-items: center;
+    gap: 0.6em;
+}
+
+.stt-app .stt-hud-guide-caps {
+    display: inline-flex;
+    gap: 0.25em;
+}
+
+.stt-app .stt-hud-guide-label {
+    opacity: 0.9;
+}
+
 /* ---- late [hidden] rules so display declarations above never win over the attribute -------------------------- */
 .stt-app .stt-hud [hidden] {
     display: none;
@@ -874,6 +948,16 @@
 .stt-app:has(.stt-touch:not([hidden])) .stt-hud-target .stt-hud-sprite,
 .stt-app:has(.stt-touch:not([hidden])) .stt-hud-target .stt-hud-cargo,
 .stt-app:has(.stt-touch:not([hidden])) .stt-hud-weapons {
+    display: none;
+}
+
+.stt-app:has(.stt-touch:not([hidden])) .stt-hud-guide {
+    grid-column: 3;
+    justify-self: end;
+    width: clamp(150px, 24cqmin, 220px);
+}
+
+.stt-app:has(.stt-touch:not([hidden])) .stt-hud-guide-keys {
     display: none;
 }
 
@@ -906,6 +990,18 @@
 @container (max-height: 520px) {
     .stt-app .stt-hud-target .stt-hud-sprite,
     .stt-app .stt-hud-target .stt-hud-cargo {
+        display: none;
+    }
+}
+
+@container (max-height: 620px) {
+    .stt-app .stt-hud-guide-keys {
+        display: none;
+    }
+}
+
+@container (max-height: 380px) {
+    .stt-app .stt-hud-guide-tag {
         display: none;
     }
 }
