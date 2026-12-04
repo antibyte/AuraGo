@@ -10847,6 +10847,1555 @@
    "tool": "Codex image generation",
    "source": "prop-stage.png",
    "sourceSha256": "66cc45c0590ea7a9829468e56fb3f00368195c0cef95602017f7a51e1421c494"
+  },
+  {
+   "id": "hero-knight-move",
+   "file": "hero-knight-move.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "idle",
+   "clips": {
+    "idle": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 160,
+     "loop": true
+    },
+    "run": {
+     "frames": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "ms": 85,
+     "loop": true
+    },
+    "walk": {
+     "frames": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "ms": 130,
+     "loop": true
+    },
+    "takeoff": {
+     "frames": [
+      10
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "rise": {
+     "frames": [
+      11
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "apex": {
+     "frames": [
+      12
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "fall": {
+     "frames": [
+      13
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "land": {
+     "frames": [
+      14
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "skid": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero movement sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE WARDEN, the knight hero: a young human knight with short tousled chestnut-brown hair and a determined face, polished silver plate armour (rounded pauldrons, breastplate, gauntlets, greaves and sabatons) over a royal-blue tabard with gold trim and a small white cross emblem on the chest, a brown leather belt, a long flowing royal-blue cape, and a straight steel longsword with a gold crossguard in his right hand. Sturdy, heroic, compact proportions (about 4.5 heads tall). The attached reference image shows, from left to right: three frames of THIS SAME HERO from the game's close-up duel sheet (copy the character design, face, hair, colours, armour or clothes and weapon exactly), the same hero from the top-down sheet, the OLD small placeholder side-view sprite (keep only the pose idea, NOT its pixel style) and an enemy that already exists in the game (match its painted pixel-art style, outline thickness, shading and level of detail). Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: an idle breathing loop, standing relaxed with the sword held low and forward, slight chest rise, hair and cape or ponytail stirring. Frames 5-10: a smooth six-frame running cycle leaning slightly forward (5 right foot forward contact, 6 down, 7 passing, 8 left foot forward contact, 9 down, 10 passing). Frame 11: jump take-off, crouched with knees bent about to spring. Frame 12: rising jump, body stretched upward, one knee raised. Frame 13: jump apex, legs tucked. Frame 14: falling, legs reaching down, hair and cloth blown upward. Frame 15: landing, knees deeply bent absorbing the impact. Frame 16: skid brake, leaning back with the front heel dug in. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-knight-move.png",
+   "sourceSha256": "8e2434fe080b3ac64fa4efb295e32f1a77864c7b013ade5968d83ca00ffcc02b"
+  },
+  {
+   "id": "hero-knight-action",
+   "file": "hero-knight-action.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "attack",
+   "clips": {
+    "attack": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 55,
+     "loop": false
+    },
+    "charge": {
+     "frames": [
+      4,
+      5
+     ],
+     "ms": 110,
+     "loop": true
+    },
+    "release": {
+     "frames": [
+      6,
+      7
+     ],
+     "ms": 70,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      8,
+      9
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "death": {
+     "frames": [
+      10,
+      11,
+      12,
+      13
+     ],
+     "ms": 160,
+     "loop": false
+    },
+    "special": {
+     "frames": [
+      14,
+      15
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "special_a": {
+     "frames": [
+      14
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "special_b": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero combat sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE WARDEN, the knight hero: a young human knight with short tousled chestnut-brown hair and a determined face, polished silver plate armour (rounded pauldrons, breastplate, gauntlets, greaves and sabatons) over a royal-blue tabard with gold trim and a small white cross emblem on the chest, a brown leather belt, a long flowing royal-blue cape, and a straight steel longsword with a gold crossguard in his right hand. Sturdy, heroic, compact proportions (about 4.5 heads tall). The attached reference image shows, on the left, five frames of THIS SAME HERO from the game's side-view movement sheet: copy the character design, proportions, head size, colours, outline and pixel style EXACTLY, so the new frames can be mixed with those frames in one animation; then the same hero from the duel sheet and an enemy for the overall style. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: a sword slash (1 anticipation with the sword drawn back over the shoulder, 2 fast horizontal slash at full extension, 3 follow-through with the blade low in front, 4 recovery to guard). Frames 5-6: charging a power strike, knees bent, sword held back low with both hands, the blade glowing with pale cyan rune light along its edge (a two-frame shimmer; the glow stays on the blade). Frames 7-8: the charged release (7 a rising cleave with the glowing blade high above the head, 8 the blow slammed down in front at full extension). Frames 9-10: hurt, recoiling backwards and wincing (9), staggering (10). Frames 11-14: defeat (11 knees buckling, 12 down on one knee leaning on the sword, 13 collapsing sideways, 14 lying on the ground on his front, resting on the same baseline). Frames 15-16: the downward slam (15 plunging straight down in mid-air with the sword pointing down in both hands and legs tucked, 16 impact crouch with the sword tip planted in the ground in front). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-knight-action.png",
+   "sourceSha256": "7347afe62d13278c08299f3715db42dc519ab46a63a0c7102188d787b617cb1b"
+  },
+  {
+   "id": "hero-knight-trav",
+   "file": "hero-knight-trav.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "ladder",
+   "clips": {
+    "ladder": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 120,
+     "loop": true
+    },
+    "rope": {
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": 120,
+     "loop": true
+    },
+    "hang": {
+     "frames": [
+      8
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "hang_swing": {
+     "frames": [
+      9
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "wall": {
+     "frames": [
+      10,
+      11
+     ],
+     "ms": 140,
+     "loop": true
+    },
+    "walljump": {
+     "frames": [
+      12
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "ledge": {
+     "frames": [
+      13
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "ledge_up": {
+     "frames": [
+      14
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "victory": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero traversal sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE WARDEN, the knight hero: a young human knight with short tousled chestnut-brown hair and a determined face, polished silver plate armour (rounded pauldrons, breastplate, gauntlets, greaves and sabatons) over a royal-blue tabard with gold trim and a small white cross emblem on the chest, a brown leather belt, a long flowing royal-blue cape, and a straight steel longsword with a gold crossguard in his right hand. Sturdy, heroic, compact proportions (about 4.5 heads tall). The attached reference image shows, on the left, five frames of THIS SAME HERO from the game's side-view movement sheet: copy the character design, proportions, head size, colours, outline and pixel style EXACTLY, so the new frames can be mixed with those frames in one animation; then the same hero from the duel sheet and an enemy for the overall style. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: climbing a ladder seen from BEHIND (back view), reaching up with alternating hands and feet; the ladder is not drawn. Frames 5-8: climbing a vertical rope seen from BEHIND, both hands gripping above the head in alternation, as if around an undrawn vertical line through the centre of the cell. Frames 9-10: hanging from a swinging rope, side view facing RIGHT, both arms stretched straight up with the fists together above the head gripping an undrawn rope, the body hanging below (9 legs straight down, 10 legs swung forward). Frames 11-12: a wall slide: an undrawn wall stands directly at the LEFT side of the hero; the hero faces RIGHT, away from the wall, back and left hand pressed against it, one knee raised, sliding down slowly with hair and cloth blown upward (two slightly different frames). Frame 13: the wall jump kick-off, pushing away to the right from the undrawn wall on the left, body diagonal, legs extended back to the left. Frame 14: hanging from a ledge: an undrawn ledge is directly in front of the hero at the top RIGHT; the hero faces RIGHT, both arms reaching up gripping the ledge edge, body hanging straight below, feet dangling. Frame 15: climbing up over that ledge, elbows bent pulling up, one knee raised high. Frame 16: a triumphant victory pose, standing tall and raising his sword high. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-knight-trav.png",
+   "sourceSha256": "75d4bc9479d5c15c2435222291209e1ceadb85fc3f7eed1aeff879cb98915c05"
+  },
+  {
+   "id": "hero-ranger-move",
+   "file": "hero-ranger-move.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "idle",
+   "clips": {
+    "idle": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 160,
+     "loop": true
+    },
+    "run": {
+     "frames": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "ms": 85,
+     "loop": true
+    },
+    "walk": {
+     "frames": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "ms": 130,
+     "loop": true
+    },
+    "takeoff": {
+     "frames": [
+      10
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "rise": {
+     "frames": [
+      11
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "apex": {
+     "frames": [
+      12
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "fall": {
+     "frames": [
+      13
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "land": {
+     "frames": [
+      14
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "skid": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero movement sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE RANGER, the heroine: a young human woman with a long bright copper-red ponytail and a fringe, a fitted forest-green tunic with a brown leather belt and bracers, light brown leggings, knee-high brown leather boots, a brown leather quiver of white-fletched arrows on her back and a curved wooden short bow in her left hand. Agile, slender and athletic, compact proportions (about 4.5 heads tall). The attached reference image shows, from left to right: three frames of THIS SAME HERO from the game's close-up duel sheet (copy the character design, face, hair, colours, armour or clothes and weapon exactly), the same hero from the top-down sheet, the OLD small placeholder side-view sprite (keep only the pose idea, NOT its pixel style) and an enemy that already exists in the game (match its painted pixel-art style, outline thickness, shading and level of detail). Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: an idle breathing loop, standing relaxed with the bow held low in the left hand, slight chest rise, hair and cape or ponytail stirring. Frames 5-10: a smooth six-frame running cycle leaning slightly forward (5 right foot forward contact, 6 down, 7 passing, 8 left foot forward contact, 9 down, 10 passing). Frame 11: jump take-off, crouched with knees bent about to spring. Frame 12: rising jump, body stretched upward, one knee raised. Frame 13: jump apex, legs tucked. Frame 14: falling, legs reaching down, hair and cloth blown upward. Frame 15: landing, knees deeply bent absorbing the impact. Frame 16: skid brake, leaning back with the front heel dug in. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-ranger-move.png",
+   "sourceSha256": "ecaf16d8f2e1cc602a50e80e81e88e17b8d0f243b8a3f51471c42ad2c0814058"
+  },
+  {
+   "id": "hero-ranger-action",
+   "file": "hero-ranger-action.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "attack",
+   "clips": {
+    "attack": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 55,
+     "loop": false
+    },
+    "charge": {
+     "frames": [
+      4,
+      5
+     ],
+     "ms": 110,
+     "loop": true
+    },
+    "release": {
+     "frames": [
+      6,
+      7
+     ],
+     "ms": 70,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      8,
+      9
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "death": {
+     "frames": [
+      10,
+      11,
+      12,
+      13
+     ],
+     "ms": 160,
+     "loop": false
+    },
+    "special": {
+     "frames": [
+      14,
+      15
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "special_a": {
+     "frames": [
+      14
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "special_b": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero combat sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE RANGER, the heroine: a young human woman with a long bright copper-red ponytail and a fringe, a fitted forest-green tunic with a brown leather belt and bracers, light brown leggings, knee-high brown leather boots, a brown leather quiver of white-fletched arrows on her back and a curved wooden short bow in her left hand. Agile, slender and athletic, compact proportions (about 4.5 heads tall). The attached reference image shows, on the left, five frames of THIS SAME HERO from the game's side-view movement sheet: copy the character design, proportions, head size, colours, outline and pixel style EXACTLY, so the new frames can be mixed with those frames in one animation; then the same hero from the duel sheet and an enemy for the overall style. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: a bow shot (1 nocking an arrow, 2 full draw aiming straight forward, 3 release with the string snapping forward and the arm following through, 4 recovery lowering the bow). Frames 5-6: charging a power shot, full draw held with knees bent, the arrowhead glowing with pale cyan rune light (a two-frame shimmer; the glow stays on the arrowhead). Frames 7-8: the charged release (7 the power shot with strong recoil leaning back, 8 recovering a step back). Frames 9-10: hurt, recoiling backwards and wincing (9), staggering (10). Frames 11-14: defeat (11 knees buckling, 12 down on one knee, 13 collapsing sideways, 14 lying on the ground on her side, resting on the same baseline). Frames 15-16: a dash (15 a low fast forward lunge with the ponytail streaming behind, 16 the stretched dash pose further forward, almost horizontal). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-ranger-action.png",
+   "sourceSha256": "24089d998563c6155e15587ed8fdfdcd7f9af39791dce8be83eeef158ac990e2"
+  },
+  {
+   "id": "hero-ranger-trav",
+   "file": "hero-ranger-trav.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "ladder",
+   "clips": {
+    "ladder": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 120,
+     "loop": true
+    },
+    "rope": {
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": 120,
+     "loop": true
+    },
+    "hang": {
+     "frames": [
+      8
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "hang_swing": {
+     "frames": [
+      9
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "wall": {
+     "frames": [
+      10,
+      11
+     ],
+     "ms": 140,
+     "loop": true
+    },
+    "walljump": {
+     "frames": [
+      12
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "ledge": {
+     "frames": [
+      13
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "ledge_up": {
+     "frames": [
+      14
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "victory": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero traversal sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE RANGER, the heroine: a young human woman with a long bright copper-red ponytail and a fringe, a fitted forest-green tunic with a brown leather belt and bracers, light brown leggings, knee-high brown leather boots, a brown leather quiver of white-fletched arrows on her back and a curved wooden short bow in her left hand. Agile, slender and athletic, compact proportions (about 4.5 heads tall). The attached reference image shows, on the left, five frames of THIS SAME HERO from the game's side-view movement sheet: copy the character design, proportions, head size, colours, outline and pixel style EXACTLY, so the new frames can be mixed with those frames in one animation; then the same hero from the duel sheet and an enemy for the overall style. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: climbing a ladder seen from BEHIND (back view), reaching up with alternating hands and feet; the ladder is not drawn. Frames 5-8: climbing a vertical rope seen from BEHIND, both hands gripping above the head in alternation, as if around an undrawn vertical line through the centre of the cell. Frames 9-10: hanging from a swinging rope, side view facing RIGHT, both arms stretched straight up with the fists together above the head gripping an undrawn rope, the body hanging below (9 legs straight down, 10 legs swung forward). Frames 11-12: a wall slide: an undrawn wall stands directly at the LEFT side of the hero; the hero faces RIGHT, away from the wall, back and left hand pressed against it, one knee raised, sliding down slowly with hair and cloth blown upward (two slightly different frames). Frame 13: the wall jump kick-off, pushing away to the right from the undrawn wall on the left, body diagonal, legs extended back to the left. Frame 14: hanging from a ledge: an undrawn ledge is directly in front of the hero at the top RIGHT; the hero faces RIGHT, both arms reaching up gripping the ledge edge, body hanging straight below, feet dangling. Frame 15: climbing up over that ledge, elbows bent pulling up, one knee raised high. Frame 16: a triumphant victory pose, standing tall and raising her bow high with a grin. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-ranger-trav.png",
+   "sourceSha256": "96e43b3e47c3d603e8864583165b8a1c0386639ff3d558c2d3d4f25f1f272fa2"
+  },
+  {
+   "id": "hero-runeweaver-move",
+   "file": "hero-runeweaver-move.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "idle",
+   "clips": {
+    "idle": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 160,
+     "loop": true
+    },
+    "run": {
+     "frames": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "ms": 85,
+     "loop": true
+    },
+    "walk": {
+     "frames": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "ms": 130,
+     "loop": true
+    },
+    "takeoff": {
+     "frames": [
+      10
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "rise": {
+     "frames": [
+      11
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "apex": {
+     "frames": [
+      12
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "fall": {
+     "frames": [
+      13
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "land": {
+     "frames": [
+      14
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "skid": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero movement sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE RUNE-WEAVER, the third heroine: a young human woman with raven-black hair in a short practical bob with a single thin braid behind one ear, amber eyes, a deep plum-violet short hooded cape (hood down) with glowing cyan rune embroidery along its hem, a dark teal belted tunic over charcoal leggings, brown leather bracers and knee-high boots, a small satchel of rune stones on her hip, and a slender dark-wood staff a little taller than her shoulder, topped with a forked iron head that cradles a glowing cyan rune crystal, held in her right hand. Nimble, compact proportions (about 4.5 heads tall). The attached reference image shows two OTHER heroes of the same game (a knight and a ranger) from their side-view movement sheets: draw this new heroine at exactly the same scale, proportions, head size, outline thickness, shading and pixel style, so the three heroes look like one cast; on the right an enemy of the game for the overall style. Do NOT copy their clothes, hair or weapons. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: an idle breathing loop, standing relaxed with the staff held upright beside her, slight chest rise, hair and cape or ponytail stirring. Frames 5-10: a smooth six-frame running cycle leaning slightly forward (5 right foot forward contact, 6 down, 7 passing, 8 left foot forward contact, 9 down, 10 passing). Frame 11: jump take-off, crouched with knees bent about to spring. Frame 12: rising jump, body stretched upward, one knee raised. Frame 13: jump apex, legs tucked. Frame 14: falling, legs reaching down, hair and cloth blown upward. Frame 15: landing, knees deeply bent absorbing the impact. Frame 16: skid brake, leaning back with the front heel dug in. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-runeweaver-move.png",
+   "sourceSha256": "7e086d7101a0c8e2f3d13eb3c89c0f07d7e1e828cec444506c4fae169e6da88b"
+  },
+  {
+   "id": "hero-runeweaver-action",
+   "file": "hero-runeweaver-action.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "attack",
+   "clips": {
+    "attack": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 55,
+     "loop": false
+    },
+    "charge": {
+     "frames": [
+      4,
+      5
+     ],
+     "ms": 110,
+     "loop": true
+    },
+    "release": {
+     "frames": [
+      6,
+      7
+     ],
+     "ms": 70,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      8,
+      9
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "death": {
+     "frames": [
+      10,
+      11,
+      12,
+      13
+     ],
+     "ms": 160,
+     "loop": false
+    },
+    "special": {
+     "frames": [
+      14,
+      15
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "special_a": {
+     "frames": [
+      14
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "special_b": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero combat sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE RUNE-WEAVER, the third heroine: a young human woman with raven-black hair in a short practical bob with a single thin braid behind one ear, amber eyes, a deep plum-violet short hooded cape (hood down) with glowing cyan rune embroidery along its hem, a dark teal belted tunic over charcoal leggings, brown leather bracers and knee-high boots, a small satchel of rune stones on her hip, and a slender dark-wood staff a little taller than her shoulder, topped with a forked iron head that cradles a glowing cyan rune crystal, held in her right hand. Nimble, compact proportions (about 4.5 heads tall). The attached reference image shows, on the left, five frames of THIS SAME HERO from the game's side-view movement sheet: copy the character design, proportions, head size, colours, outline and pixel style EXACTLY, so the new frames can be mixed with those frames in one animation; then the same hero from the duel sheet and an enemy for the overall style. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: casting a rune bolt (1 gathering light, the staff crystal glowing brighter, 2 thrusting the staff forward at full extension with the crystal blazing cyan, 3 follow-through, 4 recovery). Frames 5-6: charging, holding the staff upright with both hands, the crystal and the rune embroidery of the cape glowing strongly (a two-frame shimmer; the glow stays on the staff and the cape). Frames 7-8: the charged release (7 sweeping the staff forward in a wide two-handed arc, 8 recovery with the staff pointing forward). Frames 9-10: hurt, recoiling backwards and wincing (9), staggering (10). Frames 11-14: defeat (11 knees buckling, 12 down on one knee leaning on the staff, 13 collapsing sideways, 14 lying on the ground on her side, resting on the same baseline). Frames 15-16: the blink teleport (15 her body dissolving from the feet up into small cyan rune sparks that stay inside her outline, 16 reforming in a low crouch, the last sparks fading on her body). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-runeweaver-action.png",
+   "sourceSha256": "3a0eb1727afa34a9fdea886bdb7b5899ef26274b658ff84933acd66fc01679bc"
+  },
+  {
+   "id": "hero-runeweaver-trav",
+   "file": "hero-runeweaver-trav.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "hero",
+   "default": "ladder",
+   "clips": {
+    "ladder": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 120,
+     "loop": true
+    },
+    "rope": {
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": 120,
+     "loop": true
+    },
+    "hang": {
+     "frames": [
+      8
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "hang_swing": {
+     "frames": [
+      9
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "wall": {
+     "frames": [
+      10,
+      11
+     ],
+     "ms": 140,
+     "loop": true
+    },
+    "walljump": {
+     "frames": [
+      12
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "ledge": {
+     "frames": [
+      13
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "ledge_up": {
+     "frames": [
+      14
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "victory": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG 16-frame side-view hero traversal sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024x1024 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. THE RUNE-WEAVER, the third heroine: a young human woman with raven-black hair in a short practical bob with a single thin braid behind one ear, amber eyes, a deep plum-violet short hooded cape (hood down) with glowing cyan rune embroidery along its hem, a dark teal belted tunic over charcoal leggings, brown leather bracers and knee-high boots, a small satchel of rune stones on her hip, and a slender dark-wood staff a little taller than her shoulder, topped with a forked iron head that cradles a glowing cyan rune crystal, held in her right hand. Nimble, compact proportions (about 4.5 heads tall). The attached reference image shows, on the left, five frames of THIS SAME HERO from the game's side-view movement sheet: copy the character design, proportions, head size, colours, outline and pixel style EXACTLY, so the new frames can be mixed with those frames in one animation; then the same hero from the duel sheet and an enemy for the overall style. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. Every frame shows the same hero at the same scale: standing upright the hero is about 68 percent of the cell height tall. Unless a frame says otherwise, the feet rest on an invisible common baseline about 8 percent above the bottom edge of the cell and the body is horizontally centred. Frames 1-4: climbing a ladder seen from BEHIND (back view), reaching up with alternating hands and feet; the ladder is not drawn. Frames 5-8: climbing a vertical rope seen from BEHIND, both hands gripping above the head in alternation, as if around an undrawn vertical line through the centre of the cell. Frames 9-10: hanging from a swinging rope, side view facing RIGHT, both arms stretched straight up with the fists together above the head gripping an undrawn rope, the body hanging below (9 legs straight down, 10 legs swung forward). Frames 11-12: a wall slide: an undrawn wall stands directly at the LEFT side of the hero; the hero faces RIGHT, away from the wall, back and left hand pressed against it, one knee raised, sliding down slowly with hair and cloth blown upward (two slightly different frames). Frame 13: the wall jump kick-off, pushing away to the right from the undrawn wall on the left, body diagonal, legs extended back to the left. Frame 14: hanging from a ledge: an undrawn ledge is directly in front of the hero at the top RIGHT; the hero faces RIGHT, both arms reaching up gripping the ledge edge, body hanging straight below, feet dangling. Frame 15: climbing up over that ledge, elbows bent pulling up, one knee raised high. Frame 16: a triumphant victory pose, standing tall and raising her glowing staff high with a smile. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 64 pixels tall. Identical character design, head size, colours and outline in every frame; only the pose changes. Each frame fits within 86 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no ground, no ground shadow, no motion lines outside the character, no detached effects.",
+   "tool": "Codex image generation",
+   "source": "hero-runeweaver-trav.png",
+   "sourceSha256": "64a49e1432e07569dda5b4c121180be363da2600d7e9b73eb05f598b28a3aef3"
+  },
+  {
+   "id": "td-runeweaver",
+   "file": "td-runeweaver.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "td-hero",
+   "default": "down",
+   "clips": {
+    "down": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 110,
+     "loop": true
+    },
+    "up": {
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": 110,
+     "loop": true
+    },
+    "right": {
+     "frames": [
+      8,
+      9,
+      10,
+      11
+     ],
+     "ms": 110,
+     "loop": true
+    },
+    "atk_down": {
+     "frames": [
+      12
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "atk_up": {
+     "frames": [
+      13
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "atk_right": {
+     "frames": [
+      14
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      15
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite sheet for Runenpfad (rune path), an original 2D fantasy pixel-art action adventure with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: TOP-DOWN sprite sheet of the player heroine THE RUNE-WEAVER, the third heroine: a young human woman with raven-black hair in a short practical bob with a single thin braid behind one ear, amber eyes, a deep plum-violet short hooded cape (hood down) with glowing cyan rune embroidery along its hem, a dark teal belted tunic over charcoal leggings, brown leather bracers and knee-high boots, a small satchel of rune stones on her hip, and a slender dark-wood staff a little taller than her shoulder, topped with a forked iron head that cradles a glowing cyan rune crystal, held in her right hand. Nimble, compact proportions (about 4.5 heads tall). The attached reference image shows, on the left, this exact heroine in side view (copy her colours, outfit, hair and staff exactly) and, on the right, the two other heroes of the game in their top-down sheets: match their camera, scale, chunky proportions, outline and pixel style exactly. Camera: classic top-down action adventure view, a three-quarter overhead camera looking down at about 45 degrees, so the whole body from head to feet is visible; chunky proportions about 2.5 heads tall. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 2048 x 2048 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. Row 1 (cells 1-4): walking DOWN toward the viewer, front view, a four-frame walk cycle. Row 2 (cells 5-8): walking UP away from the viewer, back view (we see the back of the head and the cape), a four-frame walk cycle. Row 3 (cells 9-12): walking to the RIGHT, side view facing right, a four-frame walk cycle. Row 4: cell 13 attack facing DOWN (front view), thrusting the staff forward with a small cyan rune flash at the crystal; cell 14 the same attack facing UP (back view); cell 15 the same attack facing RIGHT (side view); cell 16 hurt flinch in front view, eyes squeezed shut, leaning back. The character stands on an invisible common baseline: in every cell the lowest point of the feet sits at exactly the same height, about 12 percent above the bottom edge of the cell, horizontally centred; the body fills about 58 percent of the cell height so that the staff stays inside the cell. Exactly the same character design, size, proportions, colours and outline in all sixteen frames; only the pose changes. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds. No frame touches another frame or the sheet edge, nothing cropped. No extra characters.",
+   "tool": "Codex image generation",
+   "source": "td-runeweaver.png",
+   "sourceSha256": "a74c3505caa486a8f99fa2ff51621e40ce1b61bf3b104c5a9801856eb8e1938a"
+  },
+  {
+   "id": "duel-runeweaver",
+   "file": "duel-runeweaver.webp",
+   "cols": 4,
+   "rows": 4,
+   "pivot": "feet",
+   "kind": "duel",
+   "default": "idle",
+   "clips": {
+    "idle": {
+     "frames": [
+      0,
+      1
+     ],
+     "ms": 260,
+     "loop": true
+    },
+    "run": {
+     "frames": [
+      2,
+      3
+     ],
+     "ms": 120,
+     "loop": true
+    },
+    "jump": {
+     "frames": [
+      4
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "combo": {
+     "frames": [
+      5,
+      6,
+      7
+     ],
+     "ms": 95,
+     "loop": false
+    },
+    "block": {
+     "frames": [
+      8
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "roll": {
+     "frames": [
+      9,
+      10
+     ],
+     "ms": 80,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      11
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "special": {
+     "frames": [
+      12,
+      13
+     ],
+     "ms": 140,
+     "loop": false
+    },
+    "defeat": {
+     "frames": [
+      14
+     ],
+     "ms": 420,
+     "loop": false
+    },
+    "victory": {
+     "frames": [
+      15
+     ],
+     "ms": 300,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: close-up duel sheet of the player heroine THE RUNE-WEAVER, the third heroine: a young human woman with raven-black hair in a short practical bob with a single thin braid behind one ear, amber eyes, a deep plum-violet short hooded cape (hood down) with glowing cyan rune embroidery along its hem, a dark teal belted tunic over charcoal leggings, brown leather bracers and knee-high boots, a small satchel of rune stones on her hip, and a slender dark-wood staff a little taller than her shoulder, topped with a forked iron head that cradles a glowing cyan rune crystal, held in her right hand. Nimble, compact proportions (about 4.5 heads tall). The attached reference image shows, on the left, this exact heroine as a smaller side-view sprite (copy her colours, outfit, hair and staff exactly) and, on the right, the two other heroes of the game in their close-up duel sheets: match their scale, level of detail, outline and pixel style exactly. Exactly 16 cells, precisely arranged in a regular 4-column by 4-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 2048 x 2048 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. Strict side view (profile) facing RIGHT. The character stands on an invisible common baseline: in every cell the lowest point of the feet sits at exactly the same height, about 8 percent above the bottom edge of the cell, horizontally centred; the character fills about 80 percent of the cell height. Exactly the same character design, size, proportions, colours and outline in all sixteen frames; only the pose changes. Frames in reading order: 1-2 idle breathing loop; 3-4 run cycle (two different stride poses); 5 jump (knees tucked, rising); 6 combo hit 1 (a quick staff strike forward), 7 combo hit 2 (a sweeping staff swing), 8 combo hit 3 (thrusting the staff forward as the crystal releases a glowing cyan rune bolt, with a small cyan glow at the crystal); 9 block (the staff held crosswise in front of her with a faint cyan rune shimmer on it); 10-11 dodge roll (10 curled into a rolling ball tucked low, 11 rolling out, half-curled); 12 hurt flinch recoiling backwards; 13-14 special rune cast (she raises the staff and glowing cyan rune glyphs swirl around her); 15 defeat kneeling on one knee with head bowed, leaning on the staff; 16 victory pose (raising the glowing staff triumphantly). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds. No frame touches another frame or the sheet edge, nothing cropped. No extra characters, no ground, no ground shadow.",
+   "tool": "Codex image generation",
+   "source": "duel-runeweaver.png",
+   "sourceSha256": "9bf4ea9b2cd895366d215ecb95fec47fd19e9b4db243c2ba071bd4ee41ddd3af"
+  },
+  {
+   "id": "portrait-heroes",
+   "file": "portrait-heroes.webp",
+   "cols": 3,
+   "rows": 1,
+   "pivot": "bottom",
+   "kind": "portrait",
+   "default": "neutral",
+   "clips": {
+    "neutral": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "happy": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "angry": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG illustration sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: hero-selection portraits of the three playable heroes. The attached reference image shows, from left to right, the three heroes as sprites that already exist in the game (keep exactly their colours, clothes, hair and features) and, on the right, a dialogue portrait that already exists in the game: match its framing, pixel size and shading style. Exactly 3 cells, precisely arranged in a regular 3-column by 1-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1536 x 512 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. Each cell shows a large, detailed chest-up bust (head, shoulders and upper torso) in three-quarter view with the face turned towards the RIGHT, like an RPG dialogue portrait; the bust is centred horizontally and its cut-off bottom edge sits flat at the bottom of the cell, filling about 92 percent of the cell height. Cell 1: THE WARDEN, the knight hero: a young human knight with short tousled chestnut-brown hair and a determined face, polished silver plate armour (rounded pauldrons, breastplate, gauntlets, greaves and sabatons) over a royal-blue tabard with gold trim and a small white cross emblem on the chest, a brown leather belt, a long flowing royal-blue cape, and a straight steel longsword with a gold crossguard in his right hand. Sturdy, heroic, compact proportions (about 4.5 heads tall). Confident, determined half smile, the sword hilt visible at the shoulder. Cell 2: THE RANGER, the heroine: a young human woman with a long bright copper-red ponytail and a fringe, a fitted forest-green tunic with a brown leather belt and bracers, light brown leggings, knee-high brown leather boots, a brown leather quiver of white-fletched arrows on her back and a curved wooden short bow in her left hand. Agile, slender and athletic, compact proportions (about 4.5 heads tall). Bright, daring grin, the bow and fletchings visible over the shoulder. Cell 3: THE RUNE-WEAVER, the third heroine: a young human woman with raven-black hair in a short practical bob with a single thin braid behind one ear, amber eyes, a deep plum-violet short hooded cape (hood down) with glowing cyan rune embroidery along its hem, a dark teal belted tunic over charcoal leggings, brown leather bracers and knee-high boots, a small satchel of rune stones on her hip, and a slender dark-wood staff a little taller than her shoulder, topped with a forked iron head that cradles a glowing cyan rune crystal, held in her right hand. Nimble, compact proportions (about 4.5 heads tall). Calm, focused, a faint knowing smile, the glowing staff crystal beside her face. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds, but with much more fine detail and shading than a tiny sprite (large pixel art portrait, soft but clean dithering, highlights in the eyes). No frame touches another frame; nothing cropped except the flat bottom cut. No extra characters.",
+   "tool": "Codex image generation",
+   "source": "portrait-heroes.png",
+   "sourceSha256": "548b0629ff0152fd0c7f6f1ab4da057bbc7bc6fea7cb5cfef463e269c6d075e8"
+  },
+  {
+   "id": "fx-runebolt",
+   "file": "fx-runebolt.webp",
+   "cols": 4,
+   "rows": 2,
+   "pivot": "center",
+   "kind": "fx",
+   "default": "fly",
+   "clips": {
+    "fly": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 70,
+     "loop": true
+    },
+    "impact": {
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": 70,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite effect sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: magic effects of the heroes. Exactly 8 cells, precisely arranged in a regular 4-column by 2-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024 x 512 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. Frames 1-4: a flying RUNE BOLT, a glowing cyan rune glyph inside a bright pale-cyan orb with a short tapering comet tail of small cyan sparks trailing to the LEFT (it flies to the right), centred in the cell, four frames of a flickering loop with the glyph pulsing. Frames 5-8: the rune bolt impact, a burst of cyan light that expands into a ring of small rune glyph shards and sparks (5 small bright flash, 6 bigger burst, 7 ring of shards flying outward, 8 fading sparks), centred in the cell. Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; glowing effects drawn with crisp pixel clusters, bright cores and darker cyan edges, no soft airbrushed haze. Each frame fits within 80 percent of its cell, nothing touches the sheet edge.",
+   "tool": "Codex image generation",
+   "source": "fx-runebolt.png",
+   "sourceSha256": "0f048e9509c378a5da859c56cf9ef8f4e5508339c03bbecb0d33da60843051b1"
+  },
+  {
+   "id": "fx-charge",
+   "file": "fx-charge.webp",
+   "cols": 4,
+   "rows": 2,
+   "pivot": "center",
+   "kind": "fx",
+   "default": "aura",
+   "clips": {
+    "aura": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 90,
+     "loop": true
+    },
+    "wave": {
+     "frames": [
+      4,
+      5,
+      6,
+      7
+     ],
+     "ms": 70,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite effect sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: charged-attack effects of the heroes. Exactly 8 cells, precisely arranged in a regular 4-column by 2-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024 x 512 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. Frames 1-4: a CHARGE AURA loop, a ring of small glowing cyan rune glyphs and sparks circling around an empty centre (the hero is drawn there later), seen from the side as a flattened ellipse, rising sparks; four frames of a seamless loop, the empty centre stays fully transparent. Frames 5-8: a POWER WAVE, a large crescent-shaped wave of bright cyan-white rune energy flying to the RIGHT, its convex side facing right, with small rune glyph sparks in its wake (5 forming, 6 full, 7 full with a flicker, 8 breaking up into sparks). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; glowing effects drawn with crisp pixel clusters, bright cores and darker cyan edges, no soft airbrushed haze. Each frame fits within 80 percent of its cell, nothing touches the sheet edge.",
+   "tool": "Codex image generation",
+   "source": "fx-charge.png",
+   "sourceSha256": "bc50135ec8f8ce5bebf18954bbbfae0859865add5784015725d37cbb7f41ff12"
+  },
+  {
+   "id": "bg-skyreach-far",
+   "file": "bg-skyreach-far.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "bottom",
+   "kind": "bg-far",
+   "default": "band",
+   "clips": {
+    "band": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG background layer for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: SKY STAIR FAR BACKGROUND, one single wide horizontal panorama band of distant scenery, 2048 x 768 target image (a 1 x 1 grid, a single image). Content: a sea of towering, softly sunlit cloud banks in pale gold, rose and lavender, with a few far-away floating islands of pale rune stone carrying tiny ruined towers, thin waterfalls falling from their undersides into the clouds. The scenery spans the FULL width of the image and touches both the left edge and the right edge, with a similar silhouette height at the left and right edges so it can be mirrored. The silhouette fills roughly the lower 70 percent of the image height; everything ABOVE the silhouette is fully transparent (no sky). The bottom edge of the image is completely filled with flat fully opaque cloud along its whole width (it continues below the screen, no ground line, no bottom outline). Distant, airy, low-contrast, with soft atmospheric colour layering. Painterly pixel-art background scenery in the crisp 16-bit pixel-art style: muted, slightly desaturated colours, soft atmospheric shading, clearly lower contrast than gameplay sprites, no outlines heavier than 1 pixel, light from the upper left. No characters, no creatures, no people. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the scenery, not a painted checkerboard, not white, not black, no solid colour). Absolutely no haze backdrop, no fog veil, no sky colour, no gradient backdrop, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks.",
+   "tool": "Codex image generation",
+   "source": "bg-skyreach-far.png",
+   "sourceSha256": "33fc5dd700b22326f12d3163fbe6b64fe76ba02abf9fabfe4f337c971b0e130d"
+  },
+  {
+   "id": "bg-skyreach-mid",
+   "file": "bg-skyreach-mid.webp",
+   "cols": 4,
+   "rows": 2,
+   "pivot": "feet",
+   "kind": "bg-props",
+   "default": "p0",
+   "clips": {
+    "p0": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p1": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p2": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p3": {
+     "frames": [
+      3
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p4": {
+     "frames": [
+      4
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p5": {
+     "frames": [
+      5
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p6": {
+     "frames": [
+      6
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p7": {
+     "frames": [
+      7
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: SKY STAIR MID-DISTANCE BACKGROUND SCENERY, eight separate pieces. Exactly 8 cells, precisely arranged in a regular 4-column by 2-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 2048 x 1536 target sheet. One distinct piece per cell, in side view, in reading order: 1 a tall pale rune obelisk on a rocky spur; 2 a broken stone archway of an old wardens' bridge; 3 a wind-bent pine on a narrow rock pillar; 4 a ruined wardens' watchtower with tattered blue banners; 5 a stone pillar crowned with a giant nest of branches and big storm-grey feathers; 6 a cluster of leaning rune stone columns; 7 a rock pillar with a dangling fragment of a rope bridge; 8 a tall wind-chime totem pole with fluttering banners. The theme is floating islands of pale weathered rune stone and green moss high above the clouds, in soft golden morning light. Each piece is horizontally centred in its cell and its bottom (base, foot or ground contact) rests exactly on the cell's bottom edge, the same baseline for every piece, with no ground, no grass strip and no shadow under it. Each piece fills about 85 percent of the cell height and is not wider than 80 percent of the cell width, with fully transparent padding left, right and above; pieces never touch each other. They are background scenery, not platforms, so no flat standable top surfaces. Painterly pixel-art background scenery in the crisp 16-bit pixel-art style: muted, slightly desaturated colours, soft atmospheric shading, clearly lower contrast than gameplay sprites, no outlines heavier than 1 pixel, light from the upper left. No characters, no creatures, no people. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the scenery, not a painted checkerboard, not white, not black, no solid colour). Absolutely no haze backdrop, no fog veil, no sky colour, no gradient backdrop, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks.",
+   "tool": "Codex image generation",
+   "source": "bg-skyreach-mid.png",
+   "sourceSha256": "fc84fe569cfa7f856f25027998defd94f080802fa6df3472d3fc670ad5acf30c"
+  },
+  {
+   "id": "bg-skyreach-near",
+   "file": "bg-skyreach-near.webp",
+   "cols": 4,
+   "rows": 2,
+   "pivot": "feet",
+   "kind": "bg-props",
+   "default": "p0",
+   "clips": {
+    "p0": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p1": {
+     "frames": [
+      1
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p2": {
+     "frames": [
+      2
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p3": {
+     "frames": [
+      3
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p4": {
+     "frames": [
+      4
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p5": {
+     "frames": [
+      5
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p6": {
+     "frames": [
+      6
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "p7": {
+     "frames": [
+      7
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: SKY STAIR NEAR BACKGROUND SCENERY, eight separate pieces. Exactly 8 cells, precisely arranged in a regular 4-column by 2-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 2048 x 1536 target sheet. One distinct piece per cell, in side view, in reading order: 1 a mossy pale rock spire with hanging vines; 2 a broken bridge pier with a torn banner; 3 a giant storm-grey feather stuck upright in a rock; 4 a tilted standing stone with a faint cyan rune; 5 a wind-bent shrub on a boulder; 6 a column stump wrapped in ivy; 7 three flat stepping stones stacked on a rock; 8 a wardens' wind banner pole with a long streaming pennant. The theme is floating islands of pale weathered rune stone and green moss high above the clouds, in soft golden morning light. Each piece is horizontally centred in its cell and its bottom (base, foot or ground contact) rests exactly on the cell's bottom edge, the same baseline for every piece, with no ground, no grass strip and no shadow under it. Each piece fills about 80 percent of the cell height and is not wider than 80 percent of the cell width, with fully transparent padding left, right and above; pieces never touch each other. They are background scenery, not platforms, so no flat standable top surfaces. Painterly pixel-art background scenery in the crisp 16-bit pixel-art style: muted, slightly desaturated colours, soft atmospheric shading, clearly lower contrast than gameplay sprites, no outlines heavier than 1 pixel, light from the upper left. No characters, no creatures, no people. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the scenery, not a painted checkerboard, not white, not black, no solid colour). Absolutely no haze backdrop, no fog veil, no sky colour, no gradient backdrop, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks.",
+   "tool": "Codex image generation",
+   "source": "bg-skyreach-near.png",
+   "sourceSha256": "3e640326d580507921d95b258f34c35e6cc979f5a23d55a1fa7133c300676c5a"
+  },
+  {
+   "id": "cutfg-skyreach",
+   "file": "cutfg-skyreach.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cutfg",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG overlay layer for Runenpfad (rune path), an original 2D fantasy pixel-art action adventure with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: a FOREGROUND FRAME overlay for cutscenes, 16:9 landscape, 1920 x 1080 target image (a single image). Very dark, almost black pixel-art silhouettes of wind-torn banners, the jagged undersides of floating rocks with dangling roots, and a few big drifting feathers with a faint warm rim light, placed ONLY along the left edge, the right edge and the two top corners of the image, like the extreme foreground of a parallax scene. The whole centre of the image (at least the middle 60 percent of the width, from top to bottom) is completely empty and transparent, and the bottom edge stays empty too. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. Crisp chunky 16-bit era pixels. No characters, no creatures.",
+   "tool": "Codex image generation",
+   "source": "cutfg-skyreach.png",
+   "sourceSha256": "ae6da916ce0f5f365a55a34738b17669c558484a2a8fe2679c42ab1c08c62a84"
+  },
+  {
+   "id": "cut-sky-1",
+   "file": "cut-sky-1.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG story illustration for Runenpfad (rune path), an original 2D fantasy pixel-art action adventure with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: a full-screen cutscene panel, 16:9 landscape, 1920 x 1080 target image (a single image, not a sheet). A detailed 16-bit era pixel-art cinematic story screen with rich hand-placed shading, crisp chunky pixels and a limited, moody palette. The attached reference image is a story panel that already exists in the game: match its pixel size, palette handling and painting style. Scene: a violent storm tears over the little village of Pathrest at dusk: thatched roofs, a stone well and a bell tower, trees bending in the wind, rain lashing; high above in the churning purple clouds the vast silhouette of a giant eagle with outspread wings, lit from inside the clouds by lightning. No people. Dread and wonder. Composition: strong silhouettes and clear depth layers (foreground, middle distance, far distance). Keep the lower quarter of the picture calm and dark so subtitle text can sit on it. No text, no letters, no numbers, no UI, no border, no watermark. Fully opaque image, no transparency.",
+   "tool": "Codex image generation",
+   "source": "cut-sky-1.png",
+   "sourceSha256": "9b34a3fbd6735183a5680e4077fe11eb9cf3b657c0b98755f24638aeef59a6af"
+  },
+  {
+   "id": "cut-sky-2",
+   "file": "cut-sky-2.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG story illustration for Runenpfad (rune path), an original 2D fantasy pixel-art action adventure with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: a full-screen cutscene panel, 16:9 landscape, 1920 x 1080 target image (a single image, not a sheet). A detailed 16-bit era pixel-art cinematic story screen with rich hand-placed shading, crisp chunky pixels and a limited, moody palette. The attached reference image is a story panel that already exists in the game: match its pixel size, palette handling and painting style. Scene: from the cracked-open dome of an old desert observatory a spiral stair of floating pale rune stones rises into the storm clouds, each stone carved with a softly glowing cyan rune; a lone path warden in a hooded dark-blue travelling cloak with a small glowing cyan rune clasp, seen from behind so the face is never visible, stands at the first step looking up. Wind tugs at the cloak. Resolve. Composition: strong silhouettes and clear depth layers (foreground, middle distance, far distance). Keep the lower quarter of the picture calm and dark so subtitle text can sit on it. No text, no letters, no numbers, no UI, no border, no watermark. Fully opaque image, no transparency.",
+   "tool": "Codex image generation",
+   "source": "cut-sky-2.png",
+   "sourceSha256": "6985af4d66b3060dd286da1f4c8db7944b8906f24a015903cb383c43d7b3dc4b"
+  },
+  {
+   "id": "cut-sky-3",
+   "file": "cut-sky-3.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG story illustration for Runenpfad (rune path), an original 2D fantasy pixel-art action adventure with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: a full-screen cutscene panel, 16:9 landscape, 1920 x 1080 target image (a single image, not a sheet). A detailed 16-bit era pixel-art cinematic story screen with rich hand-placed shading, crisp chunky pixels and a limited, moody palette. The attached reference image is a story panel that already exists in the game: match its pixel size, palette handling and painting style. Scene: high above the clouds at sunrise the storm breaks apart; the giant storm-grey eagle, exhausted and calm now, folds its wings on a pillar-top nest of branches and old faded warden banners; golden light floods a sea of clouds. No people. Peace after the battle. Composition: strong silhouettes and clear depth layers (foreground, middle distance, far distance). Keep the lower quarter of the picture calm and dark so subtitle text can sit on it. No text, no letters, no numbers, no UI, no border, no watermark. Fully opaque image, no transparency.",
+   "tool": "Codex image generation",
+   "source": "cut-sky-3.png",
+   "sourceSha256": "71b957563c3b7d9886b2546ad5aa97ff79ea27c43d9f5ba05b40241065c2d1bc"
+  },
+  {
+   "id": "cut-sky-4",
+   "file": "cut-sky-4.webp",
+   "cols": 1,
+   "rows": 1,
+   "pivot": "corner",
+   "kind": "cut",
+   "default": "full",
+   "clips": {
+    "full": {
+     "frames": [
+      0
+     ],
+     "ms": 200,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG story illustration for Runenpfad (rune path), an original 2D fantasy pixel-art action adventure with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: a full-screen cutscene panel, 16:9 landscape, 1920 x 1080 target image (a single image, not a sheet). A detailed 16-bit era pixel-art cinematic story screen with rich hand-placed shading, crisp chunky pixels and a limited, moody palette. The attached reference image is a story panel that already exists in the game: match its pixel size, palette handling and painting style. Scene: a wide view from the highest floating island at sunrise: far below, the whole rune path winds like a faint glowing cyan thread through forest, caverns, desert, glacier and a distant clockwork citadel; a lone path warden in a hooded dark-blue travelling cloak with a small glowing cyan rune clasp, seen from behind so the face is never visible, sits at the edge of the island; far away a pale frost-white dragon glides through the light alongside. Quiet triumph. Composition: strong silhouettes and clear depth layers (foreground, middle distance, far distance). Keep the lower quarter of the picture calm and dark so subtitle text can sit on it. No text, no letters, no numbers, no UI, no border, no watermark. Fully opaque image, no transparency.",
+   "tool": "Codex image generation",
+   "source": "cut-sky-4.png",
+   "sourceSha256": "e6c57b29940b555dcee94e99ab76e76a245b51a1fda21d67a707c4edb170672c"
+  },
+  {
+   "id": "enemy-galesprite",
+   "file": "enemy-galesprite.webp",
+   "cols": 4,
+   "rows": 3,
+   "pivot": "center",
+   "kind": "enemy",
+   "default": "idle",
+   "clips": {
+    "idle": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 140,
+     "loop": true
+    },
+    "telegraph": {
+     "frames": [
+      4,
+      5
+     ],
+     "ms": 140,
+     "loop": false
+    },
+    "attack": {
+     "frames": [
+      6,
+      7
+     ],
+     "ms": 110,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      8,
+      9
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "death": {
+     "frames": [
+      10,
+      11
+     ],
+     "ms": 220,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: GALE SPRITE, an enemy of the sky-island world. A small whirling wind spirit: a spinning funnel of pale cyan-white wind ribbons with a carved bone-white rune mask as its face, two glowing blue eye slits, a few green leaves and a small grey feather caught in its swirl. Exactly 12 cells, precisely arranged in a regular 4-column by 3-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024 x 768 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. The attached reference image shows enemies that already exist in the game: match their painted pixel-art style, outline thickness, shading, level of detail and their size inside the cell exactly. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. The creature hovers in the air: in every cell its body is centred horizontally and vertically in the cell. Same creature design, size, proportions, colours and outline in all twelve frames; only the pose changes. Frames: frames 1-4 a smooth hovering spin loop; frames 5-8 the attack (5 anticipation, 6 wind-up, 7 a fast swooping dive forward, 8 recovery); frames 9-10 a hurt flinch recoiling backwards with a brief pale flash on the body; frames 11-12 defeat (11 unravelling and tilting, 12 a few scattered wind ribbons fading out). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 72 pixels tall. Each frame fits within 82 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no projectiles detached from the body, no ground shadow.",
+   "tool": "Codex image generation",
+   "source": "enemy-galesprite.png",
+   "sourceSha256": "f0e16e803be902ca8e83d5f4fd3c7579976a98d5831d8b17e76bdf7b81ef18b3"
+  },
+  {
+   "id": "enemy-thunderram",
+   "file": "enemy-thunderram.webp",
+   "cols": 4,
+   "rows": 3,
+   "pivot": "feet",
+   "kind": "enemy",
+   "default": "idle",
+   "clips": {
+    "idle": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 140,
+     "loop": true
+    },
+    "telegraph": {
+     "frames": [
+      4,
+      5
+     ],
+     "ms": 140,
+     "loop": false
+    },
+    "attack": {
+     "frames": [
+      6,
+      7
+     ],
+     "ms": 110,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      8,
+      9
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "death": {
+     "frames": [
+      10,
+      11
+     ],
+     "ms": 220,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: THUNDER RAM, an enemy of the sky-island world. A stocky storm ram with slate-grey shaggy fleece, huge curled horns of dark stone crackling with small yellow-white lightning sparks, glowing yellow eyes and rune-carved bronze bands around its hooves. Exactly 12 cells, precisely arranged in a regular 4-column by 3-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024 x 768 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. The attached reference image shows enemies that already exist in the game: match their painted pixel-art style, outline thickness, shading, level of detail and their size inside the cell exactly. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. The creature stands on an invisible common baseline: in every cell the lowest point of the feet sits at exactly the same height, about 8 percent above the bottom edge of the cell, horizontally centred. Same creature design, size, proportions, colours and outline in all twelve frames; only the pose changes. Frames: frames 1-4 a smooth heavy trotting walk loop; frames 5-8 the attack (5 anticipation, 6 wind-up, 7 a lowered-horns charge at full speed with lightning on the horns, 8 recovery); frames 9-10 a hurt flinch recoiling backwards with a brief pale flash on the body; frames 11-12 defeat (11 knocked over onto its side, 12 lying still, the horn sparks gone). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 72 pixels tall. Each frame fits within 82 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no projectiles detached from the body, no ground shadow.",
+   "tool": "Codex image generation",
+   "source": "enemy-thunderram.png",
+   "sourceSha256": "e612ad5891dfabb8896900db8fc72a9fdcaf726b80fa357be78712ebf30b0e70"
+  },
+  {
+   "id": "enemy-skysentinel",
+   "file": "enemy-skysentinel.webp",
+   "cols": 4,
+   "rows": 3,
+   "pivot": "feet",
+   "kind": "enemy",
+   "default": "idle",
+   "clips": {
+    "idle": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 140,
+     "loop": true
+    },
+    "telegraph": {
+     "frames": [
+      4,
+      5
+     ],
+     "ms": 140,
+     "loop": false
+    },
+    "attack": {
+     "frames": [
+      6,
+      7
+     ],
+     "ms": 110,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      8,
+      9
+     ],
+     "ms": 90,
+     "loop": false
+    },
+    "death": {
+     "frames": [
+      10,
+      11
+     ],
+     "ms": 220,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: SKY SENTINEL, an enemy of the sky-island world. An ancient wardens' guardian statue of pale weathered stone shaped like a squat owl-headed totem on two stubby legs, a ring-shaped rune mouth that glows cyan, moss patches and two small blue wind banners on its shoulders. Exactly 12 cells, precisely arranged in a regular 4-column by 3-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 1024 x 768 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. The attached reference image shows enemies that already exist in the game: match their painted pixel-art style, outline thickness, shading, level of detail and their size inside the cell exactly. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. The creature stands on an invisible common baseline: in every cell the lowest point of the feet sits at exactly the same height, about 8 percent above the bottom edge of the cell, horizontally centred. Same creature design, size, proportions, colours and outline in all twelve frames; only the pose changes. Frames: frames 1-4 a smooth slow heavy waddle loop; frames 5-8 the attack (5 anticipation, 6 wind-up, 7 rearing back and blasting from its glowing ring mouth (the blast itself is not drawn, only a bright glow in the ring), 8 recovery); frames 9-10 a hurt flinch recoiling backwards with a brief pale flash on the body; frames 11-12 defeat (11 cracking and toppling, 12 a heap of broken stone with a dim rune). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; bold readable silhouette that still reads clearly when scaled down to 72 pixels tall. Each frame fits within 82 percent of its cell with fully transparent padding; no frame touches another frame or the sheet edge, nothing is cropped. No duplicate frames, no extra characters, no projectiles detached from the body, no ground shadow.",
+   "tool": "Codex image generation",
+   "source": "enemy-skysentinel.png",
+   "sourceSha256": "e017c5ea63e65e6ec4f49211bb4b8a3ed0eae3afa1ccd0b739079762aee6214c"
+  },
+  {
+   "id": "boss-eagle",
+   "file": "boss-eagle.webp",
+   "cols": 4,
+   "rows": 3,
+   "pivot": "center",
+   "kind": "boss",
+   "default": "idle",
+   "clips": {
+    "idle": {
+     "frames": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "ms": 150,
+     "loop": true
+    },
+    "telegraph": {
+     "frames": [
+      4,
+      5
+     ],
+     "ms": 160,
+     "loop": false
+    },
+    "attack": {
+     "frames": [
+      6,
+      7
+     ],
+     "ms": 120,
+     "loop": false
+    },
+    "hurt": {
+     "frames": [
+      8
+     ],
+     "ms": 120,
+     "loop": false
+    },
+    "enraged": {
+     "frames": [
+      9
+     ],
+     "ms": 200,
+     "loop": false
+    },
+    "defeat": {
+     "frames": [
+      10,
+      11
+     ],
+     "ms": 420,
+     "loop": false
+    }
+   },
+   "prompt": "Create an original production PNG sprite sheet for Runenpfad (rune path), an original 2D fantasy side-scrolling pixel-art action platformer with Nordic rune magic, enchanted forests, crystal caverns, desert ruins, glaciers and a clockwork citadel. Asset: HRAESVELG THE STORM EAGLE, a large world boss. A colossal eagle with storm-grey and white plumage edged in pale blue, broad wings whose rune-patterned flight feathers crackle with small yellow-white lightning, a golden hooked beak, piercing yellow eyes, a crest of swept-back feathers and dark iron-grey talons; majestic and fierce. Signature attack: one mighty beat of the giant wings that blasts a storm gust forward. Exactly 12 cells, precisely arranged in a regular 4-column by 3-row grid, read left to right then top to bottom, every cell exactly the same size, no visible cell borders. 2048 x 1536 target sheet. genuinely transparent alpha background (a real alpha channel with alpha exactly 0 everywhere outside the artwork, not a painted checkerboard, not white, not black, no solid colour). No mist, no glow backdrop, no fog, no gradient, no wall, no floor plate, no ground strip, no shadow plate, no frame or border, no grid lines; no text, labels, letters, numbers or watermarks. At least 60 percent of the pixels of the sheet must have alpha 0. The attached reference image shows bosses that already exist in the game: match their painted pixel-art style, outline thickness, shading and level of detail. Strict side view (profile) facing RIGHT, as in a classic side-scrolling platformer. The eagle flies: in every cell its body is centred horizontally and vertically in the cell, wings fully inside the cell. Same design, size, proportions, colours and outline in all twelve frames; only the pose changes. Frames: frames 1-4 a hovering wing-beat loop (wings up, half down, down, half up); frames 5-8 the signature attack (5 anticipation rearing back with wings raised high, 6 wind-up with lightning crackling along the feathers as a warning tell, 7 the great wing beat forward at full extension, 8 recovery); frame 9 hurt flinch with a pale flash; frame 10 enraged phase-two pose with bristling feathers, lightning all over the wings and blazing eyes; frames 11-12 defeat (11 tumbling with loose feathers, 12 wings folded, drooping and sinking). Crisp 16-bit era pixel-art clusters with clean dark outlines, light fixed from the upper left, rich but limited palette, readable on both dark and light backgrounds; each frame fits within 88 percent of its cell, nothing touches another frame or the sheet edge, nothing cropped, no detached lightning bolts, no extra creatures, no ground.",
+   "tool": "Codex image generation",
+   "source": "boss-eagle.png",
+   "sourceSha256": "eaa0bf69336e8c9f31cc689e7ed2085634b590aa709f5659412aa88cbbdbd3d2"
   }
  ]
 }

@@ -34,7 +34,7 @@ MAX_CELL_DUEL = 384   # close-up duel sheets and dialogue portraits
 WEBP_QUALITY_NPC = 82
 LAZY_KINDS = ("portrait", "duel")
 # new sheets (places / village / story round); the pre-existing bg-* sheets stay eager in the atlas
-LAZY_ID_RE = re.compile(r"^(tdp|td|tex|fac|cutfg|cut|vil)-")
+LAZY_ID_RE = re.compile(r"^(tdp|td|tex|fac|cutfg|cut|vil|hero)-")
 TD_CHAR_KINDS = ("td-hero", "td-mob", "td-folk", "td-dragon")   # top-down characters, treated like npc sheets
 MAX_CELL_TD_PROPS = 256
 MAX_CELL_FACADE = 512
@@ -191,6 +191,26 @@ for _e in ("slime", "goblin", "wolf", "boar", "servicebot", "spiderdrone", "comb
 for _e in ("quadcopter", "securityorb"):
     SHEETS["enemy-%s" % _e] = (4, 3, "center", "enemy")
 SHEETS["prop-stage"] = (4, 2, "self", "prop")
+# round 13: the side-view heroes redrawn as atlas sheets, the third heroine (rune-weaver), hero portraits, hero fx
+for _h in ("knight", "ranger", "runeweaver"):
+    for _part in ("move", "action", "trav"):
+        SHEETS["hero-%s-%s" % (_h, _part)] = (4, 4, "feet", "hero")
+SHEETS["td-runeweaver"] = (4, 4, "feet", "td-hero")
+SHEETS["duel-runeweaver"] = (4, 4, "feet", "duel")
+SHEETS["portrait-heroes"] = (3, 1, "bottom", "portrait")
+SHEETS["fx-runebolt"] = (4, 2, "center", "fx")
+SHEETS["fx-charge"] = (4, 2, "center", "fx")
+# round 13: the sixth world, the Sky Stair (skyreach): parallax, cutscene art, enemies and the storm eagle
+SHEETS["bg-skyreach-far"] = (1, 1, "bottom", "bg-far")
+SHEETS["bg-skyreach-mid"] = (4, 2, "feet", "bg-props")
+SHEETS["bg-skyreach-near"] = (4, 2, "feet", "bg-props")
+SHEETS["cutfg-skyreach"] = (1, 1, "corner", "cutfg")
+for _c in (1, 2, 3, 4):
+    SHEETS["cut-sky-%d" % _c] = (1, 1, "corner", "cut")
+SHEETS["enemy-galesprite"] = (4, 3, "center", "enemy")
+SHEETS["enemy-thunderram"] = (4, 3, "feet", "enemy")
+SHEETS["enemy-skysentinel"] = (4, 3, "feet", "enemy")
+SHEETS["boss-eagle"] = (4, 3, "center", "boss")
 
 
 def is_npc_sheet(sheet_id, kind):
@@ -265,7 +285,37 @@ def clips_for(sheet_id, kind, count):
             "happy": {"frames": [1], "ms": 200, "loop": False},
             "angry": {"frames": [2], "ms": 200, "loop": False},
         }
-    if kind == "duel" and sheet_id in ("duel-knight", "duel-ranger"):
+    if kind == "hero":
+        one = lambda i, ms=200: {"frames": [i], "ms": ms, "loop": False}
+        if sheet_id.endswith("-move"):
+            return "idle", {"idle": {"frames": [0, 1, 2, 3], "ms": 160, "loop": True},
+                            "run": {"frames": [4, 5, 6, 7, 8, 9], "ms": 85, "loop": True},
+                            "walk": {"frames": [4, 5, 6, 7, 8, 9], "ms": 130, "loop": True},
+                            "takeoff": one(10), "rise": one(11), "apex": one(12), "fall": one(13),
+                            "land": one(14, 90), "skid": one(15)}
+        if sheet_id.endswith("-action"):
+            return "attack", {"attack": {"frames": [0, 1, 2, 3], "ms": 55, "loop": False},
+                              "charge": {"frames": [4, 5], "ms": 110, "loop": True},
+                              "release": {"frames": [6, 7], "ms": 70, "loop": False},
+                              "hurt": {"frames": [8, 9], "ms": 90, "loop": False},
+                              "death": {"frames": [10, 11, 12, 13], "ms": 160, "loop": False},
+                              "special": {"frames": [14, 15], "ms": 90, "loop": False},
+                              "special_a": one(14), "special_b": one(15)}
+        return "ladder", {"ladder": {"frames": [0, 1, 2, 3], "ms": 120, "loop": True},
+                          "rope": {"frames": [4, 5, 6, 7], "ms": 120, "loop": True},
+                          "hang": one(8), "hang_swing": one(9),
+                          "wall": {"frames": [10, 11], "ms": 140, "loop": True},
+                          "walljump": one(12), "ledge": one(13), "ledge_up": one(14), "victory": one(15)}
+    if sheet_id == "portrait-heroes":
+        return "knight", {n: {"frames": [i], "ms": 200, "loop": False}
+                          for i, n in enumerate(("knight", "ranger", "runeweaver"))}
+    if sheet_id == "fx-runebolt":
+        return "fly", {"fly": {"frames": [0, 1, 2, 3], "ms": 70, "loop": True},
+                       "impact": {"frames": [4, 5, 6, 7], "ms": 70, "loop": False}}
+    if sheet_id == "fx-charge":
+        return "aura", {"aura": {"frames": [0, 1, 2, 3], "ms": 90, "loop": True},
+                        "wave": {"frames": [4, 5, 6, 7], "ms": 70, "loop": False}}
+    if kind == "duel" and sheet_id in ("duel-knight", "duel-ranger", "duel-runeweaver"):
         return "idle", {
             "idle": {"frames": [0, 1], "ms": 260, "loop": True},
             "run": {"frames": [2, 3], "ms": 120, "loop": True},
