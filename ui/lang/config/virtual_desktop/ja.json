@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "ディスクの管理",
+  "help.virtual_desktop.disk_management_enabled": "別途インストールしたホストサービスとペアリングトークンを使って、サーバーの物理ドライブを管理します。",
   "config.video_studio.enabled_help": "仮想デスクトップで Video Studio アプリを有効にします。サーバーに FFmpeg と FFprobe がインストールされている必要があります。",
   "config.video_studio.readonly_help": "プロジェクトの閲覧はできますが、変更やエクスポートはできません。",
   "config.video_studio.ffmpeg_help": "FFmpeg 実行ファイルのパスです。空欄の場合は、システムの PATH から FFmpeg を探します。",

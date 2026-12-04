@@ -136,6 +136,9 @@ derive_release_artifact_lists() {
     else
       RELEASE_DEPLOY_ASSETS+=("aurago_${OS}_${ARCH}${EXT}")
     fi
+    if [ "$OS" = "linux" ] || [ "$OS" = "windows" ]; then
+      RELEASE_DEPLOY_ASSETS+=("aurago-disk-service_${OS}_${ARCH}${EXT}")
+    fi
   done
 
   for target in "${REMOTE_TARGETS[@]}"; do
@@ -169,6 +172,9 @@ derive_cleanup_artifact_lists() {
       CLEANUP_DEPLOY_ASSETS+=("aurago_${OS}_${ARCH}${EXT}")
     fi
     CLEANUP_DEPLOY_ASSETS+=("aurago-remote_${OS}_${ARCH}${EXT}")
+    if [ "$OS" = "linux" ] || [ "$OS" = "windows" ]; then
+      CLEANUP_DEPLOY_ASSETS+=("aurago-disk-service_${OS}_${ARCH}${EXT}")
+    fi
   done <<< "$GO_DIST_TARGETS"
 }
 
@@ -318,6 +324,13 @@ for target in "${TARGETS[@]}"; do
     OUT="$DEPLOY_DIR/aurago_${OS}_${ARCH}${EXT}"
     echo "    → $OUT"
     CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -buildvcs=false -trimpath -ldflags="$MAIN_LDFLAGS" -o "$OUT" ./cmd/aurago/
+  fi
+  if [ "$OS" = "linux" ] || [ "$OS" = "windows" ]; then
+    EXT=""
+    if [ "$OS" = "windows" ]; then EXT=".exe"; fi
+    OUT="$DEPLOY_DIR/aurago-disk-service_${OS}_${ARCH}${EXT}"
+    echo "    → $OUT"
+    CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -trimpath -ldflags="-s -w" -o "$OUT" ./cmd/aurago-disk-service/
   fi
 done
 

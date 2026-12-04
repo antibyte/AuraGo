@@ -20,10 +20,17 @@
     async function storageDelete() {
         const instance = fm, selected = getSelectedFiles(), source = storageLocation();
         if (isReadonly() || !selected.length) return;
-        const confirmed = await confirmDialog(t('desktop.fm.storage_delete', { count: selected.length, storage: storageName(instance) }), '');
-        if (!confirmed || !isLiveInstance(instance)) return;
+        const targets = selected.map(file => ({ file, location: storageLocation(file.path, instance) }));
+        const prompt = t('desktop.fm.storage_delete', { count: selected.length, storage: storageName(instance) });
         return storageOperation(instance, async signal => {
-            for (const file of selected) await storageJSON('/api/desktop/storage/entry', { method: 'DELETE', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ location: storageLocation(file.path, instance), version: file.version || '' }) });
+            for (const target of targets) {
+                target.version = source.provider === 'host_volume' && target.file.type !== 'directory'
+                    ? (await storageJSON(storageURL('info', target.location), { signal })).version : target.file.version || '';
+            }
+            if (!await confirmDialog(prompt, '') || signal.aborted || !isLiveInstance(instance)) return;
+            for (const { location, version } of targets) {
+                await storageJSON('/api/desktop/storage/entry', { method: 'DELETE', signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ location, version }) });
+            }
         });
     }
 

@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "Gestione dischi",
+  "help.virtual_desktop.disk_management_enabled": "Gestisci le unità fisiche del server tramite il servizio host installato separatamente e il suo token di associazione.",
   "config.video_studio.enabled_help": "Attiva l'app Video Studio nel desktop virtuale. FFmpeg e FFprobe devono essere installati sul server.",
   "config.video_studio.readonly_help": "I progetti possono essere visualizzati ma non modificati né esportati.",
   "config.video_studio.ffmpeg_help": "Percorso dell'eseguibile FFmpeg. Lascia vuoto per trovare FFmpeg tramite il PATH di sistema.",

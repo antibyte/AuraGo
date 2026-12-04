@@ -774,6 +774,10 @@
             styles: appStyles('/css/desktop-app-systemguard.css'),
             scripts: ['/js/desktop/apps/systemguard.js']
         },
+        'disk-management': {
+            styles: appStyles('/css/desktop-app-disk-management.css'),
+            scripts: ['/js/desktop/apps/disk-management.js']
+        },
         'quick-connect': {
             styles: appStyles('/css/desktop-app-quick-connect.css', '/css/xterm.css'),
             modules: ['/js/vendor/novnc.min.js'],
@@ -1018,6 +1022,8 @@
         storymaker: ['storymaker'],
         'chibi-sensei': ['chibi_sensei'],
         systemguard: ['systemguard'],
+        'disk-management': ['disk_management'],
+        files: ['disk_management'],
         'viewer': ['viewer'],
         'viewer-3d': ['viewer'],
         'zipper': ['zipper'],

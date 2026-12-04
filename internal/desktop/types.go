@@ -880,6 +880,7 @@ func BuiltinApps() []AppManifest {
 		{ID: "noisemaker", Name: "Noisemaker", Version: "1.0.0", Icon: "audio", Entry: "builtin://noisemaker", Runtime: BuiltinRuntime, Category: "media", Description: "Create AI-generated songs Suno-style: ideas, styles, lyrics and covers.", Permissions: []string{"notifications"}},
 		{ID: "log-viewer", Name: "Log Viewer", Version: "1.0.0", Icon: "monitor", Entry: "builtin://log-viewer", Runtime: BuiltinRuntime, Category: "dev", Description: "Browse and tail AuraGo log files with live streaming and filters."},
 		{ID: "systemguard", Name: "SystemGuard", Version: "1.0.0", Icon: "monitor", Entry: "builtin://systemguard", Runtime: BuiltinRuntime, Category: "dev", Description: "Review Guardian decisions and passively check the AuraGo runtime for security risks.", Metadata: map[string]string{"logo_path": "/img/desktop-icons/systemguard.svg"}},
+		{ID: "disk-management", Name: "Disk Management", Version: "1.0.0", Icon: "database", Entry: "builtin://disk-management", Runtime: BuiltinRuntime, Category: "dev", Description: "Inspect server drives and manage mount points."},
 	}
 	for i := range apps {
 		apps[i].Builtin = true

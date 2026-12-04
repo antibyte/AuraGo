@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "डिस्क प्रबंधन",
   "docker_manager.cleanup_title": "सफ़ाई करें",
   "docker_manager.cleanup_category": "श्रेणी",
   "docker_manager.cleanup_images": "अप्रयुक्त इमेज",

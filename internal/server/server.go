@@ -165,6 +165,7 @@ func panicRecoveryMiddleware(logger *slog.Logger, next http.Handler) http.Handle
 
 // Server holds the state and dependencies for the web server and socket bridge.
 type Server struct {
+	diskMountUse         desktopDiskMountUse
 	RustFS               *rustfs.Manager
 	selfTestMu           sync.Mutex
 	selfTests            *selftest.Manager

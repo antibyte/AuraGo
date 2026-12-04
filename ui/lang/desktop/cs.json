@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "Správa disků",
   "docker_manager.cleanup_title": "Vyčistit",
   "docker_manager.cleanup_category": "Kategorie",
   "docker_manager.cleanup_images": "Nepoužívané obrazy",

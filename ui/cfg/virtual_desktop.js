@@ -36,6 +36,7 @@ function renderVirtualDesktopSection(section) {
     html += '<div class="section-desc">' + section.desc + '</div>';
     html += vdCfgToggleRow('config.virtual_desktop.enabled_label', 'help.virtual_desktop.enabled', enabled, 'virtual_desktop.enabled', "vdCfgToggleEnabled(this)");
     html += vdCfgToggleRow('config.virtual_desktop.bookshelf_enabled_label', 'help.virtual_desktop.bookshelf_enabled', data.bookshelf_enabled === true, 'virtual_desktop.bookshelf_enabled');
+    html += vdCfgToggleRow('config.virtual_desktop.disk_management_enabled_label', 'help.virtual_desktop.disk_management_enabled', data.disk_management_enabled === true, 'virtual_desktop.disk_management_enabled');
     html += vdCfgField('config.virtual_desktop.bookshelf_converter_path_label', 'help.virtual_desktop.bookshelf_converter_path',
         '<input class="field-input" type="text" spellcheck="false" autocomplete="off" data-path="virtual_desktop.bookshelf_converter_path" value="' + escapeAttr(data.bookshelf_converter_path) + '">');
     html += vdCfgHiddenToggle('tools.virtual_desktop.enabled', data.allow_agent_control === true);

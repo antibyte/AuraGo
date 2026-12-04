@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "Správa disků",
+  "help.virtual_desktop.disk_management_enabled": "Spravuj fyzické disky serveru pomocí samostatně instalované hostitelské služby a jejího párovacího klíče.",
   "config.retro_games.agent_access_help": "Agent smí vyhledávat hry a spouštět je na ploše.",
   "config.unkernel.enabled_help": "Zobrazí aplikaci Linux (unkernel) ve virtuální ploše a dodává její stránku pod /unkernel/. Vypnuto: aplikace je skrytá a /unkernel/ odpovídá kódem 403.",
   "config.unkernel.agent_access_help": "Nástroj agenta browser_linux pak může v Linuxu v prohlížeči spouštět příkazy a číst a zapisovat soubory, dokud je jeho stránka otevřená. Každý požadavek vidíš přímo v Linuxu. Dokud je zapnutá síť hosta, potřebuje agent také své síťové požadavky (agent.allow_network_requests).",

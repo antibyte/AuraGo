@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "Administración de discos",
+  "help.virtual_desktop.disk_management_enabled": "Administra las unidades físicas del servidor con el servicio instalado por separado y su token de vinculación.",
   "config.retro_games.agent_access_help": "El agente puede buscar juegos e iniciarlos en el escritorio.",
   "config.unkernel.enabled_help": "Muestra la aplicación Linux (unkernel) en el escritorio virtual y sirve su página en /unkernel/. Desactivado: la aplicación se oculta y /unkernel/ responde 403.",
   "config.unkernel.agent_access_help": "La herramienta browser_linux del agente puede entonces ejecutar comandos y leer y escribir archivos en el Linux del navegador mientras su página esté abierta. Ves cada solicitud en el propio Linux. Mientras la red del invitado esté activada, el agente también necesita sus solicitudes de red (agent.allow_network_requests).",

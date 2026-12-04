@@ -28,6 +28,9 @@
     function storageURL(action, loc) { return '/api/desktop/storage/' + action + '?' + new URLSearchParams(loc).toString(); }
     function storageName(instance = fm) {
         if (!isRemote(instance)) return t('desktop.fm.workspace_root');
+        if (instance.storage.provider === 'host_volume') {
+            return instance.storagePolicy?.host_mounts?.find(m => m.id === instance.storage.mount_id)?.name || t('disk_management.drives');
+        }
         if (instance.storage.provider === 'gog') return 'Google Drive · ' + (instance.storagePolicy?.gog_accounts?.find(a => a.id === instance.storage.account_id)?.name || instance.storage.account_id);
         return instance.storage.provider === 'webdav' ? 'WebDAV' : 'Koofr · ' + (instance.storageMounts?.find(m => m.id === instance.storage.mount_id)?.name || instance.storage.mount_id);
     }
@@ -36,6 +39,10 @@
         if (p.readonly) return true;
         if (!isRemote(instance)) return false;
         if (!p[instance.storage.provider] || p[instance.storage.provider + '_readonly']) return true;
+        if (instance.storage.provider === 'host_volume') {
+            const mount = p.host_mounts?.find(m => m.id === instance.storage.mount_id);
+            return !mount?.online || !mount.write;
+        }
         if (instance.storage.provider === 'gog') return !p.gog_accounts?.find(a => a.id === instance.storage.account_id)?.write;
         if (instance.storage.provider === 'koofr') {
             const mount = instance.storageMounts?.find(m => m.id === instance.storage.mount_id);
@@ -51,7 +58,11 @@
             const policy = response.ok ? await response.json() : {};
             if (!isLiveInstance(instance) || instance.storagePolicyGeneration !== generation) return;
             const previous = instance.storagePolicy || {};
-            const changed = refresh && ['webdav', 'koofr', 'readonly', 'webdav_readonly', 'koofr_readonly', 'gog', 'gog_readonly'].some(key => !!previous[key] !== !!policy[key]) || refresh && JSON.stringify(previous.gog_accounts) !== JSON.stringify(policy.gog_accounts);
+            const changed = refresh && (
+                ['webdav', 'koofr', 'readonly', 'webdav_readonly', 'koofr_readonly', 'gog', 'gog_readonly', 'host_volume'].some(key => !!previous[key] !== !!policy[key]) ||
+                JSON.stringify(previous.gog_accounts) !== JSON.stringify(policy.gog_accounts) ||
+                JSON.stringify(previous.host_mounts) !== JSON.stringify(policy.host_mounts)
+            );
             if (changed) {
                 instance.storageBusy?.abort();
                 if (isRemote(instance)) instance.quickLookOverlay?.remove();
@@ -72,7 +83,7 @@
                 openStorageMounts(instance, true);
             }
             withInstance(instance, () => {
-                if (isRemote() && !policy[instance.storage.provider]) navigate(localLocation());
+                if (isRemote() && instance.storage.provider !== 'host_volume' && !policy[instance.storage.provider]) navigate(localLocation());
                 else if (changed && isRemote()) navigate(storageLocation(), false);
                 else renderAll();
             });
@@ -99,7 +110,9 @@
         const policy = fm.storagePolicy || {};
         const button = (provider, mount, name, disabled, status) => `<button type="button" class="fm-sidebar-item${fm.storage?.provider === provider && (fm.storage.account_id || fm.storage.mount_id || '') === mount ? ' active' : ''}" data-storage-provider="${esc(provider)}" data-storage-mount="${esc(mount)}" ${disabled ? 'disabled' : ''} title="${esc(status || name)}">${iconMarkup('cloud', '☁', 'fm-sidebar-icon', 18)}<span class="fm-sidebar-label">${esc(name)}${status ? `<small class="fm-storage-status">${esc(status)}</small>` : ''}</span></button>`;
         const mounts = fm.storageMountsLoading ? `<div class="fm-sidebar-empty" role="status">${esc(t('desktop.fm.loading'))}</div>` : (fm.storageMounts || []).map(m => button('koofr', m.id, m.name, m.online === false || !m.read, m.online === false ? t('desktop.fm.storage_offline') : (!m.write || policy.koofr_readonly ? t('desktop.fm.storage_readonly') : t('desktop.fm.storage_writable')))).join('');
-        return `<div class="fm-sidebar-section">${button('local', '', t('desktop.fm.workspace_root'), false, '')}${(policy.gog_accounts || []).map(a => button('gog', a.id, 'Google Drive · ' + a.name, false, a.write ? '' : t('desktop.fm.storage_readonly'))).join('')}${policy.webdav ? button('webdav', '', 'WebDAV', false, policy.webdav_readonly ? t('desktop.fm.storage_readonly') : '') : ''}${policy.koofr ? `<button type="button" class="fm-sidebar-item" data-storage-group aria-expanded="${!!fm.storageMountsOpen}">${iconMarkup('cloud', '☁', 'fm-sidebar-icon', 18)}<span class="fm-sidebar-label">Koofr</span><span>${fm.storageMountsOpen ? '−' : '+'}</span></button>${fm.storageMountsOpen ? mounts || `<div class="fm-sidebar-empty">${esc(t('desktop.fm.empty_folder'))}</div>` : ''}` : ''}</div>`;
+        const host = (policy.host_mounts || []).map(m => button('host_volume', m.id, m.name, !m.online,
+            t(m.online ? m.write ? 'desktop.fm.storage_writable' : 'desktop.fm.storage_readonly' : 'desktop.fm.storage_offline'))).join('');
+        return `<div class="fm-sidebar-section">${button('local', '', t('desktop.fm.workspace_root'), false, '')}${(policy.gog_accounts || []).map(a => button('gog', a.id, 'Google Drive · ' + a.name, false, a.write ? '' : t('desktop.fm.storage_readonly'))).join('')}${policy.webdav ? button('webdav', '', 'WebDAV', false, policy.webdav_readonly ? t('desktop.fm.storage_readonly') : '') : ''}${policy.koofr ? `<button type="button" class="fm-sidebar-item" data-storage-group aria-expanded="${!!fm.storageMountsOpen}">${iconMarkup('cloud', '☁', 'fm-sidebar-icon', 18)}<span class="fm-sidebar-label">Koofr</span><span>${fm.storageMountsOpen ? '−' : '+'}</span></button>${fm.storageMountsOpen ? mounts || `<div class="fm-sidebar-empty">${esc(t('desktop.fm.empty_folder'))}</div>` : ''}` : ''}</div>${host ? `<div class="fm-sidebar-section" role="group" aria-label="${esc(t('disk_management.drives'))}">${host}</div>` : ''}`;
     }
 
     function attachStorageEvents(root) {

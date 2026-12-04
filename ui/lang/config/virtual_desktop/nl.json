@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "Schijfbeheer",
+  "help.virtual_desktop.disk_management_enabled": "Beheer fysieke serverstations met de afzonderlijk geïnstalleerde hostservice en het bijbehorende koppeltoken.",
   "config.video_studio.enabled_help": "Schakelt de Video Studio-app op het virtuele bureaublad in. FFmpeg en FFprobe moeten op de server zijn geïnstalleerd.",
   "config.video_studio.readonly_help": "Projecten kunnen worden bekeken maar niet gewijzigd of geëxporteerd.",
   "config.video_studio.ffmpeg_help": "Pad naar het FFmpeg-uitvoerbare bestand. Laat leeg om FFmpeg via het systeem-PATH te vinden.",

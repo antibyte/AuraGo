@@ -344,6 +344,7 @@
             });
         };
         document.addEventListener('aurago:desktop-policy', instance.storagePolicyListener);
+        window.addEventListener('aurago:disk-mounts', instance.storagePolicyListener, { signal: instance.storageLifetime.signal });
         loadStorageSources(instance);
         if (initialPath && initialPath.provider === 'koofr') openStorageMounts(instance);
         navigate(initialPath || '');

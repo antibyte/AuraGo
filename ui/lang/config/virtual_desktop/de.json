@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "Datenträgerverwaltung",
+  "help.virtual_desktop.disk_management_enabled": "Verwalte physische Serverlaufwerke über den separat installierten Host-Dienst und seinen Kopplungsschlüssel.",
   "config.video_studio.enabled_help": "Schaltet die Video-Studio-App im virtuellen Desktop ein. FFmpeg und FFprobe müssen auf dem Server installiert sein.",
   "config.video_studio.readonly_help": "Projekte können angesehen, aber nicht verändert oder exportiert werden.",
   "config.video_studio.ffmpeg_help": "Pfad zur FFmpeg-Programmdatei. Leer lassen, damit FFmpeg über den Systempfad (PATH) gefunden wird.",

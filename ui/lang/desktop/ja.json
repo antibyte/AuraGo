@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "ディスクの管理",
   "docker_manager.cleanup_title": "クリーンアップ",
   "docker_manager.cleanup_category": "種類",
   "docker_manager.cleanup_images": "未使用のイメージ",

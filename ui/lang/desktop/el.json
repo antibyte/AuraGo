@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "Διαχείριση δίσκων",
   "docker_manager.cleanup_title": "Εκκαθάριση",
   "docker_manager.cleanup_category": "Κατηγορία",
   "docker_manager.cleanup_images": "Αχρησιμοποίητες εικόνες",

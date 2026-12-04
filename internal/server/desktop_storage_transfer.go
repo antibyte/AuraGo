@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"aurago/internal/diskmanagement"
 	"aurago/internal/tools"
 )
 
@@ -76,7 +77,12 @@ func (d *desktopStorageSession) transferPlan(req desktopStorageRequest) ([]stora
 		}
 		items = append(items, item)
 		if e.Type == "directory" {
-			children, err := d.list(from)
+			var children []tools.StorageEntry
+			if from.Provider == diskmanagement.Provider {
+				children, err = d.listHostVolume(from, true)
+			} else {
+				children, err = d.list(from)
+			}
 			if err != nil {
 				return err
 			}
@@ -193,6 +199,9 @@ func (d *desktopStorageSession) transfer(req desktopStorageRequest, items []stor
 		if err := d.authorize(req.Location, true); err != nil {
 			return err
 		}
+		if req.Location.Provider == diskmanagement.Provider {
+			return diskStorageError(d.hostVolumes[req.Location.MountID].files.Rename(d.ctx, req.Location.Path, req.Destination.Path, items[0].entry.Version, d.maxBytes))
+		}
 		if req.Location.Provider != "local" {
 			return d.cloud.Move(d.ctx, req.Location, req.Destination, items[0].entry.Version)
 		}
@@ -242,6 +251,8 @@ func (d *desktopStorageSession) transfer(req desktopStorageRequest, items []stor
 		var err error
 		if item.from.Provider == "local" {
 			err = d.svc.RemoveStorageSource(d.ctx, item.from.Path, item.entry.Version, item.entry.Type == "directory")
+		} else if item.from.Provider == diskmanagement.Provider {
+			err = d.hostVolumes[item.from.MountID].files.Remove(d.ctx, item.from.Path, item.entry.Version, item.entry.Type == "directory", d.maxBytes)
 		} else {
 			err = d.cloud.Remove(d.ctx, item.from, item.entry.Version, item.entry.Type == "directory")
 		}

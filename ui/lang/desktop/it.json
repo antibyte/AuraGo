@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "Gestione dischi",
   "docker_manager.cleanup_title": "Libera spazio",
   "docker_manager.cleanup_category": "Categoria",
   "docker_manager.cleanup_images": "Immagini inutilizzate",

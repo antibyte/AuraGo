@@ -15,6 +15,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/desktop"
+	"aurago/internal/diskmanagement"
 	"aurago/internal/tools"
 )
 
@@ -26,11 +27,14 @@ type desktopStorageRequest struct {
 }
 
 type desktopStorageSession struct {
-	s        *Server
-	svc      *desktop.Service
-	cloud    tools.CloudStorage
-	maxBytes int64
-	ctx      context.Context
+	diskRequest *http.Request
+	diskCancel  context.CancelFunc
+	hostVolumes map[string]desktopHostVolume
+	s           *Server
+	svc         *desktop.Service
+	cloud       tools.CloudStorage
+	maxBytes    int64
+	ctx         context.Context
 }
 
 func (s *Server) revokeStorageRequests() {
@@ -73,6 +77,10 @@ func desktopStorageCloud(cfg *config.Config) tools.CloudStorage {
 }
 
 func (d *desktopStorageSession) authorize(loc tools.StorageLocation, write bool) error {
+	if loc.Provider == diskmanagement.Provider {
+		_, err := d.hostVolume(loc, write)
+		return err
+	}
 	if err := d.ctx.Err(); err != nil {
 		return err
 	}
@@ -154,7 +162,12 @@ func handleDesktopStorage(s *Server) http.HandlerFunc {
 		}
 		action := strings.TrimPrefix(r.URL.Path, "/api/desktop/storage/")
 		if action == "sources" && r.Method == http.MethodGet {
-			writeJSON(w, map[string]interface{}{"gog": cfg.Gog.Enabled, "gog_accounts": tools.GogStorageAccounts(cfg), "gog_readonly": cfg.Gog.ReadOnly, "webdav": cfg.WebDAV.Enabled && cfg.WebDAV.ShowInFileManager, "koofr": cfg.Koofr.Enabled && cfg.Koofr.ShowInFileManager, "readonly": cfg.VirtualDesktop.ReadOnly, "webdav_readonly": cfg.WebDAV.ReadOnly, "koofr_readonly": cfg.Koofr.ReadOnly})
+			sources := map[string]interface{}{"gog": cfg.Gog.Enabled, "gog_accounts": tools.GogStorageAccounts(cfg), "gog_readonly": cfg.Gog.ReadOnly, "webdav": cfg.WebDAV.Enabled && cfg.WebDAV.ShowInFileManager, "koofr": cfg.Koofr.Enabled && cfg.Koofr.ShowInFileManager, "readonly": cfg.VirtualDesktop.ReadOnly, "webdav_readonly": cfg.WebDAV.ReadOnly, "koofr_readonly": cfg.Koofr.ReadOnly}
+			if cfg.VirtualDesktop.DiskManagementEnabled && s.diskRequestAllowed(r, false) {
+				sources["host_volume"] = true
+				sources["host_mounts"] = s.desktopVolumeSources(ctx)
+			}
+			writeJSON(w, sources)
 			return
 		}
 		cloud := desktopStorageCloud(cfg)
@@ -177,7 +190,8 @@ func handleDesktopStorage(s *Server) http.HandlerFunc {
 			storageError(w, err)
 			return
 		}
-		d := &desktopStorageSession{s: s, svc: svc, cloud: cloud, maxBytes: int64(svc.Config().MaxFileSizeMB) << 20, ctx: ctx}
+		d := &desktopStorageSession{s: s, svc: svc, cloud: cloud, maxBytes: int64(svc.Config().MaxFileSizeMB) << 20, ctx: ctx, diskRequest: r, diskCancel: cancel}
+		defer d.closeHostVolumes()
 		var req desktopStorageRequest
 		q := r.URL.Query()
 		if r.Method == http.MethodGet || action == "upload" {
@@ -244,6 +258,9 @@ func handleDesktopStorage(s *Server) http.HandlerFunc {
 			}
 			if req.Location.Provider == "local" {
 				err = svc.DeletePath(ctx, req.Location.Path, "desktop")
+			} else if req.Location.Provider == diskmanagement.Provider {
+				fs := d.hostVolumes[req.Location.MountID].files
+				err = diskStorageError(fs.Delete(ctx, req.Location.Path, req.Version, d.maxBytes))
 			} else if req.Location.Provider == "gog" {
 				err = cloud.Gog.Trash(ctx, req.Location)
 			} else {
@@ -287,6 +304,9 @@ func (d *desktopStorageSession) list(loc tools.StorageLocation) ([]tools.Storage
 	if err := d.authorize(loc, false); err != nil {
 		return nil, err
 	}
+	if loc.Provider == diskmanagement.Provider {
+		return d.listHostVolume(loc, false)
+	}
 	if loc.Provider != "local" {
 		return d.cloud.List(d.ctx, loc)
 	}
@@ -308,6 +328,10 @@ func (d *desktopStorageSession) stat(loc tools.StorageLocation) (tools.StorageEn
 	if err := d.authorize(loc, false); err != nil {
 		return tools.StorageEntry{}, err
 	}
+	if loc.Provider == diskmanagement.Provider {
+		entry, err := d.hostVolumes[loc.MountID].files.Stat(d.ctx, loc.Path, d.maxBytes)
+		return diskStorageEntry(entry), diskStorageError(err)
+	}
 	if loc.Provider != "local" {
 		return d.cloud.Stat(d.ctx, loc)
 	}
@@ -320,6 +344,13 @@ func (d *desktopStorageSession) stat(loc tools.StorageLocation) (tools.StorageEn
 func (d *desktopStorageSession) open(loc tools.StorageLocation, version string) (io.ReadCloser, error) {
 	if err := d.authorize(loc, false); err != nil {
 		return nil, err
+	}
+	if loc.Provider == diskmanagement.Provider {
+		f, err := d.hostVolumes[loc.MountID].files.Open(d.ctx, loc.Path, version, d.maxBytes)
+		if err != nil {
+			return nil, diskStorageError(err)
+		}
+		return f, nil
 	}
 	if loc.Provider != "local" {
 		return d.cloud.Open(d.ctx, loc, version)
@@ -334,6 +365,9 @@ func (d *desktopStorageSession) mkdir(loc tools.StorageLocation) error {
 	}
 	if loc.Path == "" {
 		return fmt.Errorf("cannot create root")
+	}
+	if loc.Provider == diskmanagement.Provider {
+		return diskStorageError(d.hostVolumes[loc.MountID].files.Mkdir(d.ctx, loc.Path))
 	}
 	if _, err := d.stat(loc); !errors.Is(err, tools.ErrStorageNotFound) && !errors.Is(err, os.ErrNotExist) {
 		if err == nil {
@@ -370,6 +404,10 @@ func storagePrecondition(version string) desktop.FileWritePrecondition {
 func (d *desktopStorageSession) put(loc tools.StorageLocation, reader io.Reader, version string) (tools.StorageEntry, error) {
 	if err := d.authorize(loc, true); err != nil {
 		return tools.StorageEntry{}, err
+	}
+	if loc.Provider == diskmanagement.Provider {
+		entry, err := d.hostVolumes[loc.MountID].files.Put(d.ctx, loc.Path, reader, version, d.maxBytes)
+		return diskStorageEntry(entry), diskStorageError(err)
 	}
 	if version != "" {
 		entry, err := d.stat(loc)

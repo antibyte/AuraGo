@@ -4142,6 +4142,7 @@
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
             systemguard: 'SystemGuardApp',
+            'disk-management': 'DiskManagementApp',
             noisemaker: 'NoisemakerApp',
             'log-viewer': 'LogViewerApp'
         }[appId] || '';
@@ -11172,6 +11173,7 @@
             'system-info': { width: 800, height: 600 },
             'log-viewer': { width: 920, height: 640 },
             systemguard: { width: 880, height: 650 },
+            'disk-management': { width: 850, height: 620 },
             'agent-chat': { width: 800, height: 620 },
             'looper': { width: 1120, height: 720 },
             'easydrag': { width: 1320, height: 840 },
@@ -25424,7 +25426,7 @@ function updateTaskbarSystemButtonsForMobile() {
             const item = state.windows.get(id);
             if (item) {
                 const subtitle = item.element.querySelector('.vd-window-subtitle');
-                if (subtitle) subtitle.textContent = path || t('desktop.workspace_root');
+                if (subtitle) subtitle.textContent = typeof path === 'string' && path || t('desktop.workspace_root');
             }
             return renderFiles(id, path);
         }
@@ -25556,6 +25558,15 @@ if (appId === 'system-info') {
                 return;
             }
             return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
+        }
+        if (appId === 'disk-management') {
+            if (!window.DiskManagementApp) {
+                window.AuraDesktopModules.loadAppScript(appId).then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.DiskManagementApp.render(contentEl(id), id, {
+                esc, t, openVolume: mountID => openApp('files', { path: { provider: 'host_volume', mount_id: mountID, path: '' } })
+            });
         }
         if (appId === 'log-viewer') {
             if (!window.LogViewerApp) {

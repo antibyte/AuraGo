@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "磁盘管理",
   "docker_manager.cleanup_title": "清理",
   "docker_manager.cleanup_category": "类别",
   "docker_manager.cleanup_images": "未使用的镜像",

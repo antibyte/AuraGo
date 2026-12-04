@@ -275,6 +275,7 @@ $AURAGO_MASTER_KEY = ($bytes | ForEach-Object { $_.ToString("x2") }) -join ""
 | MeshCore | `internal/meshcore/AGENTS.md` | USB/BLE radio/trust/messaging/agent replies. |
 | MQTT | `internal/mqtt/AGENTS.md` | Broker config/subscriptions/relays/mission dispatch. |
 | Network shares | `internal/networkshares/AGENTS.md` | SMB/NFS capability/ownership/mutation policy. |
+| Desktop disk management | `internal/diskmanagement/AGENTS.md`, `internal/server/AGENTS.md`, `ui/js/desktop/apps/AGENTS.md` | Native Linux/Windows mount broker, host policy, Desktop file provider and signed optional service. Operator guide `documentation/desktop-disk-management.md`. |
 | Newspaper | `internal/newspaper/AGENTS.md` | Daily publication/source validation/scheduler/delivery receipts. |
 | Desktop Office | `internal/office/AGENTS.md` | Workbook/document preservation/editing/assist. |
 | Shared QR codes | `internal/qrcode/AGENTS.md`, `internal/office/AGENTS.md`, `ui/js/desktop/apps/AGENTS.md` | Shared renderer/templates/scanner/config/batch, native tool and Writer/Tabellen/Pixel insertion; font child contract `ui/fonts/qr/AGENTS.md`. |

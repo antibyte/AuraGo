@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "Diskhantering",
   "docker_manager.cleanup_title": "Städa upp",
   "docker_manager.cleanup_category": "Kategori",
   "docker_manager.cleanup_images": "Oanvända avbilder",

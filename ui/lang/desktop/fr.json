@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "Gestion des disques",
   "docker_manager.cleanup_title": "Nettoyer",
   "docker_manager.cleanup_category": "Catégorie",
   "docker_manager.cleanup_images": "Images inutilisées",

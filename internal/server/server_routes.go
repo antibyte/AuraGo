@@ -60,6 +60,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 
 	// Create a context that cancels on shutdown
 	serverCtx, serverCancel := context.WithCancel(context.Background())
+	go s.mountDesktopDisksAtStartup(serverCtx)
 	defer s.observeSystemGuard(serverCtx)()
 	go func() {
 		<-shutdownCh
@@ -543,6 +544,8 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	mux.HandleFunc("/api/desktop/fritzbox/overview", handleDesktopFritzBoxOverview(s))
 	mux.HandleFunc("/api/desktop/files", handleDesktopFiles(s))
 	mux.HandleFunc("/api/desktop/storage/", handleDesktopStorage(s))
+	mux.HandleFunc(desktopDiskRoute, s.handleDesktopDisks)
+	mux.HandleFunc(desktopDiskRoute+"/", s.handleDesktopDisks)
 	mux.HandleFunc("/api/desktop/bookshelf", handleDesktopBookshelf(s))
 	mux.HandleFunc("/api/desktop/bookshelf/", handleDesktopBookshelf(s))
 	mux.HandleFunc("/api/desktop/gallery/metadata", handleDesktopGalleryMetadata(s))

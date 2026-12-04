@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "डिस्क प्रबंधन",
+  "help.virtual_desktop.disk_management_enabled": "अलग से स्थापित होस्ट सेवा और उसके पेयरिंग टोकन से सर्वर की भौतिक ड्राइव प्रबंधित करें।",
   "config.video_studio.enabled_help": "वर्चुअल डेस्कटॉप में Video Studio ऐप चालू करता है। सर्वर पर FFmpeg और FFprobe इंस्टॉल होने चाहिए।",
   "config.video_studio.readonly_help": "प्रोजेक्ट देखे जा सकते हैं लेकिन बदले या निर्यात नहीं किए जा सकते।",
   "config.video_studio.ffmpeg_help": "FFmpeg निष्पादन योग्य फ़ाइल का पथ। सिस्टम PATH से FFmpeg खोजने के लिए खाली छोड़ें।",

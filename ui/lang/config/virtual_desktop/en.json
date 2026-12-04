@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "Disk Management",
+  "help.virtual_desktop.disk_management_enabled": "Manage physical server drives with the separately installed host service and its pairing token.",
   "config.video_studio.enabled_help": "Turns on the Video Studio app in the virtual desktop. FFmpeg and FFprobe must be installed on the server.",
   "config.video_studio.readonly_help": "Projects can be viewed but not changed or exported.",
   "config.video_studio.ffmpeg_help": "Path to the FFmpeg executable. Leave empty to find FFmpeg through the system PATH.",

@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "Diskhåndtering",
+  "help.virtual_desktop.disk_management_enabled": "Administrer fysiske serverdrev med den separat installerede værtstjeneste og dens parringsnøgle.",
   "config.retro_games.agent_access_help": "Agenten må søge efter spil og starte dem på skrivebordet.",
   "config.unkernel.enabled_help": "Viser appen Linux (unkernel) på det virtuelle skrivebord og leverer dens side under /unkernel/. Fra: appen er skjult, og /unkernel/ svarer med 403.",
   "config.unkernel.agent_access_help": "Agentens værktøj browser_linux kan så køre kommandoer og læse og skrive filer i browser-Linux, mens siden er åben. Du kan se hver forespørgsel i selve Linux. Så længe gæstenetværket er slået til, skal agenten også have sine netværksforespørgsler (agent.allow_network_requests).",

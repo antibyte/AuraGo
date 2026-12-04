@@ -1,4 +1,6 @@
 {
+  "config.virtual_desktop.disk_management_enabled_label": "Diskbehandling",
+  "help.virtual_desktop.disk_management_enabled": "Administrer fysiske serverstasjoner med den separat installerte vertstjenesten og sammenkoblingsnøkkelen.",
   "config.video_studio.enabled_help": "Slår på Video Studio-appen på det virtuelle skrivebordet. FFmpeg og FFprobe må være installert på serveren.",
   "config.video_studio.readonly_help": "Prosjekter kan vises, men ikke endres eller eksporteres.",
   "config.video_studio.ffmpeg_help": "Sti til FFmpeg-kjørbar fil. La stå tomt for å finne FFmpeg via systemets PATH.",

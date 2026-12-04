@@ -313,6 +313,15 @@ $env:GOARCH = "arm64"
 Build-Binary -Output "deploy\aurago_windows_arm64.exe" -Target "./cmd/aurago/"
 Build-Binary -Output "deploy\aurago-remote_windows_arm64.exe" -Target "./cmd/remote/"
 
+$diskServiceAssets = @()
+foreach ($diskTarget in @('linux/amd64', 'linux/arm64', 'windows/amd64', 'windows/arm64')) {
+    $env:GOOS, $env:GOARCH = $diskTarget.Split('/')
+    $extension = if ($env:GOOS -eq 'windows') { '.exe' } else { '' }
+    $diskAsset = "deploy\aurago-disk-service_$($env:GOOS)_$($env:GOARCH)$extension"
+    Build-Binary -Output $diskAsset -Target './cmd/aurago-disk-service/'
+    $diskServiceAssets += $diskAsset
+}
+
 node scripts/check-web-assets.mjs 'deploy/aurago_windows_amd64.exe' 'bin/aurago_linux'
 if ($LASTEXITCODE -ne 0) { throw 'Release binary/resource budget verification failed.' }
 
@@ -329,6 +338,7 @@ $requiredPortableAssets = @(
     "deploy\update.sh"
 )
 $requiredPortableAssets += $webReleaseAssets
+$requiredPortableAssets += $diskServiceAssets
 foreach ($file in $requiredPortableAssets) {
     $fullPath = Join-Path $scriptDir $file
     $minimumBytes = if ($file -eq 'deploy\web-assets.json') { 64 } else { 1024 }
@@ -377,6 +387,7 @@ $checksumFiles += @($verifierPackages | ForEach-Object { 'deploy\release-verifie
 $rotationAssets = @('deploy\release-keyring.json', 'deploy\release-keyring.json.sig') | Where-Object { Test-Path -LiteralPath $_ }
 $checksumFiles += $rotationAssets
 $checksumFiles += $webReleaseAssets
+$checksumFiles += $diskServiceAssets
 $checksumLines = foreach ($file in $checksumFiles) {
     $fullPath = Join-Path $scriptDir $file
     if (Test-Path $fullPath) {
@@ -448,6 +459,7 @@ $assetPaths += 'deploy\repair-update.sh'
 $assetPaths += @($verifierPackages | ForEach-Object { 'deploy\release-verifier\' + $_.Name })
 $assetPaths += $rotationAssets
 $assetPaths += $webReleaseAssets
+$assetPaths += $diskServiceAssets
 foreach ($path in $assetPaths) {
     $fullPath = Join-Path $scriptDir $path
     if (Test-Path $fullPath) {

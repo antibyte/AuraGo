@@ -1,4 +1,5 @@
 {
+  "desktop.app_disk_management": "Schijfbeheer",
   "docker_manager.cleanup_title": "Opruimen",
   "docker_manager.cleanup_category": "Categorie",
   "docker_manager.cleanup_images": "Ongebruikte images",
