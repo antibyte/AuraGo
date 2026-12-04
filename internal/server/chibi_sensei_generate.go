@@ -108,6 +108,10 @@ func handleChibiGenerate(s *Server, w http.ResponseWriter, r *http.Request, id s
 		chibiDomainError(w, err)
 		return
 	}
+	if project.Archived {
+		chibiDomainError(w, chibisensei.ErrProjectArchived)
+		return
+	}
 	seeds, docs, ok := chibiGenerateInputs(w, r, store, id, req)
 	if !ok {
 		return
@@ -213,8 +217,9 @@ type chibiGenerateJob struct {
 // the daily reservation is refunded.
 func (s *Server) runChibiGenerate(ctx context.Context, st *chibisensei.Store, rt *chibiRoute, in chibiGenerateJob, report func(chibisensei.Progress)) (res chibisensei.JobResult, err error) {
 	batch := uuid.NewString()
+	generated := 0
 	defer rt.release()
-	defer func() { _ = st.ReleaseDaily(context.Background(), in.day, in.count-res.RowsAdded) }()
+	defer func() { _ = st.ReleaseDaily(context.Background(), in.day, in.count-generated) }()
 	defer func() { _ = st.CloseBatch(context.Background(), batch) }()
 	defer func() {
 		if res.RowsAdded > 0 {
@@ -290,6 +295,7 @@ func (s *Server) runChibiGenerate(ctx context.Context, st *chibisensei.Store, rt
 				return res, aerr
 			}
 			res.RowsAdded += added.Added
+			generated += added.Added
 			res.RowsSkipped += added.Skipped
 			if added.LimitReached {
 				limitHit = true
@@ -348,6 +354,10 @@ func handleChibiClean(s *Server, w http.ResponseWriter, r *http.Request, id stri
 	project, err := store.GetProject(r.Context(), id)
 	if err != nil {
 		chibiDomainError(w, err)
+		return
+	}
+	if project.Archived {
+		chibiDomainError(w, chibisensei.ErrProjectArchived)
 		return
 	}
 	ids, err := store.ResolveSelect(r.Context(), id, req.Select)

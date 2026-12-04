@@ -271,20 +271,28 @@ func removeQuiet(root *os.Root, name string) error {
 
 // writeRootFile publishes data under root through a synced .part file.
 func writeRootFile(root *os.Root, name string, data []byte) error {
-	f, err := root.OpenFile(name+".part", os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	part := name + ".part"
+	f, err := root.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
 	if _, err := f.Write(data); err != nil {
 		f.Close()
+		_ = removeQuiet(root, part)
 		return err
 	}
 	if err := f.Sync(); err != nil {
 		f.Close()
+		_ = removeQuiet(root, part)
 		return err
 	}
 	if err := f.Close(); err != nil {
+		_ = removeQuiet(root, part)
 		return err
 	}
-	return root.Rename(name+".part", name)
+	if err := root.Rename(part, name); err != nil {
+		_ = removeQuiet(root, part)
+		return err
+	}
+	return nil
 }

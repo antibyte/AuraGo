@@ -131,13 +131,17 @@ func (s *Store) CreateRun(ctx context.Context, r Run) error {
 		return err
 	}
 	defer tx.Rollback()
-	var n int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM projects WHERE id=?`, r.ProjectID).Scan(&n); err != nil {
+	var archived bool
+	if err := tx.QueryRowContext(ctx, `SELECT archived FROM projects WHERE id=?`, r.ProjectID).Scan(&archived); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
 		return err
 	}
-	if n == 0 {
-		return ErrNotFound
+	if archived {
+		return ErrProjectArchived
 	}
+	var n int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM runs WHERE state NOT IN `+terminalStatesSQL).Scan(&n); err != nil {
 		return err
 	}

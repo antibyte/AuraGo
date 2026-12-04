@@ -147,8 +147,8 @@
         buttons.forEach((button, index) => {
             button.addEventListener('keydown', event => {
                 let target = null;
-                if (event.key === 'ArrowDown') target = index + 1;
-                else if (event.key === 'ArrowUp') target = index - 1;
+                if (event.key === 'ArrowDown' || event.key === 'ArrowRight') target = index + 1;
+                else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') target = index - 1;
                 else if (event.key === 'Home') target = 0;
                 else if (event.key === 'End') target = buttons.length - 1;
                 if (target === null) return;

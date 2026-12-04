@@ -243,7 +243,9 @@ func handleChibiPreflightEnable(s *Server, w http.ResponseWriter, r *http.Reques
 		writeChibiError(w, http.StatusServiceUnavailable, "configuration_invalid", "The configuration is unavailable.", nil)
 		return
 	}
-	patch, err := chibisensei.PreflightFlagPatch(flags, current.Kaggle.AllowedMachineShapes, acc.cfg.ChibiSensei.Training.MachineShape)
+	cp := current.ChibiSensei
+	_ = config.NormalizeChibiSenseiConfig(&cp)
+	patch, err := chibisensei.PreflightFlagPatch(flags, current.Kaggle.AllowedMachineShapes, cp.Training.MachineShape)
 	if err != nil {
 		chibiValidation(w, "flags", "preflight.unknown_flag", "Unknown setting name.")
 		return

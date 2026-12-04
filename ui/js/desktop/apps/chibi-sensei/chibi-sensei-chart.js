@@ -9,7 +9,7 @@
     const MAX_POINTS = 600;
     const WIDTH = 560;
     const HEIGHT = 220;
-    const PAD = { left: 48, right: 12, top: 12, bottom: 30 };
+    const PAD = { left: 48, right: 12, top: 12, bottom: 34 };
 
     function finite(v) { return typeof v === 'number' ? Number.isFinite(v) : (v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v))); }
     const round1 = v => Math.round(v * 10) / 10;
@@ -39,7 +39,7 @@
             .sort((a, b) => a.step - b.step);
         const rawTrain = clean.filter(m => m.kind === 'train');
         const evals = clean.filter(m => m.kind === 'eval');
-        const out = { width, height, plot, empty: true, path: '', evalPoints: [], xTicks: [], yTicks: [], summary: null, evalLast: null, trainCount: 0 };
+        const out = { width, height, plot, empty: true, path: '', evalPoints: [], xTicks: [], yTicks: [], yDecimals: 2, summary: null, evalLast: null, trainCount: 0 };
         if (!rawTrain.length && !evals.length) return out;
         const train = downsample(rawTrain, o.maxPoints);
         const shown = train.concat(evals);
@@ -48,6 +48,7 @@
         let yMin = minOf(losses), yMax = maxOf(losses);
         if (yMax - yMin < 1e-9) { yMin -= 0.5; yMax += 0.5; } else { const m = (yMax - yMin) * 0.08; yMin -= m; yMax += m; }
         if (yMin < 0 && minOf(losses) >= 0) yMin = 0;
+        out.yDecimals = yMax - yMin < 0.05 ? 3 : 2;
         const w = plot.right - plot.left, h = plot.bottom - plot.top;
         const x = s => round1(plot.left + (s / xMax) * w);
         const y = v => round1(plot.top + (1 - (v - yMin) / (yMax - yMin)) * h);
@@ -97,7 +98,7 @@
             if (!g.empty) {
                 g.yTicks.forEach(tk => {
                     box.appendChild(svg('line', { class: 'csn-chart-gridline', x1: g.plot.left, x2: g.plot.right, y1: tk.y, y2: tk.y }));
-                    box.appendChild(svg('text', { class: 'csn-chart-axis', x: g.plot.left - 6, y: tk.y + 4, 'text-anchor': 'end' }, P.format.decimal(tk.value, 2)));
+                    box.appendChild(svg('text', { class: 'csn-chart-axis', x: g.plot.left - 6, y: tk.y + 4, 'text-anchor': 'end' }, P.format.decimal(tk.value, g.yDecimals)));
                 });
                 g.xTicks.forEach(tk => box.appendChild(svg('text', { class: 'csn-chart-axis', x: tk.x, y: g.plot.bottom + 16, 'text-anchor': 'middle' }, P.format.number(tk.value))));
                 box.appendChild(svg('text', { class: 'csn-chart-axis', x: g.plot.right, y: g.height - 1, 'text-anchor': 'end' }, t('chibi_sensei.chart.axis_step')));

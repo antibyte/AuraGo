@@ -325,20 +325,31 @@ func (m *Manager) instanceStatus(in *instance, now time.Time, selected string) I
 // StopAll stops every instance. Busy chats end with ErrStopped. It is idempotent.
 func (m *Manager) StopAll(ctx context.Context) {
 	var stop []Process
+	var wait []<-chan struct{}
 	m.mu.Lock()
 	for key, in := range m.instances {
 		if p := m.takeOutLocked(key, in); p != nil {
 			stop = append(stop, p)
+		} else if in.startDone != nil {
+			wait = append(wait, in.startDone)
 		}
 	}
-	gone := m.killRetiringLocked()
+	for _, ch := range m.killRetiringLocked() {
+		wait = append(wait, ch)
+	}
 	m.mu.Unlock()
 	m.stopDraining(stop)
-	deadline := time.After(stopWait + 5*time.Second) // a child that ignores its kill does not hold Close forever
-	for _, g := range gone {
+	if len(wait) == 0 {
+		return
+	}
+	timer := time.NewTimer(stopWait + 5*time.Second) // a child that ignores its kill does not hold Close forever
+	defer timer.Stop()
+	for _, g := range wait {
 		select {
 		case <-g:
-		case <-deadline:
+		case <-ctx.Done():
+			return
+		case <-timer.C:
 			return
 		}
 	}

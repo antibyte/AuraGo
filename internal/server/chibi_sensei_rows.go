@@ -246,6 +246,10 @@ func handleChibiHistory(s *Server, w http.ResponseWriter, r *http.Request, id st
 	if !ok {
 		return
 	}
+	if _, err := acc.rt.store.GetProject(r.Context(), id); err != nil {
+		chibiDomainError(w, err)
+		return
+	}
 	batches, err := acc.rt.store.History(r.Context(), id, limit)
 	if err != nil {
 		chibiDomainError(w, err)

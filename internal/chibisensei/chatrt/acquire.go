@@ -130,6 +130,9 @@ var errRetry = errors.New("instance gone")
 // attach finds or creates the instance of ref and counts the caller as a waiter.
 func (m *Manager) attach(ref ModelRef) (*instance, error) {
 	cfg := m.cfg()
+	if !cfg.Enabled {
+		return nil, ErrDisabled
+	}
 	res := m.resolve(m.life)
 	m.mu.Lock()
 	if m.closed {
@@ -310,6 +313,7 @@ func (m *Manager) lease(ctx context.Context, in *instance) (*Instance, error) {
 	m.mu.Lock()
 	in.waiters--
 	gone := in.stopping || procDead(in)
+	forced := in.forceStopped
 	if gone {
 		if m.instances[in.key] == in {
 			delete(m.instances, in.key)
@@ -319,6 +323,9 @@ func (m *Manager) lease(ctx context.Context, in *instance) (*Instance, error) {
 	m.mu.Unlock()
 	if gone {
 		<-in.slot
+		if forced {
+			return nil, ErrStopped
+		}
 		return nil, errRetry
 	}
 	return &Instance{m: m, in: in}, nil

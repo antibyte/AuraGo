@@ -67,7 +67,10 @@ type ggufReader struct{ r *bufio.Reader }
 
 func (g ggufReader) read(p []byte) error {
 	if _, err := io.ReadFull(g.r, p); err != nil {
-		return ggufErr("truncated")
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			return ggufErr("truncated")
+		}
+		return err
 	}
 	return nil
 }
@@ -93,7 +96,10 @@ func (g ggufReader) discard(n uint64) error {
 		return ggufErr("value too large")
 	}
 	if _, err := g.r.Discard(int(n)); err != nil {
-		return ggufErr("truncated")
+		if errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+			return ggufErr("truncated")
+		}
+		return err
 	}
 	return nil
 }

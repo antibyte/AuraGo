@@ -89,7 +89,7 @@
         let selectedId = '', data = null, dataSeq = 0, view = 'report', disposed = false, chatArea = null, pendingFocus = false, loadFailed = false;
         let optionSig = null;
         const seen = new Set();
-        const samples = { filter: 'all', offset: 0, page: null, seq: 0, loaded: false, loading: false, missing: false };
+        const samples = { filter: 'all', offset: 0, page: null, seq: 0, loaded: false, loading: false, missing: false, failed: false };
         const offs = [];
 
         // ---- nodes ----
@@ -124,6 +124,7 @@
         filterSelect.addEventListener('change', () => { samples.filter = filterSelect.value; samples.offset = 0; loadSamples(); });
         const samplesHelp = el('p', { class: 'csn-muted', text: t('chibi_sensei.test.samples_help') });
         const samplesNote = el('p', { class: 'csn-muted', role: 'status' });
+        const samplesRetry = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'samples-retry' }, text: t('chibi_sensei.retry'), onClick: () => loadSamples() });
         const samplesList = el('ol', { class: 'csn-examples' });
         const pagePrev = el('button', { type: 'button', class: 'csn-btn csn-btn-icon', ariaLabel: t('chibi_sensei.table.prev'), title: t('chibi_sensei.table.prev'), onClick: () => { samples.offset = Math.max(0, samples.offset - PAGE_SIZE); loadSamples(); } }, icon('left'));
         const pageNext = el('button', { type: 'button', class: 'csn-btn csn-btn-icon', ariaLabel: t('chibi_sensei.table.next'), title: t('chibi_sensei.table.next'), onClick: () => { samples.offset += PAGE_SIZE; loadSamples(); } }, icon('right'));
@@ -131,11 +132,11 @@
         const pager = el('div', { class: 'csn-pager', dataset: { csn: 'samples-pager' } }, pagePrev, pageText, pageNext);
         const samplesBox = el('section', { class: 'csn-training-section', dataset: { csn: 'samples' } },
             el('div', { class: 'csn-section-head' }, el('h3', { text: t('chibi_sensei.test.samples_title') }), el('label', { class: 'csn-check-option' }, el('span', { class: 'csn-label', text: t('chibi_sensei.test.filter_label') }), filterSelect)),
-            samplesHelp, samplesNote, samplesList, pager);
+            samplesHelp, samplesNote, samplesRetry, samplesList, pager);
         panels.samples.appendChild(samplesBox);
 
         const root = el('section', { class: 'csn-test', dataset: { csn: 'test' } }, head, intro, empty, loading, errorLine, retry, tabList, VIEWS.map(name => panels[name]));
-        [errorLine, retry, loading, samplesNote].forEach(node => { node.hidden = true; });
+        [errorLine, retry, loading, samplesNote, samplesRetry].forEach(node => { node.hidden = true; });
 
         const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
         const showError = text => { setText(errorLine, text || ''); errorLine.hidden = !text; };
@@ -156,8 +157,8 @@
             }
             runField.hidden = list.length < 2;
             empty.hidden = list.length > 0;
-            tabList.hidden = !list.length;
-            VIEWS.forEach(name => { panels[name].hidden = !list.length || name !== view; });
+            tabList.hidden = !list.length || !data;
+            VIEWS.forEach(name => { panels[name].hidden = !list.length || !data || name !== view; });
             intro.hidden = !list.length;
             return list;
         }
@@ -165,6 +166,9 @@
         function syncRuns() {
             if (disposed) return;
             const list = paintRuns();
+            if (list.length === 0 && inst.runsMore && inst.derived && (inst.derived.test === 'ready' || inst.derived.test === 'done') && !inst.loadingMoreRuns && typeof inst.loadMoreRuns === 'function') {
+                inst.loadMoreRuns();
+            }
             const next = list.some(r => r.id === selectedId) ? selectedId : (list.length ? list[0].id : '');
             if (next === selectedId) { runSelect.value = selectedId; return; }
             selectRun(next);
@@ -175,7 +179,7 @@
             if (chatArea) { const old = chatArea; chatArea = null; old.dispose(); if (old.el.parentNode) old.el.parentNode.removeChild(old.el); }
             selectedId = id;
             runSelect.value = id;
-            samples.page = null; samples.offset = 0; samples.filter = 'all'; samples.loaded = false; samples.loading = false; samples.missing = false; samples.seq++;
+            samples.page = null; samples.offset = 0; samples.filter = 'all'; samples.loaded = false; samples.loading = false; samples.missing = false; samples.failed = false; samples.seq++;
             data = null; loadFailed = false;
             showError('');
             paintAll();
@@ -190,6 +194,7 @@
                 data = body;
                 paintAll();
                 maybeSeen();
+                if (view === 'samples' && !samples.loaded) loadSamples();
             } catch (err) {
                 if (stale(mine) || (err && err.aborted)) return;
                 const e = P.errors.normalize(err);
@@ -251,19 +256,19 @@
         async function loadSamples() {
             if (!selectedId || !data) return;
             const id = selectedId, mine = ++samples.seq, run = dataSeq;
-            samples.loading = true; samples.loaded = true;
+            samples.loading = true; samples.loaded = true; samples.failed = false;
             paintSamples();
             try {
                 const page = await inst.api.runSamples(id, { offset: samples.offset, limit: PAGE_SIZE, filter: samples.filter });
                 if (disposed || mine !== samples.seq || run !== dataSeq) return;
                 samples.page = page && typeof page === 'object' ? page : { samples: [], total: 0, offset: 0, limit: PAGE_SIZE };
-                samples.missing = false; samples.loading = false;
+                samples.missing = false; samples.failed = false; samples.loading = false;
                 showError('');
             } catch (err) {
                 if (disposed || mine !== samples.seq || run !== dataSeq || (err && err.aborted)) return;
                 samples.loading = false; samples.loaded = false;
                 const e = P.errors.normalize(err);
-                if (e.code === 'samples_missing') { samples.missing = true; samples.page = null; } else showError(inst.handleError(err));
+                if (e.code === 'samples_missing') { samples.missing = true; samples.failed = false; samples.page = null; } else { samples.failed = true; showError(inst.handleError(err)); }
             }
             paintSamples();
         }
@@ -319,6 +324,7 @@
             else if (samples.loaded && !list.length) note = t('chibi_sensei.test.samples_empty');
             setText(samplesNote, note);
             samplesNote.hidden = !note;
+            samplesRetry.hidden = !samples.failed || samples.loading;
             const total = page ? Number(page.total) || 0 : 0;
             pager.hidden = !list.length && !total;
             setText(pageText, t('chibi_sensei.table.page', { from: P.format.number(list.length ? samples.offset + 1 : 0), to: P.format.number(samples.offset + list.length), total: P.format.number(total) }));
@@ -336,7 +342,7 @@
         }
 
         function tryChat(sample) {
-            showView('chat', {});
+            showView('chat', { focus: true });
             if (!chatArea || !chatArea.setPrompt(promptOf(sample))) return;
             inst.notify(t('chibi_sensei.test.try_chat_done'), 'info');
             chatArea.focus();
@@ -357,11 +363,13 @@
         }
 
         function paintViews() {
+            const hasData = !!selectedId && !!data;
+            tabList.hidden = !hasData;
             VIEWS.forEach(name => {
                 const on = name === view;
                 tabs[name].setAttribute('aria-selected', on ? 'true' : 'false');
                 tabs[name].tabIndex = on ? 0 : -1;
-                panels[name].hidden = !on || !selectedId;
+                panels[name].hidden = !on || !hasData;
             });
             if (view === 'chat') ensureChat();
             if (chatArea) chatArea.setVisible(view === 'chat');
@@ -401,6 +409,7 @@
         optionSig = null;
         syncRuns();
         paintViews();
+        if (inst.runsError) inst.reloadRuns();
 
         return {
             el: root,

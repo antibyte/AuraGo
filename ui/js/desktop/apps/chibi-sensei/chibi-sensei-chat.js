@@ -219,7 +219,7 @@
     let areaCounter = 0;
 
     function createArea(inst, ctx) {
-        const { el } = P;
+        const { el, icon } = P;
         const t = inst.t;
         const c = ctx || {};
         const test = c.test || {};
@@ -232,7 +232,7 @@
         let state = initialState();
         let runtime;
         let disposed = false, visible = false, shown = false, pinned = true, stream = null, stopReason = '', rtSeq = 0, timer = 0, raf = 0, liveTimer = 0;
-        let installBusy = false, stopping = false, turnsSig = null, lastNotice = null;
+        let installBusy = false, stopping = false, wantFocus = false, renderedIds = [], renderedCompare = false, lastNotice = null;
         const nodes = new Map();
         const offs = [];
 
@@ -264,7 +264,12 @@
         const columns = el('div', { class: 'csn-chat-columns', dataset: { compare: '0' } }, tunedColumn, baseColumn);
         const scroller = el('div', { class: 'csn-chat-scroll', role: 'region', tabindex: '0', ariaLabel: t('chibi_sensei.chat.history') }, emptyNote, columns);
 
+        const systemDot = el('span', { class: 'csn-badge', dataset: { csn: 'chat-system-active' }, text: t('chibi_sensei.chat.system_active') });
+        systemDot.hidden = true;
         const systemInput = el('textarea', { class: 'csn-textarea', rows: '2', dataset: { csn: 'chat-system' } });
+        const systemBox = el('details', { class: 'csn-advanced csn-chat-system-box', dataset: { csn: 'chat-system-box' } },
+            el('summary', null, t('chibi_sensei.chat.system_label'), ' ', systemDot),
+            el('label', { class: 'csn-field' }, el('span', { class: 'csn-sr-only', text: t('chibi_sensei.chat.system_label') }), systemInput, el('span', { class: 'csn-hint', text: t('chibi_sensei.chat.system_help') })));
         const input = el('textarea', { class: 'csn-textarea', rows: '3', placeholder: t('chibi_sensei.chat.input_placeholder'), dataset: { csn: 'chat-input' } });
         const compareBox = el('input', { type: 'checkbox', role: 'switch', dataset: { csn: 'chat-compare' } });
         const compareReason = el('span', { class: 'csn-hint', dataset: { csn: 'chat-compare-reason' } });
@@ -290,7 +295,7 @@
 
         // The dock (message field, buttons, reason) sticks to the bottom of the main area; the system prompt scrolls away above it.
         const composer = el('div', { class: 'csn-composer' },
-            el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.chat.system_label') }), systemInput, el('span', { class: 'csn-hint', text: t('chibi_sensei.chat.system_help') })),
+            systemBox,
             el('div', { class: 'csn-composer-dock', dataset: { csn: 'chat-dock' } },
                 el('label', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.chat.input_label') }), input),
                 el('div', { class: 'csn-composer-bar' },
@@ -396,6 +401,8 @@
             const show = composerShown();
             body.hidden = !show;
             if (!show) return;
+            systemDot.hidden = !systemInput.value.trim();
+            if (wantFocus) { wantFocus = false; input.focus(); }
             const can = canSend(state, limits, input.value);
             sendBtn.disabled = state.streaming || !can.ok;
             stopBtn.disabled = !state.streaming;
@@ -415,6 +422,27 @@
             compareReason.hidden = !why;
         }
 
+        async function copyAnswer(turnId, target) {
+            const turn = state.turns.find(x => x.id === turnId);
+            const a = turn && turn.answers[target];
+            if (!a || !a.text || !navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') return;
+            try {
+                await navigator.clipboard.writeText(a.text);
+                if (!disposed) inst.notify(t('chibi_sensei.chat.copied'), 'info');
+            } catch (_) {
+                if (!disposed) inst.notify(t('chibi_sensei.error.copy_failed'), 'error');
+            }
+        }
+
+        function retryTurn(turnId) {
+            if (disposed || state.streaming || !composerShown()) return;
+            const turn = state.turns.find(x => x.id === turnId);
+            if (!turn) return;
+            input.value = turn.user;
+            dispatch({ type: 'draft', text: turn.user });
+            send();
+        }
+
         function buildTurnNodes(turn) {
             const entry = {};
             const turnItem = target => {
@@ -424,8 +452,12 @@
                 const textNode = el('p', { class: 'csn-chat-text' });
                 const stats = el('p', { class: 'csn-chat-stats' });
                 const err = el('p', { class: 'csn-error' });
-                const box = el('div', { class: 'csn-chat-answer', dataset: { csn: 'chat-answer', target, state: 'streaming', phase: 'waiting' } }, textNode, stats, err);
-                entry[target] = { box, text: textNode, stats, err };
+                const copyBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'chat-copy' }, onClick: () => copyAnswer(turn.id, target) }, icon('copy'), el('span', { text: t('chibi_sensei.chat.copy') }));
+                const retryBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'chat-retry' }, onClick: () => retryTurn(turn.id) }, icon('refresh'), el('span', { text: t('chibi_sensei.retry') }));
+                const actions = el('div', { class: 'csn-chat-answer-actions' }, copyBtn, retryBtn);
+                copyBtn.hidden = retryBtn.hidden = actions.hidden = true;
+                const box = el('div', { class: 'csn-chat-answer', dataset: { csn: 'chat-answer', target, state: 'streaming', phase: 'waiting' } }, textNode, stats, err, actions);
+                entry[target] = { box, text: textNode, stats, err, copy: copyBtn, retry: retryBtn, actions };
                 return el('li', { class: 'csn-chat-turn' }, user, box);
             };
             nodes.set(turn.id, entry);
@@ -458,19 +490,30 @@
             setText(parts.err, a.state === 'error' ? t(own(STREAM_ERROR_KEYS, a.code) || STREAM_ERROR_KEYS.unknown) : '');
             parts.err.hidden = a.state !== 'error';
             parts.stats.hidden = !parts.stats.textContent;
+            const hasText = !!(a.text && a.text.trim());
+            parts.copy.hidden = !((view.state === 'done' || view.state === 'stopped') && hasText);
+            parts.retry.hidden = !(view.state === 'error' && !state.streaming);
+            parts.actions.hidden = parts.copy.hidden && parts.retry.hidden;
         }
 
-        // The turn lists are rebuilt only when the turns or the compare switch change; otherwise the answers repaint in place.
+        // The turn lists append incrementally when existing turn prefixes match so earlier text selections survive new messages.
         function paintTurns() {
-            const sig = state.turns.map(turn => turn.id).join(',') + '|' + (state.compare ? '1' : '0');
-            if (sig !== turnsSig) {
-                turnsSig = sig;
+            const cmp = !!state.compare;
+            const prefix = cmp === renderedCompare && renderedIds.length <= state.turns.length && renderedIds.every((id, i) => state.turns[i].id === id);
+            if (!prefix) {
                 nodes.clear();
                 P.clear(tunedList); P.clear(baseList);
-                state.turns.forEach(turn => { const items = buildTurnNodes(turn); tunedList.appendChild(items.tuned); baseList.appendChild(items.base); });
+                renderedIds = [];
             }
-            columns.dataset.compare = state.compare ? '1' : '0';
-            baseColumn.hidden = !state.compare;
+            for (let i = renderedIds.length; i < state.turns.length; i++) {
+                const items = buildTurnNodes(state.turns[i]);
+                tunedList.appendChild(items.tuned);
+                baseList.appendChild(items.base);
+            }
+            renderedCompare = cmp;
+            renderedIds = state.turns.map(turn => turn.id);
+            columns.dataset.compare = cmp ? '1' : '0';
+            baseColumn.hidden = !cmp;
             emptyNote.hidden = state.turns.length > 0;
             state.turns.forEach(turn => TARGETS.forEach(target => paintAnswer(turn, target)));
             if (pinned) scroller.scrollTop = scroller.scrollHeight;
@@ -547,7 +590,7 @@
             const b = rt.backend && (rt.backend.selected || rt.backend.requested);
             const ok = await inst.askConfirm(t('chibi_sensei.runtime.install_confirm_title'), t('chibi_sensei.runtime.install_confirm_text', { build: String(rt.build || ''), backend: backendName(b), size: P.format.bytes(dl.bytes), host: String(dl.host || '') }));
             if (disposed) return;
-            if (!ok) { installBusy = false; paintRuntime(); return; }
+            if (!ok || readonly()) { installBusy = false; paintRuntime(); return; }
             try {
                 const next = await inst.api.installRuntime();
                 if (disposed) return;
@@ -683,7 +726,8 @@
             },
             // True when the message box took the focus; false when this window cannot chat (the caller focuses the panel).
             focus() {
-                if (!composerShown()) return false;
+                if (!composerShown()) { wantFocus = true; return false; }
+                wantFocus = false;
                 input.focus();
                 return true;
             },
@@ -693,6 +737,7 @@
                 const p = prompt || {};
                 const system = String(p.system || '');
                 systemInput.value = system;
+                if (system.trim()) systemBox.open = true;
                 dispatch({ type: 'system', text: system });
                 input.value = String(p.user || '');
                 dispatch({ type: 'draft', text: input.value });

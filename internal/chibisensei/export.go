@@ -17,6 +17,8 @@ type ExportParams struct {
 
 const maxExportBytes = 2 << 30
 
+var errExportUploadDone = errors.New("chibisensei: export upload done")
+
 type exportChat struct {
 	Messages []Message `json:"messages"`
 }
@@ -75,10 +77,10 @@ func RunExport(ctx context.Context, st *Store, ws Workspace, projectID string, p
 	go func() {
 		werr := ws.WriteFile(ctx, p.WorkspacePath, pr, maxExportBytes, p.Overwrite)
 		if werr == nil {
-			werr = io.ErrClosedPipe // the writer must not outlive a finished upload
+			werr = errExportUploadDone // the writer must not outlive a finished upload
 		}
 		pr.CloseWithError(werr)
-		if errors.Is(werr, io.ErrClosedPipe) {
+		if errors.Is(werr, errExportUploadDone) {
 			werr = nil
 		}
 		errCh <- werr

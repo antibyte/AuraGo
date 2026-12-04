@@ -651,6 +651,14 @@ eq(TS.promptOf({ prompt_messages: null, prompt_text: 'plain' }), { system: '', u
   eq(P.errors.describe(tt, { status: 500, body: { code: 'storage_failed' } }), 'chibi_sensei.error.storage_failed', 'describe: a failed delete says storage_failed');
   eq(P.errors.describe(tt, { status: 403, body: { code: 'admin_required' } }), 'chibi_sensei.error.admin_required', 'describe: an API token without admin scope');
   eq(P.errors.describe(tt, { status: 507, body: { code: 'storage_full' } }), 'chibi_sensei.error.storage_full', 'describe: the documents dialog shows storage_full');
+
+  // round-4 audit: runSignature fields, chart adaptive Y decimals, edit_new duplicate draft
+  ok(P.runSignature({ id: 'r1', progress: { bytes_done: 10, bytes_total: 100 } }) !== P.runSignature({ id: 'r1', progress: { bytes_done: 50, bytes_total: 100 } }), 'runSignature tracks progress.bytes_done');
+  ok(P.runSignature({ id: 'r1', warning_args: { a: 1 } }) !== P.runSignature({ id: 'r1', warning_args: { a: 2 } }), 'runSignature tracks warning_args');
+  eq(C.layout([{ step: 1, kind: 'train', loss: 1.0 }, { step: 2, kind: 'train', loss: 1.02 }]).yDecimals, 3, 'chart: tight loss range uses 3 Y decimals');
+  eq(C.layout([{ step: 1, kind: 'train', loss: 1.0 }, { step: 2, kind: 'train', loss: 1.5 }]).yDecimals, 2, 'chart: wider loss range uses 2 Y decimals');
+  const dup = reduce(s, { type: 'edit_new', kind: 'chat', draft: { messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'yo' }], split: 'train', tags: ['t1'] }, dirty: true });
+  ok(dup.editor.rowId === 'new' && dup.editor.dirty === true && dup.editor.draft.tags[0] === 't1', 'edit_new accepts custom draft and dirty flag for duplicate');
 }
 
 console.log('chibi-sensei model: ok (' + checks + ' checks)');

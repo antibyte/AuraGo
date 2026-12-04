@@ -134,7 +134,9 @@
             const count = Number(result.suggestions);
             if (Number.isFinite(count) && count <= 0) { inst.notify([t('chibi_sensei.review.empty'), callsNote(t, result)].filter(Boolean).join(' '), 'info'); return; }
             addEntry(inst, job.id, { type: 'review', job, count: Number.isFinite(count) ? count : 0, note: callsNote(t, result) });
-            if (mine && !s.reviewOpen) openReview(inst, job);
+            const dlgOpen = !!(inst.root && inst.root.querySelector('dialog[open]'));
+            if (mine && !s.reviewOpen && inst.step === 'data' && !dlgOpen) openReview(inst, job);
+            else if (mine) inst.notify(P.plural(t, 'chibi_sensei.clean.ready', Number.isFinite(count) ? count : 0, { count: P.format.number(Number.isFinite(count) ? count : 0) }), 'info');
         }
     }
 
@@ -228,7 +230,7 @@
         const language = P.table.selectEl(langs.options, langs.value, { dataset: { csn: 'generate-language' } });
         const sel = inst.parts.table ? inst.parts.table.selection() : null;
         const seedIds = sel && sel.spec && Array.isArray(sel.spec.ids) ? sel.spec.ids.slice(0, MAX_SEEDS) : [];
-        const seedText = seedIds.length ? P.plural(t, 'chibi_sensei.generate.seeds_count', sel.spec.ids.length, { count: P.format.number(sel.spec.ids.length) }) : t('chibi_sensei.generate.seeds_none');
+        const seedText = seedIds.length ? P.plural(t, 'chibi_sensei.generate.seeds_count', seedIds.length, { count: P.format.number(seedIds.length) }) : t('chibi_sensei.generate.seeds_none');
         const docChecks = [];
         const docs = el('div', { class: 'csn-checkgroup', dataset: { csn: 'generate-documents' } });
         (Array.isArray(inst.documents) ? inst.documents : []).forEach(doc => {
@@ -247,6 +249,7 @@
             const n = Math.floor(Number(count.value));
             if (!Number.isFinite(n) || n < 1 || n > max) { err.show(t('chibi_sensei.generate.count_hint', { max: P.format.number(max) })); count.focus(); return; }
             busy = true;
+            dlg.setBusy(true);
             start.disabled = true;
             err.show('');
             const spec = {
@@ -263,6 +266,7 @@
                 if (inst.disposed || (e && e.aborted)) return;
                 err.show(inst.handleError(e));
                 busy = false;
+                dlg.setBusy(false);
                 lockIf(inst, start, available ? '' : t('chibi_sensei.generate.unavailable'));
             }
         });
@@ -304,6 +308,7 @@
         start.addEventListener('click', async () => {
             if (busy || inst.readonly || !ok || !available) return;
             busy = true;
+            dlg.setBusy(true);
             start.disabled = true;
             err.show('');
             try {
@@ -316,6 +321,7 @@
                 if (inst.disposed || (e && e.aborted)) return;
                 err.show(inst.handleError(e));
                 busy = false;
+                dlg.setBusy(false);
                 lockIf(inst, start, reason);
             }
         });
@@ -370,8 +376,8 @@
         s.reviewOpen = true;
         const { el } = P;
         const t = inst.t;
+        const reviewSeq = inst.projectSeq;
         const dlg = P.table.makeDialog(inst, t('chibi_sensei.review.title'), 'review-dialog', true);
-        dlg.onClose = () => { s.reviewOpen = false; };
         const err = errorLine('review-error');
         const body = el('div', { class: 'csn-review-body', dataset: { csn: 'review-body' } }, el('p', { class: 'csn-muted', role: 'status', text: t('chibi_sensei.review.loading') }));
         const apply = el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'review-apply' } });
@@ -387,8 +393,10 @@
             apply.textContent = t('chibi_sensei.review.apply', { count: P.format.number(n) });
             lockIf(inst, apply);
             if (n === 0 || busy) apply.disabled = true;
-            selectFixes.disabled = selectNone.disabled = !boxes.length;
+            selectFixes.disabled = selectNone.disabled = !boxes.length || busy;
         }
+        const offRo = inst.bus.on('readonly', sync);
+        dlg.onClose = () => { s.reviewOpen = false; offRo(); };
 
         function card(sug) {
             const action = ACTION_IDS.indexOf(sug.action) >= 0 ? sug.action : 'keep';
@@ -408,24 +416,27 @@
                     head.appendChild(el('label', { class: 'csn-check-option' }, box, el('span', { text: t('chibi_sensei.review.accept') })));
                 }
             }
+            const afterNode = action === 'drop'
+                ? el('p', { class: 'csn-muted csn-review-dropped', dataset: { csn: 'review-dropped-note' }, text: t('chibi_sensei.review.will_remove') })
+                : sideNode(inst, after, before, 'csn-diff-after');
             art.appendChild(el('div', { class: 'csn-diff' },
                 el('div', { class: 'csn-diff-col' }, el('h4', { class: 'csn-subhead', text: t('chibi_sensei.review.before') }), sideNode(inst, before, after, 'csn-diff-before')),
-                el('div', { class: 'csn-diff-col' }, el('h4', { class: 'csn-subhead', text: t('chibi_sensei.review.after') }), sideNode(inst, after, before, 'csn-diff-after'))));
+                el('div', { class: 'csn-diff-col' }, el('h4', { class: 'csn-subhead', text: t('chibi_sensei.review.after') }), afterNode)));
             return art;
         }
 
         selectFixes.addEventListener('click', () => { boxes.forEach(b => { if (!b.box.disabled) b.box.checked = b.action === 'fix'; }); sync(); });
         selectNone.addEventListener('click', () => { boxes.forEach(b => { if (!b.box.disabled) b.box.checked = false; }); sync(); });
-        const reviewSeq = inst.projectSeq;
         apply.addEventListener('click', async () => {
             const ids = chosen();
             if (busy || inst.readonly || !ids.length) return;
             busy = true;
+            dlg.setBusy(true);
             sync();
             err.show('');
             try {
                 const res = await inst.api.applySuggestions(job.id, ids);
-                if (inst.disposed || reviewSeq !== inst.projectSeq) return;
+                if (inst.disposed || reviewSeq !== inst.projectSeq) { dlg.close(); return; }
                 const applied = Number(res && res.applied) || 0;
                 inst.notify(P.plural(t, 'chibi_sensei.review.applied', applied, { count: P.format.number(applied) }), 'info');
                 reportBatch(inst, res && res.batch_id, 'clean', applied);
@@ -444,17 +455,22 @@
                     });
                     const note = P.plural(t, 'chibi_sensei.review.skipped', skipped, { count: P.format.number(skipped) });
                     addEntry(inst, 'applied-' + job.id, { type: 'note', text: note });
+                    dlg.content.querySelectorAll('[data-csn="review-skipped"]').forEach(n => n.remove());
                     dlg.content.insertBefore(el('p', { class: 'csn-muted', role: 'status', dataset: { csn: 'review-skipped' }, text: note }), body);
                     busy = false;
+                    dlg.setBusy(false);
                     sync();
                     return;
                 }
                 dropEntry(inst, job.id);
+                busy = false;
+                dlg.setBusy(false);
                 dlg.close();
             } catch (e) {
-                if (inst.disposed || reviewSeq !== inst.projectSeq || (e && e.aborted)) return;
+                if (inst.disposed || reviewSeq !== inst.projectSeq || (e && e.aborted)) { if (!inst.disposed && reviewSeq !== inst.projectSeq) dlg.close(); return; }
                 err.show(inst.handleError(e));
                 busy = false;
+                dlg.setBusy(false);
                 sync();
             }
         });
@@ -469,19 +485,33 @@
 
         let items = [];
         try { items = await loadSuggestions(inst, job.id); } catch (e) {
-            if (inst.disposed || (e && e.aborted)) return;
+            if (inst.disposed || reviewSeq !== inst.projectSeq || (e && e.aborted)) { if (!inst.disposed && reviewSeq !== inst.projectSeq) dlg.close(); return; }
             P.clear(body);
             err.show(inst.handleError(e));
             return;
         }
-        if (inst.disposed) return;
+        if (inst.disposed || reviewSeq !== inst.projectSeq) { if (!inst.disposed) dlg.close(); return; }
         P.clear(body);
         if (!items.length) {
             body.appendChild(el('p', { class: 'csn-muted', role: 'status', text: t('chibi_sensei.review.empty') }));
             sync();
             return;
         }
-        items.forEach(sug => body.appendChild(card(sug)));
+        const counts = { fix: 0, drop: 0, keep: 0 };
+        const cards = items.map(sug => {
+            const action = ACTION_IDS.indexOf(sug.action) >= 0 ? sug.action : 'keep';
+            counts[action]++;
+            return { action, el: card(sug) };
+        });
+        const hideKeep = el('input', { type: 'checkbox', dataset: { csn: 'review-hide-keep' } });
+        hideKeep.addEventListener('change', () => {
+            cards.forEach(c => { if (c.action === 'keep') c.el.hidden = hideKeep.checked; });
+        });
+        const bar = el('div', { class: 'csn-review-bar', dataset: { csn: 'review-bar' } },
+            el('span', { class: 'csn-muted', text: t('chibi_sensei.review.summary', { fixes: P.format.number(counts.fix), drops: P.format.number(counts.drop), keeps: P.format.number(counts.keep) }) }),
+            counts.keep > 0 ? el('label', { class: 'csn-check-option' }, hideKeep, el('span', { text: t('chibi_sensei.review.hide_unchanged') })) : null);
+        body.appendChild(bar);
+        cards.forEach(c => body.appendChild(c.el));
         sync();
     }
 

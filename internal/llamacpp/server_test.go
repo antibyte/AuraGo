@@ -48,6 +48,10 @@ func TestServerHelpers(t *testing.T) {
 		{"vulkan", "using device Vulkan0; offloaded 13/13 layers to GPU", true},
 		{"vulkan", "using device CPU only", false},
 		{"cuda", "offloaded 13/13 layers to GPU", false},
+		{"cuda", "cuda backend loaded; offloaded 0/29 layers to GPU", false},
+		{"cuda", "cuda: using device CPU", false},
+		{"cuda", "cuda: using device CUDA0; offloaded 0/29 layers to GPU", false},
+		{"cuda", "cuda: using device GPU0", true},
 		{"metal", "ggml_metal_init: using device; offloaded 25/25 layers", true},
 		{"metal", "offloaded 25/25 layers", false},
 	} {

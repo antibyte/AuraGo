@@ -142,6 +142,9 @@ func (m *Manager) beginInstall(ctx context.Context) (*installOp, error) {
 	if m.inst != nil {
 		op := m.inst
 		m.mu.Unlock()
+		if op.requested != res.requested {
+			return nil, ErrInstalling
+		}
 		return op, nil
 	}
 	op := &installOp{done: make(chan struct{}), doneBytes: map[string]int64{}, requested: res.requested}

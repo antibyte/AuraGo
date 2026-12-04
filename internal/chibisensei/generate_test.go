@@ -148,6 +148,7 @@ func TestApplySkipsRowChangedSinceSuggestion(t *testing.T) {
 	}
 	items := []CleanItem{fix(0), fix(1), fix(2), {ID: r[3].ID, Action: "drop", Reason: "r"}}
 	revs := map[int64]int64{r[0].ID: r[0].Rev, r[1].ID: r[1].Rev, r[2].ID: r[2].Rev, r[3].ID: r[3].Rev}
+	seedTestJob(t, st, p.ID, "job-1")
 	if err := st.SaveSuggestions(ctx, "job-1", items, revs); err != nil {
 		t.Fatal(err)
 	}
@@ -184,5 +185,15 @@ func TestApplySkipsRowChangedSinceSuggestion(t *testing.T) {
 	}
 	if _, err := st.Undo(ctx, p.ID, out.BatchID); err != nil {
 		t.Fatalf("undo of the drop: %v", err)
+	}
+}
+
+func seedTestJob(t *testing.T, st *Store, projectID, jobID string) {
+	t.Helper()
+	stamp := st.stamp()
+	if _, err := st.db.ExecContext(context.Background(),
+		`INSERT INTO jobs(id,project_id,kind,state,created,updated) VALUES(?,?,?,?,?,?)`,
+		jobID, projectID, "clean_ai", JobRunning, stamp, stamp); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -121,10 +121,14 @@ func StructureProblems(kind string, msgs []Message, recipe string) []string {
 	} else if len(msgs) == start || msgs[len(msgs)-1].Role != "assistant" {
 		out = append(out, "missing_assistant")
 	}
+	var hasEmptyUser, hasEmptyAsst bool
 	for _, m := range msgs {
-		if m.Role == "assistant" && strings.TrimSpace(m.Content) == "" {
+		if m.Role == "user" && strings.TrimSpace(m.Content) == "" && !hasEmptyUser {
+			hasEmptyUser = true
+			out = append(out, "empty_user")
+		} else if m.Role == "assistant" && strings.TrimSpace(m.Content) == "" && !hasEmptyAsst {
+			hasEmptyAsst = true
 			out = append(out, "empty_assistant")
-			break
 		}
 	}
 	return out

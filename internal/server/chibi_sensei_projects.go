@@ -137,13 +137,16 @@ func handleChibiProject(s *Server, w http.ResponseWriter, r *http.Request, id st
 				}
 			}
 		}
-		if patch.ProfileID != nil || patch.Overrides != nil {
+		if patch.ProfileID != nil || patch.Overrides != nil || (cur.ProfileID == "" && (patch.Recipe != nil || patch.GoalText != nil)) {
 			next := cur
 			if patch.ProfileID != nil {
 				next.ProfileID = *patch.ProfileID
 			}
 			if patch.Recipe != nil {
 				next.Recipe = *patch.Recipe
+			}
+			if patch.GoalText != nil {
+				next.GoalText = *patch.GoalText
 			}
 			prof, known := chibiProfileOf(ctx, acc, next)
 			if !known {
@@ -198,8 +201,8 @@ func handleChibiProjectArchive(s *Server, w http.ResponseWriter, r *http.Request
 }
 
 // handleChibiProjectDelete deletes an archived project. The checks (archive, name, no active run) run
-// before the jobs are cancelled, so a refused delete leaves the running jobs alone; after the store delete the files of
-// every run go.
+// before jobs are cancelled and run files are removed; if file removal fails, the project row stays so the
+// user can retry (500 storage_failed).
 func handleChibiProjectDelete(s *Server, w http.ResponseWriter, r *http.Request, id string) {
 	if r.Method != http.MethodPost {
 		writeChibiMethodError(w, http.MethodPost)
@@ -258,5 +261,6 @@ func handleChibiProjectDelete(s *Server, w http.ResponseWriter, r *http.Request,
 		chibiDomainError(w, err)
 		return
 	}
+	acc.rt.jobs.CancelProject(id)
 	w.WriteHeader(http.StatusNoContent)
 }

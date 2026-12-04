@@ -90,9 +90,11 @@
         const node = el('section', { class: 'csn-checklist', ariaLabel: t('chibi_sensei.checks.title'), dataset: { csn: 'checks' } },
             el('h3', { class: 'csn-panel-title', text: t('chibi_sensei.checks.title') }), summary, note, error, list);
         let disposed = false;
+        let dedupeBusy = false;
 
         async function dedupe() {
-            if (inst.readonly) return;
+            if (inst.readonly || dedupeBusy) return;
+            dedupeBusy = true;
             error.hidden = true;
             try {
                 const res = await inst.api.dedupe(inst.project.id);
@@ -106,7 +108,7 @@
                 if (disposed || (err && err.aborted)) return;
                 error.textContent = inst.handleError(err);
                 error.hidden = false;
-            }
+            } finally { dedupeBusy = false; }
         }
 
         function item(check) {
@@ -170,35 +172,60 @@
             }
         }
 
-        function row(job) {
-            const done = job.state in JOB_STATE_KEYS;
-            const total = Number(job.progress && job.progress.total) || 0;
-            const value = Number(job.progress && job.progress.done) || 0;
-            const bar = el('progress', { class: 'csn-progressbar', max: total > 0 ? String(total) : false, value: total > 0 ? String(Math.min(value, total)) : false, ariaLabel: t(JOB_KIND_KEYS[job.kind] || JOB_KIND_KEYS.generate) });
-            const line = el('div', { class: 'csn-job', dataset: { csn: 'job', kind: job.kind, state: job.state, phase: job.progress && job.progress.phase ? job.progress.phase : '' } },
-                el('span', { class: 'csn-job-kind', text: t(JOB_KIND_KEYS[job.kind] || JOB_KIND_KEYS.generate) }),
-                done ? el('span', { class: 'csn-job-result', text: t(JOB_STATE_KEYS[job.state]) }) : bar,
-                !done && total > 0 ? el('span', { class: 'csn-muted', text: t('chibi_sensei.job.progress', { done: P.format.number(value), total: P.format.number(total) }) }) : null,
-                job.state === 'queued' ? el('span', { class: 'csn-muted', dataset: { csn: 'job-queued' }, text: t('chibi_sensei.job.queued_hint') }) : null);
-            if (!done) {
-                const stop = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'job-cancel' }, text: t('chibi_sensei.job.cancel'), onClick: () => cancel(job) });
-                stop.disabled = inst.readonly;
-                stop.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
-                line.appendChild(stop);
+        function createRow(first) {
+            let current = first;
+            let cancelling = false;
+            const kind = el('span', { class: 'csn-job-kind' });
+            const result = el('span', { class: 'csn-job-result' });
+            const bar = el('progress', { class: 'csn-progressbar' });
+            const progressText = el('span', { class: 'csn-muted', dataset: { csn: 'job-progress' } });
+            const queued = el('span', { class: 'csn-muted', dataset: { csn: 'job-queued' }, text: t('chibi_sensei.job.queued_hint') });
+            const stop = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'job-cancel' }, text: t('chibi_sensei.job.cancel'), onClick: async () => {
+                if (cancelling) return;
+                cancelling = true;
+                stop.disabled = true;
+                try { await cancel(current); } finally { cancelling = false; if (!disposed) stop.disabled = false; }
+            } });
+            const line = el('div', { class: 'csn-job', dataset: { csn: 'job', kind: first.kind, state: first.state, phase: '' } },
+                kind, result, bar, progressText, queued, stop);
+
+            function update(job) {
+                current = job;
+                const done = job.state in JOB_STATE_KEYS;
+                const total = Number(job.progress && job.progress.total) || 0;
+                const value = Number(job.progress && job.progress.done) || 0;
+                const label = t(JOB_KIND_KEYS[job.kind] || JOB_KIND_KEYS.generate);
+                line.dataset.kind = job.kind;
+                line.dataset.state = job.state;
+                line.dataset.phase = job.progress && job.progress.phase ? job.progress.phase : '';
+                kind.textContent = label;
+                result.hidden = !done;
+                if (done) result.textContent = t(JOB_STATE_KEYS[job.state]);
+                bar.hidden = done;
+                bar.setAttribute('aria-label', label);
+                if (total > 0) { bar.max = total; bar.value = Math.min(value, total); }
+                else { bar.removeAttribute('max'); bar.removeAttribute('value'); }
+                progressText.hidden = done || total <= 0;
+                if (!progressText.hidden) progressText.textContent = t('chibi_sensei.job.progress', { done: P.format.number(value), total: P.format.number(total) });
+                queued.hidden = job.state !== 'queued';
+                stop.hidden = done;
             }
-            return line;
+
+            update(first);
+            return { node: line, sig: P.jobSignature(first), update };
         }
 
         function paint() {
             if (disposed) return;
             const now = Date.now();
-            // A row whose job did not change stays as it is, so the focus on "Cancel" survives a poll tick.
+            // A row stays in place across active progress updates so focus on "Cancel" and aria-live reading stay steady.
             const wanted = [];
             Array.from(inst.jobs.values()).forEach(job => {
                 if (!(isActive(job) || (finished.has(job.id) && finished.get(job.id) > now))) return;
-                const sig = P.jobSignature(job) + '|' + (inst.readonly ? 'ro' : 'rw');
+                const sig = P.jobSignature(job);
                 let entry = rows.get(job.id);
-                if (!entry || entry.sig !== sig) { entry = { sig, node: row(job) }; rows.set(job.id, entry); }
+                if (!entry) { entry = createRow(job); rows.set(job.id, entry); }
+                else if (entry.sig !== sig) { entry.sig = sig; entry.update(job); }
                 wanted.push(entry);
             });
             Array.from(rows.keys()).forEach(id => { if (!wanted.some(entry => rows.get(id) === entry)) rows.delete(id); });
@@ -215,11 +242,10 @@
             }
             paint();
         });
-        const offRo = inst.bus.on('readonly', paint);
         paint();
         return {
             el: node, paint,
-            dispose() { disposed = true; timers.forEach(clearTimeout); offJob(); offRo(); }
+            dispose() { disposed = true; timers.forEach(clearTimeout); offJob(); }
         };
     }
 
@@ -241,10 +267,16 @@
         let preview = first;
         let ctl = null;
         let busy = false;
+        let sampleCount = Array.isArray(first && first.sample) ? first.sample.length : 0;
+        const fileBase = String(path || '').replace(/\\/g, '/').split('/').pop() || String(path || '');
+        const fileNote = el('p', { class: 'csn-muted', dataset: { csn: 'import-file' }, text: fileBase });
+        const staleHint = el('p', { class: 'csn-hint', dataset: { csn: 'import-stale' }, text: t('chibi_sensei.import.stale_hint') });
+        staleHint.hidden = true;
         const importBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'import-start' }, text: t('chibi_sensei.import.start') });
         const againBtn = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'import-preview' }, text: t('chibi_sensei.import.preview_again') });
         const cancelBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'import-cancel' }, text: t('chibi_sensei.create.cancel'), onClick: dlg.close });
         const showError = text => { error.textContent = text || ''; error.hidden = !text; };
+        const markStale = () => { staleHint.hidden = false; };
 
         function readMapping() {
             const mapping = { shape: ctl.shape.value, system_text: ctl.system.value };
@@ -270,6 +302,8 @@
             const system = el('input', { type: 'text', class: 'csn-input', dataset: { csn: 'import-system-text' } });
             system.value = m.system_text || '';
             ctl = { format, shape, cols, system };
+            [format, shape].concat(COLUMN_IDS.map(id => cols[id])).forEach(c => c.addEventListener('change', markStale));
+            system.addEventListener('input', markStale);
             body.appendChild(el('div', { class: 'csn-grid2' }, field(t('chibi_sensei.import.format'), format), field(t('chibi_sensei.import.shape'), shape)));
             if (columns.length) {
                 body.appendChild(el('p', { class: 'csn-muted', text: t('chibi_sensei.import.columns', { columns: columns.join(', ') }) }));
@@ -281,6 +315,7 @@
             // Whole-file problems (no line number) go above the sample; only line issues are listed as skipped lines.
             allIssues.filter(issue => !(Number(issue.line) > 0)).slice(0, 3).forEach(issue => body.appendChild(el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'import-file-issue' }, text: P.errors.knownKey(t, issue.message_key, 'chibi_sensei.import.file_issue_generic') })));
             const sample = Array.isArray(preview.sample) ? preview.sample.slice(0, 5) : [];
+            sampleCount = sample.length;
             const table = el('table', { class: 'csn-table csn-sample', dataset: { csn: 'import-sample', recipe: inst.project.recipe || '' } });
             sample.forEach(r => {
                 const pv = P.table.rowPreview(Object.assign({ kind: typeof r.text === 'string' ? 'text' : 'chat' }, r), 120);
@@ -294,22 +329,25 @@
                 issues.slice(0, 20).forEach(issue => list.appendChild(el('li', { text: t('chibi_sensei.import.issue_line', { line: P.format.number(issue.line), message: P.errors.knownKey(t, issue.message_key, 'chibi_sensei.import.issue_generic') }) })));
                 body.appendChild(list);
             }
-            importBtn.disabled = busy || sample.length === 0;
+            importBtn.disabled = busy || inst.readonly || sample.length === 0;
         }
 
         async function update() {
             if (busy) return;
             busy = true;
+            dlg.setBusy(true);
             againBtn.disabled = importBtn.disabled = true;
             showError('');
             try {
                 const next = await inst.api.importPreview(pid, { workspace_path: path, format: requestFormat(), mapping: readMapping() });
                 if (inst.disposed) return;
                 preview = next;
+                staleHint.hidden = true;
             } catch (err) {
                 if (!inst.disposed && !(err && err.aborted)) showError(inst.handleError(err));
             } finally {
                 busy = false;
+                dlg.setBusy(false);
                 againBtn.disabled = false;
                 if (!inst.disposed) render();
             }
@@ -318,7 +356,8 @@
         async function start() {
             if (busy || inst.readonly) return;
             busy = true;
-            importBtn.disabled = true;
+            dlg.setBusy(true);
+            importBtn.disabled = againBtn.disabled = true;
             showError('');
             try {
                 const job = await inst.api.startImport(pid, { workspace_path: path, format: resolvedFormat(), mapping: readMapping() });
@@ -331,14 +370,20 @@
                 if (!inst.disposed && !(err && err.aborted)) showError(inst.handleError(err));
             } finally {
                 busy = false;
-                if (!inst.disposed) importBtn.disabled = false;
+                dlg.setBusy(false);
+                if (!inst.disposed) {
+                    againBtn.disabled = false;
+                    importBtn.disabled = inst.readonly || sampleCount === 0;
+                }
             }
         }
 
         importBtn.addEventListener('click', start);
         againBtn.addEventListener('click', update);
         render();
+        dlg.content.appendChild(fileNote);
         dlg.content.appendChild(body);
+        dlg.content.appendChild(staleHint);
         dlg.content.appendChild(error);
         dlg.content.appendChild(el('div', { class: 'csn-actions' }, againBtn, importBtn, cancelBtn));
         dlg.open();
@@ -368,19 +413,24 @@
             try { return !!(await inst.ctx.modalDialog({ title, message, confirmOnly: true, host: dlg.node })); } catch (_) { return false; }
         }
 
+        let busy = false;
+        const setBusy = flag => { busy = !!flag; dlg.setBusy(busy); if (!stale()) addBtn.disabled = inst.readonly || busy; };
+
         function paint() {
             P.clear(list);
             inst.documents.forEach(doc => {
                 const remove = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'document-remove', id: doc.id }, ariaLabel: t('chibi_sensei.documents.remove', { name: doc.name }), text: t('chibi_sensei.review.action_drop'), onClick: async () => {
-                    if (!(await confirmRemove(doc)) || stale()) return;
+                    if (busy || inst.readonly) return;
+                    if (!(await confirmRemove(doc)) || stale()) { if (stale()) dlg.close(); return; }
+                    setBusy(true);
                     try {
                         await inst.api.removeDocument(pid, doc.id);
-                        if (stale()) return;
+                        if (stale()) { dlg.close(); return; }
                         inst.documents = inst.documents.filter(d => d.id !== doc.id);
                         inst.bus.emit('documents', inst.documents);
                         inst.notify(t('chibi_sensei.documents.removed', { name: doc.name }), 'info');
                         paint();
-                    } catch (err) { fail(err); }
+                    } catch (err) { fail(err); } finally { setBusy(false); }
                 } });
                 remove.disabled = inst.readonly;
                 list.appendChild(el('li', { class: 'csn-history-item', dataset: { csn: 'document' } },
@@ -388,35 +438,42 @@
                     el('span', { class: 'csn-muted', text: t('chibi_sensei.documents.chars', { count: P.format.number(doc.chars || 0) }) }),
                     remove));
             });
+            loadingNote.hidden = true;
             empty.hidden = inst.documents.length > 0;
             list.hidden = inst.documents.length === 0;
         }
 
         async function add() {
-            if (inst.readonly || typeof inst.ctx.openFileDialog !== 'function') return;
+            if (busy || inst.readonly || typeof inst.ctx.openFileDialog !== 'function') return;
             showError('');
             let path = '';
             try { path = pickedPath(await dlg.outside(() => inst.ctx.openFileDialog({ title: t('chibi_sensei.documents.pick_title'), filters: [{ label: t('chibi_sensei.documents.filter'), extensions: ['txt', 'md', 'markdown'] }], initialPath: 'Documents' }))); } catch (_) { path = ''; }
-            if (!path || stale()) return;
+            if (!path || stale()) { if (stale()) dlg.close(); return; }
+            setBusy(true);
             try {
                 const doc = await inst.api.addDocument(pid, path);
-                if (stale()) return;
+                if (stale()) { dlg.close(); return; }
                 inst.documents = inst.documents.concat([doc]);
                 inst.bus.emit('documents', inst.documents);
                 inst.notify(t('chibi_sensei.documents.added', { name: doc.name }), 'info');
                 paint();
-            } catch (err) { fail(err); }
+            } catch (err) { fail(err); } finally { setBusy(false); }
         }
 
+        const loadingNote = el('p', { class: 'csn-muted', text: t('chibi_sensei.pending') });
         const empty = el('p', { class: 'csn-muted', text: t('chibi_sensei.documents.empty') });
+        empty.hidden = true;
+        list.hidden = true;
         const addBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'document-add' }, text: t('chibi_sensei.documents.add'), onClick: add });
         addBtn.disabled = inst.readonly;
         addBtn.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
         dlg.content.appendChild(el('p', { class: 'csn-muted', text: t('chibi_sensei.documents.intro') }));
+        dlg.content.appendChild(loadingNote);
         dlg.content.appendChild(list);
         dlg.content.appendChild(empty);
         dlg.content.appendChild(error);
         dlg.content.appendChild(el('div', { class: 'csn-actions' }, addBtn, el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'documents-close' }, text: t('chibi_sensei.editor.close'), onClick: dlg.close })));
+        if (inst.documents.length) paint();
         dlg.open();
         try {
             const docs = await inst.api.listDocuments(pid);
@@ -439,19 +496,22 @@
         error.hidden = true;
         const which = P.table.selectEl(WHICH_IDS.map(id => ({ value: id, label: t(WHICH_KEYS[id]) })), 'all', { dataset: { csn: 'export-which' } });
         const next = el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'export-next' }, text: t('chibi_sensei.export.next') });
+        let busy = false;
         next.disabled = inst.readonly;
         next.addEventListener('click', async () => {
-            if (inst.readonly || typeof inst.ctx.saveFileDialog !== 'function') return;
+            if (busy || inst.readonly || typeof inst.ctx.saveFileDialog !== 'function') return;
             error.hidden = true;
             let path = '';
             try {
                 path = pickedPath(await dlg.outside(() => inst.ctx.saveFileDialog({ title: t('chibi_sensei.export.save_title'), defaultName: safeName(inst.project.name) + '-' + which.value + '.jsonl', initialPath: 'Documents', filters: [{ label: t('chibi_sensei.export.filter'), extensions: ['jsonl'] }] })));
             } catch (_) { path = ''; }
-            if (!path || stale()) return;
+            if (!path || stale()) { if (stale()) dlg.close(); return; }
+            busy = true;
+            dlg.setBusy(true);
             next.disabled = true;
             try {
                 const job = await inst.api.startExport(pid, { workspace_path: path, which: which.value, overwrite: true });
-                if (stale()) return;
+                if (stale()) { dlg.close(); return; }
                 ui.expect(job.id);
                 inst.applyJob(job);
                 inst.notify(t('chibi_sensei.export.started'), 'info');
@@ -460,7 +520,10 @@
                 if (stale() || (err && err.aborted)) return;
                 error.textContent = inst.handleError(err);
                 error.hidden = false;
-                next.disabled = false;
+            } finally {
+                busy = false;
+                dlg.setBusy(false);
+                if (!stale()) next.disabled = inst.readonly;
             }
         });
         dlg.content.appendChild(field(t('chibi_sensei.export.which'), which));
@@ -482,6 +545,8 @@
         const notes = P.generate && P.generate.createResults ? P.generate.createResults(inst) : null;
         if (inst.parts.panelView) inst.parts.panelView.setExtra(checks.el);
         let disposed = false;
+        let importPicking = false;
+        let reseedBusy = false;
         const expected = new Set();
         const reported = new Set();
 
@@ -510,7 +575,9 @@
         function paintToolbar() {
             const ro = inst.readonly;
             const reason = ro ? t('chibi_sensei.readonly_banner') : '';
-            [newBtn, importBtn, docsBtn, exportBtn].forEach(b => { b.disabled = ro; b.title = reason; });
+            [newBtn, docsBtn, exportBtn].forEach(b => { b.disabled = ro; b.title = reason; });
+            importBtn.disabled = ro || importPicking;
+            importBtn.title = reason;
             const hasGen = !!(P.generate && P.generate.openGenerate);
             const generatorOff = !!(inst.meta && inst.meta.generator && inst.meta.generator.available === false);
             const offText = t('chibi_sensei.generate.unavailable');
@@ -523,7 +590,9 @@
         }
 
         async function startImport() {
-            if (inst.readonly || typeof inst.ctx.openFileDialog !== 'function') return;
+            if (inst.readonly || importPicking || typeof inst.ctx.openFileDialog !== 'function') return;
+            importPicking = true;
+            paintToolbar();
             showError('');
             let path = '';
             try {
@@ -531,12 +600,15 @@
                 if (inst.project.recipe === 'free') filters.push({ label: t('chibi_sensei.documents.filter'), extensions: ['txt', 'md', 'markdown'] });
                 path = pickedPath(await inst.ctx.openFileDialog({ title: t('chibi_sensei.import.pick_title'), filters, initialPath: 'Documents' }));
             } catch (_) { path = ''; }
-            if (!path || disposed) return;
+            if (!path || disposed) { importPicking = false; if (!disposed) paintToolbar(); return; }
             try {
                 const preview = await inst.api.importPreview(inst.project.id, { workspace_path: path, format: formatForPath(path) });
                 if (!disposed) openImportDialog(inst, ui, path, preview);
             } catch (err) {
                 if (!disposed && !(err && err.aborted)) showError(inst.handleError(err));
+            } finally {
+                importPicking = false;
+                if (!disposed) paintToolbar();
             }
         }
 
@@ -586,7 +658,9 @@
         const examples = el('span', { class: 'csn-footer-total', dataset: { csn: 'rows-total' } });
         const counts = el('span', { class: 'csn-footer-counts', dataset: { csn: 'split-counts' } });
         const reseed = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'reseed' }, onClick: async () => {
-            if (inst.readonly) return;
+            if (inst.readonly || reseedBusy) return;
+            reseedBusy = true;
+            reseed.disabled = true;
             showError('');
             try {
                 const res = await inst.api.reseed(inst.project.id);
@@ -596,7 +670,7 @@
                 inst.notify(t('chibi_sensei.split.reseeded'), 'info');
                 table.reload();
                 P.table.afterWrite(inst);
-            } catch (err) { if (!disposed && !(err && err.aborted)) showError(inst.handleError(err)); }
+            } catch (err) { if (!disposed && !(err && err.aborted)) showError(inst.handleError(err)); } finally { reseedBusy = false; if (!disposed) paintFooter(); }
         } }, icon('refresh'), el('span', { text: t('chibi_sensei.split.reseed') }));
         const footer = el('div', { class: 'csn-footer', dataset: { csn: 'footer' } }, examples, counts, el('span', { class: 'csn-spacer' }), reseed);
 
@@ -605,7 +679,7 @@
             const c = inst.split && inst.split.counts ? inst.split.counts : null;
             examples.textContent = P.plural(t, 'chibi_sensei.footer.examples', inst.project ? inst.project.rows : 0, { count: P.format.number(inst.project ? inst.project.rows : 0) });
             counts.textContent = c ? [t('chibi_sensei.footer.train', { count: P.format.number(c.train) }), t('chibi_sensei.footer.val', { count: P.format.number(c.val) }), t('chibi_sensei.footer.eval', { count: P.format.number(c.eval) }), t('chibi_sensei.footer.excluded', { count: P.format.number(c.excluded) })].join(' · ') : '';
-            reseed.disabled = inst.readonly;
+            reseed.disabled = inst.readonly || reseedBusy;
             reseed.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
         }
 

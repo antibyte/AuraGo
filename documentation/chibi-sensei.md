@@ -14,13 +14,13 @@ A project has a name, a goal text and one of three recipes:
 | `specialist` | Chat rows for one task kind: `classify` (with labels), `extract`, `rewrite` or `to_json`. | A small model that does exactly one job. |
 | `free` | Text rows (`{"text": "..."}`). | Continued pre-training on plain text. |
 
-Every project is linked to a model profile. The three shipped profiles (Gemma 3 270M, Qwen 3.5 0.8B and LFM 2.5 1.2B) are **verified**: each passed a full training run on Kaggle with a Tesla T4, and its speed, memory and size figures are measured (see [What to expect](#what-to-expect)). A profile carries the **experimental** badge until it has passed such a run. When you do not pick a profile, the app suggests one from the recipe, the length of the inputs and the language, and shows the reason.
+Every project is linked to a model profile. The three shipped profiles (Gemma 3 270M, Qwen 3.5 0.8B and LFM 2.5 1.2B) are **verified**: each passed a full training run on Kaggle with a Tesla T4, and its speed, memory and size figures are measured (see [What to expect](#what-to-expect)). A profile carries the **experimental** badge until it has passed such a run. When you do not pick a profile, the app suggests one from the recipe, the length of the inputs and the language, and shows the reason. Archived projects are read-only until restored: jobs (imports, exports, generation, cleaning) and training runs are refused (`409 conflict`) while archived.
 
 ## The dataset table
 
 The table pages through the rows (50 per page, at most 200) and filters by text, split, source, flag, label and batch. The search box matches the text and the message contents of a row (not role names), including quotes and backslashes. A project holds at most `chibi_sensei.dataset.max_rows` rows (default 50,000). An installation holds at most 200 projects, archived ones included (`too_many_projects`). Applying cleaning suggestions needs an explicit `accept` (`"all"` or a list of row ids); a fix that no longer fits the project's recipe or labels is skipped. A row has at most 64 messages and 32,000 characters per message or text. You can edit a row (the edit is refused when it changed in the meantime), add rows by hand, and apply a bulk action to a selection: set the split, add or remove a tag, exclude, or delete. A delete of more than 50 rows, or of every row matching a filter, first asks the server for a preview; the preview returns a token that is valid for five minutes and only fits the rows it counted.
 
-Rows with a broken structure stay editable and carry the flag `structure`; imports and generation skip such rows instead.
+Rows with a broken structure (such as wrong role order, an empty user message, or an empty assistant answer) stay editable and carry the flag `structure`; imports and generation skip such rows instead.
 
 ### History and undo
 
@@ -52,7 +52,7 @@ The split into train, validation and evaluation rows is deterministic: it hashes
 
 ## Export
 
-An export job writes the canonical JSONL (`{"messages": [...]}` or `{"text": "..."}`, one row per line) of `all`, `train`, `val` or `eval` rows into the workspace. It refuses to replace an existing file unless you confirm the overwrite.
+An export job writes the canonical JSONL (`{"messages": [...]}` or `{"text": "..."}`, one row per line) of `all`, `train`, `val` or `eval` rows into the workspace (allowed even when `chibi_sensei.storage.max_gb` is reached, so you can export data before deleting projects). It refuses to replace an existing file unless you confirm the overwrite.
 
 ## Generating rows
 

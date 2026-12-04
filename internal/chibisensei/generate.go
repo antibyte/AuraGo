@@ -457,6 +457,13 @@ func (s *Store) SaveSuggestions(ctx context.Context, jobID string, items []Clean
 		return err
 	}
 	defer tx.Rollback()
+	var exists int
+	if err := tx.QueryRowContext(ctx, `SELECT 1 FROM jobs WHERE id=?`, jobID).Scan(&exists); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
 	for _, it := range items {
 		var mj, txt any
 		if it.Action == "fix" {

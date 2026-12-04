@@ -446,15 +446,20 @@ func (s *Store) ListRows(ctx context.Context, projectID string, q RowQuery) (Row
 	if err != nil {
 		return RowPage{}, err
 	}
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return RowPage{}, err
+	}
+	defer tx.Rollback()
 	var dataRev int64
-	if err := s.db.QueryRowContext(ctx, `SELECT data_rev FROM projects WHERE id=?`, projectID).Scan(&dataRev); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT data_rev FROM projects WHERE id=?`, projectID).Scan(&dataRev); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return RowPage{}, ErrNotFound
 		}
 		return RowPage{}, err
 	}
 	page := RowPage{Rows: []Row{}, Offset: q.Offset, Limit: q.Limit, DataRev: dataRev}
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM dataset_rows WHERE `+where, args...).Scan(&page.Total); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM dataset_rows WHERE `+where, args...).Scan(&page.Total); err != nil {
 		return RowPage{}, err
 	}
 	dir := "ASC"
@@ -465,7 +470,7 @@ func (s *Store) ListRows(ctx context.Context, projectID string, q RowQuery) (Row
 	if q.Sort == "est_tokens" {
 		order = "est_tokens " + dir + ", seq " + dir
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT `+rowCols+` FROM dataset_rows WHERE `+where+` ORDER BY `+order+` LIMIT ? OFFSET ?`,
+	rows, err := tx.QueryContext(ctx, `SELECT `+rowCols+` FROM dataset_rows WHERE `+where+` ORDER BY `+order+` LIMIT ? OFFSET ?`,
 		append(args, q.Limit, q.Offset)...)
 	if err != nil {
 		return RowPage{}, err

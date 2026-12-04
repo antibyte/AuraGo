@@ -7,6 +7,8 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -36,6 +38,11 @@ func FindServer(root string) (string, error) {
 	return result, nil
 }
 
+var (
+	offloadedCountRe = regexp.MustCompile(`offloaded\s+(\d+)`)
+	usingDeviceRe    = regexp.MustCompile(`using device(?:\s*[:=]?\s*([a-z0-9._-]+))?`)
+)
+
 // GPUVerified reports whether server logs show the backend in use with layers offloaded.
 func GPUVerified(backend, logs string) bool {
 	lower := strings.ToLower(logs)
@@ -43,10 +50,28 @@ func GPUVerified(backend, logs string) bool {
 	if backend == "metal" {
 		backendEvidence = strings.Contains(lower, "metal")
 	}
-	offloadEvidence := strings.Contains(lower, "offloaded") ||
-		strings.Contains(lower, "using device") ||
-		strings.Contains(lower, "gpu layers")
-	return backendEvidence && offloadEvidence
+	if !backendEvidence {
+		return false
+	}
+	offloadMatches := offloadedCountRe.FindAllStringSubmatch(lower, -1)
+	positiveOffload := false
+	for _, m := range offloadMatches {
+		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
+			positiveOffload = true
+			break
+		}
+	}
+	if len(offloadMatches) > 0 && !positiveOffload {
+		return false
+	}
+	deviceGPU := false
+	for _, m := range usingDeviceRe.FindAllStringSubmatch(lower, -1) {
+		if m[1] != "" && m[1] != "cpu" {
+			deviceGPU = true
+			break
+		}
+	}
+	return positiveOffload || deviceGPU || strings.Contains(lower, "gpu layers")
 }
 
 // LoopbackPort reserves a free 127.0.0.1 TCP port.

@@ -133,7 +133,11 @@ func copyVerified(root *os.Root, rel string, src io.Reader, wantBytes int64, wan
 		_ = removeQuiet(root, part)
 		return n, sum, err
 	}
-	return n, sum, root.Rename(part, rel)
+	if err := root.Rename(part, rel); err != nil {
+		_ = removeQuiet(root, part)
+		return n, sum, err
+	}
+	return n, sum, nil
 }
 
 func writeChibiFile(dataDir, rel string, data []byte) error {

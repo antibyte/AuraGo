@@ -166,7 +166,10 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 			if optional {
 				return soft(err)
 			}
-			return o.blocked(ctx, r, err)
+			if isRefusal(err) {
+				return o.blocked(ctx, r, err)
+			}
+			return o.localError(ctx, r, err)
 		}
 		prep := KaggleStep{Step: step, Attempt: attempt, RequestID: id, File: out.Path, Updated: ts(o.now())}
 		_, err := o.commit(ctx, r, RunEvent{}, func(x *Run) { x.Remote.PutStep(prep); putOutput(x, out) })
@@ -214,7 +217,10 @@ func (o *Orchestrator) fetch(ctx context.Context, r Run, facts jobFacts, out Run
 		if optional {
 			return soft(err)
 		}
-		return o.blocked(ctx, r, err)
+		if isRefusal(err) {
+			return o.blocked(ctx, r, err)
+		}
+		return o.localError(ctx, r, err)
 	}
 	limit := out.Bytes
 	if limit < 0 {
@@ -375,7 +381,13 @@ func (o *Orchestrator) reuseBaseGGUF(ctx context.Context, r Run, facts jobFacts,
 	}
 	defer root.Close()
 	size, sum, err := hashRootFile(root, b.RelPath)
-	if err != nil || sum != b.SHA256 {
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return false, out, nil
+		}
+		return false, out, err
+	}
+	if sum != b.SHA256 {
 		return false, out, nil
 	}
 	if b.SHA256 != out.SHA256 || size != out.Bytes {
@@ -601,8 +613,15 @@ func (o *Orchestrator) stepVerifying(ctx context.Context, r Run) (stepResult, er
 		if err != nil {
 			return o.localError(ctx, r, err)
 		}
-		if binfo, err := readGGUFInRoot(root, brel); err != nil || binfo.Architecture != prof.GGUF.ExpectedArch {
+		binfo, err := readGGUFInRoot(root, brel)
+		if err != nil && !errors.Is(err, ErrGGUFInvalid) && !errors.Is(err, fs.ErrNotExist) {
+			return o.localError(ctx, r, err)
+		}
+		if err != nil || binfo.Architecture != prof.GGUF.ExpectedArch {
 			if err := o.dropBaseGGUF(ctx, r, facts, root, brel, base.Reused); err != nil {
+				return o.localError(ctx, r, err)
+			}
+			if err := o.st.AddRunEvent(ctx, r.ID, NewWarnRunEvent("base_gguf_invalid", "The base model file could not be verified and was dropped.")); err != nil {
 				return o.localError(ctx, r, err)
 			}
 			if warning == "" {

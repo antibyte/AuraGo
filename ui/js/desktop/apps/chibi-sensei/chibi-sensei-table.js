@@ -60,7 +60,7 @@
         case 'select_clear': return set({ selection: { mode: 'ids', ids: [] } });
         case 'remote_rev': return Number(a.data_rev) > s.dataRev ? set({ needsReload: true }) : s;
         case 'edit_open': return set({ editor: Object.assign(closedEditor(), { state: 'editing', rowId: a.row.id, draft: draftFromRow(a.row), baseRev: a.row.rev }) });
-        case 'edit_new': return set({ editor: Object.assign(closedEditor(), { state: 'editing', rowId: 'new', draft: blankDraft(a.kind) }) });
+        case 'edit_new': return set({ editor: Object.assign(closedEditor(), { state: 'editing', rowId: 'new', draft: a.draft || blankDraft(a.kind), dirty: !!a.dirty }) });
         case 'edit_change': return s.editor.state === 'closed' || s.editor.state === 'saving' ? s : set({ editor: Object.assign({}, s.editor, { draft: a.draft, dirty: true, state: s.editor.state === 'conflict' ? 'conflict' : 'editing', issues: [] }) });
         case 'edit_save_start': return set({ editor: Object.assign({}, s.editor, { state: 'saving', error: null }) });
         case 'edit_save_ok': {
@@ -147,23 +147,27 @@
     function makeDialog(inst, titleText, name, wide) {
         const { el } = P;
         const opener = document.activeElement;
+        const seq = inst.projectSeq;
         const content = el('div', { class: 'csn-dialog-form' }, el('h3', { text: titleText }));
         const node = el('dialog', { class: 'csn-dialog', ariaLabel: titleText, dataset: { csn: name, wide: wide ? '1' : '0' } }, content);
         let suspended = false;
+        let busy = false;
         const handle = {
             node, content, onClose: null,
-            close() { suspended = false; if (node.open) node.close(); },
+            setBusy(flag) { busy = !!flag; },
+            close() { suspended = false; busy = false; if (node.open) node.close(); },
             open() { if (!node.isConnected) (inst.root || inst.host || document.body).appendChild(node); if (!node.open) node.showModal(); },
             async outside(fn) {
                 suspended = true;
                 if (node.open) node.close();
                 try { return await fn(); } finally {
                     suspended = false;
-                    if (!inst.disposed && node.isConnected && !node.open) node.showModal();
+                    if (!inst.disposed && seq === inst.projectSeq && node.isConnected && !node.open) node.showModal();
                 }
             }
         };
         const cleanup = inst.bag.add(() => { node.remove(); });
+        node.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
         node.addEventListener('close', () => {
             if (suspended) return;
             node.remove();
@@ -199,6 +203,8 @@
         let disposed = false;
         let opener = null;
         let loadShown = false;
+        let bulkBusy = false;
+        let historyLoading = false;
         const offs = [];
         const rowViews = new Map();
 
@@ -216,18 +222,33 @@
         const sortSelect = selectEl([{ value: 'seq', label: t('chibi_sensei.table.sort_seq') }, { value: 'est_tokens', label: t('chibi_sensei.table.sort_tokens') }], 'seq', { ariaLabel: t('chibi_sensei.table.sort_label'), dataset: { csn: 'sort' } });
         const sendSearch = P.debounce(() => dispatch({ type: 'filter', patch: { q: search.value.trim() } }), 300);
         search.addEventListener('input', sendSearch);
+        search.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && (search.value || state.filter.q)) {
+                event.stopPropagation();
+                search.value = '';
+                sendSearch.cancel();
+                dispatch({ type: 'filter', patch: { q: '' } });
+            }
+        });
         splitFilter.addEventListener('change', () => dispatch({ type: 'filter', patch: { split: splitFilter.value } }));
         sourceFilter.addEventListener('change', () => dispatch({ type: 'filter', patch: { source: sourceFilter.value } }));
         flagFilter.addEventListener('change', () => dispatch({ type: 'filter', patch: { flag: flagFilter.value } }));
         sortSelect.addEventListener('change', () => dispatch({ type: 'sort', sort: sortSelect.value, dir: sortSelect.value === 'est_tokens' ? 'desc' : 'asc' }));
+        const resetFiltersBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'filter-reset' }, text: t('chibi_sensei.table.clear_filters'), onClick: () => { sendSearch.cancel(); dispatch({ type: 'filter', patch: emptyFilter() }); } });
+        resetFiltersBtn.hidden = true;
         // Each dropdown has a short visible label above it; the controls keep their accessible names.
         const labeled = (key, control) => el('label', { class: 'csn-field csn-filter' }, el('span', { class: 'csn-label', text: t(key) }), control);
         const head = el('div', { class: 'csn-table-head' }, search, labeled('chibi_sensei.table.filter_split', splitFilter), labeled('chibi_sensei.table.filter_source', sourceFilter),
-            labeled('chibi_sensei.table.filter_flag', flagFilter), labeled('chibi_sensei.table.sort_label', sortSelect));
+            labeled('chibi_sensei.table.filter_flag', flagFilter), labeled('chibi_sensei.table.sort_label', sortSelect), resetFiltersBtn);
         const batchChip = el('div', { class: 'csn-chip csn-batch-chip', role: 'status', dataset: { csn: 'batch-chip' } },
             el('span', { text: t('chibi_sensei.table.batch_filter') }),
             el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'batch-clear' }, text: t('chibi_sensei.table.batch_clear'), onClick: () => dispatch({ type: 'filter', patch: { batch: '' } }) }));
         batchChip.hidden = true;
+        const labelChipText = el('span');
+        const labelChip = el('div', { class: 'csn-chip csn-batch-chip', role: 'status', dataset: { csn: 'label-chip' } },
+            labelChipText,
+            el('button', { type: 'button', class: 'csn-btn csn-btn-quiet csn-btn-link', dataset: { csn: 'label-clear' }, text: t('chibi_sensei.table.batch_clear'), onClick: () => dispatch({ type: 'filter', patch: { label: '' } }) }));
+        labelChip.hidden = true;
 
         // selection bar and undo bar
         const selCount = el('span', { class: 'csn-selcount', dataset: { csn: 'sel-count' } });
@@ -269,19 +290,28 @@
 
         // editor sheet
         const sheetTitle = el('h3', { class: 'csn-sheet-title' });
+        const prevRowBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-icon csn-btn-quiet', ariaLabel: t('chibi_sensei.editor.prev_row'), title: t('chibi_sensei.editor.prev_row'), dataset: { csn: 'editor-prev' }, onClick: () => stepEditorRow(-1) }, icon('left'));
+        const nextRowBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-icon csn-btn-quiet', ariaLabel: t('chibi_sensei.editor.next_row'), title: t('chibi_sensei.editor.next_row'), dataset: { csn: 'editor-next' }, onClick: () => stepEditorRow(1) }, icon('right'));
         const sheetClose = el('button', { type: 'button', class: 'csn-btn csn-btn-icon csn-btn-quiet', ariaLabel: t('chibi_sensei.editor.close'), title: t('chibi_sensei.editor.close'), dataset: { csn: 'editor-close' }, onClick: () => closeEditor() }, icon('close'));
         const sheetBody = el('div', { class: 'csn-sheet-body' });
         const sheetNotice = el('div', { class: 'csn-sheet-notice', dataset: { csn: 'editor-notice' } });
         const saveBtn = el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'editor-save' }, text: t('chibi_sensei.editor.save'), onClick: () => saveEditor() });
         const cancelBtn = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'editor-cancel' }, text: t('chibi_sensei.editor.cancel'), onClick: () => closeEditor() });
+        const dupBtn = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'editor-duplicate' }, onClick: () => duplicateEditor() }, icon('copy'), el('span', { text: t('chibi_sensei.editor.duplicate') }));
+        const dirtyHint = el('span', { class: 'csn-muted', dataset: { csn: 'editor-dirty' }, text: t('chibi_sensei.editor.unsaved') });
+        dirtyHint.hidden = true;
         const delBtn = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'editor-delete' }, onClick: () => deleteFromEditor() }, icon('trash'), el('span', { text: t('chibi_sensei.editor.delete') }));
         const sheet = el('aside', { class: 'csn-sheet', role: 'dialog', ariaModal: 'false', dataset: { csn: 'editor' } },
-            el('div', { class: 'csn-sheet-head' }, sheetTitle, sheetClose), sheetBody, sheetNotice,
-            el('div', { class: 'csn-sheet-foot' }, saveBtn, cancelBtn, el('span', { class: 'csn-spacer' }), delBtn));
+            el('div', { class: 'csn-sheet-head' }, sheetTitle, prevRowBtn, nextRowBtn, sheetClose), sheetBody, sheetNotice,
+            el('div', { class: 'csn-sheet-foot' }, saveBtn, cancelBtn, dupBtn, dirtyHint, el('span', { class: 'csn-spacer' }), delBtn));
         sheet.hidden = true;
-        sheet.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); closeEditor(); } });
+        sheet.addEventListener('keydown', event => {
+            if (event.key === 'Escape') { event.stopPropagation(); closeEditor(); }
+            else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); saveEditor(); }
+            else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) { event.preventDefault(); stepEditorRow(event.key === 'ArrowUp' ? -1 : 1); }
+        });
 
-        const area = el('div', { class: 'csn-table-area' }, el('div', { class: 'csn-table-main' }, head, batchChip, selbar, undoBar, errorNote, wrap, pager), sheet);
+        const area = el('div', { class: 'csn-table-area' }, el('div', { class: 'csn-table-main' }, head, batchChip, labelChip, selbar, undoBar, errorNote, wrap, pager), sheet);
         const node = el('section', { class: 'csn-table-view', ariaLabel: t('chibi_sensei.table.label'), dataset: { csn: 'table-view' } }, area);
 
         // ---- state plumbing ----
@@ -306,6 +336,7 @@
             if (before.editor !== state.editor) {
                 if (REBUILD.indexOf(action.type) >= 0) paintEditor();
                 paintNotice();
+                syncEditingRow();
             }
             if (state.needsReload) reload();
         }
@@ -317,6 +348,9 @@
             flagFilter.value = state.filter.flag;
             sortSelect.value = state.sort;
             batchChip.hidden = !state.filter.batch;
+            labelChip.hidden = !state.filter.label;
+            if (state.filter.label) labelChipText.textContent = t('chibi_sensei.table.label_filter', { label: state.filter.label });
+            resetFiltersBtn.hidden = !anyFilter();
         }
 
         async function reload() {
@@ -352,8 +386,8 @@
             const tr = el('tr', { class: 'csn-row', title: fullText(row), dataset: { csn: 'row', flagged: Array.isArray(row.flags) && row.flags.length ? '1' : '0', id: row.id } },
                 el('td', { class: 'csn-col-check' }, cb),
                 el('td', { class: 'csn-col-index' }, editBtn),
-                el('td', { class: 'csn-cell', text: pv.prompt }),
-                el('td', { class: 'csn-cell csn-col-answer', text: pv.answer }),
+                el('td', { class: 'csn-cell' }, el('div', { class: 'csn-cell-clamp', text: pv.prompt })),
+                el('td', { class: 'csn-cell csn-col-answer' }, el('div', { class: 'csn-cell-clamp', text: pv.answer })),
                 el('td', { class: 'csn-col-source' }, el('div', { class: 'csn-source-cell' }, el('span', { text: SOURCE_KEYS[row.source] ? t(SOURCE_KEYS[row.source]) : String(row.source || '') }), splitNote, flagChips(row))));
             tr.addEventListener('click', () => openEditor(row));
             rowViews.set(row.id, { tr, cb });
@@ -365,10 +399,16 @@
             emptyNote.hidden = state.rows.length > 0 || state.status === 'loading';
         }
 
+        function syncEditingRow() {
+            const id = state.editor.state !== 'closed' && typeof state.editor.rowId === 'number' ? state.editor.rowId : null;
+            rowViews.forEach((view, rowId) => { view.tr.dataset.editing = rowId === id ? '1' : '0'; });
+        }
+
         function paintRows() {
             P.clear(tbody);
             rowViews.clear();
             state.rows.forEach(row => tbody.appendChild(buildRow(row)));
+            syncEditingRow();
             emptyNote.hidden = state.rows.length > 0 || state.status === 'loading';
             emptyNote.textContent = t(anyFilter() ? 'chibi_sensei.table.empty_filtered' : 'chibi_sensei.table.empty');
             table.setAttribute('aria-busy', state.status === 'loading' ? 'true' : 'false');
@@ -410,9 +450,16 @@
         function paintReadonly() {
             const ro = inst.readonly;
             const reason = ro ? t('chibi_sensei.readonly_banner') : '';
+            const busy = state.editor.state === 'saving';
             writeButtons.forEach(b => { b.disabled = ro; b.title = reason; });
-            [saveBtn, delBtn].forEach(b => { b.disabled = ro || state.editor.state === 'saving'; b.title = reason; });
+            saveBtn.disabled = ro || busy || (state.editor.rowId !== 'new' && !state.editor.dirty);
+            saveBtn.title = reason;
+            delBtn.disabled = ro || busy || bulkBusy;
+            delBtn.title = reason;
             delBtn.hidden = state.editor.rowId === 'new';
+            dupBtn.hidden = state.editor.rowId === 'new';
+            dupBtn.disabled = ro || busy;
+            dupBtn.title = reason;
             sheet.querySelectorAll('[data-csn=msg-content], [data-csn=msg-role], [data-csn=editor-text], [data-csn=editor-split], [data-csn=editor-tags], [data-csn=add-turn], [data-csn=add-system]').forEach(c => { c.disabled = ro; });
             const turns = sheet.querySelectorAll('[data-csn=msg]').length;
             sheet.querySelectorAll('[data-csn=msg-remove]').forEach(c => { c.disabled = ro || turns <= 1; });
@@ -439,16 +486,17 @@
         }
 
         async function runBulk(action, value) {
-            if (inst.readonly || selectionCount(state) <= 0) return;
+            if (inst.readonly || bulkBusy || selectionCount(state) <= 0) return;
+            bulkBusy = true;
             showError('');
             try {
                 const res = await api.bulk(pid, selectionSpec(state), action, value);
                 if (!disposed) afterBulk(res, 'bulk_edit', 'chibi_sensei.bulk.done');
-            } catch (err) { fail(err); }
+            } catch (err) { fail(err); } finally { bulkBusy = false; }
         }
 
         async function tagBulk(action) {
-            if (inst.readonly || typeof inst.ctx.modalDialog !== 'function') return;
+            if (inst.readonly || bulkBusy || typeof inst.ctx.modalDialog !== 'function') return;
             let value = null;
             try {
                 value = await inst.ctx.modalDialog({ title: t(action === 'add_tag' ? 'chibi_sensei.bulk.add_tag' : 'chibi_sensei.bulk.remove_tag'), message: t('chibi_sensei.bulk.tag_prompt'), input: true, value: '' });
@@ -470,16 +518,18 @@
         }
 
         async function deleteSelection() {
-            if (inst.readonly || selectionCount(state) <= 0) return;
+            if (inst.readonly || bulkBusy || selectionCount(state) <= 0) return;
+            bulkBusy = true;
             showError('');
             try {
                 const res = await deleteIds(selectionSpec(state), selectionCount(state), needsDeletePreview(state));
                 if (res && !disposed) afterBulk(res, 'bulk_delete', 'chibi_sensei.bulk.deleted');
-            } catch (err) { fail(err); }
+            } catch (err) { fail(err); } finally { bulkBusy = false; }
         }
 
         async function undoBatch(batchId, closeHistory) {
-            if (inst.readonly || !batchId) return;
+            if (inst.readonly || bulkBusy || !batchId) return;
+            bulkBusy = true;
             showError('');
             try {
                 const res = await api.undo(pid, batchId);
@@ -489,13 +539,15 @@
                 if (closeHistory) closeHistory();
                 reload();
                 afterWrite(inst);
-            } catch (err) { fail(err); if (closeHistory) closeHistory(); }
+            } catch (err) { fail(err); if (closeHistory) closeHistory(); } finally { bulkBusy = false; }
         }
 
         async function openHistory() {
+            if (historyLoading || (inst.root && inst.root.querySelector('[data-csn="history-dialog"]'))) return;
+            historyLoading = true;
             let batches = [];
-            try { batches = await api.history(pid, 20); } catch (err) { fail(err); return; }
-            if (disposed) return;
+            try { batches = await api.history(pid, 20); } catch (err) { fail(err); return; } finally { historyLoading = false; }
+            if (disposed || (inst.root && inst.root.querySelector('[data-csn="history-dialog"]'))) return;
             const dlg = makeDialog(inst, t('chibi_sensei.history.title'), 'history-dialog');
             const list = el('ul', { class: 'csn-history', dataset: { csn: 'history-list' } });
             batches.forEach(b => {
@@ -572,7 +624,11 @@
         function paintNotice() {
             const ed = state.editor;
             P.clear(sheetNotice);
-            saveBtn.disabled = inst.readonly || ed.state === 'saving';
+            saveBtn.disabled = inst.readonly || ed.state === 'saving' || (ed.rowId !== 'new' && !ed.dirty);
+            dirtyHint.hidden = !ed.dirty || ed.state === 'closed';
+            const idx = typeof ed.rowId === 'number' ? state.rows.findIndex(r => r.id === ed.rowId) : -1;
+            prevRowBtn.disabled = ed.state === 'saving' || idx <= 0;
+            nextRowBtn.disabled = ed.state === 'saving' || idx < 0 || idx >= state.rows.length - 1;
             if (ed.state === 'conflict') {
                 sheetNotice.appendChild(el('p', { class: 'csn-error', role: 'alert', text: t('chibi_sensei.editor.conflict') }));
                 sheetNotice.appendChild(el('div', { class: 'csn-actions' },
@@ -602,6 +658,24 @@
             if (!(await confirmDiscard()) || disposed) return;
             opener = document.activeElement;
             dispatch({ type: 'edit_open', row });
+            if (typeof sheet.scrollIntoView === 'function') sheet.scrollIntoView({ block: 'nearest' });
+            const first = sheet.querySelector('textarea, input, select');
+            if (first) first.focus();
+        }
+
+        function stepEditorRow(delta) {
+            if (typeof state.editor.rowId !== 'number' || state.editor.state === 'saving') return;
+            const idx = state.rows.findIndex(r => r.id === state.editor.rowId);
+            const target = idx >= 0 ? state.rows[idx + delta] : null;
+            if (target) openEditor(target);
+        }
+
+        async function duplicateEditor() {
+            if (disposed || inst.readonly || !state.editor.draft || state.editor.state === 'saving') return;
+            const draft = cloneDraft();
+            opener = document.activeElement;
+            dispatch({ type: 'edit_new', kind: typeof draft.text === 'string' ? 'text' : 'chat', draft, dirty: true });
+            if (typeof sheet.scrollIntoView === 'function') sheet.scrollIntoView({ block: 'nearest' });
             const first = sheet.querySelector('textarea, input, select');
             if (first) first.focus();
         }
@@ -611,6 +685,7 @@
             if (!(await confirmDiscard()) || disposed) return;
             opener = document.activeElement;
             dispatch({ type: 'edit_new', kind: free ? 'text' : 'chat' });
+            if (typeof sheet.scrollIntoView === 'function') sheet.scrollIntoView({ block: 'nearest' });
             const first = sheet.querySelector('textarea, input, select');
             if (first) first.focus();
         }
@@ -632,25 +707,31 @@
         async function saveEditor() {
             const ed = state.editor;
             if (inst.readonly || ed.state === 'closed' || ed.state === 'saving') return;
+            const savedRowId = ed.rowId;
             dispatch({ type: 'edit_save_start' });
-            const isNew = ed.rowId === 'new';
+            const isNew = savedRowId === 'new';
             try {
-                const res = isNew ? await api.addRows(pid, [rowInput(ed.draft)]) : await api.putRow(pid, ed.rowId, ed.baseRev, rowInput(ed.draft));
+                const res = isNew ? await api.addRows(pid, [rowInput(ed.draft)]) : await api.putRow(pid, savedRowId, ed.baseRev, rowInput(ed.draft));
                 if (disposed) return;
-                dispatch({ type: 'edit_save_ok', rowId: ed.rowId, row: res.row, data_rev: res.data_rev });
+                dispatch({ type: 'edit_save_ok', rowId: savedRowId, row: res.row, data_rev: res.data_rev });
                 inst.notify(t(isNew ? 'chibi_sensei.editor.added' : 'chibi_sensei.editor.saved'), 'info');
                 inst.lastBatch = null;
                 inst.bus.emit('batch', null);
                 paintSelection();
                 afterWrite(inst);
-                if (opener && opener.isConnected) opener.focus();
+                if (state.editor.state === 'closed' && opener && opener.isConnected) { opener.focus(); opener = null; }
             } catch (err) {
-                if (disposed || (err && err.aborted)) return;
+                if (disposed || (err && err.aborted) || state.editor.rowId !== savedRowId) return;
                 const e = P.errors.normalize(err);
                 if (e.status === 412) {
-                    let server = null;
-                    try { server = await api.getRow(pid, ed.rowId); } catch (_) { server = null; }
-                    if (!disposed) dispatch({ type: 'edit_conflict', row: server });
+                    try {
+                        const server = await api.getRow(pid, savedRowId);
+                        if (!disposed && state.editor.rowId === savedRowId) dispatch({ type: 'edit_conflict', row: server });
+                    } catch (rowErr) {
+                        if (!disposed && !(rowErr && rowErr.aborted) && state.editor.rowId === savedRowId) {
+                            dispatch({ type: 'edit_failed', error: inst.handleError(rowErr) });
+                        }
+                    }
                 } else if (e.status === 422) dispatch({ type: 'edit_invalid', issues: e.issues });
                 else dispatch({ type: 'edit_failed', error: inst.handleError(err) });
             }
@@ -658,13 +739,15 @@
 
         async function deleteFromEditor() {
             const ed = state.editor;
-            if (inst.readonly || ed.rowId == null || ed.rowId === 'new') return;
+            if (inst.readonly || bulkBusy || ed.rowId == null || ed.rowId === 'new') return;
+            bulkBusy = true;
+            paintReadonly();
             try {
                 const res = await deleteIds({ ids: [ed.rowId] }, 1, false);
                 if (!res || disposed) return;
                 dispatch({ type: 'edit_close' });
                 afterBulk(res, 'bulk_delete', 'chibi_sensei.bulk.deleted');
-            } catch (err) { fail(err); }
+            } catch (err) { fail(err); } finally { bulkBusy = false; if (!disposed) paintReadonly(); }
         }
 
         // ---- wiring ----

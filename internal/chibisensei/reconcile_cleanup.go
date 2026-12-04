@@ -49,6 +49,15 @@ func (o *Orchestrator) stepCleaning(ctx context.Context, r Run) (stepResult, err
 		if err == nil && jobActive(job.Status) {
 			return stepResult{wait: o.iv.localJob}, nil
 		}
+		if err == nil && job.Status != rec.Status {
+			updated := rec
+			updated.Status = job.Status
+			updated.Updated = ts(o.now())
+			if _, cerr := o.commit(ctx, r, RunEvent{}, func(x *Run) { x.Remote.PutStep(updated) }); cerr != nil {
+				return stepResult{}, cerr
+			}
+			return stepResult{progressed: true}, nil
+		}
 		if err != nil && readErr == nil {
 			readErr = err
 		}

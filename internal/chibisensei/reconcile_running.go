@@ -246,7 +246,8 @@ func (o *Orchestrator) readLog(ctx context.Context, r Run) (logOutcome, error) {
 func (l logOutcome) apply(x *Run) {
 	x.Remote.LastLogRead = l.readAt
 	if l.size >= 0 {
-		x.Remote.LogGrew, x.Remote.LastLogBytes = l.size > x.Remote.LastLogBytes, l.size
+		x.Remote.LogGrew = l.size > x.Remote.LastLogBytes || l.maxSeq > x.Remote.LastLogSeq
+		x.Remote.LastLogBytes = l.size
 	}
 	if l.parsed {
 		x.Remote.Live, x.Remote.EmptyLogReads = LiveYes, 0
@@ -265,25 +266,31 @@ func (l logOutcome) apply(x *Run) {
 	}
 }
 
-// afterLog writes the run events of the new lines (at most 200 per read) and publishes metric and stage events.
+// afterLog writes the run events of the new lines (at most 200 per read, keeping the newest when capped) and
+// publishes metric and stage events.
 func (o *Orchestrator) afterLog(ctx context.Context, r Run, l logOutcome) {
 	if o.hub != nil && len(l.metrics) > 0 {
 		o.hub.Publish(r.ProjectID, Event{Name: "metric", Data: map[string]any{"run_id": r.ID, "points": l.metrics}})
 	}
-	n := 0
+	type pendingEvent struct {
+		log LogEvent
+		run RunEvent
+	}
+	var pending []pendingEvent
 	for _, e := range l.events {
-		ev, ok := logRunEvent(e)
-		if !ok {
-			continue
+		if ev, ok := logRunEvent(e); ok {
+			pending = append(pending, pendingEvent{log: e, run: ev})
 		}
-		if n++; n > maxLogEventsPerRead {
-			return
-		}
-		if err := o.st.AddRunEvent(ctx, r.ID, ev); err != nil {
+	}
+	if len(pending) > maxLogEventsPerRead {
+		pending = pending[len(pending)-maxLogEventsPerRead:]
+	}
+	for _, p := range pending {
+		if err := o.st.AddRunEvent(ctx, r.ID, p.run); err != nil {
 			o.log.Warn("Chibi Sensei log event not stored", "run", r.ID, "error", err)
 			return
 		}
-		if s, ok := e.Stage(); ok && o.hub != nil {
+		if s, ok := p.log.Stage(); ok && o.hub != nil {
 			o.hub.Publish(r.ProjectID, Event{Name: "stage", Data: map[string]any{"run_id": r.ID, "stage": s.Stage, "state": s.State}})
 		}
 	}

@@ -479,6 +479,8 @@ func chibiDomainError(w http.ResponseWriter, err error) {
 		writeChibiError(w, http.StatusConflict, "too_many_projects", "The project limit is reached.", nil)
 	case errors.Is(err, chibisensei.ErrNotArchived):
 		writeChibiError(w, http.StatusConflict, "not_archived", "Only an archived project can be deleted.", nil)
+	case errors.Is(err, chibisensei.ErrProjectArchived):
+		writeChibiError(w, http.StatusConflict, "conflict", "Restore the archived project first.", nil)
 	case errors.Is(err, chibisensei.ErrAlreadyUndone):
 		writeChibiError(w, http.StatusConflict, "already_undone", "This change was already undone.", nil)
 	case errors.Is(err, chibisensei.ErrUndoConflict):

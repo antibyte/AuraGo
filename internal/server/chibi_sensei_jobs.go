@@ -53,6 +53,10 @@ func handleChibiProjectJobs(s *Server, w http.ResponseWriter, r *http.Request, i
 	if !ok {
 		return
 	}
+	if _, err := acc.rt.store.GetProject(r.Context(), id); err != nil {
+		chibiDomainError(w, err)
+		return
+	}
 	jobs, err := acc.rt.store.ListJobs(r.Context(), id, r.URL.Query().Get("active") == "1")
 	if err != nil {
 		chibiDomainError(w, err)

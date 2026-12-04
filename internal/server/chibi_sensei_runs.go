@@ -89,6 +89,10 @@ func handleChibiRunPrepare(s *Server, w http.ResponseWriter, r *http.Request, id
 		chibiTrainingError(w, err)
 		return
 	}
+	if tr.proj.Archived {
+		chibiDomainError(w, chibisensei.ErrProjectArchived)
+		return
+	}
 	if !tr.pf.Ready {
 		chibiPreflightRefusal(w, tr.pf)
 		return
@@ -149,6 +153,10 @@ func handleChibiRunStart(s *Server, w http.ResponseWriter, r *http.Request, id s
 		chibiTrainingError(w, err)
 		return
 	}
+	if tr.proj.Archived {
+		chibiDomainError(w, chibisensei.ErrProjectArchived)
+		return
+	}
 	if !tr.in.ConnectionOK { // the plan hash needs the account; the preflight names the cause
 		chibiPreflightRefusal(w, tr.pf)
 		return
@@ -166,8 +174,10 @@ func handleChibiRunStart(s *Server, w http.ResponseWriter, r *http.Request, id s
 			slog.Warn("[ChibiSensei] The license note could not be recorded", "profile", tr.prof.ID, "error", err)
 		}
 	}
+	tc := acc.cfg.ChibiSensei.Training
 	run, err := acc.rt.orch.Submit(ctx, chibisensei.SubmitInput{RunID: ticket.RunID, Project: tr.proj, Profile: tr.prof,
-		ProfileSHA: tr.profSHA, Plan: tr.plan, Owner: tr.in.Account})
+		ProfileSHA: tr.profSHA, Plan: tr.plan, Owner: tr.in.Account,
+		MachineShape: tc.MachineShape, DeleteRemoteAfterRun: tc.DeleteRemoteAfterRun, PlanHash: ticket.Hash})
 	if err != nil {
 		chibiDomainError(w, err)
 		return

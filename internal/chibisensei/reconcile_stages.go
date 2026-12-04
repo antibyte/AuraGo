@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"strings"
@@ -115,6 +116,13 @@ func (o *Orchestrator) stepPackaging(ctx context.Context, r Run) (stepResult, er
 			if errors.Is(err, errSnapshotChanged) {
 				return o.fail(ctx, r, "data_changed", msgDataChanged, nil)
 			}
+			var le localIOError
+			if errors.As(err, &le) {
+				return o.localError(ctx, r, le.err)
+			}
+			if isRefusal(err) {
+				return o.blocked(ctx, r, err)
+			}
 			return o.blocked(ctx, r, err)
 		}
 	}
@@ -132,10 +140,18 @@ func (o *Orchestrator) projectFileMatches(project string, f StagedFile) bool {
 	return err == nil && n == f.Bytes && hex.EncodeToString(h.Sum(nil)) == f.SHA256
 }
 
+type localIOError struct{ err error }
+
+func (e localIOError) Error() string { return e.err.Error() }
+func (e localIOError) Unwrap() error { return e.err }
+
 func (o *Orchestrator) stageFile(ctx context.Context, root *os.Root, project string, f StagedFile) error {
 	src, err := root.Open(path.Join(snapshotSubdir, f.Name))
 	if err != nil {
-		return fmt.Errorf("%w: %v", errSnapshotChanged, err)
+		if errors.Is(err, fs.ErrNotExist) {
+			return fmt.Errorf("%w: %v", errSnapshotChanged, err)
+		}
+		return localIOError{err: err}
 	}
 	defer src.Close()
 	h := sha256.New()

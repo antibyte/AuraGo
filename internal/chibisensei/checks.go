@@ -517,23 +517,23 @@ func (s *Store) SaveChecks(ctx context.Context, res CheckResult, flags map[int64
 
 // GetChecks returns the stored result (nil when none) and whether it is stale (data_rev moved since).
 func (s *Store) GetChecks(ctx context.Context, projectID string) (*CheckResult, bool, error) {
-	p, err := s.GetProject(ctx, projectID)
+	var dataRev int64
+	var raw sql.NullString
+	err := s.db.QueryRowContext(ctx, `SELECT p.data_rev, c.result_json FROM projects p LEFT JOIN checks c ON c.project_id = p.id WHERE p.id=?`, projectID).Scan(&dataRev, &raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, false, ErrNotFound
+	}
 	if err != nil {
 		return nil, false, err
 	}
-	var raw string
-	err = s.db.QueryRowContext(ctx, `SELECT result_json FROM checks WHERE project_id=?`, projectID).Scan(&raw)
-	if errors.Is(err, sql.ErrNoRows) {
+	if !raw.Valid || strings.TrimSpace(raw.String) == "" {
 		return nil, false, nil
 	}
-	if err != nil {
-		return nil, false, err
-	}
 	var res CheckResult
-	if err := json.Unmarshal([]byte(strings.TrimSpace(raw)), &res); err != nil {
+	if err := json.Unmarshal([]byte(strings.TrimSpace(raw.String)), &res); err != nil {
 		return nil, false, err
 	}
-	return &res, res.DataRev != p.DataRev, nil
+	return &res, res.DataRev != dataRev, nil
 }
 
 // maxOtherLabels bounds the labels beyond the declared ones that label_balance reports.

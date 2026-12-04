@@ -80,7 +80,8 @@
         right: { d: ['M9 5l7 7-7 7'] },
         lock: { d: ['M6 11h12v9H6z', 'M9 11V8a3 3 0 0 1 6 0v3'] },
         search: { d: ['M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z', 'M16 16l5 5'] },
-        cube: { d: ['M12 3l8 4.5v9L12 21l-8-4.5v-9z', 'M4 7.5l8 4.5 8-4.5', 'M12 12v9'] }
+        cube: { d: ['M12 3l8 4.5v9L12 21l-8-4.5v-9z', 'M4 7.5l8 4.5 8-4.5', 'M12 12v9'] },
+        copy: { d: ['M9 9h10v10H9z', 'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1'] }
     };
 
     function icon(name, className) {
@@ -279,8 +280,9 @@
     function runSignature(run) {
         const r = run || {};
         const s = r.stage && typeof r.stage === 'object' ? r.stage : {};
-        return JSON.stringify([r.id, r.state, r.last_state, r.error_code, r.error, r.warning_code, r.cancel_requested, r.report_seen, r.live, r.remote_started, r.finished, r.estimate_minutes,
-            s.name, s.state, s.step, s.max_steps, s.epoch, s.eta_s, r.result, r.remote && r.remote.status, r.remote && r.remote.notebook_url, r.remote && r.remote.kaggle_jobs, r.cancel, r.leftovers, r.preset, r.created]);
+        const p = r.progress && typeof r.progress === 'object' ? r.progress : {};
+        return JSON.stringify([r.id, r.state, r.last_state, r.error_code, r.error, r.warning_code, r.warning_args, r.cancel_requested, r.report_seen, r.live, r.remote_started, r.finished, r.estimate_minutes,
+            p.bytes_done, p.bytes_total, s.name, s.state, s.step, s.max_steps, s.epoch, s.eta_s, r.result, r.remote && r.remote.status, r.remote && r.remote.notebook_url, r.remote && r.remote.kaggle_jobs, r.cancel, r.leftovers, r.preset, r.created]);
     }
 
     // ---- errors -------------------------------------------------------------------------------------------------------------

@@ -339,3 +339,27 @@ func TestKaggleReadKernelLogRedactsSignedURLs(t *testing.T) {
 		t.Fatalf("log text %q", text)
 	}
 }
+
+func TestKaggleReadKernelLogReturnsTailBeyondReadCap(t *testing.T) {
+	oldCap, oldDrain := kernelLogReadCap, kernelLogDrainCap
+	kernelLogReadCap = 128
+	kernelLogDrainCap = 4096
+	t.Cleanup(func() { kernelLogReadCap, kernelLogDrainCap = oldCap, oldDrain })
+
+	prefix := strings.Repeat("old-log-line\n", 20)
+	tailMarker := `{"stream_name":"stdout","time":9,"data":"@@chibi {\"seq\":42}\n"}]`
+	body := "[" + prefix + tailMarker
+	s, _ := newLogTestService(t, nil, func(w http.ResponseWriter) {
+		io.WriteString(w, body)
+	})
+	got, err := s.ReadKernelLog(context.Background(), logAccess, "owner", "chibi-run", 128)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `\"seq\":42`) || strings.HasPrefix(string(got), "[old-log-line") {
+		t.Fatalf("expected tail beyond cap, got %q", got)
+	}
+	if int64(len(got)) > kernelLogReadCap {
+		t.Fatalf("got %d bytes > cap %d", len(got), kernelLogReadCap)
+	}
+}

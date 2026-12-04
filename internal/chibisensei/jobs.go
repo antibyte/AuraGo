@@ -372,7 +372,7 @@ func (r *Runner) run(ctx context.Context, aj *activeJob, release func(), job Job
 		// the job's own time limit passed; a user cancel or a shutdown ends the context with Canceled
 		job.State = JobFailed
 		job.ErrorCode, job.Error = "timeout", "The job ran out of time."
-	case ctx.Err() != nil || errors.Is(err, context.Canceled):
+	case ctx.Err() != nil || errors.Is(err, context.Canceled) || errors.Is(err, ErrNotFound):
 		job.State = JobCancelled
 	default:
 		job.State = JobFailed

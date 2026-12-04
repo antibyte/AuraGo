@@ -165,7 +165,14 @@ type ImportStats struct {
 	Issues         []Issue
 }
 
-type parseOpts struct{ limit, maxLine, maxIssues int }
+type parseOpts struct {
+	limit, maxLine, maxIssues int
+	cancel                    func() bool
+}
+
+func (s *importState) cancelled() bool {
+	return s.opts.cancel != nil && s.opts.cancel()
+}
 
 // ParseImport streams rows to emit until it returns false or limit valid rows were emitted (limit <= 0: no limit).
 func ParseImport(data []byte, format string, m Mapping, recipe string, limit int, emit func(ImportRow) bool) (ImportStats, Mapping, []string, error) {
@@ -436,7 +443,7 @@ func (s *importState) parseJSONL(data []byte, m Mapping) (Mapping, []string, err
 	var cols []string
 	first := true
 	line, pos := 0, 0
-	for pos < len(data) && !s.stop {
+	for pos < len(data) && !s.stop && !s.cancelled() {
 		line++
 		if s.opts.maxLine > 0 && line > s.opts.maxLine {
 			break
@@ -470,6 +477,10 @@ func (s *importState) parseJSONL(data []byte, m Mapping) (Mapping, []string, err
 				m.Shape = DetectJSONLShape(obj)
 			}
 			m = fillMapping(m)
+			if m.Shape == "text" && s.recipe != RecipeFree {
+				s.problem(0, "import.text_needs_free", "Text files can only be imported into the free recipe.")
+				return m, cols, nil
+			}
 		}
 		var in RowInput
 		var key, msg string
@@ -555,7 +566,8 @@ func (s *importState) parseCSV(data []byte, m Mapping) (Mapping, []string, error
 	var lim *csvLimitReader
 	base, lineBase := 0, 0 // offset of the reader's first byte in data and the lines before it
 	newReader := func(from int) {
-		base, lineBase = from, bytes.Count(data[:from], []byte{'\n'})
+		lineBase += bytes.Count(data[base:from], []byte{'\n'})
+		base = from
 		lim = &csvLimitReader{r: bytes.NewReader(data[from:])}
 		r = csv.NewReader(lim)
 		r.Comma = comma
@@ -588,6 +600,10 @@ func (s *importState) parseCSV(data []byte, m Mapping) (Mapping, []string, error
 		return m, cols, importIssue("mapping", "import.no_mapping", "The columns could not be matched; choose a mapping.")
 	}
 	m = fillMapping(m)
+	if m.Shape == "text" && s.recipe != RecipeFree {
+		s.problem(0, "import.text_needs_free", "Text files can only be imported into the free recipe.")
+		return m, cols, nil
+	}
 	// the referenced columns must exist; a system column is optional
 	type need struct{ field, name string }
 	var req []need
@@ -604,7 +620,7 @@ func (s *importState) parseCSV(data []byte, m Mapping) (Mapping, []string, error
 			return m, cols, importIssue(c.field, "import.unknown_column", "The mapped column does not exist.")
 		}
 	}
-	for !s.stop {
+	for !s.stop && !s.cancelled() {
 		rec, err := r.Read()
 		if errors.Is(err, io.EOF) {
 			break
@@ -663,6 +679,9 @@ func (s *importState) parseCSV(data []byte, m Mapping) (Mapping, []string, error
 func (s *importState) parseText(data []byte) {
 	n := 0
 	eachParagraph(data, importParagraphMax, func(p string) bool {
+		if s.cancelled() {
+			return false
+		}
 		n++
 		if s.opts.maxLine > 0 && n > s.opts.maxLine {
 			return false
@@ -681,15 +700,66 @@ func SplitParagraphs(text string, max int) []string {
 	return out
 }
 
+func findCutByte(b []byte, max int) (int, bool) {
+	runes := 0
+	maxByte := 0
+	lastSpace := -1
+	for i := 0; i < len(b); {
+		r, sz := utf8.DecodeRune(b[i:])
+		if runes == max {
+			maxByte = i
+		}
+		if i > 0 && unicode.IsSpace(r) && runes <= max {
+			lastSpace = i
+		}
+		runes++
+		i += sz
+		if runes > max {
+			if lastSpace > 0 {
+				return lastSpace, true
+			}
+			return maxByte, true
+		}
+	}
+	return 0, false
+}
+
 func eachParagraph(data []byte, max int, fn func(string) bool) {
-	var buf bytes.Buffer
+	var buf []byte
+	bufRunes := 0
 	flush := func() bool {
-		s := strings.TrimSpace(buf.String())
-		buf.Reset()
+		s := strings.TrimSpace(string(buf))
+		buf = buf[:0]
+		bufRunes = 0
 		if s == "" {
 			return true
 		}
 		return cutParagraph(s, max, fn)
+	}
+	drain := func() bool {
+		for max > 0 && bufRunes > max {
+			trimmed := bytes.TrimLeftFunc(buf, unicode.IsSpace)
+			if len(trimmed) != len(buf) {
+				copy(buf, trimmed)
+				buf = buf[:len(trimmed)]
+				bufRunes = utf8.RuneCount(buf)
+				if bufRunes <= max {
+					break
+				}
+			}
+			splitAt, ok := findCutByte(buf, max)
+			if !ok {
+				break
+			}
+			if part := strings.TrimSpace(string(buf[:splitAt])); part != "" && !fn(part) {
+				return false
+			}
+			rem := bytes.TrimLeftFunc(buf[splitAt:], unicode.IsSpace)
+			copy(buf, rem)
+			buf = buf[:len(rem)]
+			bufRunes = utf8.RuneCount(buf)
+		}
+		return true
 	}
 	pos := 0
 	for pos < len(data) {
@@ -706,37 +776,69 @@ func eachParagraph(data []byte, max int, fn func(string) bool) {
 			}
 			continue
 		}
-		if buf.Len() > 0 {
-			buf.WriteByte('\n')
+		if len(buf) > 0 {
+			buf = append(buf, '\n')
+			bufRunes++
 		}
-		buf.Write(line)
+		step := len(line)
+		if max > 0 && step > max*4 {
+			step = max * 4
+		}
+		for len(line) > 0 {
+			take := min(len(line), step)
+			for take < len(line) && !utf8.RuneStart(line[take]) {
+				take++
+			}
+			chunk := line[:take]
+			line = line[take:]
+			buf = append(buf, chunk...)
+			bufRunes += utf8.RuneCount(chunk)
+			if !drain() {
+				return
+			}
+		}
 	}
 	flush()
 }
 
 func cutParagraph(s string, max int, fn func(string) bool) bool {
-	if max <= 0 || utf8.RuneCountInString(s) <= max {
+	if max <= 0 {
 		return fn(s)
 	}
-	r := []rune(s)
-	for len(r) > max {
-		cut := max
-		for i := max; i > 0; i-- {
-			if unicode.IsSpace(r[i]) {
-				cut = i
+	for len(s) > 0 {
+		runes := 0
+		maxByte := 0
+		lastSpace := -1
+		cut := false
+		for i := 0; i < len(s); {
+			r, sz := utf8.DecodeRuneInString(s[i:])
+			if runes == max {
+				maxByte = i
+			}
+			if i > 0 && unicode.IsSpace(r) && runes <= max {
+				lastSpace = i
+			}
+			runes++
+			i += sz
+			if runes > max {
+				splitAt := maxByte
+				if lastSpace > 0 {
+					splitAt = lastSpace
+				}
+				if part := strings.TrimSpace(s[:splitAt]); part != "" && !fn(part) {
+					return false
+				}
+				s = strings.TrimLeftFunc(s[splitAt:], unicode.IsSpace)
+				cut = true
 				break
 			}
 		}
-		if part := strings.TrimSpace(string(r[:cut])); part != "" && !fn(part) {
-			return false
+		if !cut {
+			if part := strings.TrimSpace(s); part != "" {
+				return fn(part)
+			}
+			return true
 		}
-		r = r[cut:]
-		for len(r) > 0 && unicode.IsSpace(r[0]) {
-			r = r[1:]
-		}
-	}
-	if len(r) > 0 {
-		return fn(strings.TrimSpace(string(r)))
 	}
 	return true
 }
@@ -819,7 +921,7 @@ func RunImport(ctx context.Context, st *Store, ws Workspace, projectID string, p
 	if parseLimit > 0 {
 		parseLimit++
 	}
-	stats, _, _, perr := ParseImport(data, format, m, proj.Recipe, parseLimit, func(r ImportRow) bool {
+	stats, _, _, perr := parseImport(data, format, m, proj.Recipe, parseOpts{limit: parseLimit, maxIssues: maxResultIssues, cancel: func() bool { return ctx.Err() != nil }}, func(r ImportRow) bool {
 		if ctx.Err() != nil {
 			return false
 		}

@@ -218,6 +218,13 @@ func handleChibiImport(s *Server, w http.ResponseWriter, r *http.Request, id str
 		chibiValidation(w, "mapping", "import.no_mapping", "Choose how the columns map to rows.")
 		return
 	}
+	if p, err := acc.rt.store.GetProject(r.Context(), id); err != nil {
+		chibiDomainError(w, err)
+		return
+	} else if p.Archived {
+		chibiDomainError(w, chibisensei.ErrProjectArchived)
+		return
+	}
 	if chibiStorageFull(w, acc) {
 		return
 	}
@@ -290,11 +297,13 @@ func handleChibiExport(s *Server, w http.ResponseWriter, r *http.Request, id str
 		chibiValidation(w, "which", "export.bad_which", "Unknown export selection.")
 		return
 	}
-	if _, err := acc.rt.store.GetProject(r.Context(), id); err != nil {
+	p, err := acc.rt.store.GetProject(r.Context(), id)
+	if err != nil {
 		chibiDomainError(w, err)
 		return
 	}
-	if chibiStorageFull(w, acc) {
+	if p.Archived {
+		chibiDomainError(w, chibisensei.ErrProjectArchived)
 		return
 	}
 	ws := chibiWorkspace{acc.svc}

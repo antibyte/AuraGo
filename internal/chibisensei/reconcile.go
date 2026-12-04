@@ -62,12 +62,15 @@ type OrchestratorConfig struct {
 
 // SubmitInput is a confirmed start (the server checked plan token, preflight and consent).
 type SubmitInput struct {
-	RunID      string
-	Project    Project
-	Profile    *Profile
-	ProfileSHA string
-	Plan       Plan
-	Owner      string
+	RunID                string
+	Project              Project
+	Profile              *Profile
+	ProfileSHA           string
+	Plan                 Plan
+	Owner                string
+	MachineShape         string
+	DeleteRemoteAfterRun bool
+	PlanHash             string
 }
 
 type intervals struct {
@@ -234,14 +237,21 @@ func (o *Orchestrator) Submit(ctx context.Context, in SubmitInput) (Run, error) 
 	case !kaggleOwnerPattern.MatchString(in.Owner):
 		return Run{}, errors.New("submit run: invalid Kaggle owner")
 	}
-	cfg := o.cfg()
+	shape, delRemote, hash := in.MachineShape, in.DeleteRemoteAfterRun, in.PlanHash
+	if shape == "" {
+		cfg := o.cfg()
+		shape, delRemote = cfg.MachineShape, cfg.DeleteRemoteAfterRun
+	}
+	if hash == "" {
+		hash = PlanHash(pl, in.ProfileSHA, trainer.ScriptSHA256(), in.Owner, shape, delRemote)
+	}
 	plan := pl
 	r := Run{ID: in.RunID, ProjectID: in.Project.ID, Backend: BackendKaggle, State: RunQueued, ProfileID: p.ID,
 		ProfileSHA: in.ProfileSHA, Preset: pl.Preset, Hyper: pl.Hyper,
 		Remote: RunRemote{ProfileStatus: p.Status, Method: pl.Method, Split: pl.Split, EstimateMinutes: pl.EstimateMinutes,
 			SessionTimeoutMinutes: pl.SessionTimeoutMinutes, MaxTrainSeconds: pl.MaxTrainSeconds, DataRev: pl.DataRev,
-			PlanHash:     PlanHash(pl, in.ProfileSHA, trainer.ScriptSHA256(), in.Owner, cfg.MachineShape, cfg.DeleteRemoteAfterRun),
-			MachineShape: cfg.MachineShape, DeleteRemoteAfterRun: cfg.DeleteRemoteAfterRun, Owner: in.Owner,
+			PlanHash:     hash,
+			MachineShape: shape, DeleteRemoteAfterRun: delRemote, Owner: in.Owner,
 			DatasetSlug: DatasetSlug(in.RunID), NotebookSlug: NotebookSlug(in.Project.ID, in.RunID),
 			Marker: MarkerFileName(in.RunID), Live: LiveUnknown, Plan: &plan, Attempts: map[string]int{}}}
 	if err := o.st.CreateRun(ctx, r); err != nil {
@@ -449,6 +459,10 @@ func (o *Orchestrator) endRun(ctx context.Context, r Run, end, code, msg string,
 
 func (o *Orchestrator) fail(ctx context.Context, r Run, code, msg string, extra func(*Run)) (stepResult, error) {
 	return o.endRun(ctx, r, RunFailed, code, msg, extra)
+}
+
+func isRefusal(cause error) bool {
+	return errors.Is(cause, ErrDesktopReadOnly) || errors.Is(cause, ErrKaggleRefused) || errors.Is(cause, ErrKaggleTransferRefused)
 }
 
 // blocked handles a refused driver call: the run waits. A new wait or a new code records one warn event. Before

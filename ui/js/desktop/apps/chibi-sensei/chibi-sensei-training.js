@@ -222,6 +222,8 @@
             if (!it.ok) {
                 const fix = fixText(t, it, vars, admin);
                 if (fix) li.appendChild(el('p', { class: 'csn-hint csn-pf-fix', text: fix }));
+                if (it.id === 'dataset_ready') li.appendChild(el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'preflight-jump', to: 'data' }, text: t('chibi_sensei.training.to_data'), onClick: () => inst.showStep('data') }));
+                else if (it.id === 'license_consent' && hooks.focusLicense) li.appendChild(el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'preflight-jump', to: 'license' }, text: t('chibi_sensei.consent.title'), onClick: () => hooks.focusLicense() }));
                 if (it.link && P.safeLink(it.link)) li.appendChild(el('button', { type: 'button', class: 'csn-btn csn-btn-quiet', dataset: { csn: 'preflight-link' }, text: t('chibi_sensei.preflight.open_link'), onClick: () => P.openLink(it.link) }));
             }
             return li;
@@ -309,7 +311,7 @@
             if (busy) return;
             const chosen = required.map(f => f.flag).concat(boxes.filter(b => b.checked).map(b => b.dataset.flag));
             if (!chosen.length) { err.textContent = t('chibi_sensei.enable.none_selected'); err.hidden = false; return; }
-            busy = true; ok.disabled = true; cancel.disabled = true; ok.textContent = t('chibi_sensei.pending'); err.hidden = true;
+            busy = true; dlg.setBusy(true); ok.disabled = true; cancel.disabled = true; ok.textContent = t('chibi_sensei.pending'); err.hidden = true;
             try {
                 const res = await inst.api.enablePreflight(chosen);
                 if (inst.disposed) return;
@@ -322,6 +324,7 @@
                 err.textContent = inst.handleError(e); err.hidden = false;
             } finally {
                 busy = false;
+                dlg.setBusy(false);
                 if (!inst.disposed) { ok.disabled = false; cancel.disabled = false; ok.textContent = t('chibi_sensei.enable.confirm'); }
             }
         });
@@ -337,11 +340,17 @@
         const node = el('section', { class: 'csn-training-section csn-license', dataset: { csn: 'license' } });
         node.hidden = true;
         let busy = false;
+        let lastKey = '';
+        let syncFn = null;
 
         function paint(profile) {
-            P.clear(node);
             const lic = profile && profile.license && profile.license.requires_consent ? profile.license : null;
             node.hidden = !lic;
+            const key = lic ? [profile.id, !!lic.requires_consent, !!lic.accepted].join('|') : '';
+            if (key === lastKey) { if (syncFn) syncFn(); return; }
+            lastKey = key;
+            syncFn = null;
+            P.clear(node);
             if (!lic) return;
             const vars = { model: profile.display_name || profile.id, license: lic.name || '' };
             node.appendChild(el('h3', { text: t('chibi_sensei.consent.title') }));
@@ -356,14 +365,14 @@
             const accept = el('button', { type: 'button', class: 'csn-btn csn-btn-primary', dataset: { csn: 'license-accept' }, text: t('chibi_sensei.consent.accept') });
             const err = el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'license-error' } });
             err.hidden = true;
-            const sync = () => {
+            syncFn = () => {
                 accept.disabled = !check.checked || inst.readonly || busy;
                 accept.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
             };
-            check.addEventListener('change', sync);
+            check.addEventListener('change', syncFn);
             accept.addEventListener('click', async () => {
                 if (busy || inst.readonly || !check.checked) return;
-                busy = true; err.hidden = true; sync();
+                busy = true; err.hidden = true; syncFn();
                 accept.textContent = t('chibi_sensei.pending');
                 try {
                     await inst.api.consent(profile.id);
@@ -378,10 +387,10 @@
                     err.textContent = inst.handleError(e); err.hidden = false;
                 } finally {
                     busy = false;
-                    if (!inst.disposed && accept.isConnected) { accept.textContent = t('chibi_sensei.consent.accept'); sync(); }
+                    if (!inst.disposed && accept.isConnected && syncFn) { accept.textContent = t('chibi_sensei.consent.accept'); syncFn(); }
                 }
             });
-            sync();
+            syncFn();
             node.appendChild(el('label', { class: 'csn-check-option' }, check, el('span', { text: t('chibi_sensei.consent.accept_label', vars) })));
             node.appendChild(accept);
             node.appendChild(err);
@@ -438,6 +447,7 @@
         let dirty = false;
         let saving = false;
         let plan = null;
+        const setDirty = v => { dirty = !!v; inst.overridesDirty = dirty; };
 
         function field(name, labelKey, helpKey, control) {
             const id = 'csn-' + inst.windowId + '-ov-' + name;
@@ -447,7 +457,12 @@
             control.id = id;
             control.dataset.csn = 'ov-' + name;
             control.setAttribute('aria-describedby', err.id);
-            const touched = () => { dirty = true; updateLora(); };
+            const touched = () => {
+                setDirty(true);
+                control.removeAttribute('aria-invalid');
+                err.textContent = ''; err.hidden = true;
+                updateLora(); setDisabled();
+            };
             control.addEventListener('input', touched);
             control.addEventListener('change', touched);
             const wrap = el('label', { class: 'csn-field', dataset: { field: name } }, el('span', { class: 'csn-label', text: t(labelKey) }), control, helpKey ? el('span', { class: 'csn-hint', text: t(helpKey) }) : null, err);
@@ -463,7 +478,7 @@
             builtKey = key;
             fields = {};
             P.clear(grid);
-            dirty = false;
+            setDirty(false);
             const fallback = (profile && profile.method_default) || methods[0] || 'lora';
             if (methods.length > 1) {
                 const select = el('select', { class: 'csn-select' },
@@ -506,9 +521,11 @@
 
         function setDisabled() {
             const off = inst.readonly || saving;
+            const ov = (inst.project && inst.project.overrides) || {};
+            const hasOv = OVERRIDE_FIELDS.some(n => ov[n] != null && ov[n] !== '');
             OVERRIDE_FIELDS.forEach(name => { if (fields[name]) fields[name].control.disabled = off; });
             saveButton.disabled = off;
-            resetButton.disabled = off;
+            resetButton.disabled = off || (!dirty && !hasOv);
             saveButton.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
         }
 
@@ -554,9 +571,9 @@
             try {
                 const fresh = await hooks.reload();
                 if (inst.disposed || !fresh) return;
-                dirty = false;
+                setDirty(false);
                 clearIssues();
-                fill();
+                fill(); setDisabled();
             } catch (err) {
                 if (inst.disposed || (err && err.aborted)) return;
                 showFormError(inst.handleError(err), false);
@@ -577,7 +594,7 @@
             try {
                 const updated = await patchWithRetry(inst, { overrides: next });
                 if (mine !== inst.projectSeq || inst.disposed) return;
-                dirty = false;
+                setDirty(false);
                 hooks.saved(updated);
                 fill();
                 inst.notify(t('chibi_sensei.overrides.saved'), 'info');
@@ -647,7 +664,7 @@
         const node = el('section', { class: 'csn-training', dataset: { csn: 'training' } });
         const error = el('p', { class: 'csn-error', role: 'alert', dataset: { csn: 'training-error' } });
         error.hidden = true;
-        const errorReload = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'training-reload' }, text: t('chibi_sensei.goal.reload'), onClick: () => reloadFresh() });
+        const errorReload = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'training-reload' }, text: t('chibi_sensei.goal.reload'), onClick: () => { reloadFresh().catch(() => {}); } });
         errorReload.hidden = true;
         const top = el('div', { class: 'csn-training-body', dataset: { csn: 'training-top' } });
         const body = el('div', { class: 'csn-training-body' });
@@ -677,7 +694,11 @@
         const runArea = P.run ? P.run.createArea(inst) : null;
 
         // ---- sections ----
-        const pf = createPreflight(inst, { reload: () => loadPreflight(), enable: pfData => openEnable(inst, pfData, loadPreflight) });
+        const pf = createPreflight(inst, {
+            reload: () => loadPreflight(),
+            enable: pfData => openEnable(inst, pfData, loadPreflight),
+            focusLicense: () => { if (!lic.el.hidden) { lic.el.scrollIntoView({ block: 'nearest' }); const f = lic.el.querySelector('input, button, a'); if (f) f.focus(); } }
+        });
         const lic = createLicense(inst, { accepted: () => loadPreflight() });
         const overrides = createOverrides(inst, {
             profile: () => profileOf(inst),
@@ -775,6 +796,9 @@
 
         // A card holds the pick button (name, description, GPU time, split, download size) and a closed "Details" box with the tuning
         // values. Each card reads its own plan, so the estimate of one preset never shows on another.
+        const presetViews = new Map();
+        let lastPresetKey = '';
+
         function card(preset, plan) {
             const h = plan.hyper || {};
             const selected = !!inst.project && inst.project.preset === preset;
@@ -782,7 +806,9 @@
             const btn = el('button', { type: 'button', class: 'csn-preset-pick', ariaPressed: selected ? 'true' : 'false', dataset: { csn: 'preset-pick', preset }, onClick: () => choose(preset) });
             btn.disabled = inst.readonly;
             btn.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
-            const head = el('span', { class: 'csn-preset-head' }, el('strong', { text: t(names.name) }), selected ? el('span', { class: 'csn-badge', text: t('chibi_sensei.training.selected') }) : null);
+            const badge = el('span', { class: 'csn-badge', text: t('chibi_sensei.training.selected') });
+            badge.hidden = !selected;
+            const head = el('span', { class: 'csn-preset-head' }, el('strong', { text: t(names.name) }), badge);
             const list = el('ul', { class: 'csn-plan-list' });
             list.appendChild(line(t('chibi_sensei.training.estimate', { minutes: P.format.minutes(plan.estimate_minutes) }), 'plan-estimate'));
             const sp = plan.split || {};
@@ -806,13 +832,29 @@
             const details = el('details', { class: 'csn-preset-details', dataset: { csn: 'preset-details', preset } }, el('summary', { text: t('chibi_sensei.training.details') }), more);
             details.open = openDetails.has(preset);
             details.addEventListener('toggle', () => { if (details.open) openDetails.add(preset); else openDetails.delete(preset); });
-            return el('div', { class: 'csn-preset-card', dataset: { csn: 'preset-card', preset, selected: selected ? '1' : '0' } }, btn, details);
+            const elCard = el('div', { class: 'csn-preset-card', dataset: { csn: 'preset-card', preset, selected: selected ? '1' : '0' } }, btn, details);
+            presetViews.set(preset, { card: elCard, btn, badge });
+            return elCard;
         }
 
         function paintPresets() {
             if (!plans) return;
-            P.clear(grid);
-            PRESETS.forEach((preset, i) => { if (plans[i]) grid.appendChild(card(preset, plans[i])); });
+            const sig = JSON.stringify([inst.project ? inst.project.profile_id : '', plans]);
+            if (sig === lastPresetKey && presetViews.size) {
+                presetViews.forEach((v, preset) => {
+                    const selected = !!inst.project && inst.project.preset === preset;
+                    v.card.dataset.selected = selected ? '1' : '0';
+                    v.btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+                    v.btn.disabled = inst.readonly;
+                    v.btn.title = inst.readonly ? t('chibi_sensei.readonly_banner') : '';
+                    v.badge.hidden = !selected;
+                });
+            } else {
+                lastPresetKey = sig;
+                presetViews.clear();
+                P.clear(grid);
+                PRESETS.forEach((preset, i) => { if (plans[i]) grid.appendChild(card(preset, plans[i])); });
+            }
             gpu.textContent = t('chibi_sensei.training.gpu', { shape: shapeText(t, trainingShape(inst)) });
             const plan = selectedPlan();
             P.clear(note);
@@ -916,7 +958,7 @@
             dlg.onClose = () => { if (!done && !disposed) setStarting(false); };
             start.addEventListener('click', async () => {
                 if (busy) return;
-                busy = true; start.disabled = true; cancel.disabled = true; start.textContent = t('chibi_sensei.pending'); err.hidden = true;
+                busy = true; dlg.setBusy(true); start.disabled = true; cancel.disabled = true; start.textContent = t('chibi_sensei.pending'); err.hidden = true;
                 let refocus = false;
                 try {
                     const run = await inst.api.startRun(id, prep.plan_token);
@@ -952,6 +994,7 @@
                     }
                 } finally {
                     busy = false;
+                    dlg.setBusy(false);
                     if (!done && !disposed) {
                         start.disabled = false; cancel.disabled = false; start.textContent = t('chibi_sensei.confirm.start');
                         if (refocus) start.focus();
@@ -977,6 +1020,7 @@
         ];
         arrange();
         refresh();
+        if (inst.runsError) inst.reloadRuns();
         return {
             el: node, refresh, startTraining, showRun,
             dispose() {
@@ -988,6 +1032,7 @@
                 inst.preflight = null;
                 inst.preflightFailed = false;
                 inst.trainingStarting = false;
+                inst.overridesDirty = false;
             }
         };
     }

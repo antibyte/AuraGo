@@ -17,7 +17,7 @@ The pinned llama.cpp build (`Build`, b9994) that local embeddings and the Chibi 
 - Every asset passes `onnxrt.ValidateAssetSpec`, every URL carries the build tag (`/b9994/`), and `Runtimes()` returns a copy of the manifest.
 - `DetectHardwareWith` puts the augment line (embeddings passes its Docker probe) before the `os=` and `arch=` lines. The hardware fingerprint is the SHA-256 of these evidence lines, and embeddings keys its cached selection on it: changing the evidence strings or their order invalidates every stored selection.
 - `WindowsCUDARuntimeID` names the Windows CUDA runtime archive. `SupplementalAssets` returns it for windows/amd64/cuda only. Embeddings still looks the same ID up in its own manifest copy (`internal/embeddings/manager.go`), so renaming the ID breaks both paths.
-- `GPUVerified(backend, logs)` needs the backend's name in the lower-cased log (for `metal`, the word `metal`) and one of `offloaded`, `using device` or `gpu layers`. Changing these words changes which GPU starts count as verified.
+- `GPUVerified(backend, logs)` needs the backend's name in the lower-cased log (for `metal`, the word `metal`) and positive GPU evidence (`offloaded` with a non-zero layer count — rejecting `offloaded 0/`, `using device` excluding `using device cpu`, or `gpu layers`). Changing these words changes which GPU starts count as verified.
 - `FindServer` returns the first `llama-server` (`llama-server.exe` on Windows, matched case-insensitively) below a root.
 - `RandomAPIKey` returns 32 random bytes, URL-safe and unpadded (43 characters). The package does not register the key; the caller does (`security.RegisterSensitive`, as `chatrt` does).
 - `DockerImage` covers cpu, cuda and vulkan only; `metal` has no image.

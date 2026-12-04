@@ -84,11 +84,14 @@
                 el('div', { class: 'csn-actions' }, submit, cancel));
             node = el('dialog', { class: 'csn-dialog', ariaLabel: t('chibi_sensei.create.title'), dataset: { csn: 'create-dialog' } }, form);
             const dialog = node;
+            const cleanup = inst.bag.add(() => { dialog.remove(); });
             const close = () => { if (dialog.open) dialog.close(); };
             const showError = text => { error.textContent = text; error.hidden = !text; };
             cancel.addEventListener('click', close);
+            dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
             dialog.addEventListener('close', () => {
                 dialog.remove();
+                if (typeof inst.bag.remove === 'function') inst.bag.remove(cleanup);
                 if (node === dialog) node = null;
                 if (opener && typeof opener.focus === 'function' && opener.isConnected) opener.focus();
             });
@@ -132,6 +135,8 @@
         let projects = [];
         let archived = false;
         let loaded = false;
+        let loading = false;
+        let query = '';
         let seq = 0;
         let busyId = '';
 
@@ -141,10 +146,14 @@
         const toggle = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'toggle-archived' }, ariaPressed: 'false', onClick: () => { archived = !archived; paintToggle(); refresh(); } });
         const retry = el('button', { type: 'button', class: 'csn-btn', dataset: { csn: 'list-retry' }, text: t('chibi_sensei.retry'), onClick: () => refresh() });
         retry.hidden = true;
+        const search = el('input', { type: 'search', class: 'csn-input csn-projects-search', ariaLabel: t('chibi_sensei.projects.search'), placeholder: t('chibi_sensei.projects.search'), dataset: { csn: 'projects-search' }, onInput: () => { query = search.value.trim().toLowerCase(); paint(); } });
+        search.hidden = true;
+        const loadingNote = el('p', { class: 'csn-muted', role: 'status', dataset: { csn: 'list-loading' }, text: t('chibi_sensei.pending') });
+        loadingNote.hidden = true;
         const grid = el('ul', { class: 'csn-project-grid', dataset: { csn: 'project-grid' } });
-        const empty = el('div', { class: 'csn-empty', dataset: { csn: 'empty' } },
-            el('h3', { text: t('chibi_sensei.projects.empty_title') }),
-            el('p', { class: 'csn-muted', text: t('chibi_sensei.projects.empty_text') }));
+        const emptyTitle = el('h3', { text: t('chibi_sensei.projects.empty_title') });
+        const emptyText = el('p', { class: 'csn-muted', text: t('chibi_sensei.projects.empty_text') });
+        const empty = el('div', { class: 'csn-empty', dataset: { csn: 'empty' } }, emptyTitle, emptyText);
         empty.hidden = true;
         const logoPath = '/img/chibi-sensei-home.webp';
         const node = el('section', { class: 'csn-start-view', ariaLabel: t('chibi_sensei.projects.title'), dataset: { csn: 'projects' } },
@@ -152,8 +161,8 @@
                 alt: '', width: 768, height: 384, decoding: 'async', draggable: 'false' }),
             el('header', { class: 'csn-start-head' },
                 el('div', { class: 'csn-start-copy' }, el('h2', { text: t('chibi_sensei.projects.title') }), el('p', { class: 'csn-muted', text: t('chibi_sensei.projects.intro') })),
-                el('div', { class: 'csn-actions' }, toggle, newButton)),
-            error, retry, grid, empty);
+                el('div', { class: 'csn-actions' }, search, toggle, newButton)),
+            error, retry, loadingNote, grid, empty);
 
         function paintToggle() {
             toggle.textContent = t(archived ? 'chibi_sensei.projects.show_active' : 'chibi_sensei.projects.show_archived');
@@ -196,6 +205,7 @@
                 el('span', { class: 'csn-project-card-meta csn-muted', text: t(P.recipeKey(project.recipe)) }),
                 el('span', { class: 'csn-project-card-meta csn-muted', text: modelOf(project) }),
                 el('span', { class: 'csn-project-card-meta csn-muted', text: P.plural(t, 'chibi_sensei.projects.rows', project.rows, { count: P.format.number(project.rows) }) }),
+                project.updated ? el('span', { class: 'csn-project-card-meta csn-muted', text: P.format.dateTime(project.updated) }) : null,
                 progress(project));
             const actions = el('div', { class: 'csn-project-actions' });
             if (project.archived) {
@@ -208,17 +218,33 @@
             return el('li', { class: 'csn-project-card', dataset: { archived: project.archived ? '1' : '0' } }, open, actions);
         }
 
+        function matchesQuery(project) {
+            if (!query) return true;
+            const text = [project.name || '', t(P.recipeKey(project.recipe)), modelOf(project)].join(' ').toLowerCase();
+            return text.indexOf(query) >= 0;
+        }
+
         function paint() {
             P.clear(grid);
-            const sorted = projects.slice().sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
+            search.hidden = projects.length < 5;
+            grid.setAttribute('aria-busy', loading ? 'true' : 'false');
+            loadingNote.hidden = !loading || projects.length > 0;
+            const sorted = projects.slice().sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || ''))).filter(matchesQuery);
             sorted.forEach(project => grid.appendChild(card(project)));
-            empty.hidden = !loaded || sorted.length > 0;
+            if (loaded && sorted.length === 0 && !loading) {
+                const filteredOut = query && projects.length > 0;
+                emptyTitle.textContent = filteredOut ? t('chibi_sensei.projects.search_empty') : t(archived ? 'chibi_sensei.projects.archived_empty_title' : 'chibi_sensei.projects.empty_title');
+                emptyText.textContent = filteredOut ? '' : t(archived ? 'chibi_sensei.projects.archived_empty_text' : 'chibi_sensei.projects.empty_text');
+                emptyText.hidden = !!filteredOut;
+                empty.hidden = false;
+            } else empty.hidden = true;
             applyWrite(inst, newButton);
         }
 
         function setProjects(list) {
             projects = Array.isArray(list) ? list.filter(p => p && typeof p.id === 'string') : [];
             loaded = true;
+            loading = false;
             paint();
         }
 
@@ -227,12 +253,16 @@
             const mine = ++seq;
             if (keepError !== true) setError('');
             retry.hidden = true;
+            loading = true;
+            paint();
             try {
                 const list = await inst.api.listProjects(archived);
                 if (inst.disposed || mine !== seq) return;
                 setProjects(list);
             } catch (err) {
                 if (inst.disposed || mine !== seq || (err && err.aborted)) return;
+                loading = false;
+                paint();
                 setError(inst.handleError(err));
                 retry.hidden = false;
             }
@@ -318,8 +348,6 @@
         let labelText = draft.labels.join(', ');
         let saving = false;
         let conflict = false;
-        let issues = [];
-        let errorText = '';
         let disposed = false;
         // A required-field hint shows once the field was edited, or after a save attempt; never on an untouched field.
         let textTouched = false, labelsTouched = false, attempted = false;
@@ -362,11 +390,15 @@
 
         // Profile cards: built once, the pressed state is painted.
         const profileButtons = new Map();
+        const suggestNodes = new Map();
         const profileBox = el('div', { class: 'csn-profile-grid', role: 'group', ariaLabel: t('chibi_sensei.goal.profile_label') });
-        const suggested = inst.project && inst.project.suggested_profile && typeof inst.project.suggested_profile === 'object' ? inst.project.suggested_profile : null;
         profiles(inst).forEach(profile => {
             if (!profile || typeof profile.id !== 'string') return;
             const lic = profile.license && typeof profile.license === 'object' ? profile.license : {};
+            const sugBadge = el('span', { class: 'csn-badge csn-badge-accent', text: t('chibi_sensei.goal.suggested') });
+            const sugReason = el('span', { class: 'csn-profile-line csn-muted' });
+            sugBadge.hidden = true;
+            sugReason.hidden = true;
             const body = [
                 el('span', { class: 'csn-profile-name', text: profile.display_name || profile.id }),
                 el('span', { class: 'csn-profile-line', text: t('chibi_sensei.goal.params', { size: P.format.number(profile.params_b) }) }),
@@ -379,16 +411,16 @@
                 body.push(el('span', { class: 'csn-badge', text: t('chibi_sensei.experimental') }));
                 body.push(el('span', { class: 'csn-profile-line csn-muted', text: t('chibi_sensei.goal.experimental_hint') }));
             }
-            if (suggested && suggested.id === profile.id) {
-                body.push(el('span', { class: 'csn-badge csn-badge-accent', text: t('chibi_sensei.goal.suggested') }));
-                body.push(el('span', { class: 'csn-profile-line csn-muted', text: P.errors.knownKey(t, suggested.reason_key, 'chibi_sensei.suggest.generic') }));
-            }
+            body.push(sugBadge, sugReason);
             const button = el('button', { type: 'button', class: 'csn-profile-card', ariaPressed: 'false', dataset: { csn: 'profile', id: profile.id }, onClick: () => { draft.profile_id = profile.id; changed(); } }, body);
             profileButtons.set(profile.id, button);
+            suggestNodes.set(profile.id, { badge: sugBadge, reason: sugReason });
             profileBox.appendChild(button);
         });
+        const profileError = el('span', { class: 'csn-hint csn-error', dataset: { csn: 'goal-profile-error' }, text: t('chibi_sensei.goal.profile_required') });
+        profileError.hidden = true;
         const profileField = el('div', { class: 'csn-field' }, el('span', { class: 'csn-label', text: t('chibi_sensei.goal.profile_label') }),
-            profileButtons.size ? profileBox : el('p', { class: 'csn-muted', text: t('chibi_sensei.goal.no_profiles') }));
+            profileButtons.size ? profileBox : el('p', { class: 'csn-muted', text: t('chibi_sensei.goal.no_profiles') }), profileError);
         const advanced = el('details', { class: 'csn-advanced' }, el('summary', { text: t('chibi_sensei.goal.advanced') }), el('p', { class: 'csn-muted', text: t('chibi_sensei.goal.advanced_text') }));
 
         const status = el('span', { class: 'csn-muted', dataset: { csn: 'goal-status' } });
@@ -396,6 +428,12 @@
         const form = el('form', { class: 'csn-goal-form', novalidate: true, onSubmit: event => { event.preventDefault(); save(); } },
             cards.el, taskField, labelsField, textField, profileField, advanced,
             el('div', { class: 'csn-actions' }, saveButton, status));
+        form.addEventListener('keydown', event => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                event.preventDefault();
+                if (!inst.readonly && isDirty()) save();
+            }
+        });
         const node = el('section', { class: 'csn-goal', ariaLabel: t('chibi_sensei.goal.title'), dataset: { csn: 'goal' } },
             el('h2', { text: t('chibi_sensei.goal.title') }), conflictBox, form, message, issueList);
 
@@ -405,13 +443,13 @@
         const missing = () => (P.steps ? P.steps.goalMissing(draft) : []);
 
         function setMessage(text, list) {
-            errorText = text || '';
-            issues = list || [];
-            message.textContent = errorText;
-            message.hidden = !errorText;
+            const msgText = text || '';
+            const msgIssues = list || [];
+            message.textContent = msgText;
+            message.hidden = !msgText;
             P.clear(issueList);
-            issues.forEach(issue => issueList.appendChild(el('li', { class: 'csn-detail', text: String(issue && (issue.field || issue.path || issue.code) || '') })));
-            issueList.hidden = !issues.length;
+            msgIssues.forEach(issue => issueList.appendChild(el('li', { class: 'csn-detail', text: String(issue && (issue.field || issue.path || issue.code) || '') })));
+            issueList.hidden = !msgIssues.length;
         }
 
         function paint() {
@@ -429,7 +467,15 @@
             if (document.activeElement !== textArea) textArea.value = draft.goal_text;
             textArea.disabled = ro;
             textError.hidden = !!draft.goal_text.trim() || !(textTouched || attempted);
+            const suggested = inst.project && inst.project.suggested_profile && typeof inst.project.suggested_profile === 'object' ? inst.project.suggested_profile : null;
             profileButtons.forEach((button, id) => { button.setAttribute('aria-pressed', id === draft.profile_id ? 'true' : 'false'); button.disabled = ro; });
+            suggestNodes.forEach((entry, id) => {
+                const match = !!(suggested && suggested.id === id);
+                entry.badge.hidden = !match;
+                entry.reason.hidden = !match;
+                if (match) entry.reason.textContent = P.errors.knownKey(t, suggested.reason_key, 'chibi_sensei.suggest.generic');
+            });
+            profileError.hidden = !!draft.profile_id || !attempted || !profileButtons.size;
             const dirty = isDirty();
             saveButton.disabled = ro || saving || !dirty;
             saveButton.title = readonlyTitle(inst);
@@ -461,31 +507,44 @@
         }
 
         async function reloadProject() {
+            if (saving || disposed || !inst.project) return;
+            const mine = inst.projectSeq;
+            saving = true;
+            paint();
             try {
                 const fresh = await inst.api.getProject(inst.project.id);
-                if (disposed || inst.disposed) return;
+                if (disposed || inst.disposed || mine !== inst.projectSeq) return;
                 adopt(fresh);
                 inst.bus.emit('project', fresh);
                 setMessage('', []);
-                paint();
                 inst.recompute();
             } catch (err) {
-                if (disposed || inst.disposed || (err && err.aborted)) return;
+                if (disposed || inst.disposed || mine !== inst.projectSeq || (err && err.aborted)) return;
                 setMessage(inst.handleError(err), []);
+            } finally {
+                saving = false;
+                if (!disposed && !inst.disposed) paint();
             }
         }
 
         async function keepDraft() {
+            if (saving || inst.readonly || disposed || !inst.project) return;
+            const mine = inst.projectSeq;
+            saving = true;
+            paint();
             try {
                 const fresh = await inst.api.getProject(inst.project.id);
-                if (disposed || inst.disposed) return;
+                if (disposed || inst.disposed || mine !== inst.projectSeq) { saving = false; return; }
                 inst.project = fresh;
                 base = { values: draftOf(fresh), rev: fresh.rev };
                 conflict = false;
+                saving = false;
                 await save();
             } catch (err) {
-                if (disposed || inst.disposed || (err && err.aborted)) return;
+                saving = false;
+                if (disposed || inst.disposed || mine !== inst.projectSeq || (err && err.aborted)) return;
                 setMessage(inst.handleError(err), []);
+                paint();
             }
         }
 

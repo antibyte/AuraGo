@@ -130,9 +130,12 @@ func parseStream(r io.Reader, onDelta func(string)) (streamResult, error) {
 		if len(chunk.Choices) > 0 {
 			c := chunk.Choices[0]
 			if c.Delta.Content != nil && *c.Delta.Content != "" {
-				res.Deltas++
-				if onDelta != nil {
-					onDelta(*c.Delta.Content)
+				text := strings.ReplaceAll(*c.Delta.Content, "\x00", "")
+				if text != "" {
+					res.Deltas++
+					if onDelta != nil {
+						onDelta(text)
+					}
 				}
 			}
 			if c.FinishReason != nil && *c.FinishReason != "" {

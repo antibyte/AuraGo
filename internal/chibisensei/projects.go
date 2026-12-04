@@ -445,7 +445,7 @@ func (s *Store) SetArchived(ctx context.Context, id string, archived bool) (Proj
 }
 
 // DeleteProject deletes an archived project and everything that belongs to it. It refuses with ErrRunActive while a
-// run of the project is not terminal. Files under data/chibi_sensei are the caller's (ListRunIDs before, RemoveRunFiles after).
+// run of the project is not terminal. Files under data/chibi_sensei are removed by the caller beforehand.
 func (s *Store) DeleteProject(ctx context.Context, id, confirmName string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

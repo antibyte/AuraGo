@@ -57,6 +57,7 @@ func TestUndoRefusesStaleSuggestion(t *testing.T) {
 	row := allRows(t, st, p.ID)[0]
 	r2 := editRow(t, st, p.ID, row.ID, row.Rev, "second answer")
 	fix := CleanItem{ID: row.ID, Action: "fix", Reason: "r", Messages: []Message{{"user", "question"}, {"assistant", "suggested answer"}}}
+	seedTestJob(t, st, p.ID, "job-x")
 	if err := st.SaveSuggestions(ctx, "job-x", []CleanItem{fix}, map[int64]int64{row.ID: r2.Rev}); err != nil {
 		t.Fatal(err)
 	}
@@ -224,6 +225,7 @@ func TestApplySkipsFixWithUnknownLabel(t *testing.T) {
 		{ID: r[0].ID, Action: "fix", Reason: "r", Messages: []Message{{"user", "great"}, {"assistant", "neg"}}},
 		{ID: r[1].ID, Action: "fix", Reason: "r", Messages: []Message{{"user", "awful"}, {"assistant", "meh"}}},
 	}
+	seedTestJob(t, st, p.ID, "job-l")
 	if err := st.SaveSuggestions(ctx, "job-l", items, map[int64]int64{r[0].ID: r[0].Rev, r[1].ID: r[1].Rev}); err != nil {
 		t.Fatal(err)
 	}
@@ -243,6 +245,7 @@ func TestListSuggestionsShowsCurrentRows(t *testing.T) {
 	p := seedRows(t, st, chatInput("q1", "a1"), chatInput("q2", "a2"), chatInput("q3", "a3"))
 	rows := allRows(t, st, p.ID)
 	items := []CleanItem{{ID: rows[0].ID, Action: "keep", Reason: "r"}, {ID: rows[1].ID, Action: "drop", Reason: "r"}, {ID: rows[2].ID, Action: "drop", Reason: "r"}}
+	seedTestJob(t, st, p.ID, "job-s")
 	if err := st.SaveSuggestions(ctx, "job-s", items, map[int64]int64{rows[0].ID: 1, rows[1].ID: 1, rows[2].ID: 1}); err != nil {
 		t.Fatal(err)
 	}
