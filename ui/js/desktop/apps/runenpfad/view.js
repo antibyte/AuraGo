@@ -349,7 +349,7 @@
             const baseZoom = Math.max(1, Math.min(2, viewH / TARGET_WORLD_H));
             const zoomTarget = Math.max(0.85, Math.min(2, bossAlive ? baseZoom * 0.86 : baseZoom));
             if (!zoomInit) { zoom = zoomTarget; zoomInit = true; } else zoom += (zoomTarget - zoom) * (1 - Math.exp(-dt * 2.6));
-            const z = zoom;
+            const z = zoom * (camRig && camRig.deathZoom ? camRig.deathZoom(sim.state === 'lost', dt, reduced) : 1);
             const vw = viewW / z;
             const vh = viewH / z;
 
@@ -643,6 +643,7 @@
             callHook(stageArt, 'drawWorld', sim, frameView);
             callHook(setPieces, 'drawWorld', sim, frameView);
             callHook(npcView, 'drawWorld', sim, frameView);
+            callHook(skyArt, 'drawWorld', sim, frameView);
             callHook(actors, 'drawEnemies', sim, frameView);
             callHook(actors, 'drawHero', sim, frameView);
             callHook(actors, 'drawProjectiles', sim, frameView);
@@ -661,6 +662,7 @@
             callHook(stageArt, 'drawOverlay', sim, frameView);
             callHook(setPieces, 'drawOverlay', sim, frameView);
             callHook(npcView, 'drawOverlay', sim, frameView);
+            callHook(skyArt, 'drawOverlay', sim, frameView);
             callHook(placeView, 'drawFront', sim, frameView);
 
             // Floating feedback: numbers, translated labels (ft.key) and an optional pixel icon (ft.icon) behind the text
@@ -878,6 +880,7 @@
         const decor = makeHook(root.RunenpfadDecor);
         const actors = makeHook(root.RunenpfadActors);
         const stageArt = makeHook(root.RunenpfadStageArt);
+        const skyArt = makeHook(root.RunenpfadSkyArt);
         const setPieces = makeHook(root.RunenpfadSetPieces);
         const npcView = makeHook(root.RunenpfadNpcView);
         const duelView = makeHook(root.RunenpfadDuelView);

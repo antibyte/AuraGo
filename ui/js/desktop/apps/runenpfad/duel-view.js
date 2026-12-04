@@ -338,6 +338,14 @@
             const o = { flip: hh.facing < 0, alpha: alpha, flash: st.hf > 0 ? Math.min(0.85, st.hf * 7) : 0 };
             if (state === 'combo') o.frame = clamp((hh.combo || 1) - 1, 0, 2);
             const time = hh.state === 'defeat' || hh.state === 'victory' ? hh.stateT : d.t;
+            // Rune-weaver blink (150 px in one tick): the old spot fades out for 0.16 s.
+            if (d.heroId === 'runeweaver') {
+                if (st.bd === d && Math.abs(hh.x - st.bx) > 60) st.bg = { x: st.bx, f: hh.facing < 0, t: t };
+                st.bd = d;
+                st.bx = hh.x;
+                const g = st.bg;
+                if (g && !reduced && t >= g.t && t - g.t < 0.16) spr(id + 'roll', 0, g.x, hh.y, HERO_H, { flip: g.f, alpha: (1 - (t - g.t) / 0.16) * 0.7, composite: 'lighter', tint: '#c4b5fd', tintAmount: 0.6 });
+            }
             const drawn = spr(id + state, time, hh.x, hh.y, HERO_H, o);
             if (!drawn) {
                 // Level pack sprite at 2.6x until the duel sheet decodes.
@@ -363,6 +371,11 @@
         // ---- shots ----
 
         function drawShot(s, d) {
+            if (s.kind === 'bolt' && s.owner === 'hero' && d.heroId === 'runeweaver') {
+                // Rune-weaver bolt: the painted rune-bolt sprite with a violet halo.
+                glow(s.x, s.y, 46, 'rgba(167, 139, 250, 0.9)', 0.5);
+                if (spr('fx-runebolt.fly', d.t, s.x, s.y, 78, { flip: s.vx < 0, composite: 'lighter' })) return;
+            }
             const ang = Math.atan2(s.vy, Math.abs(s.vx) < 1 ? 1 : Math.abs(s.vx)) * (s.vx < 0 ? -1 : 1);
             const frame = Math.floor(d.t * 14 + s.x * 0.01) % 4;
             const o = { flip: s.vx < 0, rotation: s.vx < 0 ? -ang : ang, composite: 'lighter', frame: frame };
@@ -719,7 +732,7 @@
             if (n.phase === 2 && !reduced) glow(mx, y + 2, 18, 'rgba(248, 113, 113, 0.95)', 0.6);
             // rune special hint
             if (hh.rune && !hh.specialUsed && d.phase === 'fight') {
-                const label = '[E] ' + tr('runenpfad.npc.duel.special', 'Rune');
+                const label = '[E] ' + tr('runenpfad.npc.duel.special', '');
                 text(label, 100, y + 82, 14, RUNE_COLOR[hh.rune] || '#fde68a', 'left', 0.7 + (reduced ? 0 : Math.sin(t * 5) * 0.3));
             }
             // controls hint, first seconds
@@ -731,7 +744,7 @@
             if (d.t < 1.9) {
                 const a = clamp((d.t - 0.4) / 0.25, 0, 1) * clamp((1.9 - d.t) / 0.4, 0, 1);
                 if (a > 0.01) {
-                    text(tr('runenpfad.npc.duel.title', 'Duel!'), A.w / 2, 190, 64, '#fde68a', 'center', a);
+                    text(tr('runenpfad.npc.duel.title', ''), A.w / 2, 190, 64, '#fde68a', 'center', a);
                     text(name, A.w / 2, 232, 28, '#fecaca', 'center', a);
                 }
             }
@@ -748,7 +761,7 @@
                 ctx.fillStyle = won ? 'rgba(250, 204, 21, ' + k.toFixed(2) + ')' : 'rgba(248, 113, 113, ' + k.toFixed(2) + ')';
                 ctx.fillRect(-300, -62, 600, 3);
                 ctx.fillRect(-300, 31, 600, 3);
-                text(won ? tr('runenpfad.npc.duel.won', 'Victory!') : tr('runenpfad.npc.duel.lost', 'Defeated'), 0, 0, 58, won ? '#fde68a' : '#fecaca', 'center', k);
+                text(won ? tr('runenpfad.npc.duel.won', '') : tr('runenpfad.npc.duel.lost', ''), 0, 0, 58, won ? '#fde68a' : '#fecaca', 'center', k);
                 ctx.restore();
             }
         }

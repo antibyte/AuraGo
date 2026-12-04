@@ -535,9 +535,63 @@
         }
     }
 
+    const born = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+    // Round-13 shapes: rune bolt, charge wave and the pale gust orb. Returns true when painted.
+    function drawShaped(ctx, pr, view, hooks) {
+        const shape = pr.shape;
+        if (shape === 'wind_bolt') {
+            const t = view.reducedMotion ? 0 : view.nowSec * 9 + pr.x * 0.03;
+            hooks.glow(pr.x, pr.y, 30, 'rgba(191, 233, 255, 0.7)', 0.7);
+            ctx.save();
+            ctx.translate(pr.x, pr.y);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = '#bfe9ff';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 3; i++) {
+                ctx.globalAlpha = 0.85 - i * 0.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 5 + i * 3.5, t + i * 2.1, t + i * 2.1 + 3.2);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#f2fbff';
+            ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, TAU); ctx.fill();
+            ctx.restore();
+            return true;
+        }
+        const clip = shape === 'bolt' ? 'fx-runebolt.fly' : (shape === 'wave' ? 'fx-charge.wave' : '');
+        const at = clip ? atlasFor(clip) : null;
+        if (!at) return false;
+        const sh = at.clips[clip].sheet;
+        if (shape === 'wave') {
+            let t0 = born ? born.get(pr) : undefined;
+            if (t0 === undefined) { t0 = view.nowSec; if (born) born.set(pr, t0); }
+            const h = Math.max(70, (pr.radius || 0) * 2 + 40);
+            hooks.glow(pr.x, pr.y, h * 0.7, 'rgba(255, 233, 168, 0.55)', 0.5);
+            return put(ctx, at, clip, view.nowSec - t0, pr.x, pr.y, h / sh.refH, 0, pr.vx < 0, 1, 'lighter');
+        }
+        const big = pr.big || (pr.radius || 0) > 10;
+        const h = big ? 58 : 36;
+        hooks.glow(pr.x, pr.y, h * 1.1, 'rgba(167, 139, 250, 0.65)', big ? 0.85 : 0.65);
+        const ok = put(ctx, at, clip, view.nowSec, pr.x, pr.y, h / sh.refH, Math.atan2(pr.vy, pr.vx || 0.001), false, 1, 'lighter');
+        if (!view.reducedMotion && hooks.rnd() < 0.3) hooks.addPart('bit', pr.x - pr.vx * 0.02, pr.y - pr.vy * 0.02, (hooks.rnd() - 0.5) * 30, (hooks.rnd() - 0.5) * 30, 0.25, 2, '#c4b5fd');
+        return ok;
+    }
+
     // Paints one projectile; returns true when it was handled (painted, primitive or left to the world pass).
     function drawProjectile(ctx, pr, view, hooks) {
         if (pr.kind === 'fireball' || pr.kind === 'toad_wave') return true;
+        if (pr.shape && drawShaped(ctx, pr, view, hooks)) return true;
+        if (pr.charged && !pr.shape && !pr.fromEnemy) {
+            // Charged arrow: a brighter glow and a long white-hot trail, then the normal arrow below.
+            hooks.glow(pr.x, pr.y, 46, 'rgba(255, 244, 200, 0.7)', 0.8);
+            ctx.save();
+            ctx.translate(pr.x, pr.y);
+            ctx.rotate(Math.atan2(pr.vy, pr.vx || 0.001));
+            boltTrail(ctx, '#fff1b8');
+            ctx.restore();
+        }
         const kind = artKind(pr);
         if (!kind) {
             drawComet(ctx, pr, view, hooks);

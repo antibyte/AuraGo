@@ -39,6 +39,8 @@
         let defeat = null;  // { t, x, y }
         let win = null;     // { t, x, y }
         let reducedNow = false;
+        let sparks = [];    // victory sparkles { x, y, t, k }
+        let beat = null;    // death beat ring { t, x, y }
 
         function art(clip) {
             const a = getArt();
@@ -50,6 +52,8 @@
             puffs = [];
             pops = [];
             columns = [];
+            sparks = [];
+            beat = null;
             runT = 0;
             defeat = null;
             win = null;
@@ -83,12 +87,23 @@
                 const x = typeof d.x === 'number' ? d.x : (pl ? pl.x : 0);
                 const y = typeof d.y === 'number' ? d.y : (pl ? pl.y : 0);
                 addPuff(x + dir * 14, y, 0.8, 0.8, dir < 0);
+            } else if (type === 'wall_jump') {
+                if (reducedNow) return;
+                const dir = d.dir < 0 ? -1 : 1;
+                const x = typeof d.x === 'number' ? d.x : (pl ? pl.x : 0);
+                const y = typeof d.y === 'number' ? d.y : (pl ? pl.y : 0);
+                addPuff(x - dir * 14, y - 6, 0.7, 0.85, dir > 0);
+                addPuff(x - dir * 10, y - 22, 0.5, 0.7, dir > 0);
             } else if (type === 'player_defeat') {
                 if (pl && !defeat) defeat = { t: 0, x: pl.x, y: pl.y - 26 };
+                if (pl && !reducedNow) beat = { t: 0, x: pl.x, y: pl.y - 28 };
                 start = null;
             } else if (type === 'portal_win') {
                 const pt = sim && sim.stage && sim.stage.portal;
                 if (!win) win = { t: 0, x: pt ? pt.x : (pl ? pl.x : 0), y: pt ? pt.y : (pl ? pl.y - 26 : 0) };
+                if (pl && !reducedNow) {
+                    for (let i = 0; i < 6; i++) sparks.push({ x: pl.x + (i - 2.5) * 11, y: pl.y - 30 - (i % 3) * 14, t: -i * 0.09, k: i });
+                }
                 start = null;
             }
         }
@@ -134,6 +149,11 @@
             for (let i = pops.length - 1; i >= 0; i--) {
                 pops[i].t += fdt;
                 if (pops[i].t > 0.38) pops.splice(i, 1);
+            }
+            if (beat) { beat.t += fdt; if (beat.t > 0.4) beat = null; }
+            for (let i = sparks.length - 1; i >= 0; i--) {
+                sparks[i].t += fdt;
+                if (sparks[i].t > 0.6) sparks.splice(i, 1);
             }
             for (let i = columns.length - 1; i >= 0; i--) {
                 columns[i].t += fdt;
@@ -214,6 +234,41 @@
             ctx.restore();
         }
 
+        // Victory sparkle (sheet clip when present, else a four-point star) and the death beat ring.
+        function drawSpark(ctx, s) {
+            if (s.t < 0) return;
+            const a = art('fx-sparkle');
+            const Art = root.RunenpfadArt;
+            const fade = clamp01(1 - s.t / 0.6);
+            if (a) {
+                O.height = 46; O.scale = 0; O.flip = false; O.alpha = fade; O.composite = 'lighter'; O.rotation = 0;
+                if (Art.draw(ctx, a, 'fx-sparkle', s.t, s.x, s.y - s.t * 26, O)) return;
+            }
+            const r = 3 + 7 * Math.sin(Math.PI * clamp01(s.t / 0.6));
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = 'rgba(255, 240, 170, ' + fade.toFixed(3) + ')';
+            ctx.translate(s.x, s.y - s.t * 26);
+            ctx.beginPath();
+            ctx.moveTo(0, -r); ctx.lineTo(r * 0.25, -r * 0.25); ctx.lineTo(r, 0); ctx.lineTo(r * 0.25, r * 0.25);
+            ctx.lineTo(0, r); ctx.lineTo(-r * 0.25, r * 0.25); ctx.lineTo(-r, 0); ctx.lineTo(-r * 0.25, -r * 0.25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawBeat(ctx, b) {
+            const k = clamp01(b.t / 0.4);
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.strokeStyle = 'rgba(255, 255, 255, ' + ((1 - k) * 0.7).toFixed(3) + ')';
+            ctx.lineWidth = 4 * (1 - k) + 1;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 10 + k * 46, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
         // World layer, drawn under the world transform next to the sprite fx.
         function drawWorld(ctx, frame) {
             if (!ctx) return;
@@ -222,6 +277,10 @@
             for (let i = 0; i < columns.length; i++) drawColumn(ctx, columns[i], reduced);
             if (!reduced) for (let i = 0; i < puffs.length; i++) drawPuff(ctx, puffs[i]);
             for (let i = 0; i < pops.length; i++) drawPop(ctx, pops[i]);
+            if (!reduced) {
+                for (let i = 0; i < sparks.length; i++) drawSpark(ctx, sparks[i]);
+                if (beat) drawBeat(ctx, beat);
+            }
         }
 
         function irisCover(ctx, w, h, fx, fy, r, rim) {

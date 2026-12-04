@@ -658,7 +658,7 @@
                 const maxHp = Math.max(1, num(g.maxHp, num(g.hp, 1)));
                 const frac = clamp(num(g.hp, maxHp) / maxHp, 0, 1);
                 const phase = g.dr && g.dr.phase ? g.dr.phase : (g.phase || 1);
-                textAt(tr('runenpfad.inboss.brandur', 'Brandur'), vw / 2, y - 5, 14, '#ffe9c0');
+                textAt(tr('runenpfad.inboss.brandur', ''), vw / 2, y - 5, 14, '#ffe9c0');
                 ctx.save();
                 ctx.fillStyle = 'rgba(8, 6, 14, 0.82)';
                 ctx.strokeStyle = 'rgba(244, 200, 116, 0.9)';

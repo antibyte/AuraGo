@@ -8,7 +8,8 @@
     const WIPE_S = 0.35;
     const TOP_INSET = 62; // the window's DOM top bar covers the first css pixels of the canvas
     const RIM = '#f4c874';
-    const HERO_FALLBACK = { knight: '#5b8def', ranger: '#4fbf6a' };
+    const HERO_FALLBACK = { knight: '#5b8def', ranger: '#4fbf6a', runeweaver: '#a78bfa' };
+    const SWING = { knight: [120, 52], ranger: [70, 46], runeweaver: [40, 50] }; // arc degrees, reach px (mirrors interior.js HERO)
     const MOB_COLOR = { rat: '#8b7a6a', slime: '#5ed06a', bat: '#6b4f8a', spider: '#3b3144', mummy: '#cdb98a', icewisp: '#8ad8ff', clockbug: '#c08a3a', emberling: '#ff7a2a', drakeling: '#c2410c' };
     const MOB_R = { rat: 14, slime: 18, bat: 14, spider: 17, mummy: 20, icewisp: 16, clockbug: 16, emberling: 14, drakeling: 15 };
     const FLYERS = { bat: 1, icewisp: 1, drakeling: 1 };
@@ -20,6 +21,7 @@
     function Bake() { return root.RunenpfadInteriorBake || null; }
     function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
     function list(v) { return Array.isArray(v) ? v : []; }
+    function heroSheetId(sim) { return sim.heroId === 'ranger' || sim.heroId === 'runeweaver' ? sim.heroId : 'knight'; }
 
     function create(h) {
         const ctx = h.ctx;
@@ -88,7 +90,7 @@
         function askLive(sim) {
             const iv = sim.interior;
             if (!iv) return;
-            ask('td-' + (sim.heroId === 'ranger' ? 'ranger' : 'knight'));
+            ask('td-' + heroSheetId(sim));
             if (iv.room && iv.room.def) askRoomDef(iv.room.def);
             list(iv.room && iv.room.props).forEach(function (p) { ask(String(p.clip).split('.')[0]); });
             list(iv.mobs).forEach(function (m) { ask(mobSheet(m.kind)); });
@@ -110,7 +112,7 @@
             if (!doors || !R || !R.PLACES || !R.ROOMS) return;
             for (let i = 0; i < doors.length; i++) {
                 if (!doors[i].near) continue;
-                ask('td-' + (sim.heroId === 'ranger' ? 'ranger' : 'knight'));
+                ask('td-' + heroSheetId(sim));
                 const place = R.PLACES[doors[i].placeId];
                 if (place) list(place.rooms).forEach(function (id) { askRoomDef(R.ROOMS[id]); });
             }
@@ -488,6 +490,8 @@
 
         // ---- hero ----
 
+        const blinkSeen = { room: null, x: 0, y: 0, ghost: null };
+
         function heroClip(hero, id) {
             const base = 'td-' + id + '.';
             const dir = hero.dir === 'left' ? 'right' : (hero.dir || 'down');
@@ -508,9 +512,18 @@
 
         function drawHero(iv, sim, f) {
             const hero = iv.hero;
-            const id = sim.heroId === 'ranger' ? 'ranger' : 'knight';
+            const id = heroSheetId(sim);
             shadow(hero.x, hero.y, 18, 0.38);
-            if (!f.reduced && hero.dashT > 0) {
+            // Blink fade: the runeweaver jumps up to 72 px in one tick (in_blink), so the old spot fades out for 0.16 s.
+            if (id === 'runeweaver') {
+                if (blinkSeen.room === iv.room && Math.hypot(hero.x - blinkSeen.x, hero.y - blinkSeen.y) > 36) blinkSeen.ghost = { x: blinkSeen.x, y: blinkSeen.y, t: f.t };
+                blinkSeen.room = iv.room;
+                blinkSeen.x = hero.x;
+                blinkSeen.y = hero.y;
+                const g = blinkSeen.ghost;
+                if (g && !f.reduced && f.t - g.t < 0.16 && f.t >= g.t) heroSprite(hero, id, g.x, g.y, (1 - (f.t - g.t) / 0.16) * 0.7, 0.5, '#c4b5fd', f);
+            }
+            if (!f.reduced && hero.dashT > 0 && id !== 'runeweaver') {
                 const sp = Math.hypot(hero.vx || 0, hero.vy || 0) || 1;
                 const nx = (hero.vx || 0) / sp;
                 const ny = (hero.vy || 0) / sp;
@@ -541,9 +554,9 @@
         function drawSwing(iv, sim) {
             const hero = iv.hero;
             if (!(hero.attackT > 0)) return;
-            const knight = sim.heroId !== 'ranger';
-            const arc = (knight ? 120 : 70) * Math.PI / 180;
-            const reach = knight ? 52 : 46;
+            const sw = SWING[heroSheetId(sim)];
+            const arc = sw[0] * Math.PI / 180;
+            const reach = sw[1];
             const dir = hero.dir === 'up' ? -Math.PI / 2 : hero.dir === 'left' ? Math.PI : hero.dir === 'right' ? 0 : Math.PI / 2;
             const p = clamp(hero.attackT / 0.3, 0, 1);
             const cy = hero.y - 24;
@@ -555,6 +568,15 @@
                 ctx.lineWidth = 9 - i * 3;
                 ctx.beginPath();
                 ctx.arc(hero.x, cy, reach - i * 4, dir - arc / 2, dir + arc / 2);
+                ctx.stroke();
+            }
+            if (sim.heroId === 'runeweaver') {
+                // Staff thrust: a violet lance along the facing direction.
+                ctx.strokeStyle = 'rgba(196, 181, 253, ' + (0.35 + 0.55 * p).toFixed(3) + ')';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(hero.x + Math.cos(dir) * 14, cy + Math.sin(dir) * 14);
+                ctx.lineTo(hero.x + Math.cos(dir) * (reach + 6), cy + Math.sin(dir) * (reach + 6));
                 ctx.stroke();
             }
             ctx.restore();

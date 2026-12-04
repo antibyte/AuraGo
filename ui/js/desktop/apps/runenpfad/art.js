@@ -46,7 +46,7 @@
         }
     }
 
-    const LAZY = /^(bg|portrait|duel|fx-duel|td|tdp|tex|fac|cut|cutfg|vil)-/;
+    const LAZY = /^(bg|portrait|duel|fx-duel|td|tdp|tex|fac|cut|cutfg|vil|hero)-/;
     let current = null;
 
     function register(atlas, id, sh, img) {
@@ -211,6 +211,11 @@
             return { cx: best.x, cy: best.y - h / 2, h: h, e: best };
         }
 
+        function attackKindOf(sim) {
+            const def = sim && sim.stats && sim.stats.def;
+            return def && def.attackKind ? def.attackKind : (sim && sim.heroId === 'ranger' ? 'arrow' : 'melee');
+        }
+
         function onEvent(ev, sim) {
             const d = ev.detail || {};
             const p = sim && sim.player;
@@ -219,7 +224,19 @@
             const face = p && p.facing < 0 ? -1 : 1;
             switch (ev.type) {
                 case 'attack_melee':
-                    if (p && sim.heroId !== 'ranger') add('fx-slash', p.x + face * 34, p.y - 28, 84, { flip: face < 0, tint: p.rune && p.rune.kind === 'fire' && p.rune.timeLeft > 0 ? '#ff7a2a' : '', alpha: 1 });
+                    if (p && attackKindOf(sim) === 'melee') add('fx-slash', p.x + face * 34, p.y - 28, 84, { flip: face < 0, tint: p.rune && p.rune.kind === 'fire' && p.rune.timeLeft > 0 ? '#ff7a2a' : '', alpha: 1 });
+                    break;
+                case 'bolt_hit':
+                    add('fx-runebolt.impact', x, y, d.big ? 80 : 50, { tint: '#c4b5fd', tintAmount: 0.4 });
+                    break;
+                case 'attack_bolt':
+                    add('fx-hit', x + (d.dir < 0 ? -1 : 1) * 24, y - 30, 36, { tint: '#c4b5fd', tintAmount: 0.7, alpha: 0.9 });
+                    break;
+                case 'charge_release':
+                    if (d.kind === 'melee' && p) add('fx-slash', p.x + face * 44, p.y - 28, 132, { flip: face < 0, tint: '#ffe9a8', tintAmount: 0.5 });
+                    break;
+                case 'player_stun':
+                    for (let i = 0; i < 3; i++) add('fx-sparkle', x + (i - 1) * 14, y - 62 - (i % 2) * 5, 30, { tint: '#fde047', delay: i * 0.07, life: 0.55 });
                     break;
                 case 'enemy_hit': {
                     const b = body(sim, x, y);
@@ -357,7 +374,7 @@
             for (let i = 0; i < prevProj.length; i += 3) {
                 const ref = prevProj[i];
                 if (ref.dead || pl.indexOf(ref) < 0) {
-                    if (!ref.fromEnemy && ref.life > 0.04 && !ref.kind) add('fx-rune-burst', prevProj[i + 1], prevProj[i + 2], 40, { tint: '#7ee8fa', alpha: 0.9 });
+                    if (!ref.fromEnemy && ref.life > 0.04 && !ref.kind && !ref.shape) add('fx-rune-burst', prevProj[i + 1], prevProj[i + 2], 40, { tint: '#7ee8fa', alpha: 0.9 });
                 }
             }
             for (let i = 0; i < pl.length; i++) {

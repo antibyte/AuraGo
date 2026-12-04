@@ -28,9 +28,12 @@
         let seq = 1;
         const heroVis = { climbClock: 100, sx: 1, sy: 1, vsx: 0, vsy: 0, fallVy: 0, zapT: 0, wasGround: true, ghosts: [], ghostClock: 0, tilt: 0 };
         const ent = {}; // per-enemy visual state keyed by id
+        const HA = root.RunenpfadHeroArt;
+        const heroArt = HA && HA.create ? HA.create({ getArt: function () { return h.art; }, dust: function (x, y, vx, vy, size) { addPart('dust', x, y, vx, vy, 0.35, size, '#d8cdb6'); } }) : null;
         const parts = [];
         let lastDt = 1 / 60;
         let stepped = -1;
+        let packTint = ''; // fallback runeweaver: the ranger pack sprite washed violet
 
         function rnd() {
             seq = (Math.imul(seq, 1664525) + 1013904223) >>> 0;
@@ -130,7 +133,7 @@
             ctx.scale(flip ? -sx : sx, sy);
             if (alpha < 1) ctx.globalAlpha = Math.max(0, alpha);
             ctx.drawImage(fr.image, fr.sx, fr.sy, fr.sw, fr.sh, -size / 2, topLocal, size, size);
-            if (flash > 0.02) {
+            if (flash > 0.02 || packTint) {
                 const sc = flashCanvas();
                 if (sc) {
                     sc.setTransform(1, 0, 0, 1, 0, 0);
@@ -138,9 +141,9 @@
                     sc.clearRect(0, 0, 128, 128);
                     sc.drawImage(fr.image, fr.sx, fr.sy, fr.sw, fr.sh, 0, 0, fr.sw, fr.sh);
                     sc.globalCompositeOperation = 'source-in';
-                    sc.fillStyle = '#ffffff';
+                    sc.fillStyle = flash > 0.02 ? '#ffffff' : packTint;
                     sc.fillRect(0, 0, 128, 128);
-                    ctx.globalAlpha = Math.min(1, flash) * alpha;
+                    ctx.globalAlpha = (flash > 0.02 ? Math.min(1, flash) : 0.35) * alpha;
                     ctx.drawImage(scratch, 0, 0, fr.sw, fr.sh, -size / 2, topLocal, size, size);
                 }
             }
@@ -212,7 +215,7 @@
         // ---- painted atlas actors: enemies and the five world bosses ----
         const Art = root.RunenpfadArt;
         const BOSS_ART = { boss_boar: 'boss-boar', boss_goblin: 'boss-goblin', boss_orb: 'boss-orb', boss_quad: 'boss-quad', boss_mech: 'boss-mech' };
-        const BOSS_GLOW = { boss_boar: '110,231,120', boss_goblin: '250,204,21', boss_orb: '167,139,250', boss_quad: '125,211,252', boss_mech: '251,146,60' };
+        const BOSS_GLOW = { boss_boar: '110,231,120', boss_goblin: '250,204,21', boss_orb: '167,139,250', boss_quad: '125,211,252', boss_mech: '251,146,60', boss_eagle: '191,233,255' };
         const AO = { height: 0, flip: false, alpha: 1, composite: '', rotation: 0, scale: 0, frame: undefined, flash: 0, tint: '', tintAmount: 0.55 };
         const BOSS_DEFEAT_HOLD = 2.2;
         const SKY_RAY_CLIP = 'creature-sky-ray.glide';
@@ -691,7 +694,7 @@
                     heroVis.ghostClock -= lastDt;
                     if (heroVis.ghostClock <= 0) {
                         heroVis.ghostClock = 0.035;
-                        heroVis.ghosts.push({ x: p.x, y: p.y, f: p.facing, anim: anim, clock: p.animTime, life: 0.26 });
+                        heroVis.ghosts.push({ x: p.x, y: p.y, f: p.facing, anim: anim, clock: p.animTime, life: 0.26, ha: heroArt && heroArt.ready(sim.heroId) ? Object.assign({}, heroArt.last()) : null });
                         if (heroVis.ghosts.length > GHOSTS) heroVis.ghosts.shift();
                     }
                 }
@@ -701,7 +704,7 @@
                     if (g.life <= 0) { heroVis.ghosts.splice(i, 1); continue; }
                     ctx.save();
                     ctx.globalCompositeOperation = 'lighter';
-                    sprite(def.pack, g.anim, g.clock, false, g.x, g.y, 64, -59, g.f < 0, g.life * 1.3, 1.08, 0.94, 0.6, 0);
+                    if (!(heroArt && g.ha && heroArt.ghost(ctx, g))) sprite(def.pack, g.anim, g.clock, false, g.x, g.y, 64, -59, g.f < 0, g.life * 1.3, 1.08, 0.94, 0.6, 0);
                     ctx.restore();
                 }
             } else {
@@ -727,16 +730,24 @@
             if (rune) drawRuneAura(sim, view, p, rune);
             const blink = p.invulnTimer > 0 && Math.floor(view.nowSec * 16) % 2 === 0 ? 0.45 : 1;
             const flash = p.hurtTimer > 0 ? clamp(p.hurtTimer * 5, 0, 0.8) : 0;
-            if (p.swing) {
-                // Hanging on a rope: the jump pose pivots around the hands (feet are 40 px below) and leans with the body pendulum.
-                const hangAng = p.swing.bodyAngle != null ? p.swing.bodyAngle : (p.swing.angle || 0) * 0.8;
-                sprite(def.pack, clipFor(def.pack, def.prefix, 'jump'), p.animTime, false, p.x, p.y - 40, 64, -19, flipHero, blink, 1, 1, flash, -hangAng);
-            } else sprite(def.pack, anim, clock, hold, drawX, p.y, 64, -59, flipHero, blink, heroVis.sx, heroVis.sy, flash, p.climbKind === 'rope' && p.climbTilt ? p.climbTilt : heroVis.tilt);
-            if (sim.heroId === 'knight' && p.attackTimer > 0) drawSwoosh(sim);
-            if (sim.heroId === 'ranger' && p.attackTimer > 0) {
-                const mx = p.x + p.facing * 22;
-                const my = p.y - 24;
-                glow(mx, my, 56, 'rgba(126, 232, 250, 0.6)', 0.8);
+            const tilt = p.climbKind === 'rope' && p.climbTilt ? p.climbTilt : heroVis.tilt;
+            packTint = def.id === 'runeweaver' ? '#a78bfa' : '';
+            if (!(heroArt && heroArt.draw(ctx, sim, view, { x: drawX, sx: heroVis.sx, sy: heroVis.sy, tilt: tilt, alpha: blink, flash: flash }))) {
+                if (p.swing) {
+                    // Hanging on a rope: the jump pose pivots around the hands (feet are 40 px below) and leans with the body pendulum.
+                    const hangAng = p.swing.bodyAngle != null ? p.swing.bodyAngle : (p.swing.angle || 0) * 0.8;
+                    sprite(def.pack, clipFor(def.pack, def.prefix, 'jump'), p.animTime, false, p.x, p.y - 40, 64, -19, flipHero, blink, 1, 1, flash, -hangAng);
+                } else sprite(def.pack, anim, clock, hold, drawX, p.y, 64, -59, flipHero, blink, heroVis.sx, heroVis.sy, flash, tilt);
+            }
+            packTint = '';
+            const kind = def.attackKind || (sim.heroId === 'ranger' ? 'arrow' : 'melee');
+            if (kind === 'melee' && p.attackTimer > 0) drawSwoosh(sim);
+            if (kind !== 'melee' && p.attackTimer > 0) {
+                // Arrow: a cyan glint at the bow; bolt: a violet spark at the staff tip.
+                const bolt = kind === 'bolt';
+                const mx = p.x + p.facing * (bolt ? 26 : 22);
+                const my = p.y - (bolt ? 36 : 24);
+                glow(mx, my, bolt ? 48 : 56, bolt ? 'rgba(167, 139, 250, 0.7)' : 'rgba(126, 232, 250, 0.6)', 0.8);
                 ctx.save();
                 ctx.globalCompositeOperation = 'lighter';
                 ctx.fillStyle = '#ffffff';
@@ -767,6 +778,7 @@
         }
 
         function onEvent(ev, sim) {
+            if (heroArt && sim) heroArt.onEvent(ev, sim);
             if (reduced()) return;
             const d = ev.detail || {};
             const p = sim && sim.player;

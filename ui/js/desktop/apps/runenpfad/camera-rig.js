@@ -13,6 +13,10 @@
     const BAND_BOTTOM = 0.74;
     const FAST_FALL = 520;
     const SNAP_DIST = 400;
+const HERO_TOP = 62;          // head height above the feet
+const TOP_MARGIN = 70;        // the head keeps at least this much sky above it
+const DEATH_ZOOM = 1.06;
+const DEATH_ZOOM_S = 0.6;
 
     function clamp(v, lo, hi) {
         return v < lo ? lo : (v > hi ? hi : v);
@@ -30,6 +34,7 @@
         let standY = 0;
         let lastX = 0;
         let lastY = 0;
+        let dz = 1;               // death zoom factor
 
         function reset() {
             ready = false;
@@ -74,8 +79,9 @@
                 standY = o.py;
             } else {
                 const rel = (o.py - camY) / vh;
+                const bandTop = Math.max(BAND_TOP, (HERO_TOP + TOP_MARGIN) / vh);
                 if (o.vy > FAST_FALL) standY = o.py;
-                else if (rel < BAND_TOP) standY = o.py + vh * (STAND_FRAC - BAND_TOP);
+                else if (rel < bandTop) standY = o.py + vh * (STAND_FRAC - bandTop);
                 else if (rel > BAND_BOTTOM) standY = o.py - vh * (BAND_BOTTOM - STAND_FRAC);
             }
 
@@ -95,7 +101,15 @@
             return { x: camX, y: camY };
         }
 
-        return { reset: reset, update: update };
+        // Death zoom: eases to 1.06 over 0.6 s while `dead`, back to 1 otherwise; always 1 with reduced motion.
+        function deathZoom(dead, dt, reduced) {
+            const goal = dead && !reduced ? DEATH_ZOOM : 1;
+            const step = ((DEATH_ZOOM - 1) / DEATH_ZOOM_S) * Math.max(0, Math.min(0.25, dt || 0));
+            dz = dz < goal ? Math.min(goal, dz + step) : Math.max(goal, dz - step * 4);
+            return dz;
+        }
+
+        return { reset: reset, update: update, deathZoom: deathZoom };
     }
 
     root.RunenpfadCameraRig = { create: create };
