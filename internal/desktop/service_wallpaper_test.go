@@ -97,6 +97,54 @@ func TestReadCustomWallpaperReturnsValidatedSnapshot(t *testing.T) {
 	}
 }
 
+// Gallery photos live in the Photos media mount (DataDir/generated_images), not in
+// the workspace. The reader must accept the mount-qualified desktop path the gallery
+// shows, keep the same hardening inside the mount and leave the workspace working.
+func TestCustomWallpaperReadsGalleryMediaMount(t *testing.T) {
+	svc := testService(t)
+	ctx := context.Background()
+	photo := encodeWallpaperPNG(t, 4, 3, color.RGBA{G: 0xff, A: 0xff})
+	mountDir := filepath.Join(svc.Config().DataDir, "generated_images", "2026", "12")
+	if err := os.MkdirAll(mountDir, 0o700); err != nil {
+		t.Fatalf("create media mount fixture: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(mountDir, "photo.png"), photo, 0o600); err != nil {
+		t.Fatalf("write media mount fixture: %v", err)
+	}
+
+	got, err := svc.ReadCustomWallpaper(ctx, "Photos/2026/12/photo.png")
+	if err != nil {
+		t.Fatalf("ReadCustomWallpaper from Photos mount: %v", err)
+	}
+	if got.Path != "Photos/2026/12/photo.png" || got.MIMEType != "image/png" || got.Width != 4 || got.Height != 3 || !bytes.Equal(got.Bytes, photo) {
+		t.Fatalf("media mount wallpaper = path %q, MIME %q, size %dx%d, %d bytes", got.Path, got.MIMEType, got.Width, got.Height, len(got.Bytes))
+	}
+	if err := svc.ValidateWallpaperValue(ctx, "file:Photos/2026/12/photo.png"); err != nil {
+		t.Fatalf("ValidateWallpaperValue for media mount: %v", err)
+	}
+
+	// Traversal and symlinks stay rejected inside a mount, exactly as in the workspace.
+	for _, path := range []string{"Photos/../escape.png", "Photos//photo.png", "Photos/./photo.png", "Photos/2026/12/../12/photo.png"} {
+		if _, err := svc.ReadCustomWallpaper(ctx, path); wallpaperCode(t, err) != "wallpaper_invalid_path" {
+			t.Errorf("ReadCustomWallpaper(%q) code = %q, want invalid path", path, wallpaperCode(t, err))
+		}
+	}
+	if _, err := svc.ReadCustomWallpaper(ctx, "Photos/2026/12/missing.png"); wallpaperCode(t, err) != "wallpaper_not_found" {
+		t.Fatalf("missing mount photo error code = %q", wallpaperCode(t, err))
+	}
+	if err := os.Symlink(filepath.Join(mountDir, "photo.png"), filepath.Join(mountDir, "link.png")); err == nil {
+		if _, err := svc.ReadCustomWallpaper(ctx, "Photos/2026/12/link.png"); wallpaperCode(t, err) != "wallpaper_invalid_path" {
+			t.Fatalf("symlinked mount photo error code = %q", wallpaperCode(t, err))
+		}
+	}
+
+	// A directory named like a mount is only special when the path continues inside it.
+	writeWallpaperFixture(t, svc, "Pictures/wall.png", photo)
+	if _, err := svc.ReadCustomWallpaper(ctx, "Pictures/wall.png"); err != nil {
+		t.Fatalf("workspace wallpaper must keep working: %v", err)
+	}
+}
+
 func TestCustomWallpaperRejectsPathsAndFormatMismatch(t *testing.T) {
 	svc := testService(t)
 	valid := encodeWallpaperPNG(t, 2, 1, nil)

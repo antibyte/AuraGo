@@ -109,6 +109,7 @@
             { separator: true }
         ];
         if (!multi && kind === 'image') items.push({ id: 'edit-pixel', label: t('desktop.gallery_edit_pixel'), icon: 'gallery-action-edit', fallback: '✎', action: () => actions.editInPixel(item) });
+        if (!multi && kind === 'image' && window.GalleryWallpaper) items.push(window.GalleryWallpaper.menuItem(m, item));
         if (!multi) {
             items.push({ id: 'show-in-files', label: t('desktop.gallery_show_in_files'), icon: 'folder', fallback: '▤', action: () => actions.showInFiles(item) });
             items.push({ id: 'copy-link', label: t('desktop.gallery_copy_link'), icon: 'link', fallback: '⛓', action: () => actions.copyLink(item) });

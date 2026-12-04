@@ -46,6 +46,7 @@ func TestDesktopMediaGalleryAssets(t *testing.T) {
 	order := []string{
 		"'/js/desktop/apps/gallery-library.js'",
 		"'/js/desktop/apps/gallery-view.js'",
+		"'/js/desktop/apps/gallery-wallpaper.js'",
 		"'/js/desktop/apps/gallery-menus.js'",
 		"'/js/desktop/apps/gallery-lightbox.js'",
 		"'/js/desktop/apps/gallery.js'",
@@ -109,6 +110,40 @@ func TestDesktopMediaGalleryAssets(t *testing.T) {
 	}
 	if !hasGallery {
 		t.Fatalf("backend builtin apps missing gallery app: %+v", desktop.BuiltinApps())
+	}
+}
+
+// The Gallery offers "set as desktop wallpaper" for single images. The action lives in
+// its own lazy module so gallery.js stays inside the JS line budget, and the stored
+// value keeps the mount-qualified desktop path ("file:Photos/…") the gallery shows.
+func TestDesktopGalleryWallpaperActionContract(t *testing.T) {
+	t.Parallel()
+
+	module := readDesktopAssetText(t, "js/desktop/apps/gallery-wallpaper.js")
+	for _, want := range []string{
+		"window.GalleryWallpaper = { menuItem, set };",
+		"id: 'set-wallpaper'",
+		"t('desktop.gallery_set_wallpaper')",
+		"t('desktop.gallery_wallpaper_set', { name: item.name || item.path })",
+		"ctx.saveDesktopWallpaper('file:' + item.path)",
+		"disabled: !!readonly || !item || !item.path",
+	} {
+		if !strings.Contains(module, want) {
+			t.Fatalf("gallery wallpaper module missing marker %q", want)
+		}
+	}
+
+	menus := readDesktopAssetText(t, "js/desktop/apps/gallery-menus.js")
+	if !strings.Contains(menus, "if (!multi && kind === 'image' && window.GalleryWallpaper) items.push(window.GalleryWallpaper.menuItem(m, item));") {
+		t.Fatal("gallery context menu must offer the wallpaper action for single images only")
+	}
+	app := readDesktopAssetText(t, "js/desktop/apps/gallery.js")
+	if !strings.Contains(app, "setWallpaper: item => window.GalleryWallpaper.set(item, ctx, t, notify)") {
+		t.Fatal("gallery menu actions must dispatch the wallpaper action to the wallpaper module")
+	}
+	shell := readDesktopAssetText(t, "js/desktop/main.js")
+	if !strings.Contains(shell, "renderGallery(id, Object.assign({}, context || {}, { saveDesktopWallpaper }))") {
+		t.Fatal("the desktop shell must hand saveDesktopWallpaper to the gallery window context")
 	}
 }
 
@@ -394,6 +429,8 @@ func TestDesktopTranslationsIncludeMediaGalleryKeys(t *testing.T) {
 		"desktop.gallery_show_in_files",
 		"desktop.gallery_copy_link",
 		"desktop.gallery_link_copied",
+		"desktop.gallery_set_wallpaper",
+		"desktop.gallery_wallpaper_set",
 		"desktop.gallery_status_summary",
 		"desktop.gallery_status_summary_one",
 		"desktop.gallery_status_results",
@@ -442,21 +479,22 @@ func TestDesktopTranslationsIncludeMediaGalleryKeys(t *testing.T) {
 		"desktop.gallery_lightbox_failed",
 	}
 	placeholders := map[string][]string{
-		"desktop.gallery_selected_count":    {"{{count}}"},
+		"desktop.gallery_selected_count":     {"{{count}}"},
 		"desktop.gallery_status_summary":     {"{{count}}", "{{size}}"},
 		"desktop.gallery_status_summary_one": {"{{size}}"},
 		"desktop.gallery_status_results":     {"{{count}}"},
 		"desktop.gallery_item_count":         {"{{count}}"},
-		"desktop.gallery_loading_library":   {"{{count}}"},
-		"desktop.gallery_no_results":        {"{{query}}"},
-		"desktop.gallery_delete_one_title":  {"{{name}}"},
-		"desktop.gallery_delete_many_title": {"{{count}}"},
-		"desktop.gallery_delete_progress":   {"{{done}}", "{{total}}"},
-		"desktop.gallery_download_progress": {"{{done}}", "{{total}}"},
-		"desktop.gallery_delete_failed":     {"{{count}}"},
-		"desktop.gallery_deleted":           {"{{count}}"},
-		"desktop.gallery_new_items":         {"{{count}}"},
-		"desktop.gallery_counter":           {"{{index}}", "{{total}}"},
+		"desktop.gallery_loading_library":    {"{{count}}"},
+		"desktop.gallery_no_results":         {"{{query}}"},
+		"desktop.gallery_delete_one_title":   {"{{name}}"},
+		"desktop.gallery_delete_many_title":  {"{{count}}"},
+		"desktop.gallery_delete_progress":    {"{{done}}", "{{total}}"},
+		"desktop.gallery_download_progress":  {"{{done}}", "{{total}}"},
+		"desktop.gallery_delete_failed":      {"{{count}}"},
+		"desktop.gallery_deleted":            {"{{count}}"},
+		"desktop.gallery_new_items":          {"{{count}}"},
+		"desktop.gallery_counter":            {"{{index}}", "{{total}}"},
+		"desktop.gallery_wallpaper_set":      {"{{name}}"},
 	}
 	english := map[string]string{}
 	for _, lang := range desktopGalleryLocales {

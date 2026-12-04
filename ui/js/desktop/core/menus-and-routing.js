@@ -1643,7 +1643,7 @@
             }
         }
         if (appId === 'todo') return renderTodo(id);
-        if (appId === 'gallery') return renderGallery(id, context);
+        if (appId === 'gallery') return renderGallery(id, Object.assign({}, context || {}, { saveDesktopWallpaper }));
         if (appId === 'music-player') return renderMusicPlayer(id);
         if (appId === 'audio-player') {
             if (!window.AudioPlayerApp) {

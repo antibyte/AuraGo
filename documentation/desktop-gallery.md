@@ -47,9 +47,15 @@ languages.
   name, folder, type, size, modified date and, for images and videos, the
   measured dimensions or duration. Multiple selected items show an aggregated
   summary.
-- Item context menus offer Open, Download, Edit in Pixel (images), Show in
-  Files, Copy link, Rename and Delete. The window menus (File, Edit, View)
-  expose the same actions with keyboard shortcuts.
+- Item context menus offer Open, Download, Edit in Pixel (images), Set as
+  desktop background (single images), Show in Files, Copy link, Rename and
+  Delete. The window menus (File, Edit, View) expose the same file operations
+  with keyboard shortcuts.
+- **Set as desktop background** applies the photo to the current Desktop
+  space and confirms it with a notification. The image is read from its
+  `Photos` mount, so the same size and format limits as for picked
+  wallpapers apply (PNG, JPEG, WebP or BMP, up to 20 MiB, 8192 px per side
+  and 16 megapixels). A read-only Desktop keeps the entry disabled.
 - When the Desktop is **read-only**, rename and delete controls are omitted
   and the info panel shows a read-only hint. Uploading is not offered because
   the media mounts are read-only for the browser; new media arrives through

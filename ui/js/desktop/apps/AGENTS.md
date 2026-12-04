@@ -3321,7 +3321,9 @@ buttons and menu popovers remain excluded from those gestures.
   loads `/css/desktop-app-gallery.css` and, in this order,
   `gallery-library.js` (`window.GalleryLibrary`: item model, prefs
   `aurago.desktop.gallery.v1`, `TILE_SIZES`, `countLabel`), `gallery-view.js`
-  (`window.GalleryView`: shell/card/section/info HTML), `gallery-menus.js`
+  (`window.GalleryView`: shell/card/section/info HTML), `gallery-wallpaper.js`
+  (`window.GalleryWallpaper`: "set as desktop background" menu item and
+  action), `gallery-menus.js`
   (`window.GalleryMenus`), `gallery-lightbox.js` (`window.GalleryLightbox`)
   and `gallery.js` (`window.GalleryApp.render(host, windowId, ctx)` /
   `dispose(windowId)`). Keep every module below the desktop JS line budget.
@@ -3330,7 +3332,8 @@ buttons and menu popovers remain excluded from those gestures.
   `notify`, `mediaPreviewURL`, `mediaDownloadURL`, `mediaPreviewKind`,
   `readonly`, `pageSize`, `animationsEnabled`, window-menu and context-menu
   callbacks, `confirmDialog`, `promptDialog`, `settingBool`, `desktopSound`,
-  `openApp`, `downloadMediaPath`, `afterFileChange`). `openMediaLightbox` is
+  `openApp`, `downloadMediaPath`, `afterFileChange`, and the shell's
+  `saveDesktopWallpaper`). `openMediaLightbox` is
   the shared image/video/audio viewer; `openMediaPreview` in
   `editor-filemenu.js` routes media there and keeps `openLegacyMediaPreview`
   for documents/iframes.
@@ -3339,6 +3342,12 @@ buttons and menu popovers remain excluded from those gestures.
   derives action keys from `id`, so items without one collide. Context menus
   do not render `checked`; `withCheckIcons` mirrors the checked state into the
   `check`/`square` icon.
+- The image context menu offers `set-wallpaper` for a single image only and
+  disables it on a read-only Desktop. It writes `file:<desktop path>` through
+  `saveDesktopWallpaper`, so photos keep their `Photos/…` mount path and the
+  backend resolves that mount as the wallpaper read root; a localized toast
+  confirms the change. Verify `TestDesktopGalleryWallpaperContextMenuBrowser`
+  and `TestCustomWallpaperReadsGalleryMediaMount`.
 - Interaction: plain click opens the lightbox, Ctrl/Cmd-click, Shift-click,
   the tile checkbox or selection mode select; arrow keys/Home/End navigate,
   Space toggles, Enter opens, Delete deletes, Ctrl/Cmd-A selects, Escape clears.
@@ -4635,8 +4644,10 @@ buttons and menu popovers remain excluded from those gestures.
   capture trays and rim coordinates), `chess-commentary.js` (situation
   classifier and TTS client), `chess-engine.js` (Stockfish worker bridge),
   `chess-agent.js` (AuraGo agent move API client), `chess-3d-stage.js`
-  (`window.ChessStage3D`: grain, studio environment, coordinate and lamp-pool
-  texture builders) and `chess-3d.js` (the optional 3D board).
+  (`window.ChessStage3D`: grain, studio environment, coordinate, lamp-pool,
+  felt, contact-shadow and backdrop texture builders),
+  `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
+  squares) and `chess-3d.js` (the optional 3D board).
 - `chess-3d.js` owns the optional 3D board mode of the Chess app. It renders
   the live position with the original AuraGo piece kit from `/3d/chess/v1/`
   through the vendored global Three.js, GLTFLoader and OrbitControls, and
@@ -4654,10 +4665,16 @@ buttons and menu popovers remain excluded from those gestures.
   the 3D view is disposed with the window. A missing WebGL context or a failed
   asset load shows a localized note instead of a blank canvas. Its textures and
   the image-based lighting come from `chess-3d-stage.js` (no stage module, no
-  3D view); the floor carries an emissive lamp pool, the squares share four
-  offsets of one grain, and the camera glides in from a wider stand when the
-  view opens or resets (starting after the first rendered frame, never under
-  reduced motion). Verify with `go test ./ui/ -run TestDesktopChess` and
+  3D view); the board stands on a round felt table with a wooden rim and a
+  contact shadow, a gradient dome keeps the room behind it from being a black
+  void, the squares share four offsets of one grain, and the camera glides in
+  from a wider stand when the view opens or resets (starting after the first
+  rendered frame, never under reduced motion). The marks on the squares (last
+  move, selection, hover, legal targets, hint, check) belong to
+  `chess-3d-markers.js`: they are kept by key, so a new position only adds and
+  removes what changed, each mark fades in, and the hint and check marks pulse
+  (steady under reduced motion); without the module the board simply shows no
+  marks. Verify with `go test ./ui/ -run TestDesktopChess` and
   `node scripts/test-chess-assets.mjs`.
 - The chess board surface is skin-driven: `chess-fx.js` writes the normalized
   skin to `data-chess-skin` on the app root, and `css/desktop-app-chess.css`
@@ -5167,10 +5184,10 @@ registration lives in `internal/desktop/types.go`.
   board, Stockfish worker, Agent client, event handlers, and pending search
   token state.
 - Chess loads `ui/js/vendor/chess-vendor.esm.js` with dynamic `import()` from
-  `chess.js`; the lazy loader remains classic-script based. `chess-table.js`
-  and `chess-3d-stage.js` are classic scripts in the same lazy list, after
-  `chess-fx.js` and before `chess-3d.js`; neither owns timers, listeners or
-  GPU resources, so disposing the window state disposes them.
+  `chess.js`; the lazy loader remains classic-script based. `chess-table.js`,
+  `chess-3d-stage.js` and `chess-3d-markers.js` are classic scripts in the same
+  lazy list, after `chess-fx.js` and before `chess-3d.js`; none of them owns
+  timers or listeners, and their GPU resources are disposed with the 3D view.
 - Chess engine code must load Stockfish only from
   `/js/vendor/stockfish/stockfish-19-lite-single.js` and browser-side agent
   moves must call `/api/desktop/chess/agent-move`.
@@ -6157,10 +6174,11 @@ registration lives in `internal/desktop/types.go`.
   `ui/desktop_runtime_performance_test.go` for enforced markers.
 - Keep Chess split across `chess.js`, `chess-fx.js`, `chess-table.js`,
   `chess-commentary.js`, `chess-engine.js`, `chess-agent.js`,
-  `chess-3d-stage.js` and `chess-3d.js`; do not fold worker,
-  API bridge, template, FX/audio, table, stage-texture or commentary helpers
-  into the main app file. `chess-fx.js`, `chess-table.js`,
-  `chess-3d-stage.js` and `chess-commentary.js` must load before `chess.js`.
+  `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-3d.js`; do not fold
+  worker, API bridge, template, FX/audio, table, stage-texture, square-mark or
+  commentary helpers into the main app file. `chess-fx.js`, `chess-table.js`,
+  `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-commentary.js` must
+  load before `chess.js`.
 - Keep Cheater split across `cheater.js`, `cheater-toolbar.js`,
   `cheater-spotlight.js`, `cheater-templates.js`, and `cheater-attachments.js`;
   do not fold the toolbar, spotlight, or attachment logic into the main app

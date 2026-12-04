@@ -123,6 +123,23 @@ func customWallpaperDimensionsAllowed(width, height int) bool {
 	return int64(width)*int64(height) <= customWallpaperMaxPixels
 }
 
+// customWallpaperRoot maps a validated wallpaper path onto the directory it is
+// read from. Gallery photos live in media mounts outside the workspace, so a
+// leading mount name (Photos/, Videos/, Music/, AuraGo Documents/) selects that
+// mount as the read root; every other path stays relative to the workspace.
+func (s *Service) customWallpaperRoot(relative string) (string, string) {
+	head, inner, nested := strings.Cut(relative, "/")
+	if !nested {
+		return s.Config().WorkspaceDir, relative
+	}
+	for _, mount := range s.mediaMounts() {
+		if strings.EqualFold(mount.Name, head) && inner != "" {
+			return mount.Dir, inner
+		}
+	}
+	return s.Config().WorkspaceDir, relative
+}
+
 func openCustomWallpaperRoot(workspace, relative string) (*customWallpaperRoot, error) {
 	root, err := os.OpenRoot(workspace)
 	if err != nil {
@@ -234,9 +251,9 @@ func readCustomWallpaperBytes(ctx context.Context, file *os.File, size int64) ([
 	return data, nil
 }
 
-// ReadCustomWallpaper opens and fully validates an image from the desktop workspace.
-// The returned bytes are the exact validated snapshot and can be served without reopening
-// the workspace path.
+// ReadCustomWallpaper opens and fully validates an image from the desktop workspace
+// or from a media mount ("Photos/…", "Videos/…"). The returned bytes are the exact
+// validated snapshot and can be served without reopening the storage path.
 func (s *Service) ReadCustomWallpaper(ctx context.Context, rawPath string) (CustomWallpaper, error) {
 	if err := s.ensureReady(ctx); err != nil {
 		return CustomWallpaper{}, err
@@ -249,7 +266,8 @@ func (s *Service) ReadCustomWallpaper(ctx context.Context, rawPath string) (Cust
 	if !ok {
 		return CustomWallpaper{}, wallpaperError("wallpaper_unsupported_format", nil)
 	}
-	root, err := openCustomWallpaperRoot(s.Config().WorkspaceDir, relative)
+	rootDir, inner := s.customWallpaperRoot(relative)
+	root, err := openCustomWallpaperRoot(rootDir, inner)
 	if err != nil {
 		return CustomWallpaper{}, err
 	}

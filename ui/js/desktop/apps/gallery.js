@@ -890,7 +890,7 @@
             setTab, setSort, setGroup, setInfoOpen, setTileIndex,
             reload: () => loadLibrary(),
             openItem, downloadItems, editInPixel, showInFiles, copyLink, renameItem, deleteItems,
-            selectAll, clearSelection, setSelectMode, toggleSelection, targetItems
+            selectAll, clearSelection, setSelectMode, toggleSelection, targetItems, setWallpaper: item => window.GalleryWallpaper.set(item, ctx, t, notify)
         };
         window.AuraDesktopEmail?.attach(windowId, '.vd-gallery-toolbar-actions', () => {
             const items=targetItems();

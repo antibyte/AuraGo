@@ -352,6 +352,7 @@
                 '/js/desktop/apps/gallery-library.js',
                 '/js/desktop/apps/gallery-metadata.js',
                 '/js/desktop/apps/gallery-view.js',
+                '/js/desktop/apps/gallery-wallpaper.js',
                 '/js/desktop/apps/gallery-menus.js',
                 '/js/desktop/apps/gallery-lightbox.js',
                 '/js/desktop/apps/gallery.js'
@@ -727,6 +728,7 @@
                 '/js/desktop/apps/chess-fx.js',
                 '/js/desktop/apps/chess-table.js',
                 '/js/desktop/apps/chess-3d-stage.js',
+                '/js/desktop/apps/chess-3d-markers.js',
                 '/js/desktop/apps/chess-3d-sound.js',
                 '/js/desktop/apps/chess-3d-queue.js',
                 '/js/desktop/apps/chess-3d-figures.js',
