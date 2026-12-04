@@ -5329,7 +5329,13 @@ registration lives in `internal/desktop/types.go`.
   browser regressions when rebuilding or upgrading the core.
 - Writer opens new, loaded and recovered documents at the first paragraph with
   the viewport at the top. Restore typing focus only in the active editable
-  window. Verify `TestDesktopWriterAppBrowser` and the Writer shell matrix.
+  window. Verify `TestDesktopWriterAppBrowser` and the Writer shell matrix. The
+  document surface (`div.docx-pages`, contenteditable) spans every page and is
+  taller than its `[data-scroll]` scrollport, so the shell's keyboard focus
+  reveal skips it instead of scrolling to the document end; the Writer fixture
+  shells cannot see this because they stop before `init()` registers the
+  `focusin` listener, so `TestDesktopFocusedControlRevealKeepsDocumentTop` runs
+  the real boot path through `desktopAuditBrowser`.
 - Writer font-size controls display points and convert to integer half-points at
   the command boundary, including command availability checks. Reject invalid
   inputs before editing. Map app actions to existing shared icon keys; action IDs

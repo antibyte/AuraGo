@@ -376,6 +376,14 @@ New app-scoped prefixes must contain no `ad` substring; verify
   the mobile dock keeps its app-menu launcher and app-switching buttons visible.
   Dock hover headroom never takes the pointer, for touch or mouse (dock contract
   in `js/desktop/apps/AGENTS.md`).
+  The focus reveal for the on-screen keyboard (`ensureFocusedControlVisible` in
+  `core/window-interactions-runtime.js`, wired to the document `focusin` in
+  `core/sdk-events-bootstrap.js`) nudges a focused input, textarea, select or
+  editable above the keyboard. A control at least as tall as its scrollport is
+  the scroll content itself (Autor's document surface): it is left alone, because
+  nudging by its own bottom jumps to the end of a document. Verify
+  `TestDesktopFocusedControlRevealKeepsDocumentTop`, which runs the real boot
+  path (the fixture shell registers no `focusin` listener).
   Verify `TestDesktopMobile` with `AURAGO_RUN_BROWSER_SMOKE=1` in Standard and
   Fruity at phone, tablet and desktop widths.
 

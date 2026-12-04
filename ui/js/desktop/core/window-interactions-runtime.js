@@ -868,6 +868,9 @@ function wireWindow(win, id) {
         return content;
     }
 
+    // Keeps a focused control above the on-screen keyboard on phones. A control that is as tall as
+    // its scrollport is the scroll content itself (Autor's document surface, a tall text area): the
+    // browser already reveals its caret, and nudging it by its own bottom would jump to the page end.
     function ensureFocusedControlVisible(event) {
         const control = event && event.target;
         if (!control || !control.closest || !control.matches) return;
@@ -880,7 +883,8 @@ function wireWindow(win, id) {
             const targetBottom = viewportBottom - 80;
             if (rect.bottom <= targetBottom) return;
             const scroller = nearestWindowScroller(control);
-            if (scroller) scroller.scrollTop += Math.ceil(rect.bottom - targetBottom);
+            if (!scroller || rect.height >= scroller.clientHeight) return;
+            scroller.scrollTop += Math.ceil(rect.bottom - targetBottom);
         }, 60);
     }
 
