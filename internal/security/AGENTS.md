@@ -10,6 +10,8 @@ This package owns reusable primitives; server owns session and HTTP policy.
 
 ## Local Contracts
 
+- SystemGuard observers receive fixed metadata from final Guardian enforcement boundaries. Use `ReportGuardianDecision` for an enforced denial and `ReportedQuarantineNotice` only when replacing delivered content. Keep verdict evaluation and the pure `QuarantineNotice` formatter free of event writes. Raw content, arguments, references and judge prose stay out of the audit event.
+
 - Store workflow descriptions and execution output (`node_red`, `olivetin`, `filebrowser`, `stirling_pdf`, `ziro_export`) count as untrusted third-party content for session provenance. Their action arguments retain registered-secret egress protection.
 
 - Strict public HTTP clients use the same public-address classification as `ValidatePublicHTTPURL`, including reserved, documentation and IPv6 translation ranges; resolve once and pin that address without proxies or redirects. Configured LAN clients retain their separate policy.

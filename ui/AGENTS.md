@@ -332,6 +332,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Local Contracts
 
+- SystemGuard loads its assets and the `lang/systemguard` locale on demand. The desktop app owns passive scan and Guardian event views. Follow `js/desktop/apps/AGENTS.md` for lifecycle and verification.
+
 - The Video Generation config exposes Agnes Video 2.5 models and their valid size and duration ranges. The automatic choice displays the effective model even when the selected provider supplies a chat model.
 
 - Homepage configuration explains local project libraries and the Tailwind container requirement in the existing permissions help. Keep the message translated in all Homepage configuration locales. The Studio preview retains its sandbox and loads public modules from preview origins that allow CORS.

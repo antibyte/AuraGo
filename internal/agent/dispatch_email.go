@@ -142,7 +142,7 @@ func sanitizeFetchedEmails(ctx context.Context, logger *slog.Logger, guardian *s
 					msg.Date = ""
 					msg.Subject = "Quarantined email"
 					msg.Snippet = ""
-					msg.Body = security.QuarantineNotice("email-fetch", fmt.Sprint(msg.UID), *quarantine)
+					msg.Body = security.ReportedQuarantineNotice("email-fetch", "tool_output", fmt.Sprint(msg.UID), *quarantine)
 					sanitized[idx] = msg
 					continue
 				}

@@ -121,7 +121,7 @@ func sanitizeAgentMailToolResult(ctx context.Context, guardian *security.Guardia
 		return agentMailSuccess(map[string]interface{}{
 			"quarantined": true,
 			"message":     "The operation completed successfully; its returned content was withheld.",
-			"notice":      security.QuarantineNotice("agentmail-tool", reference, *held),
+			"notice":      security.ReportedQuarantineNotice("agentmail-tool", "tool_output", reference, *held),
 		})
 	}
 	return checked.Text

@@ -341,7 +341,7 @@ func (r *VoiceActionRunner) runWithSnapshot(ctx context.Context, call voice.Call
 	}
 	quarantined := false
 	if quarantine {
-		text = security.QuarantineNotice("sip", call.CallID, security.ContentScanQuarantine(security.QuarantineSuspicious))
+		text = security.ReportedQuarantineNotice("sip", "incoming", call.CallID, security.ContentScanQuarantine(security.QuarantineSuspicious))
 		quarantined = true
 	}
 	text = security.IsolateExternalData(text)

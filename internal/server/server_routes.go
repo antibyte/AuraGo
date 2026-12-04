@@ -60,6 +60,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 
 	// Create a context that cancels on shutdown
 	serverCtx, serverCancel := context.WithCancel(context.Background())
+	defer s.observeSystemGuard(serverCtx)()
 	go func() {
 		<-shutdownCh
 		serverCancel()
@@ -605,6 +606,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	mux.HandleFunc("/api/agodesk/media/", handleAgodeskMediaAsset(s))
 	mux.HandleFunc("/api/agodesk/knowledge/upload/", handleAgodeskKnowledgeUpload(s))
 	registerDesktopStoreRoutes(mux, s)
+	registerSystemGuardRoutes(mux, s)
 	registerDesktopInfraRoutes(mux, s)
 	s.startFindIt()
 	registerFindItRoutes(mux, s)
@@ -751,6 +753,11 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 				}
 				quarantined := false
 				if scan, quarantine := scanIncomingSMS(s.Guardian, from, text, mediaURLs); quarantine {
+					reason := security.QuarantineSuspicious
+					if scan.Incomplete {
+						reason = security.QuarantineIncomplete
+					}
+					security.ReportGuardianDecision("telnyx_sms", "incoming", "", "", security.ContentScanQuarantine(reason))
 					if s.Logger != nil {
 						s.Logger.Warn("Telnyx SMS quarantined after prompt-injection scan", "level", scan.Level.String(), "patterns", scan.Patterns)
 					}

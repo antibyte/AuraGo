@@ -72,7 +72,7 @@ func (g *Guardian) ProtectExternal(ctx context.Context, source ExternalSource, t
 	// Unescaping is another scan view, never a claim that a wrapper is trusted.
 	view = html.UnescapeString(view)
 	quarantine := func(reason QuarantineReason) ExternalContentResult {
-		return ExternalContentResult{Text: QuarantineNotice(string(source), "", ContentScanQuarantine(reason)), Quarantined: true, Reason: reason}
+		return ExternalContentResult{Text: ReportedQuarantineNotice(string(source), "content", "", ContentScanQuarantine(reason)), Quarantined: true, Reason: reason}
 	}
 	for _, part := range []string{text, view} {
 		scan, held := GateScan(g, part)

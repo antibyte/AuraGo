@@ -249,6 +249,7 @@ func shouldBlockA2APromptInjection(userText string, guardian *security.Guardian,
 	if scan.Level < security.ThreatHigh {
 		return false
 	}
+	security.ReportGuardianIngressBlock("a2a", scan)
 	if logger != nil {
 		logger.Warn("[A2A] Prompt injection BLOCKED - message discarded",
 			"task_id", taskID, "level", scan.Level, "patterns", scan.Patterns)

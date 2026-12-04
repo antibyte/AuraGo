@@ -440,6 +440,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) quarantineWebhook(w http.ResponseWriter, wh Webhook, internalToken, sourceIP string, payloadSize int, result security.GuardianResult, release func()) {
+	security.ReportGuardianDecision("webhook", "incoming", "", "", result)
 	mode := wh.Delivery.Mode
 	hasMissionTarget := h.manager != nil && h.manager.HasMissionTriggers(wh.ID)
 	sendAgentNotice := mode == DeliveryModeMessage || hasMissionTarget

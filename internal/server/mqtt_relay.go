@@ -179,6 +179,11 @@ func (s *Server) newMQTTRelayHandler() func(ctx context.Context, topic, payload 
 		// owner: scan what the model would read, locally and whatever the LLM
 		// Guardian toggle says. Quarantined traffic never spends model tokens.
 		if scan := s.Guardian.ScanForInjectionLocal(mqttRelayText(topic, payload)); scan.Level >= security.ThreatHigh {
+			reason := security.QuarantineSuspicious
+			if scan.Incomplete {
+				reason = security.QuarantineIncomplete
+			}
+			security.ReportGuardianDecision("mqtt", "incoming", "", "", security.ContentScanQuarantine(reason))
 			mqtt.RecordDroppedRelayMessage()
 			mqtt.RecordQuarantinedMessage()
 			if s.Logger != nil {

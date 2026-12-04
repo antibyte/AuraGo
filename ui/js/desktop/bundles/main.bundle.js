@@ -4141,6 +4141,7 @@
             calculator: 'CalculatorApp',
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
+            systemguard: 'SystemGuardApp',
             noisemaker: 'NoisemakerApp',
             'log-viewer': 'LogViewerApp'
         }[appId] || '';
@@ -4605,6 +4606,7 @@
         if (win.appId === 'openscad') callAppDispose(window.OpenSCADApp, win.id);
         if (win.appId === 'teevee') callAppDispose(window.TeeVeeApp, win.id);
         if (win.appId === 'system-info') callAppDispose(window.SystemInfoApp, win.id);
+        if (win.appId === 'systemguard') callAppDispose(window.SystemGuardApp, win.id);
         if (win.appId === 'log-viewer') callAppDispose(window.LogViewerApp, win.id);
         if (win.appId === 'notes') callAppDispose(window.NotesApp, win.id);
         const disposeName = appGlobalName(win.appId);
@@ -11169,6 +11171,7 @@
             launchpad: { width: 1100, height: 700 },
             'system-info': { width: 800, height: 600 },
             'log-viewer': { width: 920, height: 640 },
+            systemguard: { width: 880, height: 650 },
             'agent-chat': { width: 800, height: 620 },
             'looper': { width: 1120, height: 720 },
             'easydrag': { width: 1320, height: 840 },
@@ -11673,7 +11676,7 @@
     const THUMB_HIDE_DELAY_MS = 140;
     const SENSITIVE_PREVIEW_APPS = new Set([
         'agent-chat', 'calendar', 'code-studio', 'contacts', 'editor', 'files', 'mailer',
-        'notes', 'people', 'quick-connect', 'quickconnect', 'settings', 'sheets', 'terminal', 'tresor', 'virtual-computers', 'writer'
+        'notes', 'people', 'quick-connect', 'quickconnect', 'settings', 'sheets', 'systemguard', 'terminal', 'tresor', 'virtual-computers', 'writer'
     ]);
     const PREVIEW_MAX_NODES = 512;
     const PREVIEW_MAX_TEXT_CHARS = 32 * 1024;
@@ -25546,6 +25549,13 @@ if (appId === 'system-info') {
                 return;
             }
             if (typeof window.SystemInfoApp.render === 'function') return window.SystemInfoApp.render(contentEl(id), id, Object.assign({}, context || {}, {esc, t, iconMarkup}));
+        }
+        if (appId === 'systemguard') {
+            if (!window.SystemGuardApp) {
+                window.AuraDesktopModules.loadAppScript('systemguard').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
         }
         if (appId === 'log-viewer') {
             if (!window.LogViewerApp) {

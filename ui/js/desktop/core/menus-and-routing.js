@@ -1723,6 +1723,13 @@ if (appId === 'system-info') {
             }
             if (typeof window.SystemInfoApp.render === 'function') return window.SystemInfoApp.render(contentEl(id), id, Object.assign({}, context || {}, {esc, t, iconMarkup}));
         }
+        if (appId === 'systemguard') {
+            if (!window.SystemGuardApp) {
+                window.AuraDesktopModules.loadAppScript('systemguard').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
+        }
         if (appId === 'log-viewer') {
             if (!window.LogViewerApp) {
                 window.AuraDesktopModules.loadAppScript('log-viewer').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

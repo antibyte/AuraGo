@@ -173,6 +173,11 @@ func DispatchToolCallResult(ctx context.Context, tc *ToolCall, dc *DispatchConte
 		if sourceWrite {
 			sourceLevel = sourceScan.Level
 			if sourceScan.Incomplete || controlScan.Incomplete || controlScan.Level >= security.ThreatHigh {
+				reason := security.QuarantineSuspicious
+				if sourceScan.Incomplete || controlScan.Incomplete {
+					reason = security.QuarantineIncomplete
+				}
+				reportGuardianToolDecision(dc, subject, security.ContentScanQuarantine(reason))
 				tc.GuardianBlocked, tc.GuardianBlockReason = true, "quarantine"
 				return ToolDispatchResult{Status: ToolResultDenied, Output: formatGuardianBlockedMessage(tc.Action, guardianQuarantineNotice, 0, false, false), IsError: true}
 			}
@@ -189,6 +194,7 @@ func DispatchToolCallResult(ctx context.Context, tc *ToolCall, dc *DispatchConte
 				result.Decision = security.DecisionQuarantine
 			}
 			if result.Decision == security.DecisionBlock {
+				reportGuardianToolDecision(dc, subject, result)
 				logger.Warn("[LLM Guardian] Blocked tool call",
 					"tool", tc.Action, "reason", result.Reason, "risk", result.RiskScore)
 				tc.GuardianBlocked = true
@@ -200,6 +206,7 @@ func DispatchToolCallResult(ctx context.Context, tc *ToolCall, dc *DispatchConte
 				}
 			}
 			if result.Decision == security.DecisionQuarantine {
+				reportGuardianToolDecision(dc, subject, result)
 				logger.Warn("[LLM Guardian] Quarantined tool call",
 					"tool", tc.Action, "reason", result.Reason, "risk", result.RiskScore)
 				tc.GuardianBlocked = true

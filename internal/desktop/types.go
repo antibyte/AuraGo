@@ -879,6 +879,7 @@ func BuiltinApps() []AppManifest {
 		{ID: "system-world", Name: "System World", Version: "1.0.0", Icon: "network", Entry: "builtin://system-world", Runtime: BuiltinRuntime, Category: "system", Description: "Immersive 3D world visualizing the living AuraGo system — integrations, knowledge graph, memory, missions, and agents in realtime.", Metadata: map[string]string{"open_maximized": "true"}},
 		{ID: "noisemaker", Name: "Noisemaker", Version: "1.0.0", Icon: "audio", Entry: "builtin://noisemaker", Runtime: BuiltinRuntime, Category: "media", Description: "Create AI-generated songs Suno-style: ideas, styles, lyrics and covers.", Permissions: []string{"notifications"}},
 		{ID: "log-viewer", Name: "Log Viewer", Version: "1.0.0", Icon: "monitor", Entry: "builtin://log-viewer", Runtime: BuiltinRuntime, Category: "dev", Description: "Browse and tail AuraGo log files with live streaming and filters."},
+		{ID: "systemguard", Name: "SystemGuard", Version: "1.0.0", Icon: "monitor", Entry: "builtin://systemguard", Runtime: BuiltinRuntime, Category: "dev", Description: "Review Guardian decisions and passively check the AuraGo runtime for security risks.", Metadata: map[string]string{"logo_path": "/img/desktop-icons/systemguard.svg"}},
 	}
 	for i := range apps {
 		apps[i].Builtin = true

@@ -1361,6 +1361,7 @@
             launchpad: { width: 1100, height: 700 },
             'system-info': { width: 800, height: 600 },
             'log-viewer': { width: 920, height: 640 },
+            systemguard: { width: 880, height: 650 },
             'agent-chat': { width: 800, height: 620 },
             'looper': { width: 1120, height: 720 },
             'easydrag': { width: 1320, height: 840 },

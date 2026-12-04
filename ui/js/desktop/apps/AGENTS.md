@@ -1,5 +1,10 @@
 # Desktop App Modules - Child DOX Contract
 
+## SystemGuard
+
+- `systemguard.js` mounts the overview, paginated Guardian decisions and check-level scan report. Use the existing Desktop admin HTTP session. The action follows live read-only policy and scan state. Stop remains available during read-only. Cancel polling and requests when the window closes.
+- Render evidence as text. Use the systemguard locale in all sixteen languages and preserve the existing configuration hint text. Taskbar previews show the app icon rather than report contents. Verify `TestDesktopSystemGuardBrowser` and namespace parity.
+
 ## App start logos
 
 - Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash uses the same logo in its first-run art slot.

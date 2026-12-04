@@ -313,6 +313,7 @@ func shouldBlockRocketChatPromptInjection(inputText string, guardian *security.G
 	if scan.Level < security.ThreatHigh {
 		return false
 	}
+	security.ReportGuardianIngressBlock("rocketchat", scan)
 	if logger != nil {
 		logger.Warn("[RocketChat] Prompt injection BLOCKED - message discarded",
 			"user", username, "level", scan.Level, "patterns", scan.Patterns)

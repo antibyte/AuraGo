@@ -1,0 +1,87 @@
+package ui
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"sync/atomic"
+	"testing"
+)
+
+func TestDesktopSystemGuardLocales(t *testing.T) {
+	en := storymakerLocale(t, "systemguard", "en")
+	for _, lang := range strings.Fields("cs da de el es fr hi it ja nl no pl pt sv zh") {
+		translations := storymakerLocale(t, "systemguard", lang)
+		if len(translations) != len(en) {
+			t.Errorf("%s has %d SystemGuard strings, want %d", lang, len(translations), len(en))
+		}
+		for key := range en {
+			if strings.TrimSpace(translations[key]) == "" {
+				t.Errorf("%s lacks %s", lang, key)
+			}
+		}
+	}
+}
+
+func TestDesktopSystemGuardBrowser(t *testing.T) {
+	var running atomic.Bool
+	var readonly atomic.Bool
+	page := desktopAuditBrowserWithAPI(t, map[string]http.Handler{
+		"/api/desktop/systemguard/": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch strings.TrimPrefix(r.URL.Path, "/api/desktop/systemguard/") {
+			case "state":
+				var active interface{}
+				if running.Load() {
+					active = map[string]string{"id": "test-run", "phase": "checking"}
+				}
+				json.NewEncoder(w).Encode(map[string]interface{}{
+					"scope": "native", "model": "fixture", "active": active, "readonly": readonly.Load(),
+					"guardian": map[string]bool{"local": true},
+					"last": json.RawMessage(`{"phase":"completed","review":"budget","finished_at":"2026-01-01T10:00:00Z","report":{
+						"scope":"native","platform":"Linux","version":"fixture","checks":[{"id":"listeners","status":"ok"}],"findings":[],
+						"sockets":[{"protocol":"tcp","address":"127.0.0.1","port":8080,"binding":"loopback","service":"<img id=unsafe-systemguard>"}]}}`),
+				})
+			case "scans":
+				running.Store(true)
+				w.WriteHeader(http.StatusAccepted)
+				fmt.Fprint(w, `{"id":"test-run","phase":"checking"}`)
+			case "scans/test-run/cancel":
+				running.Store(false)
+				w.WriteHeader(http.StatusNoContent)
+			case "events":
+				if r.URL.Query().Get("source") == "discord" {
+					fmt.Fprint(w, `{"items":[],"total":0,"limit":30,"offset":0}`)
+					return
+				}
+				fmt.Fprint(w, `{"items":[{"id":1,"timestamp":"2026-01-01T10:00:00Z","source":"telegram","stage":"incoming","decision":"block","reason":"suspicious"}],"total":1,"limit":30,"offset":0}`)
+			default:
+				http.NotFound(w, r)
+			}
+		}),
+	})
+	page.MustEval(`words=>Object.assign(window.fixtureWords,JSON.parse(words))`, readDesktopAssetText(t, "lang/systemguard/de.json"))
+	page.MustEval(`()=>auditTest.openApp('systemguard')`)
+	page.MustWait(`()=>document.querySelector('[data-sg-start]')?.disabled===false`)
+	page.MustElement(`[data-sg-tab="guardian"]`).MustClick()
+	page.MustWait(`()=>document.querySelector('.sg-event')?.textContent.includes('Telegram')`)
+	page.MustEval(`()=>{const el=document.querySelector('[data-sg-source]');el.value='discord';el.dispatchEvent(new Event('change'));}`)
+	page.MustWait(`()=>document.querySelector('[data-sg-events] .sg-empty')?.textContent.includes('Für diese Auswahl')`)
+	page.MustElement("[data-sg-start]").MustClick()
+	page.MustWait(`()=>document.querySelector('[data-sg-start]')?.textContent.includes('abbrechen')`)
+	readonly.Store(true)
+	page.MustElement("[data-sg-start]").MustClick()
+	page.MustWait(`()=>!document.querySelector('[data-sg-view="scan"]').hidden && document.querySelector('.sg-table')?.textContent.includes('127.0.0.1') && document.querySelector('[data-sg-start]').disabled`)
+	if page.MustEval(`()=>!!document.getElementById('unsafe-systemguard')`).Bool() {
+		t.Fatal("process evidence was interpreted as markup")
+	}
+	for _, theme := range []string{"standard", "fruity"} {
+		page.MustEval(`theme=>{auditTest.state.bootstrap.settings['appearance.theme']=theme;auditTest.applyDesktopSettings();}`, theme)
+		page.MustSetViewport(420, 740, 1, false)
+		page.MustEval(`()=>auditTest.refreshSpacesForViewport()`)
+		if !page.MustElement(".sg-window").MustVisible() {
+			t.Fatalf("SystemGuard is hidden in %s", theme)
+		}
+	}
+}

@@ -315,7 +315,7 @@ func (ew *EmailWatcher) notifyQuarantined(ctx context.Context, acct config.Email
 			return
 		}
 		reference := fmt.Sprintf("%s:%s:%d", acct.ID, acct.WatchFolder, item.uid)
-		notice := security.QuarantineNotice("email-watcher", reference, item.result)
+		notice := security.ReportedQuarantineNotice("email-watcher", "incoming", reference, item.result)
 		if err := ew.notifyAgent(ctx, notice, mailAccountEventID(acct, []uint32{item.uid}, "quarantine:"+string(item.result.QuarantineReason), item.identity)); err != nil {
 			ew.logger.Warn("[EmailWatcher] Quarantine notice delivery failed", "account", acct.ID, "uid", item.uid)
 			continue

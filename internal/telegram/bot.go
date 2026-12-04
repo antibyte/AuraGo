@@ -814,6 +814,7 @@ func shouldBlockTelegramPromptInjection(inputText string, guardian *security.Gua
 	if scan.Level < security.ThreatHigh {
 		return false
 	}
+	security.ReportGuardianIngressBlock("telegram", scan)
 	if logger != nil {
 		logger.Warn("[Telegram] Prompt injection BLOCKED - message discarded",
 			"user_id", userID, "level", scan.Level, "patterns", scan.Patterns)

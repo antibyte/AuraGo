@@ -67,7 +67,8 @@ func (s *Server) scanMeshCoreMessage(ctx context.Context, msg meshcore.Message) 
 	if guardian == nil {
 		guardian = security.NewGuardian(s.Logger)
 	}
-	if guardian.ScanForInjection(msg.Text).Level >= security.ThreatHigh {
+	if scan := guardian.ScanForInjection(msg.Text); scan.Level >= security.ThreatHigh {
+		security.ReportGuardianIngressBlock("meshcore", scan)
 		return meshcore.Review{Decision: "dangerous", Reason: "injection_detected"}
 	}
 	kind := "meshcore_external"
@@ -102,8 +103,10 @@ func (s *Server) scanMeshCoreMessage(ctx context.Context, msg meshcore.Message) 
 	}
 	if err != nil {
 		if code := minimalLoopBudgetCode(err); code != "" {
+			security.ReportGuardianDecision("meshcore", "incoming", "", "", security.GuardianResult{Decision: security.DecisionQuarantine, Reason: "fail-safe: spending policy"})
 			return meshcore.Review{Decision: "suspicious", Reason: code}
 		}
+		security.ReportGuardianDecision("meshcore", "incoming", "", "", security.ContentScanQuarantine(security.QuarantineUnavailable))
 		s.meshCoreIssue("security_check", true)
 		return blocked
 	}
@@ -115,6 +118,7 @@ func (s *Server) scanMeshCoreMessage(ctx context.Context, msg meshcore.Message) 
 	if result.Decision == security.DecisionBlock {
 		decision = "dangerous"
 	}
+	security.ReportGuardianDecision("meshcore", "incoming", "", "", result)
 	return meshcore.Review{Decision: decision, Reason: result.Reason}
 }
 func meshCoreMinimalContext(s *Server, cfg *config.Config, id string) *agent.DispatchContext {

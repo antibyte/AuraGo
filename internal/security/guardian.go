@@ -1013,6 +1013,7 @@ func (g *Guardian) sanitizeToolOutput(toolName, output string, trust toolOutputT
 			g.logger.Warn("[Guardian] Withheld external tool output, the scan was incomplete",
 				"tool", toolName, "bytes", len(output))
 		}
+		reportGuardianToolOutput(toolName, scan, QuarantineIncomplete)
 		return QuarantineNotice(toolName, "", ContentScanQuarantine(QuarantineIncomplete))
 	}
 	if trust == toolOutputExternal && hostile {
@@ -1020,6 +1021,7 @@ func (g *Guardian) sanitizeToolOutput(toolName, output string, trust toolOutputT
 			g.logger.Warn("[Guardian] Withheld external tool output",
 				"tool", toolName, "threat", scan.Level.String(), "patterns", scan.Patterns)
 		}
+		reportGuardianToolOutput(toolName, scan, QuarantineSuspicious)
 		return QuarantineNotice(toolName, "", ContentScanQuarantine(QuarantineSuspicious))
 	}
 	// External output that is delivered anyway but looks flagged gets a warning

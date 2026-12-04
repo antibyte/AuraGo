@@ -770,6 +770,10 @@
             styles: appStyles('/css/desktop-app-log-viewer.css'),
             scripts: ['/js/desktop/apps/log-viewer-filters.js', '/js/desktop/apps/log-viewer.js']
         },
+        systemguard: {
+            styles: appStyles('/css/desktop-app-systemguard.css'),
+            scripts: ['/js/desktop/apps/systemguard.js']
+        },
         'quick-connect': {
             styles: appStyles('/css/desktop-app-quick-connect.css', '/css/xterm.css'),
             modules: ['/js/vendor/novnc.min.js'],
@@ -1013,6 +1017,7 @@
         'system-world': ['sysworld'],
         storymaker: ['storymaker'],
         'chibi-sensei': ['chibi_sensei'],
+        systemguard: ['systemguard'],
         'viewer': ['viewer'],
         'viewer-3d': ['viewer'],
         'zipper': ['zipper'],

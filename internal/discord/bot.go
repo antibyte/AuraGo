@@ -848,6 +848,7 @@ func handleMessage(parent context.Context, s *discordgo.Session, m *discordgo.Me
 	// Security: Block prompt injection attempts (not just log them)
 	if guardian != nil {
 		if scan := guardian.ScanForInjection(inputText); scan.Level >= security.ThreatHigh {
+			security.ReportGuardianIngressBlock("discord", scan)
 			logger.Warn("[Discord] Prompt injection BLOCKED — message discarded",
 				"user", m.Author.Username, "level", scan.Level, "patterns", scan.Patterns)
 			sendDiscordNotice(ctx, s, m.ChannelID, "⚠️ Your message was blocked by the security guardian.", logger)

@@ -400,7 +400,7 @@ func (s *Service) handleMessage(ctx context.Context, msg Message) error {
 	}
 	var prompt string
 	if quarantine != nil {
-		prompt = security.QuarantineNotice("agentmail", msg.ID, *quarantine)
+		prompt = security.ReportedQuarantineNotice("agentmail", "incoming", msg.ID, *quarantine)
 	} else {
 		prompt = BuildNotificationPrompt(s.cfg.InboxID, msg, s.relaySheet)
 	}

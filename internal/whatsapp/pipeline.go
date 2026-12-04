@@ -430,6 +430,7 @@ func shouldBlockWhatsAppPromptInjection(inputText string, guardian *security.Gua
 	if scan.Level < security.ThreatHigh {
 		return false
 	}
+	security.ReportGuardianIngressBlock("whatsapp", scan)
 	if logger != nil {
 		logger.Warn("[WhatsApp] Prompt injection BLOCKED - message discarded",
 			"sender", maskJID(owner), "level", scan.Level, "patterns", scan.Patterns)
