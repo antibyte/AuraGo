@@ -9,6 +9,8 @@
     const PICTO = 88;
     const RING_PAD = 4;
     const STEP_IDS = ['buy', 'plan', 'land', 'sell'];
+    // the four loop steps of the welcome card (full keys, so the locale parity test can see them)
+    const WELCOME_STEPS = ['startrader.guide.welcome.step1', 'startrader.guide.welcome.step2', 'startrader.guide.welcome.step3', 'startrader.guide.welcome.step4'];
     const AMBER = '#ffc861';
     const ORANGE = '#e0662d';
     const TEAL = '#3fb6a8';
@@ -273,7 +275,7 @@
                 return el('li', { className: 'stt-guide-step' }, [
                     pic,
                     el('span', { className: 'stt-guide-step__n', text: String(i + 1), attrs: { 'aria-hidden': 'true' } }),
-                    el('span', { className: 'stt-guide-step__text', text: t('startrader.guide.welcome.step' + (i + 1)) })
+                    el('span', { className: 'stt-guide-step__text', text: t(WELCOME_STEPS[i]) })
                 ]);
             });
             const go = kit.button({ kind: 'primary', size: 'lg', labelKey: 'startrader.guide.welcome.go', hotkey: '↵', onClick: function () { onGo(true); drop(go); } });
