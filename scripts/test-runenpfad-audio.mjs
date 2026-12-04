@@ -11,7 +11,7 @@ sandbox.globalThis = sandbox;
 sandbox.fetch = () => Promise.reject(new Error('offline test'));
 vm.createContext(sandbox);
 const load = (rel) => vm.runInContext(fs.readFileSync(path.join(root, 'ui/js/desktop/apps/runenpfad', rel), 'utf8'), sandbox, { filename: rel });
-['biomes.js', 'fx.js', 'physics.js', 'behaviors.js', 'bosses.js', 'audio-dsp.js', 'sfx.js', 'sfx-rooms.js', 'sfx-deeps.js', 'audio-mix.js', 'audio.js', 'music-voices.js', 'music.js', 'music-scores.js', 'duel-music.js', 'place-music.js', 'story-music.js', 'deeps-music.js'].forEach(load);
+['biomes.js', 'fx.js', 'physics.js', 'behaviors.js', 'bosses.js', 'audio-dsp.js', 'sfx.js', 'sfx-rooms.js', 'sfx-deeps.js', 'sfx-sky.js', 'audio-mix.js', 'audio.js', 'music-voices.js', 'music.js', 'music-scores.js', 'duel-music.js', 'place-music.js', 'story-music.js', 'deeps-music.js', 'music-sky.js'].forEach(load);
 const Mix = sandbox.RunenpfadAudioMix;
 const Audio = sandbox.RunenpfadAudio;
 const Sfx = sandbox.RunenpfadSfx;
@@ -60,7 +60,9 @@ const CONTRACT_EVENTS = [
     'rune_pickup', 'rune_expire', 'rune_shield_break', 'rune_zap', 'resonance_start', 'resonance_rune', 'resonance_complete', 'resonance_expire', 'sky_ray_board', 'sky_ray_leap',
     'moth_tell', 'moth_dive', 'toad_tell', 'toad_wave', 'roller_turn', 'moon_step',
     'geyser_burst', 'switch_on', 'gate_open', 'jet_warn', 'jet_fire',
-    'boss_intro', 'boss_phase', 'boss_defeat', 'boss_slam', 'boss_telegraph', 'boss_attack', 'enemy_attack', 'enemy_dive'
+    'boss_intro', 'boss_phase', 'boss_defeat', 'boss_slam', 'boss_telegraph', 'boss_attack', 'enemy_attack', 'enemy_dive',
+    // round 13: moves, charge, bolt, blink, stun, badges
+    'wall_slide', 'wall_jump', 'ledge_grab', 'ledge_climb', 'charge_start', 'charge_full', 'charge_release', 'attack_bolt', 'bolt_hit', 'blink', 'in_blink', 'player_stun', 'badge_earned'
 ];
 CONTRACT_EVENTS.forEach((type) => assert.ok(Audio.CUE_MAP[type] || Sfx.CUES[type], `cue missing for ${type}`));
 assert.equal(Audio.CUE_MAP.jump.synth, 'hop', 'the common jump is a soft pitched hop, with only a quiet sample under it');
@@ -389,9 +391,16 @@ r4.dispose();
 
 // ---- 4. music builds every biome and boss theme ----
 const themeIds = Object.keys(Music.THEMES);
-['woodland', 'cavern', 'desert', 'glacier', 'citadel'].forEach((b) => assert.ok(Music.THEMES[b] && Music.THEMES['boss_' + b]));
+['woodland', 'cavern', 'desert', 'glacier', 'citadel', 'skyreach'].forEach((b) => assert.ok(Music.THEMES[b] && Music.THEMES['boss_' + b]));
 const bossInstr = new Set(['woodland', 'cavern', 'desert', 'glacier', 'citadel'].map((b) => Music.THEMES['boss_' + b].leadInstr));
 assert.equal(bossInstr.size, 5, 'each boss has its own lead instrument');
+assert.ok(Music.THEMES.skyreach.biome === 'skyreach' && !Music.THEMES.skyreach.boss && Music.THEMES.boss_skyreach.biome === 'skyreach' && Music.THEMES.boss_skyreach.boss, 'sky themes are bound to the skyreach biome');
+assert.ok(Music.THEMES.skyreach.scaleName === 'lydian' && Music.THEMES.skyreach.bpm >= 88 && Music.THEMES.skyreach.bpm <= 96, 'skyreach is an airy lydian loop near 92 bpm');
+assert.ok(Music.THEMES.boss_skyreach.scale.includes(3) && !Music.THEMES.boss_skyreach.scale.includes(4) && Music.THEMES.boss_skyreach.bpm > 120, 'the eagle theme is a minor-third, fast loop');
+assert.equal(Music.themeIdFor({ stage: { biome: { id: 'skyreach' } } }, false), 'skyreach');
+assert.equal(Music.themeIdFor({ stage: { biome: { id: 'skyreach' } } }, true), 'boss_skyreach');
+assert.ok(Audio.REVERBS.skyreach && Audio.REVERBS.skyreach.seconds === 1.8 && Audio.REVERBS.skyreach.wet === 0.12, 'skyreach has its own room');
+assert.ok(Audio.BOSS_VOICES.skyreach && Audio.BOSS_VOICES.skyreach.every((v) => Audio.hasSynth(v.synth)), 'the eagle has a voice');
 assert.ok(Music.THEMES.boss_desert.scale.includes(1) && Music.THEMES.boss_desert.scale.includes(3), 'desert boss stays dark (flat 2nd, minor 3rd)');
 const stage = { id: 3, biome: { id: 'woodland' }, enemies: [], bossId: null };
 const sim = { stage, player: { x: 0, y: 0 }, state: 'playing', events: [], bossIntro: null };
@@ -828,7 +837,77 @@ assert.equal(PlaceMusic.themeFor(interiorSim('in_obs')), 'in_obs');
     assert.ok(!Music.intensityFor(guardianSim(null)).bossAlive, 'no guardian, no boss drama');
     assert.equal(Music.themeIdFor(guardianSim({ state: 'chase' }), true), 'in_obs', 'the place theme keeps playing during the guardian fight');
 }
-['audio-dsp.js', 'sfx.js', 'sfx-rooms.js', 'sfx-deeps.js', 'audio-mix.js', 'audio.js', 'music-voices.js', 'music.js', 'music-scores.js', 'duel-music.js', 'place-music.js', 'story-music.js', 'deeps-music.js'].forEach((rel) => {
+// ---- 8. round 13: sky cues, trims, sound fixes, skyreach routing, sky art ----
+{
+    const eventCue = (type) => Audio.CUE_MAP[type] || Sfx.CUES[type];
+    ['wall_slide', 'wall_jump', 'ledge_grab', 'ledge_climb', 'charge_start', 'charge_full', 'charge_release', 'attack_bolt', 'bolt_hit', 'blink', 'in_blink', 'player_stun', 'badge_earned'].forEach((type) => {
+        assert.ok(eventCue(type) && (eventCue(type).synth || eventCue(type).by), type + ' has a synthesized voice');
+        assert.ok(Object.prototype.hasOwnProperty.call(Mix.TRIM, type), 'TRIM key missing for ' + type);
+    });
+    ['melee', 'arrow', 'bolt'].forEach((k) => {
+        assert.ok(Sfx.CUES.charge_release.by.map[k] && Object.prototype.hasOwnProperty.call(Mix.TRIM, 'charge_release:' + k), 'charge_release voice and trim for ' + k);
+    });
+    assert.equal(new Set(['melee', 'arrow', 'bolt'].map((k) => Sfx.CUES.charge_release.by.map[k].synth)).size, 3, 'each hero kind releases its own sound');
+    ['gust', 'lightning'].forEach((k) => {
+        assert.ok(Audio.CUE_MAP.boss_telegraph.by.map[k] && Audio.CUE_MAP.boss_attack.by.map[k], 'boss telegraph and attack voice for ' + k);
+        ['boss_telegraph', 'boss_attack'].forEach((type) => assert.ok(Object.prototype.hasOwnProperty.call(Mix.TRIM, type + ':' + k), 'TRIM key for ' + type + ':' + k));
+        assert.notEqual(Audio.CUE_MAP.boss_telegraph.by.map[k].synth, Audio.CUE_MAP.boss_attack.by.map[k].synth, k + ' tell differs from its attack');
+    });
+    assert.ok(Audio.CUE_MAP.in_attack.by.map.runeweaver && Object.prototype.hasOwnProperty.call(Mix.TRIM, 'in_attack:runeweaver'), 'the rune-weaver has an interior attack sound');
+    const timeOf = (a) => JSON.stringify(a);
+    assert.notEqual(timeOf(Audio.CUE_MAP.in_attack.by.map.runeweaver), timeOf(Audio.CUE_MAP.in_attack.by.map.ranger), 'her staff does not sound like the bow');
+    // the steam recipe is smooth noise: no oscillator at all (a 6 Hz tremolo reads as a snare roll), the cut tick is a fuller multi-layer click
+    const probe = (name) => {
+        const kinds = { osc: 0, noise: 0 };
+        const mk = (kind) => { const n = node(kind); if (kind === 'createOscillator') kinds.osc++; if (kind === 'createBufferSource') kinds.noise++; return n; };
+        const pctx = new FakeContext();
+        ['createOscillator', 'createBufferSource'].forEach((m) => { pctx[m] = () => mk(m); });
+        Sfx.SYNTHS[name](pctx, node('noise'), node('dest'), 1, { gain: 0.5, sr: 1, v: 0 });
+        return kinds;
+    };
+    assert.equal(probe('steam').osc, 1, 'steam has no LFO: the only oscillator is the silent anchor every recipe returns');
+    assert.ok(probe('steam').noise >= 3, 'steam is layered smooth noise');
+    assert.ok(probe('cuttick').osc + probe('cuttick').noise >= 4, 'the cut tick is a fuller click');
+    // skyreach routing: the stage reverb beats the wind-strong guess (desert), and the mix hands it to the controller
+    const skyStage = { biome: { id: 'skyreach' }, ambience: { primary: 'wind-strong', secondary: 'wind-gentle', reverb: 'skyreach' } };
+    const skyAmb = Mix.ambienceFor({ stage: skyStage });
+    assert.equal(skyAmb.biome, 'skyreach', 'ambienceFor carries the skyreach reverb');
+    assert.equal(skyAmb.primary, 'wind-strong');
+    assert.equal(skyStage.ambience.biome, undefined, 'the stage ambience is not mutated');
+    assert.equal(Mix.ambienceFor({ stage: { biome: { id: 'desert' }, ambience: { primary: 'wind-strong', secondary: '' } } }).biome, undefined, 'desert keeps the sample-based guess');
+    const skyCtl = Audio.createAudioController({ manifest });
+    skyCtl.unlock();
+    sandbox.__t += 5;
+    skyCtl.setAmbience(skyAmb);
+    skyCtl.handleEvents([{ type: 'blink', detail: { x: 1, y: 1 } }, { type: 'boss_attack', detail: { pattern: 'gust', x: 1, y: 1 } }, { type: 'boss_attack', detail: { pattern: 'lightning', x: 1, y: 1 } }], null, null);
+    skyCtl.dispose();
+}
+{
+    // sky-art: the view hook draws pillars, the gust and lightning telegraphs and the bolt on a recording canvas context.
+    const calls = [];
+    const g2 = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => { calls.push(String(k)); return k === 'createLinearGradient' ? { addColorStop() {} } : undefined; }), set: (t, k, v) => { t[k] = v; return true; } });
+    const SkyArt = sandbox.RunenpfadSkyArt || (vm.runInContext(fs.readFileSync(path.join(root, 'ui/js/desktop/apps/runenpfad/sky-art.js'), 'utf8'), sandbox), sandbox.RunenpfadSkyArt);
+    assert.ok(SkyArt && typeof SkyArt.create === 'function', 'RunenpfadSkyArt.create exists');
+    assert.equal(SkyArt.create(null), null, 'no context, no hook');
+    const art = SkyArt.create({ ctx: g2 });
+    const view = { sx: 0, sy: 0, viewW: 900, viewH: 500, zoom: 1, nowSec: 3, reducedMotion: false };
+    const boss = { dead: false, def: { boss: true }, x: 300, telegraph: { kind: 'gust', x: 300, y: 400, t: 0.4, dur: 0.9, dir: 1 } };
+    const sim = { stage: { groundY: 400, skyPillars: [{ x: 300, y: 400, w: 30, h: 84 }, { x: 600, y: 400, w: 30, h: 84 }], enemies: [boss] }, tempHazards: [{ kind: 'lightning', x: 200, y: 180, w: 36, h: 220, t: 0.2, dur: 0.35, damage: 1 }, { kind: 'fire', x: 0, y: 0, w: 10, h: 10, t: 1, dur: 1 }], wind: null };
+    art.drawWorld(sim, view);
+    art.drawOverlay(sim, view);
+    boss.telegraph = { kind: 'lightning', x: 300, y: 400, t: 0.5, dur: 1, xs: [250, 520] };
+    art.drawOverlay(sim, view);
+    assert.ok(calls.includes('strokeRect') && calls.includes('stroke') && calls.includes('ellipse'), 'sky art paints');
+    const before = calls.length;
+    art.drawOverlay({ stage: { groundY: 400, enemies: [] }, tempHazards: [] }, view);
+    art.drawWorld({ stage: { groundY: 400, enemies: [] }, tempHazards: [] }, view);
+    assert.equal(calls.length, before, 'nothing to draw outside the eagle fight');
+    // reduced motion: no screen flash fill from the bolt (no flicker, no flash)
+    calls.length = 0;
+    art.drawOverlay({ stage: { groundY: 400, enemies: [] }, tempHazards: [{ kind: 'lightning', x: 200, y: 180, w: 36, h: 220, t: 0.2, dur: 0.35 }] }, Object.assign({}, view, { reducedMotion: true }));
+    assert.ok(!calls.includes('fillRect'), 'reduced motion draws no flash');
+}
+['audio-dsp.js', 'sfx.js', 'sfx-rooms.js', 'sfx-deeps.js', 'sfx-sky.js', 'audio-mix.js', 'audio.js', 'music-voices.js', 'music.js', 'music-scores.js', 'duel-music.js', 'place-music.js', 'story-music.js', 'deeps-music.js', 'music-sky.js', 'sky-art.js'].forEach((rel) => {
     const src = fs.readFileSync(path.join(root, 'ui/js/desktop/apps/runenpfad', rel), 'utf8');
     assert.ok(!src.includes('Math.random') && !src.includes('Date.now'), rel + ' stays deterministic');
     assert.ok(!/https?:\/\//.test(src), rel + ' has no URL strings');

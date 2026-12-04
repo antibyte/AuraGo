@@ -17,7 +17,8 @@
         cavern: { lift: [0.004, 0.000, 0.012], gain: [0.96, 0.98, 1.06], gamma: 0.97, sat: 0.98 },
         desert: { lift: [0.008, 0.003, 0.000], gain: [1.06, 1.00, 0.90], gamma: 1.02, sat: 1.06 },
         glacier: { lift: [0.000, 0.004, 0.010], gain: [0.94, 1.00, 1.08], gamma: 1.02, sat: 0.97 },
-        citadel: { lift: [0.006, 0.000, 0.006], gain: [1.04, 0.96, 1.02], gamma: 1.04, sat: 1.04 }
+        citadel: { lift: [0.006, 0.000, 0.006], gain: [1.04, 0.96, 1.02], gamma: 1.04, sat: 1.04 },
+        skyreach: { lift: [0.004, 0.004, 0.012], gain: [0.97, 1.00, 1.07], gamma: 0.99, sat: 1.04 }
     };
 
     const VERT = '#version 300 es\n' +

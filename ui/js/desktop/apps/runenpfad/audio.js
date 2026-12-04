@@ -28,7 +28,8 @@
         cavern: { seconds: 2.7, wet: 0.34 },
         desert: { seconds: 1.3, wet: 0.14 },
         glacier: { seconds: 2.3, wet: 0.27 },
-        citadel: { seconds: 2.2, wet: 0.24 }
+        citadel: { seconds: 2.2, wet: 0.24 },
+        skyreach: { seconds: 1.8, wet: 0.12 }
     };
 
     const DUCK_EVENTS = {
@@ -61,7 +62,9 @@
         fire_strip: { sound: 'fire', gain: 0.7, also: [{ synth: 'flame', sg: 0.6 }] },
         strafe: { sound: 'fire', gain: 0.8, rate: 0.7, synth: 'dragonbreath', sg: 0.85, also: [{ synth: 'dragonpass', sg: 0.6 }], voice: { gain: 0.6, sr: 1, short: true } },
         fireballs: { sound: 'fire', gain: 0.5, rate: 1.2, synth: 'fwoosh', sg: 0.6, sr: 0.7, also: [{ synth: 'fwoosh', sg: 0.5, sr: 0.9, delay: 0.14 }, { synth: 'fwoosh', sg: 0.45, sr: 1.1, delay: 0.28 }] },
-        roar: { sound: 'thunder', gain: 0.5, rate: 0.7, synth: 'dragonroar', sg: 0.95, also: [{ synth: 'boom', sg: 0.5, sr: 0.6 }] }
+        roar: { sound: 'thunder', gain: 0.5, rate: 0.7, synth: 'dragonroar', sg: 0.95, also: [{ synth: 'boom', sg: 0.5, sr: 0.6 }] },
+        gust: { sound: 'wind-strong', gain: 0.5, synth: 'whoosh', sg: 0.5, sr: 0.5 },
+        lightning: { sound: 'thunder', gain: 0.6, rate: 1.2, synth: 'crack', sg: 0.7 }
     };
     BOSS_ATTACKS.pound = BOSS_ATTACKS.ground_pound;
     BOSS_ATTACKS.groundfire = BOSS_ATTACKS.fire_strip;
@@ -80,6 +83,8 @@
         roar: { synth: 'dragonwarn', sg: 0.6, sr: 1.1 },
         missiles: { synth: 'ratchet', sg: 0.5 },
         fire: { synth: 'hiss', sg: 0.5, also: [{ synth: 'charge', sg: 0.2, sr: 0.5 }] },
+        gust: { synth: 'whoosh', sg: 0.3, sr: 0.5 },
+        lightning: { synth: 'hiss', sg: 0.4, also: [{ synth: 'charge', sg: 0.3, sr: 2.2 }] },
         '*': { synth: 'warn', sg: 0.3, sr: 1 }
     };
     const BOSS_VOICES = {
@@ -87,7 +92,8 @@
         cavern: [{ synth: 'roar', sr: 1.45 }],
         desert: [{ synth: 'servo', sr: 0.9 }],
         glacier: [{ synth: 'rotor', sr: 1 }],
-        citadel: [{ synth: 'servo', sr: 0.6 }, { synth: 'clank', sr: 0.7 }]
+        citadel: [{ synth: 'servo', sr: 0.6 }, { synth: 'clank', sr: 0.7 }],
+        skyreach: [{ synth: 'screech', sr: 0.55 }]
     };
     const DRAGON_VOICES = { ember: [{ synth: 'dragonroar', sr: 1 }], frost: [{ synth: 'dragonroar_frost', sr: 1 }] };
     const DRAGON_PATTERNS = { strafe: 1, fireballs: 1, roar: 1 };
@@ -156,6 +162,11 @@
     if (root.RunenpfadSfx && root.RunenpfadSfx.MOB_VOICES) {
         Object.assign(MOB_TELLS, root.RunenpfadSfx.MOB_VOICES.tell);
         Object.assign(MOB_ATTACKS, root.RunenpfadSfx.MOB_VOICES.attack);
+    }
+    // The sky eagle's gust and lightning get their own recipes when sfx-sky.js is loaded (the entries above stay as the fallback).
+    if (root.RunenpfadSfx && root.RunenpfadSfx.SKY_PATTERNS) {
+        Object.assign(BOSS_TELEGRAPHS, root.RunenpfadSfx.SKY_PATTERNS.tell);
+        Object.assign(BOSS_ATTACKS, root.RunenpfadSfx.SKY_PATTERNS.attack);
     }
 
     const CUE_MAP = {
@@ -325,7 +336,7 @@
         place_room: { sound: false, gain: 0.4, cooldown: 300, synth: 'creak', sg: 0.6, sr: 1.5, also: [{ synth: 'impact', sg: 0.3, sr: 0.9, delay: 0.2 }] },
         place_ko: { sound: false, gain: 0.5, cooldown: 500, synth: 'impact', sg: 0.5, sr: 0.5, also: [{ synth: 'down', sg: 0.4, sr: 0.6, delay: 0.1 }] },
         in_step: { sound: false, gain: 0.3, cooldown: 280, vary: 0.14, synth: 'softstep', sg: 0.3 },
-        in_attack: { sound: false, gain: 0.5, cooldown: 110, vary: 0.1, by: { key: 'hero', map: { knight: { synth: 'sword', sg: 1.0, sr: 0.8 }, ranger: { synth: 'whoosh', sg: 0.28, sr: 1.5, also: [{ synth: 'twang', sg: 0.78, sr: 1.15 }] }, '*': { synth: 'whoosh', sg: 0.4 } } } },
+        in_attack: { sound: false, gain: 0.5, cooldown: 110, vary: 0.1, by: { key: 'hero', map: { knight: { synth: 'sword', sg: 1.0, sr: 0.8 }, ranger: { synth: 'whoosh', sg: 0.28, sr: 1.5, also: [{ synth: 'twang', sg: 0.78, sr: 1.15 }] }, runeweaver: { synth: 'whoosh', sg: 0.22, sr: 1.7, also: [{ synth: 'sk_bolt_cast', sg: 0.6, sr: 1.1 }] }, '*': { synth: 'whoosh', sg: 0.4 } } } },
         in_dash: { sound: false, gain: 0.36, cooldown: 140, synth: 'whoosh', sg: 0.4, sr: 1.3 },
         in_hit: { sound: false, gain: 0.6, cooldown: 70, vary: 0.14, by: { key: 'target', map: { hero: { sound: 'impact-flesh', gain: 0.66, synth: 'impact', sg: 0.35, sr: 1.3 }, '*': { synth: 'squelch', sg: 0.5, also: [{ synth: 'impact', sg: 0.3, sr: 0.9 }] } } } },
         in_mob_tell: { sound: false, gain: 0.4, cooldown: 250, by: { key: 'kind', map: MOB_TELLS } },
@@ -715,9 +726,11 @@
             next.level = spec && typeof spec.level === 'number' && spec.level >= 0 ? spec.level : 1;
             if (!next.tertiary && DRIP_BEDS[BIOME_BY_AMBIENCE[next.primary]]) next.tertiary = DRIP_BEDS[BIOME_BY_AMBIENCE[next.primary]];
             next.tertiary = next.tertiary || '';
+            next.biome = spec && typeof spec === 'object' && REVERBS[spec.biome] ? spec.biome : '';
             const prev = ambienceSpec;
             ambienceSpec = next;
-            if (BIOME_BY_AMBIENCE[next.primary] && BIOME_BY_AMBIENCE[next.primary] !== biome) applyBiome(BIOME_BY_AMBIENCE[next.primary]);
+            const roomBiome = next.biome || BIOME_BY_AMBIENCE[next.primary]; // a stage reverb beats the sample guess (wind-strong would be desert)
+            if (roomBiome && roomBiome !== biome) applyBiome(roomBiome);
             if (next.primary === prev.primary && next.secondary === prev.secondary && next.tertiary === prev.tertiary) {
                 if (next.level !== prev.level) applyAmbienceGain();
                 return;
@@ -922,7 +935,7 @@
             }
             if (worldAmbience) {
                 const spec = typeof worldAmbience === 'string' ? { primary: worldAmbience, secondary: '' } : worldAmbience;
-                if ((spec.primary !== ambienceSpec.primary || spec.secondary !== ambienceSpec.secondary || (typeof spec.level === 'number' ? spec.level : 1) !== ambienceSpec.level) && enabled && active) setAmbience(spec);
+                if ((spec.primary !== ambienceSpec.primary || spec.secondary !== ambienceSpec.secondary || (typeof spec.level === 'number' ? spec.level : 1) !== ambienceSpec.level || (REVERBS[spec.biome] ? spec.biome : '') !== (ambienceSpec.biome || '')) && enabled && active) setAmbience(spec);
             }
         }
 

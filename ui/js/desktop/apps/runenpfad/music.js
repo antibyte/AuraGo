@@ -203,7 +203,7 @@
         return out;
     }
 
-    const BOSS_INTRO_STEPS = { woodland: [0, 7], cavern: [0, 1, 7], desert: [0, 1, 7], glacier: [0, 6, 7], citadel: [0, 3, 6] };
+    const BOSS_INTRO_STEPS = { woodland: [0, 7], cavern: [0, 1, 7], desert: [0, 1, 7], glacier: [0, 6, 7], citadel: [0, 3, 6], skyreach: [0, 4, 7] };
 
     function biomeOf(sim) {
         const stage = sim && sim.stage;
@@ -529,7 +529,7 @@
             lastTempoMul = deck.tempoMul;
             if (master) {
                 master.setTempo(deck.theme.bpm * deck.tempoMul);
-                master.setAmbientWet(deck.theme.biome === 'cavern' || deck.theme.biome === 'glacier' || deck.theme.biome === 'citadel' ? 0.42 : 0.28);
+                master.setAmbientWet(deck.theme.biome === 'cavern' || deck.theme.biome === 'glacier' || deck.theme.biome === 'citadel' || deck.theme.biome === 'skyreach' ? 0.42 : 0.28);
             }
             decks.push(deck);
             curDeck = deck;

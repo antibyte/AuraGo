@@ -141,6 +141,33 @@
             weather: { kind: 'ember', color: '#fb7185', color2: '#fbbf24', density: 34, speed: 30, size: 2.6 },
             grade: { color: '#1a0a18', alpha: 0.22 },
             ambience: { primary: 'industrial', secondary: 'engine' }
+        },
+        {
+            // Skyreach: a pale blue-violet sky with an aurora at the zenith and clouds below the isles; wind carries pale leaves.
+            id: 'skyreach',
+            sky: ['#3a3f8f', '#7f8fd8', '#cfe3fb'],
+            celestial: { color: '#fffbe8', glow: '#cfe3ff', radius: 50, x: 0.28, y: 0.2, alpha: 0.6, rays: true, halo: 4 },
+            layers: [
+                { style: 'peaks', base: 'peaks', color: '#8b9ce0', factor: 0.04, lift: -0.3, span: 300, amp: 200, cells: 5, seed: 173, facets: true, mist: 0.55 },
+                { style: 'none', base: 'hills', color: '#7d8fd6', factor: 0.1, lift: -0.2, span: 220, amp: 60, cells: 6, seed: 181, mist: 0.45 },
+                { style: 'rocks', base: 'hills', color: '#6f80c8', factor: 0.2, lift: -0.13, span: 220, amp: 44, cells: 8, seed: 191, mist: 0.3 },
+                { style: 'none', base: 'flat', color: '#c9dcf6', factor: 0.34, lift: -0.04, span: 200, amp: 12, cells: 9, seed: 197, mist: 0.2 }
+            ],
+            stars: { count: 36, alpha: 0.4, color: '#ffffff' },
+            aurora: { colors: ['#7ee8fa', '#a78bfa', '#f0abfc'], alpha: 0.34 },
+            art: {
+                sheets: { far: 'bg-skyreach-far', mid: 'bg-skyreach-mid', near: 'bg-skyreach-near' },
+                far: { frac: 0.5, lift: -0.04, factor: 0.15, color: '#8b9ce0', haze: 0.4, dark: 0 },
+                mid: { factor: 0.38, lift: -0.075, amp: 16, cells: 9, seed: 351, body: '#6f80c8', scale: 0.62, gap: [220, 480], color: '#8b9ce0', haze: 0.42, dark: 0.06 },
+                near: { factor: 0.68, lift: 0, scale: 0.4, gap: [140, 340], body: '#4d5bab', color: '#6674c0', haze: 0.25, dark: 0.3 }
+            },
+            clouds: { color: '#ffffff', alpha: 0.3, speed: 12, count: 9, y: 0.62, scale: 1.6 },
+            surface: { grass: { color: '#9fe0c8', color2: '#e0fff4', density: 0.4 } },
+            fog: { color: '#dbe8ff', alpha: 0.14 },
+            light: { ambient: 0.06, color: '#fff6dc', radius: 220, player: 0.45 },
+            weather: { kind: 'leaf', color: '#e0f2fe', color2: '#fbcfe8', density: 22, speed: 48, size: 2.6 },
+            grade: { color: '#2a2f7a', alpha: 0.08 },
+            ambience: { primary: 'wind-strong', secondary: 'wind-gentle', reverb: 'skyreach' }
         }
     ];
 

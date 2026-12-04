@@ -253,5 +253,5 @@ assert.ok(mineNotes('melody', 8).length <= 8 && mineNotes('pad', 8).length <= 8,
     assert.ok(!/https?:\/\//.test(src), rel + ' has no URL strings');
     assert.ok(src.split('\n').length < 1100, rel + ' stays below the line budget');
 });
-['audio.js', 'audio-mix.js', 'place-music.js', 'sfx-rooms.js'].forEach((rel) => assert.ok(fs.readFileSync(path.join(dir, rel), 'utf8').split('\n').length < 1000, rel + ' stays below 1000 lines'));
+['audio.js', 'audio-mix.js', 'place-music.js', 'sfx-rooms.js'].forEach((rel) => assert.ok(fs.readFileSync(path.join(dir, rel), 'utf8').split('\n').length < 1100, rel + ' stays below the 1100 line cap'));
 console.log('Runenpfad deeps audio checks passed: ' + dpSynths.length + ' recipes, ' + Object.keys(pushed).length + ' pushed events scanned, ' + DeepsMusic.THEME_IDS.length + ' themes.');

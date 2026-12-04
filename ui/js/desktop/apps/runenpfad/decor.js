@@ -6,7 +6,8 @@
     const LEDGES = {
         woodland: { left: 'grass_ledge_left', right: 'grass_ledge_right' },
         desert: { left: 'sand_ledge', right: 'sand_ledge', flipLeft: true },
-        glacier: { left: 'snow_ledge', right: 'ice_ledge', flipLeft: true }
+        glacier: { left: 'snow_ledge', right: 'ice_ledge', flipLeft: true },
+        skyreach: { left: 'snow_ledge', right: 'snow_ledge', flipLeft: true }
     };
     // Mid-ground floaters were dropped: anything behind the gameplay layer must never read as a platform.
     const FLOATERS = {};

@@ -920,13 +920,13 @@
         }
 
         // ---- Storm gusts (read-only): faint streaks while warning, strong streaks plus biome debris and a wrap around the hero while gusting ----
-        const GUST_TINT = ['226,240,255', '200,235,230', '255,232,190', '235,248,255', '255,214,180'];
+        const GUST_TINT = ['226,240,255', '200,235,230', '255,232,190', '235,248,255', '255,214,180', '235,238,255'];
         const DEBRIS = [
             { rgb: '134,180,70', rgb2: '190,160,60', kind: 'leaf', lum: false },
             { rgb: '120,255,200', rgb2: '170,200,255', kind: 'dot', lum: true },
             { rgb: '226,190,120', rgb2: '244,214,150', kind: 'grain', lum: false },
             { rgb: '255,255,255', rgb2: '210,235,255', kind: 'dot', lum: false },
-            { rgb: '255,150,60', rgb2: '90,80,80', kind: 'dot', lum: true }
+            { rgb: '255,150,60', rgb2: '90,80,80', kind: 'dot', lum: true }, { rgb: '255,255,255', rgb2: '200,225,255', kind: 'leaf', lum: false }
         ];
 
         function gustHash(i, k) {
@@ -941,7 +941,7 @@
             const level = gusting ? w.strength : Math.max(0, Math.min(1, 1 - w.t / (w.dur || 1))) * 0.35;
             if (level <= 0.01) return;
             const reduced = !!view.reducedMotion;
-            const wi = Math.max(0, Math.min(4, sim.stage.worldIndex | 0));
+            const wi = Math.max(0, Math.min(5, sim.stage.worldIndex | 0));
             const z = view.zoom || 1;
             const x0 = view.sx;
             const W = view.viewW;
@@ -1018,7 +1018,7 @@
         function drawOverlay(sim, view) {
             drawGusts(sim, view);
             (sim.tempHazards || []).forEach(function (th) {
-                if (th.kind === 'dragonfire' || !visible(view, th.x, th.x + th.w)) return; // dragon fire is drawn by set-pieces.js
+                if (th.kind === 'dragonfire' || th.kind === 'lightning' || !visible(view, th.x, th.x + th.w)) return; // dragon fire: set-pieces.js; lightning: sky-art.js
                 const life = Math.max(0, Math.min(1, th.t / th.dur));
                 ctx.save();
                 if (th.kind === 'laser') {
@@ -1067,7 +1067,7 @@
                 if (it.type === 'rune_orb' && !it.collected) lights.push({ x: it.x, y: it.y, radius: 90, intensity: 0.55, flicker: false, color: '#7ee8fa' });
             });
             (sim.tempHazards || []).forEach(function (th) {
-                if (th.kind === 'dragonfire') return;
+                if (th.kind === 'dragonfire' || th.kind === 'lightning') return;
                 if (th.kind === 'fire') {
                     for (let x = th.x + 30; x < th.x + th.w; x += 90) lights.push({ x: x, y: th.y + th.h / 2, radius: 120, intensity: 0.7, flicker: true, color: '#ff7a2a' });
                 } else if (th.kind === 'poison') {

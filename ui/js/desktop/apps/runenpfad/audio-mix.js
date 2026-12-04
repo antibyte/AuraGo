@@ -6,7 +6,11 @@
     // Measured per-cue trim in dB (key: type or type:variant; variant = value of the cue's by key; UI cues are ui:<id>).
     // Generated from the offline level measurement; replace the whole block to retune.
     const TRIM = {
+        'attack_bolt': 2,
         'attack_melee': 3,
+        'badge_earned': 3,
+        'blink': 2,
+        'bolt_hit': 2,
         'bomb_blast': -8,
         'boss_attack:charge': -3,
         'boss_attack:dive': -1.5,
@@ -14,8 +18,10 @@
         'boss_attack:fireballs': 6,
         'boss_attack:ground_pound': -8,
         'boss_attack:groundfire': 2.5,
+        'boss_attack:gust': 1,
         'boss_attack:laser': -1,
         'boss_attack:leap': -2,
+        'boss_attack:lightning': -1,
         'boss_attack:missiles': 3,
         'boss_attack:pound': -8,
         'boss_attack:ring': 3.5,
@@ -33,7 +39,9 @@
         'boss_telegraph:dive': 9,
         'boss_telegraph:fire': 8,
         'boss_telegraph:fireballs': 3.5,
+        'boss_telegraph:gust': 4,
         'boss_telegraph:leap': 3,
+        'boss_telegraph:lightning': 4,
         'boss_telegraph:missiles': 17.5,
         'boss_telegraph:pound': 2.5,
         'boss_telegraph:ring': 3.5,
@@ -51,6 +59,12 @@
         'bridge_toggle:false': 4,
         'bridge_toggle:true': 4.5,
         'cannon': -8,
+        'charge_full': 3,
+        'charge_release': 2,
+        'charge_release:arrow': 2,
+        'charge_release:bolt': 2,
+        'charge_release:melee': 1,
+        'charge_start': 2,
         'checkpoint': 6,
         'chest_open': 8,
         'climb_step': 1.5,
@@ -178,6 +192,8 @@
         'in_attack': 18.5,
         'in_attack:knight': -4,
         'in_attack:ranger': 1,
+        'in_attack:runeweaver': 1,
+        'in_blink': 2,
         'in_boss_attack': 6,
         'in_boss_attack:boilerward': 4,
         'in_boss_attack:boilerward_charge': 4,
@@ -340,6 +356,8 @@
         'land:step-stone': -1,
         'land:step-wood': -1,
         'lantern_lit': 5,
+        'ledge_climb': 3,
+        'ledge_grab': 3,
         'lever_pull': -5.5,
         'moon_step': -8,
         'moth_dive': 7.5,
@@ -374,6 +392,7 @@
         'player_defeat': 2.5,
         'player_fall': 4.5,
         'player_hurt': -1.5,
+        'player_stun': 1,
         'portal_win': 2,
         'quest_pickup': -2.5,
         'resonance_complete': 4.5,
@@ -435,7 +454,9 @@
         'ui:ui_star_1': 4,
         'ui:ui_star_2': 4,
         'ui:ui_star_3': 4.5,
-        'ui:ui_unlock': 4.5
+        'ui:ui_unlock': 4.5,
+        'wall_jump': 3,
+        'wall_slide': 3
     };
 
     const TRIM_MIN_DB = -14;
@@ -478,7 +499,11 @@
         const room = sim && sim.interior && sim.interior.room;
         const theme = room && room.def && room.def.theme;
         if (theme && ROOM_TONES[theme]) return Object.assign({}, ROOM_TONES[theme]);
-        return sim && sim.stage ? sim.stage.ambience : undefined;
+        const stage = sim && sim.stage;
+        if (!stage) return undefined;
+        // A stage with its own reverb (skyreach) tells the audio controller which room to use; wind-strong alone would pick the desert.
+        const reverb = (stage.biome && stage.biome.reverb) || (stage.ambience && stage.ambience.reverb);
+        return reverb && stage.ambience ? Object.assign({}, stage.ambience, { biome: reverb }) : stage.ambience;
     }
 
     root.RunenpfadAudioMix = { TRIM: TRIM, BUS: BUS, ROOM_TONES: ROOM_TONES, trimFor: trimFor, distanceGain: distanceGain, ambienceFor: ambienceFor };

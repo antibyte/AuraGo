@@ -370,9 +370,10 @@
             b.o('triangle', 1050 * sr, 300 * sr, t, 0.45, g * 0.12, { atk: 0.02 });
         }),
         steam: wrap(function (b, t, g, sr) {
-            b.n(t, 1.2, g * 0.72, { color: 'pink', type: 'highpass', f0: 1500 * sr, q: 0.6, atk: 0.08 });
-            const r = b.n(t, 1.2, g * 0.55, { color: 'brown', type: 'lowpass', f0: 170, q: 0.8, atk: 0.1 });
-            b.lfo(r.gain, 6, g * 0.2, t, 1.2);
+            // Smooth swells only: a 6 Hz tremolo reads as a snare roll (see sfx-deeps steamVent).
+            b.n(t, 1.2, g * 0.7, { color: 'pink', type: 'highpass', f0: 1500 * sr, f1: 3000 * sr, q: 0.5, atk: 0.4 });
+            b.n(t + 0.1, 1.0, g * 0.26, { color: 'white', type: 'highpass', f0: 3600, f1: 5600, q: 0.5, atk: 0.4 });
+            b.n(t, 1.2, g * 0.42, { color: 'brown', type: 'lowpass', f0: 300, f1: 130, q: 0.7, atk: 0.45 });
         }),
         poof: wrap(function (b, t, g) {
             b.n(t, 0.26, g * 0.7, { color: 'pink', type: 'lowpass', f0: 2800, f1: 280, q: 0.7, atk: 0.01 });
@@ -588,8 +589,10 @@
             b.o('sine', up ? 110 : 150, up ? 170 : 90, t, 1.2, g * 0.32, { atk: 0.5 });
         }),
         cuttick: wrap(function (b, t, g, sr) {
-            b.n(t, 0.02, g * 0.5, { color: 'pink', f0: 2200 * sr, q: 3 });
-            b.o('sine', 900 * sr, 700 * sr, t, 0.03, g * 0.15, { atk: 0.002 });
+            b.n(t, 0.05, g * 0.75, { color: 'pink', f0: 2000 * sr, q: 2.2, atk: 0.002 });
+            b.o('sine', 1100 * sr, 640 * sr, t, 0.09, g * 0.5, { atk: 0.002 });
+            b.o('triangle', 2200 * sr, 1500 * sr, t, 0.05, g * 0.18, { atk: 0.002 });
+            b.o('sine', 190 * sr, 120 * sr, t, 0.07, g * 0.5, { atk: 0.003 });
         }),
         ray_board: wrap(function (b, t, g, sr, o) {
             const f = (o.freq || 440) * sr;
