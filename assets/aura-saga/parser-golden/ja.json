@@ -1,0 +1,87 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": { "watches": 1 }, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["家", "渡し小屋", "小屋"] },
+      { "kind": "exit", "id": "down", "names": ["岸", "はしご|梯子"] },
+      { "kind": "exit", "id": "boat", "names": ["舟", "小舟", "ボート"] },
+      { "kind": "thing", "id": "glocke", "names": ["鐘", "大きい鐘|大きな鐘"] },
+      { "kind": "thing", "id": "glocke_klein", "names": ["小さい鐘|小さな鐘", "鈴", "鐘"] },
+      { "kind": "thing", "id": "kiste", "names": ["箱", "木箱", "はこ"] },
+      { "kind": "person", "id": "faehrmann", "names": ["渡し守", "わたしもり", "船頭"] },
+      { "kind": "item", "id": "schluessel", "names": ["鍵", "かぎ"] },
+      { "kind": "verb", "id": "pfeifen", "names": ["口笛", "くちぶえ", "口笛を吹く"] },
+      { "kind": "thing", "id": "mond", "names": ["月"] }
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": { "watches": 1 }, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["天気"] },
+      { "kind": "topic", "id": "fahrt", "names": ["渡河"] },
+      { "kind": "topic", "id": "preis", "names": ["運賃"] }
+    ]
+  },
+  "phrases": [
+    { "in": "北", "one": "go:n" },
+    { "in": "北へ行く", "one": "go:n" },
+    { "in": "北に進む", "one": "go:n" },
+    { "in": "下へ降りる", "one": "go:down" },
+    { "in": "おりる", "one": "go:down" },
+    { "in": "家に入る", "one": "go:n" },
+    { "in": "渡し小屋へ行く", "one": "go:n" },
+    { "in": "岸へ行く", "one": "go:down" },
+    { "in": "舟に乗る", "one": "go:boat" },
+    { "in": "ﾎﾞｰﾄ", "one": "go:boat" },
+    { "in": "見回す", "one": "look" },
+    { "in": "辺りを見る", "one": "look" },
+    { "in": "ここはどこ", "one": "look" },
+    { "in": "箱を調べる", "one": "look:kiste" },
+    { "in": "木箱を見る", "one": "look:kiste" },
+    { "in": "渡し守を見る", "one": "look:faehrmann" },
+    { "in": "鍵を調べる", "one": "look:schluessel" },
+    { "in": "小さい鐘を取る", "one": "take:glocke_klein" },
+    { "in": "鈴を拾う", "one": "take:glocke_klein" },
+    { "in": "大きな鐘を鳴らす", "one": "use:glocke" },
+    { "in": "鍵で箱を開ける", "one": "use:kiste>schluessel" },
+    { "in": "箱を鍵で開ける", "one": "use:kiste>schluessel" },
+    { "in": "渡し守と話す", "one": "talk:faehrmann" },
+    { "in": "わたしもりにかぎをわたす", "one": "give:faehrmann>schluessel" },
+    { "in": "船頭に鍵を渡す", "one": "give:faehrmann>schluessel" },
+    { "in": "渡し守", "one": "talk:faehrmann" },
+    { "in": "ねえ、渡し守さん、ちょっといいですか", "one": "talk:faehrmann" },
+    { "in": "口笛を吹く", "one": "pfeifen" },
+    { "in": "くちぶえ", "one": "pfeifen" },
+    { "in": "鐘", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "踊る", "none": true },
+    { "in": "月を取る", "none": true },
+    { "in": "東へ行く", "none": true },
+    { "scene": "talk", "in": "天気", "one": "topic:wetter" },
+    { "scene": "talk", "in": "渡河について教えて", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "２", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "さようなら", "one": "leave" },
+    { "scene": "talk", "in": "天気と運賃", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "歌う", "none": true }
+  ]
+}

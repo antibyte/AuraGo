@@ -1,0 +1,88 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": { "watches": 1 }, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["house", "ferry house"] },
+      { "kind": "exit", "id": "down", "names": ["bank", "ladder|shore"] },
+      { "kind": "exit", "id": "boat", "names": ["boat", "skiff"] },
+      { "kind": "thing", "id": "glocke", "names": ["bell", "big bell"] },
+      { "kind": "thing", "id": "glocke_klein", "names": ["small bell", "little bell|handbell", "bell"] },
+      { "kind": "thing", "id": "kiste", "names": ["chest", "box|crate"] },
+      { "kind": "person", "id": "faehrmann", "names": ["ferryman", "boatman"] },
+      { "kind": "item", "id": "schluessel", "names": ["key", "iron key"] },
+      { "kind": "verb", "id": "pfeifen", "names": ["whistle"] },
+      { "kind": "thing", "id": "mond", "names": ["moon"] }
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": { "watches": 1 }, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["The weather"] },
+      { "kind": "topic", "id": "fahrt", "names": ["The crossing"] },
+      { "kind": "topic", "id": "preis", "names": ["The fare"] }
+    ]
+  },
+  "phrases": [
+    { "in": "n", "one": "go:n" },
+    { "in": "north", "one": "go:n" },
+    { "in": "go north", "one": "go:n" },
+    { "in": "Walk NORTH.", "one": "go:n" },
+    { "in": "d", "one": "go:down" },
+    { "in": "climb down the ladder", "one": "go:down" },
+    { "in": "go to the house", "one": "go:n" },
+    { "in": "enter the ferry house", "one": "go:n" },
+    { "in": "go to the boat", "one": "go:boat" },
+    { "in": "skiff", "one": "go:boat" },
+    { "in": "look around", "one": "look" },
+    { "in": "where am i", "one": "look" },
+    { "in": "look", "one": "look" },
+    { "in": "examine the chest", "one": "look:kiste" },
+    { "in": "x box", "one": "look:kiste" },
+    { "in": "look at the ferryman", "one": "look:faehrmann" },
+    { "in": "take a look at the crate", "one": "look:kiste" },
+    { "in": "take the small bell", "one": "take:glocke_klein" },
+    { "in": "pick up the handbell", "one": "take:glocke_klein" },
+    { "in": "ring the big bell", "one": "use:glocke" },
+    { "in": "use the key on the chest", "one": "use:kiste>schluessel" },
+    { "in": "open the crate with the iron key", "one": "use:kiste>schluessel" },
+    { "in": "talk to the boatman", "one": "talk:faehrmann" },
+    { "in": "give the key to the ferryman", "one": "give:faehrmann>schluessel" },
+    { "in": "hand the ferryman the key", "one": "give:faehrmann>schluessel" },
+    { "in": "ferryman", "one": "talk:faehrmann" },
+    { "in": "keys", "one": "look:schluessel" },
+    { "in": "whistle", "one": "pfeifen" },
+    { "in": "bell", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "examine bells", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "dance", "none": true },
+    { "in": "take the moon", "none": true },
+    { "in": "go east", "none": true },
+    { "scene": "talk", "in": "weather", "one": "topic:wetter" },
+    { "scene": "talk", "in": "tell me about the crossing", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "bye", "one": "leave" },
+    { "scene": "talk", "in": "good bye", "one": "leave" },
+    { "scene": "talk", "in": "weather and fare", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "sing", "none": true }
+  ]
+}
