@@ -14,6 +14,9 @@
     const MUTE_KEY = 'aurago.retroGames.muted';
     // The page's states, in the order a healthy start goes through them.
     const PLAYER_STATES = ['loading', 'running', 'failed'];
+    // Platform glyphs of the bezel art. A copy of GLYPHS in retro-games-views.js
+    // (which does not export it); a missing platform just leaves the art plain.
+    const GLYPHS = Object.assign(Object.create(null), { msdos: 'C:\\>', arcade: '1UP', console: '▶', c64: 'C=', amiga: 'A500', apple2: '][', zx: 'ZX', win3: '⊞' });
     const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
     // keys names the page's key layout: 'c64' lets the arrow keys and Ctrl
@@ -60,6 +63,7 @@
         // Where the current page is: 'idle' until it posts its first state, then
         // 'loading' -> 'running'; 'failed' is final until the next start.
         let phase = 'idle';
+        const sfx = opts.sfx && typeof opts.sfx.play === 'function' ? opts.sfx : null;
         stage.textContent = '';
 
         const call = name => () => {
@@ -86,13 +90,21 @@
         const full = button('rg-full', t('desktop.retro_games_fullscreen'), '⛶', returnFocus(() => toggleFullscreen()));
         full.setAttribute('aria-pressed', 'false');
         const external = button('rg-external', t('desktop.retro_games_open_archive'), '↗', call('onExternal'));
+        // The six controls sit on the control deck as round arcade buttons. Each
+        // key is its button plus a caption under it; the caption is decoration
+        // (the button keeps its own aria-label), and the key class only picks the
+        // colour of the cap in CSS (no inline style).
+        const key = (name, node, caption) => el('span', { className: 'rg-key is-' + name }, [
+            node,
+            el('span', { className: 'rg-key-cap', 'aria-hidden': 'true' }, caption)
+        ]);
         const marquee = el('header', { className: 'rg-marquee' }, [
             back,
             el('div', { className: 'rg-marquee-title' }, [
                 el('span', { className: 'rg-marquee-name', text: game.title }),
                 el('span', { className: 'rg-marquee-meta', text: v.metaLine(t, game) })
             ]),
-            el('div', { className: 'rg-marquee-actions' }, [fav, broken, mute, restart, full, external])
+            el('span', { className: 'rg-led rg-marquee-credit', 'aria-hidden': 'true', text: 'CREDIT 01' })
         ]);
 
         function makeFrame() {
@@ -117,13 +129,30 @@
         const overlay = el('div', { className: 'rg-overlay', role: 'status' }, [overlayText, hintActions]);
         // The frame goes in front of the strip when the first start() builds it.
         const screen = el('div', { className: 'rg-screen' }, [overlay]);
-        const bezel = el('div', { className: 'rg-bezel' }, [screen]);
+        // The art fills the dead space beside a 4:3 picture in a wide window; the
+        // stylesheet shows it only there. Purely ornamental, so hidden from AT.
+        const bezel = el('div', { className: 'rg-bezel' }, [
+            el('span', { className: 'rg-bezel-art is-left', 'aria-hidden': 'true', 'data-glyph': GLYPHS[game.platform] || '' }),
+            screen,
+            el('span', { className: 'rg-bezel-art is-right', 'aria-hidden': 'true', 'data-glyph': game.year ? String(game.year) : '' })
+        ]);
         // The hint names how to get the mouse back while the game holds it.
         const panelHint = el('span', { className: 'rg-panel-hint', 'aria-live': 'polite', text: t('desktop.retro_games_focus_hint') });
         const panel = el('footer', { className: 'rg-panel' }, [
-            el('span', { className: 'rg-panel-label', text: t('desktop.retro_games_controls_label') }),
-            el('span', { className: 'rg-panel-controls', text: t('desktop.retro_games_controls_' + game.platform) }),
-            panelHint
+            el('span', { className: 'rg-stick', 'aria-hidden': 'true' }),
+            el('div', { className: 'rg-keys' }, [
+                key('fav', fav, t('desktop.retro_games_cap_favorite')),
+                key('broken', broken, t('desktop.retro_games_cap_broken')),
+                key('mute', mute, t('desktop.retro_games_cap_sound')),
+                key('restart', restart, t('desktop.retro_games_restart')),
+                key('full', full, t('desktop.retro_games_fullscreen')),
+                key('external', external, ['archive.', el('wbr'), 'org'])
+            ]),
+            el('div', { className: 'rg-plate' }, [
+                el('span', { className: 'rg-panel-label', text: t('desktop.retro_games_controls_label') }),
+                el('span', { className: 'rg-panel-controls', text: t('desktop.retro_games_controls_' + game.platform) }),
+                panelHint
+            ])
         ]);
 
         // The page tells us how it is doing; nothing else says anything about the
@@ -232,6 +261,19 @@
         // is removed: its window is gone and no longer matches frame.contentWindow.
         function start() {
             armOverlay();
+            // CRT warm-up on every start: removing the class and forcing a reflow
+            // lets a restart replay it. The animation lives on a pseudo-element that
+            // takes no pointer events.
+            screen.classList.remove('is-booting');
+            void screen.offsetWidth;
+            screen.classList.add('is-booting');
+            if (sfx) {
+                try {
+                    sfx.play('power');
+                } catch (error) {
+                    // Sound is a nicety; a failing synth must not stop the game.
+                }
+            }
             phase = 'idle';
             urlMuted = muted;
             setPointerHint(false);
@@ -286,13 +328,16 @@
             postMute();
         }
 
+        screen.addEventListener('animationend', event => {
+            if (event.animationName === 'rg-power-on') screen.classList.remove('is-booting');
+        });
         setFavorite(opts.favorite);
         setBroken(opts.broken);
         renderMute();
         window.addEventListener('message', onMessage);
         document.addEventListener('fullscreenchange', syncFullscreen);
         start();
-        stage.appendChild(el('div', { className: 'rg-cabinet' }, [marquee, bezel, panel]));
+        stage.appendChild(el('div', { className: 'rg-cabinet', 'data-platform': game.platform }, [marquee, bezel, panel]));
         // The game gets the keyboard from the start (Space/Enter must not hit Back).
         focusFrame();
 

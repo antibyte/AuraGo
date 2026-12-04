@@ -433,6 +433,45 @@ func TestDesktopRetroGamesBrowser(t *testing.T) {
 
 	page.MustEval(`()=>{document.documentElement.lang='de';auditTest.openApp('retro-games')}`)
 	page.MustWait(`()=>document.querySelectorAll('.rg-card').length===2`)
+	german := readMergedLangMap(t, "de")
+
+	// The hall opens on the Hall of Fame with the attract monitor above the grid.
+	if view := page.MustEval(`()=>document.querySelector('.rg-app').dataset.view`).Str(); view != "hall" {
+		t.Fatalf("start view = %q, want hall", view)
+	}
+	if page.MustEval(`()=>document.querySelector('.rg-attract').hidden`).Bool() {
+		t.Fatal("the attract monitor is hidden in the Hall of Fame")
+	}
+	// The monitor shows one of the hall games (picked at random) and must not wear a card class.
+	hallTitles := map[string]string{
+		"msdos_Prince_of_Persia_1990": "Prince of Persia",
+		"arcade_tron":                 "Tron",
+	}
+	attractLabel := page.MustEval(`()=>document.querySelector('.rg-attract-play').getAttribute('aria-label')`).Str()
+	attractID := ""
+	for id, title := range hallTitles {
+		if attractLabel == strings.ReplaceAll(german["desktop.retro_games_play_title"], "{title}", title) {
+			attractID = id
+		}
+	}
+	if attractID == "" {
+		t.Fatalf("attract play label = %q, want the play label of a hall game", attractLabel)
+	}
+	if n := page.MustEval(`()=>document.querySelectorAll('.rg-attract .rg-card, .rg-attract .rg-card-play, .rg-attract .rg-card-fav').length`).Int(); n != 0 {
+		t.Fatalf("the attract monitor holds %d card elements; the tests and the app select cards by these classes", n)
+	}
+	// Its play button starts the shown game; Back returns to the hall.
+	page.MustEval(`()=>document.querySelector('.rg-attract-play').click()`)
+	page.MustWait(`()=>!!document.querySelector('.rg-frame')`)
+	if src := page.MustEval(`()=>document.querySelector('.rg-frame').getAttribute('src')`).Str(); !strings.HasPrefix(src, "/api/desktop/retro-games/player?id="+attractID+"&") {
+		t.Fatalf("attract play opened %q, want the player of %s", src, attractID)
+	}
+	retroGamesWaitFor(t, "play POST of the attract game", func() bool { return fixture.playCount(attractID) == 1 })
+	page.MustEval(`()=>document.querySelector('.rg-back').click()`)
+	page.MustWait(`()=>!document.querySelector('.rg-frame')&&!document.querySelector('.rg-browse').hidden&&document.querySelectorAll('.rg-card').length===2`)
+	// That start counts as a play of its own: the later count of the Prince start builds on it.
+	princePlaysBefore := fixture.playCount("msdos_Prince_of_Persia_1990")
+
 	if title := page.MustEval(`()=>document.querySelector('.rg-section-title').textContent`).Str(); title != "Hall of Fame" {
 		t.Fatalf("start view title = %q", title)
 	}
@@ -443,10 +482,15 @@ func TestDesktopRetroGamesBrowser(t *testing.T) {
 	// Searching switches to "Alle Spiele".
 	page.MustEval(`()=>{const input=document.querySelector('.rg-search');input.value='prince';input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))}`)
 	page.MustWait(`()=>document.querySelector('.rg-nav-item[data-view="all"]').getAttribute('aria-current')==='page'&&document.querySelectorAll('.rg-card').length===1`)
+	if view := page.MustEval(`()=>document.querySelector('.rg-app').dataset.view`).Str(); view != "all" {
+		t.Fatalf("view after searching = %q, want all", view)
+	}
+	if !page.MustEval(`()=>document.querySelector('.rg-attract').hidden`).Bool() {
+		t.Fatal("the attract monitor stays visible outside the Hall of Fame")
+	}
 
 	// A refused favorite is explained with its own notice and the heart goes
 	// back to the state the server holds.
-	german := readMergedLangMap(t, "de")
 	for _, refusal := range []struct{ code, key string }{
 		{"library_full", "desktop.retro_games_library_full"},
 		{"desktop_readonly", "desktop.retro_games_readonly"},
@@ -481,7 +525,7 @@ func TestDesktopRetroGamesBrowser(t *testing.T) {
 	if !page.MustEval(`()=>document.activeElement===document.querySelector('.rg-frame')`).Bool() {
 		t.Fatal("the emulator frame does not hold the keyboard focus after the game opens")
 	}
-	retroGamesWaitFor(t, "play POST", func() bool { return fixture.playCount("msdos_Prince_of_Persia_1990") == 1 })
+	retroGamesWaitFor(t, "play POST", func() bool { return fixture.playCount("msdos_Prince_of_Persia_1990") == princePlaysBefore+1 })
 	page.MustWait(`()=>document.querySelector('.rg-overlay').hidden===true`)
 	// The frame runs the real player page with archive.org's loader replaced by the fake.
 	if !archive.requested(retroGamesBrowserFSURL) || !archive.requested(retroGamesLoaderURL) {
@@ -757,6 +801,16 @@ func TestDesktopRetroGamesPlayerBrowser(t *testing.T) {
 	}
 	assertRetroGamesPlayerSource(t, page.MustEval(`()=>document.querySelector('.rg-frame').getAttribute('src')`).Str(), "msdos_Prince_of_Persia_1990", false, sound)
 	waitFocus("after mount")
+	// The cabinet of the MS-DOS game: six control keys, each a button with its cap, and the credit LED.
+	if page.MustEval(`()=>document.querySelectorAll('.rg-cabinet[data-platform="msdos"]').length`).Int() != 1 {
+		t.Fatal("no cabinet for the msdos game")
+	}
+	if caps, keys := page.MustEval(`()=>document.querySelectorAll('.rg-key-cap').length`).Int(), page.MustEval(`()=>document.querySelectorAll('.rg-key .rg-btn').length`).Int(); caps != 6 || keys != 6 {
+		t.Fatalf("cabinet keys: %d caps, %d buttons, want 6 and 6", caps, keys)
+	}
+	if credit := page.MustEval(`()=>document.querySelector('.rg-marquee-credit').textContent`).Str(); credit != "CREDIT 01" {
+		t.Fatalf("marquee credit = %q", credit)
+	}
 	if n := listeners(); n != 1 {
 		t.Fatalf("message listeners of one player = %d, want 1", n)
 	}

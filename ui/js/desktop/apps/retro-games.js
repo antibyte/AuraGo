@@ -35,6 +35,8 @@
         host.appendChild(ui.root);
         const st = {
             host, windowId, ctx, t, v, ui,
+            sfx: null,
+            attract: null,
             controller: new AbortController(),
             disposed: false,
             disabled: false,
@@ -69,7 +71,20 @@
             retryPending: false
         };
         instances.set(windowId, st);
+        st.sfx = window.RetroGamesSfx.create();
+        // The spotlight machine sits at the top of the scroll area, above the grid.
+        st.attract = window.RetroGamesAttract.create({ t, sfx: st.sfx, onPlay: game => playGame(st, game) });
+        ui.scroll.insertBefore(st.attract.root, ui.scroll.firstChild);
+        ui.root.dataset.view = st.view;
+        renderSfxButton(st);
         wire(st);
+        // First paint is already the Hall of Fame: active sign, title, skeleton
+        // cabinets, no sort and no "broken" item, while library and status load.
+        // showView renders the same state again once the library is there.
+        st.ui.title.textContent = t('desktop.retro_games_' + NAV_KEYS[st.view]);
+        st.ui.sort.hidden = true;
+        st.ui.loading.hidden = false;
+        renderNavCounts(st);
         const game = typeof ctx.game === 'string' && ID_PATTERN.test(ctx.game) ? ctx.game : '';
         loadLibrary(st).then(() => {
             if (st.disposed) return;
@@ -102,7 +117,9 @@
         notice(st, ERROR_NOTICES[code] || key || 'desktop.retro_games_load_failed');
     }
 
+    // Every notice is an error or a refusal, so it always comes with the deny buzz.
     function notice(st, key, params) {
+        st.sfx.play('deny');
         clearTimeout(st.noticeTimer);
         st.ui.notice.textContent = st.t(key, params);
         st.ui.notice.hidden = false;
@@ -117,6 +134,8 @@
         clearTimeout(st.pollTimer);
         clearTimeout(st.noticeTimer);
         stopPlayer(st);
+        st.attract.setGames([]);
+        st.attract.setPaused(false);
         st.ui.root.classList.add('is-disabled');
         st.ui.side.setAttribute('inert', '');
         st.ui.head.setAttribute('inert', '');
@@ -185,11 +204,22 @@
         const opts = { signal: st.controller.signal };
         ui.nav.addEventListener('click', event => {
             const item = event.target.closest('.rg-nav-item');
-            if (item) showView(st, item.dataset.view);
+            if (!item) return;
+            if (item.dataset.view !== st.view) st.sfx.play('tab');
+            showView(st, item.dataset.view);
+        }, opts);
+        // DesktopSounds announces no settings change, so re-check when the user comes back to the window.
+        ui.root.addEventListener('pointerenter', () => renderSfxButton(st), opts);
+        ui.root.addEventListener('focusin', () => renderSfxButton(st), opts);
+        ui.sfx.addEventListener('click', () => {
+            st.sfx.setMuted(!st.sfx.muted());
+            renderSfxButton(st);
+            if (!st.sfx.muted()) st.sfx.play('coin');
         }, opts);
         ui.platforms.addEventListener('click', event => {
             const chip = event.target.closest('.rg-chip');
             if (!chip) return;
+            st.sfx.play('blip');
             st.platform = chip.dataset.platform || '';
             st.system = '';
             renderFilters(st);
@@ -198,6 +228,7 @@
         ui.systems.addEventListener('click', event => {
             const chip = event.target.closest('.rg-chip');
             if (!chip) return;
+            st.sfx.play('blip');
             st.system = chip.dataset.system || '';
             st.v.markPressed(ui.systems, 'system', st.system);
             reloadList(st);
@@ -221,10 +252,12 @@
             applySearch(st);
         }, opts);
         ui.sort.addEventListener('change', () => {
+            st.sfx.play('blip');
             st.sort = ui.sort.value;
             reloadList(st);
         }, opts);
         ui.decade.addEventListener('change', () => {
+            st.sfx.play('blip');
             st.decade = ui.decade.value;
             reloadList(st);
         }, opts);
@@ -259,10 +292,35 @@
 
     function showView(st, view) {
         st.view = NAV_KEYS[view] ? view : 'hall';
+        // The view colour (neon of the nav sign, section title, tube line) hangs on the root.
+        st.ui.root.dataset.view = st.view;
         st.ui.title.textContent = st.t('desktop.retro_games_' + NAV_KEYS[st.view]);
         st.ui.sort.hidden = st.view !== 'all';
+        renderSfxButton(st);
         renderNavCounts(st);
         reloadList(st);
+    }
+
+    // The toggle names what a click does and only exists while the desktop sounds are on:
+    // with them off there is nothing for it to switch.
+    function renderSfxButton(st) {
+        const button = st.ui.sfx;
+        const hidden = !st.sfx.available();
+        if (button.hidden !== hidden) button.hidden = hidden;
+        const muted = st.sfx.muted();
+        const label = st.t(muted ? 'desktop.retro_games_sfx_on' : 'desktop.retro_games_sfx_off');
+        if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+        if (button.title !== label) button.title = label;
+        if (button.classList.contains('is-off') !== muted) button.classList.toggle('is-off', muted);
+    }
+
+    // The sign shows the size of the index as an LED counter, six digits wide.
+    function renderReadout(st) {
+        const total = st.status ? Number(st.status.total_games) || 0 : 0;
+        const readout = st.ui.readout;
+        if (total > 0) readout.textContent = st.t('desktop.retro_games_results_count', { count: String(total).padStart(6, '0') });
+        else readout.textContent = '';
+        readout.hidden = total <= 0;
     }
 
     function renderNavCounts(st) {
@@ -323,6 +381,8 @@
         if (st.disabled) return;
         const seq = ++st.listSeq;
         const hadItems = st.items.length > 0;
+        // In the hall the monitor keeps its games until the new list arrives (showItems/listFailed settle it).
+        if (st.view !== 'hall') st.attract.setGames([]);
         st.retryPending = st.ui.retry === document.activeElement;
         st.items = [];
         st.total = 0;
@@ -363,6 +423,7 @@
         notice(st, 'desktop.retro_games_load_failed');
         setListBusy(st, false);
         if (append) return;
+        st.attract.setGames([]);
         st.items = [];
         st.total = 0;
         st.ui.grid.textContent = '';
@@ -429,6 +490,8 @@
             }));
         }
         ui.grid.appendChild(fragment);
+        // Only the Hall of Fame has a spotlight; an empty list hides it again.
+        if (!append) st.attract.setGames(st.view === 'hall' ? st.items.slice() : []);
         setListBusy(st, false);
         ui.retry.hidden = true;
         const total = st.view === 'all' ? st.total : st.items.length;
@@ -550,6 +613,7 @@
         } else {
             ui.indexText.textContent = status.syncing ? t('desktop.retro_games_index_updating') : t('desktop.retro_games_index_empty');
         }
+        renderReadout(st);
         ui.indexUpdate.disabled = !!status.syncing;
         if (status.syncing) ui.indexUpdate.setAttribute('aria-busy', 'true');
         else ui.indexUpdate.removeAttribute('aria-busy');
@@ -642,11 +706,14 @@
         if (st.disposed || !game || !ID_PATTERN.test(game.identifier || '') || !window.RetroGamesPlayer || st.disabled) return;
         st.openSeq += 1;
         stopPlayer(st);
+        st.sfx.play('coin');
+        st.attract.setPaused(true);
         st.current = game;
         st.ui.browse.hidden = true;
         st.ui.stage.hidden = false;
         st.player = window.RetroGamesPlayer.mount(st.ui.stage, game, {
             t: st.t,
+            sfx: st.sfx,
             favorite: st.favorites.has(game.identifier),
             broken: st.broken.has(game.identifier),
             onBack: () => backToArcade(st),
@@ -677,8 +744,11 @@
         st.openSeq += 1;
         const id = st.current && st.current.identifier;
         stopPlayer(st);
+        st.sfx.play('back');
+        st.attract.setPaused(false);
         st.ui.stage.hidden = true;
         st.ui.browse.hidden = false;
+        renderSfxButton(st);
         // Library views change while playing; a direct start can also leave the grid empty.
         if (st.view === 'recent' || st.view === 'favorites' || st.view === 'broken' || !st.items.length) reloadList(st);
         const card = id ? Array.from(st.ui.grid.querySelectorAll('.rg-card')).find(node => node.dataset.id === id) : null;
@@ -701,6 +771,7 @@
         }).catch(err => {
             if (st.disposed || isAbort(err) || token !== st.openSeq) return;
             if (!st.player) {
+                st.attract.setPaused(false);
                 st.ui.stage.hidden = true;
                 st.ui.browse.hidden = false;
                 if (!st.items.length) showView(st, st.view);
@@ -774,6 +845,7 @@
     }
 
     function toggleFavorite(st, game) {
+        if (!st.disposed && game) st.sfx.play(st.favorites.has(game.identifier) ? 'fav_off' : 'fav_on');
         toggle(st, 'favorite', game);
     }
 
@@ -843,6 +915,8 @@
         clearTimeout(st.noticeTimer);
         st.controller.abort();
         stopPlayer(st);
+        st.attract.dispose();
+        st.sfx.dispose();
         instances.delete(windowId);
     }
 

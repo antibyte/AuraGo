@@ -1555,30 +1555,119 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `reports/local-wikipedia*/`). Server contract: `internal/localwiki/AGENTS.md`.
 
 ## Retro Games
-- `retro-games-views.js`, `retro-games-player.js` and `retro-games.js` load in this
-  order with `desktop-app-retro-games.css`. The builtin `retro-games` app ("Retro
-  Games", icon `arcade` → `run`, category `games`) requires the `retro_games`
-  capability. Strings are `desktop.app_retro_games` and 81 `desktop.retro_games_*`
-  keys in all sixteen locales.
-- The app owns a scoped dark skin (`.rg-*`, neon browser + cabinet player) that is
-  identical under Standard and Fruity; fonts are the bundled Press Start 2P and
-  Px437 IBM VGA ("Retro Games VGA"). Scanlines sit behind the chrome and on
-  thumbnails. A list request sets `is-loading` on `.rg-app` until that response
-  paints: with no results yet it shows `aria-hidden` skeleton cards
-  (`.rg-skeleton-grid`), while keeping old results it shows the thin `.rg-progressbar`
+- Scripts, in load order (the `'retro-games'` entry in `module-loader.js`): `retro-games-views.js`
+  (DOM builders of the hall), `retro-games-sfx.js` (hall sounds), `retro-games-attract.js` (attract
+  monitor), `retro-games-player.js` (cabinet DOM and player) and `retro-games.js` (wiring and state).
+  Stylesheets, in order: `desktop-app-retro-games.css` (shared base: tokens, platform and view colours,
+  `.rg-btn`, `.rg-led`, focus ring; plus the hall) and `desktop-app-retro-games-cabinet.css` (everything
+  inside `.rg-cabinet`, and `.rg-overlay`). The builtin `retro-games` app ("Retro Games", icon `arcade` →
+  `run`, category `games`) requires the `retro_games` capability. Strings are `desktop.app_retro_games`
+  and 89 `desktop.retro_games_*` keys in all sixteen locales.
+- The app owns a scoped dark skin (`.rg-*`, arcade hall + cabinet player) that is identical under
+  Standard and Fruity; fonts are the bundled Press Start 2P and Px437 IBM VGA ("Retro Games VGA").
+  Scanlines exist only on the card tubes (`.rg-thumb::after`); there is no app-wide scanline layer.
+  A list request sets `is-loading` on `.rg-app` until that response paints: with no results yet it
+  shows `aria-hidden` unlit skeleton cabinets (`.rg-skeleton-grid`, `.rg-skeleton`, no `rg-card`
+  class), while keeping old results it shows the thin `.rg-progressbar`
   under the head; a stale Load more is hidden. An empty All view before the index
   exists uses the index-updating/-empty message, not "no results". A failed list
   shows its message plus `Try again` (`.rg-retry`), restoring focus to the first
   card. Escape in the search clears a query. Arrow, Home and End movement in
   the grid scrolls the next card into view. The back label shrinks before the
   cabinet marquee overflows.
-- No `innerHTML` in the three files: archive.org titles and makers reach the DOM
+- No `innerHTML` in the five files: archive.org titles and makers reach the DOM
   only via `textContent`/attributes. Thumbnails load from
   `https://archive.org/services/img/<id>` with `referrerpolicy="no-referrer"`.
   Cards show the platform glyph on the thumbnail, the archive.org creator when
-  present and a warning badge for games marked as not starting (the platform
-  badge is hidden while the missing-thumbnail glyph is shown). Coarse pointers
-  see the play affordance without hover.
+  present and the warning badge `.rg-thumb-broken` for games marked as not starting (every card holds it; CSS shows it only under `.rg-card.is-broken`; the platform
+  badge is hidden while the missing-thumbnail glyph is shown). A game that is no
+  longer on archive.org (`.is-unavailable`) gets the `.rg-card-note` paper note.
+  Coarse pointers see the play affordance without hover.
+- Hall DOM (`shell(t)`): `.rg-app[data-view]` carries the view colour and the root
+  states `is-loading` and `is-disabled`. `header.rg-sign` holds `.rg-logo`, and
+  `.rg-sign-board` holds `.rg-led.rg-readout` (`hidden` while the index size is 0)
+  and `button.rg-sfx`. `aside.rg-side` holds `nav.rg-nav` (`.rg-nav-item[data-view]`,
+  `aria-current="page"` on the active one), `.rg-chips.rg-platforms` and
+  `.rg-chips.rg-systems` (`.rg-chip` with `data-platform` or `data-system`,
+  `aria-pressed`), and `.rg-index`. `section.rg-main` holds `.rg-head`, `.rg-banner`,
+  `h2.rg-section-title`, `.rg-scroll` (`.rg-attract`, `.rg-grid`, `.rg-empty`,
+  `.rg-retry`, `.rg-more`) and `.rg-floor` (`.rg-coin`, `.rg-credit`). The credit is
+  static `CREDIT 00`. The sign's `.rg-sfx` is `hidden` when `sfx.available()` is
+  false; its `aria-label` names the action, it has no `aria-pressed`, and it gets
+  `.is-off` while muted. `renderSfxButton` writes only changed values and runs again on `pointerenter` and `focusin` of the root, because `window.DesktopSounds` has no change event, so a changed desktop sound setting shows up while the window is open.
+- Cards (`card(t, game, options)`): `.rg-card[data-id][data-platform]` (role
+  `listitem`) holds `button.rg-card-play` (`.rg-card-marquee > .rg-card-title`,
+  `.rg-thumb`, `.rg-card-info`, `.rg-card-deck`) and the favourite `button.rg-card-fav`
+  (`aria-pressed`). `.is-broken` marks a game as not starting; `.is-unavailable` adds
+  the note.
+- Attract monitor (`window.RetroGamesAttract.create({ t, sfx, onPlay })` returns
+  `{ root, setGames(list), setPaused(on), dispose() }`): `root` is `.rg-attract[data-platform]`,
+  hidden without games. The app calls `setGames` with the Hall of Fame list in the hall view
+  and with `[]` only outside the hall (`reloadList`), so the monitor keeps its games while a hall list
+  reloads. A list with the same identifiers keeps its position. A new list keeps the game on the tube
+  when that game is still in it (no channel switch, no new random pick); otherwise it starts at a random
+  game. `.rg-attract-play` (`aria-label` = play title) calls `onPlay(game)`.
+  `.rg-attract-next` plays `sfx.play('blip')` and advances. The tube is a `.rg-thumb` with
+  `.rg-attract-tube`, so `.rg-thumb` rules reach it too. The game changes every 8 s
+  (`ROTATE_MS`) unless `setPaused` is on (the app sets it while a game runs), the pointer
+  is over it or focus is inside it (read live with `:hover` and `document.activeElement`, no sticky
+  flags), the page is hidden, there are fewer than two games, reduced motion is
+  on or `data-animations="false"`. A change adds `.is-switching` for 180 ms. `setPaused(false)`
+  re-arms the timer, `pointerleave` and `focusout` re-arm it too, and `dispose` clears both timers
+  and removes the node.
+- Hall sounds (`window.RetroGamesSfx.create()` returns `{ play(name), muted(), setMuted(on),
+  available(), dispose() }`): the names are `coin`, `tab`, `blip`, `fav_on`, `fav_off`, `back`,
+  `power` and `deny`, each a short oscillator recipe. `available()` is true only when
+  `window.DesktopSounds.inspect().enabled === true`. `muted()` reads `localStorage` key
+  `aurago.retroGames.sfxMuted` (`'1'` = muted; a memory fallback when storage is blocked). The
+  `AudioContext` is made on the first `play`, with one master gain connected once (`play` only sets its
+  level), and only where `navigator.userActivation.hasBeenActive` is not `false` (sticky activation, not
+  `isActive`); `dispose` closes it. `play` is silent while the page is hidden, muted or when
+  the desktop sounds are off. The app plays `coin` on a game start, `deny` with every notice,
+  and the player plays `power` on each start. Nothing plays on hover.
+- Cabinet DOM (`window.RetroGamesPlayer.mount(stage, game, options)` returns
+  `{ setFavorite, setBroken, destroy }`; options `t`, `sfx`, `favorite`, `broken`, `onBack`,
+  `onFavorite`, `onBroken`, `onMarkBroken`, `onExternal`, `stallMs` for tests): `.rg-cabinet[data-platform]`
+  holds `header.rg-marquee` (`button.rg-btn.rg-back`, `.rg-marquee-title` with `.rg-marquee-name` and
+  `.rg-marquee-meta`, and `.rg-led.rg-marquee-credit` reading `CREDIT 01`), `.rg-bezel` (the named size
+  container, with `.rg-bezel-art.is-left|is-right` carrying `data-glyph`, and `.rg-screen` holding
+  `iframe.rg-frame` and `.rg-overlay`), and `footer.rg-panel` (`.rg-stick`, `.rg-keys`, `.rg-plate`).
+  `.rg-keys` holds six `span.rg-key.is-<name>` items, each with a `button.rg-btn` (`rg-player-fav`,
+  `rg-player-broken`, `rg-mute`, `rg-restart`, `rg-full`, `rg-external`) and an `aria-hidden`
+  `span.rg-key-cap` caption. Tab order: Back, the frame, the hint buttons while the strip shows
+  them, then the keys. `start()` sets `is-booting` on `.rg-screen` every time and `animationend`
+  removes it.
+- Named containers: `rg-app` (`inline-size`, on `.rg-app`; the narrow layout is below 720 px) and
+  `rg-bezel` (`size`, on `.rg-bezel`; the side art shows at `min-aspect-ratio: 15/8` with
+  `min-height: 380px`).
+- Narrow cabinet keys: below 720 px of `rg-app` the six keys are 58 px cells (`flex: 0 1 58px`, 2 px gap).
+  The plain `(pointer: coarse)` rule sets 78 px later in the sheet, so a nested
+  `@container rg-app (max-width: 720px) { @media (pointer: coarse) { … } }` block repeats 58 px. Touch
+  buttons stay 44 px.
+- Traps for changes in this area:
+  - The attract monitor never carries `rg-card*` classes. It sits before the grid, and the
+    tests and the app take the first match of `.rg-card-play` and `.rg-card-fav`.
+  - The cabinet sheet holds exactly one rule with the selector `.rg-overlay`, and the strip never
+    takes pointer events (a static test parses this).
+  - The mute button of the game keeps its exact text content (`🔊` or `🔇`) and has no
+    `aria-pressed`. Key captions live outside the buttons (`span.rg-key-cap`, `aria-hidden`), so
+    a caption never changes a button's name.
+  - Every surface that carries measured text needs an opaque `background-color`. The browser test
+    measures contrast against it; a gradient alone does not count.
+  - Neither sheet may use `--vd-mat-*` tokens. Both are on the exemption list of
+    `ui/desktop_app_materials_test.go`.
+  - Animations stop under `prefers-reduced-motion: reduce` and `.desktop-body[data-animations="false"]`.
+    The power-on layer (`.rg-screen::after`) has `opacity: 0` at rest and runs only while `is-booting`
+    is set. Under those settings its animation is `none`, so `animationend` never fires and the class
+    stays until the next start. The layer stays invisible either way.
+  - Unnamed `@container` queries inside the bezel would measure the bezel, so always name the
+    container (`rg-app`, `rg-bezel`).
+  - A pixel-font label with TRANSLATED text uses `var(--rg-pixel-text)` at `calc(Npx * var(--rg-pixel-scale))`.
+    Press Start 2P has Latin-1 only, so under `:lang()` cs, pl, el, hi, ja and zh (rule in the `.rg-app`
+    token block) the text falls back to the VGA stack at 1.5x. Fixed Latin text (logo, `CREDIT 00` /
+    `CREDIT 01`, glyph plates, the cabinet marquee title) stays on `var(--rg-pixel)`.
+  - Both `GLYPHS` maps (views and player) are built on `Object.create(null)`, so a lookup by an unknown
+    key never reaches `Object.prototype`.
 - The emulator frame is AuraGo's own player page, never archive.org's `/embed/` page (that one starts
   every emulator muted, is cut off in a small frame and fires `load` long before the emulator runs). Its
   URL is `PLAYER_BASE + encodeURIComponent(id)` plus `&muted=0|1&sound=<label>` (`playerURL(id, muted,
@@ -1620,7 +1709,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `mount(..., { stallMs })` shortens the delay for tests only; they wrap `RetroGamesPlayer.mount`.
 - The fullscreen button reflects the active fullscreen state through `aria-pressed` (updated on
   `fullscreenchange` and removed with the mount), not a mute-style persistent class.
-- Sound: the mute button (🔊/🔇) sits in the marquee actions. Its label (`aria-label` and `title`) names
+- Sound: the mute button (🔊/🔇) is the third of the six keys on the control panel, captioned
+  `desktop.retro_games_cap_sound`. Its label (`aria-label` and `title`) names
   what a click does: `desktop.retro_games_sound_off` while sound plays, `desktop.retro_games_sound_on`
   while muted. It has NO `aria-pressed` (a pressed button labelled "Sound on" reads as the opposite); the
   icon and the `.is-muted` class show the state. The choice is kept in
@@ -1652,7 +1742,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `TestDesktopRetroGamesPlayerTrustsOnlyItsOwnFrame`, `TestDesktopRetroGamesPlayerGivesEveryStartAFreshFrame`,
   `TestDesktopRetroGamesPlayerHasAMuteToggle`,
   `TestDesktopRetroGamesAppLifecycle`, `TestDesktopRetroGamesPlayerGivesTheGameTheKeyboard`,
-  `TestDesktopRetroGamesStalledHintNeverCoversTheFrame` and, with `AURAGO_RUN_BROWSER_SMOKE=1`,
+  `TestDesktopRetroGamesStalledHintNeverCoversTheFrame`, `TestDesktopRetroGamesBrokenBadgeFollowsTheCardClass` and, with `AURAGO_RUN_BROWSER_SMOKE=1`,
   `TestDesktopRetroGamesBrowser`, `TestDesktopRetroGamesPlayerBrowser`,
   `TestDesktopRetroGamesPlayerBrowserFailure`, `TestDesktopRetroGamesPlayerBrowserHostileMessages`,
   `TestDesktopRetroGamesListFailureOffersRetry`,

@@ -1,4 +1,4 @@
-// Retro Games views: DOM builders for the neon arcade browser. Text from
+// Retro Games views: DOM builders for the arcade hall. Text from
 // archive.org (titles, makers) only reaches the DOM through textContent and
 // attributes.
 (function () {
@@ -15,7 +15,7 @@
         ['favorites', '♥', 'nav_favorites'],
         ['broken', '⚠', 'nav_broken']
     ];
-    const GLYPHS = { msdos: 'C:\\>', arcade: '1UP', console: '▶', c64: 'C=', amiga: 'A500', apple2: '][', zx: 'ZX', win3: '⊞' };
+    const GLYPHS = Object.assign(Object.create(null), { msdos: 'C:\\>', arcade: '1UP', console: '▶', c64: 'C=', amiga: 'A500', apple2: '][', zx: 'ZX', win3: '⊞' });
     const OTHER_CONSOLE = 'Other console';
 
     function el(tag, attrs, children) {
@@ -68,11 +68,14 @@
     }
 
     function chip(kind, value, label) {
+        // The lamp is the lit push-button; the row stays one real button.
         const node = el('button', { type: 'button', className: 'rg-chip', 'aria-pressed': 'false' }, [
+            el('span', { className: 'rg-chip-lamp', 'aria-hidden': 'true' }),
             el('span', { className: 'rg-chip-label', text: label }),
             el('span', { className: 'rg-chip-count' })
         ]);
         node.dataset[kind] = value;
+        // data-platform doubles as the lamp colour of platform chips (the all-chip has none: yellow).
         return node;
     }
 
@@ -97,10 +100,14 @@
     function skeletonCards(count) {
         const cards = [];
         for (let i = 0; i < count; i += 1) {
+            // Unlit cabinets with the silhouette of a real card: no rg-card class,
+            // so tests and keyboard code never mistake them for games.
             cards.push(el('div', { className: 'rg-skeleton' }, [
+                el('span', { className: 'rg-skeleton-marquee' }),
                 el('span', { className: 'rg-skeleton-thumb' }),
                 el('span', { className: 'rg-skeleton-line' }),
-                el('span', { className: 'rg-skeleton-line is-short' })
+                el('span', { className: 'rg-skeleton-line is-short' }),
+                el('span', { className: 'rg-skeleton-deck' })
             ]));
         }
         return cards;
@@ -124,8 +131,8 @@
         const indexText = el('span', { className: 'rg-index-text' });
         const indexUpdate = el('button', { type: 'button', className: 'rg-index-update', text: t('desktop.retro_games_index_update') });
         const side = el('aside', { className: 'rg-side' }, [
-            el('div', { className: 'rg-logo', 'aria-hidden': 'true' }, [el('span', { text: 'RETRO' }), el('span', { text: 'GAMES' })]),
             nav,
+            el('h3', { className: 'rg-side-title', 'aria-hidden': 'true', text: t('desktop.retro_games_platforms_label') }),
             platforms,
             systems,
             el('div', { className: 'rg-index' }, [indexText, indexUpdate])
@@ -145,13 +152,25 @@
         const empty = el('p', { className: 'rg-empty', hidden: true });
         const retry = el('button', { type: 'button', className: 'rg-retry', hidden: true, text: t('desktop.retro_games_retry') });
         const more = el('button', { type: 'button', className: 'rg-more', hidden: true, text: t('desktop.retro_games_load_more') });
-        const coin = el('div', { className: 'rg-coin', 'aria-hidden': 'true', text: t('desktop.retro_games_insert_coin') });
-        const main = el('section', { className: 'rg-main' }, [head, banner, title, el('div', { className: 'rg-scroll' }, [loading, grid, empty, retry, more]), coin]);
-        const browse = el('div', { className: 'rg-browse' }, [side, main]);
+        // The carpet strip under the cabinets. The credit is decoration: the hall never holds one.
+        const floor = el('div', { className: 'rg-floor' }, [
+            el('span', { className: 'rg-coin', 'aria-hidden': 'true', text: t('desktop.retro_games_insert_coin') }),
+            el('span', { className: 'rg-led rg-credit', 'aria-hidden': 'true', text: 'CREDIT 00' })
+        ]);
+        const scroll = el('div', { className: 'rg-scroll' }, [loading, grid, empty, retry, more]);
+        const main = el('section', { className: 'rg-main' }, [head, banner, title, scroll, floor]);
+        // The lit sign over the whole hall: logo left, index readout and sound toggle right.
+        const readout = el('span', { className: 'rg-led rg-readout', 'aria-hidden': 'true', hidden: true });
+        const sfx = el('button', { type: 'button', className: 'rg-sfx', text: '♪', hidden: true });
+        const sign = el('header', { className: 'rg-sign' }, [
+            el('div', { className: 'rg-logo', 'aria-hidden': 'true' }, [el('span', { text: 'RETRO' }), el('span', { text: 'GAMES' })]),
+            el('div', { className: 'rg-sign-board' }, [readout, sfx])
+        ]);
+        const browse = el('div', { className: 'rg-browse' }, [sign, side, main]);
         const stage = el('div', { className: 'rg-stage', hidden: true });
         const notice = el('p', { className: 'rg-notice', role: 'alert', hidden: true });
         const root = el('div', { className: 'rg-app', role: 'region', 'aria-label': t('desktop.app_retro_games') }, [browse, stage, notice]);
-        return { root, browse, stage, notice, side, head, nav, platforms, systems, indexText, indexUpdate, search, sort, decade, count, banner, progressbar, title, grid, loading, empty, retry, more };
+        return { root, browse, stage, notice, sign, readout, sfx, side, head, nav, platforms, systems, indexText, indexUpdate, search, sort, decade, count, banner, progressbar, title, scroll, grid, loading, empty, retry, more, floor };
     }
 
     function thumbnail(game) {
@@ -176,30 +195,39 @@
         button.textContent = on ? '♥' : '♡';
     }
 
+    // One arcade cabinet: lit marquee with the title, the tube, maker and meta, and a
+    // control deck. The favourite button is the real button on that deck.
     function card(t, game, options) {
         const opts = options || {};
         const thumb = thumbnail(game);
-        if (opts.broken) {
-            thumb.appendChild(el('span', {
-                className: 'rg-thumb-broken',
-                title: t('desktop.retro_games_nav_broken'),
-                text: '⚠'
-            }));
-        }
+        thumb.appendChild(el('span', { className: 'rg-card-cta', 'aria-hidden': 'true', text: '▶ ' + t('desktop.retro_games_play') }));
+        // Always present: the stylesheet shows it only while the card carries is-broken.
+        thumb.appendChild(el('span', {
+            className: 'rg-thumb-broken',
+            title: t('desktop.retro_games_nav_broken'),
+            text: '⚠'
+        }));
         const play = el('button', { type: 'button', className: 'rg-card-play', 'aria-label': t('desktop.retro_games_play_title', { title: game.title }) }, [
+            el('span', { className: 'rg-card-marquee' }, [el('span', { className: 'rg-card-title', title: game.title, text: game.title })]),
             thumb,
-            el('span', { className: 'rg-card-title', title: game.title, text: game.title }),
-            game.creator ? el('span', { className: 'rg-card-maker', title: game.creator, text: game.creator }) : null,
-            el('span', { className: 'rg-card-meta', text: metaLine(t, game) }),
-            el('span', { className: 'rg-card-cta', 'aria-hidden': 'true', text: '▶ ' + t('desktop.retro_games_play') })
+            el('span', { className: 'rg-card-info' }, [
+                game.creator ? el('span', { className: 'rg-card-maker', title: game.creator, text: game.creator }) : null,
+                el('span', { className: 'rg-card-meta', text: metaLine(t, game) })
+            ]),
+            el('span', { className: 'rg-card-deck', 'aria-hidden': 'true' }, [
+                el('span', { className: 'rg-card-stick' }),
+                el('span', { className: 'rg-card-dot' }),
+                el('span', { className: 'rg-card-dot' })
+            ])
         ]);
         const fav = el('button', { type: 'button', className: 'rg-card-fav' });
         setFavoriteButton(t, fav, !!opts.favorite);
         const node = el('div', { className: 'rg-card' + (opts.unavailable ? ' is-unavailable' : '') + (opts.broken ? ' is-broken' : ''), role: 'listitem' }, [play, fav]);
         node.dataset.id = game.identifier;
+        if (game.platform) node.dataset.platform = game.platform;
         if (opts.unavailable) node.appendChild(el('span', { className: 'rg-card-note', text: t('desktop.retro_games_unavailable') }));
         return node;
     }
 
-    window.RetroGamesViews = { el, shell, card, systemChips, markPressed, setFavoriteButton, platformLabel, systemLabel, metaLine, formatNumber, formatDate, PLATFORMS };
+    window.RetroGamesViews = { el, shell, card, systemChips, markPressed, setFavoriteButton, platformLabel, systemLabel, metaLine, formatNumber, formatDate, thumbnail, GLYPHS, PLATFORMS };
 })();

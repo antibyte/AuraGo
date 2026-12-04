@@ -1,0 +1,526 @@
+/* Retro Games: the player cabinet (lit marquee, smoked-glass bezel, control deck).
+   Everything here lives inside .rg-app; the platform colour arrives as --rg-hue
+   (set from [data-platform] by the hall stylesheet), the fallback is the yellow
+   of "no platform". The selectors carry the .rg-app prefix on purpose: they must
+   win over the older player rules for as long as both sheets are loaded. */
+
+.rg-app .rg-stage { height: 100%; min-height: 0; }
+.rg-app .rg-cabinet {
+    --rgc-hue: var(--rg-hue, #ffe600);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%;
+    min-height: 0;
+    background-color: #07040f;
+    background-image: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--rgc-hue) 14%, transparent), transparent 70%);
+    /* Walking up to the machine; "backwards" leaves no transform behind. */
+    animation: rgc-walk-up .28s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+@keyframes rgc-walk-up { from { opacity: 0; transform: scale(.965); } to { opacity: 1; transform: scale(1); } }
+
+/* ---------- Marquee: lit plexi sign with chase bulbs ---------- */
+.rg-app .rg-marquee {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    min-height: 64px;
+    padding: 14px 18px;
+    background-color: #160a2e;
+    background-image:
+        repeating-linear-gradient(115deg, rgba(255, 255, 255, .035) 0 2px, transparent 2px 22px),
+        radial-gradient(70% 220% at 50% 50%, color-mix(in srgb, var(--rgc-hue) 50%, transparent), transparent 72%),
+        radial-gradient(50% 160% at 84% 50%, rgba(0, 240, 255, .18), transparent 70%),
+        linear-gradient(180deg, #2a0f4d, #160a2e 55%, #0e0720);
+    border-bottom: 3px solid #05030b;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -10px 18px rgba(0, 0, 0, .45),
+        0 8px 26px -6px color-mix(in srgb, var(--rgc-hue) 60%, transparent);
+    color: #fff;
+}
+/* Sockets every 18 px, every third one lit; the lit layer steps along. */
+.rg-app .rg-marquee::before, .rg-app .rg-marquee::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    height: 10px;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 5px 5px, #fffbe0 0 1.5px, #ffd23a 1.6px 2.6px, rgba(255, 190, 40, .45) 2.7px, transparent 5px) 0 0 / 54px 10px repeat-x,
+        radial-gradient(circle at 5px 5px, #5a3d10 0 2.4px, transparent 2.9px) 0 0 / 18px 10px repeat-x;
+    animation: rgc-chase .9s steps(3, end) infinite;
+}
+.rg-app .rg-marquee::before { top: 1px; }
+.rg-app .rg-marquee::after { bottom: 2px; animation-direction: reverse; }
+@keyframes rgc-chase { to { background-position: 54px 0, 0 0; } }
+
+/* The lettering sits on a smoked lens so white text keeps 4.5:1 even where the
+   platform colour is brightest (amber, cyan). */
+.rg-app .rg-marquee-title {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    margin-inline: auto;
+    padding: 4px 16px 5px;
+    border-radius: 6px;
+    background: rgba(5, 3, 11, .45);
+    text-align: center;
+}
+.rg-app .rg-marquee-name {
+    max-width: 100%;
+    font: 18px/1.4 var(--rg-pixel);
+    text-transform: uppercase;
+    color: #fff;
+    text-shadow: 2px 2px 0 color-mix(in srgb, var(--rgc-hue) 60%, #000), 0 0 14px var(--rgc-hue);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.rg-app .rg-marquee-meta { max-width: 100%; font-size: 15px; color: #e6dcff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* LED segment readout (same look as the hall's). */
+.rg-app .rg-cabinet .rg-led {
+    flex: 0 0 auto;
+    padding: 5px 9px 4px;
+    border: 1px solid #000;
+    border-radius: 3px;
+    background: #1a0508;
+    color: #ff5a3c;
+    font: 10px/1.4 var(--rg-pixel);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    text-shadow: 0 0 6px rgba(255, 90, 60, .8);
+    box-shadow: inset 0 0 0 1px rgba(255, 80, 60, .14), inset 0 2px 6px rgba(0, 0, 0, .8);
+    white-space: nowrap;
+}
+
+/* ---------- Buttons of the cabinet (EXIT sign, strip buttons) ---------- */
+.rg-app .rg-cabinet .rg-btn {
+    min-width: 0;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid #3b2470;
+    border-radius: 5px;
+    background: #140a24;
+    color: #f1ebff;
+    cursor: pointer;
+    transition: filter .15s ease, transform .08s ease, box-shadow .15s ease;
+}
+.rg-app .rg-cabinet .rg-btn:hover { background: #1d1034; color: #fff; filter: brightness(1.15); }
+.rg-app .rg-cabinet .rg-btn:active { transform: translateY(1px); }
+.rg-app .rg-marquee .rg-back {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 42%;
+    padding: 0 14px;
+    border-color: #0a3d1f;
+    background: linear-gradient(180deg, #0d3a20, #06200f);
+    color: #7dffb0;
+    font-size: 17px;
+    text-shadow: 0 0 8px rgba(57, 255, 136, .85);
+    box-shadow: 0 0 14px -4px rgba(57, 255, 136, .8), inset 0 1px 0 rgba(255, 255, 255, .12), inset 0 0 0 1px rgba(57, 255, 136, .18);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.rg-app .rg-marquee .rg-back:hover { background: linear-gradient(180deg, #11482a, #082813); color: #b6ffd2; }
+
+/* ---------- Bezel: smoked glass around the 4:3 picture ---------- */
+.rg-app .rg-bezel {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 0;
+    margin: 12px 14px 0;
+    padding: 14px;
+    border: 0;
+    border-radius: 16px 16px 4px 4px;
+    background: radial-gradient(140% 100% at 50% 0%, #17121f, #050408 70%);
+    box-shadow: inset 0 0 0 2px #2a2536, inset 0 0 0 3px #000, inset 0 12px 22px rgba(0, 0, 0, .5);
+    container: rg-bezel / size;
+}
+.rg-app .rg-bezel:fullscreen { margin: 0; padding: 0; border-radius: 0; background: #000; box-shadow: none; }
+.rg-app .rg-screen {
+    position: relative;
+    flex: 0 0 auto;
+    width: min(100cqw, 133.333cqh);
+    height: min(100cqh, 75cqw);
+    border-radius: 14px / 18px;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 0 46px -6px color-mix(in srgb, var(--rgc-hue) 35%, transparent);
+}
+.rg-app .rg-bezel:fullscreen .rg-screen { border-radius: 0; box-shadow: none; }
+.rg-app .rg-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+/* Glass: a faint gloss and a dark rim over the picture. It takes no pointer
+   events, the game stays clickable. */
+.rg-app .rg-screen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: inherit;
+    background:
+        linear-gradient(118deg, rgba(255, 255, 255, .07) 0 9%, transparent 26%),
+        radial-gradient(120% 110% at 50% 50%, transparent 72%, rgba(0, 0, 0, .3) 100%);
+}
+.rg-app .rg-bezel:fullscreen .rg-screen::before { display: none; }
+/* CRT warm-up: a bright dot grows to a line, then to the picture, then fades.
+   The class is set by start(), removed on animationend. */
+.rg-app .rg-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(#e6fff0, #e6fff0) center / 4px 4px no-repeat, #000;
+}
+.rg-app .rg-screen.is-booting::after { animation: rg-power-on .55s ease-out 1 both; }
+@keyframes rg-power-on {
+    0% { opacity: 1; background-size: 4px 4px, 100% 100%; }
+    30% { opacity: 1; background-size: 100% 3px, 100% 100%; }
+    60% { opacity: .85; background-size: 100% 100%, 100% 100%; }
+    100% { opacity: 0; background-size: 100% 100%, 100% 100%; }
+}
+
+/* Side art: only where a wide window leaves dead space beside the picture. It
+   never takes space from the screen (the screen does not shrink). */
+.rg-app .rg-bezel-art {
+    display: none;
+    position: relative;
+    flex: 1 1 0;
+    align-self: stretch;
+    min-width: 0;
+    overflow: hidden;
+    pointer-events: none;
+    border-radius: 6px;
+    /* Printed side art: three racing bands cross the middle, widest first. */
+    background:
+        linear-gradient(135deg,
+            transparent 0 30%,
+            color-mix(in srgb, var(--rg-hue, #ffe600) 88%, #000) 30% 39%,
+            transparent 39% 42%,
+            color-mix(in srgb, var(--rg-hue, #ffe600) 58%, #000) 42% 47%,
+            transparent 47% 50%,
+            color-mix(in srgb, var(--rg-hue, #ffe600) 32%, #000) 50% 52.5%,
+            transparent 52.5%),
+        radial-gradient(120% 80% at 50% 50%, color-mix(in srgb, var(--rg-hue, #ffe600) 9%, #0b0814), #07050c 75%);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+}
+.rg-app .rg-bezel-art.is-right {
+    background:
+        linear-gradient(225deg,
+            transparent 0 30%,
+            color-mix(in srgb, var(--rg-hue, #ffe600) 88%, #000) 30% 39%,
+            transparent 39% 42%,
+            color-mix(in srgb, var(--rg-hue, #ffe600) 58%, #000) 42% 47%,
+            transparent 47% 50%,
+            color-mix(in srgb, var(--rg-hue, #ffe600) 32%, #000) 50% 52.5%,
+            transparent 52.5%),
+        radial-gradient(120% 80% at 50% 50%, color-mix(in srgb, var(--rg-hue, #ffe600) 9%, #0b0814), #07050c 75%);
+}
+/* The sign sits on a small dark plate so it stays readable where a band runs behind it. */
+.rg-app .rg-bezel-art::before {
+    content: attr(data-glyph);
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, -50%);
+    max-width: calc(100% - 8px);
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid color-mix(in srgb, var(--rgc-hue) 45%, transparent);
+    border-radius: 4px;
+    background: rgba(5, 3, 11, .8);
+    white-space: nowrap;
+    overflow: hidden;
+    font: clamp(9px, calc((100cqw - min(100cqw, 133.333cqh) - 28px) / 8.8 - 5px), 22px)/1 var(--rg-pixel);
+    color: #fff;
+    text-shadow: 2px 2px 0 #000, 0 0 12px var(--rgc-hue);
+}
+.rg-app .rg-bezel-art:not([data-glyph])::before, .rg-app .rg-bezel-art[data-glyph=""]::before { display: none; }
+.rg-app .rg-bezel-art::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 13%;
+    width: 56px;
+    height: 56px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, .3) 0 1.2px, transparent 1.7px) 0 0 / 7px 7px, #07050c;
+    box-shadow: inset 0 0 0 2px #000, 0 0 0 1px rgba(255, 255, 255, .08);
+}
+@container rg-bezel (min-aspect-ratio: 15/8) and (min-height: 380px) {
+    .rg-app .rg-bezel .rg-bezel-art { display: block; }
+    .rg-app .rg-bezel:fullscreen .rg-bezel-art { display: none; }
+}
+
+/* ---------- Loading / stalled / failed strip ---------- */
+.rg-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    padding: 8px 16px 9px;
+    border-top: 1px solid rgba(57, 255, 136, .22);
+    background: linear-gradient(0deg, rgba(2, 14, 8, .95), rgba(2, 14, 8, .84));
+    color: #7dffb0;
+    text-align: center;
+    text-shadow: 0 0 6px rgba(57, 255, 136, .55);
+    pointer-events: none;
+}
+/* LED segments: a dim track and a lit window of 9 segments that steps along it
+   (11 px per segment, so lit and dim segments stay aligned). */
+.rg-overlay:not(.is-stalled)::before {
+    content: "";
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    height: 6px;
+    margin: 0 auto 6px;
+    background:
+        repeating-linear-gradient(90deg, #39ff88 0 8px, transparent 8px 11px) -99px 0 / 99px 100% no-repeat,
+        repeating-linear-gradient(90deg, rgba(57, 255, 136, .16) 0 8px, transparent 8px 11px);
+    animation: rgc-segments 1.2s steps(29, end) infinite;
+}
+@keyframes rgc-segments {
+    from { background-position: -99px 0, 0 0; }
+    to { background-position: 220px 0, 0 0; }
+}
+/* The slow-load hint stays the bottom strip: it never takes pointer events (the
+   game underneath must stay clickable); only its buttons do. */
+.rg-overlay.is-stalled { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; padding: 6px 12px; background: linear-gradient(0deg, rgba(20, 12, 2, .95), rgba(20, 12, 2, .84)); color: #ffc66e; text-shadow: 0 0 6px rgba(255, 176, 0, .5); }
+/* A failed start is final and reads as a problem, a stall as a slow load. */
+.rg-overlay.is-stalled[data-state="failed"] { background: linear-gradient(0deg, rgba(48, 0, 26, .95), rgba(24, 0, 14, .86)); color: #ffc2dd; text-shadow: 0 0 6px rgba(255, 79, 109, .5); }
+.rg-overlay-text { margin: 0; text-wrap: pretty; }
+.rg-overlay-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.rg-overlay-actions .rg-btn { height: auto; padding: 3px 8px; font-size: 15px; pointer-events: auto; }
+.rg-app .rg-overlay-actions .rg-btn { border: 1px solid rgba(255, 255, 255, .28); border-radius: 4px; background: #0b0613; color: #f1ebff; text-shadow: none; }
+.rg-app .rg-overlay-actions .rg-btn:hover { background: #1d1034; color: #fff; }
+
+/* ---------- Control deck ---------- */
+.rg-app .rg-panel {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 20px;
+    min-width: 0;
+    margin: 0 14px 12px;
+    padding: 14px 18px 14px;
+    border: 0;
+    border-radius: 4px 4px 16px 16px;
+    background: linear-gradient(180deg, #33264f, #1c1430 38%, #100a1d);
+    /* T-moulding in the platform colour, then the black edge of the deck. */
+    box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--rgc-hue) 70%, #000), inset 0 0 0 5px #000,
+        0 12px 24px -10px rgba(0, 0, 0, .9);
+    color: #e6e6e6;
+    font-size: 16px;
+}
+/* The slanted front edge of the deck catches the light. */
+.rg-app .rg-panel::before {
+    content: "";
+    position: absolute;
+    left: 5px;
+    right: 5px;
+    top: 5px;
+    height: 7px;
+    pointer-events: none;
+    border-radius: 2px 2px 0 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .03));
+}
+
+/* Joystick: red ball top on a black dust washer. */
+.rg-app .rg-stick {
+    position: relative;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 52px;
+    background: linear-gradient(90deg, #4a4a52, #e6e6ee 42%, #3a3a42) 19px 22px / 6px 24px no-repeat;
+}
+.rg-app .rg-stick::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 7px;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 33% 28%, rgba(255, 255, 255, .8) 0 6%, transparent 9%),
+        radial-gradient(circle at 35% 30%, #ff9a9a 0 14%, #e3122b 34%, #7a0014 78%);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, .55);
+}
+.rg-app .rg-stick::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 44px;
+    height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 35%, #2a2a33, #050508 70%);
+    box-shadow: 0 2px 0 rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 255, 255, .06);
+}
+
+/* The six round arcade buttons, each with its caption. */
+.rg-app .rg-keys { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 10px 12px; }
+.rg-app .rg-key {
+    --rg-key: #ffffff;
+    --rg-cap: var(--rg-key);
+    --rg-ink: #12081f;
+    --rg-glow: 0 0 12px -1px color-mix(in srgb, var(--rg-key) 70%, transparent);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+    width: 78px;
+}
+.rg-app .rg-key.is-fav { --rg-key: #ff2bd6; --rg-ink: #ffffff; }
+.rg-app .rg-key.is-broken { --rg-key: #ffb000; }
+.rg-app .rg-key.is-mute { --rg-key: #00f0ff; }
+.rg-app .rg-key.is-restart { --rg-key: #f1ebff; }
+.rg-app .rg-key.is-full { --rg-key: #39ff88; }
+.rg-app .rg-key.is-external { --rg-key: #9d6bff; --rg-ink: #ffffff; }
+.rg-app .rg-key .rg-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 36% 28%, rgba(255, 255, 255, .75) 0 7%, transparent 9%),
+        radial-gradient(circle at 50% 46%, var(--rg-cap) 0 50%, color-mix(in srgb, var(--rg-cap) 55%, #000) 62%, #05030b 66% 100%);
+    color: var(--rg-ink);
+    font-size: 19px;
+    line-height: 1;
+    text-shadow: none;
+    box-shadow: 0 4px 0 #000, 0 6px 8px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .1), var(--rg-glow);
+    transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+}
+.rg-app .rg-key .rg-btn:hover {
+    background:
+        radial-gradient(circle at 36% 28%, rgba(255, 255, 255, .75) 0 7%, transparent 9%),
+        radial-gradient(circle at 50% 46%, var(--rg-cap) 0 50%, color-mix(in srgb, var(--rg-cap) 55%, #000) 62%, #05030b 66% 100%);
+    color: var(--rg-ink);
+    filter: brightness(1.15);
+    box-shadow: 0 4px 0 #000, 0 0 16px -2px var(--rg-key), 0 0 0 1px rgba(255, 255, 255, .16);
+}
+.rg-app .rg-key .rg-btn:active,
+.rg-app .rg-key .rg-full[aria-pressed="true"] {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #000, 0 0 14px var(--rg-key);
+}
+.rg-app .rg-key .rg-btn:focus-visible { outline-offset: 3px; }
+/* Toggles show their state as light: an unlit cap is "off". */
+.rg-app .rg-key .rg-player-fav[aria-pressed="false"],
+.rg-app .rg-key .rg-player-broken[aria-pressed="false"],
+.rg-app .rg-key .rg-mute.is-muted {
+    --rg-cap: color-mix(in srgb, var(--rg-key) 30%, #1a1226);
+    --rg-ink: #e9defa;
+    --rg-glow: 0 0 0 0 transparent;
+}
+.rg-app .rg-key .rg-btn[aria-pressed="false"]:hover,
+.rg-app .rg-key .rg-mute.is-muted:hover { filter: brightness(1.3); }
+.rg-app .rg-key .rg-mute,
+.rg-app .rg-key .rg-mute:hover { color: transparent; text-shadow: 0 0 0 #05030b; font-variant-emoji: text; }
+.rg-app .rg-key .rg-mute.is-muted,
+.rg-app .rg-key .rg-mute.is-muted:hover { text-shadow: 0 0 0 #e9defa; }
+.rg-app .rg-key-cap {
+    display: -webkit-box;
+    max-width: 100%;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    /* Captions break at spaces (and after the dot of archive.org), never inside a word. */
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+    font: 13px/1.1 var(--rg-vga);
+    color: var(--rg-muted, #b6a8e6);
+    text-align: center;
+}
+
+/* Instruction plate. */
+.rg-app .rg-plate {
+    display: flex;
+    flex: 1 1 260px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 3px 14px;
+    min-width: 0;
+    padding: 8px 12px 9px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 6px;
+    background: rgba(5, 3, 11, .6);
+}
+.rg-app .rg-panel-label { font: calc(9px * var(--rg-pixel-scale))/1.6 var(--rg-pixel-text); color: var(--rgc-hue); }
+.rg-app .rg-panel-controls { min-width: 0; font-size: 15px; color: #e6dcff; text-wrap: pretty; }
+.rg-app .rg-panel-hint { font-size: 15px; color: var(--rg-muted, #b6a8e6); }
+.rg-app .rg-panel-hint.is-captured { color: var(--rg-green, #39ff88); }
+
+/* ---------- Narrow: phone width and small windows ---------- */
+@container rg-app (max-width: 720px) {
+    .rg-app .rg-marquee { flex-wrap: wrap; gap: 6px 8px; min-height: 0; padding: 14px 12px; }
+    .rg-app .rg-marquee-title { order: -1; flex: 1 1 100%; margin: 0; padding: 3px 10px 4px; }
+    .rg-app .rg-marquee-name { font-size: 13px; }
+    .rg-app .rg-marquee .rg-back { max-width: calc(100% - 120px); padding: 0 8px; font-size: 16px; }
+    .rg-app .rg-marquee-credit { margin-left: auto; }
+    .rg-app .rg-bezel { margin: 8px 8px 0; padding: 8px; }
+    .rg-app .rg-panel { margin: 0 8px 8px; padding: 12px 12px 12px; gap: 10px; }
+    .rg-app .rg-stick { display: none; }
+    .rg-app .rg-keys { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; gap: 2px; }
+    /* Six cells must fit a 360 px app (about 318 px inside the panel): 58 px is the ceiling, the cells shrink to ~51 px. */
+    .rg-app .rg-key { width: 58px; flex: 0 1 58px; min-width: 0; }
+    .rg-app .rg-key-cap { font-size: 12px; }
+    .rg-app .rg-key .rg-btn { width: 36px; height: 36px; font-size: 17px; }
+    .rg-app .rg-plate { flex-basis: 100%; }
+}
+
+/* Touch: every button is at least 44 px. */
+@media (pointer: coarse) {
+    .rg-app .rg-cabinet .rg-btn { min-height: 44px; }
+    .rg-app .rg-key .rg-btn { width: 44px; height: 44px; }
+    .rg-app .rg-key { width: 78px; }
+    .rg-app .rg-marquee .rg-back { max-width: 100%; }
+}
+/* Touch on a narrow app: same coarse rule has equal specificity and comes later, so repeat the narrow cell here. */
+@container rg-app (max-width: 720px) {
+    @media (pointer: coarse) {
+        .rg-app .rg-key { width: 58px; }
+    }
+}
+
+/* ---------- Motion off ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .rg-app .rg-cabinet, .rg-app .rg-marquee::before, .rg-app .rg-marquee::after, .rg-app .rg-screen.is-booting::after, .rg-overlay:not(.is-stalled)::before { animation: none; }
+    .rg-app .rg-cabinet .rg-btn, .rg-app .rg-key .rg-btn { transition: none; }
+    .rg-app .rg-cabinet .rg-btn:active, .rg-app .rg-key .rg-btn:active { transform: none; }
+}
+.desktop-body[data-animations="false"] .rg-app .rg-cabinet,
+.desktop-body[data-animations="false"] .rg-app .rg-marquee::before,
+.desktop-body[data-animations="false"] .rg-app .rg-marquee::after,
+.desktop-body[data-animations="false"] .rg-app .rg-screen.is-booting::after,
+.desktop-body[data-animations="false"] .rg-overlay:not(.is-stalled)::before { animation: none; }
+.desktop-body[data-animations="false"] .rg-app .rg-cabinet .rg-btn,
+.desktop-body[data-animations="false"] .rg-app .rg-key .rg-btn { transition: none; }
+.desktop-body[data-animations="false"] .rg-app .rg-cabinet .rg-btn:active,
+.desktop-body[data-animations="false"] .rg-app .rg-key .rg-btn:active { transform: none; }

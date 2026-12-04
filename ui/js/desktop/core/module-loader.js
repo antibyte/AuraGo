@@ -850,8 +850,8 @@
             scripts: ['/js/desktop/apps/local-wikipedia-views.js', '/js/desktop/apps/local-wikipedia.js']
         },
         'retro-games': {
-            styles: appStyles('/css/desktop-app-retro-games.css'),
-            scripts: ['/js/desktop/apps/retro-games-views.js', '/js/desktop/apps/retro-games-player.js', '/js/desktop/apps/retro-games.js']
+            styles: appStyles('/css/desktop-app-retro-games.css', '/css/desktop-app-retro-games-cabinet.css'),
+            scripts: ['/js/desktop/apps/retro-games-views.js', '/js/desktop/apps/retro-games-sfx.js', '/js/desktop/apps/retro-games-attract.js', '/js/desktop/apps/retro-games-player.js', '/js/desktop/apps/retro-games.js']
         },
         'homepage-studio': {
             styles: appStyles('/css/desktop-app-homepage-studio.css', '/css/desktop-app-homepage-studio-annotate.css', '/css/desktop-app-homepage-studio-newpage.css', '/css/chat-modules.css', '/css/hljs-github-dark.min.css'),

@@ -33,6 +33,48 @@ func TestDesktopRetroGamesViewsNeverRenderHTML(t *testing.T) {
 	}
 }
 
+// The attract monitor and the sounds are new modules: no HTML rendering, no
+// logging, no audio before a user gesture, and nothing that could make the
+// attract monitor look like a card to the card selectors.
+func TestDesktopRetroGamesAttractAndSfxStayInBounds(t *testing.T) {
+	sfx := rawDesktopAssetText(t, "js/desktop/apps/retro-games-sfx.js")
+	attract := rawDesktopAssetText(t, "js/desktop/apps/retro-games-attract.js")
+	for name, src := range map[string]string{"sfx": sfx, "attract": attract} {
+		for _, banned := range []string{"innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "console."} {
+			if strings.Contains(src, banned) {
+				t.Errorf("%s uses %s", name, banned)
+			}
+		}
+	}
+	for _, marker := range []string{
+		"window.RetroGamesSfx = { create };",
+		"'aurago.retroGames.sfxMuted'",
+		// No AudioContext outside a user gesture, and a refused resume() is never an unhandled rejection.
+		"navigator.userActivation",
+		".catch(",
+	} {
+		if !strings.Contains(sfx, marker) {
+			t.Errorf("sfx lacks %q", marker)
+		}
+	}
+	for _, marker := range []string{"window.RetroGamesAttract = { create };", "const V = window.RetroGamesViews;", "V.thumbnail("} {
+		if !strings.Contains(attract, marker) {
+			t.Errorf("attract lacks %q", marker)
+		}
+	}
+	// The monitor sits before the grid: a card class in it would be the first match of the card selectors.
+	for _, banned := range []string{"rg-card", "setInterval"} {
+		if strings.Contains(attract, banned) {
+			t.Errorf("attract contains %q", banned)
+		}
+	}
+	for _, file := range []string{"js/desktop/apps/retro-games-sfx.js", "js/desktop/apps/retro-games-attract.js"} {
+		if lines := strings.Count(rawDesktopAssetText(t, file), "\n"); lines >= 1100 {
+			t.Errorf("%s has %d lines", file, lines)
+		}
+	}
+}
+
 func TestDesktopRetroGamesPlayerFrameIsLockedDown(t *testing.T) {
 	src := rawDesktopAssetText(t, "js/desktop/apps/retro-games-player.js")
 	for _, banned := range []string{
@@ -257,7 +299,8 @@ func TestDesktopRetroGamesPlayerHasAMuteToggle(t *testing.T) {
 		"t('desktop.retro_games_sound_on')",
 		"'🔊'",
 		"'🔇'",
-		"el('div', { className: 'rg-marquee-actions' }, [fav, broken, mute, restart, full, external])",
+		// The six controls sit in the control deck; each key is its button plus a caption.
+		"key('mute', mute, t('desktop.retro_games_cap_sound'))",
 		// A click that came before the page listened is repeated once the page says it started.
 		"muted !== urlMuted",
 		"urlMuted = muted;",
@@ -277,7 +320,7 @@ func TestDesktopRetroGamesPlayerHasAMuteToggle(t *testing.T) {
 			t.Errorf("renderMute lacks %q", marker)
 		}
 	}
-	css := rawDesktopAssetText(t, "css/desktop-app-retro-games.css")
+	css := rawDesktopAssetText(t, "css/desktop-app-retro-games-cabinet.css")
 	if !strings.Contains(css, ".rg-mute.is-muted {") {
 		t.Error("the muted state needs its own style now that aria-pressed is gone")
 	}
@@ -364,7 +407,7 @@ func TestDesktopRetroGamesPlayerGivesTheGameTheKeyboard(t *testing.T) {
 // nor the hint may become a layer over the frame that takes its pointer events,
 // or the game cannot be clicked while archive.org still loads the splash image.
 func TestDesktopRetroGamesStalledHintNeverCoversTheFrame(t *testing.T) {
-	css := rawDesktopAssetText(t, "css/desktop-app-retro-games.css")
+	css := rawDesktopAssetText(t, "css/desktop-app-retro-games-cabinet.css")
 	css = regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(css, "")
 	rules := regexp.MustCompile(`(?s)([^{}]+)\{([^{}]*)\}`).FindAllStringSubmatch(css, -1)
 	var strip, buttons bool
@@ -392,6 +435,10 @@ func TestDesktopRetroGamesStalledHintNeverCoversTheFrame(t *testing.T) {
 		case ".rg-overlay-actions .rg-btn":
 			buttons = strings.Contains(normalized, "pointer-events: auto")
 		}
+	}
+	// Player rules belong in the cabinet sheet; a copy in the hall sheet would escape the checks above.
+	if strings.Contains(rawDesktopAssetText(t, "css/desktop-app-retro-games.css"), ".rg-overlay") {
+		t.Error("the hall sheet holds .rg-overlay rules: they belong in the cabinet sheet")
 	}
 	if !strip {
 		t.Error(".rg-overlay must be a bottom strip with pointer-events: none")
@@ -459,5 +506,16 @@ func TestDesktopRetroGamesAppLifecycle(t *testing.T) {
 		if lines := strings.Count(rawDesktopAssetText(t, file), "\n"); lines >= 1100 {
 			t.Errorf("%s has %d lines", file, lines)
 		}
+	}
+}
+
+func TestDesktopRetroGamesBrokenBadgeFollowsTheCardClass(t *testing.T) {
+	css := rawDesktopAssetText(t, "css/desktop-app-retro-games.css")
+	if !strings.Contains(css, ".rg-card:not(.is-broken) .rg-thumb-broken") {
+		t.Error("hall stylesheet does not hide the broken badge on cards without is-broken")
+	}
+	views := rawDesktopAssetText(t, "js/desktop/apps/retro-games-views.js")
+	if !strings.Contains(views, "rg-thumb-broken") || strings.Contains(views, "if (opts.broken) {") {
+		t.Error("card() must always create the broken badge and leave showing it to the card class")
 	}
 }

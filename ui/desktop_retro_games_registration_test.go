@@ -45,9 +45,11 @@ func TestDesktopRetroGamesRegistration(t *testing.T) {
 
 	loader := rawDesktopAssetText(t, "js/desktop/core/module-loader.js")
 	viewsAt := strings.Index(loader, "'/js/desktop/apps/retro-games-views.js'")
+	sfxAt := strings.Index(loader, "'/js/desktop/apps/retro-games-sfx.js'")
+	attractAt := strings.Index(loader, "'/js/desktop/apps/retro-games-attract.js'")
 	playerAt := strings.Index(loader, "'/js/desktop/apps/retro-games-player.js'")
 	appAt := strings.Index(loader, "'/js/desktop/apps/retro-games.js'")
-	if !strings.Contains(loader, "'retro-games': {") || !strings.Contains(loader, "appStyles('/css/desktop-app-retro-games.css')") || viewsAt < 0 || playerAt < viewsAt || appAt < playerAt {
+	if !strings.Contains(loader, "'retro-games': {") || !strings.Contains(loader, "appStyles('/css/desktop-app-retro-games.css', '/css/desktop-app-retro-games-cabinet.css')") || viewsAt < 0 || sfxAt < viewsAt || attractAt < sfxAt || playerAt < attractAt || appAt < playerAt {
 		t.Fatal("module loader does not register the Retro Games assets in order")
 	}
 
