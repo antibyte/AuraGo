@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "base": "/js/desktop/apps/aura-saga/",
+  "modules": [
+    { "file": "core.js", "kind": "core" },
+    { "file": "rng.js", "kind": "core" },
+    { "file": "pack-schema.js", "kind": "core" },
+    { "file": "pack.js", "kind": "core" },
+    { "file": "rules.js", "kind": "core" },
+    { "file": "text.js", "kind": "core" },
+    { "file": "world.js", "kind": "core" },
+    { "file": "state.js", "kind": "core" },
+    { "file": "dialogue.js", "kind": "core" },
+    { "file": "commands.js", "kind": "core" },
+    { "file": "engine.js", "kind": "core" },
+    { "file": "triggers.js", "kind": "core" },
+    { "file": "lexicon.js", "kind": "core" },
+    { "file": "parser.js", "kind": "core" },
+    { "file": "director.js", "kind": "core" },
+    { "file": "ai-validate.js", "kind": "core" },
+    { "file": "save-core.js", "kind": "core" }
+  ]
+}
