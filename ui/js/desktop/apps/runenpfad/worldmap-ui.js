@@ -1,11 +1,15 @@
 /* Runenpfad world map dialog (global `RunenpfadWorldmapUi.create`): world tabs, level tiles, the endless tower card,
  * the village entry and the story chronicle. Builds DOM with createElement/textContent only; app.js owns the game.
- * Options: { el, t, fill, Levels, hud, getProfile, getSim, onStart(opts), onReplay(sceneId), view }. */
+ * Options: { el, t, fill, Levels, hud, getProfile, getSim, onStart(opts), onReplay(sceneId), view, tower? }.
+ * `tower` is the RunenpfadTowerUi instance: it adds the daily card to the tower tab and the badge page to the chronicle tab. */
 (function (root) {
     'use strict';
 
-    const VIEW_ENDLESS = 5;
-    const VIEW_CHRONICLE = 6;
+    // Tab ids follow the world count: worlds 0..n-1, then the tower, then the chronicle.
+    function worldCount() { return (root.RunenpfadLevels && root.RunenpfadLevels.WORLDS.length) || 5; }
+    function viewEndless() { return worldCount(); }
+    function viewChronicle() { return worldCount() + 1; }
+    let panelSeq = 0;
 
     function create(o) {
         const el = o.el;
@@ -14,7 +18,8 @@
         const Levels = o.Levels;
         const hud = o.hud;
         const select = function () { if (typeof o.play === 'function') o.play('ui_select'); }; // enabled controls only
-        let view = Math.max(0, Math.min(VIEW_CHRONICLE, Math.floor(Number(o.view) || 0)));
+        const panelId = 'rp-wm-panel-' + (++panelSeq);
+        let view = Math.max(0, Math.min(viewChronicle(), Math.floor(Number(o.view) || 0)));
         let readPage = 0; // journal page open in the chronicle tab (0 = none)
         let readTablet = 0; // stone tablet open below the journal (0 = none)
 
@@ -30,7 +35,10 @@
         villageBtn.dataset.rpVillage = '1';
         villageRow.append(villageBtn);
         const tabs = el('div', 'rp-tabs');
+        tabs.setAttribute('role', 'tablist');
         const grid = el('div', 'rp-level-grid');
+        grid.id = panelId;
+        grid.setAttribute('role', 'tabpanel');
         dialog.append(head, villageRow, tabs, grid);
 
         villageBtn.addEventListener('click', function () {
@@ -43,9 +51,16 @@
         // Opened from the hall's chronicle while inside a building: the map stays read-only (no stage switching).
         function sceneLocked() { return !!(o.isLocked && o.isLocked()); }
 
-        function addTab(index, label, extraText, extraClass) {
+        function addTab(index, label, extraText, extraClass, hint) {
             const tab = el('button', 'rp-tab' + (view === index ? ' is-active' : '') + (extraClass || ''), label);
             tab.type = 'button';
+            tab.id = panelId + '-tab-' + index;
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-selected', view === index ? 'true' : 'false');
+            tab.setAttribute('aria-controls', panelId);
+            tab.tabIndex = view === index ? 0 : -1; // roving tab stop: the arrow keys walk the tabs
+            if (hint) tab.title = hint;
+            if (view === index) grid.setAttribute('aria-labelledby', tab.id);
             if (extraText) tab.append(el('span', 'rp-tab-stars', extraText));
             tab.addEventListener('click', function () {
                 select();
@@ -60,6 +75,7 @@
             const card = el('div', 'rp-shop-item');
             card.append(el('div', 'rp-shop-title', t('runenpfad.endless_title')));
             if (profile.endlessBestFloor > 0) card.append(el('p', 'rp-shop-desc', fill('runenpfad.endless_best', { floor: profile.endlessBestFloor })));
+            card.dataset.rpEndless = '1';
             const startBtn = el('button', 'rp-btn-primary', t('runenpfad.endless_start'));
             startBtn.type = 'button';
             startBtn.disabled = sceneLocked();
@@ -70,6 +86,7 @@
             });
             card.append(startBtn);
             grid.append(card);
+            if (o.tower) o.tower.renderDailyCard(grid, { locked: sceneLocked() });
         }
 
         // The story chronicle: a seen scene can be replayed, the others stay sealed.
@@ -96,6 +113,7 @@
             const Chr = root.RunenpfadChronicle;
             const Emb = root.RunenpfadEmber;
             if (Chr && Chr.tabletList && (Chr.tabletCount(profile) > 0 || (Emb && Emb.step(profile) >= 1))) renderTablets(profile);
+            if (o.tower) o.tower.renderBadges(grid);
         }
 
         // Edda's journal: ten rows (title and a read button, or where to look), the open page's text below them.
@@ -180,10 +198,14 @@
             grid.append(box);
         }
 
+        // The campaign levels of one world (the village, id 0, is not part of a world).
+        function worldLevels(w) {
+            return Levels.CAMPAIGN_LEVELS.filter(function (l) { return l.worldIndex === w && l.id >= 1; });
+        }
+
         function renderTiles(profile) {
             const sim = o.getSim();
-            const startIdx = view * 5;
-            Levels.CAMPAIGN_LEVELS.slice(startIdx, startIdx + 5).forEach(function (lvl) {
+            worldLevels(view).forEach(function (lvl) {
                 const locked = lvl.id > profile.unlockedLevel;
                 const stars = profile.starsByLevel[lvl.id] || 0;
                 const isCurrent = sim && sim.mode === 'campaign' && sim.levelId === lvl.id;
@@ -196,7 +218,8 @@
                 if (lvl.boss) btn.append(el('span', 'rp-level-boss', t('runenpfad.boss_intro_sub')));
                 const meta = el('span', 'rp-level-meta');
                 if (locked) {
-                    meta.textContent = t('runenpfad.level_locked');
+                    meta.textContent = fill('runenpfad.level_locked_hint', { level: lvl.id - 1 });
+                    btn.title = meta.textContent;
                 } else {
                     const best = profile.bestTimeByLevel[lvl.id];
                     const row = el('span', 'rp-level-stars');
@@ -222,18 +245,20 @@
             tabs.replaceChildren();
             Levels.WORLDS.forEach(function (w, idx) {
                 // Each world tab carries its star count; worlds that are still sealed stay dimmed.
+                const list = worldLevels(idx);
                 let stars = 0;
-                for (let id = idx * 5 + 1; id <= idx * 5 + 5; id++) stars += profile.starsByLevel[id] || 0;
-                const sealed = idx * 5 + 1 > profile.unlockedLevel;
-                addTab(idx, (idx + 1) + '. ' + t(w.nameKey), sealed ? t('runenpfad.level_locked') : '★ ' + stars + '/15', sealed ? ' is-sealed' : '');
+                list.forEach(function (l) { stars += profile.starsByLevel[l.id] || 0; });
+                const sealed = !list.length || list[0].id > profile.unlockedLevel;
+                addTab(idx, (idx + 1) + '. ' + t(w.nameKey), sealed ? t('runenpfad.level_locked') : '★ ' + stars + '/' + list.length * 3, sealed ? ' is-sealed' : '',
+                    sealed && list.length ? fill('runenpfad.world_locked_hint', { level: list[0].id - 1 }) : '');
             });
-            addTab(VIEW_ENDLESS, t('runenpfad.endless_title'), profile.endlessBestFloor > 0 ? fill('runenpfad.endless_stage', { floor: profile.endlessBestFloor }) : '');
-            if (cutscenes()) addTab(VIEW_CHRONICLE, t('runenpfad.cut.chronicle'), '');
+            addTab(viewEndless(), t('runenpfad.endless_title'), profile.endlessBestFloor > 0 ? fill('runenpfad.endless_stage', { floor: profile.endlessBestFloor }) : '', ' is-tower');
+            if (cutscenes()) addTab(viewChronicle(), t('runenpfad.cut.chronicle'), '', ' is-chronicle');
 
             grid.replaceChildren();
-            if (view !== VIEW_CHRONICLE) { readPage = 0; readTablet = 0; }
-            if (view === VIEW_ENDLESS) renderEndless(profile);
-            else if (view === VIEW_CHRONICLE && cutscenes()) renderChronicle(profile);
+            if (view !== viewChronicle()) { readPage = 0; readTablet = 0; }
+            if (view === viewEndless()) renderEndless(profile);
+            else if (view === viewChronicle() && cutscenes()) renderChronicle(profile);
             else renderTiles(profile);
         }
 
@@ -270,10 +295,15 @@
 
         return {
             dialog: dialog, closeBtn: closeBtn, render: render, paintCopy: paintCopy, focusFirst: focusFirst,
-            setView: function (n) { view = Math.max(0, Math.min(VIEW_CHRONICLE, Math.floor(Number(n) || 0))); },
-            VIEW_CHRONICLE: VIEW_CHRONICLE
+            setView: function (n) { view = Math.max(0, Math.min(viewChronicle(), Math.floor(Number(n) || 0))); },
+            get VIEW_ENDLESS() { return viewEndless(); },
+            get VIEW_CHRONICLE() { return viewChronicle(); }
         };
     }
 
-    root.RunenpfadWorldmapUi = { create: create, VIEW_ENDLESS: VIEW_ENDLESS, VIEW_CHRONICLE: VIEW_CHRONICLE };
+    root.RunenpfadWorldmapUi = {
+        create: create,
+        get VIEW_ENDLESS() { return viewEndless(); },
+        get VIEW_CHRONICLE() { return viewChronicle(); }
+    };
 })(typeof window !== 'undefined' ? window : globalThis);

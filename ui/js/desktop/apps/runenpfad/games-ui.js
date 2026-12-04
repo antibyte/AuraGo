@@ -39,6 +39,7 @@
         let focusIdx = 0;
         let songTimer = 0;
         let songMusic = null;
+        let dropTimer = 0;   // the task drop needs a second activation within 3 s
 
         const rootEl = el('div', 'rp-talk rp-games');
         rootEl.hidden = true;
@@ -242,6 +243,8 @@
 
         function renderBoard() {
             const B = board();
+            root.clearTimeout(dropTimer);
+            dropTimer = 0;
             const a = B.active(sim.profile);
             body.append(head(t('runenpfad.bounty.title')));
             body.append(el('p', 'rp-talk-tip rp-games-rules', t('runenpfad.bounty.intro')));
@@ -262,7 +265,18 @@
                     afterBoard(before);
                 });
                 claim.disabled = !a.done;
-                btn(row, 'rp-games-drop', t('runenpfad.bounty.drop'), '', function () { const before = evCount(); B.drop(sim); afterBoard(before); });
+                const dropBtn = btn(row, 'rp-games-drop', t('runenpfad.bounty.drop'), '', function () {
+                    if (!dropTimer) { // the first activation arms the drop for 3 s
+                        hud.setButton(dropBtn, t('runenpfad.bounty.drop_confirm'));
+                        dropTimer = root.setTimeout(function () { dropTimer = 0; hud.setButton(dropBtn, t('runenpfad.bounty.drop')); }, 3000);
+                        return;
+                    }
+                    root.clearTimeout(dropTimer);
+                    dropTimer = 0;
+                    const before = evCount();
+                    B.drop(sim);
+                    afterBoard(before);
+                });
                 list.append(row);
             } else {
                 B.offers(sim.profile).forEach(function (id, i) {
@@ -327,6 +341,8 @@
                 forward(before);
             }
             open = false;
+            root.clearTimeout(dropTimer);
+            dropTimer = 0;
             rootEl.classList.remove('is-in');
             rootEl.hidden = true;
             body.replaceChildren();

@@ -1043,7 +1043,7 @@
     opacity: 0.92;
 }
 
-.rp-app.rp-narrow .rp-touch {
+.rp-app[data-rp-touch="1"] .rp-touch {
     display: flex;
 }
 
@@ -2026,10 +2026,6 @@
     display: none;
 }
 
-.rp-tabs > .rp-tab:nth-child(7) {
-    grid-column: 1 / -1;
-}
-
 .rp-chron {
     grid-column: 1 / -1;
     display: grid;
@@ -2464,5 +2460,216 @@
 
     .rp-app .rp-touch-btn {
         min-height: 48px;
+    }
+}
+/* ---- round 13: hero cards, floor chip, toast, tower tab, badges ---- */
+.rp-hero-card {
+    align-items: stretch;
+}
+
+.rp-hero-portrait {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    width: 96px;
+    height: 96px;
+    padding: 2px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--rp-bronze);
+    border-radius: 3px;
+    font-size: 11px;
+    text-align: center;
+    color: var(--rp-parch-dim);
+    overflow: hidden;
+}
+
+.rp-hero-portrait.is-ready {
+    padding: 0;
+}
+
+.rp-hero-portrait-canvas {
+    display: block;
+    width: 96px;
+    height: 96px;
+    image-rendering: pixelated;
+}
+
+.rp-hero-stats {
+    display: grid;
+    gap: 3px;
+}
+
+.rp-stat {
+    display: grid;
+    grid-template-columns: 4.6em minmax(0, 1fr);
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--rp-parch-dim);
+}
+
+.rp-stat-bar {
+    --rp-stat: 0.5;
+    display: block;
+    height: 7px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--rp-bronze);
+    border-radius: 1px;
+}
+
+.rp-stat-bar > i {
+    display: block;
+    width: calc(var(--rp-stat) * 100%);
+    height: 100%;
+    background: linear-gradient(180deg, #ffe08a, #c98f1d);
+}
+
+.rp-hero-special {
+    margin: 0;
+    font-size: 11.5px;
+    font-style: italic;
+    color: var(--rp-gold-soft);
+}
+
+.rp-hero-reason {
+    margin: 0;
+    font-size: 11px;
+    color: #fca5a5;
+}
+
+.rp-floor-chip {
+    color: var(--rp-gold);
+}
+
+.rp-floor-chip[hidden] {
+    display: none;
+}
+
+.rp-tag-fmod {
+    border-color: #d6a35b;
+    color: #ffe6b8;
+}
+
+.rp-app[data-rp-scene="interior"] .rp-tag-fmod,
+.rp-app[data-rp-scene="hub"] .rp-tag-fmod {
+    display: none;
+}
+
+.rp-toast {
+    align-self: center;
+    margin: 4px 0 0;
+    padding: 3px 12px;
+    background: rgba(21, 16, 11, 0.94);
+    border: 1px solid var(--rp-gold);
+    border-radius: 2px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--rp-gold);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+    animation: rp-toast-in 0.25s ease-out;
+}
+
+.rp-toast[hidden] {
+    display: none;
+}
+
+@keyframes rp-toast-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+}
+
+.rp-win-hero {
+    display: block;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 4px;
+}
+
+.rp-win-hero[hidden] {
+    display: none;
+}
+
+.rp-tabs > .rp-tab.is-tower {
+    grid-column: span 1;
+}
+
+.rp-tabs > .rp-tab.is-chronicle {
+    grid-column: 1 / -1;
+}
+
+.rp-daily-mods {
+    justify-content: flex-start;
+    margin: 0;
+}
+
+.rp-daily p {
+    margin: 0;
+    font-size: var(--rp-fs-body);
+    color: var(--rp-parch-dim);
+}
+
+.rp-daily .rp-daily-streak,
+.rp-daily .rp-daily-cleared {
+    color: var(--rp-gold-soft);
+}
+
+.rp-daily-lines {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.rp-daily-line {
+    padding: 2px 0;
+    color: var(--rp-parch);
+}
+
+.rp-daily-line.is-best,
+.rp-daily-line.is-reward,
+.rp-daily-line.is-badge {
+    color: var(--rp-gold);
+    font-weight: 700;
+}
+
+.rp-badges {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+}
+
+.rp-badge-row {
+    margin-top: 6px;
+}
+
+.rp-badge-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+}
+
+.rp-badge-desc {
+    font-size: 11px;
+    color: var(--rp-parch-dim);
+}
+
+.rp-badge-state {
+    flex: none;
+    font-size: 11px;
+    color: var(--rp-parch-dim);
+}
+
+.rp-badge-state.is-earned {
+    color: var(--rp-gold);
+}
+
+.rp-badge-row:not(.is-seen) .rp-chron-title {
+    color: var(--rp-parch-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rp-toast {
+        animation: none;
     }
 }

@@ -354,4 +354,31 @@ check('input.js: held attack, jump edges, dialog gate', () => {
     assert.equal(inp.read(false, null).attackHeld, false, 'reset releases everything');
 });
 
+check('hero cycle follows the HERO_DEFS order and wraps', () => {
+    const defs = sandbox.RunenpfadLevels.HERO_DEFS;
+    const keys = Object.keys(defs);
+    assert.deepEqual(keys.slice(0, 3), ['knight', 'ranger', 'runeweaver'], 'knight, ranger, runeweaver in this order');
+    assert.equal(typeof Hud.nextHero, 'function');
+    let id = 'knight';
+    const walked = [];
+    for (let k = 0; k < keys.length; k++) { id = Hud.nextHero(defs, id); walked.push(id); }
+    assert.deepEqual(walked, keys.slice(1).concat(keys[0]), 'one lap visits every hero and ends on the first');
+    assert.equal(Hud.nextHero(defs, 'nobody'), keys[0], 'an unknown id starts the cycle at the first hero');
+});
+
+check('restart asks twice only when the run has something to lose', () => {
+    const run = (o) => Object.assign({ state: 'playing', stageScore: 0, elapsed: 0, gemCount: 0, hasKey: false, interior: null, stage: {} }, o);
+    assert.equal(Hud.restartAtRisk(run({})), false, 'a fresh stage restarts at once');
+    assert.equal(Hud.restartAtRisk(run({ stageScore: 10 })), true);
+    assert.equal(Hud.restartAtRisk(run({ elapsed: 21 })), true);
+    assert.equal(Hud.restartAtRisk(run({ gemCount: 1 })), true);
+    assert.equal(Hud.restartAtRisk(run({ hasKey: true })), true);
+    assert.equal(Hud.restartAtRisk(run({ state: 'lost', stageScore: 50 })), false, 'a finished stage has nothing to lose');
+    assert.equal(Hud.restartAtRisk(run({ stageScore: 50, stage: { hub: true } })), false, 'the village is never at risk');
+    const o = Hud.runOptions({ mode: 'endless', levelId: 3, endlessFloor: 3, seed: 20260301, daily: 20260301 });
+    assert.equal(o.seed, 20260301);
+    assert.equal(o.daily, 20260301, 'a restart keeps the seed and the daily date');
+    assert.equal(Hud.runOptions({ mode: 'campaign', levelId: 4, endlessFloor: 0, seed: 9001, daily: 0 }).seed, undefined, 'campaign runs carry no seed');
+});
+
 console.log(`Runenpfad shell tests: ${passed} checks passed`);

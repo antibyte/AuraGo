@@ -32,6 +32,7 @@
         const Sim = root.RunenpfadSim;
         const View = root.RunenpfadView;
         const Audio = root.RunenpfadAudio;
+        const Hud = root.RunenpfadHud;
 
         const controller = new AbortController();
         const locale = pickLocale(ctx);
@@ -58,6 +59,10 @@
         let cardKind = null; // 'won' | 'lost' while a round card is shown
         let cardShownAt = 0;
         let newUnlock = false; // the stage just won opened the next level (win card cue)
+        let restartArm = ''; // '' | 'key' | 'pause': a restart of a run at risk waits for its second press (3 s)
+        let restartTimer = 0;
+        let loseTimer = 0; // the lose card appears 650 ms after the defeat
+        let dailyRun = null; // { ymd, time } while a daily climb runs; time adds up the finished floors
 
         const input = root.RunenpfadInput.create({ dialogOpen: function () { return anyDialogOpen(); } });
         const keyState = input.keyState;
@@ -154,8 +159,11 @@
             onChange: function () { syncAudioActive(); if (!gamesOpen()) shell.focus({ preventScroll: true }); }
         }) : null;
 
-        // Touch controls (visible when .rp-narrow is active)
+        // Touch controls (visible while data-rp-touch is 1)
         const touch = el('div', 'rp-touch');
+        touch.setAttribute('aria-hidden', 'true');
+        const coarse = root.matchMedia ? root.matchMedia('(pointer: coarse)') : null;
+        shell.dataset.rpTouch = coarse && coarse.matches ? '1' : '0'; // touch controls show for touch input only (CSS)
         const touchLeftGroup = el('div', 'rp-touch-group');
         const touchRightGroup = el('div', 'rp-touch-group');
         touch.append(touchLeftGroup, touchRightGroup);
@@ -191,7 +199,7 @@
         const winShopBtn = cardButton('rp-btn rp-btn-gold');
         const winLevelsBtn = cardButton('rp-btn');
         winRow.append(winNextBtn, winReplayBtn, winShopBtn, winLevelsBtn);
-        winCard.append(winTitle, winStars, winGoals, winPlaques, winBody, winRow);
+        winCard.append(winTitle, hud.winHero, winStars, winGoals, winPlaques, winBody, winRow);
 
         const loseCard = el('div', 'rp-card rp-lose');
         loseCard.hidden = true;
@@ -210,10 +218,17 @@
         const { title: pauseTitle, closeBtn: pauseCloseX, controls: pauseControls } = pause;
         const { resumeBtn, restartBtn, soundBtn, musicBtn, gfxBtn, resetBtn } = pause;
 
+        // Tower UI (tower-ui.js): the daily card on the tower tab, the badge page and the daily result card
+        const towerUi = root.RunenpfadTowerUi.create({
+            t: t, fill: fill, el: el, formatTime: hud.formatTime, profile: function () { return profile; },
+            onRecorded: adoptSimProfile, onStartDaily: startDaily, onAgain: function () { startDaily(towerUi.todayYmd()); },
+            onBack: function () { launchStage({ mode: 'campaign', levelId: campaignCap() }); openLevels(root.RunenpfadWorldmapUi.VIEW_ENDLESS, true); }
+        });
+
         // World Map / Level Select dialog (worldmap-ui.js): tabs, tiles, village entry and the story chronicle
         const wm = root.RunenpfadWorldmapUi.create({
-            el: el, t: t, fill: fill, Levels: Levels, hud: hud,
-            view: Math.floor((Math.min(25, Math.max(1, profile.unlockedLevel)) - 1) / 5),
+            el: el, t: t, fill: fill, Levels: Levels, hud: hud, tower: towerUi,
+            view: worldOf(Math.min(campaignCap(), Math.max(1, profile.unlockedLevel))),
             getProfile: function () { return profile; }, getSim: function () { return sim; },
             isLocked: function () { return stageLocked(); }, onStart: launchStage, onReplay: replayScene, play: cue
         });
@@ -231,7 +246,7 @@
         const shopDialog = shopUi.dialog;
         const shopCloseBtn = shopUi.closeBtn;
 
-        shell.append(stageWrap, hud.root, hud.bossCard, touch, loadingCard, errorCard, winCard, loseCard, pauseDialog, levelsDialog, shopDialog);
+        shell.append(stageWrap, hud.root, hud.bossCard, touch, loadingCard, errorCard, winCard, loseCard, towerUi.card, pauseDialog, levelsDialog, shopDialog);
         if (talk) shell.append(talk.root);
         if (games) shell.append(games.root);
         // Closing the map, the workshop or the pause dialog hands the focus back to what opened it.
@@ -249,6 +264,8 @@
             cardOpen: function () { return !!cardKind; }
         }) : null;
 
+        function campaignCap() { return Levels.CAMPAIGN_LEVELS.length; }
+        function worldOf(id) { return (Levels.CAMPAIGN_LEVELS.filter(function (x) { return x.id === id; })[0] || { worldIndex: 0 }).worldIndex; }
         function anyDialogOpen() {
             return pauseDialog.open || levelsDialog.open || shopDialog.open;
         }
@@ -340,9 +357,7 @@
         }
         function lockedKey() { return sim && sim.interior ? 'runenpfad.notice.inside_locked' : 'runenpfad.npc.duel.locked'; }
         function lockedText() {
-            const k = lockedKey();
-            const v = t(k);
-            return v === k ? (sim && sim.interior ? 'Not while inside' : 'Not during a duel') : v;
+            return t(lockedKey());
         }
         function lockHint() {
             if (!stageLocked()) return false;
@@ -377,17 +392,18 @@
             hud.paintLegend(pauseControls, !!(sim && sim.interior));
             pause.paint(profile);
             resumeBtn.textContent = t('runenpfad.pause_resume');
-            restartBtn.textContent = t('runenpfad.pause_restart');
+            restartBtn.textContent = restartArm === 'pause' ? t('runenpfad.pause_restart_confirm') : t('runenpfad.pause_restart');
             resetBtn.textContent = resetArmed ? t('runenpfad.pause_reset_confirm') : t('runenpfad.pause_reset');
             wm.paintCopy();
             shopUi.paintCopy();
             winTitle.textContent = t('runenpfad.win_title');
-            setBtn(winNextBtn, t('runenpfad.win_next'), 'Enter');
+            winNextBtn.__rpKey = null;
+            paintNextLabel();
             setBtn(winReplayBtn, t('runenpfad.win_replay'), 'R');
             setBtn(winShopBtn, t('runenpfad.btn_shop'), 'B');
             setBtn(winLevelsBtn, t('runenpfad.btn_levels'), 'Esc');
             loseTitle.textContent = t('runenpfad.lose_title');
-            loseBody.textContent = t('runenpfad.lose_body');
+            loseBody.textContent = loseText();
             setBtn(loseRetryBtn, t('runenpfad.lose_retry'), 'Enter');
             setBtn(loseShopBtn, t('runenpfad.btn_shop'), 'B');
             setBtn(loseLevelsBtn, t('runenpfad.btn_levels'), 'Esc');
@@ -408,7 +424,7 @@
 
             // Win / Lose cards
             if (sim.state === 'won') {
-                winCard.hidden = false;
+                winCard.hidden = towerUi.isOpen(); // the daily result card takes the place of the last floor's win card
                 loseCard.hidden = true;
                 if (cardKind !== 'won') hud.paintWinSummary(winStars, winGoals, winPlaques, sim, newUnlock);
                 winBody.textContent = fill('runenpfad.win_body', {
@@ -416,16 +432,22 @@
                     gems: sim.gemCount,
                     score: sim.stageScore
                 });
-                winNextBtn.hidden = sim.mode === 'campaign' && sim.levelId >= Levels.CAMPAIGN_LEVELS.length;
+                winNextBtn.hidden = (sim.mode === 'campaign' && sim.levelId >= campaignCap()) || (sim.daily && sim.endlessFloor >= towerUi.dailyFloors);
+                paintNextLabel();
             } else if (sim.state === 'lost') {
                 winCard.hidden = true;
-                loseCard.hidden = false;
+                if (cardKind !== 'lost') loseCard.hidden = true; // revealLose shows it after a short beat
             } else {
                 winCard.hidden = true;
                 loseCard.hidden = true;
             }
             const kind = sim.state === 'won' || sim.state === 'lost' ? sim.state : null;
-            if (kind !== cardKind) {
+            if (kind !== 'lost') { root.clearTimeout(loseTimer); loseTimer = 0; }
+            if (kind === 'lost' && cardKind !== 'lost') {
+                if (!loseTimer && !sim.daily) { // a daily climb shows its result card instead
+                    if (reduced()) revealLose(); else loseTimer = root.setTimeout(revealLose, 650);
+                }
+            } else if (kind !== cardKind) {
                 cardKind = kind;
                 cardShownAt = kind ? root.performance.now() : 0;
                 if (kind) focusCardPrimary();
@@ -453,6 +475,53 @@
             shell.dataset.rpUnlocked = String(profile.unlockedLevel);
         }
 
+        function loseText() {
+            return sim && sim.mode === 'endless' && !sim.daily ? fill('runenpfad.lose_floor', { floor: sim.endlessFloor, best: Math.max(profile.endlessBestFloor | 0, sim.endlessFloor) }) : t('runenpfad.lose_body');
+        }
+        // The defeat card follows 650 ms after the fall (at once with reduced motion); cardShownAt is the moment it appears.
+        function revealLose() {
+            loseTimer = 0;
+            if (!sim || sim.state !== 'lost' || cardKind === 'lost') return;
+            loseBody.textContent = loseText();
+            loseCard.hidden = false;
+            cardKind = 'lost';
+            cardShownAt = root.performance.now();
+            focusCardPrimary();
+        }
+        // Endless stages carry on with "Next Floor"; every other stage says "Next Stage".
+        function paintNextLabel() {
+            const key = sim && sim.mode === 'endless' ? 'runenpfad.win_next_floor' : 'runenpfad.win_next';
+            if (winNextBtn.__rpKey === key) return;
+            winNextBtn.__rpKey = key;
+            hud.setButton(winNextBtn, t(key), 'Enter');
+        }
+        function disarmRestart() {
+            root.clearTimeout(restartTimer);
+            if (!restartArm) return;
+            restartArm = '';
+            restartBtn.textContent = t('runenpfad.pause_restart');
+            if (sim && sim.notice === 'runenpfad.notice.restart_again') { sim.notice = ''; paintHud(); }
+        }
+        // A run with progress asks for a second press within 3 s; true means "armed now, do not restart yet".
+        function armRestart(kind) {
+            if (!Hud.restartAtRisk(sim) || restartArm === kind) { disarmRestart(); return false; }
+            disarmRestart();
+            restartArm = kind;
+            restartTimer = root.setTimeout(disarmRestart, 3000);
+            return true;
+        }
+        // ---- daily climb: five floors with the day's modifiers, one result card at the end ----
+        function startDaily(ymd) {
+            cue('ui_select');
+            if (levelsDialog.open) levelsDialog.close(); // the close handler re-syncs the audio
+            startStage({ mode: 'endless', endlessFloor: 1, seed: ymd, daily: ymd });
+        }
+        function endDailyFloor(won) {
+            if (!dailyRun || dailyRun.ymd !== sim.daily) dailyRun = { ymd: sim.daily, time: 0 };
+            dailyRun.time += sim.elapsed;
+            towerUi.endFloor(sim, won, dailyRun); // records the climb on the sim profile and opens the result card
+        }
+
         function startStage(options) {
             options = options || {};
             flushStory();
@@ -464,16 +533,24 @@
             cardKind = null;
             cardShownAt = 0;
             hud.cancelWin();
+            root.clearTimeout(loseTimer);
+            loseTimer = 0;
+            disarmRestart();
+            towerUi.hideResult();
+            if (dailyRun && sim && sim.daily && sim.state === 'playing') dailyRun.time += sim.elapsed; // an abandoned floor still counts
             input.clearEdges();
             if (shell.contains(document.activeElement) && document.activeElement !== shell) shell.focus({ preventScroll: true });
             const keepLevel = options.levelId === undefined && sim && sim.mode === 'campaign' && sim.levelId === 0; // the village restarts as the village
             sim = Sim.createSimulation({
                 mode: options.mode || (sim && sim.mode) || 'campaign',
-                levelId: options.levelId === 0 || keepLevel ? 0 : options.levelId || (sim && sim.levelId) || Math.min(25, Math.max(1, profile.unlockedLevel)),
+                levelId: options.levelId === 0 || keepLevel ? 0 : options.levelId || (sim && sim.levelId) || Math.min(campaignCap(), Math.max(1, profile.unlockedLevel)),
                 endlessFloor: options.endlessFloor || (sim && sim.endlessFloor) || 1,
+                seed: options.seed,
+                daily: options.daily | 0,
                 hero: profile.hero,
                 profile: profile
             });
+            if (sim.daily) { if (!dailyRun || dailyRun.ymd !== sim.daily) dailyRun = { ymd: sim.daily, time: 0 }; } else dailyRun = null;
             if (audio && audio.isEnabled()) audio.setAmbience(amb());
             paintHud();
             syncAudioActive();
@@ -601,6 +678,7 @@
                     adoptSimProfile();
                 }
                 newUnlock = sim.state === 'won' && prevState !== 'won' && sim.profile.unlockedLevel !== prevUnlocked;
+                if (sim.daily && sim.state !== prevState && (sim.state === 'won' || sim.state === 'lost')) endDailyFloor(sim.state === 'won');
                 paintHud();
                 if (sim.state === 'won' && prevState !== 'won' && sim.mode === 'campaign' && sim.levelId > 0 && root.RunenpfadCutscenes) {
                     playScenes(root.RunenpfadCutscenes.pending(profile, { type: 'won', mode: sim.mode, levelId: sim.levelId, epilogueKey: sim.epilogue && sim.epilogue.key }));
@@ -620,6 +698,7 @@
             if (disposed) return;
             if (ctx.isActive && !ctx.isActive()) return;
             if (audio) audio.unlock();
+            if (towerUi.handleKey(ev)) return;
             if (hud.cardKeys(ev, {
                 kind: cardKind,
                 dialogOpen: anyDialogOpen,
@@ -651,7 +730,10 @@
                     }
                 }
                 if (ev.code === 'KeyR' && !anyDialogOpen() && sim && !sim.encounter && !lockHint()) {
-                    startStage({ mode: sim.mode, levelId: sim.levelId, endlessFloor: sim.endlessFloor });
+                    if (armRestart('key')) {
+                        sim.notice = 'runenpfad.notice.restart_again';
+                        paintHud();
+                    } else startStage(Hud.runOptions(sim));
                 }
             }
         }
@@ -691,7 +773,7 @@
             writeProfile();
             // A finished stage keeps its win card: the new hero simply enters the next stage (or the replay).
             if (sim && sim.state !== 'won') {
-                startStage({ mode: sim.mode, levelId: sim.levelId, endlessFloor: sim.endlessFloor });
+                startStage(Hud.runOptions(sim));
             } else {
                 disarmHero();
                 heroBtn.__rpHero = null;
@@ -700,7 +782,7 @@
         }
 
         heroBtn.addEventListener('click', function () {
-            chooseHero(profile.hero === 'knight' ? 'ranger' : 'knight');
+            chooseHero(Hud.nextHero(Levels.HERO_DEFS, profile.hero));
         });
         healBtn.addEventListener('click', function () {
             edgeState.healPressed = true;
@@ -711,6 +793,7 @@
         shopCloseBtn.addEventListener('click', function () { shopDialog.close(); syncAudioActive(); });
         pauseBtn.addEventListener('click', openPause);
         function closePause() {
+            disarmRestart();
             if (pauseDialog.open) pauseDialog.close();
             userPaused = false;
             syncAudioActive();
@@ -719,8 +802,9 @@
         resumeBtn.addEventListener('click', closePause);
         restartBtn.addEventListener('click', function () {
             if (lockHint()) return;
+            if (armRestart('pause')) { restartBtn.textContent = t('runenpfad.pause_restart_confirm'); return; }
             closePause();
-            startStage();
+            startStage(Hud.runOptions(sim));
         });
         function toggleSound() {
             if (!audio) return;
@@ -769,15 +853,15 @@
         });
         winNextBtn.addEventListener('click', function () {
             if (!sim) return;
-            if (sim.mode === 'endless') launchStage({ mode: 'endless', endlessFloor: sim.endlessFloor + 1 });
-            else launchStage({ mode: 'campaign', levelId: Math.min(Levels.CAMPAIGN_LEVELS.length, sim.levelId + 1) });
+            if (sim.mode === 'endless') launchStage({ mode: 'endless', endlessFloor: sim.endlessFloor + 1, seed: sim.seed, daily: sim.daily | 0 });
+            else launchStage({ mode: 'campaign', levelId: Math.min(campaignCap(), sim.levelId + 1) });
         });
-        winReplayBtn.addEventListener('click', function () { startStage(); });
+        winReplayBtn.addEventListener('click', function () { startStage(Hud.runOptions(sim)); });
         winShopBtn.addEventListener('click', openShop);
         loseShopBtn.addEventListener('click', openShop);
         winLevelsBtn.addEventListener('click', openLevels);
         loseLevelsBtn.addEventListener('click', openLevels);
-        loseRetryBtn.addEventListener('click', function () { startStage(); });
+        loseRetryBtn.addEventListener('click', function () { startStage(Hud.runOptions(sim)); });
         retryBtn.addEventListener('click', function () { runBoot(); });
 
         [pauseDialog, levelsDialog, shopDialog].forEach(function (dlg) {
@@ -792,7 +876,11 @@
 
         root.addEventListener('keydown', onKeyDown, { signal: controller.signal });
         root.addEventListener('keyup', onKeyUp, { signal: controller.signal });
-        shell.addEventListener('pointerdown', function () { if (audio) audio.unlock(); }, { signal: controller.signal });
+        shell.addEventListener('pointerdown', function (ev) {
+            if (audio) audio.unlock();
+            if (ev.pointerType === 'touch') shell.dataset.rpTouch = '1';
+            else if (ev.pointerType === 'mouse' && !(coarse && coarse.matches)) shell.dataset.rpTouch = '0';
+        }, { signal: controller.signal });
         document.addEventListener('visibilitychange', function () {
             if (document.hidden) input.reset();
             syncAudioActive();
@@ -880,7 +968,7 @@
                 paintStaticCopy();
                 loadingCard.hidden = true;
                 shell.classList.toggle('rp-narrow', shell.clientWidth < 820);
-                launchStage({ mode: 'campaign', levelId: Math.min(25, Math.max(1, profile.unlockedLevel)) });
+                launchStage({ mode: 'campaign', levelId: Math.min(campaignCap(), Math.max(1, profile.unlockedLevel)) });
                 if (!rafId) rafId = root.requestAnimationFrame(tick);
                 shell.focus({ preventScroll: true });
             } catch (err) {
@@ -940,6 +1028,9 @@
                 if (cut) cut.dispose();
                 if (gamepad) gamepad.dispose();
                 root.clearTimeout(heroArmTimer);
+                root.clearTimeout(restartTimer);
+                root.clearTimeout(loseTimer);
+                shopUi.dispose();
                 hud.dispose();
                 if (talk) talk.dispose();
                 if (games) games.dispose();

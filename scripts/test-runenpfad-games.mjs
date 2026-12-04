@@ -334,6 +334,23 @@ check('the board opens, accepts with Enter, shows progress and closes with Esc',
     assert.equal(ui.handleKey(key('Escape')), false, 'a closed window consumes nothing');
 });
 
+check('dropping an active task needs two activations', () => {
+    const { ui } = makeUi();
+    const sim = newSim(1);
+    ui.request('board', { sim });
+    clock += 400;
+    ui.handleKey(key('Enter')); // accept the first offer
+    assert.ok(flag(sim, 'bounty.id') > 0);
+    const drop = () => ui.root.querySelectorAll('button').find((b) => b.textContent === 'runenpfad.bounty.drop' || b.textContent === 'runenpfad.bounty.drop_confirm');
+    assert.equal(drop().textContent, 'runenpfad.bounty.drop');
+    drop().click();
+    assert.equal(drop().textContent, 'runenpfad.bounty.drop_confirm', 'the first click only arms the drop');
+    assert.ok(flag(sim, 'bounty.id') > 0, 'the task is still active');
+    drop().click();
+    assert.equal(flag(sim, 'bounty.id'), 0, 'the second click drops it');
+    ui.handleKey(key('Escape'));
+});
+
 check('the dice table plays a round through the keyboard and forwards its sounds', () => {
     const { ui, log } = makeUi();
     const sim = newSim(findSeed('win', 'gambler'));

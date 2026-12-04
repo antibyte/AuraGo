@@ -13,6 +13,7 @@
     };
     const GEM_KINDS = ['gem_red', 'gem_blue', 'gem_green'];
     const HINT_MS = 6000;
+    const TOAST_MS = 4200;
     const KEY_WORDS = { Space: 'space', Enter: 'enter', Shift: 'shift', Pad: 'pad' };
     const TITLE_STEPS = [0.92, 0.84, 0.75];
 
@@ -29,6 +30,7 @@
         const crops = Object.create(null);
         let sheets = null;
         let hintTimer = 0;
+        let toastTimer = 0;
         let heartCount = -1;
         let hintInside = false;
         let titleWatch = null;
@@ -281,7 +283,9 @@
         const timeChip = el('span', 'rp-chip rp-chip-time');
         const timeValue = el('span', 'rp-num');
         timeChip.append(timeValue);
-        stats.append(coins.box, gemsChip, keyChip.box, starsChip.box, timeChip);
+        const floorChip = el('span', 'rp-chip rp-floor-chip'); // endless floor or daily floor, visible at every width
+        floorChip.hidden = true;
+        stats.append(coins.box, gemsChip, keyChip.box, starsChip.box, timeChip, floorChip);
 
         const actions = el('div', 'rp-actions');
         const heroBtn = tablet('', '', 'hero');
@@ -303,10 +307,11 @@
         talkMark.setAttribute('aria-hidden', 'true');
         const tags = el('div', 'rp-tags');
         const modTag = el('span', 'rp-tag rp-tag-mod');
+        const fmodTag = el('span', 'rp-tag rp-tag-mod rp-tag-fmod'); // tower floor modifiers
         const runeTag = el('span', 'rp-tag rp-tag-rune');
         const comboTag = el('span', 'rp-tag rp-tag-combo');
         const pathTag = el('span', 'rp-tag rp-tag-rune rp-tag-path');
-        [modTag, runeTag, comboTag, pathTag].forEach(function (tag) { tag.hidden = true; });
+        [modTag, fmodTag, runeTag, comboTag, pathTag].forEach(function (tag) { tag.hidden = true; });
         // Active rune power-up plaque: orb icon, name, short effect text and a draining timer bar.
         const runePlaque = el('div', 'rp-rune-plaque');
         runePlaque.hidden = true;
@@ -330,7 +335,7 @@
         const ritualFill = el('span', 'rp-ritual-fill');
         ritualBar.append(ritualFill);
         ritualPlaque.append(ritualMark, ritualNum, ritualBar);
-        tags.append(runePlaque, ritualPlaque, pathTag, modTag, runeTag, comboTag);
+        tags.append(runePlaque, ritualPlaque, pathTag, modTag, fmodTag, runeTag, comboTag);
         noticeRow.append(talkMark, notice, tags);
 
         // ---- boss bar ----
@@ -348,7 +353,17 @@
         bossWrap.append(bossLabel, bossBar);
 
         const controlsHint = el('p', 'rp-controls-hint');
-        rootEl.append(bar, noticeRow, bossWrap, controlsHint);
+        const toast = el('p', 'rp-toast'); // badge earned and other short announcements
+        toast.setAttribute('role', 'status');
+        toast.hidden = true;
+        rootEl.append(bar, noticeRow, toast, bossWrap, controlsHint);
+
+        function showToast(text) {
+            toast.textContent = text;
+            toast.hidden = false;
+            root.clearTimeout(toastTimer);
+            toastTimer = root.setTimeout(function () { toast.hidden = true; }, TOAST_MS);
+        }
 
         const bossCard = el('div', 'rp-bosscard');
         const bossCardName = el('strong');
@@ -430,9 +445,18 @@
             keyChip.box.classList.toggle('is-on', !!sim.hasKey);
             keyChip.box.title = sim.hasKey ? t('runenpfad.hud_key_on') : t('runenpfad.hud_key_off');
             setText(keyChip.value, sim.hasKey ? '\u2713' : '\u2013');
-            setText(starsChip.value, Sim.totalStars(profile) + '/75');
+            setText(starsChip.value, Sim.totalStars(profile) + '/' + Levels.CAMPAIGN_LEVELS.length * 3);
             setText(timeValue, formatTime(sim.elapsed));
 
+            const endless = sim.mode === 'endless' && !stage.hub && !sim.interior;
+            floorChip.hidden = !endless;
+            if (endless) setText(floorChip, fill(sim.daily ? 'runenpfad.daily.hud' : 'runenpfad.endless_stage', { floor: sim.endlessFloor }));
+            const fm = stage.floorMods || [];
+            fmodTag.hidden = !fm.length;
+            if (fm.length) {
+                setText(fmodTag, fm.map(function (m) { return t(m.nameKey); }).join(' \u00b7 '));
+                fmodTag.title = fm.map(function (m) { return t(m.nameKey) + ': ' + t(m.descKey); }).join('\n');
+            }
             const mod = stage.mod;
             modTag.hidden = !mod;
             if (mod) {
@@ -527,10 +551,27 @@
             });
         }
 
+        // The hero's victory frame (hero-<id>-trav.victory) on the win card, when that sheet is loaded.
+        const winHero = el('canvas', 'rp-win-hero');
+        winHero.width = 96;
+        winHero.height = 96;
+        winHero.hidden = true;
+        winHero.setAttribute('aria-hidden', 'true');
+        function paintVictory(heroId) {
+            const A = root.RunenpfadArt;
+            const clip = 'hero-' + heroId + '-trav.victory';
+            const cx = atlas && A && A.has(atlas, clip) ? winHero.getContext('2d') : null;
+            winHero.hidden = !cx;
+            if (!cx) return;
+            cx.clearRect(0, 0, 96, 96);
+            A.draw(cx, atlas, clip, 0, 48, 92, { frame: 99, height: 88 });
+        }
+
         // Win card summary: star row, the three star goals (one small star each) and the result plaques.
         // The goals mirror the simulation's star rules: portal, all gems, par time or a flawless run.
         function paintWinSummary(starsEl, goalsEl, plaquesEl, sim, unlocked) {
             paintStars(starsEl, sim.earnedStars);
+            paintVictory(sim.heroId);
             goalsEl.replaceChildren();
             [
                 { label: t('runenpfad.win_goal_portal'), done: true },
@@ -591,31 +632,30 @@
         }
 
         // Key legend of the pause dialog: key caps in front of each action.
-        function tf(key, fallback) {
-            const w = t(key);
-            return w && w !== key ? w : fallback;
-        }
-
         // `inside` adds the top-down controls of building interiors.
         function paintLegend(container, inside) {
             container.replaceChildren();
             container.setAttribute('aria-label', t('runenpfad.controls'));
             (inside ? [
-                { keys: ['W', 'A', 'S', 'D'], label: tf('runenpfad.legend.in_move', 'Inside: walk') },
-                { keys: ['J', 'Enter'], label: tf('runenpfad.legend.in_attack', 'Inside: attack') },
-                { keys: ['Space', 'K'], label: tf('runenpfad.legend.in_dash', 'Inside: dash') },
-                { keys: ['E'], label: tf('runenpfad.legend.in_talk', 'Inside: talk, open, rest') }
+                { keys: ['W', 'A', 'S', 'D'], label: t('runenpfad.legend.in_move') },
+                { keys: ['J', 'Enter'], label: t('runenpfad.legend.in_attack') },
+                { keys: ['Space', 'K'], label: t('runenpfad.legend.in_dash') },
+                { keys: ['E'], label: t('runenpfad.legend.in_talk') }
             ] : []).concat([
                 { keys: ['A', 'D', '\u2190', '\u2192'], label: t('runenpfad.ctl_move') },
                 { keys: ['W', 'Space'], label: t('runenpfad.touch_jump') },
                 { keys: ['J', 'Enter'], label: t('runenpfad.touch_attack') },
                 { keys: ['K', 'Shift'], label: t('runenpfad.touch_special') },
                 { keys: ['E', '↑'], label: t('runenpfad.npc.ui.talk') },
+                { keys: ['A', 'D', 'Space'], label: t('runenpfad.legend.wall') },
+                { keys: ['W', 'Space'], label: t('runenpfad.legend.ledge') },
+                { keys: ['J'], label: t('runenpfad.legend.charge') },
+                { keys: ['K', 'Shift'], label: t('runenpfad.legend.blink') },
                 { keys: ['Q'], label: t('runenpfad.hud_heal') },
                 { keys: ['R'], label: t('runenpfad.pause_restart') },
-                { keys: ['↓'], label: tf('runenpfad.npc.duel.legend_block', 'Duel: block') },
-                { keys: ['Shift'], label: tf('runenpfad.npc.duel.legend_roll', 'Duel: roll') },
-                { keys: ['E'], label: tf('runenpfad.npc.duel.legend_special', 'Duel: rune special') }
+                { keys: ['↓'], label: t('runenpfad.npc.duel.legend_block') },
+                { keys: ['Shift'], label: t('runenpfad.npc.duel.legend_roll') },
+                { keys: ['E'], label: t('runenpfad.npc.duel.legend_special') }
             ]).forEach(function (r) {
                 const keys = el('dt', 'rp-legend-keys');
                 r.keys.forEach(function (k) { keys.append(keycap(k)); });
@@ -624,7 +664,7 @@
             if (typeof o.gamepadSeen === 'function' && o.gamepadSeen()) {
                 const pad = el('dt', 'rp-legend-keys rp-legend-pad');
                 pad.append(keycap('Pad'));
-                container.append(pad, el('dd', 'rp-legend-label rp-legend-pad-label', tf('runenpfad.legend.gamepad', 'Gamepad: A jump \u00b7 X attack \u00b7 B special \u00b7 Y heal \u00b7 RB talk \u00b7 Start pause')));
+                container.append(pad, el('dd', 'rp-legend-label rp-legend-pad-label', t('runenpfad.legend.gamepad')));
             }
         }
 
@@ -677,7 +717,7 @@
                 const vols = [profile.sfxVol, profile.musicVol];
                 ['runenpfad.pause.sfx_volume', 'runenpfad.pause.music_volume'].forEach(function (key, i) {
                     const v = Math.round((typeof vols[i] === 'number' ? vols[i] : 1) * 100);
-                    rows[i].label.textContent = tf(key, i ? 'Music volume' : 'Effects volume');
+                    rows[i].label.textContent = t(key);
                     rows[i].input.value = String(v);
                     rows[i].val.textContent = v + '%';
                 });
@@ -703,6 +743,7 @@
                     pulse(heartsRow, 'is-shake', 70);
                     heartsRow.__rpShake2 = root.setTimeout(function () { pulse(heartsRow, 'is-shake-back', 70); }, 70);
                 } else if (type === 'heart_beat') pulse(heartsRow, 'is-beat', 180);
+                else if (type === 'badge_earned') showToast(fill('runenpfad.badge.earned_toast', { name: t('runenpfad.badge.' + ((events[i].detail && events[i].detail.id) || events[i].id)) }));
             }
         }
 
@@ -731,6 +772,7 @@
             ].forEach(function (spec) {
                 const b = el('button', 'rp-touch-btn', spec.text);
                 b.type = 'button';
+                b.tabIndex = -1; // touch only: the keyboard has the real keys
                 b.dataset.rpKey = spec.key;
                 b.setAttribute('aria-label', spec.key === 'ArrowUp' ? t('runenpfad.touch_up') : spec.key === 'ArrowDown' ? t('runenpfad.touch_down') : spec.text);
                 b.addEventListener('pointerdown', function (ev) {
@@ -749,6 +791,7 @@
 
         function dispose() {
             root.clearTimeout(hintTimer);
+            root.clearTimeout(toastTimer);
             if (titleWatch) titleWatch.disconnect();
             root.clearTimeout(heartsRow.__rpShake2);
             cancelWin();
@@ -759,7 +802,7 @@
             heroBtn: heroBtn, levelsBtn: levelsBtn, shopBtn: shopBtn, soundBtn: soundBtn, pauseBtn: pauseBtn, healBtn: healBtn,
             icon: icon, keycap: keycap, focusReturn: focusReturn, setButton: setButton, setSheets: setSheets, setArt: setArt, setText: setText,
             paint: paint, paintCopy: paintCopy, paintStars: paintStars, paintPlaques: paintPlaques,
-            paintWinSummary: paintWinSummary, paintLegend: paintLegend, pips: pips, formatTime: formatTime,
+            paintWinSummary: paintWinSummary, winHero: winHero, floorChip: floorChip, paintLegend: paintLegend, pips: pips, formatTime: formatTime,
             showHint: showHint, paintTouch: paintTouch, dispose: dispose, createPause: createPause, onEvents: onEvents, cancelWin: cancelWin,
             cardKeys: cardKeys
         };
@@ -790,5 +833,24 @@
         return true;
     }
 
-    root.RunenpfadHud = { create: create, cardKeys: cardKeys };
+    // A restart throws away progress when the run has score, gems, a key or more than 20 s on the clock.
+    function restartAtRisk(sim) {
+        return !!(sim && sim.state === 'playing' && !sim.interior && !(sim.stage && sim.stage.hub) &&
+            (sim.stageScore > 0 || sim.elapsed > 20 || sim.gemCount > 0 || sim.hasKey));
+    }
+
+    // The options that start the same run again: same stage, and for endless runs the same seed and daily date.
+    function runOptions(sim) {
+        const o = { mode: sim.mode, levelId: sim.levelId, endlessFloor: sim.endlessFloor };
+        if (sim.mode === 'endless') { o.seed = sim.seed; o.daily = sim.daily | 0; }
+        return o;
+    }
+
+    // The hero button cycles the HERO_DEFS keys in order and wraps around.
+    function nextHero(defs, id) {
+        const keys = Object.keys(defs || {});
+        return keys.length ? keys[(keys.indexOf(id) + 1) % keys.length] : id;
+    }
+
+    root.RunenpfadHud = { create: create, cardKeys: cardKeys, restartAtRisk: restartAtRisk, runOptions: runOptions, nextHero: nextHero };
 })(typeof window !== 'undefined' ? window : globalThis);
