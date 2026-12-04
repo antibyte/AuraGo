@@ -13,6 +13,26 @@
     const SHOCKWAVE_SLOTS = 5;
     const PEAK_HOLD_FRAMES = 10;
 
+    // Frame budget. The stage is soft glow art: its cost is fill rate, so the
+    // backing store is capped by pixel count instead of following the screen's
+    // pixel ratio (a maximized player on a HiDPI screen was 7+ megapixels per
+    // frame and stalled the whole desktop). The loop is paced by time, so a
+    // 120/144 Hz screen does not double the work, and drops to a slow tick
+    // while nothing is playing.
+    const MAX_BACKING_PIXELS = 1200000;
+    const MAX_PIXEL_RATIO = 1.5;
+    const ACTIVE_FRAME_MS = 1000 / 60;
+    const SLOW_FRAME_MS = 1000 / 30;
+    const IDLE_FRAME_MS = 1000 / 12;
+    const STATIC_FRAME_MS = 500;
+    const IDLE_AFTER_FRAMES = 45;
+    // Canvas work is recorded in JS and rasterized later, so the time spent
+    // inside the draw calls says little. The real signal is the frame interval:
+    // if the desktop no longer delivers ~60 fps while the stage paints, the
+    // stage steps down to 30 fps and tries 60 again after a while.
+    const BEHIND_FRAME_MS = 24;
+    const RETRY_FAST_MS = 12000;
+
     function clamp(value, min, max) {
         return Math.max(min, Math.min(max, value));
     }
@@ -163,9 +183,15 @@
     }
 
     function roundedBar(context, x, y, width, height, radius) {
+        context.beginPath();
+        addRoundedBar(context, x, y, width, height, radius);
+    }
+
+    // Adds one rounded bar as a sub-path, so a whole row of equally styled
+    // bars is filled with one call instead of one fill per bar.
+    function addRoundedBar(context, x, y, width, height, radius) {
         const h = Math.max(0, height);
         const r = Math.min(radius, width / 2, h / 2);
-        context.beginPath();
         if (typeof context.roundRect === 'function') {
             context.roundRect(x, y, width, h, r);
             return;
@@ -291,7 +317,12 @@
             skyStars: [],
             shockwaves: [],
             handle: 0,
-            resizeQueued: false
+            resizeQueued: false,
+            lastRender: 0,
+            quietFrames: 0,
+            frameGap: 0,
+            slow: false,
+            slowSince: 0
         };
 
         function seedPools() {
@@ -387,10 +418,13 @@
 
         function resize() {
             if (state.destroyed) return;
-            const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
             const rect = canvas.getBoundingClientRect();
             const width = Math.max(1, Math.round(rect.width || canvas.clientWidth || 320));
             const height = Math.max(1, Math.round(rect.height || canvas.clientHeight || 180));
+            let ratio = Math.min(MAX_PIXEL_RATIO, Math.max(1, window.devicePixelRatio || 1));
+            if (width * height * ratio * ratio > MAX_BACKING_PIXELS) {
+                ratio = Math.sqrt(MAX_BACKING_PIXELS / (width * height));
+            }
             state.ratio = ratio;
             state.width = width;
             state.height = height;
@@ -608,6 +642,8 @@
 
             state.cache = {
                 ready: true,
+                atmosphere: buildAtmosphereLayer(width, height, p),
+                glowSprite: buildGlowSprite(p),
                 barGradient,
                 mirrorGradient,
                 waveGradient,
@@ -622,6 +658,62 @@
             return state.cache;
         }
 
+        function makeLayer(width, height) {
+            if (typeof document === 'undefined' || typeof document.createElement !== 'function') return null;
+            const layer = document.createElement('canvas');
+            layer.width = Math.max(1, Math.round(width));
+            layer.height = Math.max(1, Math.round(height));
+            const layerContext = layer.getContext('2d');
+            return layerContext ? { canvas: layer, context: layerContext } : null;
+        }
+
+        // The halo and the top shade do not move. Painting their full-canvas
+        // gradients on every frame was the single most expensive step, so they
+        // are painted once at quarter resolution (they are soft anyway) and
+        // blitted.
+        function buildAtmosphereLayer(width, height, p) {
+            const scale = 0.25;
+            const layer = makeLayer(width * scale, height * scale);
+            if (!layer) return null;
+            const c = layer.context;
+            c.scale(scale, scale);
+            const cx = width * 0.5;
+            const cy = height * 0.41;
+            const radius = Math.min(width, height) * 0.40;
+            const halo = c.createRadialGradient(cx, cy, radius * 0.35, cx, cy, Math.max(width, height) * 0.68);
+            halo.addColorStop(0, css(p.accent3, state.isLight ? 0.08 : 0.14));
+            halo.addColorStop(1, 'rgba(0,0,0,0)');
+            c.globalAlpha = 0.55;
+            c.fillStyle = halo;
+            c.fillRect(0, 0, width, height);
+            c.globalAlpha = 1;
+            if (!state.isLight) {
+                const shade = c.createLinearGradient(0, 0, 0, height * 0.36);
+                shade.addColorStop(0, 'rgba(0,0,0,0.24)');
+                shade.addColorStop(1, 'rgba(0,0,0,0)');
+                c.fillStyle = shade;
+                c.fillRect(0, 0, width, Math.ceil(height * 0.36));
+            }
+            return layer.canvas;
+        }
+
+        // The breathing glow only changes size and opacity, so it is one small
+        // sprite scaled per frame instead of a new radial gradient per frame.
+        function buildGlowSprite(p) {
+            const size = 128;
+            const layer = makeLayer(size, size);
+            if (!layer) return null;
+            const c = layer.context;
+            const r = size / 2;
+            const glow = c.createRadialGradient(r, r, r * 0.05, r, r, r);
+            glow.addColorStop(0, css(p.accent2, state.isLight ? 0.22 : 0.50));
+            glow.addColorStop(0.48, css(p.accent, state.isLight ? 0.14 : 0.30));
+            glow.addColorStop(1, 'rgba(0,0,0,0)');
+            c.fillStyle = glow;
+            c.fillRect(0, 0, size, size);
+            return layer.canvas;
+        }
+
         function blendOp() {
             return state.isLight ? 'source-over' : 'lighter';
         }
@@ -633,32 +725,17 @@
             const cx = width * 0.5;
             const cy = height * 0.41;
             const radius = Math.min(width, height) * (0.40 + lift * 0.11);
+            const cache = ensureCache();
 
-            const glow = context.createRadialGradient(cx, cy, radius * 0.05, cx, cy, radius);
-            glow.addColorStop(0, css(state.palette.accent2, state.isLight ? 0.22 : 0.50));
-            glow.addColorStop(0.48, css(state.palette.accent, state.isLight ? 0.14 : 0.30));
-            glow.addColorStop(1, 'rgba(0,0,0,0)');
-            context.globalAlpha = (0.20 + lift * 0.26) * (state.isLight ? 0.75 : 1);
-            context.fillStyle = glow;
-            context.beginPath();
-            context.arc(cx, cy, radius, 0, Math.PI * 2);
-            context.fill();
-
-            const halo = context.createRadialGradient(cx, cy, radius * 0.35, cx, cy, Math.max(width, height) * 0.68);
-            halo.addColorStop(0, css(state.palette.accent3, state.isLight ? 0.08 : 0.14));
-            halo.addColorStop(1, 'rgba(0,0,0,0)');
-            context.globalAlpha = 0.55;
-            context.fillStyle = halo;
-            context.fillRect(0, 0, width, height);
-            context.globalAlpha = 1;
-
-            if (!state.isLight) {
-                const shade = context.createLinearGradient(0, 0, 0, height * 0.36);
-                shade.addColorStop(0, 'rgba(0,0,0,0.24)');
-                shade.addColorStop(1, 'rgba(0,0,0,0)');
-                context.fillStyle = shade;
-                context.fillRect(0, 0, width, Math.ceil(height * 0.36));
+            if (cache.glowSprite) {
+                context.globalAlpha = (0.20 + lift * 0.26) * (state.isLight ? 0.75 : 1);
+                context.drawImage(cache.glowSprite, cx - radius, cy - radius, radius * 2, radius * 2);
             }
+            if (cache.atmosphere) {
+                context.globalAlpha = 1;
+                context.drawImage(cache.atmosphere, 0, 0, width, height);
+            }
+            context.globalAlpha = 1;
         }
 
         function drawMotes() {
@@ -727,13 +804,14 @@
             context.save();
             context.globalAlpha = state.isLight ? 0.12 : 0.28;
             context.fillStyle = '#04070d';
+            context.beginPath();
             for (let i = 0; i < count; i++) {
                 const value = clamp(state.levels[i], 0, 1);
                 const barH = Math.max(3, value * usable);
                 const x = marginX + i * (barWidth + gap);
-                roundedBar(context, x + 1.2, baseline - barH + 3, barWidth, barH, Math.min(4.5, barWidth * 0.45));
-                context.fill();
+                addRoundedBar(context, x + 1.2, baseline - barH + 3, barWidth, barH, Math.min(4.5, barWidth * 0.45));
             }
+            context.fill();
             context.restore();
 
             // Outer additive bloom behind energetic columns.
@@ -741,13 +819,26 @@
                 context.save();
                 context.globalCompositeOperation = blendOp();
                 context.fillStyle = state.palette.accent2;
-                for (let i = 0; i < count; i++) {
-                    const value = clamp(state.levels[i], 0, 1);
-                    if (value < 0.32) continue;
-                    const barH = value * usable;
-                    const x = marginX + i * (barWidth + gap);
-                    context.globalAlpha = (value - 0.32) * (state.isLight ? 0.16 : 0.24);
-                    roundedBar(context, x - 1.5, baseline - barH - 2, barWidth + 3, barH + 4, (barWidth + 3) * 0.45);
+                // Grouped into a few brightness steps: one fill per step.
+                const bloomSteps = 5;
+                for (let step = 0; step < bloomSteps; step++) {
+                    let any = false;
+                    for (let i = 0; i < count; i++) {
+                        const value = clamp(state.levels[i], 0, 1);
+                        if (value < 0.32) continue;
+                        const bucket = Math.min(bloomSteps - 1, Math.floor((value - 0.32) / 0.68 * bloomSteps));
+                        if (bucket !== step) continue;
+                        if (!any) {
+                            context.beginPath();
+                            any = true;
+                        }
+                        const barH = value * usable;
+                        const x = marginX + i * (barWidth + gap);
+                        addRoundedBar(context, x - 1.5, baseline - barH - 2, barWidth + 3, barH + 4, (barWidth + 3) * 0.45);
+                    }
+                    if (!any) continue;
+                    const stepValue = 0.32 + (step + 0.5) / bloomSteps * 0.68;
+                    context.globalAlpha = (stepValue - 0.32) * (state.isLight ? 0.16 : 0.24);
                     context.fill();
                 }
                 context.restore();
@@ -755,32 +846,54 @@
 
             // Main Crystal Columns.
             context.fillStyle = cache.barGradient;
+            context.beginPath();
             for (let i = 0; i < count; i++) {
                 const value = clamp(state.levels[i], 0, 1);
                 const barH = Math.max(3, value * usable);
                 const x = marginX + i * (barWidth + gap);
-                roundedBar(context, x, baseline - barH, barWidth, barH, Math.min(4.5, barWidth * 0.45));
+                addRoundedBar(context, x, baseline - barH, barWidth, barH, Math.min(4.5, barWidth * 0.45));
+            }
+            context.fill();
+
+            // Glass tube left-edge specular sheen.
+            context.save();
+            if (barWidth >= 4) {
+                context.globalAlpha = state.isLight ? 0.28 : 0.20;
+                context.fillStyle = '#ffffff';
+                context.beginPath();
+                for (let i = 0; i < count; i++) {
+                    const barH = Math.max(3, clamp(state.levels[i], 0, 1) * usable);
+                    if (barH <= 12) continue;
+                    const x = marginX + i * (barWidth + gap);
+                    context.rect(x + 1, baseline - barH + 4, Math.max(1, barWidth * 0.18), barH - 6);
+                }
                 context.fill();
             }
 
-            // Glass tube left-edge specular sheen & crown lights.
-            context.save();
-            for (let i = 0; i < count; i++) {
-                const value = clamp(state.levels[i], 0, 1);
-                const barH = Math.max(3, value * usable);
-                const x = marginX + i * (barWidth + gap);
-                if (barWidth >= 4 && barH > 12) {
-                    context.globalAlpha = state.isLight ? 0.28 : 0.20;
-                    context.fillStyle = '#ffffff';
-                    context.fillRect(x + 1, baseline - barH + 4, Math.max(1, barWidth * 0.18), barH - 6);
-                }
-                if (value >= 0.12) {
-                    context.globalAlpha = (0.28 + value * 0.56);
-                    context.fillStyle = state.isLight ? state.palette.hot : '#ffffff';
+            // Crown lights, grouped into a few brightness steps so each step
+            // is one fill.
+            context.fillStyle = state.isLight ? state.palette.hot : '#ffffff';
+            const crownSteps = 6;
+            for (let step = 0; step < crownSteps; step++) {
+                let any = false;
+                for (let i = 0; i < count; i++) {
+                    const value = clamp(state.levels[i], 0, 1);
+                    if (value < 0.12) continue;
+                    const bucket = Math.min(crownSteps - 1, Math.floor((value - 0.12) / 0.88 * crownSteps));
+                    if (bucket !== step) continue;
+                    if (!any) {
+                        context.beginPath();
+                        any = true;
+                    }
+                    const barH = Math.max(3, value * usable);
+                    const x = marginX + i * (barWidth + gap);
                     const capH = Math.min(3, barH * 0.26);
-                    roundedBar(context, x + barWidth * 0.14, baseline - barH + 0.5, barWidth * 0.72, capH, capH / 2);
-                    context.fill();
+                    addRoundedBar(context, x + barWidth * 0.14, baseline - barH + 0.5, barWidth * 0.72, capH, capH / 2);
                 }
+                if (!any) continue;
+                const stepValue = 0.12 + (step + 0.5) / crownSteps * 0.88;
+                context.globalAlpha = 0.28 + stepValue * 0.56;
+                context.fill();
             }
             context.restore();
 
@@ -788,30 +901,40 @@
             context.save();
             context.globalAlpha = state.isLight ? 0.45 : 0.58;
             context.fillStyle = cache.mirrorGradient;
+            context.beginPath();
             for (let i = 0; i < count; i++) {
                 const value = clamp(state.levels[i], 0, 1);
                 const barH = Math.max(2, value * usable) * 0.34;
                 const x = marginX + i * (barWidth + gap);
-                roundedBar(context, x, baseline + 3, barWidth, barH, Math.min(4, barWidth * 0.4));
-                context.fill();
+                addRoundedBar(context, x, baseline + 3, barWidth, barH, Math.min(4, barWidth * 0.4));
             }
+            context.fill();
             context.restore();
 
             // Physics gravity peak caps with soft trailing halo.
             context.save();
+            context.globalAlpha = 0.22;
+            context.fillStyle = state.palette.accent2;
+            context.beginPath();
             for (let i = 0; i < count; i++) {
                 const peak = clamp(state.peaks[i], 0, 1);
                 if (peak < 0.06) continue;
                 const x = marginX + i * (barWidth + gap);
                 const y = baseline - Math.max(3, peak * usable) - 6;
-                context.globalAlpha = 0.22;
-                context.fillStyle = state.palette.accent2;
-                context.fillRect(x + barWidth * 0.2, y + 3, barWidth * 0.6, 5);
-                context.globalAlpha = 0.94;
-                context.fillStyle = state.palette.hot;
-                roundedBar(context, x, y, barWidth, 3, 1.5);
-                context.fill();
+                context.rect(x + barWidth * 0.2, y + 3, barWidth * 0.6, 5);
             }
+            context.fill();
+            context.globalAlpha = 0.94;
+            context.fillStyle = state.palette.hot;
+            context.beginPath();
+            for (let i = 0; i < count; i++) {
+                const peak = clamp(state.peaks[i], 0, 1);
+                if (peak < 0.06) continue;
+                const x = marginX + i * (barWidth + gap);
+                const y = baseline - Math.max(3, peak * usable) - 6;
+                addRoundedBar(context, x, y, barWidth, 3, 1.5);
+            }
+            context.fill();
             context.restore();
 
             // Crisp floor horizon hairline + center lens glint.
@@ -1035,7 +1158,8 @@
             const cache = ensureCache();
             const data = readWaveform();
             const middle = height * 0.49;
-            const samples = Math.min(260, Math.max(120, Math.round(width / 4)));
+            // The curves are smoothed, so one sample every ~6 px is enough.
+            const samples = Math.min(180, Math.max(96, Math.round(width / 6)));
             const marginX = clamp(width * 0.024, 6, 20);
             const spanW = Math.max(40, width - marginX * 2);
 
@@ -1521,24 +1645,61 @@
             }
         }
 
-        function frame() {
-            if (state.destroyed) return;
-            if (!state.visible) {
-                state.handle = window.requestAnimationFrame(frame);
-                return;
+        // How long to wait between two painted frames. Playing music gets up
+        // to 60 fps (30 when painting has proven slow on this machine); a
+        // silent or paused stage only needs a slow idle tick, and a reduced
+        // motion stage barely changes at all.
+        function frameInterval() {
+            if (state.quietFrames >= IDLE_AFTER_FRAMES) {
+                return state.reduced ? STATIC_FRAME_MS : IDLE_FRAME_MS;
             }
-            state.frame += 1;
-            updateMotionPools();
+            return state.slow ? SLOW_FRAME_MS : ACTIVE_FRAME_MS;
+        }
+
+        function frame(now) {
+            if (state.destroyed) return;
+            state.handle = window.requestAnimationFrame(frame);
+            if (!state.visible) return;
+            const time = typeof now === 'number' ? now : performance.now();
+            // A small tolerance keeps a 60 Hz screen from skipping every
+            // other frame because of rAF jitter.
+            const interval = frameInterval();
+            if (state.lastRender && time - state.lastRender < interval - 2) return;
+            const gap = state.lastRender ? time - state.lastRender : interval;
+            state.lastRender = time;
+            if (interval === ACTIVE_FRAME_MS && gap < 250) {
+                state.frameGap = state.frameGap ? state.frameGap * 0.9 + gap * 0.1 : gap;
+                if (state.frameGap > BEHIND_FRAME_MS) {
+                    state.slow = true;
+                    state.slowSince = time;
+                    state.frameGap = 0;
+                }
+            } else if (state.slow && time - state.slowSince > RETRY_FAST_MS) {
+                state.slow = false;
+                state.frameGap = 0;
+            }
+            // At the 30 fps fallback the motion advances two steps per painted
+            // frame, so rotation and drift keep their speed.
+            const steps = state.slow && state.quietFrames < IDLE_AFTER_FRAMES ? 2 : 1;
+            for (let s = 0; s < steps; s++) {
+                state.frame += 1;
+                updateMotionPools();
+            }
             const active = readLevels();
-            if (active) state.playing = true;
+            if (active) {
+                state.playing = true;
+                state.quietFrames = 0;
+            } else if (state.quietFrames < IDLE_AFTER_FRAMES) {
+                state.quietFrames += 1;
+            }
             renderCurrentMode();
             publishEnergy();
-            state.handle = window.requestAnimationFrame(frame);
         }
 
         function start() {
             if (state.destroyed || state.handle) return;
             resize();
+            state.lastRender = 0;
             state.handle = window.requestAnimationFrame(frame);
         }
 

@@ -185,6 +185,28 @@ func TestAudioPlayerKeepsFrameUpdatesOffThePlaylist(t *testing.T) {
 			t.Fatalf("audio player visualizer missing motion marker %q", want)
 		}
 	}
+
+	// The stage's cost is fill rate. A backing store that follows the screen's
+	// pixel ratio, an unpaced loop on a 144 Hz screen, a filter on the canvas or
+	// a backdrop blur over it each made the whole desktop lag while it played.
+	for _, want := range []string{
+		"MAX_BACKING_PIXELS",
+		"ratio = Math.sqrt(MAX_BACKING_PIXELS / (width * height));",
+		"function frameInterval()",
+		"IDLE_FRAME_MS",
+		"buildAtmosphereLayer(",
+	} {
+		if !strings.Contains(visualizer, want) {
+			t.Fatalf("audio player visualizer missing frame budget marker %q", want)
+		}
+	}
+	if strings.Contains(css, "backdrop-filter") {
+		t.Fatal("nothing over the live visualizer canvas may use backdrop-filter")
+	}
+	canvasRule := css[strings.Index(css, ".vd-player-canvas {"):]
+	if strings.Contains(canvasRule[:strings.Index(canvasRule, "}")], "filter:") {
+		t.Fatal("the visualizer canvas must not carry a CSS filter")
+	}
 }
 
 func TestAudioPlayerTranslations(t *testing.T) {
