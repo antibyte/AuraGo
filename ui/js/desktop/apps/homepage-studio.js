@@ -57,7 +57,7 @@
             selectedSiteId: 0, selectedSiteName: '', busyStart: 0,
             busyTimer: null, persistTimer: null,
             listeners: [],
-            modules: { preview: null, sites: null, history: null, annotate: null, designs: null }
+            modules: { preview: null, sites: null, history: null, annotate: null, designs: null, newpage: null }
         };        instances.set(windowId, state);
 
         const suggestions = [
@@ -94,7 +94,7 @@
                             </select>
                         </label>
                     </div>
-                    <div class="vd-hp-header-actions">
+                    <div class="vd-hp-header-actions">${window.HomepageStudioNewPage ? window.HomepageStudioNewPage.buttonMarkup(windowId, esc, tr, iconMarkup, readonly) : ''}
                         <button type="button" class="vd-hp-icon-btn active" id="hp-toggle-chat-${windowId}" data-hp-toggle="chat" title="${esc(t('homepage_studio.assistant_toggle'))}" aria-label="${esc(t('homepage_studio.assistant_toggle'))}" aria-expanded="true">
                             ${iconMarkup('chat', 'A', 'vd-hp-btn-icon', 15)}
                         </button>
@@ -292,13 +292,8 @@
         const clampPanelWidth = (window.HomepageStudioPreview && window.HomepageStudioPreview.clampPanelWidth)
             || (px => Math.max(MIN_PANEL_WIDTH, Math.min(MAX_PANEL_WIDTH, px)));
 
-        function applyWidths() {
-            if (state.modules.preview) state.modules.preview.applyWidths();
-        }
-
-        function setCollapsed(side, collapsed) {
-            if (state.modules.preview) state.modules.preview.setCollapsed(side, collapsed);
-        }
+        function applyWidths() { if (state.modules.preview) state.modules.preview.applyWidths(); }
+        function setCollapsed(side, collapsed) { if (state.modules.preview) state.modules.preview.setCollapsed(side, collapsed); }
 
         /* Sub modules */
         if (window.HomepageStudioPreview && stage) {
@@ -372,6 +367,10 @@
         /* Design templates: the catalog ships with AuraGo, the selection binds to one site. */
         state.modules.designs = window.HomepageStudioDesigns ? window.HomepageStudioDesigns.create({ api, esc, t, notify, readonly, container: $(`hp-designs-list-${windowId}`), isDisposed: () => state.disposed, onDesignChange: () => schedulePersist() }) : null;
         if (state.modules.designs) inspectorTabs.push({ key: 'designs', tab: $(`hp-tab-designs-${windowId}`), panel: $(`hp-panel-designs-${windowId}`), load: () => state.modules.designs.load() });
+        /* "New page" dialog: target, design set, model and prompt; it lets go of the selected site and starts the turn. */
+        state.modules.newpage = window.HomepageStudioNewPage ? window.HomepageStudioNewPage.create({ root, windowId, api, esc, tr, iconMarkup, readonly, targetSelect, modules: state.modules, isDisposed: () => state.disposed, isBusy: () => state.chatBusy,
+            getSiteId: () => state.selectedSiteId, expandChat: () => { if (state.chatCollapsed) setCollapsed('chat', false); }, send: prompt => { if (!readonly && !state.chatBusy && prompt) sendMessage(prompt); } }) : null;
+        listen($(`hp-new-page-${windowId}`), 'click', () => { if (state.modules.newpage) state.modules.newpage.open(); });
 
         function updateSitePill(detail) {
             const liveFrame = previewFrame ? previewFrame.querySelector('.vd-hp-preview-iframe') : null;
@@ -929,6 +928,7 @@
                 window_context: homepageWindowContext(),
                 ...(state.modules.designs ? state.modules.designs.chatContext() : {}),
                 ...(state.modules.sites ? state.modules.sites.chatContext() : {}),
+                ...(state.modules.newpage ? state.modules.newpage.chatContext() : {}),
                 ...(marks ? marks.context : {})
             };
 

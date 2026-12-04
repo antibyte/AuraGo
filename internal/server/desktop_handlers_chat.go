@@ -537,13 +537,20 @@ func sseWriteDone(w http.ResponseWriter) {
 }
 
 type desktopChatContext struct {
-	Source          string                  `json:"source"`
-	OriginApp       string                  `json:"origin_app,omitempty"`
-	HomepageMode    bool                    `json:"homepage_mode,omitempty"`
-	Target          string                  `json:"target,omitempty"`
-	DesignID        string                  `json:"design_id,omitempty"`
-	ProjectDir      string                  `json:"project_dir,omitempty"`
-	ManagedSiteID   int64                   `json:"managed_site_id,omitempty"`
+	Source        string `json:"source"`
+	OriginApp     string `json:"origin_app,omitempty"`
+	HomepageMode  bool   `json:"homepage_mode,omitempty"`
+	Target        string `json:"target,omitempty"`
+	DesignID      string `json:"design_id,omitempty"`
+	ProjectDir    string `json:"project_dir,omitempty"`
+	ManagedSiteID int64  `json:"managed_site_id,omitempty"`
+	// NewSite marks a Homepage Studio turn started from the "New page" dialog:
+	// the agent creates a new project instead of changing an existing one.
+	NewSite bool `json:"new_site,omitempty"`
+	// ProviderID and Model pin the LLM of a Homepage Studio turn. Other
+	// sources ignore them; the server validates the provider.
+	ProviderID      string                  `json:"provider_id,omitempty"`
+	Model           string                  `json:"model,omitempty"`
 	CurrentFile     string                  `json:"current_file"`
 	CurrentLanguage string                  `json:"current_language"`
 	CurrentContent  string                  `json:"current_content"`
@@ -627,12 +634,14 @@ type preparedDesktopAgentTurn struct {
 type desktopAgentTurnOptions struct {
 	// TaskRoutingText is captured before attachments, handoff transcripts or
 	// transport metadata are added. A non-nil empty string forbids classification.
-	TaskRoutingText        *string
-	SessionID              string
-	MessageSource          string
-	AdditionalPrompt       string
-	PersistedMessage       string
-	ProviderID             string
+	TaskRoutingText  *string
+	SessionID        string
+	MessageSource    string
+	AdditionalPrompt string
+	PersistedMessage string
+	ProviderID       string
+	// Model overrides the pinned provider's default model (only with ProviderID).
+	Model                  string
 	RuntimeConfig          *config.Config
 	RuntimeLLMClient       llm.ChatClient
 	NativeToolSchemas      []openai.Tool
@@ -647,12 +656,46 @@ func prepareDesktopAgentTurn(ctx context.Context, s *Server, message string, cha
 	if isHomepageStudioChatContext(chatContext) {
 		messageSource = homepageStudioMessageSource
 	}
-	turn, err := prepareDesktopAgentTurnWithOptions(ctx, s, message, chatContext, stream, desktopAgentTurnOptions{
+	opts := desktopAgentTurnOptions{
 		SessionID:     desktopChatSessionID,
 		MessageSource: messageSource,
-	})
+	}
+	if isHomepageStudioChatContext(chatContext) {
+		providerID, model, err := homepageStudioModelChoice(s, chatContext)
+		if err != nil {
+			return preparedDesktopAgentTurn{}, err
+		}
+		opts.ProviderID, opts.Model = providerID, model
+	}
+	turn, err := prepareDesktopAgentTurnWithOptions(ctx, s, message, chatContext, stream, opts)
 	turn.runCfg.SuppressOperationalNotices = strings.EqualFold(strings.TrimSpace(chatContext.Source), "code-studio")
 	return turn, err
+}
+
+// homepageStudioMaxModelLength bounds a client-chosen model name.
+const homepageStudioMaxModelLength = 200
+
+// homepageStudioModelChoice validates the provider and model a Homepage Studio
+// window chose. An empty provider keeps the Desktop's normal route; a model
+// without a provider is ignored, because a model name only means something
+// for one provider.
+func homepageStudioModelChoice(s *Server, chatContext desktopChatContext) (string, string, error) {
+	providerID := strings.TrimSpace(chatContext.ProviderID)
+	if providerID == "" || s == nil || s.Cfg == nil {
+		return "", "", nil
+	}
+	s.CfgMu.RLock()
+	provider := s.Cfg.FindProvider(providerID)
+	allowed := provider != nil && config.ProviderUsageAllowsGeneralChat(provider)
+	s.CfgMu.RUnlock()
+	if !allowed {
+		return "", "", fmt.Errorf("the model provider %q chosen in Homepage Studio is not available for chat", providerID)
+	}
+	model := strings.TrimSpace(chatContext.Model)
+	if len(model) > homepageStudioMaxModelLength || strings.ContainsFunc(model, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return "", "", fmt.Errorf("the model name chosen in Homepage Studio is invalid")
+	}
+	return providerID, model, nil
 }
 
 func prepareDesktopAgentTurnWithOptions(ctx context.Context, s *Server, message string, chatContext desktopChatContext, stream bool, opts desktopAgentTurnOptions) (preparedDesktopAgentTurn, error) {
@@ -697,6 +740,9 @@ func prepareDesktopAgentTurnWithOptions(ctx context.Context, s *Server, message 
 		cfg.LLM.APIKey = provider.APIKey
 		cfg.LLM.AccountID = provider.AccountID
 		cfg.LLM.Model = provider.Model
+		if model := strings.TrimSpace(opts.Model); model != "" {
+			cfg.LLM.Model = model
+		}
 		cfg.FallbackLLM.Enabled = false
 		llmClient = llm.WrapOpenAIClient(llm.NewClientFromProviderWithConfig(&cfg, provider.Type, provider.BaseURL, provider.APIKey, provider.AccountID, provider.GatewayID))
 	} else if !opts.SkipDesktopProvider {
@@ -1188,6 +1234,9 @@ func buildHomepageStudioAgentContext(chatContext desktopChatContext) string {
 		}
 	} else if chatContext.homepageSiteStale {
 		b.WriteString("\nThe site selection sent by Homepage Studio is stale (the managed site no longer exists); ask the user which site to work on or query homepage_registry overview.")
+	}
+	if chatContext.NewSite && chatContext.homepageSite == nil {
+		b.WriteString("\nThe user started this turn from Homepage Studio's \"New page\" dialog: create a NEW homepage project for this request with homepage_project (choose a short, unique, lowercase project_dir slug that fits the request) instead of changing an existing site, build it, make sure it is registered so it appears in the Homepage Studio site list, and start its local preview.")
 	}
 	if designDir == "" {
 		if dir, err := tools.NormalizeHomepageProjectIdentity(strings.TrimSpace(chatContext.ProjectDir), false); err == nil && chatContext.homepageSite == nil {

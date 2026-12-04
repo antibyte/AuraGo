@@ -1,0 +1,327 @@
+/* Homepage Studio "New page" dialog and the model pill in the assistant header.
+   Built on the studio's --hp-* tokens and the theme materials (--vd-mat-*). */
+
+.vd-hp-np-open {
+    min-height: 32px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+}
+
+/* The dialog covers the studio window only, not the whole desktop. */
+.vd-hp-np-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    padding: 18px;
+    background: color-mix(in srgb, var(--hp-bg) 55%, rgba(0, 0, 0, 0.45));
+    backdrop-filter: blur(6px);
+    animation: vd-hp-np-fade 0.16s ease-out;
+}
+
+.vd-hp-np-dialog {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: min(720px, 100%);
+    max-height: min(680px, 100%);
+    min-height: 0;
+    border: 1px solid var(--vd-mat-divider, var(--hp-border));
+    border-radius: var(--vd-mat-panel-radius, 14px);
+    color: var(--hp-text);
+    background: var(--vd-mat-panel, var(--hp-surface-strong));
+    box-shadow: var(--hp-shadow), 0 24px 60px rgba(0, 0, 0, 0.35);
+    overflow: hidden;
+    animation: vd-hp-np-rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.vd-hp-np-head {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--vd-mat-divider, var(--hp-border));
+    background: var(--vd-mat-bar, var(--hp-glass));
+}
+
+.vd-hp-np-head-icon {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--hp-accent-ring);
+    border-radius: 10px;
+    background: var(--hp-accent-soft);
+    color: var(--hp-accent);
+}
+
+.vd-hp-np-head-text h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 850;
+    line-height: 1.25;
+}
+
+.vd-hp-np-head-text p {
+    margin: 2px 0 0;
+    color: var(--hp-muted);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.vd-hp-np-x {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.vd-hp-np-body {
+    display: grid;
+    align-content: start;
+    gap: 16px;
+    min-height: 0;
+    padding: 16px;
+    overflow: auto;
+}
+
+.vd-hp-np-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+}
+
+.vd-hp-np-field {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+
+.vd-hp-np-fieldset {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.vd-hp-np-label {
+    padding: 0;
+    color: var(--vd-mat-label-color, var(--hp-muted));
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: var(--vd-mat-label-tracking, 0.4px);
+    text-transform: uppercase;
+}
+
+.vd-hp-np-label-quiet {
+    opacity: 0.8;
+}
+
+.vd-hp-np-select {
+    width: 100%;
+    height: 34px;
+}
+
+.vd-hp-np-select:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+/* Design sets: small preview cards, the first one is "no design set". */
+.vd-hp-np-designs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+    max-height: 214px;
+    padding: 2px;
+    overflow: auto;
+}
+
+.vd-hp-np-design {
+    display: grid;
+    grid-template-rows: auto auto;
+    gap: 5px;
+    min-width: 0;
+    padding: 5px;
+    border: 1px solid var(--vd-mat-btn-border, var(--hp-border));
+    border-radius: var(--vd-mat-btn-radius, 10px);
+    color: var(--hp-text);
+    background: var(--vd-mat-btn, var(--hp-control));
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vd-hp-np-design:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in srgb, var(--hp-accent) 60%, transparent);
+}
+
+.vd-hp-np-design:focus-visible {
+    outline: 2px solid var(--hp-accent);
+    outline-offset: 1px;
+}
+
+.vd-hp-np-design.is-selected {
+    border-color: var(--hp-accent);
+    background: var(--vd-mat-selected, var(--hp-accent-soft));
+    box-shadow: 0 0 0 2px var(--hp-accent-soft);
+}
+
+.vd-hp-np-design-preview {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    border-radius: calc(var(--vd-mat-btn-radius, 10px) - 4px);
+    background: var(--hp-surface);
+    color: var(--hp-muted);
+    overflow: hidden;
+}
+
+.vd-hp-np-design-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+}
+
+.vd-hp-np-design-name {
+    overflow: hidden;
+    font-size: 11.5px;
+    font-weight: 760;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vd-hp-np-prompt {
+    width: 100%;
+    min-height: 92px;
+    padding: 10px 12px;
+    border: 1px solid var(--vd-mat-field-border, var(--hp-border));
+    border-radius: var(--vd-mat-field-radius, 10px);
+    color: var(--hp-text);
+    background: var(--vd-mat-field, var(--hp-control));
+    box-shadow: var(--vd-mat-field-shadow, none);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.45;
+    resize: vertical;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.vd-hp-np-prompt:focus-visible {
+    border-color: var(--hp-accent);
+    box-shadow: 0 0 0 3px var(--hp-accent-soft);
+}
+
+.vd-hp-np-error {
+    margin: 0;
+    color: var(--hp-danger);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.vd-hp-np-error[hidden] {
+    display: none;
+}
+
+.vd-hp-np-hint {
+    margin: 0;
+    color: var(--hp-muted);
+    font-size: 12px;
+}
+
+.vd-hp-np-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.vd-hp-np-chip {
+    min-height: 30px;
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.vd-hp-np-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--vd-mat-divider, var(--hp-border));
+    background: var(--vd-mat-bar, var(--hp-glass));
+}
+
+/* The chosen model rides with the window; the pill shows and resets it. */
+.vd-hp-np-model-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    max-width: 60%;
+    margin-right: auto;
+    margin-left: 8px;
+    padding: 2px 4px 2px 9px;
+    border: 1px solid var(--hp-accent-ring);
+    border-radius: 999px;
+    background: var(--hp-accent-soft);
+    font-size: 11px;
+    font-weight: 760;
+}
+
+.vd-hp-np-model-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vd-hp-np-model-reset {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.vd-hp-np-model-reset:hover,
+.vd-hp-np-model-reset:focus-visible {
+    background: color-mix(in srgb, var(--hp-accent) 25%, transparent);
+    outline: none;
+}
+
+@media (max-width: 640px) {
+    .vd-hp-np-overlay {
+        padding: 8px;
+    }
+}
+
+@keyframes vd-hp-np-fade {
+    from { opacity: 0; }
+}
+
+@keyframes vd-hp-np-rise {
+    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vd-hp-np-overlay,
+    .vd-hp-np-dialog {
+        animation: none;
+    }
+
+    .vd-hp-np-design:hover {
+        transform: none;
+    }
+}
