@@ -175,7 +175,7 @@
                 '</div>' +
                 '<button class="nc-icon-button nc-sound-toggle' + (state.sound ? ' is-on' : ' is-muted') + '" type="button" data-action="sound" aria-pressed="' + (state.sound ? 'true' : 'false') + '" title="' + ctx.esc(text(ctx, state.sound ? 'sound_off' : 'sound_on')) + '" aria-label="' + ctx.esc(text(ctx, state.sound ? 'sound_off' : 'sound_on')) + '">' + appIcon(ctx, 'sound-symbolic', 'S', 17) + '</button>' +
                 '<button class="nc-icon-button" type="button" data-action="refresh" title="' + ctx.esc(text(ctx, 'refresh')) + '">' + appIcon(ctx, 'refresh', 'R', 17) + '</button>' +
-                (canManage ? '<button type="button" data-action="tuya">' + ctx.esc(ctx.t('common.go2rtc_tuya.accounts')) + '</button><button class="nc-primary" type="button" data-action="add" aria-label="' + ctx.esc(text(ctx, 'add_camera')) + '">' + appIcon(ctx, 'plus', '+', 16) + '<span>' + ctx.esc(text(ctx, 'add_camera')) + '</span></button>' : '') +
+                (canManage ? '<button class="nc-secondary" type="button" data-action="tuya">' + ctx.esc(ctx.t('common.go2rtc_tuya.accounts')) + '</button><button class="nc-primary" type="button" data-action="add" aria-label="' + ctx.esc(text(ctx, 'add_camera')) + '">' + appIcon(ctx, 'plus', '+', 16) + '<span>' + ctx.esc(text(ctx, 'add_camera')) + '</span></button>' : '') +
             '</div></header>';
     }
 

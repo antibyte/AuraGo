@@ -21,7 +21,7 @@
 
 .nc-media-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--nc-line); }
 .nc-media-toolbar:empty { display: none; }
-.nc-media-toolbar button { background: var(--vd-mat-btn, var(--nc-panel)); color: var(--vd-mat-btn-text, inherit); border: 1px solid var(--vd-mat-btn-border, var(--nc-border)); border-radius: var(--vd-mat-btn-radius, 7px); box-shadow: var(--vd-mat-btn-shadow, none); padding: 8px 10px; font: inherit; font-size: 12px; }
+.nc-media-toolbar button { background: var(--vd-mat-btn, var(--nc-panel)); color: var(--vd-mat-btn-text, inherit); border: 1px solid var(--vd-mat-btn-border, var(--nc-border)); border-radius: var(--vd-mat-btn-radius, 7px); box-shadow: var(--vd-mat-btn-shadow, none); padding: 8px 13px; font: inherit; font-size: 12px; }
 .nc-media-toolbar button:hover:not(:disabled) { background: var(--vd-mat-btn-hover, var(--vd-mat-btn, var(--nc-panel))); }
 .nc-source-choice select { background: var(--vd-mat-field, var(--nc-panel)); color: inherit; border: 1px solid var(--vd-mat-field-border, var(--nc-border)); border-radius: var(--vd-mat-field-radius, 7px); box-shadow: var(--vd-mat-field-shadow, none); padding: 8px 10px; font: inherit; font-size: 12px; }
 .nc-source-choice { display: flex; align-items: center; gap: 7px; font-size: 12px; }
@@ -141,11 +141,12 @@
     color: var(--nc-muted);
     cursor: pointer;
     font-size: 11px;
-    padding: 6px 9px;
+    padding: 7px 12px;
 }
 .nc-segmented button.is-active { background: var(--vd-mat-selected, color-mix(in srgb, var(--nc-accent) 18%, transparent)); color: var(--vd-mat-selected-text, var(--vd-text, #fff)); }
 
 .nc-primary,
+.nc-secondary,
 .nc-icon-button,
 .nc-detail-actions button,
 .nc-modal footer button,
@@ -160,13 +161,14 @@
     font: inherit;
     gap: 7px;
     justify-content: center;
-    min-height: 34px;
-    padding: 7px 11px;
+    min-height: 36px;
+    padding: 8px 13px;
     text-decoration: none;
 }
 
 /* The footer rule above is more specific than .nc-primary, so the dialog's call to action is named here as well. */
 .nc-primary, .nc-modal footer .nc-primary { background: var(--vd-mat-primary, var(--nc-accent)); border-color: var(--vd-mat-primary-border, transparent); box-shadow: var(--vd-mat-primary-shadow, none); color: var(--vd-mat-primary-text, #07101d); font-weight: 700; }
+.nc-secondary,
 .nc-icon-button,
 .nc-detail-actions button,
 .nc-modal footer button,
@@ -177,10 +179,12 @@
 .nc-sound-toggle.is-on { color: var(--nc-accent); }
 .nc-primary:hover:not(:disabled),
 .nc-modal footer .nc-primary:hover:not(:disabled) { background: var(--vd-mat-primary-hover, var(--vd-mat-primary, var(--nc-accent))); }
+.nc-secondary:hover:not(:disabled),
 .nc-icon-button:hover:not(:disabled),
 .nc-detail-actions button:hover:not(:disabled),
 .nc-modal footer button:not(.nc-primary):hover:not(:disabled) { background: var(--vd-mat-btn-hover, var(--vd-mat-btn, color-mix(in srgb, var(--nc-panel) 88%, transparent))); }
 .nc-primary:hover,
+.nc-secondary:hover,
 .nc-icon-button:hover,
 .nc-detail-actions button:hover,
 .nc-modal footer button:hover { filter: brightness(1.1); }
@@ -292,8 +296,8 @@
 .nc-detail-header { align-items: center; background: var(--vd-mat-bar, transparent); border-bottom: 1px solid var(--nc-line); box-shadow: var(--vd-mat-bar-edge, none); display: flex; gap: 10px; justify-content: space-between; min-height: 48px; padding: 8px 10px 8px 14px; }
 .nc-detail-header > div:first-child { display: grid; min-width: 0; }
 .nc-detail-header strong { font-family: var(--vd-mat-heading-font, inherit); font-weight: var(--vd-mat-heading-weight, bolder); color: var(--vd-mat-heading-color, inherit); letter-spacing: var(--vd-mat-heading-tracking, normal); text-transform: var(--vd-mat-heading-transform, none); }
-.nc-detail-actions { flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
-.nc-detail-actions button { font-size: 10px; min-height: 30px; padding: 5px 7px; }
+.nc-detail-actions { flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.nc-detail-actions button { font-size: 10px; min-height: 32px; padding: 6px 9px; }
 .nc-detail-video { background: #030509; flex: 1; min-height: 220px; position: relative; }
 .nc-detail-empty,
 .nc-no-results,
