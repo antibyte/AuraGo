@@ -12,6 +12,7 @@
     const LOOT_RE = /^[a-z][a-z0-9_]{1,23}$/;
     const SEEN_RE = /^[a-z][a-z0-9_]{1,15}$/;
     const FLAG_RE = /^[a-z][a-z0-9_]{0,15}\.[a-z0-9_]{1,23}$/;
+    const BADGE_RE = /^[a-z][a-z0-9_]{1,15}$/;
 
     function levelsApi() {
         return root.RunenpfadLevels;
@@ -44,7 +45,13 @@
             quests: { active: [], done: [] },
             loot: [],
             seen: [],
-            dicePurse: {}
+            dicePurse: {},
+            badges: [],
+            feats: { wj: 0, ck: 0, hr: 0 },
+            dailyDate: 0,
+            dailyBest: { f: 0, t: 0 },
+            dailyStreak: 0,
+            dailyLast: 0
         };
     }
 
@@ -133,6 +140,22 @@
         return profile;
     }
 
+    // Tower data (round 13): badges, feat counters and the daily climb record. Never stored in npcFlags.
+    function importTower(raw) {
+        const tower = root.RunenpfadTower;
+        const known = tower && Array.isArray(tower.BADGE_IDS) ? tower.BADGE_IDS : null;
+        const feats = isPlainObject(raw.feats) ? raw.feats : {};
+        const best = isPlainObject(raw.dailyBest) ? raw.dailyBest : {};
+        return {
+            badges: idList(raw.badges, BADGE_RE, 32).filter(function (id) { return !known || known.indexOf(id) >= 0; }),
+            feats: { wj: clampInt(feats.wj, 0, 9999, 0), ck: clampInt(feats.ck, 0, 9999, 0), hr: clampInt(feats.hr, 0, 7, 0) },
+            dailyDate: clampInt(raw.dailyDate, 0, 99991231, 0),
+            dailyBest: { f: clampInt(best.f, 0, 5, 0), t: clampInt(best.t, 0, 86400, 0) },
+            dailyStreak: clampInt(raw.dailyStreak, 0, 9999, 0),
+            dailyLast: clampInt(raw.dailyLast, 0, 99991231, 0)
+        };
+    }
+
     function importProfile(raw) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.v !== SAVE_VERSION) {
             return null;
@@ -164,6 +187,10 @@
             });
         }
         const story = importStory(raw);
+        const tower = importTower(raw);
+        let unlocked = clampInt(raw.unlockedLevel, 1, levels.CAMPAIGN_LEVELS.length, def.unlockedLevel);
+        // Round 13 opens world 6 for saves that already finished the old campaign (25 was the cap).
+        if (unlocked === 25 && (starsByLevel[25] | 0) > 0 && levels.CAMPAIGN_LEVELS.length >= 26) unlocked = 26;
         return {
             v: SAVE_VERSION,
             hero: hero,
@@ -172,7 +199,7 @@
             gfx: raw.gfx === 'canvas' ? 'canvas' : 'auto',
             sfxVol: clampVol(raw.sfxVol),
             musicVol: clampVol(raw.musicVol),
-            unlockedLevel: clampInt(raw.unlockedLevel, 1, levels.CAMPAIGN_LEVELS.length, def.unlockedLevel),
+            unlockedLevel: unlocked,
             endlessBestFloor: clampInt(raw.endlessBestFloor, 0, 9999, 0),
             coins: clampInt(raw.coins, 0, 9999999, 0),
             totalScore: clampInt(raw.totalScore, 0, 99999999, 0),
@@ -185,7 +212,13 @@
             quests: story.quests,
             loot: idList(raw.loot, LOOT_RE, 48),
             seen: idList(raw.seen, SEEN_RE, 24),
-            dicePurse: importPurses(raw.dicePurse)
+            dicePurse: importPurses(raw.dicePurse),
+            badges: tower.badges,
+            feats: tower.feats,
+            dailyDate: tower.dailyDate,
+            dailyBest: tower.dailyBest,
+            dailyStreak: tower.dailyStreak,
+            dailyLast: tower.dailyLast
         };
     }
 
@@ -259,6 +292,7 @@
         FLAG_RE: FLAG_RE,
         LOOT_RE: LOOT_RE,
         SEEN_RE: SEEN_RE,
+        BADGE_RE: BADGE_RE,
         DICE_PURSE: DICE_PURSE,
         refillPurses: refillPurses,
         createDefaultProfile: createDefaultProfile,

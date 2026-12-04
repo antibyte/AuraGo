@@ -443,6 +443,7 @@
             cfg = levelOrOptions;
         } else if (levelOrOptions && typeof levelOrOptions === 'object' && levelOrOptions.mode === 'endless') {
             cfg = createEndlessConfig(levelOrOptions.endlessFloor || 1, levelOrOptions.seed || 9001);
+            cfg.daily = levelOrOptions.daily | 0;
         } else {
             const id = typeof levelOrOptions === 'number' ? levelOrOptions : (levelOrOptions && levelOrOptions.levelId) || 1;
             // Campaign id 0 is the village hub (village.js); without that module it falls back to level 1.
@@ -1000,6 +1001,7 @@
                 stage.enemies[choice.index] = replacement;
             }
         }
+        if (root.RunenpfadTower) root.RunenpfadTower.applyToStage(stage, cfg);
         return stage;
     }
 
