@@ -68,4 +68,30 @@ await check('parser returns only ids from the command list', () => {
     }
 });
 
+await check('V7 very long input is refused', () => {
+    const golden = goldenOf('de');
+    const lex = lexOf('de');
+    const long = plain(SG.parser.parse('a'.repeat(401), lex, golden.scene.commands, golden.scene.names));
+    assert.deepEqual(long, { kind: 'none' });
+    const ok = plain(SG.parser.parse('schau', lex, golden.scene.commands, golden.scene.names));
+    assert.deepEqual(ok, { kind: 'one', id: 'look' });
+});
+
+await check('V8 a keyword picks a topic, shared keywords give many', () => {
+    const lex = lexOf('de');
+    const commands = [
+        { id: 'topic:preis', verb: 'topic', enabled: true },
+        { id: 'topic:fahrt', verb: 'topic', enabled: true },
+        { id: 'topic:name', verb: 'topic', enabled: true },
+        { id: 'leave', verb: 'leave', enabled: true }
+    ];
+    const names = [
+        { kind: 'topic', id: 'preis', names: ['der Preis der Fahrt'] },
+        { kind: 'topic', id: 'fahrt', names: ['die Fahrt dauert', 'Dauer der Fahrt'] },
+        { kind: 'topic', id: 'name', names: ['dein Name'] }
+    ];
+    assert.deepEqual(plain(SG.parser.parse('Preis', lex, commands, names)), { kind: 'one', id: 'topic:preis' });
+    assert.deepEqual(plain(SG.parser.parse('Fahrt', lex, commands, names)), { kind: 'many', ids: ['topic:preis', 'topic:fahrt'] });
+});
+
 summary();

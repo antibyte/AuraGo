@@ -69,6 +69,7 @@
     { "in": "渡し守と話す", "one": "talk:faehrmann" },
     { "in": "わたしもりにかぎをわたす", "one": "give:faehrmann>schluessel" },
     { "in": "船頭に鍵を渡す", "one": "give:faehrmann>schluessel" },
+    { "in": "渡し守に鍵を見せて", "one": "give:faehrmann>schluessel" },
     { "in": "渡し守", "one": "talk:faehrmann" },
     { "in": "ねえ、渡し守さん、ちょっといいですか", "one": "talk:faehrmann" },
     { "in": "口笛を吹く", "one": "pfeifen" },

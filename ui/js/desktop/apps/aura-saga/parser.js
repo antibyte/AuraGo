@@ -4,6 +4,7 @@
     const SG = root.AuraSaga = root.AuraSaga || {};
 
     const MAX_MANY = 4;
+    const MAX_INPUT = 400;
     const MIN_STEM = 3;
     const FOLD = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue' };
 
@@ -202,7 +203,16 @@
         });
     }
 
-    // Talk mode or a waiting beat: exact label, label words contained, bare number, leave words.
+    // Every unit of the input occurs in the label (nospace: the input is a substring of the label).
+    function keywordIn(ctx, input, flat, text) {
+        const words = units(ctx, text);
+        if (!ctx.space) return words.join('').indexOf(flat) >= 0;
+        return input.every(function (u) {
+            return words.some(function (w) { return same(ctx, u, w); });
+        });
+    }
+
+    // Talk mode or a waiting beat: exact label, label words contained, bare number, leave words, keyword.
     function parseChoice(ctx, text, lex, commands, names) {
         const picks = commands.filter(function (c) { return c.id !== 'leave'; });
         const labels = labelsOf(commands, names);
@@ -222,14 +232,17 @@
         const canLeave = commands.some(function (c) { return c.id === 'leave'; });
         const bye = (lex.leave || []).map(function (w) { return { text: w, tag: { type: 'leave' } }; });
         if (canLeave && scan(ctx, input, bye).length) return { kind: 'one', id: 'leave' };
-        return none();
+        if (!input.length || (!ctx.space && input.length < 2)) return none();
+        ids = labels.filter(function (l) { return keywordIn(ctx, input, flat, l.text); })
+            .map(function (l) { return l.id; });
+        return ids.length ? resultOf(ids, commands) : none();
     }
 
     function parse(input, lex, commands, names) {
         const list = (Array.isArray(commands) ? commands : []).filter(function (c) {
             return c && typeof c.id === 'string' && c.id;
         });
-        if (!lex || !list.length || typeof input !== 'string') return none();
+        if (!lex || !list.length || typeof input !== 'string' || input.length > MAX_INPUT) return none();
         const text = SG.lexicon.normalise(input, lex);
         if (!text) return none();
         const ctx = context(lex);

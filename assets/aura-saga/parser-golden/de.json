@@ -95,6 +95,7 @@
     { "scene": "talk", "in": "tschüss", "one": "leave" },
     { "scene": "talk", "in": "auf wiedersehen", "one": "leave" },
     { "scene": "talk", "in": "wetter und preis der fahrt", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "preis", "one": "topic:preis" },
     { "scene": "talk", "in": "tanze", "none": true }
   ]
 }
