@@ -4,15 +4,15 @@
 
 ## Worlds & Campaign
 
-- **25 Campaign Levels** across **5 Biomes** (`Emerald Woodland`, `Root Caverns`, `Sun-Dust Desert`, `Frost Peaks`, `Clockwork Citadel`).
-- Every 5th level (`5`, `10`, `15`, `20`, `25`) culminates in a multi-phase **World Boss** guarding the stage key. Each boss opens with an intro, announces its attacks with visible telegraphs (ground marks, charges, pounds, beams, missiles and bullet rings) and enters a faster, more aggressive **phase 2** once it drops to half health.
-- **3-Star Mastery** per level (up to 75 campaign stars):
+- **30 Campaign Levels** across **6 Worlds** (`Emerald Woodland`, `Root Caverns`, `Sun-Dust Desert`, `Frost Peaks`, `Clockwork Citadel`, and the post-game `Sky Stair`, see below).
+- Every 5th level (`5`, `10`, `15`, `20`, `25`, `30`) culminates in a multi-phase **World Boss** guarding the stage key. Each boss opens with an intro, announces its attacks with visible telegraphs (ground marks, charges, pounds, beams, missiles and bullet rings) and enters a faster, more aggressive **phase 2** once it drops to half health.
+- **3-Star Mastery** per level (up to 90 campaign stars):
   1. Complete the level by claiming the key and entering the exit portal.
   2. Collect all 3 hidden stage gems (`red_gem`, `blue_gem`, `green_gem`).
   3. Clear the stage within Par Time or take zero damage.
 - **Win card**: lists these three goals and marks the ones you reached, then shows your time, the gems, the coins earned in the stage and the score. Beating your stored time adds a `New best time!` tag.
 - **World Map** (`Worlds`): each world tab shows its stars out of 15 or `Locked`, and the tower tab shows your best floor. Stage tiles show the stage number, your stars and best time, and a `World Boss` tag on every fifth stage.
-- **Endless Rune Tower**: unlocks procedurally generated stages seeded per floor after completing campaign milestones or selecting it from the World Map (`Levels` dialog).
+- **Endless Rune Tower**: unlocks procedurally generated stages seeded per floor after completing campaign milestones or selecting it from the World Map (`Levels` dialog). Floors from 4 on carry a modifier, and a daily climb is offered once a day (see the tower section below).
 
 ## Rune Trials (per-level variety)
 
@@ -28,6 +28,24 @@ Every level from `2` onwards carries one deterministic **Rune Trial** that twist
 | Blessing | More healing potions and hearts in the stage |
 
 Level `1` stays a clean tutorial without a trial. Endless floors pick a trial per floor as well.
+
+## Rune Tower: Modifiers, Daily Climb and Badges
+
+- **Floor modifiers.** From floor 4 on, each endless floor carries one modifier, shown as a tag in the HUD. Daily floors carry two.
+
+  | Modifier | Effect |
+  | --- | --- |
+  | Glass Cannon | Your hits deal double damage, but you can have at most two hearts on the floor |
+  | Low Gravity | Jumps carry higher and farther, and falls are slow |
+  | Swarm | Every second enemy brings a twin along |
+  | Thin Air | No air jumps on this floor |
+  | Coin Rain | Every coin is worth double |
+  | Gloom | The floor lies in deep shadow; lanterns and runes light the way |
+  | Frail Floors | Trapdoors crumble much faster once you step on them |
+  | Haste | All enemies move 30 percent faster |
+
+- **Daily climb.** Once a day the tower offers a Daily Climb: five floors that are the same for everyone that day, with two modifiers. Clear all five for a reward of 60 coins, paid once per day. The best floors and time of the day are kept, and clearing the climb on consecutive days builds a streak.
+- **Badges.** Twenty badges reward milestones across the campaign, the tower, the daily climb, the journal and the duels. Each one pays its coins once, when you earn it, and a toast announces it. They are listed on the badge page of the chronicle. Examples: Boss Slayer (three stars on every boss level), Star Collector (three stars on every campaign level), Tower Master (floor 30), Daily Victor (all five floors of a daily climb), Three Days Strong (a daily climb on three days in a row), Charged Up (ten enemies defeated with charged attacks), Wall Dancer (25 wall jumps), Three Heroes (a won level with each of the three heroes) and Ember's Fate (settle Brandur's fate).
 
 ## Stage Variety
 
@@ -55,8 +73,27 @@ Level `1` stays a clean tutorial without a trial. Endless floors pick a trial pe
 
 - **Wächter (Knight)**: higher vitality, melee cleave that breaks crates and deflects enemy projectiles, and a mid-air Ground Slam (`Down + Attack`).
 - **Waldläuferin (Ranger)**: higher movement speed, native Double Jump, evasive Dash Roll (`Shift` / `K`), and ranged rune bolts.
+- **Runenwirkerin (Rune-Weaver)**: fragile and quick, with no double jump. Her rune bolts home in on enemies, and her blink (`Shift` / `K`, the dash key) carries her a short way ahead, with a moment of invulnerability as she lands. She is the third hero.
 
-Switch heroes with the `Hero` button in the top bar or in the Rune Workshop. Switching restarts the current stage, so once a run has progress the button asks you to click a second time to confirm. On the win card the switch applies to the next stage.
+Switch heroes with the `Hero` button in the top bar or in the Rune Workshop. The button cycles Knight, Ranger and Rune-Weaver. Switching restarts the current stage, so once a run has progress the button asks you to click a second time to confirm. On the win card the switch applies to the next stage.
+
+## Moves
+
+- **Charged attack.** A short press of the attack key is a normal attack. Hold it for about half a second and the hero gathers power, shown by an aura. When the charge is full, release for a stronger hit: the Knight sends a wave of force through everything in front, the Ranger's arrow pierces up to three enemies, and the Rune-Weaver's bolt bursts into an area. You move more slowly while you charge.
+- **Wall slide and wall jump.** While you are in the air and falling, hold toward a wall and you slide down it slowly. Jump to kick off the wall, away from it.
+- **Ledge grab.** When you rise or fall past the edge of a ledge, your hands catch its top and you hang there. Press `Up` or jump to pull yourself up, or `Down` to drop back. One-way and moving platforms cannot be grabbed.
+
+## The Sky Stair
+
+The Sky Stair is the sixth world, `Himmelsstiege` in German. It is a post-game world of five levels, 26 to 30, and it opens once you have won level 25. Its wind is the main hazard.
+
+- **Wind.** Gusts show a warning first, then push the hero sideways. In the eagle's arena, the rune pillars shelter you from his gusts.
+- **Enemies.** Gale sprites swoop, thunder rams charge and stun, and sky sentinels fire wind bolts from their turrets.
+- **Hraesvelg, the storm eagle (level 30).** He marks his gusts a few seconds ahead. Hide behind a rune pillar on the side away from the wind, and step out of the marked lightning strikes. He summons gale sprites, and in his second phase he adds lightning to his attacks.
+- **Story.** The climb begins with the scene `sky_intro` when you reach level 26, and Hraesvelg's defeat closes it with `sky_end`.
+- **Music.** The Sky Stair has its own airy theme, and the eagle fight a heavier one.
+- **Tower.** Every seventh endless floor is a Sky Stair floor.
+
 
 ## Characters & Encounters
 
@@ -201,7 +238,10 @@ Edda's cottage stands at the far end of the village, and its door is open from t
 | Move / Climb Ladders and Ropes | `A` / `D` or `Left` / `Right`, `W` / `S` or `Up` / `Down` |
 | Jump / Double Jump | `Space`, `W`, `Up` |
 | Attack / Ground Slam | `J`, `Z`, `Enter` (`Down + Attack` mid-air for Knight) |
-| Dash Roll (Ranger) | `K`, `Shift`, `X` |
+| Charged attack | hold `J`, `Z`, `Enter` (gamepad: hold `X`) |
+| Wall slide / Wall jump | hold toward a wall while falling; jump (`Space`, `W`, `Up`) to kick off |
+| Ledge climb / drop | `Up` or jump to climb, `Down` to drop |
+| Dash Roll (Ranger) / Blink (Rune-Weaver) | `K`, `Shift`, `X` |
 | Healing Potion | `Q`, `H` |
 | Pause / Restart Stage | `Esc` / `P`, `R` |
 | Talk to a character | `E`, or `Up` while standing still |
@@ -209,7 +249,7 @@ Edda's cottage stands at the far end of the village, and its door is open from t
 | Duel: block | hold `Down` |
 | Duel: rune special | `E` |
 
-The Pause menu shows the main keys as a legend. Narrow viewports automatically reveal touch buttons.
+The Pause menu shows the main keys as a legend. Narrow viewports automatically reveal touch buttons. Restarting a stage in which you have made progress asks for a second press, whether you use the Pause menu or `R`.
 
 ## Presentation
 
@@ -229,7 +269,7 @@ The Pause menu shows the main keys as a legend. Narrow viewports automatically r
 - **Sound effects and ambience**: enabled by default (`Sound` toggle in the top bar or Pause menu). They unlock on the first keyboard, mouse, or touch interaction using the `aurago-sounds` pack. Each biome mixes a primary and a secondary ambience bed (e.g. `forest-night` + `space-hum` in the caves), the master bus runs through a limiter, and repeated cues get a small random detune so they never machine-gun.
 - **Adaptive music**: procedural music is enabled by default and can be switched off with the `Music on` / `Music off` button in the Pause menu. Each world has its own theme, and boss stages play a heavier boss theme. A duel with a character plays that character's own tense loop.
 - **Pause menu**: `Continue`, `Restart Stage`, `Sound on` / `Sound off`, `Music on` / `Music off`, `Graphics: GPU effects` / `Graphics: classic canvas`, `Reset Progress`.
-- **Saves**: Coins earned from enemies, crates, chests, and stage completions can be spent in the **Rune Workshop** (`Shop`) across four persistent upgrade tracks (`Vitality`, `Rune Might`, `Winged Boots`, `Alchemy`); each track shows its level as five pips. All progress is stored locally in `localStorage` under `aurago.runenpfad.v1`, including your sound, music and graphics preferences, and your standing with the characters (reputation, what they remember, quests and items).
+- **Saves**: Coins earned from enemies, crates, chests, and stage completions can be spent in the **Rune Workshop** (`Shop`) across four persistent upgrade tracks (`Vitality`, `Rune Might`, `Winged Boots`, `Alchemy`); each track shows its level as five pips. All progress is stored locally in `localStorage` under `aurago.runenpfad.v1`, including your sound, music and graphics preferences, and your standing with the characters (reputation, what they remember, quests and items). Badges and daily climb records are saved there too.
 
 ## Recent Fixes
 
