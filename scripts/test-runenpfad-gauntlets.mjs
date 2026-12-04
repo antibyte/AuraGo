@@ -16,7 +16,7 @@ vm.createContext(sandbox);
 // Same order as module-loader.js (the interiors modules sit between the duel and levels modules).
 const MODULES = ['biomes', 'fx', 'physics', 'behaviors', 'bosses', 'variety', 'profile', 'runes', 'zones', 'zones-extra', 'gauntlets', 'swing', 'puzzles', 'dragons',
     'npcs', 'npc-story', 'npc-story-late', 'dialogue', 'trade', 'folk', 'folk-story', 'duel-patterns', 'duel', 'place-rooms', 'interior-mobs', 'interior', 'places',
-    'village-rooms', 'village', 'levels', 'combat', 'sim'];
+    'village-rooms', 'village', 'levels', 'levels-sky', 'combat', 'sim'];
 for (const m of MODULES) {
     const abs = path.join(rootDir, `ui/js/desktop/apps/runenpfad/${m}.js`);
     if (fs.existsSync(abs)) vm.runInContext(fs.readFileSync(abs, 'utf8'), sandbox, { filename: abs });
@@ -64,7 +64,8 @@ function check(name, fn) {
 // Variant per campaign level, hard-coded so a changed assignment fails loudly.
 const ASSIGN = ['thorn_hop', 'crumble_steps', 'spike_tunnel', 'pendulum_bridge', 'trap_isle', 'spike_tunnel', 'guarded_isle', 'crumble_chain', 'ferry', 'crumble_steps',
     'cannon_islands', 'jet_islands', 'guarded_isle', 'cannon_crossfire', 'trap_isle', 'trap_isle', 'ferry', 'crumble_steps', 'pendulum_bridge', 'thorn_hop',
-    'jet_islands', 'conveyor_gauntlet', 'crumble_chain', 'cannon_crossfire', 'spike_tunnel'];
+    'jet_islands', 'conveyor_gauntlet', 'crumble_chain', 'cannon_crossfire', 'spike_tunnel',
+    'crumble_steps', 'ferry', 'pendulum_bridge', 'jet_islands', 'crumble_chain'];
 const HEROES = ['knight', 'ranger'];
 const camp = Levels.CAMPAIGN_LEVELS;
 
@@ -77,7 +78,7 @@ check('structure', () => {
     assert.equal(G.VARIANTS.length, 12);
     G.VARIANTS.forEach((v) => assert.ok(G.PAR[v] > 0 && G.WIDTHS[v] >= 12 && ASSIGN.includes(v), `variant ${v} has a par bonus, a width and a level`));
     assert.equal(G.parBonusFor(['meadow', 'gauntlet:ferry', 'key_sanctum']), G.PAR.ferry);
-    for (let w = 0; w < 5; w++) {
+    for (let w = 0; w < Levels.WORLDS.length; w++) {
         const inWorld = camp.filter((c) => c.worldIndex === w).map((c) => ASSIGN[c.id - 1]);
         assert.equal(new Set(inWorld).size, inWorld.length, `world ${w} repeats no variant`);
     }

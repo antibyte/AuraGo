@@ -36,15 +36,15 @@ const locales = {};
     locales[loc] = JSON.parse(fs.readFileSync(path.join(rootDir, 'ui/lang/runenpfad', loc + '.json'), 'utf8'));
 });
 
-const EXPECTED_IDS = ['prologue', 'intro_2', 'intro_3', 'intro_4', 'intro_5', 'after_1', 'after_2', 'after_3', 'after_4', 'finale', 'end_friend', 'end_neutral', 'end_feared', 'obs_intro', 'true_end', 'dr_tremor', 'dr_night', 'dr_legend', 'dr_wake', 'dr_slain', 'dr_sealed'];
-const ART_RE = /^cut-(prologue-[1-5]|intro[2-5]-[12]|after[1-4]-[12]|finale-[1-3]|end-(friend|neutral|feared)|obs-1|trueend-[1-3]|dragon-[1-7])$/;
-const FG_FROM_CONTRACT = ['cutfg-woodland', 'cutfg-cavern', 'cutfg-desert', 'cutfg-glacier', 'cutfg-citadel'];
+const EXPECTED_IDS = ['prologue', 'intro_2', 'intro_3', 'intro_4', 'intro_5', 'after_1', 'after_2', 'after_3', 'after_4', 'finale', 'end_friend', 'end_neutral', 'end_feared', 'obs_intro', 'true_end', 'dr_tremor', 'dr_night', 'dr_legend', 'dr_wake', 'dr_slain', 'dr_sealed', 'sky_intro', 'sky_end'];
+const ART_RE = /^cut-(prologue-[1-5]|intro[2-5]-[12]|after[1-4]-[12]|finale-[1-3]|end-(friend|neutral|feared)|obs-1|trueend-[1-3]|dragon-[1-7]|sky-[1-4])$/;
+const FG_FROM_CONTRACT = ['cutfg-woodland', 'cutfg-cavern', 'cutfg-desert', 'cutfg-glacier', 'cutfg-citadel', 'cutfg-skyreach'];
 const FX = ['motes', 'embers', 'snow', 'mist', 'sand', 'sparks', 'rain'];
 const MUSIC = ['story_dawn', 'story_dark', 'story_triumph'];
 
 test('scene table is valid', () => {
     assert.deepEqual(Array.from(Cut.IDS), EXPECTED_IDS);
-    assert.equal(Object.keys(Cut.SCENES).length, 21);
+    assert.equal(Object.keys(Cut.SCENES).length, 23);
     let panels = 0;
     const arts = new Set();
     for (const id of Cut.IDS) {
@@ -76,7 +76,7 @@ test('scene table is valid', () => {
             assert.ok(p.lines.length >= 1 && p.lines.length <= 2, id + ' lines');
         }
     }
-    assert.equal(panels, 38);
+    assert.equal(panels, 42);
 });
 
 test('every sprite clip of the table exists in the atlas', () => {
@@ -138,9 +138,9 @@ test('the end scenes agree with the epilogue plaques in tone', () => {
 const camp = (type, levelId, extra) => Object.assign({ type: type, mode: 'campaign', levelId: levelId }, extra || {});
 
 test('pending is table-driven for every trigger', () => {
-    const starts = { 1: 'prologue', 6: 'intro_2', 11: 'intro_3', 16: 'intro_4', 21: 'intro_5' };
-    const wins = { 5: 'after_1', 10: 'after_2', 15: 'after_3', 20: 'after_4' };
-    for (let level = 1; level <= 25; level++) {
+    const starts = { 1: 'prologue', 6: 'intro_2', 11: 'intro_3', 16: 'intro_4', 21: 'intro_5', 26: 'sky_intro' };
+    const wins = { 5: 'after_1', 10: 'after_2', 15: 'after_3', 20: 'after_4', 30: 'sky_end' };
+    for (let level = 1; level <= 30; level++) {
         const s = Cut.pending({ seen: [] }, camp('stage_start', level));
         // the prologue plays on any first campaign start; world intros follow on their own level
         const want = level === 1 ? ['prologue'] : starts[level] ? ['prologue', starts[level]] : ['prologue'];

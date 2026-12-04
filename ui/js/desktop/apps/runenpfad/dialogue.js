@@ -8,7 +8,7 @@
     const TIP_KINDS = ['key_dir', 'gems_left', 'secret_wall', 'chest_dir', 'puzzle_hint', 'boss_weakness'];
     const MOODS = ['neutral', 'happy', 'angry'];
     const MARKERS = ['talk', 'quest', 'duel', 'trade', 'heart'];
-    const WORLD_BOSSES = ['boss_boar', 'boss_goblin', 'boss_orb', 'boss_quad', 'boss_mech'];
+    const WORLD_BOSSES = ['boss_boar', 'boss_goblin', 'boss_orb', 'boss_quad', 'boss_mech', 'boss_eagle'];
     const TIP_PREFIX = 'runenpfad.npc.tip.';
     const UI_RE = /^(board|dice:[a-z_]+|song:[a-z_]+|scene:[a-z_]+)$/;
     const NOTICE_RE = /^runenpfad\.notice\.[a-z_]+$/;
@@ -17,6 +17,7 @@
     function N() { return root.RunenpfadNpcs; }
     function story() { return root.RunenpfadNpcStory || { MEETINGS: [], GRAPHS: {} }; }
     function prof() { return root.RunenpfadProfile; }
+    function campaignLength() { const L = root.RunenpfadLevels; return L && L.CAMPAIGN_LEVELS ? L.CAMPAIGN_LEVELS.length : 25; }
 
     function graphOf(npcId) { return story().GRAPHS[npcId] || null; }
     function nodeOf(npcId, local) {
@@ -228,7 +229,7 @@
         if (kind === 'boss_weakness') {
             const boss = stage.bossId ? stage.enemies.filter(function (e) { return e.id === stage.bossId; })[0] : null;
             if (boss && boss.defId === 'boss_dragon_frost') return { key: TIP_PREFIX + 'boss_dragon_frost', params: {} };
-            return { key: TIP_PREFIX + 'boss_' + WORLD_BOSSES[Math.min(4, Math.max(0, stage.worldIndex))], params: {} };
+            return { key: TIP_PREFIX + 'boss_' + WORLD_BOSSES[Math.min(WORLD_BOSSES.length - 1, Math.max(0, stage.worldIndex))], params: {} };
         }
         return { key: TIP_PREFIX + 'key_here', params: {} };
     }
@@ -443,7 +444,7 @@
             if (k === 'flagMin') Object.keys(v).forEach(function (f) { if (!prof().FLAG_RE.test(f)) probs.push(where + ': bad flag ' + f); });
             if (k === 'item') Object.keys(v).forEach(function (id) { if (!prof().STORY_ITEMS[id]) probs.push(where + ': bad item ' + id); });
             if ((k === 'quest' || k === 'questDone' || k === 'notQuest') && prof().QUEST_IDS.indexOf(v) < 0) probs.push(where + ': bad quest ' + v);
-            if (k === 'progress' && !(Number.isInteger(v) && v >= 1 && v <= 25)) probs.push(where + ': bad progress ' + v);
+            if (k === 'progress' && !(Number.isInteger(v) && v >= 1 && v <= campaignLength())) probs.push(where + ': bad progress ' + v);
             if (k === 'loot' && !prof().LOOT_RE.test(v)) probs.push(where + ': bad loot ' + v);
             if (k === 'pages' && !(Number.isInteger(v) && v >= 1 && v <= 10)) probs.push(where + ': bad pages ' + v);
             if (k === 'step' && !(Number.isInteger(v) && v >= 0 && v <= 5)) probs.push(where + ': bad step ' + v);

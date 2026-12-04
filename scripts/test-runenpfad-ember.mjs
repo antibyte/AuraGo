@@ -364,8 +364,8 @@ check('the four COND keys evaluate and validate', () => {
 });
 
 // ---- 10. scenes ----
-check('21 scenes, chapter ids, variants and advance', () => {
-    assert.equal(Cut.IDS.length, 21);
+check('23 scenes, chapter ids, variants and advance', () => {
+    assert.equal(Cut.IDS.length, 23);
     const dr = ['dr_tremor', 'dr_night', 'dr_legend', 'dr_wake', 'dr_slain', 'dr_sealed'];
     dr.forEach((id) => { assert.ok(Cut.SCENES[id], id); assert.ok(Cut.CHAPTER_IDS.includes(id), id + ' is a chapter scene'); });
     deq(Cut.SCENES.dr_night.panels.map((p) => p.art), ['cut-dragon-3', 'cut-dragon-4']);

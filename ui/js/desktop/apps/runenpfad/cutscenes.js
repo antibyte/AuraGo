@@ -8,11 +8,11 @@
     const PANEL_SECONDS = 9;      // Ken Burns pan length of one panel
     const FADE_SECONDS = 0.6;     // crossfade between two panels
     const MAX_DT = 0.25;
-    const FG_IDS = ['cutfg-woodland', 'cutfg-cavern', 'cutfg-desert', 'cutfg-glacier', 'cutfg-citadel'];
+    const FG_IDS = ['cutfg-woodland', 'cutfg-cavern', 'cutfg-desert', 'cutfg-glacier', 'cutfg-citadel', 'cutfg-skyreach'];
     const FX_KINDS = ['motes', 'embers', 'snow', 'mist', 'sand', 'sparks', 'rain'];
     const END_PREFIX = 'end_';
     // Chapter scenes: not level-triggered (app.js plays them for the ui request scene:<id>); the chronicle lists them once seen.
-    const CHAPTER_IDS = ['obs_intro', 'true_end', 'dr_tremor', 'dr_night', 'dr_legend', 'dr_wake', 'dr_slain', 'dr_sealed'];
+    const CHAPTER_IDS = ['obs_intro', 'true_end', 'dr_tremor', 'dr_night', 'dr_legend', 'dr_wake', 'dr_slain', 'dr_sealed', 'sky_intro', 'sky_end'];
 
     const SCENES = Object.create(null);
     const IDS = [];
@@ -154,6 +154,17 @@
         panel('cut-dragon-7', null, [[0.5, 0.58, 1.12], [0.5, 0.48, 1]], ['motes'], [light(0.5, 0.45, 0.24, ICE, true), light(0.5, 0.6, 0.1, GOLD, true)], [])
     ]);
 
+    // Round 13 chapter: the storm over Pathrest, the rune stair and the nesting storm eagle (world 6).
+    scene('sky_intro', 'story_dark', [
+        panel('cut-sky-1', 'cutfg-skyreach', [[0.5, 0.35, 1.12], [0.5, 0.5, 1]], ['rain', 'motes'], [light(0.5, 0.2, 0.28, '#b48cff', true), light(0.7, 0.45, 0.1, AMBER, false), light(0.2, 0.6, 0.08, AMBER, false)], []),
+        panel('cut-sky-2', 'cutfg-skyreach', [[0.5, 0.65, 1], [0.58, 0.3, 1.2]], ['mist', 'sparks'], [light(0.55, 0.45, 0.2, '#5eead4', true), light(0.55, 0.1, 0.16, ICE, true)], [])
+    ]);
+
+    scene('sky_end', 'story_triumph', [
+        panel('cut-sky-3', 'cutfg-skyreach', [[0.7, 0.5, 1.1], [0.35, 0.5, 1]], ['mist', 'motes'], [light(0.29, 0.34, 0.18, '#ffd89a', true), light(0.75, 0.4, 0.1, GOLD, false)], []),
+        panel('cut-sky-4', 'cutfg-skyreach', [[0.3, 0.55, 1.12], [0.6, 0.4, 1]], ['motes'], [light(0.35, 0.22, 0.2, '#ffd89a', true), light(0.65, 0.22, 0.1, ICE, true), light(0.8, 0.45, 0.12, '#5eead4', false)], [])
+    ]);
+
     // Variant lines: a panel may carry one extra line per ending fate (profile npcFlags dr.fate 2 slain, 3 sealed).
     function variant(sceneId, panelNo, fates) {
         SCENES[sceneId].panels[panelNo - 1].variants = fates.map(function (f) {
@@ -166,8 +177,8 @@
     variant('true_end', 3, ['slain', 'sealed']);
 
     // ---- triggers ----
-    const START_TRIGGERS = { 1: 'prologue', 6: 'intro_2', 11: 'intro_3', 16: 'intro_4', 21: 'intro_5' };
-    const WON_TRIGGERS = { 5: 'after_1', 10: 'after_2', 15: 'after_3', 20: 'after_4', 25: 'finale' };
+    const START_TRIGGERS = { 1: 'prologue', 6: 'intro_2', 11: 'intro_3', 16: 'intro_4', 21: 'intro_5', 26: 'sky_intro' };
+    const WON_TRIGGERS = { 5: 'after_1', 10: 'after_2', 15: 'after_3', 20: 'after_4', 25: 'finale', 30: 'sky_end' };
 
     function seenList(profile) {
         return profile && Array.isArray(profile.seen) ? profile.seen : [];
@@ -189,7 +200,7 @@
         let id = null;
         if (event.type === 'stage_start') {
             // The prologue plays once on ANY campaign start (existing players see it too); world intros stay on their level.
-            if (level >= 1 && level <= 25 && seen.indexOf('prologue') < 0) out.push('prologue');
+            if (level >= 1 && seen.indexOf('prologue') < 0) out.push('prologue');
             id = START_TRIGGERS[level] && START_TRIGGERS[level] !== 'prologue' ? START_TRIGGERS[level] : null;
         } else if (event.type === 'won') id = WON_TRIGGERS[level] || null;
         if (!id || seen.indexOf(id) >= 0) return out;

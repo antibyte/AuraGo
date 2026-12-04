@@ -69,6 +69,17 @@
         return sim.stage.enemies.filter(function (o) { return o.summoned && !o.dead && o.defId === defId; }).length;
     }
 
+    // Minion kind and cap per boss: the TABLE row wins (the eagle calls gale sprites), then the quad/goblin defaults.
+    function summonDef(e) {
+        const cfg = TABLE[e.defId] || {};
+        return cfg.minion || (e.defId === 'boss_quad' ? 'quadcopter' : 'goblin');
+    }
+
+    function summonCap(e) {
+        const cfg = TABLE[e.defId] || {};
+        return cfg.minionCap || (e.defId === 'boss_quad' ? 3 : 2);
+    }
+
     function summon(sim, e, ai, defId, x) {
         const L = root.RunenpfadLevels;
         if (!L || typeof L.createEnemy !== 'function') return;
@@ -223,11 +234,13 @@
             },
             run: function (sim, e, dt, api, ai) {
                 ai.s += dt;
-                moveGround(e, dt, api, sim.stage, 0);
+                // A flyer (the storm eagle) keeps hovering and throws from its own body instead of falling.
+                if (e.def.flying) flyTo(e, e.x, hoverY(e), 200, dt);
+                else moveGround(e, dt, api, sim.stage, 0);
                 while (ai.fired < ai.marks.length && ai.s >= ai.fired * 0.14) {
                     const m = ai.marks[ai.fired];
                     const x0 = e.x + e.facing * 24;
-                    const y0 = e.y - 70;
+                    const y0 = e.def.flying ? e.y : e.y - 70;
                     const v = aimArc(x0, y0, m.x, m.y - 6, 0.9, 900);
                     spawnProj(sim, { x: x0, y: y0, vx: v.vx, vy: v.vy, gravity: 900, color: '#fde68a', kind: 'spear', radius: 7, life: 2.4 });
                     pushEvent(sim, 'enemy_attack', { id: e.id, defId: e.defId, kind: 'shot', x: e.x, y: e.y });
@@ -248,9 +261,8 @@
                 telegraph(e, 'summon', e.x, groundTop(sim), ATTACKS.summon.dur, { marks: marks });
             },
             begin: function (sim, e, ai) {
-                const isQuad = e.defId === 'boss_quad';
-                const defId = isQuad ? 'quadcopter' : 'goblin';
-                const cap = isQuad ? 3 : 2;
+                const defId = summonDef(e);
+                const cap = summonCap(e);
                 ai.marks.forEach(function (m) {
                     if (summonedAlive(sim, defId) < cap) summon(sim, e, ai, defId, m.x);
                 });
@@ -555,6 +567,87 @@
         }
     };
 
+    // ---- storm eagle (world 6): a telegraphed arena-wide gust that rune pillars shelter from, and marked lightning strikes ----
+    const GUST_TELE = 2.5;
+    const GUST_TIME = 1.6;
+    const GUST_FADE = 0.3;
+    const GUST_PUSH = 300;
+    const BOLT_W = 36;
+    const BOLT_H = 220;
+
+    // Two shelter pillars at a third and two thirds of the arena. Not solid: they only block the gust (variety.windPush).
+    function ensurePillars(sim, e) {
+        if (sim.stage.skyPillars) return;
+        const span = e.maxX - e.minX;
+        sim.stage.skyPillars = [1, 2].map(function (k) { return { x: e.minX + (span * k) / 3, y: groundTop(sim), w: 30, h: 84 }; });
+    }
+
+    ATTACKS.gust = {
+        dur: GUST_TELE,
+        recover: 0.9,
+        tele: function (sim, e, ai) {
+            ai.dir = sim.player.x >= e.x ? 1 : -1;
+            e.facing = ai.dir;
+            ensurePillars(sim, e);
+            telegraph(e, 'gust', e.x, groundTop(sim), GUST_TELE, { dir: ai.dir });
+            sim.wind = { state: 'warn', t: GUST_TELE, dur: GUST_TELE, strength: 0, dir: ai.dir, boss: true, push: GUST_PUSH, shelters: sim.stage.skyPillars };
+            sim.notice = 'runenpfad.notice.eagle_gust';
+        },
+        begin: function (sim, e, ai) {
+            const w = sim.wind && sim.wind.boss ? sim.wind : (sim.wind = { dir: ai.dir, boss: true, push: GUST_PUSH, shelters: sim.stage.skyPillars });
+            w.state = 'gust';
+            w.dur = GUST_TIME;
+            w.t = GUST_TIME;
+            w.strength = 0;
+            e.telegraph = null;
+            pushEvent(sim, 'gust', { x: sim.player.x, y: sim.player.y });
+            fxShake(sim, 3);
+        },
+        run: function (sim, e, dt, api, ai) {
+            const w = sim.wind;
+            flyTo(e, e.x, hoverY(e), 200, dt);
+            if (!w || !w.boss) return true;
+            w.t -= dt;
+            w.strength = Math.max(0, Math.min(1, (w.dur - w.t) / GUST_FADE, w.t / GUST_FADE));
+            if (w.t > 0) return false;
+            pushEvent(sim, 'gust_end', { x: sim.player.x, y: sim.player.y });
+            sim.wind = null; // stepWind re-inits a calm cycle
+            return true;
+        }
+    };
+
+    ATTACKS.lightning = {
+        dur: 0.9,
+        recover: 0.8,
+        tele: function (sim, e, ai) {
+            const lo = e.minX + BOLT_W / 2;
+            const hi = e.maxX - BOLT_W / 2;
+            const xs = [clamp(sim.player.x, lo, hi)];
+            const n = e.phase === 2 ? 4 : 3;
+            for (let i = 1; i < n; i++) {
+                let x = lo + rand(sim) * (hi - lo);
+                for (let tries = 0; tries < 12 && xs.some(function (o) { return Math.abs(o - x) < 80; }); tries++) x = lo + rand(sim) * (hi - lo);
+                xs.push(x);
+            }
+            ai.xs = xs;
+            telegraph(e, 'lightning', xs[0], groundTop(sim), ATTACKS.lightning.dur, { xs: xs });
+        },
+        begin: function (sim, e, ai) {
+            ai.xs.forEach(function (bx) {
+                sim.tempHazards.push({ kind: 'lightning', x: bx - BOLT_W / 2, y: groundTop(sim) - BOLT_H + 8, w: BOLT_W, h: BOLT_H, t: 0.35, dur: 0.35, damage: 1 });
+                fxBurst(sim, 'spark', bx, groundTop(sim), 10, { color: '#e0f2ff', speed: 220, life: 0.4 });
+            });
+            fxShake(sim, 5);
+            ai.s = 0;
+            e.telegraph = null;
+        },
+        run: function (sim, e, dt, api, ai) {
+            ai.s += dt;
+            flyTo(e, e.x, hoverY(e), 200, dt);
+            return ai.s >= 0.35;
+        }
+    };
+
     const TABLE = {
         boss_boar: { p1: ['charge', 'ground_pound'], p2: ['charge', 'ground_pound', 'charge'], keep: 190, speed: 0.45 },
         boss_goblin: { p1: ['leap', 'volley'], p2: ['leap', 'volley', 'summon'], keep: 300, speed: 0.5 },
@@ -562,13 +655,14 @@
         boss_quad: { p1: ['dive', 'summon'], p2: ['dive', 'summon', 'dive'], flying: true },
         boss_mech: { p1: ['missiles', 'fire_strip'], p2: ['missiles', 'fire_strip', 'missiles'], keep: 300, speed: 0.4 },
         boss_dragon_ember: { p1: ['strafe', 'fireballs', 'roar', 'dive'], p2: ['strafe', 'fireballs', 'dive', 'roar', 'strafe'], flying: true },
-        boss_dragon_frost: { p1: ['strafe', 'fireballs', 'roar', 'dive'], p2: ['strafe', 'fireballs', 'dive', 'roar', 'strafe'], flying: true }
+        boss_dragon_frost: { p1: ['strafe', 'fireballs', 'roar', 'dive'], p2: ['strafe', 'fireballs', 'dive', 'roar', 'strafe'], flying: true },
+        boss_eagle: { p1: ['dive', 'volley', 'summon', 'gust'], p2: ['dive', 'volley', 'gust', 'lightning', 'summon', 'lightning'], flying: true, minion: 'gale_sprite', minionCap: 3 }
     };
 
     function pickPattern(sim, e, ai, cfg) {
         let list = (e.phase === 2 ? cfg.p2 : cfg.p1).filter(function (name) {
             if (name === 'roar') return summonedAlive(sim, 'drakeling') < 2;
-            if (name === 'summon') return summonedAlive(sim, e.defId === 'boss_quad' ? 'quadcopter' : 'goblin') < (e.defId === 'boss_quad' ? 3 : 2);
+            if (name === 'summon') return summonedAlive(sim, summonDef(e)) < summonCap(e);
             return true;
         });
         const other = list.filter(function (name) { return name !== ai.last; });
@@ -603,6 +697,7 @@
         const ai = e.ai || (e.ai = { state: 'wait', t: 0, pattern: null, step: 0, cool: 0, last: null, enraged: false, n: 0 });
         const p = sim.player;
         e.shootTimer = 99;
+        if (e.defId === 'boss_eagle') ensurePillars(sim, e);
         if (e.phase === 2 && !ai.enraged) {
             ai.enraged = true;
             sim.notice = 'runenpfad.notice.boss_enraged';
@@ -639,6 +734,7 @@
             const atk = ATTACKS[ai.pattern];
             ai.t += dt;
             if (e.telegraph) e.telegraph.t = ai.t;
+            if (ai.pattern === 'gust' && sim.wind && sim.wind.boss) sim.wind.t = Math.max(0, atk.dur - ai.t);
             if (cfg.flying) {
                 const tx = ai.tx != null && ai.pattern === 'dive' ? ai.tx : (ai.pattern === 'laser' ? ai.xs[0] : e.x);
                 if (ai.pattern === 'strafe') flyTo(e, ai.startX, hoverY(e), 560, dt);
@@ -680,6 +776,7 @@
         e.telegraph = null;
         sim.bossIntro = null;
         sim.tempHazards = [];
+        if (sim.wind && sim.wind.boss) sim.wind = null; // a gust in flight dies with the eagle
         sim.projectiles.forEach(function (pr) { if (pr.fromEnemy) pr.dead = true; });
         sim.stage.enemies.forEach(function (o) {
             if (o.summoned && !o.dead) {

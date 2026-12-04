@@ -66,6 +66,7 @@
         stage.coinValue = mod && mod.effects.coinValue ? mod.effects.coinValue : 1;
         stage.scoreMul = mod && mod.effects.enemyScore ? mod.effects.enemyScore : 1;
         stage.darkness = (mod && mod.effects.darkness) || 0;
+        stage.skyWind = !!(stage.world && stage.world.id === 'skyreach');
         if (!mod) return stage;
 
         const speedMul = mod.effects.enemySpeed || 1;
@@ -217,6 +218,9 @@
     // ---- Storm gusts: calm -> warn (telegraph) -> gust -> calm, scheduled only with the gameplay RNG ----
     const GUST = { calmMin: 3.5, calmMax: 6, warn: 0.9, gustMin: 1.6, gustMax: 2.2, fade: 0.3, groundPush: -35, airPush: -60 };
 
+    // World 6: shorter calms and a steady headwind (dir -1). Ground -45 / air -80 keeps every jump makeable; gauntlets and the hub are wind-free.
+    const GUST_SKY = { calmMin: 2.4, calmMax: 4.2, warn: 0.9, gustMin: 1.8, gustMax: 2.6, fade: 0.3, groundPush: -45, airPush: -80 };
+
     function physics() { return root.RunenpfadPhysics || null; }
 
     function windRoll(sim, a, b) {
@@ -226,10 +230,15 @@
 
     // Advances sim.wind; null for stages without the Storm trial. Emits gust_warn / gust / gust_end at the hero position.
     function stepWind(sim, dt) {
-        const fx = sim.stage && sim.stage.modEffects;
-        if (!fx || !fx.gusts) return;
+        const stage = sim.stage;
+        const fx = stage && stage.modEffects;
+        const sky = !!(stage && stage.skyWind);
+        if (!fx || !(fx.gusts || sky)) return;
+        const G = sky ? GUST_SKY : GUST;
         const P = physics();
-        if (!sim.wind) sim.wind = { state: 'calm', t: windRoll(sim, GUST.calmMin, GUST.calmMax), dur: 0, strength: 0, dir: -1 };
+        // The eagle's gust (bosses.js) owns sim.wind while w.boss is set.
+        if (sim.wind && sim.wind.boss) return;
+        if (!sim.wind) sim.wind = { state: 'calm', t: windRoll(sim, G.calmMin, G.calmMax), dur: 0, strength: 0, dir: -1 };
         const w = sim.wind;
         const p = sim.player;
         const emit = function (type) { if (P) P.pushEvent(sim, type, { x: p.x, y: p.y }); };
@@ -237,14 +246,14 @@
         w.t -= dt;
         if (w.state === 'calm') {
             w.strength = 0;
-            if (w.t <= 0) { w.state = 'warn'; w.t = GUST.warn; w.dur = GUST.warn; emit('gust_warn'); }
+            if (w.t <= 0) { w.state = 'warn'; w.t = G.warn; w.dur = G.warn; emit('gust_warn'); }
         } else if (w.state === 'warn') {
             w.strength = 0;
-            if (w.t <= 0) { w.state = 'gust'; w.dur = windRoll(sim, GUST.gustMin, GUST.gustMax); w.t = w.dur; emit('gust'); }
+            if (w.t <= 0) { w.state = 'gust'; w.dur = windRoll(sim, G.gustMin, G.gustMax); w.t = w.dur; emit('gust'); }
         } else {
             const age = w.dur - w.t;
-            w.strength = Math.max(0, Math.min(1, age / GUST.fade, w.t / GUST.fade));
-            if (w.t <= 0) { w.state = 'calm'; w.strength = 0; w.t = windRoll(sim, GUST.calmMin, GUST.calmMax); w.dur = 0; emit('gust_end'); }
+            w.strength = Math.max(0, Math.min(1, age / G.fade, w.t / G.fade));
+            if (w.t <= 0) { w.state = 'calm'; w.strength = 0; w.t = windRoll(sim, G.calmMin, G.calmMax); w.dur = 0; emit('gust_end'); }
         }
     }
 
@@ -253,8 +262,19 @@
         const w = sim.wind;
         if (!w || w.state !== 'gust' || w.strength <= 0) return 0;
         const p = sim.player;
-        if (p.onGround) return moving ? GUST.groundPush * w.strength : 0;
-        return GUST.airPush * w.strength;
+        const stage = sim.stage || {};
+        if (stage.hub) return 0;
+        // Gauntlet spans (plus a 48 px lead-in) stay wind-free so they remain beatable by the base moves.
+        if ((stage.gauntlets || []).some(function (gz) { return p.x >= gz.x0 - 48 && p.x <= gz.x1 + 48; })) return 0;
+        if (w.boss) {
+            // Eagle gust: a hard push on ground and in air, unless a rune pillar shelters the hero from the downwind side.
+            const dir = w.dir || 1;
+            const sheltered = (w.shelters || []).some(function (pl) { return (p.x - pl.x) * dir >= 0 && Math.abs(p.x - pl.x) <= pl.w / 2 + 40; });
+            return sheltered ? 0 : dir * (w.push || 300) * w.strength;
+        }
+        const G = stage.skyWind ? GUST_SKY : GUST;
+        if (p.onGround) return moving ? G.groundPush * w.strength : 0;
+        return G.airPush * w.strength;
     }
 
     // Blessing state used by the rune shrine and the hero damage pipeline.
@@ -418,6 +438,7 @@
         createResonancePath: createResonancePath,
         placeSkyRay: placeSkyRay,
         GUST: GUST,
+        GUST_SKY: GUST_SKY,
         stepWind: stepWind,
         windPush: windPush,
         createBlessing: createBlessing,
