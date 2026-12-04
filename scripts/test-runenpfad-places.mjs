@@ -261,7 +261,7 @@ check('each kind dies, attacks are telegraphed', () => {
 
 // ---- (g) bot clears the den ----
 check('bot clears beast_den with both heroes', () => {
-    ['knight', 'ranger'].forEach((hero) => {
+    ['knight', 'ranger', 'runeweaver'].forEach((hero) => {
         const sim = newSim({ levelId: 3, hero });
         enter(sim, 'beast_den');
         const it = sim.interior;

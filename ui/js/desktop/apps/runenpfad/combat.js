@@ -43,9 +43,9 @@
 
     function hurtPlayer(sim, amount, sourceX, sound) {
         const p = sim.player;
-        if (p.invulnTimer > 0 || sim.state !== 'playing') return;
+        if (p.invulnTimer > 0 || sim.state !== 'playing') return false;
         const runes = runesApi();
-        if (runes && amount < p.maxHp && runes.absorb(sim)) return;
+        if (runes && amount < p.maxHp && runes.absorb(sim)) return false;
         p.hp = Math.max(0, p.hp - amount);
         if (p.hp <= 0 && amount < p.maxHp && root.RunenpfadEmber && root.RunenpfadEmber.spareLethal(sim)) p.hp = 1;
         if (p.swing) {
@@ -88,6 +88,7 @@
         } else if (sim.state === 'playing') {
             fxHitstop(sim, 0.05);
         }
+        return true;
     }
 
     // Scarabs block melee and bolts from the side they face; pierce (stomp, slam, blasts, zaps) ignores the shield.
@@ -132,7 +133,9 @@
             });
             fxShake(sim, enemy.def.boss ? 11 : 3.6);
             fxHitstop(sim, enemy.def.boss ? 0.12 : 0.045);
-            pushEvent(sim, 'enemy_kill', { id: enemy.defId, defId: enemy.defId, boss: !!enemy.def.boss, x: enemy.x, y: enemy.y });
+            const killDetail = { id: enemy.defId, defId: enemy.defId, boss: !!enemy.def.boss, x: enemy.x, y: enemy.y };
+            if (sim.chargedHit) killDetail.charged = true;
+            pushEvent(sim, 'enemy_kill', killDetail);
             const runes = runesApi();
             if (runes) runes.onKill(sim, enemy);
             if (enemy.def.boss) {
@@ -202,6 +205,111 @@
         }
     }
 
+    // Melee sweep in front of the hero: enemies, crates, zones and deflected projectiles. victims (optional) collects hit enemy ids.
+    function meleeSweep(sim, reach, dmg, victims) {
+        const p = sim.player;
+        const stage = sim.stage;
+        const hx = p.facing > 0 ? p.x : p.x - reach;
+        const hy = p.y - p.h - 6;
+        const hw = reach;
+        const hh = p.h + 10;
+        fxBurst(sim, 'spark', p.x + p.facing * 30, p.y - 26, 5, {
+            color: '#7ee8fa',
+            speed: 230,
+            arc: 1.1,
+            angle: p.facing > 0 ? -0.35 : Math.PI + 0.35,
+            life: 0.24
+        });
+        let meleeHit = 0;
+        stage.enemies.forEach(function (e) {
+            if (!e.dead) {
+                const ew = 40 * e.def.scale;
+                const eh = 48 * e.def.scale;
+                if (rectOverlap(hx, hy, hw, hh, e.x - ew / 2, e.y - eh, ew, eh)) {
+                    const hpBefore = e.hp;
+                    if (victims) victims.push(e.id);
+                    damageEnemy(sim, e, dmg, p.x);
+                    if (!e.dead && e.hp < hpBefore) meleeHit = Math.max(meleeHit, e.def.boss ? 0.04 : 0.03);
+                }
+            }
+        });
+        if (meleeHit > 0) fxHitstop(sim, meleeHit);
+        stage.crates.forEach(function (c) {
+            if (!c.broken && rectOverlap(hx, hy, hw, hh, c.x - c.w / 2, c.y + stage.tileSize - c.h, c.w, c.h)) {
+                breakCrate(sim, c);
+            }
+        });
+        const zones = zonesApi();
+        if (zones && typeof zones.hitRect === 'function') zones.hitRect(sim, hx, hy, hw, hh, 1);
+        // Knight slash deflects enemy projectiles (boss missiles and shock waves are too heavy)
+        sim.projectiles.forEach(function (proj) {
+            if (proj.fromEnemy && !proj.dead && !proj.noDeflect && rectOverlap(hx, hy, hw, hh, proj.x - 8, proj.y - 8, 16, 16)) {
+                proj.fromEnemy = false;
+                proj.vx = -proj.vx * 1.3;
+                proj.damage = dmg;
+                proj.color = '#7ee8fa';
+            }
+        });
+    }
+
+    // Rune bolt: slightly homing, drawn with fx-runebolt. A charged one is big, splashes and does double damage.
+    function boltShot(sim, dmg, charged) {
+        const p = sim.player;
+        const shot = {
+            x: p.x + p.facing * 20,
+            y: p.y - 26,
+            vx: p.facing * 430,
+            vy: 0,
+            shape: 'bolt',
+            radius: charged ? 12 : 8,
+            homing: 2.5,
+            fromEnemy: false,
+            damage: charged ? dmg * 2 : dmg,
+            life: 1.1,
+            color: '#c4b5fd',
+            dead: false
+        };
+        if (charged) {
+            shot.big = true;
+            shot.charged = true;
+            shot.splash = 60;
+            shot.splashDamage = dmg;
+        }
+        return shot;
+    }
+
+    // Released full charge: knight cleave + power wave, ranger piercing arrow, rune-weaver big bolt.
+    function performChargedAttack(sim) {
+        const p = sim.player;
+        const stats = sim.stats;
+        const variety = varietyApi();
+        const runes = runesApi();
+        const dmg = stats.damage * (variety ? variety.damageMultiplier(sim.blessing) : 1) + (runes ? runes.damageBonus(sim) : 0);
+        const kind = stats.def.attackKind || (sim.heroId === 'knight' ? 'melee' : 'arrow');
+        p.attackCooldown = Math.max(p.attackCooldown, stats.def.attackCooldown);
+        p.attackTimer = stats.def.attackDuration;
+        pushEvent(sim, 'charge_release', { x: p.x, y: p.y, kind: kind });
+        fxShake(sim, 2.5);
+        sim.chargedHit = true;
+        if (kind === 'melee') {
+            const hit = [];
+            meleeSweep(sim, 96, dmg * 2, hit);
+            sim.projectiles.push({
+                x: p.x + p.facing * 30, y: p.y - 24, vx: p.facing * 600, vy: 0, shape: 'wave', radius: 20, charged: true,
+                fromEnemy: false, damage: dmg, life: 0.3, pierce: 99, hitIds: hit, color: '#7ee8fa', dead: false
+            });
+        } else if (kind === 'bolt') {
+            pushEvent(sim, 'attack_bolt', { x: p.x, y: p.y, dir: p.facing, charged: true });
+            sim.projectiles.push(boltShot(sim, dmg, true));
+        } else {
+            sim.projectiles.push({
+                x: p.x + p.facing * 18, y: p.y - 24, vx: p.facing * 720, vy: 0, charged: true, pierce: 3, hitIds: [],
+                fromEnemy: false, damage: dmg * 2, life: 1.15, color: '#e0f2fe', dead: false
+            });
+        }
+        sim.chargedHit = false;
+    }
+
     function performPlayerAttack(sim, input) {
         const p = sim.player;
         const stage = sim.stage;
@@ -231,49 +339,14 @@
         p.animTime = 0;
         if (runes && runes.active(sim, 'fire')) fxBurst(sim, 'ember', p.x + p.facing * 34, p.y - 26, 6, { color: '#fb923c', speed: 90, life: 0.5 });
 
-        if (sim.heroId === 'knight') {
+        const kind = stats.def.attackKind || (sim.heroId === 'knight' ? 'melee' : 'arrow');
+        if (kind === 'melee') {
             pushEvent(sim, 'attack_melee', { x: p.x, y: p.y });
-            const reach = 64;
-            const hx = p.facing > 0 ? p.x : p.x - reach;
-            const hy = p.y - p.h - 6;
-            const hw = reach;
-            const hh = p.h + 10;
-            fxBurst(sim, 'spark', p.x + p.facing * 30, p.y - 26, 5, {
-                color: '#7ee8fa',
-                speed: 230,
-                arc: 1.1,
-                angle: p.facing > 0 ? -0.35 : Math.PI + 0.35,
-                life: 0.24
-            });
-            let meleeHit = 0;
-            stage.enemies.forEach(function (e) {
-                if (!e.dead) {
-                    const ew = 40 * e.def.scale;
-                    const eh = 48 * e.def.scale;
-                    if (rectOverlap(hx, hy, hw, hh, e.x - ew / 2, e.y - eh, ew, eh)) {
-                        const hpBefore = e.hp;
-                        damageEnemy(sim, e, attackDamage, p.x);
-                        if (!e.dead && e.hp < hpBefore) meleeHit = Math.max(meleeHit, e.def.boss ? 0.04 : 0.03);
-                    }
-                }
-            });
-            if (meleeHit > 0) fxHitstop(sim, meleeHit);
-            stage.crates.forEach(function (c) {
-                if (!c.broken && rectOverlap(hx, hy, hw, hh, c.x - c.w / 2, c.y + stage.tileSize - c.h, c.w, c.h)) {
-                    breakCrate(sim, c);
-                }
-            });
-            const zones = zonesApi();
-            if (zones && typeof zones.hitRect === 'function') zones.hitRect(sim, hx, hy, hw, hh, 1);
-            // Knight slash deflects enemy projectiles (boss missiles and shock waves are too heavy)
-            sim.projectiles.forEach(function (proj) {
-                if (proj.fromEnemy && !proj.dead && !proj.noDeflect && rectOverlap(hx, hy, hw, hh, proj.x - 8, proj.y - 8, 16, 16)) {
-                    proj.fromEnemy = false;
-                    proj.vx = -proj.vx * 1.3;
-                    proj.damage = attackDamage;
-                    proj.color = '#7ee8fa';
-                }
-            });
+            meleeSweep(sim, 64, attackDamage, null);
+        } else if (kind === 'bolt') {
+            pushEvent(sim, 'attack_bolt', { x: p.x, y: p.y, dir: p.facing, charged: false });
+            fxBurst(sim, 'rune', p.x + p.facing * 22, p.y - 26, 5, { color: '#c4b5fd', speed: 110, life: 0.3 });
+            sim.projectiles.push(boltShot(sim, attackDamage, false));
         } else {
             pushEvent(sim, 'attack_ranged', { x: p.x, y: p.y });
             fxBurst(sim, 'rune', p.x + p.facing * 18, p.y - 24, 4, {
@@ -325,6 +398,47 @@
         return P().groundBelow(sim, x, y, 3);
     }
 
+    // Bolts turn toward the nearest live enemy ahead (within 220 px), keeping their speed.
+    function steerHoming(sim, proj, dt) {
+        const dir = proj.vx >= 0 ? 1 : -1;
+        let best = null;
+        let bestD = 221;
+        sim.stage.enemies.forEach(function (e) {
+            if (e.dead || e.phased) return;
+            const dx = e.x - proj.x;
+            const dy = (e.y - 22 * e.def.scale) - proj.y;
+            const d = Math.hypot(dx, dy);
+            if (dx * dir > 0 && d < bestD) {
+                best = { dx: dx, dy: dy };
+                bestD = d;
+            }
+        });
+        if (!best) return;
+        const speed = Math.hypot(proj.vx, proj.vy);
+        const cur = Math.atan2(proj.vy, proj.vx);
+        let diff = Math.atan2(best.dy, best.dx) - cur;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const turn = Math.max(-proj.homing * dt, Math.min(proj.homing * dt, diff));
+        proj.vx = Math.cos(cur + turn) * speed;
+        proj.vy = Math.sin(cur + turn) * speed;
+    }
+
+    // A rune bolt's final impact: event, spark and the splash of a charged one (primary is spared, it took the full hit).
+    function boltImpact(sim, proj, primary) {
+        if (proj.shape !== 'bolt' || proj.fromEnemy) return;
+        pushEvent(sim, 'bolt_hit', { x: proj.x, y: proj.y, big: !!proj.big });
+        fxBurst(sim, 'rune', proj.x, proj.y, proj.big ? 12 : 6, { color: '#c4b5fd', speed: proj.big ? 190 : 120, life: 0.4 });
+        if (!(proj.splash > 0)) return;
+        const prevCharged = !!sim.chargedHit;
+        if (proj.charged) sim.chargedHit = true;
+        sim.stage.enemies.forEach(function (e) {
+            if (e === primary || e.dead || e.phased || Math.hypot(e.x - proj.x, (e.y - 22 * e.def.scale) - proj.y) > proj.splash) return;
+            damageEnemy(sim, e, proj.splashDamage || proj.damage / 2, proj.x);
+        });
+        sim.chargedHit = prevCharged;
+    }
+
     function stepProjectiles(sim, dt) {
         const stage = sim.stage;
         const p = sim.player;
@@ -333,6 +447,7 @@
         sim.projectiles.forEach(function (proj) {
             if (proj.dead) return;
             if (proj.gravity) proj.vy += proj.gravity * dt;
+            if (proj.homing && !proj.fromEnemy) steerHoming(sim, proj, dt);
             const prevX = proj.x;
             const prevY = proj.y;
             proj.x += proj.vx * dt;
@@ -345,12 +460,14 @@
             const r = proj.radius || 6;
             if (!proj.fromEnemy && zones && typeof zones.hitRect === 'function' && zones.hitRect(sim, proj.x - r, proj.y - r, r * 2, r * 2, 1)) {
                 proj.dead = true;
+                boltImpact(sim, proj, null);
                 return;
             }
             const tx = Math.floor(proj.x / TILE);
             const ty = Math.floor(proj.y / TILE);
             if (isSolidTile(stage, tx, ty)) {
                 proj.dead = true;
+                boltImpact(sim, proj, null);
                 if (proj.blast) projectileBlast(sim, proj);
                 if (proj.spore) sporeBurst(sim, prevX, sporeGround(sim, prevX, prevY), prevY);
                 return;
@@ -368,24 +485,38 @@
                     else hurtPlayer(sim, proj.damage, proj.x, proj.hitSound || 'impact-metal');
                 }
             } else {
+                const hr = proj.shape === 'bolt' || proj.shape === 'wave' ? r : 8;
+                const wave = proj.shape === 'wave';
+                if (proj.charged) sim.chargedHit = true;
                 stage.enemies.forEach(function (e) {
                     if (proj.dead || e.dead || e.phased) return;
+                    if (proj.hitIds && proj.hitIds.indexOf(e.id) >= 0) return;
                     const ew = 34 * e.def.scale;
                     const eh = 42 * e.def.scale;
-                    if (rectOverlap(proj.x - 8, proj.y - 8, 16, 16, e.x - ew / 2, e.y - eh, ew, eh)) {
-                        proj.dead = true;
+                    if (rectOverlap(proj.x - hr, proj.y - hr, hr * 2, hr * 2, e.x - ew / 2, e.y - eh, ew, eh)) {
+                        if (proj.hitIds) proj.hitIds.push(e.id);
+                        if (!wave) {
+                            if (proj.pierce > 0) proj.pierce -= 1;
+                            else proj.dead = true;
+                        }
                         const hpBefore = e.hp;
                         damageEnemy(sim, e, proj.damage, proj.x);
                         if (!e.dead && e.hp < hpBefore) fxHitstop(sim, 0.015);
+                        if (proj.dead) boltImpact(sim, proj, e);
+                        else if (proj.shape === 'bolt') pushEvent(sim, 'bolt_hit', { x: proj.x, y: proj.y, big: !!proj.big });
                     }
                 });
-                stage.crates.forEach(function (c) {
+                stage.crates.forEach(function (c, ci) {
                     if (proj.dead || c.broken) return;
+                    if (wave && proj.hitIds.indexOf('c' + ci) >= 0) return;
                     if (rectOverlap(proj.x - 6, proj.y - 6, 12, 12, c.x - c.w / 2, c.y + TILE - c.h, c.w, c.h)) {
-                        proj.dead = true;
+                        if (wave) proj.hitIds.push('c' + ci);
+                        else proj.dead = true;
                         breakCrate(sim, c);
+                        if (proj.dead) boltImpact(sim, proj, null);
                     }
                 });
+                if (proj.charged) sim.chargedHit = false;
             }
         });
         if (sim.projectiles.length > 64) {
@@ -453,6 +584,7 @@
         stompEnemy: stompEnemy,
         breakCrate: breakCrate,
         performPlayerAttack: performPlayerAttack,
+        performChargedAttack: performChargedAttack,
         stepProjectiles: stepProjectiles,
         tick: tick
     };

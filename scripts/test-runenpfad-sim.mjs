@@ -52,6 +52,7 @@ loadModule('ui/js/desktop/apps/runenpfad/dialogue.js', sandbox);
 loadModule('ui/js/desktop/apps/runenpfad/trade.js', sandbox);
 loadModule('ui/js/desktop/apps/runenpfad/levels.js', sandbox);
 loadModule('ui/js/desktop/apps/runenpfad/combat.js', sandbox);
+if (fs.existsSync(path.join(rootDir, 'ui/js/desktop/apps/runenpfad/moves.js'))) loadModule('ui/js/desktop/apps/runenpfad/moves.js', sandbox);
 loadModule('ui/js/desktop/apps/runenpfad/sim.js', sandbox);
 loadModule('ui/js/desktop/apps/runenpfad/audio.js', sandbox);
 loadModule('ui/js/desktop/apps/runenpfad/music.js', sandbox);
@@ -150,7 +151,7 @@ assert.equal(endlessA.collectibles.filter((c) => c.kind === 'gem').length, 3);
     assert.deepEqual([endlessRay.startX, endlessRay.endX, endlessRay.baseY], [endlessRayAgain.startX, endlessRayAgain.endX, endlessRayAgain.baseY], 'ray placement is deterministic for an endless seed');
     assert.equal(Levels.buildStage(Levels.createEndlessConfig(3, 4242)).skyRays.length, 0, 'every third endless boss floor stays clear');
 
-    for (const hero of ['knight', 'ranger']) {
+    for (const hero of ['knight', 'ranger', 'runeweaver']) {
         const s = Sim.createSimulation({ mode: 'campaign', levelId: 2, hero: hero });
         const ray = s.stage.skyRays[0];
         assert.ok(ray, hero + ' gets the level 2 ray opportunity');
@@ -434,7 +435,7 @@ Sim.stepSimulation(fxSim, Sim.STEP, { jumpPressed: true });
 assert.ok(fxSim.fx.particles.length > 0, 'jumping spawns kick-off particles');
 
 // 8. Biome presentation model: every world has sky, layers, light, weather and layered ambience
-assert.equal(Biomes.BIOMES.length, 5, 'expected 5 biome presentations');
+assert.ok(Biomes.BIOMES.length >= Levels.WORLDS.length, 'every world has a biome presentation');
 Biomes.BIOMES.forEach((biome, idx) => {
     assert.ok(Array.isArray(biome.sky) && biome.sky.length >= 2, `biome ${idx} needs a sky gradient`);
     assert.ok(Array.isArray(biome.layers) && biome.layers.length >= 2, `biome ${idx} needs parallax layers`);
@@ -1472,7 +1473,7 @@ console.log('Runenpfad round 3 checks passed: new enemies, stomp, runes, chests,
         return s;
     };
     // A visible wraith next to a grounded hero can be hit by a melee swing and by a bolt.
-    for (const hero of ['knight', 'ranger']) {
+    for (const hero of ['knight', 'ranger', 'runeweaver']) {
         const s = mk(hero);
         const w = Levels.createEnemy('frost_wraith', 260, s.stage.groundY, 200, 320, { id: 'fw' });
         w.hp = w.maxHp = 10;
@@ -1715,7 +1716,7 @@ console.log('Runenpfad round 3 review fixes passed.');
     {
         let gorges = 0;
         for (const lv of Levels.CAMPAIGN_LEVELS.filter((l) => l.zones.includes('swing_gorge'))) {
-            for (const hero of ['knight', 'ranger']) {
+            for (const hero of ['knight', 'ranger', 'runeweaver']) {
                 crossGorge(lv.id, hero).forEach((r) => {
                     gorges++;
                     assert.ok(r.ok, `bot (${hero}) crosses the swing gorge of level ${lv.id}: ${JSON.stringify(r)}`);
@@ -1970,7 +1971,7 @@ console.log('Runenpfad round 3 review fixes passed.');
             return false;
         };
         for (const lv of [6, 13, 18]) {
-            for (const hero of ['knight', 'ranger']) {
+            for (const hero of ['knight', 'ranger', 'runeweaver']) {
                 const b = mk(lv, hero);
                 b.stage.enemies.length = 0;
                 const rr = b.stage.rituals[0];
@@ -2197,7 +2198,7 @@ console.log('Runenpfad round 3 review fixes passed.');
         const hi = 0.9;
         let total = 0;
         for (const lv of Levels.CAMPAIGN_LEVELS.filter((l) => l.zones.includes('swing_gorge'))) {
-            for (const hero of ['knight', 'ranger']) {
+            for (const hero of ['knight', 'ranger', 'runeweaver']) {
                 const n = mk(lv.id, hero).stage.swings.filter((r) => r.group === mk(lv.id, hero).stage.swings[0].group).length;
                 for (let ri = 0; ri < n; ri++) {
                     let okN = 0;
@@ -2880,7 +2881,7 @@ console.log('Runenpfad round 5 checks passed: storm gusts.');
     }
 
     // Both hero attacks interrupt a charged call, and the toad can announce another attempt after resting.
-    ['knight', 'ranger'].forEach((hero) => {
+    ['knight', 'ranger', 'runeweaver'].forEach((hero) => {
         const sim = arena(hero);
         const floorY = sim.stage.groundY;
         const toad = spawnEnemy(sim, 'bell_toad', 20.5 * TILE, floorY);
@@ -2912,7 +2913,7 @@ console.log('Runenpfad round 5 checks passed: storm gusts.');
     });
 
     // A ground wave can be jumped over by either hero with normal jump input.
-    ['knight', 'ranger'].forEach((hero) => {
+    ['knight', 'ranger', 'runeweaver'].forEach((hero) => {
         const sim = arena(hero);
         const floorY = sim.stage.groundY;
         const toad = spawnEnemy(sim, 'bell_toad', 24.5 * TILE, floorY);

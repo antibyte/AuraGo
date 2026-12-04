@@ -633,7 +633,7 @@ function makeBot(heroId) {
         const want = heroId === 'knight' ? 100 : 300;
         if (n.shield > 0) { if (dist < 340) inp[away] = true; return inp; }
         if (dist > want + 25) inp[toward] = true;
-        else if (heroId === 'ranger' && dist < want - 60) inp[away] = true;
+        else if (heroId !== 'knight' && dist < want - 60) inp[away] = true;
         else if ((dx < 0 ? -1 : 1) !== h.facing) inp[toward] = true;
         if (dist <= (heroId === 'knight' ? 125 : 520)) inp.attackPressed = true;
         return inp;
@@ -641,7 +641,7 @@ function makeBot(heroId) {
 }
 
 // Robustness: 6 NPCs x 2 heroes, 900 idle ticks (the hero is made unkillable so the AI keeps going); every pattern shows up.
-DUEL_NPCS.forEach((id) => ['knight', 'ranger'].forEach((hero) => {
+DUEL_NPCS.forEach((id) => ['knight', 'ranger', 'runeweaver'].forEach((hero) => {
     const run = duelSim(id, hero);
     run.d.hero.hp = run.d.hero.maxHp = 9999;
     for (let i = 0; i < 900; i++) {
@@ -691,7 +691,7 @@ DUEL_NPCS.forEach((id) => ['a', 'b', 'c'].forEach((k) => [1, 2].forEach((ph) => 
 
 // The bot wins every duel (both heroes) with a base profile within 15-75 s; the world does not advance meanwhile.
 const winTimes = {};
-DUEL_NPCS.forEach((id) => ['knight', 'ranger'].forEach((hero) => {
+DUEL_NPCS.forEach((id) => ['knight', 'ranger', 'runeweaver'].forEach((hero) => {
     const run = duelSim(id, hero);
     const sim = run.sim;
     const hp0 = sim.player.hp;
@@ -1299,7 +1299,7 @@ DUEL_NPCS.forEach((id) => {
     }
 
     // The Krax gate on the real level 8 opens on every path for both heroes; the hero can walk through it afterwards.
-    for (const hero of ['knight', 'ranger']) {
+    for (const hero of ['knight', 'ranger', 'runeweaver']) {
         const mk = (extra) => {
             const sim = Sim.createSimulation({ levelId: 8, hero: hero, profile: profileWith(extra || {}) });
             tick(sim, {}, 2);

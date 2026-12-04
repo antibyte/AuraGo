@@ -40,7 +40,7 @@
                 x: 260, y: ARENA.floorY, vx: 0, vy: 0, facing: 1, onGround: true, hp: maxHp, maxHp: maxHp, hit: 2 + stats.damage,
                 state: 'idle', stateT: 0, combo: 0, comboT: 0, attackCd: 0, rollCd: 0, invuln: 0, rune: rune, specialUsed: false,
                 airJumps: stats.maxAirJumps, lock: 0, queued: 0, swung: true, swingMul: 1,
-                speed: stats.speed * 1.15, jumpVel: stats.jumpVel * 1.25, ranged: sim.heroId === 'ranger'
+                speed: stats.speed * 1.15, jumpVel: stats.jumpVel * 1.25, ranged: (sim.stats.def.attackKind || (sim.heroId === 'ranger' ? 'arrow' : 'melee')) !== 'melee'
             },
             npc: {
                 x: 700, y: ARENA.floorY, vx: 0, vy: 0, facing: -1, hp: T.hp, maxHp: T.hp, phase: 1, invuln: 0, shield: 0, frozen: 0, hidden: 0, fly: false, clip: 'idle',
@@ -263,8 +263,17 @@
                     h.rollCd = 0.75;
                     h.invuln = Math.max(h.invuln, 0.30);
                     setState(h, 'roll');
-                    pushEvent(sim, 'duel_roll');
-                    burst(d, 'dust', h.x, h.y, 6, { color: '#d9c9a8', speed: 120 });
+                    if (sim.stats.def.blinkEnabled) {
+                        // Rune-weaver: the roll is a 150 px blink inside the arena.
+                        const x0 = h.x;
+                        h.x = Math.max(ARENA.left + HW, Math.min(ARENA.right - HW, h.x + h.rollDir * 150));
+                        pushEvent(sim, 'blink', { x0: x0, y0: h.y, x: h.x, y: h.y, dir: h.rollDir, duel: true });
+                        burst(d, 'rune', x0, h.y - 80, 8, { color: '#a78bfa', speed: 120 });
+                        burst(d, 'rune', h.x, h.y - 80, 8, { color: '#c4b5fd', speed: 120 });
+                    } else {
+                        pushEvent(sim, 'duel_roll');
+                        burst(d, 'dust', h.x, h.y, 6, { color: '#d9c9a8', speed: 120 });
+                    }
                 } else if (h.queued > 0 && h.attackCd <= 0) {
                     if (dir) h.facing = dir;
                     attack(sim, d);
@@ -289,7 +298,7 @@
                 }
                 if (!(input.up || input.jump || input.jumpPressed) && h.vy < -240) h.vy = -240;
             } else if (h.state === 'roll') {
-                h.vx = h.rollDir * 560;
+                h.vx = sim.stats.def.blinkEnabled ? 0 : h.rollDir * 560;
             } else if (h.state === 'attack') {
                 h.vx = dir * h.speed * 0.35;
             } else if (h.state === 'special') {

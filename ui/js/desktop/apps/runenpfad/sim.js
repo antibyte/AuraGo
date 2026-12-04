@@ -40,6 +40,10 @@
         return root.RunenpfadRunes || null;
     }
 
+    function movesApi() {
+        return root.RunenpfadMoves || null;
+    }
+
     function pushEvent(sim, type, detail) { physicsApi().pushEvent(sim, type, detail); }
     function pushJump(sim) { physicsApi().pushJump(sim); }
     function fxBurst(sim, kind, x, y, count, opts) { physicsApi().fxBurst(sim, kind, x, y, count, opts); }
@@ -47,7 +51,7 @@
     function fxFlash(sim, color, alpha, duration) { physicsApi().fxFlash(sim, color, alpha, duration); }
     function fxHitstop(sim, seconds) { physicsApi().fxHitstop(sim, seconds); }
     function rectOverlap(ax, ay, aw, ah, bx, by, bw, bh) { return physicsApi().rectOverlap(ax, ay, aw, ah, bx, by, bw, bh); }
-    function hurtPlayer(sim, amount, sourceX, sound) { combatApi().hurtPlayer(sim, amount, sourceX, sound); }
+    function hurtPlayer(sim, amount, sourceX, sound) { return combatApi().hurtPlayer(sim, amount, sourceX, sound); }
     function damageEnemy(sim, enemy, dmg, hitX, pierce) { combatApi().damageEnemy(sim, enemy, dmg, hitX, pierce); }
     function breakCrate(sim, crate) { combatApi().breakCrate(sim, crate); }
     function performPlayerAttack(sim, input) { combatApi().performPlayerAttack(sim, input); }
@@ -57,6 +61,19 @@
         [root.RunenpfadZones, root.RunenpfadZonesExtra, root.RunenpfadSwing, root.RunenpfadPuzzles, root.RunenpfadDragons, root.RunenpfadNpcs].forEach(function (z) {
             if (z && typeof z[name] === 'function') z[name](a, b, c);
         });
+    }
+
+    // Hero stats with the tower floor modifiers (stage.towerFx: hpCap, damageMul, noAirJumps) applied.
+    function heroStatsFor(heroId, profile, stage) {
+        const ref = profileApi();
+        const base = ref ? ref.heroStats(heroId, profile) : levelsApi().HERO_DEFS[heroId];
+        const fx = stage && stage.towerFx;
+        if (!fx) return base;
+        const s = Object.assign({}, base);
+        if (fx.hpCap > 0) s.maxHp = Math.min(s.maxHp, fx.hpCap);
+        if (fx.damageMul > 0) s.damage = s.damage * fx.damageMul;
+        if (fx.noAirJumps) s.maxAirJumps = 0;
+        return s;
     }
 
     function createSimulation(options) {
@@ -70,8 +87,9 @@
         const levelId = hubWanted ? 0 : Math.min(levels.CAMPAIGN_LEVELS.length, Math.max(1, Math.floor(Number(options.levelId) || 1)));
         const endlessFloor = Math.min(9999, Math.max(1, Math.floor(Number(options.endlessFloor) || 1)));
         const heroId = levels.HERO_DEFS[options.hero] ? options.hero : (levels.HERO_DEFS[profile.hero] ? profile.hero : 'knight');
-        const stage = levels.buildStage(mode === 'endless' ? { mode: 'endless', endlessFloor: endlessFloor, seed: options.seed || 9001 } : levelId);
-        const stats = profileRef ? profileRef.heroStats(heroId, profile) : levels.HERO_DEFS[heroId];
+        const daily = Math.max(0, Math.floor(Number(options.daily) || 0));
+        const stage = levels.buildStage(mode === 'endless' ? { mode: 'endless', endlessFloor: endlessFloor, seed: options.seed || 9001, daily: daily } : levelId);
+        const stats = heroStatsFor(heroId, profile, stage);
         const fxApiRef = fxApi();
 
         return {
@@ -79,6 +97,7 @@
             levelId: mode === 'campaign' ? stage.id : endlessFloor,
             endlessFloor: mode === 'endless' ? endlessFloor : 0,
             seed: options.seed || 9001,
+            daily: daily,
             heroId: heroId,
             profile: profile,
             stage: stage,
@@ -138,7 +157,10 @@
                 climbTilt: 0,
                 stepTimer: 0,
                 animState: 'idle',
-                animTime: 0
+                animTime: 0,
+                wall: 0, wallCoyote: 0, wallCoyoteSide: 0, wallLock: 0, wallLockDir: 0, wallJumpTimer: 0, wallSlideCue: 0,
+                ledge: null, ledgeCool: 0, charge: 0, chargeFull: false, releaseTimer: 0,
+                blinkCooldown: 0, blinkTimer: 0, stunTimer: 0
             },
             projectiles: [],
             effects: [],
@@ -286,18 +308,20 @@
         const dx = p.x - e.x;
         const dy = (p.y - 22) - (e.y - 24);
         const len = Math.max(1, Math.hypot(dx, dy));
-        const spd = e.def.boss ? 260 : 210;
-        sim.projectiles.push({
+        const spd = e.def.shotSpeed || (e.def.boss ? 260 : 210);
+        const shot = {
             x: e.x + (dx >= 0 ? 18 : -18),
             y: e.y - 24,
             vx: (dx / len) * spd,
             vy: e.def.flying ? (dy / len) * spd * 0.65 : 0,
             fromEnemy: true,
             damage: 1,
-            life: 2.1,
-            color: '#ff6b7d',
+            life: e.def.shotLife || 2.1,
+            color: e.def.shotColor || '#ff6b7d',
             dead: false
-        });
+        };
+        if (e.def.shotKind) shot.shape = e.def.shotKind;
+        sim.projectiles.push(shot);
     }
 
     function stepEnemies(sim, dt, input) {
@@ -352,7 +376,10 @@
                     e.attackTimer = 0.45;
                     pushEvent(sim, 'enemy_attack', { id: e.id, defId: e.defId, kind: 'lunge', x: e.x, y: e.y });
                 }
-                hurtPlayer(sim, e.def.damage, e.x, e.def.hitSound);
+                if (hurtPlayer(sim, e.def.damage, e.x, e.def.hitSound) && e.def.stun) {
+                    p.stunTimer = e.def.stun;
+                    pushEvent(sim, 'player_stun', { x: p.x, y: p.y, t: e.def.stun });
+                }
             }
         });
     }
@@ -364,6 +391,7 @@
         if (sim.elapsed <= stage.parTime || sim.damageTaken === 0) stars++;
         sim.earnedStars = stars;
         sim.state = 'won';
+        sim.player.animState = 'victory';
         sim.notice = 'runenpfad.notice.victory';
         if (sim.mode === 'campaign') {
             const prevStars = sim.profile.starsByLevel[stage.id] || 0;
@@ -377,7 +405,7 @@
                 sim.profile.unlockedLevel = stage.id + 1;
             }
         } else {
-            if (sim.endlessFloor > sim.profile.endlessBestFloor) {
+            if (!sim.daily && sim.endlessFloor > sim.profile.endlessBestFloor) {
                 sim.profile.endlessBestFloor = sim.endlessFloor;
             }
         }
@@ -574,6 +602,9 @@
         const stage = sim.stage;
         const stats = sim.stats;
         const TILE = stage.tileSize;
+        const Moves = movesApi();
+        if (Moves && p.stunTimer > 0) input = Moves.stripInput(input);
+        const movesOn = !!(Moves && Moves.enabled(sim, input));
 
         // Impact freeze: the world holds for a few frames, but the hero still reacts to input.
         if (sim.fx && sim.fx.hitstop > 0) {
@@ -597,6 +628,7 @@
         if (p.hurtTimer > 0) p.hurtTimer = Math.max(0, p.hurtTimer - dt);
         if (p.skidTimer > 0) p.skidTimer -= dt;
         if (p.climbStepTimer > 0) p.climbStepTimer -= dt;
+        if (Moves) Moves.tick(sim, dt);
         if (p.hp === 1 && p.maxHp > 1) {
             p.heartTimer -= dt;
             if (p.heartTimer <= 0) {
@@ -617,7 +649,8 @@
         if (input.healPressed) applyPotionHeal(sim);
 
         // Swinging ropes own the hero's position while hanging.
-        const swung = !!(root.RunenpfadSwing && root.RunenpfadSwing.update(sim, dt, input));
+        const ledged = !!(Moves && p.ledge && Moves.ledge(sim, input, dt));
+        const swung = ledged || !!(root.RunenpfadSwing && root.RunenpfadSwing.update(sim, dt, input));
 
         // Dash roll (Ranger)
         if (!swung && stats.def.dashEnabled && input.dashPressed && p.dashCooldown <= 0 && p.dashTimer <= 0) {
@@ -635,6 +668,9 @@
                 life: 0.3
             });
         }
+
+        // Rune-weaver blink (her special on the dash input; not gated by input.moves)
+        if (!swung && Moves && stats.def.blinkEnabled && input.dashPressed && p.blinkCooldown <= 0) Moves.blink(sim, Moves.T.blink);
 
         // Carry standing player on moving platforms
         if (!swung && p.onGround && p.onPlatformRide) {
@@ -684,7 +720,8 @@
         p.climbKind = p.onLadder ? (nearKind || p.climbKind) : null;
         p.climbDir = 0;
         const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-        if (moveDir !== 0 && p.dashTimer <= 0) p.facing = moveDir;
+        const wallLocked = movesOn && p.wallLock > 0 && moveDir === p.wallLockDir;
+        if (moveDir !== 0 && p.dashTimer <= 0 && !wallLocked) p.facing = moveDir;
 
         const prevRopeId = p.climbRopeId;
         const prevRope = prevRopeId && stage.ropes ? stage.ropes.find(function (r) { return r.id === prevRopeId; }) : null;
@@ -751,7 +788,8 @@
                 p.skidTimer = 0.35;
                 pushEvent(sim, 'skid', { x: p.x, y: p.y, dir: moveDir });
             }
-            const targetVx = moveDir * stats.speed * (runesApi() ? runesApi().speedMul(sim) : 1) + (varietyApi() ? varietyApi().windPush(sim, moveDir !== 0) : 0);
+            let targetVx = moveDir * stats.speed * (runesApi() ? runesApi().speedMul(sim) : 1) + (varietyApi() ? varietyApi().windPush(sim, moveDir !== 0) : 0);
+            if (movesOn) targetVx = Moves.steer(sim, targetVx, wallLocked);
             const accel = p.onGround ? (stage.world.friction < 1 ? 650 : 2400) : 1400;
             const diff = targetVx - p.vx;
             const stepV = accel * dt;
@@ -786,6 +824,8 @@
                         pushEvent(sim, 'sky_ray_leap', { x: p.x, y: p.y, id: launchPlatform.id });
                         fxBurst(sim, 'trail', p.x, p.y - 20, 7, { color: '#8fe8ff', speed: 100, life: 0.42 });
                     }
+                } else if (movesOn && Moves.wallJump(sim, input, stats)) {
+                    p.jumpBuffer = 0;
                 } else if (p.airJumpsLeft > 0) {
                     p.airJumpsLeft -= 1;
                     p.vy = -stats.jumpVel * 0.92;
@@ -796,13 +836,15 @@
                     pushJump(sim);
                 }
             }
-            p.vy = Math.min(MAX_FALL, p.vy + GRAVITY * dt);
+            p.vy = Math.min(MAX_FALL, p.vy + GRAVITY * ((stage.towerFx && stage.towerFx.gravityMul) || 1) * dt);
+            if (movesOn) Moves.slide(sim, input, dt);
             p.jumpVyMark = p.vy;
         }
 
         if (input.attackPressed) {
             performPlayerAttack(sim, input);
         }
+        if (movesOn) Moves.charge(sim, input, dt, stats);
 
         zoneHook('applyForces', sim, p, dt);
         const prevY = p.y;
@@ -815,6 +857,7 @@
             physicsApi().resolveHorizontalTiles(stage, p, p.w, p.h);
             p.y += p.vy * dt;
             landResult = physicsApi().resolveVerticalTiles(stage, p, p.w, p.h, prevY, !!(input.down && !p.slamActive && (!nearLadder || ladderBelow)));
+            if (movesOn) Moves.grabLedge(sim, input);
         }
         if (landResult === 'spring') {
             pushJump(sim);
@@ -904,9 +947,15 @@
 
         // Animation state selection
         p.animTime += dt;
-        if (p.hurtTimer > 0) p.animState = 'hurt';
+        const mv = Moves && (movesOn || p.blinkTimer > 0);
+        const mvHi = mv ? Moves.animState(sim, false) : null;
+        const mvLo = mv ? Moves.animState(sim, true) : null;
+        if (sim.state === 'won') p.animState = 'victory';
+        else if (p.hurtTimer > 0) p.animState = 'hurt';
+        else if (mvHi) p.animState = mvHi;
         else if (p.swing) p.animState = 'swing';
         else if (p.onLadder) p.animState = 'climb';
+        else if (mvLo) p.animState = mvLo;
         else if (p.attackTimer > 0) p.animState = 'attack';
         else if (!p.onGround) p.animState = 'jump';
         else if (Math.abs(p.vx) > 150) p.animState = 'run';
@@ -933,6 +982,7 @@
             substeps += 1;
         }
         if (root.RunenpfadBounties) root.RunenpfadBounties.track(sim, sim.events);
+        if (root.RunenpfadTower) root.RunenpfadTower.track(sim, sim.events);
         return sim.events;
     }
 
@@ -948,6 +998,7 @@
         buyUpgrade: profileRef ? profileRef.buyUpgrade : null,
         totalStars: profileRef ? profileRef.totalStars : null,
         heroStats: profileRef ? profileRef.heroStats : null,
+        heroStatsFor: heroStatsFor,
         createSimulation: createSimulation,
         stepSimulation: stepSimulation
     };

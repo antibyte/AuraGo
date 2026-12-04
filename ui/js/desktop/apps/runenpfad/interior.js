@@ -9,7 +9,8 @@
     const TALK_R = 44;
     const HERO = {
         knight: { half: Math.PI / 3, reach: 52, dashT: 0.16, dashSpeed: 320, dashCool: 1.1 },
-        ranger: { half: (35 * Math.PI) / 180, reach: 46, dashT: 0.18, dashSpeed: 420, dashCool: 0.7 }
+        ranger: { half: (35 * Math.PI) / 180, reach: 46, dashT: 0.18, dashSpeed: 420, dashCool: 0.7 },
+        runeweaver: { half: (40 * Math.PI) / 180, reach: 50, dashT: 0.06, dashSpeed: 0, dashCool: 0.9, blink: 72 }
     };
 
     function P() { return root.RunenpfadPhysics; }
@@ -220,9 +221,19 @@
         if (T()) T().swing(sim, it, cx, cy, h.ax, h.ay, cfg);
     }
 
+    // Rune-weaver room dash: she teleports up to dist px along the dash direction, stopped by walls.
+    function blinkRoom(sim, it, h, dist) {
+        const x0 = h.x;
+        const y0 = h.y;
+        for (let moved = 0; moved < dist; moved += 6) {
+            if (!M().slide(it.room, it.room.solid, h, h.dx * 6, h.dy * 6, HW, HH)) break;
+        }
+        pushEvent(sim, 'in_blink', { x: h.x, y: h.y, x0: x0, y0: y0 });
+    }
+
     function stepHero(sim, it, input, dt) {
         const h = it.hero;
-        const cfg = HERO[sim.heroId === 'ranger' ? 'ranger' : 'knight'];
+        const cfg = HERO[sim.heroId] || HERO.knight;
         ['attackT', 'attackCool', 'dashT', 'dashCool', 'invuln', 'hurtT', 'slowT'].forEach(function (k) { if (h[k] > 0) h[k] = Math.max(0, h[k] - dt); });
         let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
         let my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
@@ -234,7 +245,8 @@
             h.dashCool = cfg.dashCool * (E() && E().mealOf(sim) === 'broth' ? 0.6 : 1);
             h.dx = len > 0 ? mx : h.ax;
             h.dy = len > 0 ? my : h.ay;
-            pushEvent(sim, 'in_dash');
+            if (cfg.blink) blinkRoom(sim, it, h, cfg.blink);
+            else pushEvent(sim, 'in_dash');
         }
         const walk = sim.stats.speed * 0.64 * (h.slowT > 0 ? 0.5 : 1);
         let vx = mx * walk;
