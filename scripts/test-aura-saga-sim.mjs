@@ -2,7 +2,7 @@
 // (evidence), and broken copies are caught.
 import assert from 'node:assert/strict';
 import { check, summary, readPackFiles, readTable, ROOT_DIR } from './aura-saga-test-kit.mjs';
-import { simulateFiles, simulateStory } from './aura-saga-sim.mjs';
+import { reportLines, simulateFiles, simulateStory } from './aura-saga-sim.mjs';
 
 const FILES = readPackFiles('ui/3d/aura-saga/v1/probe');
 const TABLE = readTable('ui/lang/aura-saga/probe/de.json');
@@ -29,12 +29,24 @@ await check('a complete search proves the ending and finds no dead end', () => {
     const report = simulateFiles(tiny(), {}, { walks: 20 });
     assert.deepEqual(report.errors, []);
     assert.equal(report.truncated, false);
+    assert.equal(report.complete, true);
     assert.equal(report.states, 2);
     assert.deepEqual(report.endings.ziel, { reachable: true, by: 'search', shortest: ['go:e'] });
     assert.deepEqual(report.unreachableEndings, []);
     assert.deepEqual(report.deadEnds, []);
     assert.equal(report.walks.stuck + report.walks.unfinished, 0);
     assert.equal(report.walks.endings.ziel, 20);
+});
+
+await check('a complete search proves that an ending is unreachable', () => {
+    const files = tiny();
+    files.story.endings.push('nie_da');
+    files.rules.push({ id: 'nie', when: { flag: 'nie' }, do: [{ ending: 'nie_da' }] });
+    const report = simulateFiles(files, {}, { walks: 10 });
+    assert.deepEqual(report.errors, []);
+    assert.equal(report.complete, true);
+    assert.deepEqual(report.unreachableEndings, ['nie_da']);
+    assert.equal(report.endings.nie_da.reachable, false);
 });
 
 await check('a complete search finds a dead end, and a walk into it never ends', () => {
@@ -63,7 +75,8 @@ await check('probe: every ending is found within a small budget', () => {
         assert.ok(probe.endings[id].shortest.length > 0, `ending ${id} has a path`);
     }
     assert.deepEqual(probe.unreachableEndings, []);
-    assert.deepEqual(probe.deadEnds, []);
+    // The probe search is normally truncated, and dead ends are then unknown (the list stays empty).
+    if (probe.complete) assert.deepEqual(probe.deadEnds, []);
 });
 
 await check('probe: no walk gets stuck or runs out of turns', () => {
@@ -88,8 +101,26 @@ await check('probe: an ending that nothing sets any more is reported', () => {
 await check('a budget of 5 states truncates the search', () => {
     const report = simulateStory('probe', { root: ROOT_DIR, maxStates: 5, walks: 0 });
     assert.equal(report.truncated, true);
+    assert.equal(report.complete, false);
     assert.equal(report.states, 5);
     assert.deepEqual(report.deadEnds, []);
+});
+
+await check('a story id with a path is refused', () => {
+    assert.throws(() => simulateStory('../probe', { root: ROOT_DIR }), /invalid story id/);
+});
+
+await check('a search that finished with errors claims no proof', () => {
+    const lines = reportLines('x', {
+        states: 3, truncated: false, complete: false,
+        endings: { ziel: { reachable: false, by: null, shortest: [] } }, unreachableEndings: ['ziel'], deadEnds: [],
+        errors: ['engine threw on go:e: boom'],
+        walks: { count: 0, avgTurns: 0, avgWords: 0, avgMinutes: 0, endings: {}, stuck: 0, unfinished: 0, problems: [] },
+    });
+    const text = lines.join('\n');
+    assert.ok(text.includes('NOT FOUND'), text);
+    assert.ok(text.includes('not proven'), text);
+    assert.ok(!text.includes('UNREACHABLE') && !text.includes('search complete'), text);
 });
 
 summary();

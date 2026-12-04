@@ -12,7 +12,7 @@
 //        [--root <dir>]
 import path from 'node:path';
 import { loadCore, ROOT_DIR } from './aura-saga-test-kit.mjs';
-import { isEntry, readStoryFiles, readStoryTable } from './aura-saga-lint.mjs';
+import { ID_RE, isEntry, optionValue, readStoryFiles, readStoryTable } from './aura-saga-lint.mjs';
 
 export const SIM_DEFAULTS = { seed: 'sim', maxStates: 20000, walks: 2000, maxTurns: 500 };
 
@@ -51,11 +51,12 @@ function emptyWalks() {
     return { count: 0, avgTurns: 0, avgWords: 0, avgMinutes: 0, endings: {}, stuck: 0, unfinished: 0, problems: [] };
 }
 
-// `truncated` true means the search hit its budget: `unreachableEndings` then lists endings that were not found
-// (not proven unreachable) and `deadEnds` stays empty because it is unknown.
+// `complete` is true only when the search neither hit its budget nor recorded an error (an error drops transitions).
+// Otherwise nothing is proven: `unreachableEndings` lists endings that were not found (not proven unreachable) and
+// `deadEnds` stays empty because it is unknown.
 function emptyReport() {
     return {
-        states: 0, truncated: false, endings: {}, unreachableEndings: [], deadEnds: [], errors: [],
+        states: 0, truncated: false, complete: false, endings: {}, unreachableEndings: [], deadEnds: [], errors: [],
         walks: emptyWalks(),
     };
 }
@@ -136,6 +137,7 @@ function stateKey(SG, state, reads) {
         talk: state.talk ? state.talk.person : null,
         beat: state.beat ? state.beat.id : null,
         queue: Array.from(state.queue || []),
+        pending: Array.from(state.pending || []),
         ending: endingOf(state),
         flags: on(state.flags, reads.flags),
         items: pick(state.items, (id) => reads.items.has(id)),
@@ -412,7 +414,8 @@ export function simulateFiles(files, table, options = {}) {
     }
     report.states = graph.count;
     report.truncated = graph.truncated;
-    if (!graph.truncated) report.deadEnds = findDeadEnds(graph);
+    report.complete = !graph.truncated && errors.list().length === 0;
+    if (report.complete) report.deadEnds = findDeadEnds(graph);
     const walked = runWalks(SG, pack, table && typeof table === 'object' ? table : {}, opts, endingIds, errors);
     report.walks = walked.walks;
     // `shortest` is the shortest path when the search found the ending, and the path of one walk otherwise.
@@ -432,6 +435,7 @@ export function simulateFiles(files, table, options = {}) {
 }
 
 export function simulateStory(storyId, options = {}) {
+    if (!ID_RE.test(String(storyId))) throw new Error('invalid story id ' + storyId);
     const root = options.root || ROOT_DIR;
     const files = readStoryFiles(storyId, root);
     const locale = files.story && typeof files.story.sourceLocale === 'string' ? files.story.sourceLocale : 'de';
@@ -447,12 +451,22 @@ function parseArgs(argv) {
     };
     for (let i = 0; i < argv.length; i += 1) {
         const arg = argv[i];
-        if (arg === '--seed') args.options.seed = String(argv[++i] || '');
-        else if (arg === '--max-states') args.options.maxStates = count(arg, argv[++i], 1);
-        else if (arg === '--walks') args.options.walks = count(arg, argv[++i], 0);
-        else if (arg === '--max-turns') args.options.maxTurns = count(arg, argv[++i], 1);
-        else if (arg === '--root') args.root = path.resolve(String(argv[++i] || '.'));
-        else if (!arg.startsWith('--') && args.story === null) args.story = arg;
+        if (arg === '--seed') {
+            args.options.seed = optionValue(argv, i, arg);
+            i += 1;
+        } else if (arg === '--max-states') {
+            args.options.maxStates = count(arg, optionValue(argv, i, arg), 1);
+            i += 1;
+        } else if (arg === '--walks') {
+            args.options.walks = count(arg, optionValue(argv, i, arg), 0);
+            i += 1;
+        } else if (arg === '--max-turns') {
+            args.options.maxTurns = count(arg, optionValue(argv, i, arg), 1);
+            i += 1;
+        } else if (arg === '--root') {
+            args.root = path.resolve(optionValue(argv, i, arg));
+            i += 1;
+        } else if (!arg.startsWith('--') && args.story === null) args.story = arg;
         else throw new Error(`unknown argument ${arg}`);
     }
     if (!args.story) {
@@ -462,34 +476,45 @@ function parseArgs(argv) {
     return args;
 }
 
-function printReport(storyId, report) {
-    console.log(report.truncated
-        ? `sim ${storyId}: ${report.states} states, search incomplete: endings and dead ends are not proven`
-        : `sim ${storyId}: ${report.states} states, search complete`);
+export function reportLines(storyId, report) {
+    const lines = [];
+    if (report.complete) lines.push(`sim ${storyId}: ${report.states} states, search complete`);
+    else if (report.truncated) {
+        lines.push(`sim ${storyId}: ${report.states} states, search incomplete: endings and dead ends are not proven`);
+    } else {
+        lines.push(`sim ${storyId}: ${report.states} states, search finished with errors: endings and dead ends are not proven`);
+    }
     for (const [id, info] of Object.entries(report.endings)) {
         if (info.reachable) {
             const how = info.by === 'search' ? 'shortest path' : 'found by a walk';
-            console.log(`ending ${id}: reachable in ${info.shortest.length} commands (${how}): ${info.shortest.join(' ')}`);
+            lines.push(`ending ${id}: reachable in ${info.shortest.length} commands (${how}): ${info.shortest.join(' ')}`);
         } else {
-            console.log(`ending ${id}: ${report.truncated ? 'NOT FOUND' : 'UNREACHABLE'}`);
+            lines.push(`ending ${id}: ${report.complete ? 'UNREACHABLE' : 'NOT FOUND'}`);
         }
     }
-    if (report.truncated) {
-        console.log('dead ends: not proven (search incomplete)');
-    } else {
+    if (report.complete) {
         const more = report.deadEnds.length >= DEAD_END_LIMIT ? ` (first ${DEAD_END_LIMIT})` : '';
-        console.log(`dead ends: ${report.deadEnds.length}${more}`);
+        lines.push(`dead ends: ${report.deadEnds.length}${more}`);
+    } else if (report.truncated) {
+        lines.push('dead ends: not proven (search incomplete)');
+    } else {
+        lines.push('dead ends: not proven (errors during the search)');
     }
-    for (const dead of report.deadEnds) console.log(`dead end after: ${dead.path.join(' ') || '(start)'}`);
-    for (const err of report.errors) console.log(`error: ${err}`);
+    for (const dead of report.deadEnds) lines.push(`dead end after: ${dead.path.join(' ') || '(start)'}`);
+    for (const err of report.errors) lines.push(`error: ${err}`);
     const w = report.walks;
-    console.log(`walks: ${w.count} runs, ${w.avgTurns.toFixed(1)} turns, ${Math.round(w.avgWords)} words, `
+    lines.push(`walks: ${w.count} runs, ${w.avgTurns.toFixed(1)} turns, ${Math.round(w.avgWords)} words, `
         + `${w.avgMinutes.toFixed(1)} minutes on average`);
     const parts = Object.entries(w.endings).map(([id, n]) => `${id} ${n}`);
     if (w.stuck > 0) parts.push(`STUCK ${w.stuck}`);
     if (w.unfinished > 0) parts.push(`UNFINISHED ${w.unfinished}`);
-    console.log(`walk endings: ${parts.join(', ') || 'none'}`);
-    for (const p of w.problems) console.log(`walk ${p.seed} ${p.kind}; last commands: ${p.tail.join(' ') || '(none)'}`);
+    lines.push(`walk endings: ${parts.join(', ') || 'none'}`);
+    for (const p of w.problems) lines.push(`walk ${p.seed} ${p.kind}; last commands: ${p.tail.join(' ') || '(none)'}`);
+    return lines;
+}
+
+function printReport(storyId, report) {
+    for (const line of reportLines(storyId, report)) console.log(line);
 }
 
 function main() {
