@@ -1,0 +1,276 @@
+# AuraSaga: writing a story pack
+
+## Purpose
+
+How to write an AuraSaga story: the nine pack files, the German Markdown sources, the text keys, and the tools that
+compile, lint and simulate a story. The test story `probe` ("Die letzte Fähre", `ui/3d/aura-saga/v1/probe/`) is the
+worked example. Read its files alongside this guide.
+
+## Ownership
+
+- This guide owns `assets/aura-saga/`: the module list, lexicon sources, parser golden phrases and story sources. It
+  also owns the authoring rules for the shipped packs in `ui/3d/aura-saga/v1/<story>/` and the generated story
+  locale files in `ui/lang/aura-saga/<story>/`.
+- Engine module rules belong to `ui/js/desktop/apps/aura-saga/AGENTS.md`. The binding contract for every shape below
+  is section 2 of `docs/superpowers/plans/2026-12-04-aura-saga-p1-core-engine.md`; this guide summarises it for
+  authors and wins nothing over it. Story outlines live in
+  `docs/superpowers/specs/2026-12-04-aura-saga-story-bible.md`.
+
+## Local Contracts
+
+### Where a story lives
+
+| Path | Content |
+| --- | --- |
+| `ui/3d/aura-saga/v1/<story>/*.json` | The nine pack files (shipped) |
+| `assets/aura-saga/stories/<story>/text/de/*.md` | German source text (not shipped) |
+| `ui/lang/aura-saga/<story>/<locale>.json` | Compiled text, generated; never edit by hand |
+| `assets/aura-saga/modules.json` | Engine load order (not story data) |
+| `assets/aura-saga/lexicon/<locale>.json`, `parser-golden/<locale>.json` | Parser word lists and golden phrases |
+
+All ids match `^[a-z][a-z0-9_]{0,39}$`. Until every translation exists, a story locale folder holds only `de.json`;
+a folder that holds `en.json` must hold all 16 locales.
+
+### The nine pack files
+
+`story.json`: meta, meters, sets, slots, items, records, chapters with phases, story verbs, endings. `hud` is
+`counter`, `pips`, `gauge` or `hidden`; a verb `target` is `none`, `thing` or `person`. `grades`, `music` and `synth`
+are presentation data.
+
+```json
+{ "v": 1, "id": "probe", "sourceLocale": "de", "start": { "place": "steg", "beat": "prolog" },
+  "meters": { "watches": { "min": 0, "max": 6, "start": 6, "hud": "counter" } },
+  "sets": { "words": ["wasser", "licht"] }, "slots": { "tasche": { "cap": 2, "pool": ["brief", "lampe", "muschel"] } },
+  "items": ["schluessel"], "records": { "fahrt": ["wahr", "schonend", "gefaerbt"] },
+  "chapters": [ { "id": "abend", "phases": ["daemmerung", "nacht"] } ],
+  "verbs": { "warten": { "target": "none" } }, "endings": ["ueberfahrt", "bleiben", "nacht"] }
+```
+
+`places.json`: a map of place ids. `open` missing means always open, and a closed place cannot be entered. The first
+variant whose `when` holds is active. It can override `image`, replaces the description when `text` is true
+(`place.<id>.variant.<variant>`), merges `exits` (`null` removes one) and replaces `things` and `people` when given.
+
+```json
+{ "ufer": { "exits": { "up": { "to": "steg" } },
+    "things": ["fluss", { "id": "muschel", "when": { "not": { "flag": "found_muschel" } } }],
+    "people": [ { "id": "kind" } ],
+    "variants": [ { "id": "flut", "when": { "meter": "tide", "gte": 2 }, "text": true,
+                    "exits": { "up": null, "boat": { "to": "kahn" } } } ] } }
+```
+
+`things.json`: `{ "verbs": { "<verb>": [case, …] } }`. A case is
+`{ "when"?, "with"?, "cost"?, "do"?, "say"? }`. The first case whose `when` holds and whose `with` matches the
+command wins. Its text key is `thing.<id>.<verb>.<say>`, and `say` defaults to `default`.
+
+```json
+{ "schrank": { "verbs": { "use": [
+    { "when": { "not": { "has": "schluessel" } }, "cost": { "watches": 1 }, "do": [ { "give": "schluessel" } ] },
+    { "say": "leer" } ] } } }
+```
+
+`people.json`: `{ "sheet"?, "dialogue": treeId, "ai"?: personaId, "verbs"?: { "<verb>": [case] } }`. `give` cases use
+`with` for the item; `talk` needs no case.
+
+```json
+{ "faehrmann": { "dialogue": "faehrmann", "ai": "faehrmann" }, "kind": { "dialogue": "kind" } }
+```
+
+`dialogue.json`: greetings (first matching `say` wins) and topics. A topic is offered while its `when` holds, unless
+it is a `once` topic that has been seen. Defaults: `once` false, `lines` 1.
+
+```json
+{ "kind": { "greet": [ { "when": { "inSet": "words", "id": "licht" }, "say": "wieder" }, { "say": "erst" } ],
+    "topics": [ { "id": "wasser", "once": true, "lines": 2, "do": [ { "learn": { "set": "words", "id": "wasser" } } ] } ] } }
+```
+
+`beats.json`: key scenes. `do` applies when the beat starts. A beat with `choices` waits until one is chosen.
+
+```json
+{ "rast": { "lines": 1, "choices": [
+    { "id": "bleiben", "do": [ { "set": "ende" }, { "ending": "bleiben" } ] }, { "id": "weiter", "do": [] } ] } }
+```
+
+`rules.json`: an array checked after every command, in file order, until none fires. `once` defaults to true.
+
+```json
+[ { "id": "nacht_faellt", "when": { "meter": "watches", "lte": 3 },
+    "do": [ { "advance": "phase" }, { "add": { "tide": 1 } }, { "journal": "nacht" } ] } ]
+```
+
+`windows.json`: AI windows. `trigger` is `enter` (the player enters a place in `at`) or `phase` (a phase begins).
+Every window needs at least `max(2, instances)` hand-written fallbacks. An option may apply one bundle.
+
+```json
+{ "begegnung": { "trigger": "enter", "at": ["steg"], "when": { "visited": "haus" }, "instances": 1,
+    "reads": ["meter:helfer", "place"], "cast": ["faehrmann"],
+    "bundles": { "mut": [ { "add": { "helfer": 1 } } ] }, "maxWords": 140,
+    "fallbacks": [ { "id": "a", "lines": 2, "options": [ { "id": "ja", "bundle": "mut" }, { "id": "nein" } ] },
+                   { "id": "b", "lines": 2, "options": [ { "id": "ja", "bundle": "mut" }, { "id": "nein" } ] } ] } }
+```
+
+`ai.json`: read by the server only. It holds the tone, world facts, personas (`knows` facts gated by `unlockedBy`,
+`talkBundles`, `topics`, `fragments` per slot item), window briefs and gated secrets. `unlockedBy` is `beat:<id>`,
+`flag:<id>` or `topic:<tree>.<id>`.
+
+```json
+{ "tone": "Knapp, konkret.", "world": ["Ein Fährsteg am Abend."],
+  "persons": { "faehrmann": { "persona": "Alter Fährmann, wortkarg.", "knows": [ { "fact": "…", "unlockedBy": "beat:prolog" } ],
+    "talkBundles": { "vertrauen": [ { "add": { "helfer": 1 } } ] }, "topics": ["fahrt"],
+    "fragments": { "brief": { "has": "…", "lacks": "…" } } } },
+  "windows": { "begegnung": { "purpose": "…", "brief": "…" } },
+  "secrets": [ { "fact": "…", "unlockedBy": "flag:gehoert" } ] }
+```
+
+### Conditions (closed set; a missing condition is true)
+
+| Node | Meaning |
+| --- | --- |
+| `{ "all": [c, …] }`, `{ "any": [c, …] }`, `{ "not": c }` | Boolean logic |
+| `{ "flag": id }` | Flag is set |
+| `{ "meter": id, "eq" \| "gte" \| "lte": n }`, `{ "meter": id, "between": [lo, hi] }` | Meter comparison, bounds inclusive |
+| `{ "has": itemId }` | Item in the inventory |
+| `{ "at": placeId }`, `{ "visited": placeId }` | Current place; place entered before |
+| `{ "seen": "beat:<id>" \| "topic:<tree>.<id>" \| "window:<id>" \| "rule:<id>" }` | Was played |
+| `{ "chapter": id }`, `{ "phase": id }` | Current chapter or phase |
+| `{ "slot": id, "contains": itemId }`, `{ "slot": id, "gte" \| "lte": n }` | Slot content or count |
+| `{ "inSet": setId, "id": memberId }` | Set member learned |
+| `{ "record": entryId }`, `{ "record": entryId, "is": variantId }` | Record entry written (as that variant) |
+| `{ "ending": id }` | Ending found in an earlier run (meta), not the current ending |
+| `{ "chance": p, "salt": id }` | Seeded chance |
+
+### Effects (closed set)
+
+| Node | Meaning |
+| --- | --- |
+| `{ "set": flagId }`, `{ "clear": flagId }` | Set or clear a flag |
+| `{ "add": { meterId: n } }`, `{ "setMeter": { meterId: n } }` | Change a meter, clamped to min and max |
+| `{ "give": itemId }`, `{ "take": itemId }` | Inventory |
+| `{ "move": placeId }` | Move the player, ignoring `open` and exits |
+| `{ "learn": { "set": setId, "id": memberId } }` | Learn a set member |
+| `{ "slotPut": { "slot": id, "id": itemId } }`, `{ "slotRemove": { "slot": id, "id": itemId } }` | Slot change; a put into a full slot is refused |
+| `{ "record": { "entry": id, "variant": id } }` | Write a record entry |
+| `{ "beat": beatId }` | Queue a beat |
+| `{ "advance": "phase" }`, `{ "advance": "chapter" }` | Next phase or chapter; no-op at the end |
+| `{ "journal": suffix }` | Journal line `journal.<suffix>` |
+| `{ "cue": { "kind": "music" \| "sfx" \| "sprite" \| "fx" \| "grade", "id": id } }` | Presentation hint |
+| `{ "ending": id }` | End the story |
+
+A cost is `{ meterId: n }` with n > 0. An action whose cost would drop a meter below its min is listed as disabled.
+
+### Story verbs, look texts and pool members
+
+1. A story verb with `target: 'none'` takes its cases from the `things.json` entry whose id equals the verb id, for
+   example `"warten": { "verbs": { "warten": [case, …] } }`. That entry is never listed in a place and needs no
+   `thing.<verb>.name`, `.alias` or `.look.default`; the verb is named by `verb.<verb>.name` and `verb.<verb>.alias`.
+   Case texts are `thing.<verb>.<verb>.<say>` (for example `thing.warten.warten.default`). The command id is the bare
+   verb id. It is listed while one of its cases matches and disabled while that case's cost cannot be paid. A verb
+   that should always be available ends with a case that has no `when`.
+2. `look:<id>` is listed for every visible thing and person. Without a matching `look` case the engine uses
+   `thing.<id>.look.default` or `person.<id>.look.default`, so every thing listed in a place and every person needs
+   that key. Carried items use `item.<id>.look`, which is needed for every id in `story.items` and for every slot pool
+   member.
+3. Slot pool members need not be in `story.items`. They are named by `slot.<slot>.<item>.name` and need no
+   `item.<id>.name|alias` unless they are also in `story.items`. The commands `slot:<slot>+<item>` and
+   `slot:<slot>-<item>` are listed once the flag `found_<item>` is set; the effects of a find set that flag.
+
+### Text keys
+
+All keys start with `saga.<story>.`; in the Markdown sources you write them without that prefix:
+`title`, `place.<id>.name|desc|closed`, `place.<id>.variant.<variant>`, `exit.<id>.name|alias` (custom exits),
+`thing.<id>.name|alias`, `thing.<id>.<verb>.<say>`, `person.<id>.name|alias`, `person.<id>.<verb>.<say>`,
+`item.<id>.name|alias|look`, `verb.<id>.name|alias`, `greet.<tree>.<say>`, `topic.<tree>.<id>.label`,
+`topic.<tree>.<id>.<n>`, `beat.<id>.<n>`, `beat.<id>.choice.<choice>`, `window.<id>.<fallback>.<n>`,
+`window.<id>.<fallback>.opt.<option>`, `record.<entry>.label`, `record.<entry>.<variant>`, `meter.<id>.name`,
+`set.<set>.<member>.gloss`, `slot.<slot>.name`, `slot.<slot>.<item>.name`, `journal.<suffix>`,
+`ending.<id>.title`, `ending.<id>.<n>` (lines run until a key is missing).
+
+Aliases are one string with `|` between alternatives. Inline markers: `{meter:<id>}`, `{record:<entry>}` (the
+recorded wording), `{name:<kind>.<id>}`, `[[word:<set>.<member>]]` (shown as an unknown glyph until learned, then
+as the gloss).
+
+### Markdown source format
+
+```markdown
+# Orte                       <- # and ## headings only structure the file
+<!-- a comment line -->
+### place.steg.desc
+Graue Bretter laufen in den Fluss hinaus. Am Ende
+liegt die Fähre an zwei Tauen.
+
+Ein zweiter Absatz.
+```
+
+- A block starts at `### <key>`; the key matches `^[a-z0-9_]+(\.[a-z0-9_]+)*$`. The text runs to the next heading.
+- A single line break inside a paragraph becomes a space. One or more blank lines between paragraphs become one
+  `\n`. Leading and trailing blank lines are dropped. Lines starting with `<!--` are comments.
+- Errors (exit 1, with file and line): text before the first key or outside a block, an invalid key, an empty block,
+  and a key that appears twice across all files of the story and locale.
+- Files are read in file-name order. Use `01-orte.md`, `02-figuren.md`, `03-szenen.md`, `04-system.md` as the probe
+  does.
+
+### Tools
+
+- Compile: `node scripts/aura-saga-text.mjs <story>` writes `ui/lang/aura-saga/<story>/<sourceLocale>.json`.
+  `--locale <code>` picks another source folder, `--check` writes nothing and exits 1 if the file is missing or
+  stale, and `--root <dir>` uses another root.
+- Lint: `node scripts/aura-saga-lint.mjs <story>`. It checks the schema, references, text keys, fallbacks, bundles
+  and word caps.
+- Simulate: `node scripts/aura-saga-sim.mjs <story>`. It runs a bounded state search and seeded random walks. A
+  search that finishes inside its budget (`--max-states`) proves which endings are reachable and that no state is a
+  dead end. A full-size story is too large for that (even the six-place test story is): then the report says
+  "search incomplete", an ending counts as found when the search or a walk reached it, and the walks are the
+  evidence against dead ends. It exits 1 for an ending nobody found, a dead end, a walk that got stuck or ran out of
+  turns, or an error.
+- New story skeleton: `node scripts/aura-saga-new.mjs <story>`.
+
+## Work Guidance
+
+Story quality rules (story bible, section 0):
+
+- The collection's leitmotif is "What do we owe those who are not at the table?" Every story makes the player decide
+  about someone absent. The motif is never stated.
+1. No villains. Every opponent has a reason one could agree with; the conflict is between two justified claims.
+2. No ending is "the right one". Every ending gains something and costs something, and the epilogue shows both. The
+   failure ending follows from not deciding; it is never a game over in the middle of play.
+3. One fixed truth per story. Choices change how much the player learns and what they make of it, never the facts.
+4. Each story has one mechanic of its own that makes its theme felt (time pressure, written record, rising water,
+   commandments, limited memory). It is built from the shared blocks (meters, conditions, place variants) without
+   special code.
+5. Language: terse, sensory, concrete. Second person singular, present tense. No explaining of feelings; things and
+   actions carry them. At most 90 words per place description and 160 per key scene.
+6. Puzzles are puzzles of understanding (who knows what, what a find means), not switch or combination puzzles. No
+   dead ends: every state leads to at least one ending.
+7. Scope of a launch story: 19–21 places, 7–9 characters, 3 major branches, 5 endings, 45–60 minutes per run,
+   12,000–15,000 words of original text. One run shows about 55 % of the text.
+- AI windows: each has a dramatic purpose, an allowed cast, allowed images and sprites, and narrow effects. It needs
+  at least two hand-written fallbacks, and as many as it has appearances. Secrets stay out of the AI brief until they
+  are unlocked. Fallbacks count towards the word budget.
+
+Authoring patterns that the contract makes necessary:
+
+- Conditions cannot see the current ending. Set a flag (the probe uses `ende`) as the first effect of every ending,
+  and guard fallback ending rules such as "watches ran out" with `{ "not": { "flag": "ende" } }`.
+- Keep one action that costs the budget meter available in every state (the probe's `warten`), plus a rule that ends
+  the story when the meter reaches its min. Together they guarantee that every state reaches an ending.
+- Never trap the player in a closed place. Being inside when a place closes is fine, but every place inside it needs
+  an exit to a place that stays open.
+- Ending lines have no conditions. To vary an ending, write a journal line from a rule that tests the ending place
+  and the condition. Do the `move` in the command or in a rule, not in a beat: beats run after the rules and the
+  rules do not run again.
+- An ending that quotes `{record:<entry>}` should be reachable only once that entry is written.
+- Give every story a clock: a meter or phase that some always-available command advances (in the test story
+  `warten` costs a watch) and a rule that ends the story when it runs out. That is what keeps a state from becoming
+  a dead end, and it is why the simulator's random walks always finish.
+- Write one scripted walkthrough per ending into the story's own test, as `scripts/test-aura-saga-probe.mjs` does.
+  For a full-size story that is the proof that each ending can be reached; the simulator only adds evidence.
+
+## Verification
+
+- `node scripts/aura-saga-text.mjs <story> --check`, `node scripts/aura-saga-lint.mjs <story>`,
+  `node scripts/aura-saga-sim.mjs <story>`
+- `node scripts/test-aura-saga-compile.mjs`, `node scripts/test-aura-saga-probe.mjs`
+- `go test ./ui -run "(?i)(AuraSaga)" -count=1`
+
+## Child DOX Index
+
+None.
