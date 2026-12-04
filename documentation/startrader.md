@@ -64,7 +64,7 @@ Haggling is once per good per visit. `ST.economy.haggle` writes the result (bett
 
 ### Layers and the load order
 
-`assets/startrader/modules.json` is the single source of the module order. It lists 106 files (46 core, 60 DOM)
+`assets/startrader/modules.json` is the single source of the module order. It lists 109 files (47 core, 62 DOM)
 with the work package that owns each one; `app.js` is last. The loader entry for the game is in
 `ui/js/desktop/core/module-loader.js` (the `startrader` entry lists the six stylesheets and every script
 in order). `strudel-player.js` is not in the list: it runs only inside the sandboxed music frame.
@@ -85,7 +85,7 @@ The modules sort into areas. The header comment of each file gives its role.
 | Flight HUD and tactical view | `hud-radar`, `hud`, `view2d`, `view2d-scene`, `view2d-ships`, `view2d-fx`, `view2d-sky`, `sky-palette` | The flight HUD and its radar; the 2D tactical canvas of the same simulation; the sky of both views (`sky-palette.js` holds the colours, `view2d-sky.js` draws the 2D sky) |
 | 3D view | `view3d`, `view3d-cameras`, `view3d-sky`, `view3d-planets`, `view3d-ships`, `view3d-fx`, `view3d-fx-particles`, `view3d-fx-shaders`, `view3d-post`, `view3d-hyper` | The public 3D view with quality tiers and governor, cameras, sky, planets and stations, ships, effects, post-processing and the jump tunnel |
 | Star map | `map-math`, `map-view`, `map-view-galaxy`, `map-view-universe`, `map-view-system`, `screens-map-model`, `screens-map-side`, `screens-map` | The system, galaxy and universe modes, overlays, route planning |
-| Screens | `screens-title`, `screens-menus`, `screens-hub`, `screens-market`, `screens-shared`, `screens-shipyard`, `screens-outfitter-model`, `screens-outfitter`, `screens-cantina`, `screens-admin`, `screens-status`, `screens-comm`, `screens-end` | Title and new career, the pause and settings overlays, the dock hub and its tabs, market, shipyard, outfitter, cantina, admin office, status, hail and port talk overlay, endings |
+| Screens | `screens-title`, `screens-menus`, `screens-hub`, `screens-guide`, `screens-market`, `screens-shared`, `screens-shipyard`, `screens-outfitter-model`, `screens-outfitter`, `screens-cantina`, `screens-admin`, `screens-status`, `screens-comm`, `screens-end` | Title and new career, the pause and settings overlays, the dock hub and its tabs, market, shipyard, outfitter, cantina, admin office, status, hail and port talk overlay, endings |
 | Flow and app | `flow`, `flow-logic`, `flow-space`, `flow-space-actions`, `flow-space-view`, `flow-space-loading`, `app` | The state machine (`flow.js`) with its constants and pure functions (`flow-logic.js`), and the save and settings logic; the flight loop, its actions, the view lifecycle and the loading card; the window entry and the debug API |
 
 ### Data flow
@@ -685,7 +685,7 @@ disk as pending instead of failing.
 Go tests:
 
 - `go test ./ui -run '(?i)startrader' -count=1` runs `ui/desktop_startrader_test.go`: the registration
-  in the desktop, the module list and the loader order against `modules.json` (106 modules, 46 core and 60 DOM, `app.js`
+  in the desktop, the module list and the loader order against `modules.json` (109 modules, 47 core and 62 DOM, `app.js`
   last, vendor line), the core rule, the stylesheet scope, the class prefixes, the locale parity (every
   locale against `en`: the keys, the empty values, the placeholders, and the key prefixes that the game builds
   at run time), the Strudel integration in the vendor build, and the forbidden words (`innerHTML`, `outerHTML`,

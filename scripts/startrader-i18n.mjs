@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 export const LOCALES = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
 // Merge order (Part X3 "Texts: fragments and key areas"): one fragment file per work package.
-export const FRAGMENTS = ['a', 'b', 'c', 'd', 'e', 'f1', 'f2', 'g1', 'g2', 'h', 'i', 'j', 'k1', 'k2', 'l', 'm'];
+export const FRAGMENTS = ['a', 'b', 'c', 'd', 'e', 'f1', 'f2', 'g1', 'g2', 'h', 'i', 'j', 'k1', 'k2', 'l', 'm', 'n1', 'n2'];
 export const KEY_RE = /^startrader(\.[A-Za-z0-9_]+){2,}$/;
 export const MAX_BYTES = 640 * 1024;
 const PLACEHOLDER_RE = /\{(\w+)\}/g;

@@ -211,6 +211,11 @@
       "kind": "core"
     },
     {
+      "file": "guide.js",
+      "wp": "H",
+      "kind": "core"
+    },
+    {
       "file": "save-clamp.js",
       "wp": "C",
       "kind": "core"
@@ -297,6 +302,11 @@
     },
     {
       "file": "hud.js",
+      "wp": "J",
+      "kind": "dom"
+    },
+    {
+      "file": "hud-guide.js",
       "wp": "J",
       "kind": "dom"
     },
@@ -433,6 +443,11 @@
     {
       "file": "screens-hub.js",
       "wp": "F",
+      "kind": "dom"
+    },
+    {
+      "file": "screens-guide.js",
+      "wp": "G",
       "kind": "dom"
     },
     {
