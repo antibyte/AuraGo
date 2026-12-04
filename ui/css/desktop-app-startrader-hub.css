@@ -26,17 +26,19 @@
     --stt-hub-foot: 56px;
     --stt-hub-pad: 20px;
     display: grid;
-    grid-template-rows: var(--stt-hub-head) 6px var(--stt-hub-tabs) minmax(0, 1fr) auto;
+    grid-template-rows: var(--stt-hub-head) 6px var(--stt-hub-tabs) auto minmax(0, 1fr) auto;
     background: var(--stt-space-0);
     isolation: isolate;
 }
 
-.stt-app.stt-h-short .stt-hub { --stt-hub-head: 46px; --stt-hub-tabs: 34px; --stt-hub-foot: 46px; --stt-hub-pad: 12px; grid-template-rows: var(--stt-hub-head) 4px var(--stt-hub-tabs) minmax(0, 1fr) auto; }
+.stt-app.stt-h-short .stt-hub { --stt-hub-head: 46px; --stt-hub-tabs: 34px; --stt-hub-foot: 46px; --stt-hub-pad: 12px; grid-template-rows: var(--stt-hub-head) 4px var(--stt-hub-tabs) auto minmax(0, 1fr) auto; }
 
 .stt-app .stt-hub__backdrop { z-index: -1; }
 
 /* header: planet thumb, name and facts, faction block */
 .stt-app .stt-hub__head {
+    grid-column: 1;
+    grid-row: 1;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
@@ -152,10 +154,12 @@
 .stt-app .stt-hub__war { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .stt-app.stt-w-compact .stt-hub__war { max-width: 140px; }
 
-.stt-app .stt-hub__band { height: 6px; border-radius: 0; }
+.stt-app .stt-hub__band { grid-column: 1; grid-row: 2; height: 6px; border-radius: 0; }
 
 /* tab bar and content */
 .stt-app .stt-hub__tabs {
+    grid-column: 1;
+    grid-row: 3;
     display: flex;
     align-items: stretch;
     padding: 0 var(--stt-hub-pad);
@@ -168,6 +172,8 @@
 .stt-app .stt-hub__tabs > * { flex: 1 1 auto; min-width: 0; }
 
 .stt-app .stt-hub__content {
+    grid-column: 1;
+    grid-row: 5;
     position: relative;
     display: flex;
     flex-direction: column;
@@ -219,6 +225,8 @@
 
 /* footer: purse, meters, news ticker, next hop, launch */
 .stt-app .stt-hub__foot {
+    grid-column: 1;
+    grid-row: 6;
     display: flex;
     align-items: center;
     gap: 18px;
@@ -809,3 +817,205 @@
 .stt-app .stt-newgame__difffacts { margin: 4px 0 0; color: var(--stt-cream-2); font-size: 12.5px; }
 /* the news ticker gives way before the hint does */
 .stt-app .stt-hub__foot .stt-hub__ticker { flex-shrink: 4; }
+
+/* ---- starter help: the ship's computer (coach bar, welcome card, highlight ring) -------------------------------------- */
+
+.stt-app .stt-guide-coach { grid-row: 4; grid-column: 1; min-width: 0; container: stt-guidecoach / inline-size; position: relative; z-index: 2; }
+.stt-app .stt-guide-coach[hidden] { display: none; }
+.stt-app .stt-guide-coach__in {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'pic body acts';
+    align-items: center;
+    gap: 6px 14px;
+    padding: 8px var(--stt-hub-pad) 8px calc(var(--stt-hub-pad) + 6px);
+    background: linear-gradient(180deg, rgba(34, 52, 106, .96), rgba(12, 20, 48, .97));
+    box-shadow: inset 5px 0 0 var(--stt-amber), inset 0 -2px 0 rgba(255, 200, 97, .55), 0 6px 14px rgba(0, 0, 0, .4);
+}
+.stt-app .stt-guide-portrait {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--stt-amber);
+    background: radial-gradient(circle at 50% 35%, var(--stt-space-3), var(--stt-space-1));
+    box-shadow: 0 0 0 2px rgba(6, 10, 24, .7), var(--stt-glow);
+}
+.stt-app .stt-guide-coach__in > .stt-guide-portrait { grid-area: pic; }
+.stt-app .stt-guide-coach__body { grid-area: body; min-width: 0; display: grid; gap: 3px; }
+.stt-app .stt-guide-coach__head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-width: 0; }
+.stt-app .stt-guide-coach__tag {
+    font-family: var(--stt-font-display);
+    font-size: 13px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--stt-amber-hi);
+}
+.stt-app .stt-guide-coach__dots { display: inline-flex; gap: 5px; align-items: center; }
+.stt-app .stt-guide-coach__dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid rgba(239, 226, 194, .45); background: transparent; }
+.stt-app .stt-guide-coach__dot.stt-is-done { background: var(--stt-teal); border-color: var(--stt-teal); }
+.stt-app .stt-guide-coach__dot.stt-is-now { background: var(--stt-amber); border-color: var(--stt-amber-hi); box-shadow: 0 0 6px rgba(255, 200, 97, .7); }
+.stt-app .stt-guide-coach__prog { font-family: var(--stt-font-mono); font-size: 11.5px; color: var(--stt-ink-dim); }
+.stt-app .stt-guide-coach__text { margin: 0; font-size: 15px; line-height: 1.35; color: var(--stt-ink); }
+.stt-app .stt-guide-coach__acts { grid-area: acts; display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px 8px; }
+.stt-app .stt-guide-coach__btn[hidden] { display: none; }
+
+@container stt-guidecoach (max-width: 760px) {
+    .stt-app .stt-guide-coach__in { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'pic body' 'acts acts'; }
+    .stt-app .stt-guide-coach__acts { justify-content: flex-start; }
+}
+@container stt-guidecoach (max-width: 480px) {
+    .stt-app .stt-guide-portrait { width: 36px; height: 36px; }
+    .stt-app .stt-guide-coach__text { font-size: 14px; }
+}
+.stt-app.stt-h-short .stt-guide-coach__in { padding-top: 5px; padding-bottom: 5px; gap: 4px 10px; }
+.stt-app.stt-h-short .stt-guide-portrait { width: 36px; height: 36px; }
+.stt-app.stt-h-short .stt-guide-coach__text { font-size: 14px; line-height: 1.25; }
+.stt-app.stt-h-short .stt-guide-coach__prog { display: none; }
+
+/* welcome card and well-done card: over the tab area, the footer with Launch stays free */
+.stt-app .stt-guide-overlay {
+    grid-row: 4 / 6;
+    grid-column: 1;
+    position: relative;
+    z-index: 3;
+    display: flex;
+    min-height: 0;
+    padding: 16px;
+    overflow: auto;
+    background: rgba(6, 10, 24, .8);
+    container: stt-guide / inline-size;
+}
+.stt-app .stt-guide-overlay[hidden] { display: none; }
+.stt-app .stt-guide-card {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    width: min(780px, 100%);
+    margin: auto;
+    padding: 0 22px 20px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 200, 97, .45);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(34, 52, 106, .97), rgba(12, 20, 48, .98));
+    box-shadow: var(--stt-shadow), var(--stt-glow);
+}
+.stt-app .stt-guide-card__stripe { height: 6px; margin: 0 -22px; background: var(--stt-stripe); }
+.stt-app .stt-guide-card__top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+.stt-app .stt-guide-card .stt-guide-portrait { width: 84px; height: 84px; border-width: 3px; }
+.stt-app .stt-guide-card__intro { display: grid; gap: 4px; min-width: 0; }
+.stt-app .stt-guide-card__tag { font-family: var(--stt-font-display); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--stt-teal); }
+.stt-app .stt-guide-card__title {
+    margin: 0;
+    font-family: var(--stt-font-display);
+    font-weight: 600;
+    font-size: 30px;
+    line-height: 1.05;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--stt-amber-hi);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, .45);
+}
+.stt-app .stt-guide-card__lead { margin: 0; font-size: 16px; line-height: 1.4; color: var(--stt-ink); }
+.stt-app .stt-guide-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.stt-app .stt-guide-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid var(--stt-line);
+    border-radius: 8px;
+    background: rgba(239, 226, 194, .06);
+}
+.stt-app .stt-guide-step__pic { width: 56px; height: 56px; }
+.stt-app .stt-guide-step__n {
+    position: absolute;
+    left: 6px;
+    top: 6px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--stt-amber);
+    color: var(--stt-ink-dark);
+    font-family: var(--stt-font-display);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+.stt-app .stt-guide-step__text { font-size: 15px; line-height: 1.3; color: var(--stt-ink); }
+.stt-app .stt-guide-card__money {
+    margin: 0;
+    padding: 8px 12px;
+    border-left: 4px solid var(--stt-amber);
+    border-radius: 4px;
+    background: rgba(255, 200, 97, .1);
+    font-size: 14.5px;
+    color: var(--stt-cream);
+}
+.stt-app .stt-guide-card__note { margin: 0; font-size: 13px; color: var(--stt-ink-dim); }
+.stt-app .stt-guide-card__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.stt-app .stt-guide-done { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.stt-app .stt-guide-done__item {
+    padding: 8px 12px;
+    border: 1px solid var(--stt-line);
+    border-left: 4px solid var(--stt-teal);
+    border-radius: 6px;
+    background: rgba(239, 226, 194, .06);
+    font-size: 15px;
+    line-height: 1.3;
+}
+@container stt-guide (max-width: 640px) {
+    .stt-app .stt-guide-steps { grid-template-columns: minmax(0, 1fr); }
+    .stt-app .stt-guide-card .stt-guide-portrait { width: 60px; height: 60px; }
+    .stt-app .stt-guide-card__title { font-size: 24px; }
+}
+.stt-app.stt-h-short .stt-guide-overlay { padding: 8px; }
+.stt-app.stt-h-short .stt-guide-card { gap: 8px; padding-bottom: 12px; }
+.stt-app.stt-h-short .stt-guide-card .stt-guide-portrait { width: 56px; height: 56px; }
+.stt-app.stt-h-short .stt-guide-card__title { font-size: 22px; }
+.stt-app.stt-h-short .stt-guide-card__lead { font-size: 14px; }
+.stt-app.stt-h-short .stt-guide-steps { gap: 6px; }
+.stt-app.stt-h-short .stt-guide-step { grid-template-columns: 40px minmax(0, 1fr); gap: 8px; padding: 5px 8px; }
+.stt-app.stt-h-short .stt-guide-step__pic { width: 40px; height: 40px; }
+.stt-app.stt-h-short .stt-guide-step__n { width: 16px; height: 16px; font-size: 12px; left: 3px; top: 3px; }
+.stt-app.stt-h-short .stt-guide-step__text { font-size: 13.5px; }
+.stt-app.stt-h-short .stt-guide-card__money { padding: 5px 10px; font-size: 13px; }
+.stt-app.stt-h-short .stt-guide-done__item { padding: 5px 10px; font-size: 13.5px; }
+
+/* the highlight ring sits over the target; it never takes a click */
+.stt-app .stt-guide-ring {
+    position: absolute;
+    z-index: 4;
+    pointer-events: none;
+    box-sizing: border-box;
+    border: 3px solid var(--stt-amber-hi);
+    border-radius: 10px;
+    box-shadow: 0 0 0 2px rgba(6, 10, 24, .75), 0 0 16px rgba(255, 200, 97, .7);
+}
+.stt-app .stt-guide-ring[hidden] { display: none; }
+
+/* the Ship tab: tips switch and restart side by side */
+.stt-app .stt-status .stt-status-goals__head { flex-wrap: wrap; }
+.stt-app .stt-status .stt-status-goals__head .stt-status-sub { margin-right: auto; }
+
+/* the new career screen: the starter help switch */
+.stt-app .stt-newgame__guide { margin-right: auto; min-width: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .stt-app:not(.stt-reduced) .stt-guide-ring { animation: stt-guide-pulse 1.4s ease-in-out infinite; }
+    .stt-app:not(.stt-reduced) .stt-guide-coach__in { animation: stt-guide-in 220ms ease-out; }
+    .stt-app:not(.stt-reduced) .stt-guide-card { animation: stt-guide-in 260ms ease-out; }
+
+    @keyframes stt-guide-pulse {
+        0%, 100% { box-shadow: 0 0 0 2px rgba(6, 10, 24, .75), 0 0 10px rgba(255, 200, 97, .55); }
+        50% { box-shadow: 0 0 0 2px rgba(6, 10, 24, .75), 0 0 24px rgba(255, 200, 97, .95); }
+    }
+
+    @keyframes stt-guide-in {
+        0% { transform: translateY(6px); opacity: .5; }
+        100% { transform: translateY(0); opacity: 1; }
+    }
+}

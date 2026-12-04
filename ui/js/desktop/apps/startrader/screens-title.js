@@ -485,6 +485,12 @@
             p.catch(function () { return false; }).then(function () { busy = false; check(); });
         }
 
+        const guideOpt = kit.toggle({
+            value: !(ctx.settings && ctx.settings.guideNew === false), labelKey: 'startrader.guide.setting',
+            onChange: function (v) { if (typeof ctx.setSetting === 'function') ctx.setSetting('guideNew', v); }
+        });
+        const guideRow = el('div', { className: 'stt-newgame__guide' }, [guideOpt.root]);
+
         const panel = kit.panel({
             titleKey: 'startrader.newgame.title', className: 'stt-newgame__panel',
             children: [
@@ -508,7 +514,7 @@
                     ]),
                     errorLine
                 ]),
-                el('div', { className: 'stt-newgame__actions' }, [back, go])
+                el('div', { className: 'stt-newgame__actions' }, [guideRow, back, go])
             ]
         });
         panel.head.appendChild(close);
@@ -544,6 +550,7 @@
                 seedInput.value = diceSeed(Date.now() + ':' + Math.random());
                 form.difficulty = 'normal';
                 diff.set('normal');
+                guideOpt.set(!(ctx.settings && ctx.settings.guideNew === false));
                 paintDiff();
                 pickScenario('trader', false);
                 check();

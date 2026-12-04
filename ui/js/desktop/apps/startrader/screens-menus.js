@@ -283,6 +283,8 @@
             options: ['normal', 'large', 'xlarge'].map(function (z) { return { value: z, labelKey: 'startrader.settings.textSize.' + z }; }),
             onChange: function (v) { set('textSize', v); }
         });
+        const guide = kit.toggle({ value: S().guideNew !== false, labelKey: 'startrader.guide.setting', onChange: function (v) { set('guideNew', v); } });
+        const guideHint = el('p', { className: 'stt-set__hint', text: t('startrader.guide.settingHint') });
         const musicLine = el('p', { className: 'stt-set__music', attrs: { role: 'status' } });
         const musicHint = el('p', { className: 'stt-set__hint' });
 
@@ -303,7 +305,7 @@
                 el('div', { className: 'stt-set__row' }, [reduced.root, grain.root]),
                 textSize.root
             ]),
-            group('startrader.settings.groupPlay', [controls.root])
+            group('startrader.settings.groupPlay', [controls.root, guide.root, guideHint])
         ]));
 
         function paintMusic() {
@@ -338,6 +340,7 @@
             grain.set(s.grain !== false);
             controls.set(s.controls || 'keys');
             textSize.set(s.textSize || 'normal');
+            guide.set(s.guideNew !== false);
             paintMusic();
         }
 

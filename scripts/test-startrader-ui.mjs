@@ -553,6 +553,11 @@ await run('flow-settings-sanitize', ['flow'], () => {
     assert.equal(s.DEFAULTS.textSize, 'normal');
     assert.equal(s.sanitize({ textSize: 'large' }).textSize, 'large');
     assert.equal(s.sanitize({ textSize: 'huge' }).textSize, 'normal');
+    // starter help in new games: on by default, only a real boolean counts
+    assert.equal(s.DEFAULTS.guideNew, true);
+    assert.equal(s.sanitize({ guideNew: false }).guideNew, false);
+    assert.equal(s.sanitize({ guideNew: 'no' }).guideNew, true);
+    assert.equal(s.sanitize({}).guideNew, true);
     const FLG = ST.flowLogic;
     assert.equal(FLG.textZoom({ textSize: 'xlarge' }), 1.25);
     assert.equal(FLG.textZoom({ textSize: 'large' }), 1.12);

@@ -2280,5 +2280,193 @@ await gate('admin-bank-rate-locale', CORE.concat(['screens-admin']), async () =>
     assert.ok(/^\d+\.\d\d$/.test(seen.en), 'English rate has a dot: ' + seen.en);
 });
 
+// Starter help: the pure state (flags, transitions, sub-steps) of ST.guide.
+await check('guide-state', async () => {
+    const ST = fullST();
+    const G = ST.guide;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    assert.equal(world.flags.guide, 1, 'a new career starts the help');
+    const dock = ST.world.dock(world);
+    const here = { tab: 'market', dockId: dock.id, selected: '', mapReady: false };
+    assert.equal(G.view(world, here).mode, 'off', 'a fresh career shows nothing before begin');
+    assert.equal(G.begin(world, { guideNew: false }), true);
+    assert.equal(world.flags.guide, 3);
+    assert.equal(world.flags.tipsOff, true, 'help switched off in the settings');
+    assert.equal(G.view(world, here).mode, 'off');
+    const w2 = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    assert.equal(G.begin(w2, {}), true);
+    assert.equal(w2.flags.guide, 2);
+    assert.equal(G.begin(w2, {}), false, 'begin runs once');
+    assert.equal(G.view(w2, here).mode, 'welcome');
+    assert.equal(G.flightOn(w2), true);
+    assert.equal(G.dismissWelcome(w2, true), true);
+    assert.equal(w2.flags.guide, 3);
+    assert.equal(w2.flags.tipsOff, undefined);
+    const w3 = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    G.begin(w3, {});
+    G.dismissWelcome(w3, false);
+    assert.equal(w3.flags.tipsOff, true, 'play without help');
+    assert.equal(G.flightOn(w3), false);
+    // an old save has no flag: nothing changes
+    const old = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    delete old.flags.guide;
+    assert.equal(G.view(old, here).mode, 'legacy');
+    assert.equal(G.begin(old, {}), false);
+    assert.equal(G.flightOn(old), false);
+    // sub-steps along the first trade loop
+    const sub = (ui) => G.view(world, Object.assign({}, here, ui)).sub;
+    delete world.flags.tipsOff;
+    assert.equal(sub({ tab: 'shipyard' }), 'buy_go');
+    const sug = G.suggestBuy(world, dock);
+    assert.ok(sug && sug.id, 'a good is suggested');
+    assert.ok(/^buy_pick/.test(sub({})), 'nothing picked yet');
+    const pick = G.view(world, here);
+    assert.equal(pick.target.id, sug.id, 'the ring points at the suggested good');
+    assert.equal(pick.action.params.commodity, sug.id);
+    assert.equal(sub({ selected: sug.id }), 'buy_press');
+    assert.equal(G.view(world, Object.assign({}, here, { selected: sug.id })).target.kind, 'buy');
+    world.player.stats.trades = 1;
+    assert.equal(sub({}), 'plan_go');
+    assert.ok(/^plan_pick/.test(sub({ tab: 'map' })), 'no target on the map yet');
+    assert.equal(sub({ tab: 'map', mapReady: true }), 'plan_set');
+    world.course = { g: world.loc.g, path: [world.loc.s, world.loc.s + 1], toG: null, day: world.day };
+    assert.equal(sub({ tab: 'map' }), 'launch');
+    assert.equal(G.view(world, here).target.kind, 'launch');
+    world.course = null;
+    // landing at another port skips the planning
+    world.flags.landedElsewhere = 1;
+    const m = ST.economy.market(world, dock);
+    const gid = Object.keys(m.goods).find((id) => m.goods[id].sell > 2 && ST.economy.legality(world, dock, id).canSell);
+    world.player.cargo[gid] = { qty: 3, cost: 3, hot: 0 };
+    assert.equal(sub({ tab: 'shipyard' }), 'sell_go');
+    assert.equal(sub({}), 'sell_pick');
+    assert.equal(sub({ selected: gid }), 'sell_press');
+    world.player.cargo[gid].cost = 3000000;
+    assert.equal(sub({}), 'sell_elsewhere');
+    delete world.player.cargo[gid];
+    assert.equal(sub({}), 'sell_none');
+    // hide for now holds until the sub-step changes
+    assert.equal(G.hideStep(world, 'sell_none'), true);
+    assert.equal(G.view(world, here).mode, 'hidden');
+    world.player.cargo[gid] = { qty: 3, cost: 3, hot: 0 };
+    assert.equal(G.view(world, here).mode, 'step', 'another sub-step shows again');
+    assert.equal(G.unhide(world), true);
+    // the first profit: well done, then finish
+    world.player.stats.profit = 480;
+    assert.equal(G.view(world, here).mode, 'welldone');
+    assert.equal(G.onLaunch(world), true, 'launching ends the help');
+    assert.equal(world.flags.guide, 4);
+    assert.equal(G.view(world, here).mode, 'done');
+    assert.equal(G.finish(world), false);
+    // tab tips: a bitmask, once per tab
+    assert.equal(G.view(world, Object.assign({}, here, { tab: 'admin' })).tabTip, 'admin');
+    assert.equal(G.markTab(world, 'admin'), true);
+    assert.equal(G.markTab(world, 'admin'), false);
+    assert.equal(G.view(world, Object.assign({}, here, { tab: 'admin' })).tabTip, null);
+    assert.equal(world.flags.guideTabs, G.TAB_BITS.admin);
+    // restart: back to the welcome card, on any save
+    assert.equal(G.reset(world), true);
+    assert.equal(world.flags.guide, 2);
+    assert.equal(world.flags.guideTabs, undefined);
+    assert.equal(G.reset(old), true);
+    assert.equal(old.flags.guide, 2);
+    // every flag is a scalar and survives the save clamp
+    G.markTab(world, 'cantina');
+    G.hideStep(world, 'buy_go');
+    world.flags.tipsOff = true;
+    const back = ST.save.clamp(JSON.parse(JSON.stringify(world)));
+    ['guide', 'guideTabs', 'guideHide', 'tipsOff'].forEach((k) => assert.equal(back.flags[k], world.flags[k], k + ' survives the save'));
+    // the flight panel table
+    const f = (flags) => G.flightOn({ flags });
+    assert.equal(f({ guide: 2 }), true);
+    assert.equal(f({ guide: 3 }), true);
+    assert.equal(f({ guide: 3, tipsOff: true }), false);
+    assert.equal(f({ guide: 4 }), false);
+    assert.equal(f({}), false);
+});
+
+// Starter help in the hub: welcome card, coach bar and the chip; old saves keep the old chip.
+await gate('guide-hub-dom', CORE.concat(['screens-hub', 'screens-guide']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-hub', 'screens-guide']), dict);
+    const ST = H.ST;
+    const build = (setup) => {
+        const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+        if (setup) setup(world);
+        const dock = ST.world.dock(world);
+        const tabs = {};
+        const seen = [];
+        const ctx = screenCtx(H, world, dock, {
+            screen: (id) => tabs[id] || (tabs[id] = { root: H.doc.createElement('div'), show() {}, hide() {}, refresh() {}, key() { return false; } }),
+            actions: { tab: (id, p) => seen.push([id, p]), launch() {}, nextHop: () => null, course: () => null, changed() {}, commit() {}, isActive: () => true }
+        });
+        const hub = ST.screens.hub.create(ctx);
+        hub.show({ tab: 'market' });
+        return { world, ctx, hub, seen };
+    };
+    const q = (hub, sel) => hub.root.querySelector(sel);
+    // a new career: the welcome card, no coach, no chip text
+    let h = build();
+    assert.equal(h.world.flags.guide, 2);
+    assert.ok(q(h.hub, '.stt-guide-overlay') && !q(h.hub, '.stt-guide-overlay').hidden, 'the welcome card shows');
+    assert.equal(q(h.hub, '.stt-hub__hint').hidden, true, 'the chip stays quiet under the card');
+    assert.ok(q(h.hub, '.stt-guide-coach').hidden);
+    const cardBtn = (hub, label) => q(hub, '.stt-guide-overlay').querySelectorAll('.stt-btn').find((b) => b.querySelector('.stt-btn__label').textContent === label);
+    const go = cardBtn(h.hub, dict['startrader.guide.welcome.go']);
+    assert.equal(go.querySelector('.stt-btn__label').textContent, dict['startrader.guide.welcome.go']);
+    go.click();
+    assert.equal(h.world.flags.guide, 3);
+    h.hub.refresh();
+    assert.ok(q(h.hub, '.stt-guide-overlay').hidden, 'the card is gone');
+    assert.equal(q(h.hub, '.stt-guide-coach').hidden, false, 'the coach shows');
+    assert.ok(/^buy_pick/.test(q(h.hub, '.stt-guide-coach').dataset.sub), 'first step on the market: ' + q(h.hub, '.stt-guide-coach').dataset.sub);
+    assert.equal(q(h.hub, '.stt-hub__hint').hidden, true, 'the chip has no step text while the coach shows');
+    const launchLabels = [...q(h.hub, '.stt-guide-coach').querySelectorAll('.stt-btn__label')].map((b) => b.textContent);
+    assert.ok(!launchLabels.includes('Launch'), 'the coach has no Launch button');
+    // hide for now: the coach goes, the chip tells the step as before
+    [...q(h.hub, '.stt-guide-coach').querySelectorAll('.stt-btn')].find((b) => b.querySelector('.stt-btn__label').textContent === dict['startrader.guide.hide']).click();
+    h.hub.refresh();
+    assert.equal(q(h.hub, '.stt-guide-coach').hidden, true);
+    assert.equal(q(h.hub, '.stt-hub__hint').textContent, 'Next: ' + dict['startrader.hub.step.buy']);
+    h.hub.dispose();
+    h.ctx.abort();
+    // play without help: no coach, no chip
+    h = build();
+    cardBtn(h.hub, dict['startrader.guide.welcome.skip']).click();
+    h.hub.refresh();
+    assert.equal(h.world.flags.tipsOff, true);
+    assert.equal(q(h.hub, '.stt-guide-coach').hidden, true);
+    assert.equal(q(h.hub, '.stt-hub__hint').hidden, true);
+    h.hub.dispose();
+    h.ctx.abort();
+    // an old save: nothing of it, the old chip
+    h = build((w) => { delete w.flags.guide; });
+    assert.ok(q(h.hub, '.stt-guide-overlay').hidden, 'no welcome card');
+    assert.ok(q(h.hub, '.stt-guide-coach').hidden, 'no coach');
+    assert.equal(q(h.hub, '.stt-hub__hint').textContent, 'Next: ' + dict['startrader.hub.step.buy']);
+    h.hub.dispose();
+    h.ctx.abort();
+});
+
+// The Ship tab brings the help back.
+await gate('guide-status-reset', CORE.concat(['screens-outfitter-model', 'screens-outfitter', 'screens-status', 'screens-guide']), async () => {
+    const { dict } = loadKeys();
+    const H = domSandbox(KIT_MODULES.concat(['screens-shared', 'screens-outfitter-model', 'screens-outfitter', 'screens-status']), dict);
+    const ST = H.ST;
+    const world = ST.world.create({ seed: SEED, name: 'Tester', scenario: 'trader' });
+    world.flags.guide = 4;
+    world.flags.tipsOff = true;
+    const ctx = screenCtx(H, world, ST.world.dock(world), { actions: { changed() {}, back() {}, commit() {}, isActive: () => true, tab() {} } });
+    const status = ST.screens.status.create(ctx);
+    status.show({ section: 'ship' });
+    const btn = status.root.querySelectorAll('.stt-status-tipbtn').find((n) => n.textContent === dict['startrader.guide.reset']);
+    assert.ok(btn, 'the restart button is on the goals card');
+    assert.equal(btn.textContent, dict['startrader.guide.reset']);
+    btn.click();
+    assert.equal(world.flags.guide, 2);
+    assert.equal(world.flags.tipsOff, undefined);
+    ctx.abort();
+});
+
 summary();
 if (pending) console.log('PENDING ' + pending + ' check(s) wait for files that are not on disk yet');

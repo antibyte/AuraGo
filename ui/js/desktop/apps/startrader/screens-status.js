@@ -195,6 +195,17 @@
                 }
             });
             tipBtn.classList.toggle('stt-on', tipsOff);
+            // "Restart help": the ship's computer comes back, on any save
+            const resetBtn = ST.guide && typeof ST.guide.reset === 'function' ? h('button', {
+                className: 'stt-status-tipbtn', attrs: { type: 'button', 'data-guide-reset': '1' }, text: ctx.t('startrader.guide.reset'),
+                on: {
+                    click: function () {
+                        ST.guide.reset(world);
+                        if (ctx.kit && typeof ctx.kit.toast === 'function') ctx.kit.toast({ key: 'startrader.guide.resetDone', params: {} }, 'info');
+                        if (ctx.actions && typeof ctx.actions.commit === 'function') ctx.actions.commit('guide'); else render();
+                    }
+                }
+            }) : null;
             const stepRows = steps.map(function (st) {
                 return h('li', { className: ['stt-status-step', st.done ? 'stt-done' : null], attrs: { 'data-step': st.id } }, [
                     h('span', { className: 'stt-status-step__mark', text: mark(st.done), attrs: { 'aria-hidden': 'true' } }),
@@ -242,7 +253,7 @@
                 text: ctx.fill('startrader.status.goals_tycoon_done', { date: dateText(gl.day) })
             }) : null;
             return h('div', { className: 'stt-g-panel stt-status-card stt-status-goals', attrs: { 'data-goal': gl.id } }, [
-                h('div', { className: 'stt-status-goals__head' }, [h('h3', { className: 'stt-status-sub', text: ctx.t('startrader.status.goals_title') }), tipBtn]),
+                h('div', { className: 'stt-status-goals__head' }, [h('h3', { className: 'stt-status-sub', text: ctx.t('startrader.status.goals_title') }), tipBtn, resetBtn]),
                 h('div', { className: 'stt-status-goals__cols' }, [
                     h('ul', { className: 'stt-status-steps' }, stepRows),
                     h('div', { className: 'stt-status-goal' }, [

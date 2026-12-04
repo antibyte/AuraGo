@@ -85,7 +85,10 @@
         try { current = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}') || {}; } catch (err) { current = {}; }
         var next = Object.assign({}, current, {
             quality: oneOf('quality', ['auto', 'low', 'medium', 'high', 'ultra'], current.quality || 'auto'),
-            view: oneOf('view', ['3d', '2d'], current.view || '3d')
+            view: oneOf('view', ['3d', '2d'], current.view || '3d'),
+            // the starter help of a new career: off unless asked for, written every run because the settings persist
+            guideNew: oneOf('guide', ['on', 'off'], 'off') === 'on',
+            textSize: oneOf('text', ['normal', 'large', 'xlarge'], current.textSize || 'normal')
         });
         try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch (err) { console.warn('[harness] settings not stored', err); }
     }

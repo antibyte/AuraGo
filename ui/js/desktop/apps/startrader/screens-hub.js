@@ -81,6 +81,9 @@
         let emblemNode = null;
         let emblemKey = '';
         let tabsKey = '';
+        let guideUi = null;
+        let starting = false;
+        let coachShown = false;
 
         const img = el('img', { className: 'stt-backdrop__img', attrs: { alt: '', decoding: 'async' } });
         img.hidden = true;
@@ -92,6 +95,15 @@
         const content = el('main', { className: 'stt-hub__content stt-scroll' });
         const foot = el('footer', { className: 'stt-hub__foot' });
         const rootEl = el('section', { className: ['stt-screen', 'stt-hub'], data: { tab: tabId } }, [backdrop, head, band, tabHost, content, foot]);
+        // the starter help (coach bar under the tabs, welcome card over the tab area, highlight ring); optional
+        if (ST.screens.guide && typeof ST.screens.guide.create === 'function') {
+            guideUi = safe(() => ST.screens.guide.create({ ctx: ctx, kit: kit, rootEl: rootEl, content: content, tabHost: tabHost, foot: foot, tab: () => tabId }), null);
+            if (guideUi) {
+                rootEl.insertBefore(guideUi.coach, content);
+                rootEl.appendChild(guideUi.overlay);
+                rootEl.appendChild(guideUi.ring);
+            }
+        }
 
         // a fade at the lower edge of the tab content shows that there is more below, only while there is
         function updateMore() {
@@ -353,6 +365,8 @@
         function switchTab(id, params) {
             const want = avail[id] ? id : 'market';
             const next = ctx.screen(want);
+            const prevTab = tabId;
+            if (guideUi && !starting && want !== prevTab) safe(() => guideUi.tabChanged(want, prevTab), null);
             if (activeScreen && activeScreen !== next) {
                 try {
                     activeScreen.hide();
@@ -393,7 +407,7 @@
             const hintText = el('span', { className: 'stt-hub__hint-text' });
             const hint = el('button', {
                 className: 'stt-hub__hint', attrs: { type: 'button' }, signal: ctx.signal,
-                on: { click: () => { if (hint.dataset.tab) ctx.actions.tab(hint.dataset.tab, hint.dataset.tab === 'status' ? { section: 'ship' } : undefined); } }
+                on: { click: () => { if (guideUi) guideUi.unhide(); if (hint.dataset.tab) ctx.actions.tab(hint.dataset.tab, hint.dataset.tab === 'status' ? { section: 'ship' } : undefined); } }
             }, [hintText]);
             hint.hidden = true;
             const launch = kit.button({
@@ -444,6 +458,7 @@
             const world = ctx.world();
             const go = () => {
                 if (world) safe(() => ST.player.clearTrip(world), null);
+                if (world && ST.guide && typeof ST.guide.onLaunch === 'function') safe(() => ST.guide.onLaunch(world), null);
                 return ctx.actions.launch();
             };
             const stats = world ? safe(() => ST.ships.stats(world.player.ship), null) : null;
@@ -479,7 +494,8 @@
             } else if (!hasHop && !course) {
                 const tipsOff = !!(world.flags && world.flags.tipsOff);
                 const step = tipsOff ? null : openStep(world);
-                if (tipsOff) {
+                // the coach bar says the next step itself: the chip stays quiet while it shows
+                if (tipsOff || (guideUi && guideUi.coachVisible())) {
                     text = '';
                 } else if (step) {
                     text = fill('startrader.hub.nextStep', { step: t('startrader.hub.step.' + step.id) });
@@ -499,7 +515,16 @@
 
         function renderAll() {
             part(renderHead, 'head');
+            if (guideUi) part(() => { guideUi.update(); coachShown = guideUi.coachVisible(); }, 'guide');
             part(updateFooter, 'footer');
+        }
+
+        // the footer chip stays quiet while the coach bar shows: it follows the coach bar when that changes between refreshes
+        function syncChip() {
+            const now = guideUi.coachVisible();
+            if (now === coachShown) return;
+            coachShown = now;
+            if (shown) part(updateFooter, 'footer');
         }
 
         function show(params) {
@@ -511,6 +536,7 @@
                 return;
             }
             shown = true;
+            if (d && ST.guide && typeof ST.guide.begin === 'function') safe(() => ST.guide.begin(d.world, ctx.settings), null);
             if (!unsubProp && ST.propArt && typeof ST.propArt.onChange === 'function') {
                 unsubProp = ST.propArt.onChange(() => {
                     if (!shown) return;
@@ -533,10 +559,17 @@
                 content.replaceChildren(el('p', { className: 'stt-empty', text: t('startrader.hub.closed') }));
                 return;
             }
-            switchTab(tabId, p.params);
+            starting = true;
+            try {
+                switchTab(tabId, p.params);
+            } finally {
+                starting = false;
+            }
+            if (guideUi) part(() => { guideUi.update(); syncChip(); }, 'guide');
         }
 
         function hide() {
+            if (guideUi) safe(() => guideUi.hide(), null);
             shown = false;
             pressed = false;
             refreshWaiting = false;
@@ -574,6 +607,7 @@
         }
 
         function key(ev) {
+            if (guideUi && guideUi.key(ev)) return true;
             if (activeScreen && typeof activeScreen.key === 'function' && activeScreen.key(ev)) return true;
             const n = /^[1-7]$/.test(ev.key) ? Number(ev.key) - 1 : -1;
             if (n >= 0) {
@@ -603,10 +637,12 @@
 
         function frame(dt) {
             if (activeScreen && typeof activeScreen.frame === 'function') activeScreen.frame(dt);
+            if (guideUi) safe(() => { guideUi.frame(dt); syncChip(); }, null);
         }
 
         function dispose() {
             hide();
+            if (guideUi) safe(() => guideUi.dispose(), null);
             rootEl.remove();
         }
 

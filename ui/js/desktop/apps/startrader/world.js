@@ -123,7 +123,7 @@
             diplo: {}, markets: {}, merchants: {}, known: {},
             missions: { active: [], boards: {}, done: 0, taken: {} },
             events: [], news: [], log: [],
-            flags: { newsSeq: 0, lastDock: dockId, startDay: day },
+            flags: { newsSeq: 0, lastDock: dockId, startDay: day, guide: 1 },
             settings: { difficulty: difficulty }, course: null
         };
         diplo(world, loc.g);

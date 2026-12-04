@@ -33,7 +33,7 @@
 
     const DEFAULTS = Object.freeze({
         music: 0.7, sfx: 0.8, muted: false, quality: 'auto', view: '3d', reducedMotion: false, grain: true, controls: 'keys',
-        lastSlot: 'auto', textSize: 'normal'
+        lastSlot: 'auto', textSize: 'normal', guideNew: true
     });
     const ENUMS = {
         quality: ['auto', 'low', 'medium', 'high', 'ultra'], view: ['3d', '2d'], controls: ['keys', 'mouse'], lastSlot: SLOTS,
@@ -53,7 +53,7 @@
             music: level(o.music, DEFAULTS.music), sfx: level(o.sfx, DEFAULTS.sfx), muted: o.muted === true,
             quality: DEFAULTS.quality, view: DEFAULTS.view, reducedMotion: o.reducedMotion === true,
             grain: typeof o.grain === 'boolean' ? o.grain : DEFAULTS.grain, controls: DEFAULTS.controls, lastSlot: DEFAULTS.lastSlot,
-            textSize: DEFAULTS.textSize
+            textSize: DEFAULTS.textSize, guideNew: typeof o.guideNew === 'boolean' ? o.guideNew : DEFAULTS.guideNew
         };
         Object.keys(ENUMS).forEach((key) => {
             if (typeof o[key] === 'string' && ENUMS[key].indexOf(o[key]) >= 0) out[key] = o[key];
