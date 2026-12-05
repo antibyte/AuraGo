@@ -1,0 +1,284 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"aurago/internal/desktop"
+
+	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/launcher"
+	"github.com/go-rod/rod/lib/proto"
+)
+
+// TestWasBasAppBrowser is exit criterion 1 of WasBas P2 (Part 0 section 2). The real desktop shell and the real
+// WasBas modules run in the installed Chrome. The workspace file routes, the WasBas routes and the sandboxed runner
+// page come from the real server code. The test creates a project, types a program with an error, fixes it, runs it,
+// starts an endless loop, clicks a window title bar during the loop, stops the loop and saves. Gated by
+// AURAGO_RUN_BROWSER_SMOKE=1:
+//
+//	AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestWasBasAppBrowser -count=1 -timeout 15m
+
+const (
+	wbnbWin      = `.vd-window[data-app-id="wasbas"]`
+	wbnbRoot     = wbnbWin + ` [data-wb="app"]`
+	wbnbLoop     = "' Smoke\nPrint \"Looping\"\nDo: Loop\n"
+	wbnbManifest = "{\n  \"entry\": \"src/main.bas\"\n}\n"
+)
+
+// wbnbRunState is the run state the app root exposes as data attributes.
+type wbnbRunState struct {
+	Run      string `json:"run"`
+	Exit     string `json:"exit"`
+	Seq      int    `json:"seq"`
+	Replaced string `json:"replaced"`
+}
+
+func wbnbRead(t *testing.T, name string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "ui", filepath.FromSlash(name)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}
+
+func wbnbJS(s string) string {
+	data, _ := json.Marshal(s)
+	return string(data)
+}
+
+// wbnbWords merges the English desktop and WasBas words into one map.
+func wbnbWords(t *testing.T) map[string]string {
+	t.Helper()
+	words := map[string]string{}
+	for _, dir := range []string{"desktop", "wasbas"} {
+		part := map[string]string{}
+		if err := json.Unmarshal([]byte(wbnbRead(t, "lang/"+dir+"/en.json")), &part); err != nil {
+			t.Fatal(err)
+		}
+		for key, value := range part {
+			words[key] = value
+		}
+	}
+	return words
+}
+
+// wbnbPage serves the desktop shell, the ui tree, the real workspace file routes and the real WasBas routes (check,
+// build, format, reference, examples, runner page). It opens the page in the installed Chrome and returns it.
+func wbnbPage(t *testing.T, s *Server) *rod.Page {
+	t.Helper()
+	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(wbnbRead(t, "desktop.html"), "")
+	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
+	html = strings.Replace(html, "</body>", `<script>window.fixtureWords=`+wbnbRead(t, "lang/desktop/en.json")+`;window.t=(k,v)=>{let s=fixtureWords[k]||k;for(const [key,value] of Object.entries(v||{}))s=s.replaceAll('{{'+key+'}}',value).replaceAll('{'+key+'}',value);return s;};window.fixtureErrors=[];window.failedWasBas=[];addEventListener('error',e=>fixtureErrors.push(e.message));addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));window.WebSocket=class extends EventTarget{close(){}};</script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><script src="/audit-shell.js"></script></body>`, 1)
+	shell := wbnbRead(t, "js/desktop/bundles/main.bundle.js")
+	cut := strings.LastIndex(shell, "    ensureDesktopRadialMenuAnchor();")
+	if cut < 0 {
+		t.Fatal("startup seam missing in main.bundle.js")
+	}
+	shell = shell[:cut] + `window.auditTest={state,openApp,closeWindow};` + shell[cut:]
+	settings := desktop.DesktopSettingDefaults()
+	for key, value := range map[string]string{"windows.restore_session": "false", "windows.animations": "false", "pet.enabled": "false", "phone_gadget.enabled": "false", "desktop.show_widgets": "false"} {
+		settings[key] = value
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("/", http.FileServer(http.Dir(filepath.Join("..", "..", "ui"))))
+	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, html)
+	})
+	mux.HandleFunc("/audit-shell.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript")
+		fmt.Fprint(w, shell)
+	})
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/api/desktop/bootstrap" {
+			_ = json.NewEncoder(w).Encode(map[string]any{"enabled": true, "builtin_apps": desktop.BuiltinApps(), "installed_apps": []any{}, "widgets": []any{}, "shortcuts": []any{}, "desktop_files": []any{}, "workspace": map[string]any{"readonly": false}, "settings": settings})
+		} else {
+			fmt.Fprint(w, `{"status":"ok","files":[],"pets":[],"settings":{},"enabled":false}`)
+		}
+	})
+	mux.Handle("/api/desktop/files", handleDesktopFiles(s))
+	mux.Handle("/api/desktop/file", handleDesktopFile(s))
+	registerWasBasRoutes(mux, s)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	chrome, ok := launcher.LookPath()
+	if !ok {
+		t.Skip("no Chrome or Chromium is installed")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Minute)
+	t.Cleanup(cancel)
+	l := launcher.New().Context(ctx).Bin(chrome).Headless(true).NoSandbox(true).Set("disable-gpu").Set("disable-dev-shm-usage")
+	control, err := l.Launch()
+	if err != nil {
+		t.Skipf("the browser did not start: %v", err)
+	}
+	t.Cleanup(l.Cleanup)
+	browser := rod.New().Context(ctx).ControlURL(control)
+	if err := browser.Connect(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = browser.Close() })
+	page := browser.MustPage().Timeout(11 * time.Minute)
+	t.Cleanup(func() { _ = page.Close() })
+	page.MustSetViewport(1280, 900, 1, false)
+	page.MustNavigate(srv.URL + "/fixture").MustWaitLoad()
+	page.MustWait(`()=>!!window.auditTest?.state.ws`)
+	page.MustEval(`(words)=>Object.assign(fixtureWords, words)`, wbnbWords(t))
+	// Record every failed request to the WasBas API and to the workspace file route (not the listing route, which
+	// answers 400 by design for the missing WasBas folder before the first project exists).
+	page.MustEval(`()=>{const real=window.fetch.bind(window);window.fetch=async(...args)=>{const url=String(args[0]&&args[0].url||args[0]);const mine=url.includes('/api/wasbas/')||/\/api\/desktop\/file(\?|$)/.test(url);try{const res=await real(...args);if(mine&&!res.ok)failedWasBas.push(res.status+' '+url);return res;}catch(e){if(mine)failedWasBas.push('network '+url+' '+e);throw e;}};}`)
+	return page
+}
+
+// wbnbDump describes the visible state of the app for a failure message.
+func wbnbDump(page *rod.Page) string {
+	var state string
+	_ = rod.Try(func() {
+		state = page.Timeout(10*time.Second).MustEval(`(sel)=>{const root=document.querySelector(sel);const text=(root?root.innerText:'(no WasBas root)').replace(/\s+/g,' ').slice(0,2000);return JSON.stringify({errors:window.fixtureErrors,failed:window.failedWasBas,data:root?Object.assign({},root.dataset):null,app:text});}`, wbnbRoot).String()
+	})
+	return state
+}
+
+func wbnbWait(t *testing.T, page *rod.Page, step, expr string) {
+	t.Helper()
+	if err := rod.Try(func() { page.Timeout(90 * time.Second).MustWait(expr) }); err != nil {
+		t.Fatalf("step %q did not happen: %v\nwaited for: %s\nstate: %s", step, err, expr, wbnbDump(page))
+	}
+}
+
+// wbnbClick waits for a selector to exist and be enabled, then clicks it.
+func wbnbClick(t *testing.T, page *rod.Page, step, selector string) {
+	t.Helper()
+	wbnbWait(t, page, step, `()=>{const e=document.querySelector(`+wbnbJS(selector)+`);return !!e&&!e.disabled;}`)
+	page.MustEval(`(s)=>document.querySelector(s).click()`, selector)
+}
+
+// wbnbSetText replaces the editor text through a CodeMirror transaction marked as typing, so the app sees a user edit.
+func wbnbSetText(t *testing.T, page *rod.Page, step, text string) {
+	t.Helper()
+	if err := rod.Try(func() {
+		page.Timeout(30*time.Second).MustEval(`async(sel,text)=>{const {EditorView}=await import('/js/vendor/codemirror-bundle.esm.js');const view=EditorView.findFromDOM(document.querySelector(sel+' .cm-editor'));if(!view)throw new Error('no CodeMirror view');view.dispatch({changes:{from:0,to:view.state.doc.length,insert:text},userEvent:'input.type'});}`, wbnbWin, text)
+	}); err != nil {
+		t.Fatalf("step %q: setting the editor text failed: %v\nstate: %s", step, err, wbnbDump(page))
+	}
+}
+
+func wbnbState(t *testing.T, page *rod.Page) wbnbRunState {
+	t.Helper()
+	raw := page.MustEval(`(sel)=>{const r=document.querySelector(sel);return JSON.stringify(r?{run:r.dataset.runState,exit:r.dataset.lastExit,seq:Number(r.dataset.exitSeq),replaced:r.dataset.runReplaced}:{});}`, wbnbRoot).String()
+	var st wbnbRunState
+	if err := json.Unmarshal([]byte(raw), &st); err != nil {
+		t.Fatalf("read the run state %q: %v", raw, err)
+	}
+	return st
+}
+
+func TestWasBasAppBrowser(t *testing.T) {
+	if os.Getenv("AURAGO_RUN_BROWSER_SMOKE") != "1" {
+		t.Skip("set AURAGO_RUN_BROWSER_SMOKE=1 to run the WasBas browser smoke test")
+	}
+	s, _, _ := testDesktopPermissionServer(t)
+	configureDesktopAppsHandlerTest(t, s)
+	s.Logger = slog.Default()
+	s.Cfg.Auth.Enabled = false
+	page := wbnbPage(t, s)
+
+	// 1. Open WasBas and create the project "Smoke" through the New project dialog.
+	page.MustEval(`()=>auditTest.openApp('wasbas')`)
+	wbnbClick(t, page, "the new-project button is ready", wbnbWin+` [data-wb="new-project"]`)
+	wbnbWait(t, page, "the project name dialog opens", `()=>!!document.querySelector('.vd-modal .vd-modal-input')`)
+	page.MustEval(`()=>{const input=document.querySelector('.vd-modal .vd-modal-input');input.value='Smoke';document.querySelector('.vd-modal [type="submit"]').click();}`)
+
+	// 2. The project opens with the template program in the editor.
+	wbnbWait(t, page, "the project opens", `()=>document.querySelector(`+wbnbJS(wbnbRoot)+`)?.dataset.project==='WasBas/Smoke'`)
+	wbnbWait(t, page, "the editor shows the template", `()=>(document.querySelector(`+wbnbJS(wbnbWin+` .cm-content`)+`)?.textContent||'').includes('Hello, WasBas!')`)
+
+	// 3. A program with an undeclared name: Problems shows WB2001 on line 3.
+	wbnbSetText(t, page, "the program with an error is typed", "' Smoke\nPrint \"Hello, smoke\"\nPrint missing\n")
+	wbnbWait(t, page, "Problems shows WB2001 on line 3", `()=>!!document.querySelector(`+wbnbJS(wbnbWin+` [data-wb="problem"][data-code="WB2001"][data-line="3"]`)+`)`)
+
+	// 4. The fix empties Problems.
+	wbnbSetText(t, page, "the fixed program is typed", "' Smoke\nPrint \"Hello, smoke\"\nPrint 6 * 7\n")
+	wbnbWait(t, page, "Problems is empty", `()=>!!document.querySelector(`+wbnbJS(wbnbWin+` [data-wb="problems"][data-count="0"]`)+`)`)
+
+	// 5. Run: the program ends with done, and the runner's output reaches the console panel.
+	wbnbClick(t, page, "the run button is ready", wbnbWin+` [data-wb="run"]`)
+	wbnbWait(t, page, "the program finishes", `()=>{const r=document.querySelector(`+wbnbJS(wbnbRoot)+`);return r?.dataset.lastExit==='done'&&Number(r.dataset.exitSeq)>=1;}`)
+	if out := page.MustEval(`(sel)=>document.querySelector(sel)?.textContent||''`, wbnbWin+` [data-wb="console-out"]`).String(); !strings.Contains(out, "Hello, smoke") || !strings.Contains(out, "42") {
+		t.Fatalf("console output = %q, want Hello, smoke and 42\nstate: %s", out, wbnbDump(page))
+	}
+
+	// 6. An endless loop runs.
+	wbnbSetText(t, page, "the endless loop is typed", wbnbLoop)
+	before := wbnbState(t, page).Seq
+	wbnbClick(t, page, "the run button is ready for the loop", wbnbWin+` [data-wb="run"]`)
+	wbnbWait(t, page, "the loop is running", `()=>document.querySelector(`+wbnbJS(wbnbRoot)+`)?.dataset.runState==='running'`)
+
+	// 7. The desktop answers a click during the loop: another window becomes active, then a real mouse click on the
+	// WasBas title bar makes WasBas the active window again while the loop keeps running.
+	page.MustEval(`()=>auditTest.openApp('calculator')`)
+	wbnbWait(t, page, "the calculator becomes the active window", `()=>auditTest.state.windows.get(auditTest.state.activeWindowId)?.appId==='calculator'`)
+	raw := page.MustEval(`()=>{const calc=[...auditTest.state.windows.values()].find(w=>w.appId==='calculator');calc.element.style.top='460px';const win=[...auditTest.state.windows.values()].find(w=>w.appId==='wasbas');const r=win.element.querySelector('.vd-window-title').getBoundingClientRect();const x=Math.round(r.left+Math.min(r.width/2,40)),y=Math.round(r.top+r.height/2);const hit=document.elementFromPoint(x,y);return JSON.stringify({x,y,inside:!!hit&&win.element.contains(hit),id:String(win.id)});}`).String()
+	var target struct {
+		X      float64 `json:"x"`
+		Y      float64 `json:"y"`
+		Inside bool    `json:"inside"`
+		ID     string  `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(raw), &target); err != nil || !target.Inside {
+		t.Fatalf("no free point on the WasBas title bar: %s (%v)\nstate: %s", raw, err, wbnbDump(page))
+	}
+	page.Mouse.MustMoveTo(target.X, target.Y).MustClick(proto.InputMouseButtonLeft)
+	wbnbWait(t, page, "the title bar click activates WasBas during the loop", `()=>String(auditTest.state.activeWindowId)===`+wbnbJS(target.ID))
+	if st := wbnbState(t, page); st.Run == "idle" || st.Seq != before {
+		t.Fatalf("the loop ended before Stop: %+v (exit count before the run: %d)\nstate: %s", st, before, wbnbDump(page))
+	}
+
+	// 8. Stop: the runner reports stopped within 1 s, through its own wb:exit (not the 500 ms frame replacement).
+	raw = page.MustEval(`async(sel)=>{const root=document.querySelector(sel);const before=Number(root.dataset.exitSeq);const t0=performance.now();root.querySelector('[data-wb="stop"]').click();while(performance.now()-t0<5000){if(Number(root.dataset.exitSeq)>before)return JSON.stringify({ms:Math.round(performance.now()-t0),exit:root.dataset.lastExit,replaced:root.dataset.runReplaced});await new Promise(r=>setTimeout(r,10));}return JSON.stringify({ms:-1,exit:root.dataset.lastExit,replaced:root.dataset.runReplaced});}`, wbnbRoot).String()
+	var stop struct {
+		Ms       int    `json:"ms"`
+		Exit     string `json:"exit"`
+		Replaced string `json:"replaced"`
+	}
+	if err := json.Unmarshal([]byte(raw), &stop); err != nil {
+		t.Fatalf("stop timing %q: %v", raw, err)
+	}
+	if stop.Ms < 0 || stop.Ms > 1000 || stop.Exit != "stopped" || stop.Replaced != "false" {
+		t.Fatalf("Stop = %+v, want stopped within 1000 ms without replacing the runner frame\nstate: %s", stop, wbnbDump(page))
+	}
+
+	// 9. Save: the tab turns clean and the workspace holds the loop program and the template manifest.
+	wbnbClick(t, page, "the save button is ready", wbnbWin+` [data-wb="save"]`)
+	wbnbWait(t, page, "the saved tab is clean", `()=>!!document.querySelector(`+wbnbJS(wbnbWin+` [data-wb="tab"][data-path="src/main.bas"][data-dirty="false"]`)+`)`)
+	dir := filepath.Join(s.Cfg.VirtualDesktop.WorkspaceDir, "WasBas", "Smoke")
+	if got, err := os.ReadFile(filepath.Join(dir, "src", "main.bas")); err != nil || string(got) != wbnbLoop {
+		t.Fatalf("src/main.bas on disk = %q (%v), want %q", got, err, wbnbLoop)
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "wasbas.json")); err != nil || string(got) != wbnbManifest {
+		t.Fatalf("wasbas.json on disk = %q (%v), want %q", got, err, wbnbManifest)
+	}
+
+	// 10. No script error and no failed request to the WasBas API or the workspace file route during the whole run.
+	if got := page.MustEval(`()=>JSON.stringify(window.fixtureErrors)`).String(); got != "[]" {
+		t.Fatalf("script errors in the page: %s\nstate: %s", got, wbnbDump(page))
+	}
+	if got := page.MustEval(`()=>JSON.stringify(window.failedWasBas)`).String(); got != "[]" {
+		t.Fatalf("failed requests to /api/wasbas/ or /api/desktop/file: %s\nstate: %s", got, wbnbDump(page))
+	}
+}
