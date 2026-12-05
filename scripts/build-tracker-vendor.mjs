@@ -826,18 +826,22 @@ function stbVorbisLicense(src) {
     return lines.slice(start, end).join('\n').trimEnd() + '\n';
 }
 
-function licenseFiles(openmptSrc, hvlSrc) {
+function licenseFiles(openmptSrc, hvlSrc, uadePrep) {
     return {
         'licenses/libopenmpt-BSD-3-Clause.txt': readText(path.join(openmptSrc, 'LICENSE')),
         'licenses/miniz-MIT.txt': readText(path.join(openmptSrc, 'include', 'miniz', 'LICENSE')),
         'licenses/minimp3-CC0-1.0.txt': readText(path.join(openmptSrc, 'include', 'minimp3', 'LICENSE')),
         'licenses/stb_vorbis-MIT-or-Unlicense.txt': stbVorbisLicense(openmptSrc),
-        'licenses/hivelytracker-BSD-3-Clause.txt': readText(path.join(hvlSrc, 'LICENSE'))
+        'licenses/hivelytracker-BSD-3-Clause.txt': readText(path.join(hvlSrc, 'LICENSE')),
+        'licenses/uade-GPL-2.0.txt': readText(path.join(uadePrep.root, 'COPYING.GPL')),
+        'licenses/uade-LGPL-2.1.txt': readText(path.join(uadePrep.root, 'COPYING.LGPL')),
+        'licenses/uade-COPYING.txt': readText(path.join(uadePrep.root, 'COPYING')),
+        'licenses/bencodetools-BSD-2-Clause.txt': readText(path.join(uadePrep.bencode, 'LICENSE'))
     };
 }
 
 function licensesMd() {
-    const o = SOURCES.libopenmpt, h = SOURCES.hivelytracker;
+    const o = SOURCES.libopenmpt, h = SOURCES.hivelytracker, u = SOURCES.uade, b = SOURCES.bencodetools;
     return [
         '# Synth Studio Tracker engines: licences',
         '',
@@ -851,20 +855,29 @@ function licensesMd() {
         '| openmpt.wasm | stb_vorbis, bundled with libopenmpt ' + o.version + ' | bundled | MIT OR Unlicense | licenses/stb_vorbis-MIT-or-Unlicense.txt |',
         '| hvl.wasm | HivelyTracker replayer hvl2wav/replay.c (' + h.repo + ') | commit ' + h.commit + ' | BSD-3-Clause | licenses/hivelytracker-BSD-3-Clause.txt |',
         '| openmpt.wasm, hvl.wasm | AuraGo tracker glue (tools/tracker-wasm/glue) | this repository | MIT | SPDX headers in the glue sources |',
+        '| uade.wasm | UADE uadecore and libuade (' + u.repo + ') | ' + u.version + ', commit ' + u.commit + ' | GPL-2.0-or-later | licenses/uade-GPL-2.0.txt, licenses/uade-COPYING.txt |',
+        '| uade.wasm | bencodetools (' + b.repo + ') | commit ' + b.commit + ' | BSD-2-Clause | licenses/bencodetools-BSD-2-Clause.txt |',
+        '| uade.wasm | AuraGo UADE glue (tools/tracker-wasm/glue/uade_*.c, glue/uade-include) and patches | this repository | GPL-2.0-or-later | licenses/uade-GPL-2.0.txt |',
+        '| uade-players.bin | UADE score (amigasrc/score) | ' + u.version + ' | LGPL-2.1-or-later | licenses/uade-LGPL-2.1.txt |',
+        '| uade-players.bin | UADE eagleplayers (players/) | ' + u.version + ' | various, stated inside each player binary; shipped as the UADE tree ships them | licenses/uade-COPYING.txt |',
+        '| sources.zip | Corresponding source of uade.wasm (UADE, bencodetools, glue, patches, build script) | this build | as its contents | README-SOURCES.txt inside |',
         '',
         'libopenmpt: Copyright (c) 2004-2026 OpenMPT Project Developers and Contributors, Copyright (c) 1997-2003 Olivier Lapicque.',
-        'HivelyTracker: Copyright (c) 2006-2018 Pete Gordon. The full licence texts are in `licenses/`.',
+        'HivelyTracker: Copyright (c) 2006-2018 Pete Gordon. bencodetools: Copyright (C) 2009-2020 Heikki Orsila.',
+        'UADE: see licenses/uade-COPYING.txt for its authors and terms. uade.wasm is GPL-2.0-or-later; the browser combination',
+        'containing it follows GPL terms, and sources.zip holds its corresponding source. The full licence texts are in `licenses/`.',
         ''
     ].join('\n');
 }
 
 function writeArtefacts(outDir, built) {
-    const texts = { ...licenseFiles(built.openmpt.src, built.hvl.src), 'LICENSES.md': licensesMd() };
+    const texts = { ...licenseFiles(built.openmpt.src, built.hvl.src, built.uade.uade), 'LICENSES.md': licensesMd() };
     for (const [name, text] of Object.entries(texts)) {
         const f = path.join(outDir, ...name.split('/'));
         mkdirp(path.dirname(f));
         fs.writeFileSync(f, lf(text));
     }
+    fs.writeFileSync(path.join(outDir, SOURCES_ZIP), sourcesZip(built.uade.uade));
     const manifest = {
         schema: 1,
         abi: Abi.ABI_VERSION,
@@ -874,7 +887,7 @@ function writeArtefacts(outDir, built) {
         files: {}
     };
     for (const engine of Object.keys(ENGINES)) manifest.engines[engine] = built[engine].info;
-    const names = [...Object.values(ENGINES).map((e) => e.file), ...Object.keys(texts)].sort();
+    const names = [...Object.values(ENGINES).map((e) => e.file), UADE_PLAYERS_FILE, SOURCES_ZIP, ...Object.keys(texts)].sort();
     for (const name of names) {
         const b = fs.readFileSync(path.join(outDir, ...name.split('/')));
         manifest.files[name] = { bytes: b.length, sha256: sha256(b) };

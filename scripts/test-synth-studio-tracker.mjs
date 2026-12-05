@@ -879,6 +879,9 @@ function p5TfmxMdat() {
   const b = new Uint8Array(2048);
   const head = 'TFMX-SONG by';
   for (let i = 0; i < head.length; i++) b[i] = head.charCodeAt(i);
+  // Check2 of the TFMX player also wants even, positive track-step offsets at 1536 and 2044.
+  b[1536 + 2] = 0x06; b[1536 + 3] = 0x08; // 1544
+  b[2044 + 2] = 0x06; b[2044 + 3] = 0x10; // 1552
   return b;
 }
 
