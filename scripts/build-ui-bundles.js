@@ -148,6 +148,16 @@ const jsBundles = [
       'ui/js/desktop/apps/synth-studio-rb338-sequencer.js'
     ]
   },
+  {
+    out: 'ui/js/desktop/bundles/synth-studio-tracker.bundle.js',
+    parts: [
+      'ui/js/desktop/apps/synth-studio-tracker-files.js',
+      'ui/js/desktop/apps/synth-studio-tracker-keys.js',
+      'ui/js/desktop/apps/synth-studio-tracker-lists.js',
+      'ui/js/desktop/apps/synth-studio-tracker-editor.js',
+      'ui/js/desktop/apps/synth-studio-tracker.js'
+    ]
+  },
   { out: 'ui/js/desktop/aura-desktop-sdk.js', parts: ['ui/js/desktop/icon-theme-resolver.js', 'ui/js/desktop/sdk-runtime.js'] },
   {
     out: 'ui/js/desktop/bundles/main.bundle.js',
