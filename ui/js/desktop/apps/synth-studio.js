@@ -51,9 +51,9 @@
         try { const savedScope = localStorage.getItem(SCOPE_KEY); if (SCOPE_MODES.includes(savedScope)) scopeMode = savedScope; } catch (_) {}
         const scopePeaks = new Float32Array(48);
         const TOUR_STEPS = [{ panel: 'notes', key: 'tour_arrange' }, { panel: 'sound', key: 'tour_sound' }, { panel: 'performance', key: 'tour_performance' }, { key: 'tour_record' }, { key: 'tour_export' }];
-        const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_perform', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338' };
+        const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_perform', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338', tracker: 'shortcuts_tracker' };
 
-        let workspace, composer, stage, strudel, rb338, parameterGesture = null;
+        let workspace, composer, stage, strudel, rb338, tracker, parameterGesture = null;
         let live = new Map(), storageState = {}, midiState = {}, generation = 0, ready = false;
         const timers = new Set(), later = (fn, delay) => { const timer = setTimeout(() => { timers.delete(timer); fn(); }, delay); timers.add(timer); };
         const eventCount=p => p.tracks.reduce((total, t) => total + (t.automation?.length || 0) + t.clips.reduce((clipTotal, c) => clipTotal + c.notes.length + c.controllers.length, 0), 0);
@@ -187,13 +187,14 @@
             onTour: () => { tourIndex = 0; renderTour(); },
             onMix: () => { renderMixer(); renderMaster(); },
             onPanel: () => { refreshFooterHint(); },
-            onRb338: active => { if (active) ensureRb338(); rb338?.activate?.(active); }
+            onRb338: active => { if (active) ensureRb338(); rb338?.activate?.(active); },
+            onTracker: active => { if (active) ensureTracker(); tracker?.activate?.(active); }
         });
         workspace.setClip(!!editor.selection().clipId);
 
         strudel = window.SynthStudioStrudel.create(workspace.strudel, {
             tr, signal, blocked, readonly,
-            beforePlay: () => { rb338?.stop?.(); generation++; composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
+            beforePlay: () => { rb338?.stop?.(); tracker?.stop?.(); generation++; composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
             confirm: () => ctx.confirmDialog?.(tr('workspace_strudel'), tr('strudel_replace'))
         });
 
@@ -202,13 +203,25 @@
                 rb338 = window.SynthStudioRB338.create(workspace.rb338, {
                     tr, esc, signal, root, windowId: id, notice, blocked, readonly,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
-                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    beforePlay: () => { generation++; strudel?.stop(); tracker?.stop?.(); composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
                     sendToArrange
                 });
             }
             return rb338;
         }
         if (workspace.isRb338?.()) ensureRb338()?.activate?.(true, { restored: true });
+        function ensureTracker() {
+            if (!tracker && !disposed && window.SynthStudioTracker) {
+                tracker = window.SynthStudioTracker.create(workspace.tracker, {
+                    tr, esc, signal, root, windowId: id, notice, blocked, readonly, ctx,
+                    confirm: (title, text) => ctx.confirmDialog?.(title, text),
+                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    sendToArrange
+                });
+            }
+            return tracker;
+        }
+        if (workspace.isTracker?.()) ensureTracker()?.activate?.(true, { restored: true });
 
         composer = window.SynthStudioCompose.create(workspace.performance, {
             tr, esc, signal, project,
@@ -821,7 +834,7 @@
             find('[data-position]').textContent = String(Math.floor(cursor / BAR) + 1).padStart(2, '0') + ' : ' + String(Math.floor(cursor % BAR / PPQ) + 1).padStart(2, '0');
         }
         async function play(at = cursor, override, onStarted) {
-            strudel?.stop(); rb338?.stop?.();
+            strudel?.stop(); rb338?.stop?.(); tracker?.stop?.();
             if (disposed || busy) return;
             composer?.stop();
             const epoch = ++generation;
@@ -839,7 +852,7 @@
         }
         function panic() { for (const [key, n] of [...live.entries()]) noteOff(Number(key.split(':')[1]), performance.now(), n.channel); audio.panic?.(); }
         function stop(reset = false, keepPreview = false) {
-            strudel?.stop(); generation++;
+            strudel?.stop(); tracker?.stop?.(); generation++;
             if (!keepPreview) composer?.stop();
             stage?.stop();
             const tick = audio.stop();
@@ -1318,7 +1331,7 @@
         }, { signal });
 
         const keyboard = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72 };
-        const MODE_KEYS = { '1': 'notes', '2': 'sound', '3': 'performance', '4': 'mix', '5': 'strudel', '6': 'rb338' };
+        const MODE_KEYS = { '1': 'notes', '2': 'sound', '3': 'performance', '4': 'mix', '5': 'strudel', '6': 'rb338', '7': 'tracker' };
         root.addEventListener('keydown', e => {
             if (e.defaultPrevented || e.target.matches('input,textarea,select') || e.repeat) return;
             if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -1334,6 +1347,8 @@
             }
             // The RB-338 rack owns the keyboard while its tab is shown.
             if (workspace.isRb338?.()) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); return; }
+            // The Tracker panel owns the keyboard, including Ctrl+S, while its tab is shown.
+            if (workspace.isTracker?.()) return;
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); storage.save(e.shiftKey).catch(fail); return; }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); updatedHistory(e.shiftKey ? 'redo' : 'undo'); return; }
             if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1346,7 +1361,7 @@
         document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal });
         document.addEventListener('aurago:desktop-policy', e => { if (typeof e.detail?.readonly === 'boolean') { revoked = e.detail.readonly; ctx.readonly = revoked; if (revoked) stop(); refresh(); } }, { signal });
         document.addEventListener('aurago:auth-ended', () => dispose(id), { signal });
-        window.addEventListener('beforeunload', e => { if (storage.state.dirty || rb338?.isModified?.()) { e.preventDefault(); e.returnValue = ''; } }, { signal });
+        window.addEventListener('beforeunload', e => { if (storage.state.dirty || rb338?.isModified?.() || tracker?.isModified?.()) { e.preventDefault(); e.returnValue = ''; } }, { signal });
         window.addEventListener('pagehide', () => dispose(id), { signal });
 
         const guard = async () => { stop(); await stage?.guard(); return storage.guard(); };
@@ -1370,11 +1385,12 @@
             dispose() {
                 if (disposed) return;
                 stage?.stop(); disposed = true; generation++;
-                cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); rbRelease?.(); rbRelease = null;
+                cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); tracker?.dispose?.(); rbRelease?.(); rbRelease = null;
                 panic(); timers.forEach(clearTimeout); timers.clear(); life.abort(); midi.dispose(); audio.dispose(); storage.dispose(); editor.dispose();
             },
             project: () => M.clone(project()),
-            editor, storage, stage, audio
+            editor, storage, stage, audio,
+            tracker: () => tracker
         };
         instances.set(id, instance);
         renderLibrary(); refresh();
