@@ -5966,9 +5966,18 @@ registration lives in `internal/desktop/types.go`.
   sun-above gradient and a per-clump tone in COLOR_0, and the trunk gets the matte `city.bark`
   material instead of the city's `city.bronze`. The kit GLBs stay exactly as authored: never
   rebuild them for a look change, the manifest and its hashes are the asset contract. Every
-  rebuilt crown stays inside the envelope and the triangle budget the kit spent on it, the
-  clumps are deterministic, and the per-tree variation comes from the instance colour and the
-  placement scale, never from new geometry. Verify
+  rebuilt crown stays inside the envelope and the triangle budget the kit spent on it (a
+  conifer inside the convex hull of the kit's tiers), the clumps are deterministic, and the
+  per-tree variation comes from the instance colour and the placement scale, never from new
+  geometry. Two plants of kit v2 are rebuilt the same way from the connected pieces of their
+  own leaf mesh (`PLANTS`, `isPlant`, `plantLayout`): the garden's conifers grow as skirts of
+  needles around a six-sided column that hides the kit's trunk and a lid that closes the crown
+  above its lowest tier, and the glass garden's stalks as folded leaves. `sysworld-experience.js`
+  hands their model to `foliage.upgrade` in `template()`,
+  and a kit whose leaf mesh is not shaped as expected is left as authored. They are plants, not
+  foliage designs: `isFoliage` stays false for them, so the scene's tree scale and colliders do
+  not change. Far away (LOD 2) every lobe and every conifer skirt draws the opaque tile of the
+  far leaves (`leafFar`) instead of cut-out cards. Verify
   `node scripts/test-system-world-foliage.mjs`.
 - Look by time of day: bloom and exposure rise towards night; the day keeps thin fog, low
   sea mist and restrained ambient fill for readable shadows. The spire reactor keeps a dim
@@ -7171,7 +7180,8 @@ registration lives in `internal/desktop/types.go`.
   `ui/js/vendor/system-world/`; never classic-script load this source.
 - `sysworld-furniture-lod.js` - Furniture near and far instance sets: the thresholds (`FURNITURE_LOD`, `nearFlag`), the designs that get sets (`setDesigns`) and the instanced sets `sysworld-scene.js` syncs.
 - `sysworld-foliage.js` - Runtime foliage: the leaf clumps, the bark material, the per-tree
-  tone and scale, and the model upgrade that replaces the kit's soft part with them.
+  tone and scale, the kit v2 plants (garden conifers, glass garden leaves) and the model
+  upgrade that replaces the kit's soft part with them.
 - `sysworld-windows.js` - The shared `city.window` material: interior-mapped rooms, wall tones (`WINDOW_TONES`), the glass's own environment intensity (`WINDOW_ENV`) and the lit-room cap.
 - `sysworld-footing.js` - Pure footing: the critically damped height spring, the visitor's street hop (`HOP_SPEED`, `hopStep`), the two-bone leg solve, the stance weight and `adaptFeet` with the optional stair `snap`.
 - `sysworld-lobbies.js` - The lobby registry (podiums, stairs, halls, doors, wall and solid boxes) with `treadCentre` and `FOOT_HALF` for the feet on the flights.

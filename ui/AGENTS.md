@@ -619,8 +619,10 @@ New app-scoped prefixes must contain no `ad` substring; verify
   steer around furniture and each other, state-driven effects, a night
   atmosphere (aurora sky, stars, moon, sea, mist, drones, lamp cones,
   vignette/grain). The street trees and planted beds are rebuilt when the model
-  loads (`sysworld-foliage.js`): the kit GLBs stay as authored and the crowns grow
-  leaf clumps with a bark trunk instead of the city's bronze. The moon is drawn in the sky dome, not as a billboard, so it
+  loads (`sysworld-foliage.js`): the kit GLBs stay as authored, the crowns grow
+  leaf clumps with a bark trunk instead of the city's bronze, and the v2 gardens'
+  conifers and glass-house plants grow from the pieces of the kit's own leaf mesh.
+  The moon is drawn in the sky dome, not as a billboard, so it
   cannot show a square frame. Memory-archive hologram is fed by sanitized excerpts from
   `/api/desktop/system-world/memory-artifacts`, rendered as canvas text only.
   Optional Web Audio ambience pauses with the inactive scene. The same sound

@@ -13,7 +13,7 @@ City life (phase 4) runtime ownership, all in `ui/js/desktop/apps/`:
 | Concern | Owner |
 | --- | --- |
 | Wind value (direction, strength, gusts) | `sysworld-atmosphere.js` (`windAt`, `wind()`) |
-| Leaf sway (`city.leaf`, instanced draws above the low tier) | `sysworld-surfaces.js` (`SW_SWAY`, `setWind`) |
+| Leaf sway (`city.leaf`, instanced draws above the low tier) | `sysworld-surfaces.js` (`SW_SWAY`, `setWind`); the foliage materials adapt that block to their own units (`sysworld-foliage.js`) |
 | Banner cloth, near-gate, lawn and paving slabs, wiring of every new module | `sysworld-scene.js` |
 | Instanced pivoted parts | `sysworld-parts.js` |
 | Boats, buoys and instanced foam wakes | `sysworld-harbour.js` |

@@ -325,7 +325,7 @@ export async function createCity(host, options) {
   experience=createExperience(scene,{
     shadows:contact,
     camera,districts,tier,traffic,kit3:catalog3,reduced:()=>reduced,active:()=>visible&&!failed&&mode!=='map'&&!reduced&&!options.replaying?.(),
-    assetURL:file=>options.resourceURL('/3d/system-world/v2/'+file),surfaces,
+    assetURL:file=>options.resourceURL('/3d/system-world/v2/'+file),surfaces,foliage,
     clear:(from,to)=>traffic.clear(visitor,{...from,heading:0},{...to,heading:0},false),onFlight:state=>options.onFlight?.(state),
     onInteraction:options.onInteraction,onScope:state=>options.onScope?.(state),onDiscover:options.onDiscover,onSound:options.onSound,onGait:options.onGait,onTerminal:options.onTerminal,onSociety:options.onSociety,
     onEnvironment:indoor=>{weather.setIndoor(indoor);options.onEnvironment?.(indoor);},
