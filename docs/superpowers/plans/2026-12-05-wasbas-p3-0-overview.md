@@ -935,3 +935,11 @@ All six batches were applied with the plan applier to a scratch worktree (`D:/de
 - batch 5: goldens reviewed (flip counts N+1; swarm 103,500 sprite draws match its key script); `npm run test:wasbas` 203 cases, 1252 runs, 14 demos OK (Go goldens = Node in all three profiles);
 - batch 6: `TestWasBasGraphicsBrowser` and `TestWasBasAppBrowser` PASS (4.5 s and 4.1 s).
 No plan text needed a fix from the dry run.
+
+## 17. Execution (2026-12-05)
+
+- **Waves.** Wave 1: Parts A, B, C in parallel (2a701cceb … 3fa5e45ac); wave 2: Parts D, E, G in parallel (135e89753 … 84ad25793). After each wave the repo files were byte-identical to the dry-run tree (93 of 93 at the end, goldens included).
+- **Security review** (asset route, agent asset loader, decoders, runner messages): no Critical. Two Important findings, fixed:
+  - 4859a6512: the IDE answered asset requests from the project open *now*; it now uses the project folder captured when the run started (section 6.2).
+  - 9662d04d7: the browser decoded images and sounds before any size check. Amendment to P3-10: the runner reads image width and height from the header first (PNG, GIF, JPEG, WebP, BMP; any other format or a truncated header → error 53, a side outside 1…2048 → error 53) and reads a sound's duration from its container through an `<audio>` element first (not finite or outside (0, 120] seconds → error 53). Go's headless `LoadSound` only checks that the file exists, as before.
+- **Demo input.** 3e139e2ba: `catcher/expect.json` keeps only the SPACE start, so the scripted run catches the first star (final SCORE 10, LIVES 3); the plan's movement keys made the basket miss it.
