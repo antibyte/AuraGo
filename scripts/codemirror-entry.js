@@ -12,8 +12,12 @@ export {
   highlightActiveLine,
   gutter,
   GutterMarker,
+  hoverTooltip,
+  Decoration,
+  ViewPlugin,
+  WidgetType,
 } from '@codemirror/view';
-export { EditorState, Prec, Compartment, Text, ChangeSet } from '@codemirror/state';
+export { EditorState, Prec, Compartment, Text, ChangeSet, StateField, StateEffect, RangeSet } from '@codemirror/state';
 export {
   defaultKeymap,
   history,
@@ -66,8 +70,13 @@ export {
   bracketMatching,
   indentOnInput,
   StreamLanguage,
+  indentService,
+  LanguageSupport,
+  syntaxTree,
+  foldService,
+  StringStream,
 } from '@codemirror/language';
-export { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete';
+export { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap, snippetCompletion, startCompletion } from '@codemirror/autocomplete';
 export { lintKeymap, linter, lintGutter, setDiagnostics } from '@codemirror/lint';
 // Code Studio IDE package 2b: the LSP client core (ui/js/desktop/apps/code-studio/lsp.js). References, rename and
 // formatting of the library stay out; package 2c brings its own UI for them.

@@ -120,6 +120,9 @@ func TestCodeMirrorBundleExportsYAMLAndLint(t *testing.T) {
 		// Code Studio IDE package 2b: the LSP client core and the state pieces its workspace needs.
 		"LSPClient", "LSPPlugin", "Workspace", "serverCompletion", "hoverTooltips", "signatureHelp", "showSignatureHelp",
 		"serverDiagnostics", "jumpToDefinition", "jumpToDefinitionKeymap", "Text", "ChangeSet",
+		// WasBas IDE (P2-26): hover docs, decorations, state fields, the language services and completion snippets.
+		"hoverTooltip", "Decoration", "ViewPlugin", "WidgetType", "StateField", "StateEffect", "RangeSet",
+		"indentService", "LanguageSupport", "syntaxTree", "foldService", "StringStream", "snippetCompletion", "startCompletion",
 	} {
 		if !exported[want] {
 			t.Errorf("CodeMirror bundle does not export %q", want)
