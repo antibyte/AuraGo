@@ -10134,6 +10134,7 @@
   "minigolf.streak": "{n} trous d’affilée sous le par !",
   "minigolf.stars": "{n} étoiles sur 3",
   "minigolf.stars_total": "{n} étoiles sur {max}",
+  "minigolf.overview": "Vue d’ensemble",
   "desktop.network_cameras.media_settings": "Réglages multimédias",
   "desktop.network_cameras.sub_source": "URL du flux secondaire",
   "desktop.network_cameras.snapshot_source": "URL des instantanés caméra",

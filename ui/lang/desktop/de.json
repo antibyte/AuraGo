@@ -10134,6 +10134,7 @@
   "minigolf.streak": "{n} Bahnen in Folge unter Par!",
   "minigolf.stars": "{n} von 3 Sternen",
   "minigolf.stars_total": "{n} von {max} Sternen",
+  "minigolf.overview": "Bahnübersicht",
   "desktop.network_cameras.media_settings": "Medieneinstellungen",
   "desktop.network_cameras.sub_source": "Substream-URL",
   "desktop.network_cameras.snapshot_source": "URL für Kamerasnapshots",

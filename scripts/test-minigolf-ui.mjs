@@ -237,5 +237,6 @@ for (const name of ['aim', 'power', 'release', 'watch', 'done']) {
 }
 assert.ok(english['minigolf.' + tutorialView(powerStep, { canAim: true, camera: true }).text], 'missing en string for the camera hint');
 assert.ok(english['minigolf.hole_in_one'], 'missing en string minigolf.hole_in_one');
+assert.ok(english['minigolf.overview'], 'missing en string minigolf.overview');
 
 console.log('minigolf ui: all checks passed');

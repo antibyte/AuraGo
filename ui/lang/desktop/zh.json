@@ -10134,6 +10134,7 @@
   "minigolf.streak": "连续 {n} 个球洞低于标准杆！",
   "minigolf.stars": "3 颗星中的 {n} 颗",
   "minigolf.stars_total": "{max} 颗星中的 {n} 颗",
+  "minigolf.overview": "球道全景",
   "desktop.network_cameras.media_settings": "媒体设置",
   "desktop.network_cameras.sub_source": "子码流 URL",
   "desktop.network_cameras.snapshot_source": "摄像头快照 URL",

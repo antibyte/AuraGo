@@ -152,6 +152,9 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 	// Help from the setup returns to the setup, by button and by the ? key.
 	page.MustElement(`.mg-topbar [data-action="help"]`).MustClick()
 	page.MustWait(`()=>golfFixture.inspect().panel==='help'`)
+	if !page.MustEval(`()=>[...document.querySelectorAll('.mg-keys kbd')].some(el=>el.textContent==='O')`).Bool() {
+		t.Fatal("help shortcuts table is missing the O overview key")
+	}
 	page.MustElement(`.mg-panel [data-action="close"]`).MustClick()
 	page.MustWait(`()=>{const s=golfFixture.inspect();return s.panel==='menu'&&s.menuStep==='players'}`)
 	if !page.MustEval(`()=>document.querySelector('[data-player-name]').value.startsWith('Player 1 Has')`).Bool() {
@@ -364,6 +367,11 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 	page.MustEval(`()=>{const motion=document.querySelector('[data-motion]');motion.checked=false;motion.dispatchEvent(new Event('change',{bubbles:true}))}`)
 	page.MustElement(`[data-action="close"]`).MustClick()
 	page.MustWait(`()=>golfFixture.inspect().panel===''`)
+	page.MustEval(`()=>document.querySelector('.mg-canvas canvas').focus()`)
+	page.Keyboard.MustType(input.KeyO)
+	waitOr(5*time.Second, "O overview glide", `()=>golfFixture.inspect().graphics.camera.distance>14`)
+	page.MustElement(`[data-action="focus"]`).MustClick()
+	page.Timeout(5 * time.Second).MustWait(cameraCentered)
 	if artifactDir != "" {
 		page.MustScreenshot(filepath.Join(artifactDir, "minigolf-ball-focus.png"))
 	}
@@ -910,6 +918,9 @@ func TestDesktopMinigolfBrowser(t *testing.T) {
 	page.MustWait(`()=>golfFixture.inspect().tutorial===null&&JSON.parse(localStorage.getItem('aurago.desktop.minigolf.settings.v1')).tutorial===2`)
 	page.MustElement(`.mg-topbar [data-action="help"]`).MustClick()
 	page.MustWait(`()=>golfFixture.inspect().panel==='help'`)
+	if !page.MustEval(`()=>[...document.querySelectorAll('.mg-keys kbd')].some(el=>el.textContent==='O')`).Bool() {
+		t.Fatal("help shortcuts table is missing the O overview key")
+	}
 	page.MustElement(`.mg-panel [data-action="tutorial-again"]`).MustClick()
 	page.MustWait(`()=>{const s=golfFixture.inspect();return s.panel===''&&s.tutorial==='aim'}`)
 	page.MustElement(`.mg-coach [data-action="tutorial-skip"]`).MustClick()

@@ -10134,6 +10134,7 @@
   "minigolf.streak": "{n} buche di fila sotto il par!",
   "minigolf.stars": "{n} stelle su 3",
   "minigolf.stars_total": "{n} stelle su {max}",
+  "minigolf.overview": "Panoramica",
   "desktop.network_cameras.media_settings": "Impostazioni multimediali",
   "desktop.network_cameras.sub_source": "URL del flusso secondario",
   "desktop.network_cameras.snapshot_source": "URL delle istantanee della videocamera",

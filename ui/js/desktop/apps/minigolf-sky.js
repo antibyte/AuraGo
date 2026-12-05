@@ -33,12 +33,19 @@ void main() {
     if (haze > 0.0) color = mix(color, horizon * 1.05, haze * exp(-abs(h) * 9.0));
     if (silhouette > 0.0) {
         vec2 around = normalize(d.xz + vec2(1e-4));
+        float ridgeFar = 0.055 + 0.048 * golfFbm(around * 1.9 + 9.4) + 0.014 * golfFbm(around * 6.5 - 2.1);
         float ridge = 0.03 + 0.035 * golfFbm(around * 2.5 + 3.0) + 0.012 * golfFbm(around * 9.0 + 1.3);
+        vec3 farColor = mix(silhouetteColor, horizon, 0.48);
+        color = mix(color, farColor, silhouette * 0.72 * smoothstep(ridgeFar + 0.006, ridgeFar - 0.006, h) * step(-0.02, h));
         color = mix(color, silhouetteColor, silhouette * smoothstep(ridge + 0.004, ridge - 0.004, h) * step(-0.02, h));
     }
     if (clouds > 0.0 && cloudOn > 0.5 && h > 0.0) {
         vec2 uv = d.xz / (h + 0.12) * 0.55 + vec2(golfTime * 0.006, golfTime * 0.002);
-        color = mix(color, cloudColor, clouds * smoothstep(0.52, 0.78, golfFbm(uv)) * smoothstep(0.0, 0.18, h));
+        float cBase = golfFbm(uv);
+        float cSun = golfFbm(uv + sunDir.xz * 0.06);
+        float shade = smoothstep(-0.18, 0.18, cBase - cSun);
+        vec3 litCloud = mix(mix(horizon, cloudColor, 0.72), cloudColor * 1.06 + sunColor * 0.12, shade);
+        color = mix(color, litCloud, clouds * smoothstep(0.52, 0.78, cBase) * smoothstep(0.0, 0.18, h));
     }
     // Milky Way (moon only): a broad galactic plane with a warm bulge, dark dust lanes and a faint nebula.
     // The noise and the nebula are medium/high only; low keeps a cheap smooth band.
@@ -143,9 +150,11 @@ void main() {
     color = mix(color, vec3(0.82, 0.90, 1.0), smoothstep(0.74, 0.92, abs(n.y)) * 0.65);
     float lit = clamp(dot(n, sunDir) * 1.2 + 0.08, 0.0, 1.0);
     float night = pow(1.0 - lit, 4.0);
+    float twilight = exp(-pow((dot(n, sunDir) + 0.04) * 5.5, 2.0));
     float city = smoothstep(0.60, 0.74, golfFbm3(vGolfObject * 2.6 + 19.0)) * smoothstep(0.58, 0.78, golfNoise3(vGolfObject * 16.0));
     color += vec3(1.0, 0.74, 0.42) * city * land * night * 1.7;
     color *= lit + 0.03 * (1.0 - lit);
+    color += vec3(0.45, 0.18, 0.08) * twilight * 0.45;
     vec3 viewDir = normalize(vGolfView);
     color += vec3(0.32, 0.55, 0.9) * pow(max(dot(n, normalize(sunDir + viewDir)), 0.0), 42.0) * (1.0 - land) * (0.25 + 0.75 * lit);
     color += vec3(0.25, 0.5, 1.0) * pow(1.0 - max(dot(n, viewDir), 0.0), 3.0) * (0.35 + lit);

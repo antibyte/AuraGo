@@ -10134,6 +10134,7 @@
   "minigolf.streak": "{n} hull på rad under par!",
   "minigolf.stars": "{n} av 3 stjerner",
   "minigolf.stars_total": "{n} av {max} stjerner",
+  "minigolf.overview": "Baneoversikt",
   "desktop.network_cameras.media_settings": "Medieinnstillinger",
   "desktop.network_cameras.sub_source": "URL for understrøm",
   "desktop.network_cameras.snapshot_source": "URL for kamerabilder",

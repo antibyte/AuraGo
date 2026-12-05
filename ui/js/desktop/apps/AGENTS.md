@@ -1144,16 +1144,16 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   motion. Visuals add a dotted aim line (`aimDots`, instanced spheres sized in pixels) with a color-graded power ring, penalty
   rest markers, name tags on ghost balls, a lane map with a persisted toggle, and
   the animated scorecard with grade badges, on top of the P2 look below.
-- Polish round: `C` (Camera/Aim), `M` (lane map) and `F` (to the ball) work as single keys while no panel is open
+- Polish round: `C` (Camera/Aim), `M` (lane map), `F` (to the ball) and `O` (course overview via `glideToOverview()`) work as single keys while no panel is open
   (`key()` in `minigolf-game.js`; a text field keeps its letters, a focused button does not). The aim dots travel along the preview
-  (`AIM_FLOW_SPEED`) and taper (`AIM_TAPER`), a ring marks the first rail contact, and the power ring, the bounce ring and the end
-  marker keep a pixel floor (`AIM_RING_MIN_PX`, `AIM_END_MIN_PX`, `AIM_BOUNCE_MIN_PX`) on large courses; all of that stands still
-  under reduced motion, like the breathing rest marker. `markBall` draws a darker ring and pole dot in the ball's object space, so
-  a rolling ball visibly turns. `setGhosts` reuses a ghost and its name tag for the same player between turns (no canvas texture per
+  (`AIM_FLOW_SPEED`) and taper (`AIM_TAPER`), hazard-bound trajectories tint the final 30% of dots toward red, a ring marks the first
+  rail contact, a 3D pullback tether (`pullLine`) links ball to drag length, and the power ring, the bounce ring and the end
+  marker keep a pixel floor (`AIM_RING_MIN_PX`, `AIM_END_MIN_PX`, `AIM_BOUNCE_MIN_PX`) on large courses (with `previewEnd` hidden on cup-in previews and colored by teleport/cannon/hazard); dragging back inside `DRAG_DEAD_ZONE` enters `cancel-zone` (dimming the power ring, hiding aim previews, and setting `data-cancel="true"` on the HUD meter). All of that stands still
+  under reduced motion, like the breathing rest marker. `markBall` draws a darker equator ring, pole dot and subtle object-space dimple shading on a glossy (`roughness <= 0.30`) ball, so
+  a rolling ball visibly turns; a raycast-cached ground contact shadow (`updateBlob`) sits directly on the floor below the ball across all quality tiers and scales/fades with air height. `putter` pivots around its grip (`PUTTER_GRIP_Y`) for aim pullback and an animated backswing/follow-through (`SWING_DURATION`) on strike unless reduced. `setGhosts` reuses a ghost and its name tag for the same player between turns (no canvas texture per
   turn); `load()` clears them, and `fitTags` hides a ghost closer than `GHOST_OVERLAP` to the active ball (two spheres in one place
   fight over the depth). `scene.offscreenDirection()` feeds `hud.cupPointer()`/`placePointer` (pure, tested), which keeps the
-  edge arrow clear of the plaque, map and chips (`hudZones`). `map.update(..., aim)` draws the flat roll distance of the chosen
-  power. The hint line and the toast stack share `.mg-bottom`, so a toast never covers the hint. The progress track and the menu
+  edge arrow clear of the plaque, map and chips (`hudZones`). `map.update(..., aim)` draws the predicted trajectory polyline when available (falling back to the flat roll distance). Rolling ball follow (`followEnabled`) translates both `controls.target` and `camera.position` smoothly so the current viewing direction and zoom stay intact. The hint line and the toast stack share `.mg-bottom`, so a toast never covers the hint. The progress track and the menu
   brand bar take the world colours (`--mg-world`).
 - P2 look: `LOOKS` (exposure, sky, fog, sun, rim, environment intensity, bloom,
   grade, water mode, FX palette) drives each world. The renderer uses
@@ -1201,11 +1201,12 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `emissive` and `glow` multiply their emission by `COLOR_0` and take
   `aurago_flicker`; `glass` loses its transmission (transparent at 0.55 opacity).
   `aurago_strength` is not read at runtime; the exported emission is used.
+- Water and sky shaders: `createWater(..., island)` centers the water disc on `island.center`, computes lagoon depth from the superellipse island contour (`uHasIsland`), derives analytic multi-octave wave normals, shallow caustics and directional sun specular glints (`high` tier), and places `#include <fog_fragment>` before `#include <tonemapping_fragment>` / `#include <colorspace_fragment>`. `minigolf-sky.js` shades sunlit clouds, adds a second distant Jungle Temple silhouette ridge, and renders a warm twilight terminator band on Earth.
 - Effects: `burst(type, position, speed, info)` types are `strike`, `impact`, `water`,
-  `cup`, `ace`, `win`, `spark` (18 glow particles in the look's palette, the P3 mechanic flash), `bumper` (gold flash ring sized by `info.radius`) and `dust`; `info.surface` (`sand`) selects the sand cloud on a strike, and `wood`, `stone`, `metal`, `grass` or `sand` select the impact particles. The
+  `cup`, `ace`, `win`, `boost`, `teleport`, `cannon`, `spark` (fallback glow burst), `bumper` (gold flash ring sized by `info.radius`) and `dust`; `info.surface` (`sand`) selects the sand cloud on a strike, and `wood`, `stone`, `metal`, `grass` or `sand` select the impact particles. A 6-slot reusable ring pool (`playRing`) avoids overwriting concurrent rings (eagle/birdie cups emit an extra outer gold ring and extra sparkles; teleporters, boost pads and cannons emit dedicated bursts). Ambient glints/fireflies/dust read `ctx.island` bounds so Pirate Bay water glints always spawn outside the island contour. The
   rolling sand plume follows `update(dt, snapshot)` and its optional
   `snapshot.surface`. The pools are fixed buffers capped by `TIERS.particles`
-  (confetti: half); nothing allocates per frame. The ball trail is 28 points, on
+  (confetti: half); nothing allocates per frame. The ball trail is 28 points (`NormalBlending` with speed-scaled width), on
   medium and high only, and shows once the ball moves faster than 0.6 m/s.
 - Camera and effects: `glideToBall()` (0.4 s, keeps the view direction and a hand
   zoom, `userZoomed`, otherwise 3-8 m; no-op during the intro), `orbitCup(seconds)`

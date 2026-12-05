@@ -10134,6 +10134,7 @@
   "minigolf.streak": "¡{n} hoyos seguidos por debajo del par!",
   "minigolf.stars": "{n} de 3 estrellas",
   "minigolf.stars_total": "{n} de {max} estrellas",
+  "minigolf.overview": "Vista general",
   "desktop.network_cameras.media_settings": "Opciones multimedia",
   "desktop.network_cameras.sub_source": "URL del flujo secundario",
   "desktop.network_cameras.snapshot_source": "URL de instantáneas de la cámara",

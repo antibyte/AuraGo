@@ -10134,6 +10134,7 @@
   "minigolf.streak": "{n} τρύπες στη σειρά κάτω από το par!",
   "minigolf.stars": "{n} από 3 αστέρια",
   "minigolf.stars_total": "{n} από {max} αστέρια",
+  "minigolf.overview": "Επισκόπηση πίστας",
   "desktop.network_cameras.media_settings": "Ρυθμίσεις πολυμέσων",
   "desktop.network_cameras.sub_source": "URL δευτερεύουσας ροής",
   "desktop.network_cameras.snapshot_source": "URL στιγμιοτύπων κάμερας",

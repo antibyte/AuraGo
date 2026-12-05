@@ -10134,6 +10134,7 @@
   "minigolf.streak": "लगातार {n} होल पार से कम में!",
   "minigolf.stars": "3 में से {n} सितारे",
   "minigolf.stars_total": "{max} में से {n} सितारे",
+  "minigolf.overview": "कोर्स का अवलोकन",
   "desktop.network_cameras.media_settings": "मीडिया सेटिंग",
   "desktop.network_cameras.sub_source": "सबस्ट्रीम URL",
   "desktop.network_cameras.snapshot_source": "कैमरा स्नैपशॉट URL",

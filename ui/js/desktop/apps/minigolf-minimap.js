@@ -113,16 +113,40 @@ export function createMinimap(element) {
             for (let i = 2; i < outline.length; i += 2) live.lineTo(px(outline[i]), pz(outline[i + 1]));
             live.closePath(); live.fill();
         }
-        // Aim line of the active player: the flat roll distance of the chosen power, in the player's colour over a dark edge.
+        // Aim line of the active player: predicted trajectory polyline when available, else flat roll distance.
         const from = players[active] && !players[active].done ? positions[active] : null;
         if (aim && from) {
-            const x0 = px(from[0]), y0 = pz(from[2]), x1 = px(from[0] + aim.x * aim.length), y1 = pz(from[2] + aim.z * aim.length);
-            const dx = x1 - x0, dy = y1 - y0, length = Math.hypot(dx, dy);
-            if (length > 4 * ratio) {
-                const ux = dx / length, uy = dy / length, head = Math.min(7 * ratio, length * .5);
+            const pts = Array.isArray(aim.points) && aim.points.length >= 2 ? aim.points : null;
+            let x0, y0, x1, y1, dx, dy;
+            if (pts) {
+                const a = pts[pts.length - 2], b = pts[pts.length - 1];
+                x0 = px(a[0]); y0 = pz(a[2]); x1 = px(b[0]); y1 = pz(b[2]);
+                dx = x1 - x0; dy = y1 - y0;
+                // Walk backwards if final segment is tiny so the arrowhead angle stays valid.
+                for (let k = pts.length - 2; k >= 0 && Math.hypot(dx, dy) < 1e-3; k--) {
+                    dx = x1 - px(pts[k][0]); dy = y1 - pz(pts[k][2]);
+                }
+            } else {
+                x0 = px(from[0]); y0 = pz(from[2]); x1 = px(from[0] + aim.x * aim.length); y1 = pz(from[2] + aim.z * aim.length);
+                dx = x1 - x0; dy = y1 - y0;
+            }
+            const length = Math.hypot(dx, dy);
+            if (length > 4 * ratio || (pts && pts.length >= 2)) {
+                const ux = length > 1e-4 ? dx / length : 0, uy = length > 1e-4 ? dy / length : 0;
+                const head = length > 4 * ratio ? Math.min(7 * ratio, length * .5) : 4 * ratio;
                 const path = () => {
-                    live.beginPath(); live.moveTo(x0, y0); live.lineTo(x1, y1);
-                    live.moveTo(x1 - ux * head - uy * head * .6, y1 - uy * head + ux * head * .6); live.lineTo(x1, y1); live.lineTo(x1 - ux * head + uy * head * .6, y1 - uy * head - ux * head * .6);
+                    live.beginPath();
+                    if (pts) {
+                        live.moveTo(px(pts[0][0]), pz(pts[0][2]));
+                        for (let i = 1; i < pts.length; i++) live.lineTo(px(pts[i][0]), pz(pts[i][2]));
+                    } else {
+                        live.moveTo(x0, y0); live.lineTo(x1, y1);
+                    }
+                    if (length > 1e-4) {
+                        live.moveTo(x1 - ux * head - uy * head * .6, y1 - uy * head + ux * head * .6);
+                        live.lineTo(x1, y1);
+                        live.lineTo(x1 - ux * head + uy * head * .6, y1 - uy * head - ux * head * .6);
+                    }
                 };
                 live.lineCap = 'round'; live.lineJoin = 'round';
                 live.strokeStyle = colors.cup; live.lineWidth = 4.2 * ratio; path(); live.stroke();
@@ -142,7 +166,7 @@ export function createMinimap(element) {
         players.forEach((player, index) => { if (index !== active && !player.done) ball(index, false); });
         if (players[active] && !players[active].done) ball(active, true);
     }
-    // aim: { x, z, length } in world metres (unit direction and flat roll distance), or null while the player cannot aim.
+    // aim: { x, z, length, points? } in world metres, or null while the player cannot aim.
     function update(players, active, positions, poses, aim = null) {
         last = { players, active, positions, poses, aim };
         if (!visible || !projection || !course) return;
@@ -150,7 +174,17 @@ export function createMinimap(element) {
         for (const outline of outlines) for (let i = 0; i < outline.length; i += 2) parts.push(Math.round(px(outline[i])), Math.round(pz(outline[i + 1])));
         players.forEach((player, index) => { if (!player.done && positions[index]) parts.push(index === active ? 'a' : 'b', player.color, Math.round(px(positions[index][0])), Math.round(pz(positions[index][2]))); });
         const from = aim && players[active] && !players[active].done ? positions[active] : null;
-        if (from) parts.push('aim', Math.round(px(from[0] + aim.x * aim.length)), Math.round(pz(from[2] + aim.z * aim.length)));
+        if (from) {
+            if (Array.isArray(aim.points) && aim.points.length >= 2) {
+                parts.push('pts', aim.points.length);
+                const stride = Math.max(1, Math.floor(aim.points.length / 8));
+                for (let i = 1; i < aim.points.length - 1; i += stride) parts.push(Math.round(px(aim.points[i][0])), Math.round(pz(aim.points[i][2])));
+                const lastPt = aim.points[aim.points.length - 1];
+                parts.push(Math.round(px(lastPt[0])), Math.round(pz(lastPt[2])));
+            } else {
+                parts.push('aim', Math.round(px(from[0] + aim.x * aim.length)), Math.round(pz(from[2] + aim.z * aim.length)));
+            }
+        }
         const key = parts.join(',');
         if (key === liveKey) return;
         liveKey = key; drawLive(outlines, players, active, positions, from ? aim : null);

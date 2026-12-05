@@ -107,6 +107,8 @@ p.mg-loading{padding:24px}
 .mg-meter-arc{fill:none;stroke-width:8;stroke-linecap:round}
 .mg-meter-percent{position:relative;font-size:22px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
 .mg-meter-distance{position:relative;padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--mg-text) 10%,transparent);font-size:13px;font-weight:650;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mg-meter[data-cancel=true]{opacity:.45}
+.mg-meter[data-cancel=true] .mg-meter-arc{stroke:var(--mg-muted)!important;stroke-dasharray:6 6!important}
 .mg-cup-pointer{position:absolute;left:0;top:0;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--mg-accent);box-shadow:var(--mg-elev-1);pointer-events:none;will-change:transform}
 .mg-cup-pointer .mg-icon{width:24px;height:24px;stroke-width:2.6}
 .mg-banner{position:absolute;left:0;right:0;top:14px;width:max-content;max-width:min(520px,calc(100% - 28px));margin:0 auto;display:grid;gap:2px;padding:10px 22px 10px 24px;border-radius:var(--mg-radius);box-shadow:inset 5px 0 0 var(--mg-banner-color,var(--mg-player,var(--mg-accent))),var(--mg-elev-2);text-align:center}

@@ -11454,6 +11454,7 @@
   "minigolf.streak": "{n} holes in a row under par!",
   "minigolf.stars": "{n} of 3 stars",
   "minigolf.stars_total": "{n} of {max} stars",
+  "minigolf.overview": "Course overview",
   "desktop.network_cameras.media_settings": "Media settings",
   "desktop.network_cameras.sub_source": "Substream URL",
   "desktop.network_cameras.snapshot_source": "Camera snapshot URL",

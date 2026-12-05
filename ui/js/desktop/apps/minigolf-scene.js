@@ -20,6 +20,7 @@ import { createPirateSeaLife } from './minigolf-sealife.js';
 
 const [POWER_A, POWER_B, POWER_C] = POWER_STOPS.map(([, hex]) => new THREE.Color(hex));
 const powerTint = new THREE.Color();
+const HAZARD_COLOR = new THREE.Color(0xff5c52);
 // How far past the course bounds (metres) a panned view may centre.
 const PAN_MARGIN = 3;
 
@@ -61,7 +62,9 @@ function markBall(material) {
 vec3 golfBallDir = normalize(vGolfBall);
 float golfBallRing = 1.0 - smoothstep(0.11, 0.17, abs(golfBallDir.y));
 float golfBallDot = smoothstep(0.86, 0.91, golfBallDir.y);
-diffuseColor.rgb *= 1.0 - 0.36 * max(golfBallRing, golfBallDot);`);
+vec3 golfDimpleGrid = fract(golfBallDir * 7.5) - 0.5;
+float golfBallDimple = smoothstep(0.36, 0.14, length(golfDimpleGrid));
+diffuseColor.rgb *= (1.0 - 0.36 * max(golfBallRing, golfBallDot)) * (1.0 - 0.075 * golfBallDimple);`);
     };
     material.customProgramCacheKey = () => 'auragolf-ball';
     return material;
@@ -146,6 +149,7 @@ const FLAG_NEAR = 1.8, FLAG_FAR = 2.2, FLAG_OPEN = .6, FLAG_RATE = 1 / .25;
 // A ghost closer than this (m, horizontal) to the active ball is hidden: two ball radii and a little air.
 const GHOST_OVERLAP = .34;
 const GLIDE_TIME = .4, SHAKE_TIME = .25, POP_TIME = .3, ORBIT_SWEEP = Math.PI * 2 / 3, ORBIT_BLEND = .4;
+const SWING_DURATION = .36, SWING_IMPACT = .16, PUTTER_GRIP_Y = .82;
 const smoothstep = t => t * t * (3 - 2 * t);
 // easeOutBack with a 1.08 overshoot
 const popEase = t => { const u = t - 1; return 1 + 2.5 * u * u * u + 1.5 * u * u; };
@@ -205,8 +209,8 @@ export function createScene(host, options) {
     const sun = new THREE.DirectionalLight(0xffe4b6, 1.8);
     sun.position.set(-9, 18, 8);
     sun.castShadow = true;
-    sun.shadow.bias = -.0003;
-    sun.shadow.normalBias = .025;
+    sun.shadow.bias = -.00025;
+    sun.shadow.normalBias = .02;
     Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: .1, far: 60 });
     const rim = new THREE.DirectionalLight(0xffffff, 0);
     scene.add(sun, sun.target, rim);
@@ -239,25 +243,29 @@ export function createScene(host, options) {
     const restMark = new THREE.Mesh(new THREE.RingGeometry(.24, .32, 32), new THREE.MeshBasicMaterial({ color: 0xdf914f, transparent: true, opacity: .8, side: THREE.DoubleSide, depthWrite: false }));
     restMark.rotation.x = -Math.PI / 2;
     restMark.visible = false;
+    const pullGeom = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+    const pullLine = new THREE.Line(pullGeom, new THREE.LineBasicMaterial({ color: 0xdf914f, transparent: true, opacity: .72, depthWrite: false }));
+    pullLine.renderOrder = 2; pullLine.frustumCulled = false; pullLine.visible = false;
     const blob = createBallShadow();
-    scene.add(aimDots, cupGlow, previewEnd, bounceMark, powerRing, restMark, blob);
+    scene.add(aimDots, cupGlow, previewEnd, bounceMark, powerRing, restMark, pullLine, blob);
     const ball = new THREE.Group();
     scene.add(ball);
     const ghosts = new THREE.Group();
     scene.add(ghosts);
-    const ray = new THREE.Raycaster(), pointer = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const hit = new THREE.Vector3(), puttOffset = new THREE.Vector3();
-    let course = null, courseRoot = null, disposed = false, generation = 0, request = null;
+    const ray = new THREE.Raycaster(), groundRay = new THREE.Raycaster(), pointer = new THREE.Vector2(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const hit = new THREE.Vector3(), puttOffset = new THREE.Vector3(), groundOrigin = new THREE.Vector3(), downDir = new THREE.Vector3(0, -1, 0), groundProbe = new THREE.Vector3(NaN, NaN, NaN);
+    groundRay.far = 8;
+    let course = null, courseRoot = null, floorMeshes = [], groundHitY = null, disposed = false, generation = 0, request = null;
     let quality = options.quality || 'auto', reduced = !!options.reducedMotion, cameraMode = false, canAim = false;
     let followEnabled = true, aimCamEnabled = false, camTween = null, userOrbiting = false;
     // Camera orbit around the cup (ace), camera shake, ball pop and the flag cloth opening near the ball.
     let orbit = null, shakeRest = 0, shakeStrength = 0, popTime = Infinity, ballScale = 1, flagLift = 0, flagTarget = 0;
-    const shakeOffset = new THREE.Vector3(), orbitPoint = new THREE.Vector3();
-    let aimDirection = [0, -1], aimPower = .35, pointerId = null, dragged = false, dragStart = null;
+    const shakeOffset = new THREE.Vector3(), orbitPoint = new THREE.Vector3(), swingOrigin = new THREE.Vector3();
+    let aimDirection = [0, -1], aimPower = .35, pointerId = null, dragged = false, everDragged = false, inCancelZone = false, ballHover = false, dragStart = null;
     // Opponent name tags: { sprite, x, y, z } of the ghost each tag floats over; resized every frame (tagFit).
     let tags = [], cursor = '';
     function setCursor(value) { if (value !== cursor) { cursor = value; canvas.style.cursor = value; } }
-    let obstacleNodes = new Map(), flagNodes = [], spinNodes = [], putter = null, swing = 0, elapsed = 0;
+    let obstacleNodes = new Map(), flagNodes = [], spinNodes = [], putter = null, swingTime = Infinity, swingPower = .35, swingDir = [0, -1], elapsed = 0;
     // Framing of the loaded island (overviewFor): overview pose, shadow camera size and open water radius.
     let overview = null;
     const governor = createQualityGovernor(), screenPoint = new THREE.Vector3();
@@ -326,7 +334,8 @@ export function createScene(host, options) {
                 }
             });
         }
-        blob.visible = !shadows;
+        blob.visible = false;
+        updateBlob();
         sun.shadow.radius = next.shadowRadius;
         const shadowSize = next.shadows || 1024;
         if (sun.shadow.mapSize.x !== shadowSize) {
@@ -358,8 +367,9 @@ export function createScene(host, options) {
         applyTier();
     }
     // Walks the polyline at AIM_DOT_SPACING from AIM_DOT_FIRST (+ a travelling offset); dots on segments from the first contact on belong to the tail.
-    function sampleAim(points, contact, phase = 0) {
+    function sampleAim(points, contact, phase = 0, hazard = null) {
         let n = 0, walked = 0, next = AIM_DOT_FIRST + phase;
+        const baseColor = powerColor(aimPower);
         for (let i = 1; i < points.length && n < AIM_DOT_MAX; i++) {
             const a = points[i - 1], b = points[i], length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
             if (length < 1e-6) continue;
@@ -368,10 +378,19 @@ export function createScene(host, options) {
                 aimPoints[n * 3] = a[0] + (b[0] - a[0]) * k; aimPoints[n * 3 + 1] = a[1] + (b[1] - a[1]) * k - .16; aimPoints[n * 3 + 2] = a[2] + (b[2] - a[2]) * k;
                 const tail = contact >= 0 && i - 1 >= contact;
                 aimTail[n] = tail ? 1 : 0;
-                aimDots.setColorAt(n, dotColor.setScalar(tail ? TAIL_TINT : 1));
+                dotColor.copy(baseColor).multiplyScalar(tail ? TAIL_TINT : 1);
+                aimDots.setColorAt(n, dotColor);
                 n++; next += AIM_DOT_SPACING;
             }
             walked += length;
+        }
+        if (hazard && n > 1) {
+            const start = Math.floor(n * .7);
+            for (let k = start; k < n; k++) {
+                const blend = (k - start) / Math.max(1, n - 1 - start);
+                dotColor.copy(baseColor).multiplyScalar(aimTail[k] ? TAIL_TINT : 1).lerp(HAZARD_COLOR, blend * .85);
+                aimDots.setColorAt(k, dotColor);
+            }
         }
         aimCount = n; aimDots.count = n;
         if (aimDots.instanceColor) aimDots.instanceColor.needsUpdate = true;
@@ -395,21 +414,25 @@ export function createScene(host, options) {
             aimDots.instanceMatrix.needsUpdate = true;
         }
         // The end marker and the bounce ring follow the dots: never smaller than their pixel floor from far away.
-        if (previewEnd.visible) previewEnd.scale.setScalar(Math.max(1, AIM_END_MIN_PX / pixelsPerMeter(previewEnd.position) / END_RADIUS));
+        if (previewEnd.visible) {
+            const pulse = motionOn() && (preview?.zone || preview?.hazard) ? 1 + .18 * Math.sin(elapsed * 6) : 1;
+            previewEnd.scale.setScalar(Math.max(1, AIM_END_MIN_PX / pixelsPerMeter(previewEnd.position) / END_RADIUS) * pulse);
+        }
         if (bounceMark.visible) bounceMark.scale.setScalar(Math.max(1, AIM_BOUNCE_MIN_PX / pixelsPerMeter(bounceMark.position) / BOUNCE_RADIUS));
     }
     function updateAim() {
         const aiming = canAim && !cameraMode;
+        const showPreview = aiming && !inCancelZone;
         powerRing.visible = aiming;
-        const points = aiming && preview?.points?.length >= 2 ? preview.points : null;
+        const points = showPreview && preview?.points?.length >= 2 ? preview.points : null;
         // The dots travel along the path while the scene moves; a still scene keeps them where they are.
         const flow = points && motionOn() ? (elapsed * AIM_FLOW_SPEED) % AIM_DOT_SPACING : 0;
         if (points && (previewDirty || lastPreviewPower !== aimPower || flow)) {
-            sampleAim(points, preview.contactIndex, flow);
-            aimDots.material.color.copy(powerColor(aimPower));
+            sampleAim(points, preview.contactIndex, flow, preview.hazard);
+            aimDots.material.color.setHex(0xffffff);
             const end = points[points.length - 1];
             previewEnd.position.set(end[0], end[1] - .1, end[2]);
-            previewEnd.material.color.setHex(preview.cup ? look.fx.gold : preview.hazard ? 0xff6b5e : 0xffedb3);
+            previewEnd.material.color.setHex(preview.zone === 'teleport' ? 0x46dcff : preview.zone === 'cannon' ? 0xffaa33 : preview.hazard ? 0xff5c52 : 0xffedb3);
             const hit = preview.contactIndex >= 0 ? points[preview.contactIndex] : null;
             bounceMark.visible = !!hit;
             if (hit) { bounceMark.position.set(hit[0], hit[1] - .16 + .014, hit[2]); bounceMark.material.color.copy(powerColor(aimPower)); }
@@ -419,23 +442,70 @@ export function createScene(host, options) {
             fitAimDots();
         }
         aimDots.visible = !!points && aimCount > 0;
-        previewEnd.visible = !!points;
-        if (!points) bounceMark.visible = false;
-        cupGlow.visible = aiming && !!preview?.cup;
+        previewEnd.visible = !!points && !preview.cup;
+        bounceMark.visible = !!points && preview.contactIndex >= 0;
+        cupGlow.visible = showPreview && !!preview?.cup;
         if (cupGlow.visible) cupGlow.material.opacity = reduced ? .8 : .55 + .35 * Math.sin(elapsed * 4);
         if (aiming) {
             const ground = ball.position.y - .155;
             powerRing.position.set(ball.position.x, ground + .012, ball.position.z);
-            // The ring grows with the power and never drops below its pixel floor, so it stays readable on a large course.
-            powerRing.scale.setScalar(Math.max(.4 + 1.05 * aimPower, AIM_RING_MIN_PX / pixelsPerMeter(ball.position) / POWER_RING_RADIUS));
-            powerRing.material.color.copy(powerColor(aimPower));
+            const minScale = AIM_RING_MIN_PX / pixelsPerMeter(ball.position) / POWER_RING_RADIUS;
+            if (inCancelZone) {
+                powerRing.scale.setScalar(Math.max(.48, minScale));
+                powerRing.material.color.setHex(0x9fb0a8);
+                powerRing.material.opacity = .38;
+            } else {
+                const hover = ballHover && pointerId === null;
+                // The ring grows with the power and never drops below its pixel floor, so it stays readable on a large course.
+                powerRing.scale.setScalar(Math.max(.4 + 1.05 * aimPower, minScale) * (hover ? 1.06 : 1));
+                powerRing.material.color.copy(powerColor(aimPower));
+                powerRing.material.opacity = hover ? .95 : .85;
+            }
+        }
+        pullLine.visible = showPreview && pointerId !== null && dragged;
+        if (pullLine.visible) {
+            const pullLen = .35 + aimPower * 1.15;
+            const attr = pullLine.geometry.getAttribute('position');
+            attr.setXYZ(0, ball.position.x, ball.position.y - .1, ball.position.z);
+            attr.setXYZ(1, ball.position.x - aimDirection[0] * pullLen, ball.position.y - .1, ball.position.z - aimDirection[1] * pullLen);
+            attr.needsUpdate = true;
+            pullLine.material.color.copy(powerColor(aimPower));
         }
         // The lie of a penalty stroke breathes a little, so it reads as a marker and not as part of the lane.
         if (restMark.visible) restMark.scale.setScalar(motionOn() ? 1 + .12 * Math.sin(elapsed * 4) : 1);
         if (putter) {
-            putter.visible = canAim || swing > 0;
-            putter.position.copy(ball.position).add(puttOffset.set(-aimDirection[0] * (.38 + swing * .25), -.13, -aimDirection[1] * (.38 + swing * .25)));
-            putter.rotation.y = Math.atan2(aimDirection[0], aimDirection[1]);
+            const swinging = !reduced && swingTime < SWING_DURATION;
+            putter.visible = aiming || swinging;
+            if (putter.visible) {
+                putter.rotation.order = 'YXZ';
+                if (swinging) {
+                    const u = swingTime / SWING_DURATION;
+                    const back = .14 + swingPower * .44, fwd = -(.18 + swingPower * .52);
+                    let pitch;
+                    if (u < SWING_IMPACT) {
+                        const k = u / SWING_IMPACT;
+                        pitch = back * (1 - k * k);
+                    } else if (u < .62) {
+                        const k = (u - SWING_IMPACT) / (.62 - SWING_IMPACT);
+                        pitch = fwd * (1 - (1 - k) * (1 - k));
+                    } else {
+                        const k = (u - .62) / .38;
+                        pitch = fwd * (1 - .5 * smoothstep(k));
+                    }
+                    const clear = .24 + Math.sin(pitch) * PUTTER_GRIP_Y;
+                    const lift = (1 - Math.cos(pitch)) * PUTTER_GRIP_Y;
+                    putter.position.copy(swingOrigin).add(puttOffset.set(-swingDir[0] * clear, -.13 + lift, -swingDir[1] * clear));
+                    putter.rotation.y = Math.atan2(swingDir[0], swingDir[1]);
+                    putter.rotation.x = pitch;
+                } else {
+                    const back = reduced ? 0 : (.06 + aimPower * (inCancelZone ? .04 : .34));
+                    const clear = .26 + Math.sin(back) * PUTTER_GRIP_Y;
+                    const lift = (1 - Math.cos(back)) * PUTTER_GRIP_Y;
+                    putter.position.copy(ball.position).add(puttOffset.set(-aimDirection[0] * clear, -.13 + lift, -aimDirection[1] * clear));
+                    putter.rotation.y = Math.atan2(aimDirection[0], aimDirection[1]);
+                    putter.rotation.x = back;
+                }
+            }
         }
     }
     function setPreview(result) {
@@ -445,7 +515,7 @@ export function createScene(host, options) {
     }
     function setAim(direction, power, enabled = true) {
         aimDirection = direction; aimPower = power; canAim = enabled;
-        if (!enabled) setCursor('');
+        if (!enabled) { ballHover = false; setCursor(''); }
         updateAim();
     }
     function focusBall(overviewPlan = false) {
@@ -484,6 +554,24 @@ export function createScene(host, options) {
             return;
         }
         camTween = { fromPosition: camera.position.clone(), fromTarget: controls.target.clone(), toPosition: destination, toTarget: target, time: 0, duration: .45 };
+    }
+    function glideToOverview() {
+        if (!course) return false;
+        intro = null; pendingTurn = null; orbit = null;
+        userZoomed = false; zoomWatch = 0;
+        const pose = overviewPose();
+        const toPosition = new THREE.Vector3(...pose.position);
+        const toTarget = new THREE.Vector3(...pose.target);
+        if (reduced) {
+            camTween = null;
+            const damping = controls.enableDamping;
+            controls.enableDamping = false;
+            camera.position.copy(toPosition); controls.target.copy(toTarget); controls.update();
+            controls.enableDamping = damping;
+            return true;
+        }
+        camTween = { fromPosition: camera.position.clone(), fromTarget: controls.target.clone(), toPosition, toTarget, time: 0, duration: .45 };
+        return true;
     }
     // Keeps the current view direction and moves onto the ball: 0.4 s, instant when reduced. The distance stays only after a hand zoom
     // (limit: orbit range), otherwise it is the close-up range 3-8 m.
@@ -546,6 +634,22 @@ export function createScene(host, options) {
         if (!Number.isFinite(length) || length < 1e-6) return null;
         return { x: screenPoint.x / length, y: -screenPoint.y / length };
     }
+    function updateBlob() {
+        if (!courseRoot || !floorMeshes.length) { blob.visible = false; return; }
+        if (Math.abs(ball.position.x - groundProbe.x) > .005 || Math.abs(ball.position.y - groundProbe.y) > .005 || Math.abs(ball.position.z - groundProbe.z) > .005) {
+            groundProbe.copy(ball.position);
+            groundRay.set(groundOrigin.set(ball.position.x, ball.position.y + .05, ball.position.z), downDir);
+            const hits = groundRay.intersectObjects(floorMeshes, false);
+            groundHitY = hits.length ? hits[0].point.y : null;
+        }
+        if (groundHitY === null) { blob.visible = false; return; }
+        const baseOpacity = cfg().shadows > 0 ? .32 : .74;
+        const airGap = Math.max(0, (ball.position.y - .16) - groundHitY);
+        blob.visible = true;
+        blob.position.set(ball.position.x, groundHitY + .008, ball.position.z);
+        blob.scale.setScalar(1 + Math.min(1.35, airGap * .42));
+        blob.material.opacity = baseOpacity * THREE.MathUtils.clamp(1 - airGap / 4.5, .14, 1);
+    }
     function setBall(position, rotation, color) {
         ball.position.fromArray(position);
         if (rotation) ball.quaternion.fromArray(rotation);
@@ -556,7 +660,7 @@ export function createScene(host, options) {
             const hex = colorValue(color);
             ball.traverse(node => { if (node.isMesh) node.material.color.set(hex); });
         }
-        blob.position.set(ball.position.x, ball.position.y - .152, ball.position.z);
+        updateBlob();
         updateAim();
     }
     // Ghosts are kept between turns: a mark and its name tag are reused for the same player, so no canvas
@@ -608,7 +712,7 @@ export function createScene(host, options) {
         const half = overview?.shadowHalf ?? 9, centre = course?.island?.center, distance = 22 + (half - 9) * 1.5, shadowCamera = sun.shadow.camera;
         sun.target.position.set(Number(centre?.[0]) || 0, 0, Number(centre?.[1]) || 0);
         sun.position.fromArray(look.sun.direction).normalize().multiplyScalar(distance).add(sun.target.position);
-        Object.assign(shadowCamera, { left: -half, right: half, top: half, bottom: -half, far: Math.max(60, distance + half * 2 + 12) });
+        Object.assign(shadowCamera, { left: -half, right: half, top: half, bottom: -half, near: Math.max(1, distance - half * 1.8 - 8), far: Math.max(50, distance + half * 1.8 + 12) });
         shadowCamera.updateProjectionMatrix();
     }
     function applyLook() {
@@ -651,13 +755,14 @@ export function createScene(host, options) {
         petDecor?.dispose(); petDecor = null;
         course = next; courseRoot = gltf.scene; scene.add(courseRoot);
         restMark.visible = false;
-        obstacleNodes = new Map(); flagNodes = []; spinNodes = [];
+        obstacleNodes = new Map(); flagNodes = []; spinNodes = []; floorMeshes = [];
+        groundProbe.set(NaN, NaN, NaN); groundHitY = null; swingTime = Infinity;
         lookId = nextLook; look = LOOKS[lookId];
         overview = overviewFor(next);
         applyLook();
         sky = createSky(look, cfg(), shaderState); scene.add(sky.group);
         sky.setReduced(reduced);
-        water = createWater(look, cfg(), shaderState, overview.waterRadius); scene.add(water.group);
+        water = createWater(look, cfg(), shaderState, overview.waterRadius, next.island); scene.add(water.group);
         if (lookId === 'pirate') seaLife.configure({ course: next, look, waterRadius: overview.waterRadius, tier: tier() });
         else seaLife.clear();
         // Large islands are viewed from up to 60 m: widen the orbit limit and the far plane to match.
@@ -665,7 +770,10 @@ export function createScene(host, options) {
         controls.maxDistance = Math.max(38, viewDistance * 1.15);
         camera.far = Math.max(180, 150 + viewDistance * 1.3); camera.updateProjectionMatrix();
         courseRoot.traverse(node => {
-            if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; node.material = patchMaterial(node.material, shaderState); }
+            if (node.isMesh) {
+                node.castShadow = true; node.receiveShadow = true; node.material = patchMaterial(node.material, shaderState);
+                if (!node.userData?.aurago_hidden && node.name.startsWith('floor-')) floorMeshes.push(node);
+            }
             if (node.userData?.aurago_hidden) node.visible = false;
             const spin = node.userData?.aurago_spin;
             if (spin && Array.isArray(spin.axis) && spin.axis.length === 3 && spin.axis.every(Number.isFinite) && Number.isFinite(spin.speed)) {
@@ -685,7 +793,12 @@ export function createScene(host, options) {
         const template = courseRoot.getObjectByName('ball-template');
         if (template) {
             template.removeFromParent(); template.position.set(0, 0, 0); template.quaternion.identity();
-            template.traverse(node => { if (node.isMesh) node.material = markBall(node.material.clone()); });
+            template.traverse(node => {
+                if (node.isMesh) {
+                    node.material = markBall(node.material.clone());
+                    if (Number.isFinite(node.material.roughness)) node.material.roughness = Math.min(node.material.roughness, .3);
+                }
+            });
             ball.add(template);
         } else throw Error('ball_asset');
         putter = courseRoot.getObjectByName('putter-template');
@@ -728,7 +841,15 @@ export function createScene(host, options) {
         return true;
     }
     function burst(type, position, speed = 1, info = {}) {
-        if (type === 'strike') { swing = .25 + Math.min(1, speed) * .6; skipIntro(); fx.resetTrail(); }
+        if (type === 'strike') {
+            if (!reduced) {
+                swingTime = 0;
+                swingPower = Math.min(1, Math.max(.08, speed / 2));
+                swingDir = aimDirection.slice();
+                swingOrigin.copy(ball.position);
+            }
+            skipIntro(); fx.resetTrail();
+        }
         fx.burst(type, position, speed, info);
     }
     function pointAt(event) {
@@ -739,7 +860,7 @@ export function createScene(host, options) {
     }
     function ballScreen() {
         const rect = canvas.getBoundingClientRect(), projected = ball.position.clone().project(camera);
-        return { x: rect.left + (projected.x + 1) * rect.width / 2, y: rect.top + (1 - projected.y) * rect.height / 2, width: rect.width, height: rect.height };
+        return { x: rect.left + (projected.x + 1) * rect.width / 2, y: rect.top + (1 - projected.y) * rect.height / 2, width: rect.width, height: rect.height, inFront: projected.z > -1 && projected.z < 1 };
     }
     function dragDirection(event, screen) {
         if (pointAt(event)) {
@@ -758,7 +879,7 @@ export function createScene(host, options) {
     function endDrag() {
         if (pointerId === null) return false;
         if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
-        pointerId = null; dragged = false; dragStart = null; setCursor('');
+        pointerId = null; dragged = false; everDragged = false; inCancelZone = false; dragStart = null; setCursor('');
         return true;
     }
     // Releases the pointer and restores the aim from before the press; a press that never changed the aim reports nothing.
@@ -768,6 +889,7 @@ export function createScene(host, options) {
         const changed = !!restore && (aimPower !== restore.power || aimDirection[0] !== restore.direction[0] || aimDirection[1] !== restore.direction[1]);
         endDrag();
         if (changed) { setAim(restore.direction, restore.power, canAim); options.onAim?.(aimDirection, aimPower, { phase: 'cancel' }); }
+        else updateAim();
         return true;
     }
     function down(event) {
@@ -777,9 +899,9 @@ export function createScene(host, options) {
         if (!canAim || cameraMode) return;
         if (event.pointerType !== 'touch') {
             const screen = ballScreen();
-            if (Math.hypot(event.clientX - screen.x, event.clientY - screen.y) > 46) return;
+            if (!screen.inFront || Math.hypot(event.clientX - screen.x, event.clientY - screen.y) > 46) return;
         }
-        pointerId = event.pointerId; dragged = false; dragStart = { direction: aimDirection.slice(), power: aimPower };
+        pointerId = event.pointerId; dragged = false; everDragged = false; inCancelZone = false; dragStart = { direction: aimDirection.slice(), power: aimPower };
         canvas.setPointerCapture(pointerId); event.preventDefault(); canvas.focus();
         if (event.pointerType !== 'touch') setCursor('grabbing');
         // This listener runs first (capture), so a mouse or pen press on the ball never reaches OrbitControls and cannot pan.
@@ -788,10 +910,11 @@ export function createScene(host, options) {
     }
     // Hover feedback for mouse and pen: grab over the ball, grabbing while dragging.
     function hover(event) {
-        if (pointerId !== null) { setCursor('grabbing'); return; }
-        if (!canAim || cameraMode || event.pointerType === 'touch') { setCursor(''); return; }
+        if (pointerId !== null) { ballHover = false; setCursor('grabbing'); return; }
+        if (!canAim || cameraMode || event.pointerType === 'touch') { ballHover = false; setCursor(''); return; }
         const screen = ballScreen();
-        setCursor(Math.hypot(event.clientX - screen.x, event.clientY - screen.y) <= 46 ? 'grab' : '');
+        ballHover = screen.inFront && Math.hypot(event.clientX - screen.x, event.clientY - screen.y) <= 46;
+        setCursor(ballHover ? 'grab' : '');
     }
     function move(event) {
         if (pointerId !== event.pointerId) return;
@@ -799,8 +922,17 @@ export function createScene(host, options) {
         if (!canAim || cameraMode || (event.pointerType === 'mouse' && (!(event.buttons & 1) || (event.buttons & 2)))) { cancelDrag(); return; }
         const screen = ballScreen();
         const pixels = Math.hypot(event.clientX - screen.x, event.clientY - screen.y);
-        dragged = pixels >= DRAG_DEAD_ZONE;
-        if (!dragged) return;
+        const outside = pixels >= DRAG_DEAD_ZONE;
+        if (!outside) {
+            dragged = false;
+            if (everDragged && !inCancelZone) {
+                inCancelZone = true;
+                updateAim();
+                options.onAim?.(aimDirection, aimPower, { phase: 'cancel-zone' });
+            }
+            return;
+        }
+        dragged = true; everDragged = true; inCancelZone = false;
         const span = Math.max(140, Math.min(320, .3 * Math.min(screen.width, screen.height)));
         const direction = dragDirection(event, screen);
         if (!direction) return;
@@ -832,7 +964,7 @@ export function createScene(host, options) {
             const node = obstacleNodes.get(pose.id);
             if (node) { node.position.fromArray(pose.position); node.quaternion.fromArray(pose.rotation); }
         }
-        swing = Math.max(0, swing - dt * 3);
+        if (swingTime < SWING_DURATION) swingTime += dt;
         const motion = motionOn();
         if (motion) shaderState.golfTime.value += dt;
         if (!reduced) for (const spin of spinNodes) spin.node.rotateOnAxis(spin.axis, spin.speed * dt);
@@ -860,6 +992,7 @@ export function createScene(host, options) {
         fxContext.surface = snapshot?.surface;
         fxContext.waterLevel = course?.water?.[0]?.max?.[1] ?? -1.15;
         fxContext.groundY = (course?.tee?.[1] ?? .16) - .16;
+        fxContext.island = course?.island || null;
         fx.update(dt, fxContext);
         if (intro && !userOrbiting) {
             introTime += dt;
@@ -884,7 +1017,12 @@ export function createScene(host, options) {
             if (progress >= 1) orbit = null;
         }
         if (followEnabled && snapshot?.moving && !userOrbiting && !camTween && !orbit) {
-            controls.target.lerp(ball.position, reduced ? 1 : Math.min(1, dt * 2.5));
+            const k = reduced ? 1 : 1 - Math.exp(-3.2 * dt);
+            const dx = (ball.position.x - controls.target.x) * k;
+            const dy = (ball.position.y - controls.target.y) * k;
+            const dz = (ball.position.z - controls.target.z) * k;
+            controls.target.x += dx; controls.target.y += dy; controls.target.z += dz;
+            camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
         }
         controls.enableDamping = !reduced; controls.update();
         seaLife.update(dt, camera, motion);
@@ -911,7 +1049,7 @@ export function createScene(host, options) {
     }
     return {
         canvas, load, update, setBall, setGhosts, setAim, focusBall, burst, resetTrail: () => fx.resetTrail(), setQuality, frameTurn, setRestMark, panAt, setPreview, cancelDrag, screenPosition, offscreenDirection, skipIntro,
-        glideToBall, orbitCup, shake, popBall, kickFlag: (amount = 1.2) => fx.kickFlag(amount),
+        glideToBall, glideToOverview, orbitCup, shake, popBall, kickFlag: (amount = 1.2) => fx.kickFlag(amount),
         setFollow(value) { followEnabled = !!value; },
         setAimCamera(value) { aimCamEnabled = !!value; if (!value) camTween = null; },
         setReducedMotion(value) {
@@ -920,7 +1058,7 @@ export function createScene(host, options) {
             sky?.setReduced(reduced);
             petDecor?.setReduced(reduced);
             shaderState.golfMotion.value = cfg().motion && !reduced ? 1 : 0;
-            if (reduced) { skipIntro(); orbit = null; popTime = Infinity; ballScale = 1; ball.scale.setScalar(1); shakeRest = 0; shakeStrength = 0; }
+            if (reduced) { skipIntro(); orbit = null; popTime = Infinity; swingTime = Infinity; ballScale = 1; ball.scale.setScalar(1); shakeRest = 0; shakeStrength = 0; }
         },
         setCameraMode(value) { cameraMode = !!value; controls.touches.ONE = value ? THREE.TOUCH.ROTATE : null; controls.mouseButtons.LEFT = value ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN; setCursor(''); updateAim(); },
         stats() { const effects = fx.stats(); return { fps: governor.fps, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, particles: effects.particles, quality, tier: tier(), geometries: renderer.info.memory.geometries, preview: preview?.points?.length || 0,
@@ -928,14 +1066,14 @@ export function createScene(host, options) {
             shadows: { enabled: renderer.shadowMap.enabled, size: renderer.shadowMap.enabled ? sun.shadow.mapSize.x : 0, radius: sun.shadow.radius },
             look: lookId, props: props?.instances || 0, env: !!scene.environment, intro: !!intro, trail: effects.trail,
             mascots: petDecor?.stats() || null,
-            aimDots: aimDots.visible ? aimCount : 0, cupGlow: cupGlow.visible, flagLift, orbit: !!orbit, tween: !!camTween, userZoomed, shake: shakeRest, ballScale,
+            aimDots: aimDots.visible ? aimCount : 0, cupGlow: cupGlow.visible, flagLift, orbit: !!orbit, tween: !!camTween, userZoomed, shake: shakeRest, ballScale, putterSwing: !reduced && swingTime < SWING_DURATION, cancelZone: inCancelZone,
             seaLife: seaLife.stats(), sky: sky?.stats?.(),
             camera: { position: camera.position.toArray(), target: controls.target.toArray(), ball: ball.position.toArray(), projectedBall: ball.position.clone().project(camera).toArray(), distance: camera.position.distanceTo(controls.target) } }; },
         dispose() {
             if (disposed) return; disposed = true; generation++; request?.abort(); seaAbort.abort(); observer.disconnect(); controls.dispose();
             canvas.removeEventListener('pointerdown', down, { capture: true }); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointermove', hover); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up); canvas.removeEventListener('webglcontextlost', lost);
             // Props, sky, water and effects leave the scene first so shared kit geometry is freed exactly once below.
-            seaLife.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); aimDots.dispose();
+            seaLife.dispose(); props?.dispose(); sky?.dispose(); water?.dispose(); fx.dispose(); aimDots.dispose(); pullLine.geometry.dispose(); pullLine.material.dispose();
             petDecor?.dispose(); petDecor = null;
             petLoader.dispose();
             for (const target of environments.values()) target.dispose();

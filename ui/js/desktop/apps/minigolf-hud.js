@@ -138,9 +138,10 @@ export function createHud(elements, { tr, esc, icon }) {
             arc.setAttribute('stroke', powerHex(strength));
         },
         // position: result of scene.screenPosition(), or null to hide.
-        meter(position) {
-            if (!position) { if (!meter.hidden) meter.hidden = true; return; }
+        meter(position, cancelled = false) {
+            if (!position) { if (!meter.hidden) meter.hidden = true; delete meter.dataset.cancel; return; }
             if (meter.hidden) meter.hidden = false;
+            if (cancelled) meter.dataset.cancel = 'true'; else delete meter.dataset.cancel;
             const at = placeMeter(position, hud.clientWidth, hud.clientHeight, meter.offsetWidth || 96);
             const next = `translate(${at.x}px, ${at.y}px)`;
             if (next !== meterAt) { meterAt = next; meter.style.transform = next; }

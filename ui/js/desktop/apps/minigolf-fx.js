@@ -124,6 +124,7 @@ function createRing() {
     let time = 0, duration = 0, size = 1, still = false;
     return {
         mesh,
+        get progress() { return duration > 0 ? time / duration : 0; },
         play(x, y, z, hex, reduced, maxSize = 1.6, length = .8) {
             mesh.position.set(x, y, z); mesh.material.color.set(hex); mesh.visible = true;
             time = 0; duration = reduced ? 1 : length; size = maxSize; still = reduced;
@@ -150,8 +151,8 @@ function createTrail() {
     const material = new THREE.ShaderMaterial({
         uniforms: { golfColor: { value: new THREE.Color() } },
         vertexShader: 'attribute float golfFade; varying float vGolfFade; void main(){ vGolfFade = golfFade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'uniform vec3 golfColor; varying float vGolfFade; void main(){ gl_FragColor = vec4(golfColor * 1.4, vGolfFade * 0.75);\n#include <colorspace_fragment>\n}',
-        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+        fragmentShader: 'uniform vec3 golfColor; varying float vGolfFade; void main(){ gl_FragColor = vec4(golfColor * 1.15, vGolfFade * 0.72);\n#include <colorspace_fragment>\n}',
+        transparent: true, depthWrite: false, blending: THREE.NormalBlending, side: THREE.DoubleSide
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false; mesh.renderOrder = 3;
@@ -170,17 +171,18 @@ function createTrail() {
                 shrink = 0;
                 if (!count || Math.hypot(ball.x - points[0], ball.z - points[2]) > .045) {
                     points.copyWithin(3, 0, (TRAIL_POINTS - 1) * 3);
-                    points[0] = ball.x; points[1] = ball.y - .1; points[2] = ball.z;
+                    points[0] = ball.x; points[1] = ball.y - .075; points[2] = ball.z;
                     count = Math.min(TRAIL_POINTS, count + 1);
                 }
             } else {
                 shrink += dt;
                 while (shrink > 1 / 40 && count) { shrink -= 1 / 40; count--; }
             }
+            const speedNorm = clamp(speed / 12, 0, 1);
             for (let i = 0; i < count; i++) {
                 const a = Math.max(0, i - 1), b = Math.min(count - 1, i + 1);
                 const dx = points[a * 3] - points[b * 3], dz = points[a * 3 + 2] - points[b * 3 + 2], length = Math.hypot(dx, dz) || 1;
-                const k = 1 - i / TRAIL_POINTS, width = .065 * k, px = -dz / length * width, pz = dx / length * width;
+                const k = 1 - i / TRAIL_POINTS, width = (.055 + .025 * speedNorm) * k, px = -dz / length * width, pz = dx / length * width;
                 position.setXYZ(i * 2, points[i * 3] + px, points[i * 3 + 1], points[i * 3 + 2] + pz);
                 position.setXYZ(i * 2 + 1, points[i * 3] - px, points[i * 3 + 1], points[i * 3 + 2] - pz);
                 fade.setX(i * 2, k * k); fade.setX(i * 2 + 1, k * k);
@@ -197,10 +199,15 @@ export function createFx(parent, initialLook) {
     let look = initialLook, cfg = TIERS.medium, reduced = false, flagBoost = 0, ambientAt = 0, sandAt = 0, elapsed = 0;
     const rockets = [], scale = { value: 300 };
     const soft = createPool(320, THREE.NormalBlending, scale), glow = createPool(320, THREE.AdditiveBlending, scale);
-    const confetti = createConfetti(160), ring = createRing(), ripple = createRing(), flash = createRing(), trail = createTrail();
-    parent.add(soft.points, glow.points, confetti.mesh, ring.mesh, ripple.mesh, flash.mesh, trail.mesh);
+    const confetti = createConfetti(160), rings = Array.from({ length: 6 }, createRing), trail = createTrail();
+    parent.add(soft.points, glow.points, confetti.mesh, ...rings.map(r => r.mesh), trail.mesh);
+    function playRing(x, y, z, hex, isReduced, maxSize = 1.6, length = .8) {
+        let slot = rings.find(r => !r.mesh.visible);
+        if (!slot) slot = rings.reduce((oldest, r) => r.progress > oldest.progress ? r : oldest, rings[0]);
+        slot.play(x, y, z, hex, isReduced, maxSize, length);
+    }
     function setTier(next) { cfg = next; soft.setLimit(next.particles); glow.setLimit(next.particles); confetti.setLimit(Math.round(next.particles / 2)); }
-    function clear() { soft.clear(); glow.clear(); confetti.clear(); trail.reset(); rockets.length = 0; flagBoost = 0; ring.mesh.visible = false; ripple.mesh.visible = false; flash.mesh.visible = false; }
+    function clear() { soft.clear(); glow.clear(); confetti.clear(); trail.reset(); rockets.length = 0; flagBoost = 0; for (const r of rings) r.mesh.visible = false; }
     setTier(cfg);
     function spray(pool, count, x, y, z, hex, o) {
         for (let i = 0; i < count; i++) {
@@ -219,7 +226,13 @@ export function createFx(parent, initialLook) {
         if (!position) return;
         const [x, y, z] = position, fx = look.fx, ground = y - .15, space = look.water.mode === 'void';
         if (type === 'cup' || type === 'ace') flagBoost = 2;
-        if (type === 'cup' || type === 'ace' || type === 'win') ring.play(x, y + .012, z, fx.gold, reduced);
+        if (type === 'cup' || type === 'ace' || type === 'win') {
+            playRing(x, y + .012, z, fx.gold, reduced);
+            if (type === 'cup' && (info.grade === 'eagle' || info.grade === 'birdie')) playRing(x, y + .016, z, fx.gold, reduced, 1.95, .95);
+        }
+        if (type === 'teleport') playRing(x, y + .04, z, info.color ?? 0x46dcff, reduced, .95, .45);
+        if (type === 'boost') playRing(x, y + .03, z, fx.gold, reduced, .85, .32);
+        if (type === 'cannon') playRing(x, y + .03, z, fx.gold, reduced, 1.05, .35);
         if (reduced) return;
         if (type === 'strike') {
             // speed is the stroke strength times two: k 0..1 scales the count and the throw.
@@ -244,22 +257,34 @@ export function createFx(parent, initialLook) {
         if (type === 'dust') return spray(soft, 14, x, y, z, fx.stone, { up: [.2, .6], out: [.4, 1.2], size: [.14, .26], life: [.5, .9], gravity: -.2, drag: 3, grow: 1.4, opacity: .6 });
         if (type === 'bumper') {
             const k = clamp(speed / 8, .4, 1);
-            flash.play(x, y + .03, z, fx.gold, false, (Number(info.radius) || 0) + .35, .3);
+            playRing(x, y + .03, z, fx.gold, false, (Number(info.radius) || 0) + .35, .3);
             return spray(glow, 10, x, y + .05, z, [fx.gold, 0xffffff], { up: [.6, 1.8 * k], out: [.8 * k, 2.2 * k], size: [.04, .07], life: [.3, .55], gravity: 4, drag: 1 });
         }
+        if (type === 'teleport') {
+            return spray(glow, 20, x, y + .08, z, [0x46dcff, fx.gold, 0xffffff], { up: [.8, 2.4], out: [.4, 1.5], size: [.045, .085], life: [.35, .65], gravity: 1.5, drag: 1.2 });
+        }
+        if (type === 'boost') {
+            const k = Math.max(.6, Math.min(1.8, speed / 8));
+            return spray(glow, 16, x, y + .05, z, [fx.gold, fx.ambientColor, 0xffffff], { up: [.5, 1.8 * k], out: [.7 * k, 2.0 * k], size: [.04, .075], life: [.3, .6], gravity: 3, drag: 1.1 });
+        }
+        if (type === 'cannon') {
+            spray(soft, 14, x, y + .06, z, [0xe6e0d4, 0xb8b2a6], { up: [.6, 1.8], out: [.4, 1.5], size: [.14, .28], life: [.5, 1.0], gravity: -.15, drag: 2.2, grow: 1.3, opacity: .55 });
+            return spray(glow, 22, x, y + .06, z, [fx.gold, 0xff8a3d, 0xffffff], { up: [1.0, 3.2], out: [.8, 2.6], size: [.045, .09], life: [.3, .65], gravity: 4.5, drag: 1.0 });
+        }
         if (type === 'spark') {
-            // Mechanic flash (boost, teleporter, cannon): 18 glow particles in the look's palette; speed scales the throw.
+            // Mechanic flash (fallback): 18 glow particles in the look's palette; speed scales the throw.
             const k = Math.max(.5, Math.min(2, speed));
             return spray(glow, 18, x, y + .05, z, [fx.gold, fx.ambientColor, 0xffffff], { up: [.8, 2.6 * k], out: [.5 * k, 1.8 * k], size: [.04, .08], life: [.35, .7], gravity: 3, drag: 1 });
         }
         if (type === 'water') {
             if (space) return spray(soft, 26, x, y, z, fx.splash, { up: [-.2, .4], out: [.3, 1], size: [.16, .3], life: [.8, 1.4], gravity: 0, drag: 1.5, grow: 1.5, opacity: .5 });
-            ripple.play(x, look.water.level + .02, z, 0xffffff, false, .9, .6);
+            playRing(x, look.water.level + .02, z, 0xffffff, false, .9, .6);
             return spray(soft, 26, x, look.water.level + .02, z, fx.splash, { up: [2, 4.5], out: [.4, 1.4], size: [.06, .12], life: [.6, 1], gravity: 9.8, drag: .2 });
         }
         if (type === 'cup' || type === 'ace') {
             if (type === 'ace') [[-1.4, .8], [1.4, -.8], [0, .8]].forEach(([dx, dz], i) => rockets.push({ delay: i * .3, time: 0, x: x + dx, y, z: z + dz, hex: fx.confetti[i % fx.confetti.length], done: false }));
             confettiBurst(x, y + .1, z, Math.round(cfg.particles * .45));
+            if (type === 'cup' && (info.grade === 'eagle' || info.grade === 'birdie')) spray(glow, 10, x, y + .05, z, [fx.gold, 0xffffff], { up: [1.8, 3.6], out: [.2, .7], size: [.05, .09], life: [.7, 1.2], gravity: -.2, drag: .4 });
             return spray(glow, 24, x, y, z, fx.gold, { up: [1.2, 3], out: [.05, .3], size: [.05, .09], life: [.6, 1.1], gravity: -.3, drag: .4 });
         }
         if (type === 'win') {
@@ -272,15 +297,15 @@ export function createFx(parent, initialLook) {
         if (ambientAt < .25) return;
         ambientAt = 0;
         const angle = Math.random() * Math.PI * 2, fx = look.fx;
+        const cx = Number(ctx.island?.center?.[0]) || 0, cz = Number(ctx.island?.center?.[1]) || 0;
+        const hx = Math.max(1, Number(ctx.island?.half?.[0]) || 5), hz = Math.max(1, Number(ctx.island?.half?.[1]) || 5);
         if (fx.ambient === 'glint') {
-            const r = between(5.4, 10);
-            glow.emit(Math.cos(angle) * r, ctx.waterLevel + .05, Math.sin(angle) * r, 0, 0, 0, fx.ambientColor, .06, .6);
+            const rx = hx + between(1.2, 6.5), rz = hz + between(1.2, 6.5);
+            glow.emit(cx + Math.cos(angle) * rx, ctx.waterLevel + .05, cz + Math.sin(angle) * rz, 0, 0, 0, fx.ambientColor, .06, .6);
         } else if (fx.ambient === 'fireflies') {
-            const r = between(0, 4.5);
-            glow.emit(Math.cos(angle) * r, ctx.groundY + between(.3, 1.8), Math.sin(angle) * r, between(-.1, .1), between(-.05, .1), between(-.1, .1), fx.ambientColor, .05, 2.5);
+            glow.emit(cx + between(-hx * .82, hx * .82), ctx.groundY + between(.25, 1.8), cz + between(-hz * .82, hz * .82), between(-.1, .1), between(-.05, .1), between(-.1, .1), fx.ambientColor, .05, 2.5);
         } else {
-            const r = between(0, 6);
-            soft.emit(Math.cos(angle) * r, ctx.groundY + between(-.5, 2), Math.sin(angle) * r, between(-.05, .05), between(0, .05), between(-.05, .05), fx.ambientColor, .12, 3, 0, 0, 0, .25);
+            soft.emit(cx + between(-hx * .85, hx * .85), ctx.groundY + between(-.3, 2), cz + between(-hz * .85, hz * .85), between(-.05, .05), between(0, .05), between(-.05, .05), fx.ambientColor, .12, 3, 0, 0, 0, .25);
         }
     }
     return {
@@ -319,10 +344,10 @@ export function createFx(parent, initialLook) {
                 }
             }
             for (let i = rockets.length - 1; i >= 0; i--) if (rockets[i].done) rockets.splice(i, 1);
-            soft.update(dt); glow.update(dt); confetti.update(dt, elapsed); ring.update(dt); ripple.update(dt); flash.update(dt);
+            soft.update(dt); glow.update(dt); confetti.update(dt, elapsed); for (const r of rings) r.update(dt);
             trail.update(dt, ctx.ball, ctx.moving, ctx.speed, ctx.color, cfg.trail);
         },
         stats() { return { particles: soft.count + glow.count + confetti.count, trail: trail.count }; },
-        dispose() { soft.dispose(); glow.dispose(); confetti.dispose(); ring.dispose(); ripple.dispose(); flash.dispose(); trail.dispose(); for (const item of [soft.points, glow.points, confetti.mesh, ring.mesh, ripple.mesh, flash.mesh, trail.mesh]) item.removeFromParent(); }
+        dispose() { soft.dispose(); glow.dispose(); confetti.dispose(); for (const r of rings) r.dispose(); trail.dispose(); for (const item of [soft.points, glow.points, confetti.mesh, ...rings.map(r => r.mesh), trail.mesh]) item.removeFromParent(); }
     };
 }

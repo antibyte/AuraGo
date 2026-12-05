@@ -60,7 +60,7 @@ export function mountGame(host, context = {}) {
     let best = null, checkpoint = null, manifest = null, round = null, course = null, physics = null, scene = null;
     let worlds = [], newBest = false;
     // dragActive: a pointer drag is aiming; meterLeft: ms the power meter stays after the last change; sessionShots: shots this session.
-    let dragActive = false, meterLeft = 0, sessionShots = 0, hintShown = false, shotLipped = false, plaqueLeft = 0;
+    let dragActive = false, cancelZone = false, meterLeft = 0, sessionShots = 0, hintShown = false, shotLipped = false, plaqueLeft = 0;
     let disposed = false, busy = false, loading = true, visible = true, inView = true, cameraMode = false;
     let panelKind = 'loading', track = null, tracks = [];
     // { left, run }: the scorecard (or the next practice hole) that opens once left ms of frame time have passed with no panel open.
@@ -72,7 +72,7 @@ export function mountGame(host, context = {}) {
     view.topbar(panelKind, false);
     let angle = 0, strength = .35, generation = 0, raf = 0, last = 0, previousMusic = .2;
     // strength is the UI value (drag, slider, keys); physics power = strengthToPower(strength).
-    let previewAt = 0, previewKey = '';
+    let previewAt = 0, previewKey = '', lastPreview = null;
     let lastSurface = 'grass', soundTime = 0, reduced = false;
     const held = { left: false, right: false, up: false, down: false, fine: false };
     const fetchController = new AbortController(), events = [], cleanup = [];
@@ -152,7 +152,7 @@ export function mountGame(host, context = {}) {
     function updateAim() {
         const enabled = allowAim();
         scene?.setAim(direction(), strength, enabled); showStrength();
-        if (!enabled) { scene?.setPreview?.(null); previewKey = ''; }
+        if (!enabled) { scene?.setPreview?.(null); previewKey = ''; lastPreview = null; }
         // A keyboard user who putts from the footer button must keep arrow keys, Space and Escape working.
         const controls = [root.querySelector('[data-action="shoot"]'), root.querySelector('[data-power]')];
         const hadFocus = !enabled && controls.includes(document.activeElement);
@@ -169,7 +169,8 @@ export function mountGame(host, context = {}) {
         const now = performance.now();
         if (now - previewAt < interval) return;
         previewAt = now; previewKey = key;
-        scene.setPreview(physics.predict(dir, strengthToPower(strength)));
+        lastPreview = physics.predict(dir, strengthToPower(strength));
+        scene.setPreview(lastPreview);
     }
     // Distance to the cup and the hole best under the hole name; no distance once everybody is done.
     function updatePlaque(position) {
@@ -191,7 +192,7 @@ export function mountGame(host, context = {}) {
         scene?.frameTurn?.(angle, player.position);
     }
     function setPanel(kind) {
-        clearHeld();
+        clearHeld(); cancelZone = false;
         panelKind = kind; updateAim(); syncAudio();
         if (kind) { tutorialEvent({ type: 'panel' }); pendingNext = null; }
         root.dataset.panel = kind;
@@ -237,11 +238,15 @@ export function mountGame(host, context = {}) {
     const pauseInfo = () => course ? { world: tr(course.world), worldId: course.world, hole: fillText(tr('hole_par'), { hole: course.number, par: course.par }), name: tr('course_' + course.number) } : undefined;
     async function loadCourse(next, preview = false) {
         const version = ++generation; loading = true; busy = false; events.length = 0; pendingNext = null;
-        physics?.dispose(); physics = null; course = next; previewKey = '';
+        physics?.dispose(); physics = null; course = next; previewKey = ''; lastPreview = null; cancelZone = false;
         updateAim(); view.loading(true);
         try {
             if (!scene) scene = createScene(view.canvasHost, { assetURL, quality: settings.quality, reducedMotion: effectiveReduced(), label: tr('title'),
-                onShot: shoot, onAim(dir, amount, info) { angle = Math.atan2(dir[0], -dir[1]); strength = amount; dragActive = info?.phase === 'drag'; markStrength(); showStrength(); tutorialEvent(info?.phase === 'cancel' ? { type: 'cancel' } : { type: 'drag', strength: amount }); },
+                onShot: shoot, onAim(dir, amount, info) {
+                    if (info?.phase === 'cancel-zone') { dragActive = true; cancelZone = true; return; }
+                    cancelZone = false; angle = Math.atan2(dir[0], -dir[1]); strength = amount; dragActive = info?.phase === 'drag'; markStrength(); showStrength();
+                    tutorialEvent(info?.phase === 'cancel' ? { type: 'cancel' } : { type: 'drag', strength: amount });
+                },
                 onError() { view.loading(false); setPanel('error'); view.error('webgl_error'); }, onQuality() { message('quality_changed'); }
             });
             const loaded = await scene.load(next);
@@ -289,7 +294,7 @@ export function mountGame(host, context = {}) {
         if (!disposed && round.players.every(p => p.done)) showScore(); else focusStage();
     }
     function shoot(dir = direction(), amount = strength) {
-        dragActive = false;
+        dragActive = false; cancelZone = false;
         if (cameraMode) { if (allowAim()) message('tutorial_camera'); return; }
         if (!allowAim() || !visible || context.isActive?.() === false) return;
         dir = snapTowardCup(dir);
@@ -307,12 +312,12 @@ export function mountGame(host, context = {}) {
     function mechanicEvent(event) {
         if (!busy) return;
         const pan = scene?.panAt?.(event.position) ?? 0;
-        if (event.type === 'boost') { audio.effect('boost', { speed: event.speed, pan }); scene.burst('spark', event.position); }
+        if (event.type === 'boost') { audio.effect('boost', { speed: event.speed, pan }); scene.burst('boost', event.position, event.speed); }
         else if (event.type === 'teleport') {
             audio.effect('teleport', { pan });
-            scene.burst('spark', event.position); scene.burst('spark', event.exit);
+            scene.burst('teleport', event.position); scene.burst('teleport', event.exit);
             scene.resetTrail?.();
-        } else if (event.type === 'cannon') { audio.effect('cannon', { pan }); scene.burst('spark', event.position, 2); scene.shake?.(.8); }
+        } else if (event.type === 'cannon') { audio.effect('cannon', { pan }); scene.burst('cannon', event.position, 2); scene.shake?.(.8); }
         else if (event.type === 'capture') { audio.effect('capture', { pan }); scene.burst('spark', event.position, .5); }
         else if (event.type === 'bumper') { audio.effect('bumper', { speed: event.speed, pan }); scene.burst('bumper', event.at ?? event.position, event.speed, { radius: event.radius }); }
     }
@@ -347,7 +352,7 @@ export function mountGame(host, context = {}) {
                 audio.effect('cup', { speed: event.speed, pan });
                 const grade = holeGrade(finishingPlayer.strokes, course.par);
                 ace = grade === 'ace';
-                scene.burst(ace ? 'ace' : 'cup', course.cup); gradeBanner(finishingPlayer, before, bannerExtra(finishingPlayer, previousBest));
+                scene.burst(ace ? 'ace' : 'cup', course.cup, 1, { grade }); gradeBanner(finishingPlayer, before, bannerExtra(finishingPlayer, previousBest));
                 const cue = { ace: 'fanfare', eagle: 'chime', birdie: 'chime', bogey: 'low', over: 'low' }[grade];
                 if (cue) audio.effect(cue, { delay: .35 });
             } else if (event.forced) message('stuck');
@@ -419,7 +424,7 @@ export function mountGame(host, context = {}) {
     }
     const actions = {
         start, resume, shoot: () => shoot(), 'next-hole': nextHole,
-        menu: showMenu, scorecard: () => showScore(), focus: () => scene?.focusBall(),
+        menu: showMenu, scorecard: () => showScore(), focus: () => scene?.focusBall(), overview: () => scene?.glideToOverview?.(),
         pause() { if (panelKind === 'pause') closePanel(); else { setPanel('pause'); view.pause(undefined, pauseInfo()); } },
         async again() {
             if (!round) return;
@@ -505,8 +510,8 @@ export function mountGame(host, context = {}) {
             if (!event.repeat) shoot();
             return;
         }
-        // Single keys for the three view toggles. A focused button does not stop them, a text field does.
-        const shortcut = { c: 'camera', m: 'map', f: 'focus' }[event.key.toLowerCase()];
+        // Single keys for the four view toggles. A focused button does not stop them, a text field does.
+        const shortcut = { c: 'camera', m: 'map', f: 'focus', o: 'overview' }[event.key.toLowerCase()];
         if (shortcut && !event.repeat && !panelKind && !event.target.closest('input:not([type=range]):not([type=checkbox]):not([type=radio]),select,textarea')) {
             event.preventDefault();
             actions[shortcut]();
@@ -559,10 +564,10 @@ export function mountGame(host, context = {}) {
         if (!busy && !panelKind && !loading) refreshPreview();
         if (busy && !panelKind && snapshot?.position && (plaqueLeft -= dt * 1000) <= 0) { plaqueLeft = 250; updatePlaque(snapshot.position); }
         if (round && course && !panelKind && snapshot && settings.showMap) {
-            // The map shows the aim of the active player as the flat roll distance of the chosen power.
+            // The map shows the aim of the active player as the predicted path (or flat roll distance fallback).
             const dir = allowAim() && !cameraMode ? snapTowardCup(direction()) : null;
             view.hud.map.update(round.players, round.turnIndex, round.players.map((player, index) => index === round.turnIndex ? (snapshot.position || player.position) : player.position), snapshot.obstacles || [],
-                dir ? { x: dir[0], z: dir[1], length: strengthToPower(strength) * MAX_ROLL } : null);
+                dir && !cancelZone ? { x: dir[0], z: dir[1], length: strengthToPower(strength) * MAX_ROLL, points: lastPreview?.points } : null);
         }
         // While the player aims, an arrow on the stage edge points at the cup once it is out of view.
         const cup = !busy && course?.cup && scene && allowAim() ? scene.screenPosition(course.cup) : null;
@@ -570,7 +575,7 @@ export function mountGame(host, context = {}) {
         meterLeft = Math.max(0, meterLeft - dt * 1000);
         const meterOn = !!scene && allowAim() && !cameraMode && (dragActive || meterLeft > 0);
         const ball = scene && (meterOn || tutorial.step) ? scene.screenPosition?.() || { visible: false } : { visible: false };
-        view.hud.meter(meterOn ? ball : null);
+        view.hud.meter(meterOn ? ball : null, cancelZone);
         const hintOn = allowAim() && sessionShots < 3 && !tutorial.step;
         if (hintOn !== hintShown) { hintShown = hintOn; view.hud.hint(hintOn ? tr('aim_hint') : ''); }
         view.coach.render(tutorialView(tutorial, { panel: !!panelKind, camera: cameraMode, canAim: allowAim(), ballVisible: ball.visible }), ball);

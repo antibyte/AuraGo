@@ -10134,6 +10134,7 @@
   "minigolf.streak": "{n} hål i rad under par!",
   "minigolf.stars": "{n} av 3 stjärnor",
   "minigolf.stars_total": "{n} av {max} stjärnor",
+  "minigolf.overview": "Banöversikt",
   "desktop.network_cameras.media_settings": "Medieinställningar",
   "desktop.network_cameras.sub_source": "URL för underström",
   "desktop.network_cameras.snapshot_source": "URL för kamerabilder",

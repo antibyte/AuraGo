@@ -10134,6 +10134,7 @@
   "minigolf.streak": "Dołki z rzędu poniżej paru: {n}!",
   "minigolf.stars": "{n} z 3 gwiazdek",
   "minigolf.stars_total": "{n} z {max} gwiazdek",
+  "minigolf.overview": "Podgląd toru",
   "desktop.network_cameras.media_settings": "Ustawienia multimediów",
   "desktop.network_cameras.sub_source": "Adres URL strumienia dodatkowego",
   "desktop.network_cameras.snapshot_source": "Adres URL zdjęć z kamery",

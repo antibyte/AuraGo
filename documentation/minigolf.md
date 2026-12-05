@@ -29,11 +29,7 @@ stay readable from the overview camera; they travel away from the ball while the
 scene moves, taper towards the end of the preview, and a small ring marks the
 first rail contact. A color-graded ring marks the
 strength, and the strength readout adds the estimated flat roll distance (full
-strength rolls 28 m on flat felt, on the moon as well). The preview applies
-bumper kicks and boost pads, and it ends at a teleporter or a cannon, or in the
-cup when a live ball would drop in; the ring around the cup then glows. Arrow keys adjust aim and strength while
-held (Shift gives finer steps); Space putts. C switches between Camera and Aim, M
-toggles the lane map and F goes to the ball. At the start of a turn the aim
+strength rolls 28 m on flat felt, on the moon as well). The preview applies bumper kicks and boost pads, and it ends at a teleporter or a cannon, or in the cup when a live ball would drop in; the ring around the cup then glows. Hazard-bound previews tint the final dots red, and pulling back into the dead zone dims the power ring and meter to show a safe cancel. Arrow keys adjust aim and strength while held (Shift gives finer steps); Space putts. C switches between Camera and Aim, M toggles the lane map, F goes to the ball, and O glides back to the course overview. At the start of a turn the aim
 follows the course path ahead of the ball, and points at the cup once the ball is
 near it or off the path. A gentle aim assist snaps shots within four degrees toward the cup, and after a penalty the rest marker sits at the penalised player's lie. A left-drag that starts away from the ball
 pans the view along the ground (it stays within the course bounds plus a short
@@ -55,8 +51,7 @@ main menu clears the ones left over from play), and a hint line covers the first
 mode asks for Aim instead. A near miss says "So close!", and a shot that is forced
 to rest says that the ball took too long. A ball that is too fast for the cup clips the far rim, hops a few centimetres and rolls on; the rim does not throw it off the course. The lane map, drawn from the
 course collision geometry and water volumes, shows the bounds, water, tee, cup and
-every ball, and the aim of the active player as a line of the estimated flat roll
-distance; its toggle is saved. The progress bar in the top bar tints every hole
+every ball, and the predicted path (or flat roll distance fallback) of the active player's aim; its toggle is saved. The progress bar in the top bar tints every hole
 with its world colour and fills it once the hole is played. Water and out-of-bounds cost one penalty stroke
 and return the ball to its previous shot position. Twelve unsuccessful putts
 finish the hole with 13. Ten strokes bring a warning that two are left, and the
@@ -204,9 +199,7 @@ teleporter, a cannon).
 - **Lighting:** an environment map is built once per world from its sky, with one
   shadow-casting sun limited to the island and a faint rim light on Moon Station.
   The renderer uses Neutral tone mapping; exposure is set per world.
-- **Water:** on Pirate Bay and Jungle Temple, one open water disc with depth
-  colouring, two wave fields, glints on high quality, and fog at its rim. A
-  shore strip (`water-shore`) has an animated foam edge.
+- **Water:** on Pirate Bay and Jungle Temple, one open water disc centered on the island with superellipse lagoon depth, shallow caustics, two-layer wave normals, directional sun glints on high quality, and fog at its rim. A shore strip (`water-shore`) has an animated organic foam edge.
 - **Motion in the scene:** on medium and high, palms, ferns and grass sway, sails
   and flags ripple, torch and lamp flames flicker, and the dish turns. On every
   tier, the flag on the pole waves and the teleporter rings turn, unless reduced motion is on.
@@ -271,8 +264,7 @@ distance so the lane stays as clear as on a small course.
   floating dust per world.
 - **Ball trail:** a band in the player's colour behind a ball that moves faster
   than 0.6 m/s. It is on medium and high only.
-- **Ball marking:** a ring round the ball's equator and a dot on one pole, both a
-  darker shade of the player colour, make the roll of the ball visible.
+- **Ball marking & putter:** a ring round the ball's equator, a pole dot, and subtle dimple shading on a glossy ball make the roll clearly visible, grounded by a height-aware contact shadow on every quality tier. The putter swings with a backswing and follow-through on each stroke (unless reduced motion is active).
 - **Cup celebration:** confetti in the world colours, a gold ring that spreads over
   the green in 0.8 s, a glitter column and a flag that waves hard for about 2 s.
 - **Flag:** the cloth opens while the ball is within 1.8 m of the cup and closes

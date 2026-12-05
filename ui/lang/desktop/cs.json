@@ -10134,6 +10134,7 @@
   "minigolf.streak": "Jamky v řadě pod parem: {n}!",
   "minigolf.stars": "{n} ze 3 hvězdiček",
   "minigolf.stars_total": "{n} z {max} hvězdiček",
+  "minigolf.overview": "Přehled dráhy",
   "desktop.network_cameras.media_settings": "Nastavení médií",
   "desktop.network_cameras.sub_source": "URL vedlejšího streamu",
   "desktop.network_cameras.snapshot_source": "URL snímků kamery",

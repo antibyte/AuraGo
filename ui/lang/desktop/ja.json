@@ -10134,6 +10134,7 @@
   "minigolf.streak": "{n}ホール連続でパー以下！",
   "minigolf.stars": "3つ中{n}つの星",
   "minigolf.stars_total": "{max}つ中{n}つの星",
+  "minigolf.overview": "コース全体",
   "desktop.network_cameras.media_settings": "メディア設定",
   "desktop.network_cameras.sub_source": "サブストリームURL",
   "desktop.network_cameras.snapshot_source": "カメラスナップショットURL",
