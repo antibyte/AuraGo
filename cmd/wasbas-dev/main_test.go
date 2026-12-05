@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -29,6 +30,29 @@ type runOutput struct {
 	Stop   string
 	Stdout string
 	Error  *struct{ Number, Line int }
+}
+
+type suiteOutput struct {
+	Version int
+	ABI     int
+	Fuel    int
+	Cases   []suiteCaseOutput
+}
+
+type suiteCaseOutput struct {
+	Name    string
+	Stdin   []string
+	Endless bool
+	Expect  struct{ Stdout string }
+	Interp  *struct{ Stop, Stdout string }
+	Builds  map[string]struct{ Wasm, Map string }
+}
+
+type corpusOutput struct {
+	Version int
+	F64     [][2]string
+	F32     [][2]string
+	Val     [][2]string
 }
 
 const inputSrc = "Dim n As String\nInput \"Name\"; n\nPrint \"Hi \"; n\n"
@@ -259,5 +283,91 @@ func TestRunFlagErrors(t *testing.T) {
 	}
 	if code, _, _ := runCLI(t, "run", "--stdin", filepath.Join(t.TempDir(), "none.txt"), path); code != 2 {
 		t.Fatalf("missing stdin file: exit %d, want 2", code)
+	}
+}
+
+func TestNumCorpus(t *testing.T) {
+	dir := t.TempDir()
+	a, b := filepath.Join(dir, "a.json"), filepath.Join(dir, "b.json")
+	for _, p := range []string{a, b} {
+		if code, _, stderr := runCLI(t, "numcorpus", "--out", p, "--seed", "7"); code != 0 {
+			t.Fatalf("exit %d stderr %q", code, stderr)
+		}
+	}
+	da, errA := os.ReadFile(a)
+	db, errB := os.ReadFile(b)
+	if errA != nil || errB != nil || !bytes.Equal(da, db) {
+		t.Fatal("numcorpus output differs for one seed")
+	}
+	var c corpusOutput
+	if err := json.Unmarshal(da, &c); err != nil {
+		t.Fatal(err)
+	}
+	if c.Version != 1 || len(c.F64) < 10000 || len(c.F32) < 8000 || len(c.Val) < 2000 {
+		t.Fatalf("version %d sizes %d/%d/%d", c.Version, len(c.F64), len(c.F32), len(c.Val))
+	}
+	if !slices.Contains(c.F64, [2]string{"3fb999999999999a", "0.1"}) || !slices.Contains(c.F32, [2]string{"3dcccccd", "0.1"}) || !slices.Contains(c.Val, [2]string{"&HFF", "406fe00000000000"}) {
+		t.Fatal("corpus lacks the 0.1 / Single 0.1 / &HFF entries")
+	}
+	if code, _, _ := runCLI(t, "numcorpus"); code != 2 {
+		t.Fatalf("missing --out: exit %d, want 2", code)
+	}
+}
+
+func TestBuildSuite(t *testing.T) {
+	suite := t.TempDir()
+	writeFile(t, filepath.Join(suite, "fmt_hello.bas"), "Print \"Hello\"\n")
+	writeFile(t, filepath.Join(suite, "fmt_hello.out"), "Hello\n")
+	writeFile(t, filepath.Join(suite, "yield_pure.bas"), "' wasbas: endless\nDim n As Long\nDo: n += 1: Loop\n")
+	out := t.TempDir()
+	code, _, stderr := runCLI(t, "build-suite", "--out", out, "--suite", suite)
+	if code != 0 {
+		t.Fatalf("exit %d stderr %q", code, stderr)
+	}
+	raw, err := os.ReadFile(filepath.Join(out, "manifest.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m suiteOutput
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.Version != 1 || m.ABI != 1 || m.Fuel != 10000 || len(m.Cases) != 2 || !strings.Contains(string(raw), "\"stdin\":[]") {
+		t.Fatalf("manifest header %+v", m)
+	}
+	hello, endless := m.Cases[0], m.Cases[1]
+	if hello.Name != "fmt_hello" || hello.Expect.Stdout != "Hello\n" || hello.Interp == nil || hello.Interp.Stop != "done" || hello.Interp.Stdout != "Hello\n" {
+		t.Fatalf("fmt_hello %+v", hello)
+	}
+	for _, prof := range []string{"debug", "ide", "release"} {
+		b, ok := hello.Builds[prof]
+		if !ok {
+			t.Fatalf("fmt_hello has no %s build", prof)
+		}
+		data, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(b.Wasm)))
+		if err != nil || !strings.HasPrefix(string(data), "\x00asm") {
+			t.Fatalf("%s wasm: %v", prof, err)
+		}
+		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(b.Map))); err != nil {
+			t.Fatalf("%s map: %v", prof, err)
+		}
+	}
+	if endless.Name != "yield_pure" || !endless.Endless || endless.Interp != nil || len(endless.Builds) != 2 {
+		t.Fatalf("yield_pure %+v", endless)
+	}
+	if _, ok := endless.Builds["release"]; ok {
+		t.Fatal("endless case must not have a release build")
+	}
+	out2 := t.TempDir()
+	if code, _, stderr := runCLI(t, "build-suite", "--out", out2, "--suite", suite, "--filter", "^fmt_", "--profiles", "release"); code != 0 {
+		t.Fatalf("filtered: exit %d stderr %q", code, stderr)
+	}
+	raw, _ = os.ReadFile(filepath.Join(out2, "manifest.json"))
+	m = suiteOutput{}
+	if err := json.Unmarshal(raw, &m); err != nil || len(m.Cases) != 1 || len(m.Cases[0].Builds) != 1 {
+		t.Fatalf("filtered manifest %s", raw)
+	}
+	if code, _, _ := runCLI(t, "build-suite", "--suite", suite); code != 2 {
+		t.Fatalf("missing --out: exit %d, want 2", code)
 	}
 }
