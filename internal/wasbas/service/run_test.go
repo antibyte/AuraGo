@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"aurago/internal/wasbas/host"
 )
 
 func TestRunHello(t *testing.T) {
@@ -86,5 +88,50 @@ func TestRunBusyWhenSlotsAreTaken(t *testing.T) {
 	r := Run(ctx, mustProject(t, "Print 1\n"), RunOptions{})
 	if r.Status != "busy" || r.Diagnostics == nil || r.Stdout != "" || r.Error != nil {
 		t.Errorf("run = %+v", r)
+	}
+}
+
+// TestRunMediaOptions runs with frames, a key script and a missing asset, and
+// checks key-event validation (P3 Part 0 sections 4.8 and 7.6).
+func TestRunMediaOptions(t *testing.T) {
+	ctx := context.Background()
+	src := "Dim x As Double = 10\nDim f As Integer\nFor f = 1 To 6\n    If KeyDown(KEY_RIGHT) Then x = x + 5\n    Rect x, 0, 4, 4, RGB(0, 255, 0)\n    Flip\nNext\nPrint LoadImage(\"assets/gone.png\")\n"
+	keys := []host.KeyEvent{{Frame: 1, Key: "right", Hold: 2}}
+	r := Run(ctx, mustProject(t, src), RunOptions{MaxFrames: 10, KeyEvents: keys})
+	if r.Status != "error" || r.Error == nil || r.Error.Number != 53 || r.Error.Line != 8 || r.Frames != 6 || len(r.AssetsMissing) != 1 || r.AssetsMissing[0] != "assets/gone.png" {
+		t.Fatalf("run = %+v, error %+v", r, r.Error)
+	}
+	if r.Commands.Counts["wb_gfx.rect"] != 6 || r.Commands.Counts["wb_gfx.load_image"] != 1 || len(r.Commands.Last) != 13 {
+		t.Fatalf("commands = %+v", r.Commands)
+	}
+	for k, want := range []float64{10, 15, 20, 20, 20, 20} {
+		if c := r.Commands.Last[2*k]; c.Name != "wb_gfx.rect" || c.Args[0] != want {
+			t.Errorf("rect %d = %+v, want x %v", k+1, c, want)
+		}
+	}
+	b, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"frames":6`, `"commands":{"counts":{`, `"assets_missing":["assets/gone.png"]`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("run JSON lacks %s: %s", want, b)
+		}
+	}
+	r = Run(ctx, mustProject(t, src), RunOptions{MaxFrames: 3, KeyEvents: keys})
+	if r.Status != "frame_limit" || r.Frames != 3 || r.AssetsMissing == nil || len(r.AssetsMissing) != 0 {
+		t.Errorf("frame limit run = %+v", r)
+	}
+	for _, bad := range [][]host.KeyEvent{{{Frame: 0, Key: "nokey"}}, {{Frame: -1, Key: "right"}}, {{Frame: 0, Key: "right", Hold: -1}}} {
+		if err := ValidateKeyEvents(bad); codeOf(err) != "bad_key" {
+			t.Errorf("ValidateKeyEvents(%+v) = %v, want bad_key", bad, err)
+		}
+	}
+	if err := ValidateKeyEvents(keys); err != nil {
+		t.Errorf("valid key events: %v", err)
+	}
+	r = Run(ctx, mustProject(t, src), RunOptions{KeyEvents: []host.KeyEvent{{Key: "nokey"}}})
+	if r.Status != "bad_key" || r.Diagnostics == nil || r.Commands.Counts == nil || r.Commands.Last == nil || r.AssetsMissing == nil {
+		t.Errorf("bad key run = %+v", r)
 	}
 }

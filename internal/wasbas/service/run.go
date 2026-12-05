@@ -6,6 +6,7 @@ import (
 
 	"aurago/internal/wasbas/compiler"
 	"aurago/internal/wasbas/diag"
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/project"
@@ -25,8 +26,9 @@ const (
 var runSlots = make(chan struct{}, 2)
 
 // RunOptions configure Run. Zero values select the defaults: MaxSteps
-// 50,000,000 (capped at 500,000,000), Timeout 5 s (capped at 30 s) and
-// MaxOutput 1 MiB.
+// 50,000,000 (capped at 500,000,000), Timeout 5 s (capped at 30 s), MaxOutput
+// 1 MiB and MaxFrames 0 (no frame limit). KeyEvents drive KeyDown and KeyHit
+// (P3 Part 0 section 7.6); a nil Assets makes every asset missing.
 type RunOptions struct {
 	Stdin     []string
 	Keys      string
@@ -34,6 +36,9 @@ type RunOptions struct {
 	Timeout   time.Duration
 	StartMs   int64
 	MaxOutput int
+	MaxFrames int
+	KeyEvents []host.KeyEvent
+	Assets    host.AssetLoader
 }
 
 // interpOptions applies the defaults and caps. Chaos stays off.
@@ -52,7 +57,7 @@ func (o RunOptions) interpOptions() interp.Options {
 	if output <= 0 {
 		output = defaultMaxOutput
 	}
-	return interp.Options{Stdin: o.Stdin, Keys: o.Keys, MaxSteps: steps, Timeout: timeout, MaxOutput: output, StartMs: o.StartMs}
+	return interp.Options{Stdin: o.Stdin, Keys: o.Keys, MaxSteps: steps, Timeout: timeout, MaxOutput: output, StartMs: o.StartMs, MaxFrames: max(o.MaxFrames, 0), KeyEvents: o.KeyEvents, Assets: o.Assets}
 }
 
 // RunError is the runtime error that stopped a run. File is "" when the error
@@ -66,8 +71,9 @@ type RunError struct {
 }
 
 // RunResponse is the result of Run. Status is the interpreter stop reason,
-// "compile_error" or "busy". Error is null unless Status is "error".
-// Diagnostics (compile errors and warnings) is never null.
+// "compile_error", "busy" or "bad_key". Error is null unless Status is "error".
+// Diagnostics (compile errors and warnings), Commands.Counts, Commands.Last and
+// AssetsMissing are never null.
 type RunResponse struct {
 	Status        string                `json:"status"`
 	ExitCode      int                   `json:"exit_code"`
@@ -77,17 +83,24 @@ type RunResponse struct {
 	Error         *RunError             `json:"error"`
 	Steps         int64                 `json:"steps"`
 	VirtualMs     int64                 `json:"virtual_ms"`
+	Frames        int                   `json:"frames"`
+	Commands      host.CommandLog       `json:"commands"`
+	AssetsMissing []string              `json:"assets_missing"`
 	Diagnostics   []diag.JSONDiagnostic `json:"diagnostics"`
 }
 
 // Run compiles to IR L1 (compiler.IR) and runs interp.Run without chaos,
 // holding one of the 2 run slots. When ctx ends before a slot frees up, Status
-// is "busy". A nil project counts as an empty one.
+// is "busy". Key events that ValidateKeyEvents rejects give Status "bad_key"
+// before any slot is taken. A nil project counts as an empty one.
 func Run(ctx context.Context, p *project.Project, o RunOptions) RunResponse {
+	if ValidateKeyEvents(o.KeyEvents) != nil {
+		return RunResponse{Status: "bad_key", Commands: noLog(), AssetsMissing: []string{}, Diagnostics: []diag.JSONDiagnostic{}}
+	}
 	select {
 	case runSlots <- struct{}{}:
 	case <-ctx.Done():
-		return RunResponse{Status: "busy", Diagnostics: []diag.JSONDiagnostic{}}
+		return RunResponse{Status: "busy", Commands: noLog(), AssetsMissing: []string{}, Diagnostics: []diag.JSONDiagnostic{}}
 	}
 	defer func() { <-runSlots }()
 	if p == nil {
@@ -96,7 +109,7 @@ func Run(ctx context.Context, p *project.Project, o RunOptions) RunResponse {
 	res := compiler.IR(ctx, p, ir.L1, ir.ProfileNone)
 	ds := jsonDiagnostics(res.FileSet, res.Diagnostics)
 	if res.Module == nil {
-		return RunResponse{Status: "compile_error", Diagnostics: ds}
+		return RunResponse{Status: "compile_error", Commands: noLog(), AssetsMissing: []string{}, Diagnostics: ds}
 	}
 	r := interp.Run(ctx, res.Module, o.interpOptions())
 	out := RunResponse{
@@ -107,6 +120,9 @@ func Run(ctx context.Context, p *project.Project, o RunOptions) RunResponse {
 		ScreenTouched: r.ScreenTouched,
 		Steps:         r.Steps,
 		VirtualMs:     r.VirtualMs,
+		Frames:        r.Frames,
+		Commands:      r.Log,
+		AssetsMissing: r.AssetsMissing,
 		Diagnostics:   ds,
 	}
 	if e := r.Error; e != nil {
@@ -125,4 +141,24 @@ func stmtFile(m *ir.Module, stmt int) string {
 		return ""
 	}
 	return m.Files[f]
+}
+
+// ValidateKeyEvents checks a headless key script (P3 Part 0 section 7.6): every
+// key must be a name of host.Keys, and frame and hold must be >= 0 (hold 0
+// counts as 1). It returns a *RequestError with code "bad_key", or nil.
+func ValidateKeyEvents(events []host.KeyEvent) error {
+	for i, e := range events {
+		if _, ok := host.KeyCode(e.Key); !ok {
+			return requestError("bad_key", "key event %d: unknown key %q", i+1, e.Key)
+		}
+		if e.Frame < 0 || e.Hold < 0 {
+			return requestError("bad_key", "key event %d: frame and hold must be 0 or more", i+1)
+		}
+	}
+	return nil
+}
+
+// noLog is the empty command log of a run that did not start.
+func noLog() host.CommandLog {
+	return host.CommandLog{Counts: map[string]int{}, Last: []host.Command{}}
 }

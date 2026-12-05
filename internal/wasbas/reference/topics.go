@@ -2,7 +2,7 @@ package reference
 
 // topic is one hand-written reference topic (Part 0 section 4.4). Topics are
 // English in every language (P2-22). Body is plain text with "\n" between
-// paragraphs; Example is a runnable P1 program in the formatter's style.
+// paragraphs; Example is a runnable program in the formatter's style.
 type topic struct {
 	ID       string   `json:"id"`
 	Title    string   `json:"title"`
@@ -441,6 +441,87 @@ Print "from the label: "; fruit; price
 Data "apple", 0.5, "pear", 0.75
 Plums:
 Data "plum", 1.25
+`,
+	},
+	{
+		ID:       "graphics",
+		Title:    "Graphics",
+		Keywords: []string{"Screen", "Cls", "RGB", "PSet", "Line", "Rect", "Circle", "Ellipse", "Triangle", "DrawText", "LoadImage", "CreateImage", "DrawSprite", "Camera"},
+		Body: "Screen w, h opens the graphics screen and clears it; each side is 16 to 2048 pixels, and the size is 640 x 360 until Screen is called. From the first Screen or drawing call the canvas replaces the text console; Print output still reaches the console panel.\n" +
+			"Colours are Integers &HRRGGBB, and RGB(r, g, b) builds one. Cls colour clears the graphics screen. PSet, Line, Rect, Circle, Ellipse and Triangle take Double coordinates; False as the last argument draws an outline. LineWidth, SetAlpha and SetBlend change all later drawing, and DrawText x, y, text writes at TextSize pixels.\n" +
+			"LoadImage(\"assets/hero.png\") loads an image from the project's assets folder; CreateImage(w, h) makes a transparent one for SetPixel and GetPixel. Both return a handle. DrawImage draws a whole image, and DrawSprite img, x, y, angle, scale, frame draws one frame centred on x, y (SetFrames splits an image into frames).\n" +
+			"Camera x, y, zoom, angle shows world point x, y at the screen centre, and CameraOff goes back to plain screen pixels. Everything drawn appears at the next Flip.",
+		Example: `' Shapes, a sprite made pixel by pixel, a camera and text.
+Screen 320, 180
+Cls RGB(16, 24, 48)
+Rect 10, 10, 80, 40, RGB(0, 200, 120)
+Rect 100, 10, 80, 40, RGB(255, 200, 0), False
+Circle 240, 30, 20, RGB(200, 60, 200)
+Line 10, 70, 310, 70, RGB(255, 255, 255)
+PSet 300, 160, RGB(255, 0, 0)
+Dim star As Integer = CreateImage(3, 3)
+SetPixel star, 1, 0, RGB(255, 255, 0)
+SetPixel star, 0, 1, RGB(255, 255, 0)
+SetPixel star, 1, 1, RGB(255, 255, 255)
+SetPixel star, 2, 1, RGB(255, 255, 0)
+SetPixel star, 1, 2, RGB(255, 255, 0)
+Camera 160, 120, 4
+DrawSprite star, 160, 120, 45
+CameraOff
+DrawText 10, 150, "Hello, graphics", RGB(255, 255, 255)
+Flip
+Print "star:"; ImageWidth(star); " x"; ImageHeight(star); ", centre"; GetPixel(star, 1, 1)
+`,
+	},
+	{
+		ID:       "game-loop",
+		Title:    "Game loop and input",
+		Keywords: []string{"Flip", "DeltaTime", "FixedStep", "SetFPS", "Millisecs", "KeyDown", "KeyHit", "MouseX", "MouseY", "MouseDown", "JoyDown", "TouchCount"},
+		Body: "A game runs in a loop: read input, update the world, draw, then Flip. Flip shows the frame and waits for the next display frame; headless runs do not wait. SetFPS n caps the rate (0 = the display rate).\n" +
+			"DeltaTime() returns the seconds the last frame took (1/60 before the first Flip). For steady physics, update inside Do While FixedStep(1 / 60) ... Loop: each True uses up one step of saved frame time, so updates keep pace with real time. Millisecs() returns the milliseconds since the start.\n" +
+			"KeyDown(KEY_LEFT) is True while a key is held, and KeyHit(KEY_SPACE) is True once per press. The KEY_ constants name the keys: KEY_A, KEY_1, KEY_ENTER, KEY_UP and so on. MouseX(), MouseY(), MouseDown(1) and MouseHit(1) read the pointer in screen pixels, and MouseZ() sums wheel steps. JoyCount, JoyDown and JoyAxis read gamepads; TouchCount, TouchX and TouchY read touches.\n" +
+			"A game usually ends with If KeyHit(KEY_ESCAPE) Then End inside its loop.",
+		Example: `' A frame loop: input, fixed-step updates, drawing, Flip.
+Screen 320, 180
+Dim x As Double = 160
+Dim updates As Integer
+Dim frame As Integer
+For frame = 1 To 5
+    If KeyDown(KEY_RIGHT) Then x += 2
+    If KeyHit(KEY_SPACE) Then Print "jump!"
+    If MouseDown(1) Then x = MouseX()
+    Do While FixedStep(1 / 60)
+        updates += 1
+    Loop
+    Cls RGB(0, 0, 32)
+    Rect x - 8, 150, 16, 16, RGB(0, 255, 0)
+    DrawText 4, 4, "Hold Right to move", RGB(255, 255, 255)
+    Flip
+Next
+Print "frames:"; frame - 1; " updates:"; updates; " ms:"; Millisecs()
+Print "last frame took"; DeltaTime(); " s"
+`,
+	},
+	{
+		ID:       "sound",
+		Title:    "Sound",
+		Keywords: []string{"Sound", "Beep", "LoadSound", "PlaySound", "StopSound", "FreeSound"},
+		Body: "Sound freq, ms, wave queues a tone: freq is 20 to 20000 Hz (0 is a rest), ms is 1 to 10000, and wave is 0 square, 1 triangle, 2 sine or 3 sawtooth. Tones play one after another and never make the program wait. Beep queues 800 Hz for 250 ms.\n" +
+			"LoadSound(\"assets/hit.wav\") loads a sound effect from the project's assets folder and returns a handle. PlaySound snd, volume, pan, pitch plays it with volume 0 to 4, pan -1 to 1 and pitch 0.25 to 4; up to 32 effects sound at once. StopSound stops it, and FreeSound releases it.\n" +
+			"A browser starts sound only after a click or key press inside the program, so the first sounds of a run may stay silent.",
+		Example: `' Queue a little tune; Sound never waits.
+Dim notes(3) As Double
+notes(0) = 262
+notes(1) = 330
+notes(2) = 392
+notes(3) = 523
+Dim i As Integer
+For i = 0 To UBound(notes)
+    Sound notes(i), 150, 2
+Next
+Sound 0, 100
+Beep
+Print "queued"; UBound(notes) + 2; " tones"
 `,
 	},
 }
