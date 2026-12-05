@@ -6,7 +6,8 @@
     const BASE = '/3d/aura-saga/v1/';
     const LANG_BASE = '/lang/aura-saga/';
     const LOCALES = Object.freeze(['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']);
-    const VERSION_RE = /^[A-Za-z0-9._-]{1,40}$/;
+    // The server's build version is the id of its asset set, 64 hex characters, and it answers 409 to any other v.
+    const VERSION_RE = /^[A-Za-z0-9._-]{1,128}$/;
     const NAME_RE = /^[a-z0-9_-]{1,64}$/;
     const WEBP_RE = /^[a-z0-9_-]{1,64}\.webp$/;
     const SAFE_PATH_RE = /^\/[A-Za-z0-9._\/-]*$/;
@@ -37,7 +38,7 @@
         if (!base) return '';
         if (cut !== -1) {
             const query = path.slice(cut + 1);
-            return /^v=[A-Za-z0-9._-]{1,40}$/.test(query) ? base + '?' + query : '';
+            return query.slice(0, 2) === 'v=' && VERSION_RE.test(query.slice(2)) ? base + '?' + query : '';
         }
         return base + '?v=' + version();
     }

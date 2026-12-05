@@ -326,11 +326,19 @@ await check('net builds versioned same-origin paths only; bad ids give path erro
         assert.equal(net.url(bad), '', String(bad));
     }
 
-    // version: BUILD_VERSION when it matches the pattern, else dev
-    for (const [value, want] of [['1.2.3', '1.2.3'], ['rc-2_x', 'rc-2_x'], ['a b', 'dev'], ['<x>', 'dev'], ['v'.repeat(41), 'dev'], ['', 'dev'], [12, 'dev']]) {
+    // version: BUILD_VERSION when it matches the pattern, else dev. The real server hands out the id of its asset set
+    // as build version (uiBuildVersion in internal/server/server_routes_ui.go), 64 hex characters, and answers 409 to
+    // every other value of v: a limit below 64 characters makes every request of the app fail there.
+    const setId = 'bc6862422c748f5df3e423fa035c99a461bd6805b2888fb9e82920b8b623303e';
+    const longest = 'v'.repeat(128);
+    for (const [value, want] of [['1.2.3', '1.2.3'], ['rc-2_x', 'rc-2_x'], [setId, setId], [longest, longest], ['a b', 'dev'], ['<x>', 'dev'], ['v'.repeat(129), 'dev'], ['', 'dev'], [12, 'dev']]) {
         const app = loadApp(['kit', 'net'], { buildVersion: value });
         assert.equal(app.SG.net.paths.shelf(), '/3d/aura-saga/v1/shelf.json?v=' + want, String(value));
+        assert.equal(app.SG.net.paths.uiTable('de'), '/lang/aura-saga/de.json?v=' + want, String(value));
     }
+    // a path that already carries its version keeps it under the same rule
+    assert.equal(net.url('/x.json?v=' + setId), '/x.json?v=' + setId);
+    assert.equal(net.url('/x.json?v=' + 'v'.repeat(129)), '');
 });
 
 await check('net.paths.api, send and speech: paths, bodies, codes, audio, timeouts', async () => {

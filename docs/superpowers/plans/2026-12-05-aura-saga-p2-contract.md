@@ -1016,7 +1016,11 @@ Verified by a probe run against the engine on main (452d4d269): presentation key
 
 **net**
 - `net.paths.*` validate their parts: story and image ids with `SG.util.isId`, the locale against the 16 codes, a sheet file against `^[a-z0-9_-]{1,64}\.webp$`. An invalid part gives the error `path` and no request.
-- `?v=` is `root.BUILD_VERSION` when it matches `^[A-Za-z0-9._-]{1,40}$`, else `dev`. A 409 answer gives the error `http` and is not retried.
+- `?v=` is `root.BUILD_VERSION` when it matches `^[A-Za-z0-9._-]{1,128}$`, else `dev`. A 409 answer gives the error `http` and is not retried.
+  The server's build version is the id of its asset set, 64 hex characters (`uiBuildVersion` in
+  `internal/server/server_routes_ui.go`), and it answers 409 to any other `v`. The first version of this rule allowed
+  40 characters, so on a real server every request went out as `v=dev` and the app did not start (fixed 2026-12-05);
+  the browser test now serves the app's files under the server's rule.
 - An image load times out after 15 s. An image wider or higher than 4096 px is refused (`size`).
 
 **art**

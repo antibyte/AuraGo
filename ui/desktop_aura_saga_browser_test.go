@@ -37,9 +37,12 @@ type auraSagaBrowser struct {
 func newAuraSagaBrowser(t *testing.T, width, height int) *auraSagaBrowser {
 	t.Helper()
 	fx := newAuraSagaFixtures()
-	handlers := map[string]http.Handler{"/api/desktop/aura-saga/": fx}
+	versioned := auraSagaVersioned(fx)
+	handlers := map[string]http.Handler{"/api/desktop/aura-saga/": fx, "/lang/aura-saga/": versioned, "/3d/aura-saga/": versioned}
 	page := desktopAuditBrowserWith(t, handlers, func(l *launcher.Launcher) { l.Set("mute-audio") }).CancelTimeout().Timeout(5 * time.Minute)
 	page.MustSetViewport(width, height, 1, false)
+	// The shared fixture page has no build version. Give it one of the real shape before the app builds its first path.
+	page.MustEval(`(v)=>{window.BUILD_VERSION=v}`, auraSagaBuildVersion)
 	b := &auraSagaBrowser{t: t, page: page, started: time.Now(), fx: fx}
 	// Ignored: messages about blocked audio autoplay or a suspended AudioContext, which headless Chrome may log before a
 	// user gesture and which are no fault of the app.
@@ -77,6 +80,27 @@ func newAuraSagaBrowser(t *testing.T, width, height int) *auraSagaBrowser {
 		t.Fatalf("emulate the motion preference: %v", err)
 	}
 	return b
+}
+
+// auraSagaBuildVersion has the shape of the build version the real server gives the page: the id of its asset set, 64
+// hex characters (uiBuildVersion in internal/server/server_routes_ui.go).
+const auraSagaBuildVersion = "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0"
+
+// auraSagaVersioned serves the app's packs, pictures and text tables under the rule of the real server
+// (versionedUIHandler in internal/server/assets_handlers.go): a request whose v parameter is not the build version gets
+// 409. The shared fixture serves a file whatever v says, which once hid a client that asked for v=dev.
+func auraSagaVersioned(fx *auraSagaFixtures) http.Handler {
+	static := http.FileServer(http.FS(Content))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if v := r.URL.Query().Get("v"); v != "" && v != auraSagaBuildVersion {
+			fx.note("stale-version", nil)
+			w.Header().Set("Cache-Control", "no-store")
+			http.Error(w, "Asset version changed. Reload this page.", http.StatusConflict)
+			return
+		}
+		fx.note("versioned", nil)
+		static.ServeHTTP(w, r)
+	})
 }
 
 func (b *auraSagaBrowser) add(text string) {
@@ -134,6 +158,10 @@ func (b *auraSagaBrowser) openAgain() {
 	b.t.Helper()
 	b.page.MustEval(`()=>auditTest.openApp('aura-saga')`)
 	b.wait(40*time.Second, "shelf shown", `()=>document.querySelector('.sg-app')?.dataset.sgScreen==='shelf'&&!!document.querySelector('.sg-cover[data-sg-story="probe"]')`)
+	// The shelf file and the text table must have passed the version rule; without a hit the rule was not in the way.
+	if ok, stale := b.fx.count("versioned"), b.fx.count("stale-version"); ok == 0 || stale != 0 {
+		b.t.Fatalf("version rule: %d request(s) carried the build version, %d another one", ok, stale)
+	}
 }
 
 // startProbe presses Enter on the focused cover and presses Enter until the prolog is read and the story is at the first
