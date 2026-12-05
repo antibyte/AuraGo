@@ -1,0 +1,523 @@
+package tools
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"aurago/internal/config"
+	"aurago/internal/wasbas/reference"
+	"aurago/internal/wasbas/service"
+)
+
+// The wasbas tool checks and runs WasBas BASIC programs headless (interpreter L1 through internal/wasbas/service),
+// searches the language reference, saves .bas files below WasBas/ in the desktop workspace and opens them in the
+// WasBas app. check, run and docs on inline code are pure computation; path reads need the desktop, save and open
+// also its write gates (Part 0 P2-23, wasbas_workspace.go). Of WasBas, the tools package imports only service and
+// reference (Part 0 section 3), so project and diagnostic values are used through the service results.
+
+// Answer budget: the agent's inline floor (used when the caller passes none), the slack kept free for the wrapper the
+// agent puts around an answer, and the smallest budget the answers are shaped for.
+const (
+	wasbasDefaultBudget = 6000
+	wasbasBudgetSlack   = 600
+	wasbasMinBudget     = 1500
+)
+
+// Answer shapes: stdout keeps its first 12 KB and last 4 KB (spec section 13); diagnostics, source excerpts,
+// messages, queries and reference pages are clipped so that one answer stays readable.
+const (
+	wasbasStdoutHead   = 12 << 10
+	wasbasStdoutTail   = 4 << 10
+	wasbasMaxDiags     = 50
+	wasbasLineRunes    = 200
+	wasbasMessageRunes = 300
+	wasbasMaxQuery     = 256
+	wasbasDocRunes     = 1200
+)
+
+// Time limits: the default and the largest run time limit (spec section 13), the extra time a run may spend waiting
+// for a run slot and compiling (Part 0 P2-17), the bound of a check, and one day of virtual clock in ms (P2-5).
+const (
+	wasbasDefaultTimeout = 5 * time.Second
+	wasbasMaxTimeoutMs   = 30_000
+	wasbasRunSlack       = 20 * time.Second
+	wasbasCheckTimeout   = 20 * time.Second
+	wasbasDayMs          = 86_400_000
+)
+
+// wasbasNamePattern is the project folder name rule of Part 0 P2-13; a trailing dot or space is refused separately.
+var wasbasNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$`)
+
+// WasBasRequest is a decoded wasbas tool call. Code is inline source; Path names a .bas file or a project folder below
+// WasBas/ (for save: the .bas file to write; next to Code it only names the file). Stdin holds the lines for Input and
+// Line Input, Keys the InKey queue; MaxSteps, TimeoutMs and Seed (the virtual clock start) tune run. Query and Limit
+// belong to docs. OutputBudget is the agent's inline limit in bytes (0 = 6,000).
+type WasBasRequest struct {
+	Operation    string
+	Code         string
+	Path         string
+	Stdin        []string
+	Keys         string
+	MaxSteps     int64
+	TimeoutMs    int
+	Seed         int64
+	Query        string
+	Limit        int
+	OutputBudget int
+}
+
+// ExecuteWasBas runs the wasbas tool. Output is one JSON object whose status is ok, error or policy_denied; open also
+// carries the desktop event that opens the app. The answer never exceeds the budget derived from OutputBudget.
+func ExecuteWasBas(ctx context.Context, cfg *config.Config, req WasBasRequest) (result VirtualDesktopExecution) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	budget := wasbasBudget(req.OutputBudget)
+	defer func() {
+		if len(result.Output) > budget {
+			result = wasbasFailure("error", "output_budget_exceeded", "The answer did not fit the inline budget.")
+		}
+	}()
+	switch strings.ToLower(strings.TrimSpace(req.Operation)) {
+	case "check":
+		return wasbasCheck(ctx, cfg, req, budget)
+	case "run":
+		return wasbasRun(ctx, cfg, req, budget)
+	case "docs":
+		return wasbasDocs(req, budget)
+	default:
+		return wasbasFailure("error", "invalid_request", "operation must be check, run, docs, save or open.")
+	}
+}
+
+// ---- requests and failures ------------------------------------------------------------------------------------
+
+// wasbasError is a failure answer that travels as an error from the loaders to the operation.
+type wasbasError struct {
+	status  string
+	code    string
+	message string
+}
+
+func (e *wasbasError) Error() string { return e.message }
+
+func wasbasErr(status, code, message string) error {
+	return &wasbasError{status: status, code: code, message: message}
+}
+
+// wasbasErrorResult turns a loader error or a service.RequestError (bad_path, no_entry, too_many_files, too_large)
+// into the failure answer.
+func wasbasErrorResult(err error) VirtualDesktopExecution {
+	var we *wasbasError
+	if errors.As(err, &we) {
+		return wasbasFailure(we.status, we.code, we.message)
+	}
+	var re *service.RequestError
+	if errors.As(err, &re) {
+		return wasbasFailure("error", re.Code, wasbasClipRunes(re.Message, wasbasMessageRunes))
+	}
+	return wasbasFailure("error", "wasbas_failed", "WasBas could not handle this request.")
+}
+
+// wasbasSource is what a check or run works on: the project files and the path the answer shows (the workspace path,
+// or the file name of inline code).
+type wasbasSource struct {
+	files []service.File
+	path  string
+}
+
+// wasbasSources builds the files of a check or run. Inline code wins (path then only names the file); otherwise path
+// names a .bas file or a project folder in the desktop workspace.
+func wasbasSources(ctx context.Context, cfg *config.Config, req WasBasRequest) (wasbasSource, error) {
+	if req.Code != "" {
+		name := wasbasInlineName(req.Path)
+		return wasbasSource{files: []service.File{{Path: name, Text: req.Code}}, path: name}, nil
+	}
+	if strings.TrimSpace(req.Path) == "" {
+		return wasbasSource{}, wasbasErr("error", "invalid_request", "check and run need code (the BASIC source) or path (a .bas file or project folder below WasBas/).")
+	}
+	return wasbasSource{}, wasbasErr("error", "invalid_request", "Reading path from the desktop workspace is not available yet; pass the source as code.")
+}
+
+// wasbasInlineName is the file name of inline code: the base name of path when it is a valid .bas name, else main.bas.
+func wasbasInlineName(raw string) string {
+	base := path.Base(strings.ReplaceAll(strings.TrimSpace(raw), "\x5c", "/"))
+	if wasbasIsBas(base) && wasbasNamePattern.MatchString(base) {
+		return base
+	}
+	return "main.bas"
+}
+
+// wasbasIsBas reports a name that ends in .bas (any case).
+func wasbasIsBas(p string) bool {
+	return len(p) > len(".bas") && strings.EqualFold(p[len(p)-len(".bas"):], ".bas")
+}
+
+// ---- check ----------------------------------------------------------------------------------------------------
+
+type wasbasDiagOut struct {
+	Code       string `json:"code"`
+	Severity   string `json:"severity"`
+	File       string `json:"file,omitempty"`
+	Line       int    `json:"line"`
+	Col        int    `json:"col"`
+	Message    string `json:"message"`
+	SourceLine string `json:"source_line,omitempty"`
+}
+
+type wasbasCheckOut struct {
+	Status      string          `json:"status"`
+	Operation   string          `json:"operation"`
+	Path        string          `json:"path"`
+	Entry       string          `json:"entry"`
+	OK          bool            `json:"ok"`
+	Errors      int             `json:"errors"`
+	Warnings    int             `json:"warnings"`
+	Diagnostics []wasbasDiagOut `json:"diagnostics"`
+	Truncated   bool            `json:"truncated,omitempty"`
+	Note        string          `json:"note,omitempty"`
+}
+
+// wasbasCheck compiles the project without running it and reports every diagnostic with its source line.
+func wasbasCheck(ctx context.Context, cfg *config.Config, req WasBasRequest, budget int) VirtualDesktopExecution {
+	src, err := wasbasSources(ctx, cfg, req)
+	if err != nil {
+		return wasbasErrorResult(err)
+	}
+	p, err := service.Project(src.files, "")
+	if err != nil {
+		return wasbasErrorResult(err)
+	}
+	cctx, cancel := context.WithTimeout(ctx, wasbasCheckTimeout)
+	defer cancel()
+	resp := service.Check(cctx, p)
+	lines := wasbasLines{}
+	diags := make([]wasbasDiagOut, 0, len(resp.Diagnostics))
+	errs, warns := 0, 0
+	for _, d := range resp.Diagnostics {
+		switch d.Severity {
+		case "error":
+			errs++
+		case "warning":
+			warns++
+		}
+		diags = append(diags, wasbasDiagOut{Code: d.Code, Severity: d.Severity, File: d.File, Line: d.Range.Start.Line, Col: d.Range.Start.Col, Message: wasbasClipRunes(d.Message, wasbasMessageRunes), SourceLine: lines.line(src.files, d.File, d.Range.Start.Line)})
+	}
+	keep, excerpts := min(len(diags), wasbasMaxDiags), true
+	build := func() any {
+		out := wasbasCheckOut{Status: "ok", Operation: "check", Path: src.path, Entry: resp.Entry, OK: errs == 0, Errors: errs, Warnings: warns, Diagnostics: make([]wasbasDiagOut, 0, keep)}
+		for _, d := range diags[:keep] {
+			if !excerpts {
+				d.SourceLine = ""
+			}
+			out.Diagnostics = append(out.Diagnostics, d)
+		}
+		if keep < len(diags) {
+			out.Truncated = true
+			out.Note = fmt.Sprintf("%d more diagnostics are not shown; fix the first ones and check again.", len(diags)-keep)
+		}
+		return out
+	}
+	limit := func(n int) func() { return func() { keep = min(keep, n) } }
+	return wasbasFit(budget, build, limit(20), limit(10), func() { excerpts = false }, limit(5), limit(1), limit(0))
+}
+
+// ---- run ------------------------------------------------------------------------------------------------------
+
+type wasbasRunErrorOut struct {
+	Number     int    `json:"number"`
+	Message    string `json:"message"`
+	File       string `json:"file,omitempty"`
+	Line       int    `json:"line,omitempty"`
+	Col        int    `json:"col,omitempty"`
+	SourceLine string `json:"source_line,omitempty"`
+}
+
+type wasbasRunOut struct {
+	Status           string             `json:"status"`
+	Operation        string             `json:"operation"`
+	Path             string             `json:"path"`
+	Entry            string             `json:"entry"`
+	Stop             string             `json:"stop"`
+	ExitCode         int                `json:"exit_code"`
+	Stdout           string             `json:"stdout"`
+	StdoutBytes      int                `json:"stdout_bytes"`
+	StdoutTruncated  bool               `json:"stdout_truncated"`
+	Screen           string             `json:"screen,omitempty"`
+	ScreenOmitted    bool               `json:"screen_omitted,omitempty"`
+	Error            *wasbasRunErrorOut `json:"error,omitempty"`
+	Steps            int64              `json:"steps"`
+	VirtualMs        int64              `json:"virtual_ms"`
+	Diagnostics      []wasbasDiagOut    `json:"diagnostics,omitempty"`
+	DiagnosticsTotal int                `json:"diagnostics_total,omitempty"`
+	Note             string             `json:"note,omitempty"`
+}
+
+// wasbasRun compiles the project to IR and runs it headless on the interpreter (no chaos), holding one of the two run
+// slots that the HTTP API shares (Part 0 P2-17). stdout keeps its head and tail; the screen is shown only when the
+// program touched it; compile diagnostics come only when the program does not build.
+func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budget int) VirtualDesktopExecution {
+	src, err := wasbasSources(ctx, cfg, req)
+	if err != nil {
+		return wasbasErrorResult(err)
+	}
+	p, err := service.Project(src.files, "")
+	if err != nil {
+		return wasbasErrorResult(err)
+	}
+	timeout := wasbasDefaultTimeout
+	if req.TimeoutMs > 0 {
+		timeout = time.Duration(min(req.TimeoutMs, wasbasMaxTimeoutMs)) * time.Millisecond
+	}
+	rctx, cancel := context.WithTimeout(ctx, timeout+wasbasRunSlack)
+	defer cancel()
+	resp := service.Run(rctx, p, service.RunOptions{Stdin: req.Stdin, Keys: req.Keys, MaxSteps: max(req.MaxSteps, 0), Timeout: timeout, StartMs: wasbasStartMs(req.Seed)})
+	if resp.Status == "busy" {
+		return wasbasFailure("error", "busy", "Both WasBas run slots are busy; try again in a moment.")
+	}
+	lines := wasbasLines{}
+	var runErr *wasbasRunErrorOut
+	if e := resp.Error; e != nil {
+		runErr = &wasbasRunErrorOut{Number: e.Number, Message: wasbasClipRunes(e.Message, wasbasMessageRunes), File: e.File, Line: e.Line, Col: e.Col, SourceLine: lines.line(src.files, e.File, e.Line)}
+	}
+	var diags []wasbasDiagOut
+	if resp.Status == "compile_error" {
+		for _, d := range resp.Diagnostics {
+			diags = append(diags, wasbasDiagOut{Code: d.Code, Severity: d.Severity, File: d.File, Line: d.Range.Start.Line, Col: d.Range.Start.Col, Message: wasbasClipRunes(d.Message, wasbasMessageRunes), SourceLine: lines.line(src.files, d.File, d.Range.Start.Line)})
+		}
+	}
+	screen := ""
+	if resp.ScreenTouched {
+		screen = resp.Screen
+	}
+	head, tail, keep, showScreen := wasbasStdoutHead, wasbasStdoutTail, min(len(diags), 20), true
+	build := func() any {
+		stdout, truncated := wasbasHeadTail(resp.Stdout, head, tail)
+		out := wasbasRunOut{Status: "ok", Operation: "run", Path: src.path, Entry: p.Entry, Stop: resp.Status, ExitCode: resp.ExitCode, Stdout: stdout, StdoutBytes: len(resp.Stdout), StdoutTruncated: truncated, Error: runErr, Steps: resp.Steps, VirtualMs: resp.VirtualMs}
+		if showScreen {
+			out.Screen = screen
+		} else {
+			out.ScreenOmitted = screen != ""
+		}
+		if len(diags) > 0 {
+			out.Diagnostics = diags[:keep]
+			out.DiagnosticsTotal = len(diags)
+		}
+		out.Note = wasbasRunNote(resp.Status, truncated, out.ScreenOmitted, keep < len(diags))
+		return out
+	}
+	cut := func(h, t int) func() { return func() { head, tail = min(head, h), min(tail, t) } }
+	diagLimit := func(n int) func() { return func() { keep = min(keep, n) } }
+	return wasbasFit(budget, build, diagLimit(10), cut(6<<10, 2<<10), cut(3<<10, 1<<10), cut(1536, 512), func() { showScreen = false }, cut(768, 256), diagLimit(3), cut(256, 128), cut(0, 0), diagLimit(0))
+}
+
+// wasbasRunNote explains a stop other than a plain end and says what the answer left out.
+func wasbasRunNote(stop string, stdoutCut, screenCut, diagsCut bool) string {
+	var notes []string
+	switch stop {
+	case "error":
+		notes = append(notes, "The program stopped with a runtime error (see error).")
+	case "compile_error":
+		notes = append(notes, "The program does not compile (see diagnostics); nothing ran.")
+	case "input_exhausted":
+		notes = append(notes, "The program asked for more input than stdin had; pass one stdin line per Input.")
+	case "step_limit":
+		notes = append(notes, "The program hit the step limit (max_steps); it may loop forever.")
+	case "time_limit":
+		notes = append(notes, "The program hit the time limit (timeout_ms); it may loop forever.")
+	case "output_limit":
+		notes = append(notes, "The program printed more than the output limit (1 MiB).")
+	case "memory_limit":
+		notes = append(notes, "The program used more memory than allowed.")
+	case "frame_limit":
+		notes = append(notes, "The program hit the frame limit.")
+	case "internal_error":
+		notes = append(notes, "The interpreter failed; this is a WasBas bug, not a program error.")
+	}
+	if stdoutCut {
+		notes = append(notes, "stdout shows its head and tail only (stdout_bytes is the full size).")
+	}
+	if screenCut {
+		notes = append(notes, "The final screen was left out to fit.")
+	}
+	if diagsCut {
+		notes = append(notes, "Not every diagnostic is shown (diagnostics_total); fix the first ones and run again.")
+	}
+	return strings.Join(notes, " ")
+}
+
+// wasbasHeadTail keeps the first head and the last tail bytes of s, cut at character boundaries, with a marker that
+// counts the bytes in between. The flag is false when s fits.
+func wasbasHeadTail(s string, head, tail int) (string, bool) {
+	if len(s) <= head+tail {
+		return s, false
+	}
+	for head > 0 && !utf8.RuneStart(s[head]) {
+		head--
+	}
+	start := len(s) - tail
+	for start < len(s) && !utf8.RuneStart(s[start]) {
+		start++
+	}
+	return s[:head] + fmt.Sprintf("\n[... %d bytes omitted ...]\n", start-head) + s[start:], true
+}
+
+// wasbasStartMs is the virtual clock start of a run: seed mod one day, never negative (Part 0 P2-5).
+func wasbasStartMs(seed int64) int64 {
+	ms := seed % wasbasDayMs
+	if ms < 0 {
+		ms += wasbasDayMs
+	}
+	return ms
+}
+
+// ---- docs -----------------------------------------------------------------------------------------------------
+
+type wasbasHitOut struct {
+	Kind      string `json:"kind"`
+	Name      string `json:"name"`
+	Title     string `json:"title,omitempty"`
+	Signature string `json:"signature,omitempty"`
+	Doc       string `json:"doc,omitempty"`
+	Example   string `json:"example,omitempty"`
+}
+
+type wasbasDocsOut struct {
+	Status    string         `json:"status"`
+	Operation string         `json:"operation"`
+	Query     string         `json:"query"`
+	Returned  int            `json:"returned"`
+	Results   []wasbasHitOut `json:"results"`
+	Truncated bool           `json:"truncated,omitempty"`
+	Note      string         `json:"note,omitempty"`
+}
+
+// wasbasDocs searches the builtin reference and the language topics (reference.Search). An empty query lists the
+// topics by id and title only.
+func wasbasDocs(req WasBasRequest, budget int) VirtualDesktopExecution {
+	query := strings.TrimSpace(req.Query)
+	if utf8.RuneCountInString(query) > wasbasMaxQuery {
+		return wasbasFailure("error", "invalid_request", fmt.Sprintf("query is longer than %d characters.", wasbasMaxQuery))
+	}
+	hits := reference.Search(query, max(req.Limit, 0))
+	if query == "" {
+		keep := len(hits)
+		build := func() any {
+			out := wasbasDocsOut{Status: "ok", Operation: "docs", Returned: keep, Results: make([]wasbasHitOut, 0, keep), Truncated: keep < len(hits), Note: "These are the language topics. Ask again with query set to a topic id, a keyword or a builtin name (for example Mid or InKey) to read the page."}
+			for _, h := range hits[:keep] {
+				out.Results = append(out.Results, wasbasHitOut{Kind: h.Kind, Name: h.Name, Title: h.Title})
+			}
+			return out
+		}
+		return wasbasFit(budget, build, func() { keep = min(keep, 10) }, func() { keep = min(keep, 5) })
+	}
+	keep, docRunes, examples := len(hits), wasbasDocRunes, true
+	build := func() any {
+		out := wasbasDocsOut{Status: "ok", Operation: "docs", Query: query, Returned: keep, Results: make([]wasbasHitOut, 0, keep)}
+		shortened := false
+		for _, h := range hits[:keep] {
+			hit := wasbasHitOut{Kind: h.Kind, Name: h.Name, Title: h.Title, Signature: h.Signature, Doc: wasbasClipRunes(h.Doc, docRunes)}
+			if examples {
+				hit.Example = wasbasClipRunes(h.Example, docRunes)
+			}
+			shortened = shortened || hit.Doc != h.Doc || hit.Example != h.Example
+			out.Results = append(out.Results, hit)
+		}
+		switch {
+		case len(hits) == 0:
+			out.Note = "Nothing matched. Try a builtin name (Mid, InKey, Rnd), a keyword (For, Select) or a topic id (procedures, arrays); an empty query lists the topics."
+		case keep < len(hits) || shortened:
+			out.Truncated = true
+			out.Note = "Results were shortened to fit; ask for one name at a time (limit 1) to read a whole page."
+		}
+		return out
+	}
+	return wasbasFit(budget, build, func() { docRunes = 400 }, func() { examples = false }, func() { keep = min(keep, 5) }, func() { docRunes = 150 }, func() { keep = min(keep, 2) }, func() { keep = min(keep, 1) })
+}
+
+// ---- answers --------------------------------------------------------------------------------------------------
+
+// wasbasLines splits project files into lines on first use, for the source excerpts of diagnostics and runtime errors.
+type wasbasLines map[string][]string
+
+// line returns line n (1-based) of file, trimmed and clipped, or "" when there is none.
+func (l wasbasLines) line(files []service.File, file string, n int) string {
+	if file == "" || n < 1 {
+		return ""
+	}
+	lines, seen := l[file]
+	if !seen {
+		for _, f := range files {
+			if f.Path == file {
+				lines = strings.Split(strings.ReplaceAll(f.Text, "\r\n", "\n"), "\n")
+				break
+			}
+		}
+		l[file] = lines
+	}
+	if n > len(lines) {
+		return ""
+	}
+	return wasbasClipRunes(strings.TrimSpace(lines[n-1]), wasbasLineRunes)
+}
+
+func wasbasBudget(requested int) int {
+	if requested <= 0 {
+		requested = wasbasDefaultBudget
+	}
+	return max(requested-wasbasBudgetSlack, wasbasMinBudget)
+}
+
+// wasbasEncode writes v as one line of JSON without HTML escaping, so that BASIC comparisons keep < and > readable.
+func wasbasEncode(v any) string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return `{"status":"error","code":"wasbas_failed","message":"result could not be encoded"}`
+	}
+	return strings.TrimRight(buf.String(), "\n")
+}
+
+// wasbasFit encodes the answer and applies the shortening steps one after the other until it fits the budget.
+func wasbasFit(budget int, build func() any, steps ...func()) VirtualDesktopExecution {
+	out := wasbasEncode(build())
+	for _, step := range steps {
+		if len(out) <= budget {
+			break
+		}
+		step()
+		out = wasbasEncode(build())
+	}
+	return VirtualDesktopExecution{Output: out}
+}
+
+type wasbasFailureOut struct {
+	Status  string `json:"status"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func wasbasFailure(status, code, message string) VirtualDesktopExecution {
+	return VirtualDesktopExecution{Output: wasbasEncode(wasbasFailureOut{Status: status, Code: code, Message: message})}
+}
+
+// wasbasClipRunes keeps at most maxRunes characters of s (the last one becomes an ellipsis when s is cut).
+func wasbasClipRunes(s string, maxRunes int) string {
+	s = strings.ToValidUTF8(s, string(utf8.RuneError))
+	if maxRunes <= 0 {
+		return ""
+	}
+	if utf8.RuneCountInString(s) <= maxRunes {
+		return s
+	}
+	return string([]rune(s)[:maxRunes-1]) + "…"
+}
