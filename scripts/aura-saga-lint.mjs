@@ -389,6 +389,13 @@ function checkWindows(pack, found, errors) {
             }
         }
         for (const read of list(win.reads)) {
+            // The cache key hashes the values read, so a value the trigger itself changes makes every prefetch miss.
+            if (win.trigger === 'enter' && read === 'place') {
+                errors.push(`windows.json: window ${id} reads place: an enter window must not read what its trigger changes`);
+            }
+            if (win.trigger === 'phase' && read === 'phase') {
+                errors.push(`windows.json: window ${id} reads phase: a phase window must not read what its trigger changes`);
+            }
             if (READ_WORDS.includes(read)) continue;
             const match = /^(meter|flag|slot|set|record|item):(.+)$/.exec(String(read));
             if (!match) errors.push(`windows.json: window ${id} reads ${read}: unknown prefix`);

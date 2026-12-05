@@ -72,6 +72,23 @@ await check('a window without an AI brief is an error', () => {
     expectError(result, (e) => e.includes(`window ${windowId} missing in ai.windows`), 'missing brief reported');
 });
 
+await check('a window may read what its trigger does not change', () => {
+    const result = mutate((files) => {
+        files.windows.begegnung.reads.push('chapter');
+        files.windows.traum.reads.push('place');
+    });
+    assert.ok(!result.errors.some((e) => e.includes(' reads ')), `errors were:\n${result.errors.join('\n')}`);
+});
+
+await check('an enter window reading place and a phase window reading phase are errors', () => {
+    const result = mutate((files) => {
+        files.windows.begegnung.reads.push('place');
+        files.windows.traum.reads.push('phase');
+    });
+    expectError(result, (e) => e === 'windows.json: window begegnung reads place: an enter window must not read what its trigger changes', 'enter window reading place reported');
+    expectError(result, (e) => e === 'windows.json: window traum reads phase: a phase window must not read what its trigger changes', 'phase window reading phase reported');
+});
+
 await check('an unreachable place is an error', () => {
     const result = mutate((files) => {
         files.places.zz_insel = JSON.parse(JSON.stringify(files.places[START]));

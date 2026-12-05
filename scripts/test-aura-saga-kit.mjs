@@ -10,9 +10,9 @@ const j = (v) => JSON.parse(JSON.stringify(v));
 const EXPECTED_MODULES = ['core', 'rng', 'pack-schema', 'pack', 'rules', 'text', 'world', 'state', 'dialogue',
     'commands', 'engine', 'triggers', 'lexicon', 'parser', 'director', 'ai-validate', 'save-core'];
 const NEW_CORE = ['words', 'sentence', 'offers', 'scene', 'pacing', 'interlude', 'log-core', 'prefs'];
-const NEW_DOM = ['kit', 'net', 'i18n', 'save', 'art', 'stage-paint', 'stage-grade', 'stage-fx', 'stage-sprites', 'stage',
-    'audio-synth', 'audio-music', 'audio-ambience', 'audio', 'ui-log', 'ui-input', 'ui-actions', 'ui-hud', 'ui-panels',
-    'ui-page', 'ui-shelf', 'ui-menu', 'flow-queue', 'flow-play', 'flow', 'app'];
+const NEW_DOM = ['kit', 'net', 'i18n', 'save', 'ai-client', 'art', 'stage-paint', 'stage-grade', 'stage-fx', 'stage-sprites', 'stage',
+    'audio-synth', 'audio-music', 'audio-ambience', 'audio-voice', 'audio', 'narrator', 'ui-log', 'ui-input', 'ui-actions', 'ui-hud', 'ui-panels',
+    'ui-page', 'ui-shelf', 'ui-menu', 'flow-queue', 'flow-input', 'flow-ai', 'flow-play', 'flow', 'app'];
 
 await check('namespace constants', () => {
     assert.equal(SG.VERSION, 1);
@@ -113,17 +113,17 @@ await check('rng int range and pick', () => {
     assert.equal(s.pick([]), undefined);
 });
 
-await check('modules.json lists 51 rows: 25 core, then 26 dom with app last', () => {
+await check('modules.json lists 56 rows: 25 core, then 31 dom with app last', () => {
     const manifest = readJson('assets/aura-saga/modules.json');
     assert.equal(manifest.version, 1);
     assert.equal(manifest.base, '/js/desktop/apps/aura-saga/');
-    assert.equal(manifest.modules.length, 51);
+    assert.equal(manifest.modules.length, 56);
     const names = EXPECTED_MODULES.concat(NEW_CORE, NEW_DOM);
     assert.deepEqual(manifest.modules.map((m) => m.file), names.map((n) => n + '.js'));
     assert.deepEqual(manifest.modules.map((m) => m.kind), names.map((n) => (NEW_DOM.includes(n) ? 'dom' : 'core')));
     assert.deepEqual(MODULES, names);
     assert.equal(CORE_MODULES.length, 25);
-    assert.equal(DOM_MODULES.length, 26);
+    assert.equal(DOM_MODULES.length, 31);
     assert.equal(DOM_MODULES[DOM_MODULES.length - 1], 'app');
 });
 
