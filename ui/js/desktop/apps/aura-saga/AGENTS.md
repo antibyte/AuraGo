@@ -7,8 +7,9 @@ the namespace `AuraSaga` (short `SG`); together they play a declarative story pa
 `SG.engine.apply(pack, state, command) → { state, events }`. The 17 modules of phase P1 and eight more (`words`,
 `sentence`, `offers`, `scene`, `pacing`, `interlude`, `log-core`, `prefs`) are DOM-free core modules that run in Node.
 The other 26 modules of phase P2 are DOM modules: stage, widgets, audio, saves, screens and the desktop entry
-(`app.js`). They consume the events of the engine and call only the frozen APIs. The server AI (P3) will plug in
-through `SG.ports`, which is declared in `flow.js` and not called yet.
+(`app.js`). They consume the events of the engine and call only the frozen APIs. The server AI and the narrator
+(P3) reach the game through five more DOM modules (see "Phase 3" below). `SG.ports` of phase 2 is gone; nothing
+reads it.
 
 ## Ownership
 
@@ -30,7 +31,7 @@ through `SG.ports`, which is declared in `flow.js` and not called yet.
 
 - `assets/aura-saga/modules.json` is the single source of the load order:
   `{ "version": 1, "base": "/js/desktop/apps/aura-saga/", "modules": [ { "file": "core.js", "kind": "core" } ] }`.
-  `kind` is `core` or `dom`. The list has 51 rows; `app.js` is last. `ui/js/desktop/core/module-loader.js` carries the
+  `kind` is `core` or `dom`. The list has 56 rows; `app.js` is last. `ui/js/desktop/core/module-loader.js` carries the
   same list as a static array (the browser never reads `modules.json`), and `TestAuraSagaRegistration` fails when the
   two differ.
 - P1 order (the first 17 rows): `core`, `rng`, `pack-schema`, `pack`, `rules`, `text`, `world`, `state`, `dialogue`, `commands`,
@@ -91,7 +92,7 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 - Core modules (`kind: core`) know no browser and have the header ending `DOM-free.` They are checked by
   `TestAuraSagaCoreModulesAreDOMFree` and by `scanCore` in the Node kit.
 - DOM modules (`kind: dom`) have the header `/* AuraSaga <module>: <summary>. DOM. */`. They must have no top-level side
-  effect besides `SG.<name> = …`, because the Node kit loads all 51 files into the one core sandbox, which has no
+  effect besides `SG.<name> = …`, because the Node kit loads all 56 files into the one core sandbox, which has no
   `window`. `TestAuraSagaDomModules` and `scanDom` check header, size (below 700 lines), the forbidden list and the
   four seams below. The class prefix `sg-` is checked by `TestAuraSagaClassPrefix`: every class literal starts with
   `sg-`, and no class or selector is built from a pack id (ids go into `data-sg-*` attributes).
@@ -171,6 +172,42 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 - `ui/css/desktop-app-aura-saga.css` scopes every selector under `.sg-app`, has no `@import` and no remote `url(`, and reads
   the desktop material tokens (`--vd-mat-*`). Mind that `--vd-mat-card-color` and the like are *background* colours; text
   uses `--vd-text` or the `*-text` tokens (`TestAuraSagaStylesheetScoped`).
+
+## Phase 3: the AI storyteller and the narrator
+
+Contract: `docs/superpowers/plans/2026-12-05-aura-saga-p3-contract.md`. The server side is
+`internal/aurasaga` and `internal/server/aura_saga_*.go`. The game plays without a model and without a voice: every
+AI path ends in the hand-written text of phase 2, and no AI or narrator failure may stop a turn or hold the queue
+longer than the waits below (450 ms for a window, 2500 ms for a spoken line).
+
+### The five modules and their seams
+
+- `ai-client.js` is the one owner of the calls under `/api/desktop/aura-saga/` (through `SG.net.send` and
+  `SG.net.speech`; `fetch(` stays in `net.js`). It validates every answer with `SG.aiValidate` again, keeps the
+  availability from `meta`, and owns the circuit breaker (3 failures in a row, a new one after 180 s and at every
+  story start through `reset()`). `speak` ignores the breaker. Nothing else sends an AI request.
+- `flow-ai.js` plans and holds the windows: `idle()` asks `SG.director.plan` after each turn, `take()` returns a
+  cached answer at once, waits at most `WAIT_MS` (450) for an outstanding one or gives the fallback, `viewSteps`
+  builds the step list of a window view. An answer for an instance that was taken is dropped.
+- `flow-input.js` is what a typed sentence does (resolve, meta words, candidates, "not understood") plus the two AI
+  paths: free talk in `talk` mode and the intent call in `explore` mode. One request at a time; `cancel()` runs
+  first in `runOffer`, on Escape, in `pause` and in `dispose`. It moved out of `flow-play.js` (together with
+  `uiLine` and `variantKey`) to keep that file below its budget.
+- `narrator.js` turns log lines into speech requests. It never holds the story: it wraps the typing handle
+  (`wrap`), gives a line up 2500 ms after the typing ended, reads the ending page (`read`) and keeps a clip cache.
+  It keeps no story state; `vars` for a key are built from the state passed to it. `audio-voice.js` plays one
+  decoded clip at a time on the `voice` bus and ducks music and ambience through `audio.duck`.
+- Owners on `session`: `flow.js` makes `session.aiClient` and `session.narrator` once, next to `session.audio`, and
+  disposes them with the app. The play flow and the menu reach both through `session`; nothing else creates one.
+- `flow-play.js` keeps the turn loop; `exec('say')` has a second form for generated text (`text`, `ai`, `n`), and
+  `beginTurn(res, command, forced, lead)` puts the optional `lead` steps in front of the planned ones.
+- `ui-menu.js` draws the three rows (AI storyteller, Narrator voice, AI model) and the model page. It only asks `cb`
+  (`ai()`, `models()`, `setModel()`, `refresh()`); a disabled row shows `saga.ui.set.why.<reason>`.
+- A generated answer is data: strict validation, `textContent` only, an effect only through a bundle of the pack.
+  A save keeps ids and the log, never a generated page; a window open at save time reopens with its fallback.
+- Tests: `scripts/test-aura-saga-ai.mjs` and `scripts/test-aura-saga-voice.mjs` (fake fetch with `env.route`, fake
+  audio decode) and the browser smoke `TestDesktopAuraSagaBrowser`, which answers the six routes with counted
+  fixtures (`AURAGO_AURA_SAGA_SCREENSHOTS=<folder>` saves one PNG per station).
 
 ## Work Guidance
 

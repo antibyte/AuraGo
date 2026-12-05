@@ -110,15 +110,18 @@ that falls into a waiting beat or a talk is not lost: the window opens when the 
 
 ```json
 { "begegnung": { "trigger": "enter", "at": ["steg"], "when": { "visited": "haus" }, "instances": 1,
-    "reads": ["meter:helfer", "place"], "cast": ["faehrmann"],
+    "reads": ["meter:helfer", "slot:tasche"], "cast": ["faehrmann"],
     "bundles": { "mut": [ { "add": { "helfer": 1 } } ] }, "maxWords": 140,
     "fallbacks": [ { "id": "a", "lines": 2, "options": [ { "id": "ja", "bundle": "mut" }, { "id": "nein" } ] },
                    { "id": "b", "lines": 2, "options": [ { "id": "ja", "bundle": "mut" }, { "id": "nein" } ] } ] } }
 ```
 
-`ai.json`: read by the server only. It holds the tone, world facts, personas (`knows` facts gated by `unlockedBy`,
+`ai.json`: the server reads all of it. It holds the tone, world facts, personas (`knows` facts gated by `unlockedBy`,
 `talkBundles`, `topics`, `fragments` per slot item), window briefs and gated secrets. `unlockedBy` is `beat:<id>`,
-`flag:<id>` or `topic:<tree>.<id>`.
+`flag:<id>` or `topic:<tree>.<id>`. The client fetches the file next to the eight pack files (it may be missing or
+damaged: the story then plays without AI) and keeps only `persons[*].topics`, `persons[*].talkBundles` and the window
+ids, to validate a talk answer and apply a talk bundle. `unlockedBy` gates what reaches a prompt, not what the shipped
+file shows: a player who opens `ai.json` can read the secrets (D2; the endings are readable in the locale file too).
 
 ```json
 { "tone": "Knapp, konkret.", "world": ["Ein Fährsteg am Abend."],
@@ -324,6 +327,19 @@ Story quality rules (story bible, section 0):
 - AI windows: each has a dramatic purpose, an allowed cast, allowed images and sprites, and narrow effects. It needs
   at least two hand-written fallbacks, and as many as it has appearances. Secrets stay out of the AI brief until they
   are unlocked. Fallbacks count towards the word budget.
+- `reads` (amended in P3, rule D12): an interlude is asked for before its window plays, and the answer is cached under
+  a hash of the values in `reads`; every change of a read value asks for a new interlude. A window's `reads` must
+  therefore not name what its own trigger changes: not `place` for an `enter` window, not `phase` for a `phase`
+  window (the linter refuses both). Also leave out a meter that a rule raises in the very turn that opens the window
+  (the probe's `traum` reads `meter:count`, not `meter:tide`, because `nacht_faellt` raises `tide` in the turn that
+  changes the phase): such a read makes every prefetched answer miss. Keep the list short; a meter that moves every
+  turn costs a model call per turn while the window is near. The prompt then says where and when the scene plays
+  from `at` and `when.phase`, so the text still fits the moment.
+- Free talk (P3): a person with an `ai` persona answers free speech in `talk` mode. A talk bundle applies once per
+  person and run (`seen['talk:<person>.<bundle>']`), so free talk cannot farm a meter; give a bundle a small effect.
+  When the model names a `topic` of the persona, the game hands over to the authored lines of that topic and the
+  generated reply is not shown: everything the plot depends on stays in hand-written words. A persona with no
+  topic and no talk bundle switches free talk off for that person.
 
 Authoring patterns that the contract makes necessary:
 

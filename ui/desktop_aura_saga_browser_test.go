@@ -1,9 +1,13 @@
 package ui
 
 import (
+	"bytes"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -27,13 +31,16 @@ type auraSagaBrowser struct {
 	mu       sync.Mutex
 	problems []string
 	started  time.Time
+	fx       *auraSagaFixtures
 }
 
 func newAuraSagaBrowser(t *testing.T, width, height int) *auraSagaBrowser {
 	t.Helper()
-	page := desktopAuditBrowserWith(t, map[string]http.Handler{}, func(l *launcher.Launcher) { l.Set("mute-audio") }).CancelTimeout().Timeout(5 * time.Minute)
+	fx := newAuraSagaFixtures()
+	handlers := map[string]http.Handler{"/api/desktop/aura-saga/": fx}
+	page := desktopAuditBrowserWith(t, handlers, func(l *launcher.Launcher) { l.Set("mute-audio") }).CancelTimeout().Timeout(5 * time.Minute)
 	page.MustSetViewport(width, height, 1, false)
-	b := &auraSagaBrowser{t: t, page: page, started: time.Now()}
+	b := &auraSagaBrowser{t: t, page: page, started: time.Now(), fx: fx}
 	// Ignored: messages about blocked audio autoplay or a suspended AudioContext, which headless Chrome may log before a
 	// user gesture and which are no fault of the app.
 	go page.EachEvent(func(e *proto.RuntimeExceptionThrown) {
@@ -167,10 +174,69 @@ func (b *auraSagaBrowser) idle() {
 	b.wait(30*time.Second, "queue idle", `()=>{const d=window.AuraSagaApp.debug.snapshot();return !!d&&!d.queueBusy}`)
 }
 
+// shot saves a screenshot for a human look when AURAGO_AURA_SAGA_SCREENSHOTS names a folder; otherwise it does nothing.
+func (b *auraSagaBrowser) shot(nn int, station string) {
+	b.t.Helper()
+	dir := os.Getenv("AURAGO_AURA_SAGA_SCREENSHOTS")
+	if dir == "" {
+		return
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		b.t.Fatal(err)
+	}
+	b.sleep(250 * time.Millisecond)
+	if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("aura-saga-p3-%02d-%s.png", nn, station)), b.page.MustScreenshot(), 0o644); err != nil {
+		b.t.Fatal(err)
+	}
+}
+
+// waitFixture waits for a fixture counter condition and fails with the counters instead of a bare timeout.
+func (b *auraSagaBrowser) waitFixture(timeout time.Duration, label string, ok func(*auraSagaFixtures) bool) {
+	b.t.Helper()
+	deadline := time.Now().Add(timeout)
+	for !ok(b.fx) {
+		if time.Now().After(deadline) {
+			b.t.Fatalf("%s: not reached; fixture calls %s; game: %s", label, b.fx.summary(), b.snapshot())
+		}
+		b.sleep(50 * time.Millisecond)
+	}
+}
+
+// menuPage presses Escape, opens the menu entry with the given English label and waits for the page to show.
+func (b *auraSagaBrowser) menuPage(label, ready string) {
+	b.t.Helper()
+	b.key(input.Escape)
+	b.wait(10*time.Second, "menu open", `()=>!!document.querySelector('.sg-menu .sg-menu-item')`)
+	b.page.MustElementR(`.sg-menu button.sg-menu-item`, "^"+label+"$").MustClick()
+	b.wait(10*time.Second, label+" page shown", ready)
+}
+
+// closeMenu presses Escape until the menu is gone.
+func (b *auraSagaBrowser) closeMenu() {
+	b.t.Helper()
+	for i := 0; i < 8 && b.page.MustHas(`.sg-menu`); i++ {
+		b.key(input.Escape)
+		b.sleep(300 * time.Millisecond)
+	}
+	if b.page.MustHas(`.sg-menu`) {
+		b.t.Fatalf("menu: it did not close with Escape; game: %s", b.snapshot())
+	}
+	b.mode("explore")
+	b.idle()
+}
+
+// say types a sentence into the command line and presses Enter.
+func (b *auraSagaBrowser) say(text string) {
+	b.t.Helper()
+	b.page.MustElement("input.sg-cmd-input").MustInput(text)
+	b.key(input.Enter)
+}
+
 func TestDesktopAuraSagaBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	b := newAuraSagaBrowser(t, 1280, 800)
 	page := b.page
+	fx := b.fx
 	probe := loadAuraSagaProbeText(t)
 
 	// 1. Open: the shelf with the probe cover.
@@ -228,9 +294,24 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 	b.wait(10*time.Second, "chip Fährbuch", `()=>Array.from(document.querySelectorAll('.sg-chip-name')).some(n=>n.textContent.trim()==='Fährbuch')`)
 	b.check("ferry house")
 
-	// 6. Back to the jetty: the interlude page with two options.
+	// 6. Back to the jetty: the first AI window plays with the generated text. The planner asked for it while the player was
+	// in the ferry house, so the fixture has been called before the window opens and no second request follows.
+	b.waitFixture(20*time.Second, "prefetch of the window begegnung", func(f *auraSagaFixtures) bool { return f.count("ai/window:begegnung") >= 1 })
 	page.MustElement(`button.sg-exit[data-sg-dir="s"]`).MustClick()
-	b.wait(30*time.Second, "interlude page", `()=>!!document.querySelector('[data-sg-mode="window"] .sg-page[data-sg-page="window"]')&&document.querySelectorAll('.sg-page[data-sg-page="window"] .sg-page-line').length>=2`)
+	b.wait(30*time.Second, "interlude page", `()=>!!document.querySelector('[data-sg-mode="window"] .sg-page[data-sg-page="window"]')&&document.querySelectorAll('.sg-page[data-sg-page="window"] .sg-page-line').length>=1`)
+	win := b.str(`()=>Array.from(document.querySelectorAll('.sg-log .sg-line--window')).map(n=>n.textContent).join(' | ')`)
+	for _, want := range auraSagaFixtureWindowParagraphs {
+		if !strings.Contains(win, want) {
+			t.Fatalf("interlude: the log lacks the generated paragraph %q; the window lines are %q", want, win)
+		}
+	}
+	if opt := b.str(`()=>Array.from(document.querySelectorAll('.sg-page[data-sg-page="window"] .sg-page-line')).map(n=>n.textContent).join(' | ')`); !strings.Contains(opt, auraSagaFixtureOption) {
+		t.Fatalf("interlude: the page shows %q, want the option %q", opt, auraSagaFixtureOption)
+	}
+	if n := fx.count("ai/window:begegnung"); n != 1 {
+		t.Fatalf("interlude: %d requests for the window begegnung, want 1 (the prefetch hit)", n)
+	}
+	b.shot(1, "interlude")
 	b.key(input.Digit1)
 	b.mode("explore")
 	b.idle()
@@ -238,6 +319,75 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 		t.Fatalf("jetty: the place is %q, want steg", got)
 	}
 	b.check("interlude")
+
+	// 6b. Free talk with the ferryman: the busy mark while the fixture waits, then the generated reply as a speech line.
+	b.say("sprich mit faehrmann")
+	b.mode("talk")
+	b.idle()
+	b.say("Sag mal ehrlich")
+	b.wait(10*time.Second, "busy mark while the reply is asked", `()=>!!document.querySelector('.sg-cmd[data-sg-busy]')&&document.querySelector('.sg-cmd').getAttribute('aria-busy')==='true'`)
+	b.shot(2, "talk-busy")
+	b.wait(15*time.Second, "reply in the log", fmt.Sprintf(`()=>!document.querySelector('.sg-cmd[data-sg-busy]')&&Array.from(document.querySelectorAll('.sg-log .sg-line--speech')).some(n=>n.textContent.includes(%s))`, auraSagaJSString(auraSagaFixtureReply)))
+	b.idle()
+	if n := fx.count("ai/talk"); n != 1 {
+		t.Fatalf("free talk: %d talk requests, want 1", n)
+	}
+	if got := fx.lastBody("ai/talk"); got["person"] != "faehrmann" || got["story"] != "probe" {
+		t.Fatalf("free talk: the request is %v, want person faehrmann in story probe", got)
+	}
+	b.shot(3, "talk-reply")
+	b.say("tschau")
+	b.mode("explore")
+	b.idle()
+	b.check("free talk")
+
+	// 6c. A sentence only the model understands: the intent call picks the command of the river, after the "you mean" line.
+	turns := b.page.MustEval(`()=>window.AuraSagaApp.debug.snapshot().turns`).Int()
+	b.say("zzz qqq")
+	b.wait(10*time.Second, "busy mark while the intent is asked", `()=>!!document.querySelector('.sg-cmd[data-sg-busy]')`)
+	b.wait(15*time.Second, "you mean line", fmt.Sprintf(`()=>!document.querySelector('.sg-cmd[data-sg-busy]')&&Array.from(document.querySelectorAll('.sg-log .sg-line--sys')).some(n=>%s.some(p=>n.textContent.startsWith(p)&&n.textContent.includes('Fluss')))`, auraSagaJSON(auraSagaMeantPrefixes(t))))
+	b.idle()
+	if n := fx.count("ai/intent"); n != 1 {
+		t.Fatalf("intent: %d intent requests, want 1", n)
+	}
+	if got := b.page.MustEval(`()=>window.AuraSagaApp.debug.snapshot().turns`).Int(); got != turns+1 {
+		t.Fatalf("intent: turns %d to %d, want the command to run once", turns, got)
+	}
+	b.shot(4, "intent-meant")
+	b.check("intent")
+
+	// 6d. Settings: the AI and narrator rows are live; switch the narrator on. Then the model page: entries, one saved.
+	b.menuPage("Settings", `()=>document.querySelectorAll('.sg-menu .sg-set-row[data-sg-set]').length>=10`)
+	if off := b.str(`()=>JSON.stringify(['ai','narrator','model'].map(k=>{const r=document.querySelector('.sg-set-row[data-sg-set="'+k+'"]');return r?r.classList.contains('sg-set-row--off'):'missing'}))`); off != `[false,false,false]` {
+		t.Fatalf("settings: the ai, narrator and model rows are off or missing: %s", off)
+	}
+	page.MustElement(`.sg-set-row[data-sg-set="narrator"] button.sg-set-inc`).MustClick()
+	b.wait(10*time.Second, "narrator on", `()=>document.querySelector('.sg-set-row[data-sg-set="narrator"] .sg-set-value')?.textContent==='On'`)
+	b.shot(5, "settings")
+	page.MustElement(`.sg-set-row[data-sg-set="model"]`).MustClick()
+	b.wait(10*time.Second, "model entries", `()=>document.querySelectorAll('.sg-models button.sg-model-entry[data-sg-choice]').length===4`)
+	if cur := b.str(`()=>Array.from(document.querySelectorAll('.sg-model-entry--current')).map(n=>n.dataset.sgChoice).join(',')`); cur != "main" {
+		t.Fatalf("model page: the current entry is %q, want main", cur)
+	}
+	b.shot(7, "model")
+	page.MustElement(`.sg-models button.sg-model-entry[data-sg-choice="0-1"]`).MustClick()
+	b.wait(10*time.Second, "model saved", `()=>(document.querySelector('.sg-menu .sg-menu-msg')?.textContent||'')==='The model is set.'&&!!document.querySelector('.sg-model-entry--current[data-sg-choice="0-1"]')`)
+	if got := fx.lastBody("ai/model:PUT"); got["provider"] != "openrouter" || got["model"] != "y" || fx.count("ai/model:PUT") != 1 {
+		t.Fatalf("model page: the saved choice is %v after %d PUT(s), want openrouter y once", got, fx.count("ai/model:PUT"))
+	}
+	b.closeMenu()
+
+	// 6e. The narrator is on: a typed story line asks for one clip, and the game goes on while it plays.
+	b.say("untersuche Bank")
+	b.waitFixture(20*time.Second, "one narrate request", func(f *auraSagaFixtures) bool { return f.count("narrate") >= 1 })
+	b.idle()
+	if got := fx.lastBody("narrate"); got["story"] != "probe" || !strings.HasPrefix(fmt.Sprint(got["key"]), "saga.probe.") || got["part"] != float64(0) {
+		t.Fatalf("narrator: the request is %v, want a story key of probe and part 0", got)
+	}
+	b.check("narrator")
+	if bad := fx.unexpected(); len(bad) > 0 {
+		t.Fatalf("fixtures: requests no route answers: %v", bad)
+	}
 
 	// 7. Escape opens the menu; the Save page; page 1; Escape closes the menu.
 	b.key(input.Escape)
@@ -269,6 +419,8 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 	// 8. Close the window and open the app again: Resume restores the place, the log and the turn count.
 	page.MustEval(`async()=>{await auditTest.closeWindow(auditTest.state.activeWindowId)}`)
 	b.wait(10*time.Second, "window closed", `()=>!document.querySelector('.sg-app')`)
+	// The second visit: the server reports the AI as unavailable.
+	fx.setAIAvailable(false)
 	b.openAgain()
 	b.wait(5*time.Second, "Resume offered", `()=>!!document.querySelector('.sg-cover[data-sg-story="probe"] button[data-sg-act="resume"]')`)
 	page.MustElement(`.sg-cover[data-sg-story="probe"] button[data-sg-act="resume"]`).MustClick()
@@ -286,6 +438,18 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 		t.Fatalf("resume: before closing %s, after resuming %s", before, after)
 	}
 	b.check("close and resume")
+
+	// 8a. The settings page of the second visit: the AI row is disabled and says why; the narrator row still works.
+	b.menuPage("Settings", `()=>!!document.querySelector('.sg-set-row--off[data-sg-set="ai"][aria-disabled="true"]')`)
+	if why := b.str(`()=>document.querySelector('.sg-set-row[data-sg-set="ai"] .sg-set-why')?.textContent||''`); why != auraSagaEnglishKey(t, "saga.ui.set.why.no_model") {
+		t.Fatalf("second visit: the AI row says %q, want the reason no_model", why)
+	}
+	if b.page.MustHas(`.sg-set-row--off[data-sg-set="narrator"]`) || !b.page.MustHas(`.sg-set-row--off[data-sg-set="ai"] button.sg-set-inc[disabled]`) {
+		t.Fatalf("second visit: the narrator row is off or the AI buttons are enabled")
+	}
+	b.shot(6, "settings-ai-off")
+	b.closeMenu()
+	b.check("second visit")
 
 	// 8b. The narrow layout (the smallest window): the drawer is closed until a tab is pressed, Esc closes it, and the stage
 	// takes the full width of its column while the log, the chips, the command line and the keys stay inside the app.
@@ -355,6 +519,7 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 		t.Fatalf("reduced motion: the idle stage drew frames (%d to %d in 2 s)", first, second)
 	}
 	b.check("end of the run")
+	t.Logf("fixture calls: %s", fx.summary())
 }
 
 type auraSagaProbeText struct {
@@ -379,4 +544,239 @@ func loadAuraSagaProbeText(t *testing.T) auraSagaProbeText {
 func auraSagaJSString(s string) string {
 	raw, _ := json.Marshal(s)
 	return string(raw)
+}
+
+// The fixed answers of the fixture routes. They pass the client's own validation (ai-validate.js): the paragraphs fit the
+// probe window's 140 words, the option names the bundle "mut" of the window begegnung, the reply is at most 80 words.
+var auraSagaFixtureWindowParagraphs = []string{
+	"Der Fährmann hält ein Tau straff und nickt dir zu, ohne aufzusehen.",
+	"An der Fähre klemmt eine Winde. Für sie braucht es eine zweite Hand.",
+}
+
+const (
+	auraSagaFixtureOption = "Mit anpacken"
+	auraSagaFixtureReply  = "Die Überfahrt kostet nichts, sagt der Alte. Nur dein Name gehört ins Buch."
+)
+
+// auraSagaFixtures imitates the routes under /api/desktop/aura-saga/ and counts the calls per route (and per window for
+// ai/window). It answers every request with 200; anything else it does not know is recorded and answered with 404.
+type auraSagaFixtures struct {
+	mu          sync.Mutex
+	aiAvailable bool
+	talkDelay   time.Duration
+	choice      map[string]string
+	calls       map[string]int
+	bodies      map[string]map[string]any
+	unknown     []string
+	serial      int
+}
+
+func newAuraSagaFixtures() *auraSagaFixtures {
+	return &auraSagaFixtures{
+		aiAvailable: true,
+		talkDelay:   700 * time.Millisecond,
+		choice:      map[string]string{"provider": "", "model": ""},
+		calls:       map[string]int{},
+		bodies:      map[string]map[string]any{},
+	}
+}
+
+func (f *auraSagaFixtures) setAIAvailable(on bool) {
+	f.mu.Lock()
+	f.aiAvailable = on
+	f.mu.Unlock()
+}
+
+func (f *auraSagaFixtures) count(name string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls[name]
+}
+
+func (f *auraSagaFixtures) lastBody(name string) map[string]any {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.bodies[name]
+}
+
+func (f *auraSagaFixtures) unexpected() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.unknown...)
+}
+
+func (f *auraSagaFixtures) summary() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	raw, _ := json.Marshal(f.calls)
+	return string(raw)
+}
+
+// note counts a call and keeps its decoded JSON body.
+func (f *auraSagaFixtures) note(name string, body map[string]any) {
+	f.mu.Lock()
+	f.calls[name]++
+	if body != nil {
+		f.bodies[name] = body
+	}
+	f.mu.Unlock()
+}
+
+func (f *auraSagaFixtures) nextID() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.serial++
+	return fmt.Sprintf("%032x", f.serial)
+}
+
+func auraSagaFixtureJSON(w http.ResponseWriter, value any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(value)
+}
+
+// auraSagaFixtureWAV is a valid 16-bit mono 8 kHz WAV: the 44-byte header and a quarter second of silence.
+func auraSagaFixtureWAV() []byte {
+	const rate, samples = 8000, 2000
+	var buf bytes.Buffer
+	buf.WriteString("RIFF")
+	_ = binary.Write(&buf, binary.LittleEndian, uint32(36+samples*2))
+	buf.WriteString("WAVEfmt ")
+	for _, v := range []any{uint32(16), uint16(1), uint16(1), uint32(rate), uint32(rate * 2), uint16(2), uint16(16)} {
+		_ = binary.Write(&buf, binary.LittleEndian, v)
+	}
+	buf.WriteString("data")
+	_ = binary.Write(&buf, binary.LittleEndian, uint32(samples*2))
+	buf.Write(make([]byte, samples*2))
+	return buf.Bytes()
+}
+
+func (f *auraSagaFixtures) modelDoc() map[string]any {
+	f.mu.Lock()
+	choice := map[string]string{"provider": f.choice["provider"], "model": f.choice["model"]}
+	f.mu.Unlock()
+	return map[string]any{
+		"choice":   choice,
+		"default":  map[string]string{"provider": "openrouter", "model": "main-model"},
+		"fallback": false,
+		"providers": []any{
+			map[string]any{"id": "openrouter", "name": "OpenRouter", "model": "x", "models": []string{"x", "y"}},
+			map[string]any{"id": "mistral", "name": "Mistral", "model": "z", "models": []string{"z"}},
+		},
+	}
+}
+
+func (f *auraSagaFixtures) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimPrefix(r.URL.Path, "/api/desktop/aura-saga/")
+	var body map[string]any
+	if r.Method == http.MethodPost || r.Method == http.MethodPut {
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, `{"error":"bad body","code":"invalid_request"}`, http.StatusBadRequest)
+			return
+		}
+	}
+	switch {
+	case name == "meta" && r.Method == http.MethodGet:
+		f.note("meta", nil)
+		f.mu.Lock()
+		on := f.aiAvailable
+		f.mu.Unlock()
+		ai := map[string]any{"enabled": true, "available": on, "reason": "", "model": "main-model", "fallback": false, "calls_left": 388}
+		if !on {
+			ai = map[string]any{"enabled": true, "available": false, "reason": "no_model", "model": "", "fallback": false, "calls_left": 388}
+		}
+		auraSagaFixtureJSON(w, map[string]any{"ai": ai, "narrator": map[string]any{"enabled": true, "available": true, "reason": "", "local": true}, "admin": true, "readonly": false})
+	case name == "ai/model" && r.Method == http.MethodGet:
+		f.note("ai/model:GET", nil)
+		auraSagaFixtureJSON(w, f.modelDoc())
+	case name == "ai/model" && r.Method == http.MethodPut:
+		f.note("ai/model:PUT", body)
+		f.mu.Lock()
+		f.choice["provider"], _ = body["provider"].(string)
+		f.choice["model"], _ = body["model"].(string)
+		f.mu.Unlock()
+		auraSagaFixtureJSON(w, f.modelDoc())
+	case name == "ai/window" && r.Method == http.MethodPost:
+		window, _ := body["window"].(string)
+		f.note("ai/window", body)
+		f.note("ai/window:"+window, body)
+		answer := map[string]any{"id": f.nextID(), "paragraphs": []string{"Die Nacht legt sich auf den Fluss. Für einen Atemzug ist alles still."}}
+		if window == "begegnung" {
+			answer = map[string]any{"id": f.nextID(), "paragraphs": auraSagaFixtureWindowParagraphs, "options": []any{map[string]string{"label": auraSagaFixtureOption, "bundle": "mut"}}}
+		}
+		auraSagaFixtureJSON(w, answer)
+	case name == "ai/talk" && r.Method == http.MethodPost:
+		f.note("ai/talk", body)
+		f.mu.Lock()
+		delay := f.talkDelay
+		f.mu.Unlock()
+		select {
+		case <-time.After(delay):
+		case <-r.Context().Done():
+			return
+		}
+		auraSagaFixtureJSON(w, map[string]any{"id": f.nextID(), "reply": auraSagaFixtureReply, "mood": "warm"})
+	case name == "ai/intent" && r.Method == http.MethodPost:
+		f.note("ai/intent", body)
+		choice := 0
+		commands, _ := body["commands"].([]any)
+		for i, c := range commands {
+			if s, _ := c.(string); strings.Contains(s, "Fluss") {
+				choice = i + 1
+				break
+			}
+		}
+		auraSagaFixtureJSON(w, map[string]int{"choice": choice})
+	case name == "narrate" && r.Method == http.MethodPost:
+		f.note("narrate", body)
+		clip := auraSagaFixtureWAV()
+		w.Header().Set("Content-Type", "audio/wav")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("X-Saga-Parts", "1")
+		w.Header().Set("X-Saga-Cached", "0")
+		w.Header().Set("Content-Length", fmt.Sprint(len(clip)))
+		_, _ = w.Write(clip)
+	default:
+		f.mu.Lock()
+		f.unknown = append(f.unknown, r.Method+" "+name)
+		f.mu.Unlock()
+		http.NotFound(w, r)
+	}
+}
+
+func auraSagaJSON(v any) string {
+	raw, _ := json.Marshal(v)
+	return string(raw)
+}
+
+// auraSagaEnglishKey reads one key of the English interface table.
+func auraSagaEnglishKey(t *testing.T, key string) string {
+	t.Helper()
+	var table map[string]string
+	if err := json.Unmarshal([]byte(auraSagaRegRead(t, "lang/aura-saga/en.json")), &table); err != nil {
+		t.Fatalf("parse lang/aura-saga/en.json: %v", err)
+	}
+	if table[key] == "" {
+		t.Fatalf("lang/aura-saga/en.json has no %s", key)
+	}
+	return table[key]
+}
+
+// auraSagaMeantPrefixes are the starts of the "you mean" line in the story language and in the interface language.
+func auraSagaMeantPrefixes(t *testing.T) []string {
+	t.Helper()
+	var out []string
+	for _, rel := range []string{"lang/aura-saga/de.json", "lang/aura-saga/en.json"} {
+		var table map[string]string
+		if err := json.Unmarshal([]byte(auraSagaRegRead(t, rel)), &table); err != nil {
+			t.Fatalf("parse %s: %v", rel, err)
+		}
+		prefix := strings.TrimSuffix(table["saga.ui.parse.meant"], "{command}")
+		if prefix == "" {
+			t.Fatalf("%s has no saga.ui.parse.meant", rel)
+		}
+		out = append(out, prefix)
+	}
+	return out
 }

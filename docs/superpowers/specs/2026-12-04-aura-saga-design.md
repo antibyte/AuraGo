@@ -71,7 +71,7 @@ Three rules keep option 1 honest:
 | Scripts | `scripts/aura-saga-new.mjs`, `aura-saga-text.mjs`, `aura-saga-lint.mjs`, `aura-saga-sim.mjs`, `aura-saga-i18n.mjs`, `build-aura-saga-art.py`, `build-aura-saga-audio.mjs`, `test-aura-saga-*.mjs` |
 | Go package | `internal/aurasaga/` (pack reader, prompt assembly, validation, narration cache) |
 | Handlers | `internal/server/aura_saga_handlers.go`, `aura_saga_ai.go`, `aura_saga_model.go`, `aura_saga_narrate.go` |
-| Config | `internal/config/aura_saga.go` |
+| Config | `internal/config/aura_saga.go`; the seven keys have a block "AuraSaga" on the config page "Virtual Desktop" (`ui/cfg/virtual_desktop.js`), next to the Storymaker block, not a section of their own (amended in P3) |
 
 Story ids are genre ids (`scifi`, `medieval`, `fantasy`, `mystic`, `cyberpunk`), so titles can still change.
 
@@ -157,9 +157,10 @@ Endpoints under `/api/desktop/aura-saga/` (session-authenticated desktop routes,
 
 | Endpoint | Purpose | Limits |
 |---|---|---|
-| `POST ai/window` | one interlude for a named window from a state digest | body 16 KB, 45 s, 900 tokens, text ≤ 140 words |
-| `POST ai/talk` | one reply of a character | body 24 KB, 20 s, 350 tokens, reply ≤ 80 words, history ≤ 8 turns |
-| `POST ai/intent` | map free text to one valid command or none | body 12 KB, 8 s |
+| `POST ai/window` | one interlude for a named window from a state digest | body 64 KiB, 45 s, 1200 tokens, text ≤ 140 words (amended in P3) |
+| `POST ai/talk` | one reply of a character | body 96 KiB, 12 s, 600 tokens, reply ≤ 80 words, history ≤ 8 turns (amended in P3) |
+| `POST ai/intent` | map free text to one valid command or none | body 32 KiB, 8 s, 200 tokens (amended in P3) |
+| `POST narrate` | one speech part of a story text key or a generated text id | body 8 KiB, 45 s (amended in P3) |
 | `GET meta` | AI and narrator availability, model, budget state | |
 | `GET/PUT ai/model` | per-app provider and model (the Storymaker and Chibi Sensei pattern) | |
 
@@ -171,29 +172,42 @@ Endpoints under `/api/desktop/aura-saga/` (session-authenticated desktop routes,
   whitelists, word caps, script check per language, no names outside the cast.
 - **LLM call:** the `chibiLLM.Complete` chain (budget check, `security.GateScanComposedPrompt` on system and user
   text, strict json_schema with json_object retry, `llm.NormalizeJSONContent`). Budget category `aura_saga`. Config:
-  `aura_saga.ai.{enabled, provider, model, max_calls_per_day}` (default 400). Two semaphores: one for prefetch, one
-  for talk and intent, so a prefetch never blocks a reply.
+  `aura_saga.ai.{enabled, provider, model, max_calls_per_day}` (default 400), set in the block "AuraSaga" on the
+  config page "Virtual Desktop" and, for provider and model, in the game menu (amended in P3). Two semaphores: one
+  for prefetch, one for talk and intent, so a prefetch never blocks a reply.
 - **One step ahead:** a window is *near* when its condition holds now or after the next beat and one of its places is
   at most two exits away. The client then requests it in the background (at most two outstanding). The result is
   cached under story, window, instance, locale and a hash of the state values the window declares it reads; if one of
   them changes before the window plays, the result is dropped. On arrival a fresh result plays at once; otherwise the
   game waits no longer than the scene crossfade (300–600 ms) and plays a hand-written fallback. Dreams are requested
-  when the night begins. Three failures in a row switch to fallbacks until the next story start.
+  when the night begins. Three failures in a row switch to fallbacks; the circuit breaker re-arms 3 minutes after it
+  opened and at every story start (amended in P3).
+- **`reads` rule (amended in P3):** the interlude is asked for before its window plays, so the hash of `reads` must be
+  the same at planning time and at the turn that plays the window. A window's `reads` therefore must not name what
+  its own trigger changes: not `place` for an `enter` window, not `phase` for a `phase` window (the linter refuses
+  both), and not a meter a rule raises in that very turn. Otherwise every prefetched answer would miss. The prompt
+  names the place or the phase of the trigger instead.
 - **Consistency:** every played AI situation leaves one short fact in a chronicle that is saved and sent with later
   requests. Hand-written key scenes can react to the bundles an interlude applied.
 - **Latency that remains:** free conversation (1–6 s) and the intent fallback (1–2 s) cannot be pre-generated. The
-  character switches to a listening pose, a quill animates in the log, sound continues, chips stay clickable, and a
-  talk call that exceeds 12 s ends with an in-character pause line. Everything else never waits.
+  character switches to a listening pose, a quill animates on the command line (the waiting mark; amended in P3, it
+  is not in the log), sound continues, chips stay clickable, and a talk call that exceeds 12 s ends with an
+  in-character pause line. Everything else never waits.
 
 ## 8. Narrator
 
 - `POST /api/desktop/aura-saga/narrate` takes text **keys** (and the id of a just-generated AI text), never free
   text; the server resolves them from the shipped locale file. Synthesis through `tools.BuildTTSConfig` and
   `tools.TTSSynthesizeInMemoryContext` (AuraGo's default TTS).
+- **Language (amended in P3):** the narrator reads in the language of the story text. For the built-in voices (Phonon,
+  sanoTTS) the server sets the speech language to the request's locale whatever `tts.language` says; a voice that does
+  not speak that language is not offered (the toggle is disabled with the reason `language`).
 - Disk cache under the data directory, keyed by provider, voice, language, speed and text, with an LRU cap
   (`aura_saga.narrator.cache_mb`, default 200). A replay costs nothing.
-- Prefetch: with a local TTS the next likely texts are synthesised ahead; with a cloud TTS only the current text is
-  requested, sentence by sentence, under a daily character cap (`max_daily_cloud_chars`).
+- No look-ahead across lines (amended in P3): a line is requested when it is typed, for a local and for a cloud
+  voice alike; within a long line the next part is requested while the current one plays. A cloud voice runs under a
+  daily character cap (`max_daily_cloud_chars`). A line whose clip has not arrived 2.5 s after its typing ended stays
+  silent and the story goes on.
 - Music ducks by 9 dB and ambience by 6 dB while the narrator speaks. If TTS is not configured the toggle is disabled
   with a short reason.
 
