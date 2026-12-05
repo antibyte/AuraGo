@@ -668,6 +668,38 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		plWait("the editor view is back", `document.querySelector('.ss-tk').dataset.tkView==='editor'`)
 		check("the player check leaves no browser errors", `()=>fixtureErrors.length===0`)
 	}
+	// Plan 5: the GPL assets are served, UADE renders a self-built AHX song (plan 1's 72-byte tune,
+	// position repeated 128 times) in the render Worker, and discover names the companion file a
+	// TFMX song asks for. Everything goes through SynthStudioTrackerHost (spec 9.2).
+	{
+		for _, asset := range []string{"/js/vendor/tracker/uade.wasm", "/js/vendor/tracker/uade-players.bin", "/js/vendor/tracker/sources.zip"} {
+			res, err := http.Get(srv.URL + asset)
+			if err != nil {
+				t.Fatalf("GET %s: %v", asset, err)
+			}
+			res.Body.Close()
+			if res.StatusCode != http.StatusOK {
+				t.Fatalf("GET %s: status %d", asset, res.StatusCode)
+			}
+		}
+		page.MustEval(`async()=>{
+			const b=Uint8Array.from([84,72,88,0,0,60,128,1,0,0,4,1,1,0,1,0,0,0,0,0,0,0,100,16,0,100,16,0,100,16,0,100,16,0,64,3,1,64,1,64,200,1,0,0,0,0,0,0,0,0,32,32,0,0,1,1,1,0,0,0,84,75,32,116,101,115,116,0,115,97,119,0]);
+			const n=128,off=52+8*n,head=Array.from(b.subarray(0,14)),pos=[];
+			head[4]=off>>8;head[5]=off&255;head[6]=128|(n>>8);head[7]=n&255;
+			for(let i=0;i<n;i++)pos.push(...b.subarray(14,22));
+			const ahx=Uint8Array.from([...head,...pos,...b.subarray(22)]);
+			const rend=SynthStudioTrackerHost.renderer();
+			const r=await rend.render({engine:'uade',bytes:ahx,name:'AHX.tktest',files:[],maxSeconds:2});
+			const dv=new DataView(r.wav);let peak=0;
+			for(let o=44;o+1<dv.byteLength;o+=2)peak=Math.max(peak,Math.abs(dv.getInt16(o,true)));
+			const mdat=new Uint8Array(2048);[...'TFMX-SONG by'].forEach((c,i)=>{mdat[i]=c.charCodeAt(0)});
+			const missing=await rend.discover({bytes:mdat,name:'mdat.tktest',files:[]});
+			window.__p5={frames:r.frames,peak,engine:r.info.engine,missing:missing.join(',')};
+		}`)
+		check("UADE renders a self-built AHX song in the render Worker", `()=>!!window.__p5&&window.__p5.engine==='uade'&&window.__p5.frames===88200&&window.__p5.peak>0`)
+		check("UADE discover names the TFMX companion file", `()=>window.__p5.missing.split(',').includes('smpl.tktest')`)
+		check("the UADE check leaves no browser errors", `()=>fixtureErrors.length===0`)
+	}
 	// ---- Tracker end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
