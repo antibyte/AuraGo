@@ -752,6 +752,31 @@ async function p3SamplesWiring() {
   assert.ok(bundle.includes('SynthStudioTrackerSampleCodecs') && bundle.includes('SynthStudioTrackerSamples ='), 'the bundle carries the sample modules');
 }
 
+// ---- plan 4: player ----
+function p4LoadHost() {
+  globalThis.SynthStudioTrackerAbi = Abi;
+  globalThis.SynthStudioTrackerModel = loadUmd('ui/js/desktop/apps/synth-studio-tracker-model.js');
+  const api = loadUmd('ui/js/desktop/apps/synth-studio-tracker-host.js');
+  return Object.keys(api).length ? api : globalThis.SynthStudioTrackerHost;
+}
+
+async function p4DetectEngines() {
+  const Host = p4LoadHost();
+  const eng = await loadEngine('openmpt');
+  const probe = (b) => eng.probe(b);
+  const mod = buildTestMod();
+  const ahx = buildTestAhx();
+  assert.deepEqual(await Host.detectEngines(mod, 'smoke.mod', { probe }), ['openmpt'], 'MOD goes to libopenmpt');
+  assert.deepEqual(await Host.detectEngines(ahx, 'tk.ahx', { probe }), ['hvl'], 'AHX goes to HivelyTracker');
+  assert.deepEqual(await Host.detectEngines(NOT_A_MODULE, 'junk.bin', { probe }), [], 'junk has no engine');
+  const down = () => { throw new Error('renderer down'); };
+  assert.deepEqual(await Host.detectEngines(mod, 'smoke.mod', { probe: down }), ['openmpt'], 'a probe failure still tries libopenmpt');
+  assert.deepEqual(await Host.detectEngines(ahx, 'tk.ahx', { probe: down }), ['hvl'], 'a probe failure keeps the HVL magic');
+  assert.deepEqual(Host.chooseEngines(-1, ahx, 'tk.ahx'), ['hvl'], 'want-more-data counts as no libopenmpt match');
+  await Host.detectEngines(mod, 'smoke.mod', { probe: (b) => { b.fill(0); return 1; } });
+  assert.equal(mod[1080], 77, 'the probe gets a copy, the caller keeps its bytes');
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -768,6 +793,7 @@ async function main() {
     await p3Lha();
     await p3RenderRate();
   await p3SamplesWiring();
+    await p4DetectEngines();
     console.log('synth-studio-tracker: all checks passed');
 }
 

@@ -470,5 +470,29 @@
       return 'tracker|' + a.mode + '|' + a.start + '|' + a.end + '|' + a.song;
   }
 
-  return { ASSETS, RATE, versioned, assets, createContext, live, renderer, wavToBuffer, clipKey };
+  // ---- engine detection (plan 4) --------------------------------------------------------------
+  // Try order for a file: the libopenmpt probe first, then the HVL/AHX magic (spec 6). probeResult is
+  // 1/0/-1 from tk_probe, or null when the probe itself failed (worker down): then libopenmpt is still
+  // tried live. Plan 5 adds 'uade' here (after 'openmpt' as a fallback, and instead of the empty list).
+  function chooseEngines(probeResult, bytes, name) {
+      const TkAbi = globalThis.SynthStudioTrackerAbi;
+      if (probeResult === 1) return ['openmpt'];
+      if (TkAbi && TkAbi.isHvlBytes(bytes)) return ['hvl'];
+      if (probeResult === null) return ['openmpt'];
+      return [];
+  }
+
+  // detectEngines(bytes, name, {probe}?) -> Promise<string[]>. opts.probe replaces the Worker probe
+  // (Node tests pass the openmpt engine's probe). The probe always gets a copy of the bytes.
+  async function detectEngines(bytes, name, opts) {
+      const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+      const probe = opts && typeof opts.probe === 'function'
+          ? opts.probe
+          : (b) => globalThis.SynthStudioTrackerHost.renderer().probe(b);
+      let result = null;
+      try { result = await probe(data.slice()); } catch (_err) { result = null; }
+      return chooseEngines(typeof result === 'number' ? result : null, data, String(name || ''));
+  }
+
+  return { ASSETS, RATE, versioned, assets, createContext, live, renderer, chooseEngines, detectEngines, wavToBuffer, clipKey };
 });
