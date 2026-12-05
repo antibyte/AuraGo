@@ -117,6 +117,9 @@ log/
 !internal/cyd/firmware/
 !internal/cyd/firmware/**/
 !internal/cyd/firmware/**/*.bin
+!ui/js/vendor/tracker/
+!ui/js/vendor/tracker/**/
+!ui/js/vendor/tracker/**/*.bin
 
 # Audit reports
 CODE_AUDIT_REPORT.md
