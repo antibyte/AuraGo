@@ -1,0 +1,23 @@
+  SortLab - five algorithms sort the same 3,000 records
+  Records compare by key (0 to 9999), then by id. Data from a fixed-seed LCG.
+
+  algorithm       compares     swaps    check     time
+  ────────────────────────────────────────────────────
+  Shell sort        54,509    36,435   sorted   0.00 s
+  Comb sort         80,055    15,939   sorted   0.00 s
+  Heap sort         60,314    32,129   sorted   0.00 s
+  Merge sort        30,960    34,904   sorted   0.00 s
+  Quick sort        45,862    10,513   sorted   0.00 s
+  ────────────────────────────────────────────────────
+
+  work:         ━━━ compares   ─── swaps
+  Shell sort    ━━━━━━━━━━━━━━━━━━━━━━━━━━─────────────────
+  Comb sort     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────
+  Heap sort     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────────────
+  Merge sort    ━━━━━━━━━━━━━━────────────────
+  Quick sort    ━━━━━━━━━━━━━━━━━━━━━─────
+
+  Smallest keys:  0 (Qpt)  0 (Kpd)  0 (Jcs)  4 (Mca)  7 (Rej)
+  Merge sort moves records through a buffer; its swaps column counts moves.
+  An insertion sort would need about 2,249,250 compares here.
+  Press a key.

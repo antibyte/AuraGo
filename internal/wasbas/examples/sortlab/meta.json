@@ -1,0 +1,13 @@
+{
+  "id": "sortlab",
+  "order": 6,
+  "tags": ["algorithms", "types", "byref"],
+  "title": {
+    "en": "SortLab",
+    "de": "SortLab"
+  },
+  "description": {
+    "en": "Five sort algorithms race on the same 3,000 TYPE records from a home-made random generator, with comparisons, swaps and a bar chart.",
+    "de": "Fünf Sortierverfahren treten mit denselben 3.000 TYPE-Datensätzen aus einem eigenen Zufallsgenerator an, mit Vergleichen, Vertauschungen und Balkendiagramm."
+  }
+}

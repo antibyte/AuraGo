@@ -1,0 +1,13 @@
+{
+  "id": "queens",
+  "order": 5,
+  "tags": ["recursion", "puzzle", "bits"],
+  "title": {
+    "en": "N queens",
+    "de": "N-Damen-Problem"
+  },
+  "description": {
+    "en": "Backtracking with bit masks counts every solution of the N queens puzzle for N = 1 to 10 and draws the first solution for N = 8.",
+    "de": "Backtracking mit Bitmasken zählt alle Lösungen des N-Damen-Problems für N = 1 bis 10 und zeichnet die erste Lösung für N = 8."
+  }
+}
