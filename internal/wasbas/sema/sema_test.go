@@ -302,3 +302,93 @@ func TestNoFiles(t *testing.T) {
 		t.Fatalf("empty check: %+v", r)
 	}
 }
+
+func TestCalls(t *testing.T) {
+	k := checkText(t, "Function Add(a As Integer, Optional b As Integer = 10) As Integer\n"+
+		"    Dim r As Integer = a + b\nEnd Function\n"+
+		"Sub Inc(ByRef x As Integer, ByRef y As Long)\nEnd Sub\n"+
+		"Dim n As Integer = Add(1)\nDim m As Integer = Add(1, 2)\nDim l As Long\n"+
+		"Inc n, l\nInc n + 1, 5\n"+
+		"Dim s As String = Left$(\"abc\", 2)\nDim v As Double = Sqr(2)\nDim w As Double = Timer\n"+
+		"Dim arr(3) As Integer\nDim e As Integer = arr(2)\nDim u As Integer = UBound(arr)\n")
+	k.mustClean(t)
+	info := k.res.Info
+	callAt := func(n ast.Node) *Call {
+		t.Helper()
+		cl := info.Calls[n]
+		if cl == nil {
+			t.Fatalf("no call recorded for %T at %v", n, n.Span().Start)
+		}
+		return cl
+	}
+	add := callAt(initOf(k.file, 2))
+	if add.Kind != CallUser || add.Proc.Name != "Add" || add.Args[1] != nil || add.Defaults[1] == nil || add.Defaults[1].I != 10 || add.Defaults[0] != nil || add.Result != types.TInteger {
+		t.Errorf("Add(1) = %+v", add)
+	}
+	if two := callAt(initOf(k.file, 3)); two.Defaults[1] != nil || two.Args[1] == nil {
+		t.Errorf("Add(1, 2) = %+v", two)
+	}
+	byRef := callAt(k.file.Body[5])
+	if len(byRef.ByRefOut) != 2 || !byRef.ByRefOut[0] || !byRef.ByRefOut[1] {
+		t.Errorf("Inc n, l ByRefOut = %v", byRef.ByRefOut)
+	}
+	if n := info.Uses[k.file.Body[5].(*ast.CallStmt).Args[0].(*ast.Ident)]; n == nil || !n.Written || !n.Used {
+		t.Errorf("n after ByRef = %+v", n)
+	}
+	temp := callAt(k.file.Body[6])
+	if temp.ByRefOut[0] || temp.ByRefOut[1] || info.Convert[temp.Args[1]] != types.TLong {
+		t.Errorf("Inc n + 1, 5 = %+v", temp)
+	}
+	if left := callAt(initOf(k.file, 7)); left.Kind != CallBuiltin || left.Builtin.Name != "Left" || left.Overload.Target != "rt_str_left" {
+		t.Errorf("Left$ = %+v", left)
+	}
+	sqr := callAt(initOf(k.file, 8))
+	if sqr.Overload.Target != "rt_sqr" || info.Convert[sqr.Args[0]] != types.TDouble || sqr.Result != types.TDouble {
+		t.Errorf("Sqr(2) = %+v", sqr)
+	}
+	if timer := callAt(initOf(k.file, 9)); timer.Builtin.Name != "Timer" || len(timer.Args) != 0 {
+		t.Errorf("Timer = %+v", timer)
+	}
+	elem := initOf(k.file, 11).(*ast.CallExpr)
+	if ix := info.Indexes[elem]; ix == nil || ix.Array.String() != "Integer()" || len(ix.Subscripts) != 1 || info.Types[elem] != types.TInteger {
+		t.Errorf("arr(2) index = %+v", info.Indexes[elem])
+	}
+	ub := callAt(initOf(k.file, 12))
+	if ub.Overload.Target != "ubound" || ub.Args[1] != nil || ub.Defaults[1] == nil || ub.Defaults[1].I != 1 {
+		t.Errorf("UBound(arr) = %+v", ub)
+	}
+}
+
+func TestCallErrors(t *testing.T) {
+	cases := []struct{ src, want string }{
+		{"Sub S(a As Integer)\nEnd Sub\nS\n", "WB2010@3:1"},
+		{"Sub S()\nEnd Sub\nDim x As Integer = S()\n", "WB2005@3:20"},
+		{"Sub S()\nEnd Sub\nDim y = S\n", "WB2005@3:9"},
+		{"Dim x As Integer\nx 1\n", "WB2004@2:1"},
+		{"Dim y = Foo(1)\n", "WB2001@1:9"},
+		{"Dim s As String = Left(1, 2)\n", "WB2011@1:19"},
+		{"Dim n As Integer\nDim y = n(1)\n", "WB2107@2:9"},
+		{"Dim y = CRLF(1)\n", "WB2107@1:9"},
+		{"Dim a(2, 2) As Integer\nDim y = a(1)\n", "WB2108@2:9"},
+		{"Sub T(ByRef x As Long)\nEnd Sub\nDim i As Integer\nT i\n", "WB2015@4:3"},
+		{"Dim l As Long = 5\nDim a(3) As Integer\nDim y = a(l)\n", "WB2105@3:11"},
+		{"Dim y = Len()\n", "WB2010@1:9"},
+		{"Function F(a As Integer, Optional b As Integer = 1) As Integer\nEnd Function\nDim y = F()\n", "WB2010@3:9"},
+		{"Sub V(v() As Double)\nEnd Sub\nDim a(3) As Integer\nV a\n", "WB2101@4:3"},
+		{"Function Seven() As Integer\nEnd Function\nDim y As Integer = Seven + Seven()\n", ""},
+	}
+	for _, c := range cases {
+		k := checkText(t, c.src)
+		if got := codes(k.all, diag.Error); got != c.want {
+			t.Errorf("%q:\n got  %s\n want %s\n%s", c.src, got, c.want, messages(k.all))
+		}
+	}
+}
+
+func TestByRefAliasWarning(t *testing.T) {
+	k := checkText(t, "Dim g As Integer\nSub P(ByRef a As Integer, ByRef b As Integer)\n    Dim t As Integer = g\nEnd Sub\nP g, g\n")
+	k.mustClean(t)
+	if got := codes(k.all, diag.Warning, "WB3204"); got != "WB3204@5:3 WB3204@5:6" {
+		t.Errorf("WB3204 = %q\n%s", got, messages(k.all))
+	}
+}
