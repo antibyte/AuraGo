@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/resume"
 	"aurago/internal/wasbas/wasm"
 )
 
@@ -14,6 +15,13 @@ func structured(g *gen) func(f *ir.Func) (wasm.FuncBody, error) {
 			return wasm.FuncBody{}, err
 		}
 		return fc.body()
+	}
+}
+
+func resumableBodies(g *gen) func(f *ir.Func) (wasm.FuncBody, error) {
+	return func(f *ir.Func) (wasm.FuncBody, error) {
+		body, _, err := g.emitFunction(f)
+		return body, err
 	}
 }
 
@@ -137,5 +145,92 @@ func TestFixedEntries(t *testing.T) {
 	}
 	if err := wasm.ValidateModule(mod); err != nil {
 		t.Fatalf("ValidateModule: %v", err)
+	}
+}
+
+// sleepLoopModule (L1): for i = 0 to 2: Sleep i; then @acc = i.
+func sleepLoopModule() *ir.Module {
+	m := ir.NewModule("sl")
+	m.Level = ir.L1
+	g := m.AddGlobal("acc", ir.I32)
+	f := m.NewFunc("$main", ir.FuncMain, nil, nil)
+	b0 := f.Entry()
+	b1, b2, b3 := f.NewBlock(), f.NewBlock(), f.NewBlock()
+	b0.SetJump(b1, i32c(b0, 0))
+	i := b1.AddParam(ir.I32)
+	b1.SetIf(builder{b1}.v(ir.OpLt, ir.I32, i, i32c(b1, 3)), ir.Edge{To: b2}, ir.Edge{To: b3})
+	hostCall(m, b2, "wb.sleep", ir.Void, i)
+	b2.SetJump(b1, builder{b2}.v(ir.OpAdd, ir.I32, i, i32c(b2, 1)))
+	gs := builder{b3}.v(ir.OpGlobalSet, ir.Void, i)
+	gs.Global = g
+	b3.SetReturn()
+	return m
+}
+
+// askModule (L1): $main prints Ask(3); Ask reads a line, stores n in @g and returns the line.
+func askModule() *ir.Module {
+	m := ir.NewModule("ask")
+	m.Level = ir.L1
+	str := ir.Ref(m.StrType())
+	g := m.AddGlobal("g", ir.I32)
+	main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+	ask := m.NewFunc("Ask", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{str})
+	mb := main.Entry()
+	line := builder{mb}.v(ir.OpCall, str, i32c(mb, 3))
+	line.Func = ask
+	hostCall(m, mb, "wb.print_str", ir.Void, line)
+	mb.SetReturn()
+	ab := ask.Entry()
+	in := hostCall(m, ab, "wb.input_line", str)
+	gs := builder{ab}.v(ir.OpGlobalSet, ir.Void, ab.Params[0])
+	gs.Global = g
+	ab.SetReturn(in)
+	return m
+}
+
+func TestResumableFunctions(t *testing.T) {
+	cases := []struct {
+		name    string
+		build   func() *ir.Module
+		profile ir.Profile
+	}{
+		{"sleep loop release", sleepLoopModule, ir.ProfileRelease},
+		{"sleep loop ide", sleepLoopModule, ir.ProfileIDERun},
+		{"ask release", askModule, ir.ProfileRelease},
+		{"ask debug", askModule, ir.ProfileDebug},
+	}
+	for _, c := range cases {
+		m := c.build()
+		if c.profile == ir.ProfileDebug {
+			m.Level = ir.L0
+		}
+		if err := resume.Lower(m, resume.Options{Profile: c.profile}); err != nil {
+			t.Fatalf("%s: resume.Lower: %v", c.name, err)
+		}
+		for _, f := range m.Funcs {
+			if !f.Resumable {
+				continue
+			}
+			states, err := stateBlocks(f)
+			if err != nil {
+				t.Fatalf("%s: %s: %v", c.name, f.Name, err)
+			}
+			p := planRegions(f, states)
+			for k, s := range states {
+				if p.num[s] != 1+k {
+					t.Errorf("%s: %s state %d has region %d", c.name, f.Name, k, p.num[s])
+				}
+			}
+		}
+		buildWith(t, m, resumableBodies)
+	}
+}
+
+func TestStateBlocksRejectsGaps(t *testing.T) {
+	f := &ir.Func{Name: "F", NumStates: 2}
+	b := &ir.Block{Func: f, ResumeState: 0}
+	f.Blocks = []*ir.Block{b}
+	if _, err := stateBlocks(f); err == nil {
+		t.Fatal("missing state 1 not reported")
 	}
 }
