@@ -119,6 +119,16 @@ await check('input history, Tab completion, 200 character limit', () => {
     env.pressKey(field, 'ArrowDown');
     env.pressKey(field, 'ArrowDown');
     assert.equal(input.value(), 'dr', 'the unsent draft comes back');
+    let allow = false;
+    const guarded = SG.uiInput.create(host, session, { canFocus: () => allow });
+    guarded.focus();
+    assert.notEqual(env.document.activeElement, guarded.field, 'focus() does nothing while canFocus says no');
+    allow = true;
+    guarded.focus();
+    assert.equal(env.document.activeElement, guarded.field, 'focus() works when canFocus says yes');
+    guarded.dispose();
+    input.focus();
+    assert.equal(env.document.activeElement, field, 'without a handler focus() works');
     input.clear();
     for (let i = 0; i < 55; i += 1) {
         input.write('n' + i);
@@ -426,6 +436,24 @@ await check('panels only for what the story has', () => {
     assert.equal(panels.closeDrawer(), true, 'Esc closes the open drawer');
     assert.equal(panels.el.getAttribute('data-sg-drawer'), null);
     assert.equal(firstTab.getAttribute('aria-selected'), 'false');
+    // a change of the layout re-marks the tabs: an open drawer does not survive the wide layout
+    const firstId = firstTab.getAttribute('data-sg-tab');
+    env.click(firstTab);
+    host.setAttribute('data-sg-layout', 'wide');
+    panels.refresh();
+    assert.equal(panels.el.getAttribute('data-sg-drawer'), null, 'the wide layout has no drawer');
+    assert.equal(firstTab.getAttribute('aria-selected'), 'true', 'the current tab is selected in the wide layout');
+    assert.ok(!panelOf(firstId).hasAttribute('hidden'), 'and its panel is shown');
+    host.setAttribute('data-sg-layout', 'narrow');
+    panels.refresh();
+    assert.equal(panels.el.getAttribute('data-sg-drawer'), null, 'back to narrow: the drawer stays closed');
+    assert.ok(env.findAll(panels.el, 'sg-tab').every((t) => t.getAttribute('aria-selected') === 'false'), 'no tab is selected');
+    env.click(firstTab);
+    env.click(firstTab);
+    host.setAttribute('data-sg-layout', 'wide');
+    panels.refresh();
+    assert.equal(firstTab.getAttribute('aria-selected'), 'true', 'a closed drawer leaves the first tab current in the wide layout');
+    assert.ok(!panelOf(firstId).hasAttribute('hidden'));
     host.setAttribute('data-sg-layout', 'wide');
     // a story without slots, sets, journal or records has no tabs
     const bare = { id: 'probe', story: { slots: {}, sets: {}, records: {}, meters: {} } };

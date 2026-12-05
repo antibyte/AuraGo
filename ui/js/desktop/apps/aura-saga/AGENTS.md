@@ -144,6 +144,8 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 - An inactive window (another desktop window has focus, the window is hidden or minimised, the page is hidden) stops the
   frame loop and suspends audio. `kit.watchActive` polls `shell.isActive()` every 400 ms because no event fires when
   another window takes the focus.
+- The command line takes the keyboard only when `flow.canFocus()` is true (this window is active, no overlay is open); a
+  change between the narrow and the wide layout calls `play.relayout()`, which re-marks the tabs (`panels.refresh()`).
 - Audio is procedural (no audio files). The `AudioContext` is created on the first `pointerdown` or `keydown` in the
   app (`audio.unlock()`); before that every call only records the wish. Volumes are squared, then ramped with
   `setTargetAtTime`. At most 16 sound-effect voices play at once. The music scheduler is pumped by a timer, not by the

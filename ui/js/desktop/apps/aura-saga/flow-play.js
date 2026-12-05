@@ -577,7 +577,7 @@
                 pick: function () { sfx('pick'); },
                 blocked: function () { sfx('refuse'); }
             });
-            input = SG.uiInput.create(host.main, session, { submit: submit, key: function (ev) { return session.flow.inputKey(ev); } });
+            input = SG.uiInput.create(host.main, session, { submit: submit, key: function (ev) { return session.flow.inputKey(ev); }, canFocus: function () { return session.flow.canFocus(); } });
             panels = SG.uiPanels.create(host.rail, session, { run: runOffer });
             page = SG.uiPage.create(stage.el, session, { pick: pick, type: function () { input.focus(); } });
             stage.onHit(onHit);
@@ -667,6 +667,7 @@
                 armIdle();
                 if (!page.isOpen()) input.focus();
             },
+            relayout: function () { if (started && !disposed) panels.refresh(); },
             busy: function () { return started && queue.busy(); },
             snapshot: function () {
                 return {

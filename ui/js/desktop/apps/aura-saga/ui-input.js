@@ -274,7 +274,10 @@
                 cursor = -1;
                 setValue('');
             },
-            focus: function () { field.focus(); },
+            focus: function () {
+                if (typeof handlers.canFocus === 'function' && handlers.canFocus() === false) return;
+                field.focus();
+            },
             hint: function (text) { kit.attr(field, 'placeholder', text || null); },
             pending: function (text) {
                 pendingText = typeof text === 'string' && text ? text : null;

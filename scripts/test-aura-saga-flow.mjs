@@ -148,7 +148,38 @@ await check('begin plays prolog then explore with offers', async () => {
     assert.equal(s.mode, 'explore');
     assert.equal(s.placeId, 'steg');
     assert.deepEqual(plain(s.meterIds), ['watches', 'tide', 'helfer']);
+    // crossing the width limit re-marks the tabs: no tab is selected in the narrow layout until the drawer opens
+    const tabsOf = () => ctx.env.findAll(root, 'sg-tab');
+    assert.equal(tabsOf()[0].getAttribute('aria-selected'), 'true', 'wide: the first tab is selected');
+    ctx.env.resize(root, 800, 600);
+    assert.equal(root.getAttribute('data-sg-layout'), 'narrow');
+    assert.ok(tabsOf().every((t) => t.getAttribute('aria-selected') === 'false'), 'narrow: the tabs are re-marked');
+    ctx.env.resize(root, 1280, 800);
+    assert.equal(root.getAttribute('data-sg-layout'), 'wide');
+    assert.equal(tabsOf()[0].getAttribute('aria-selected'), 'true', 'wide again: the first tab is selected');
     ctx.app.dispose('w1');
+    // another window is active: neither the start of the story nor the end of the typing takes the keyboard
+    const other = setup();
+    other.env.setActive(false);
+    let flow = null;
+    const make = other.SG.flow.create;
+    other.SG.flow.create = (session) => { flow = make(session); return flow; };
+    await open(other);
+    other.env.click(other.env.find(other.host, 'sg-btn--primary'));
+    await other.env.settle();
+    const away = () => {
+        const a = other.env.document.activeElement;
+        return a !== field(other) && !rootOf(other).contains(a);
+    };
+    assert.ok(away(), 'the story start leaves the keyboard alone');
+    await idle(other);
+    assert.ok(away(), 'the end of the typing leaves the keyboard alone');
+    assert.equal(flow.canFocus(), false);
+    other.env.setActive(true);
+    assert.equal(flow.canFocus(), true);
+    flow.play().resume();
+    assert.equal(other.env.document.activeElement, field(other), 'resume focuses the command line again');
+    other.app.dispose('w1');
 });
 
 await check('typed walkthrough to ueberfahrt', async () => {
@@ -387,6 +418,9 @@ await check('damaged autosave: note, Begin only', async () => {
 
 await check('Esc: talk leaves, explore opens menu and pauses the queue, menu closes and resumes', async () => {
     const ctx = setup();
+    let flow = null;
+    const make = ctx.SG.flow.create;
+    ctx.SG.flow.create = (session) => { flow = make(session); return flow; };
     await begin(ctx);
     await say(ctx, 'sprich mit Fährmann');
     assert.equal(snap(ctx).mode, 'talk');
@@ -400,6 +434,7 @@ await check('Esc: talk leaves, explore opens menu and pauses the queue, menu clo
     ctx.env.advance(60);
     ctx.env.pressKey(field(ctx), 'Escape');
     assert.ok(menuOf(ctx), 'Esc in explore opens the menu');
+    assert.equal(flow.canFocus(), false, 'no focus for the command line under the menu');
     assert.equal(ctx.env.text(ctx.env.findAll(menuOf(ctx), 'sg-menu-item')[1]), EN['saga.ui.menu.save'], 'the menu stays in the desktop language');
     const desc = plainText(ctx, 'saga.probe.place.haus.desc').slice(0, 20);
     const frozen = logText(ctx);

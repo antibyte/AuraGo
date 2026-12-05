@@ -270,6 +270,15 @@
                 drawer = current !== null;
                 mark();
             },
+            // The layout changed: the wide rail has no drawer and always shows a panel; both layouts get their marks again.
+            refresh: function () {
+                if (disposed || !list.length) return;
+                if (!narrow()) {
+                    drawer = false;
+                    if (current === null) current = list[0].id;
+                }
+                mark();
+            },
             // Narrow layout: closes an open drawer and says whether there was one, so Esc can stop there.
             closeDrawer: function () {
                 if (!drawer || !narrow()) return false;

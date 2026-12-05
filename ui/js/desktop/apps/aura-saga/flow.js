@@ -218,10 +218,24 @@
             play.start(pack, lang, { seed: newSeed(), resume: resume, assets: { art: Array.isArray(entry.art) ? entry.art : [], atlas: entry.atlas === true } });
             current = play.el;
             // The shelf is gone, so the focus is lost. When the command line could not take it, the root holds it so keys still arrive.
-            if (!rootEl.contains(rootEl.ownerDocument.activeElement)) {
+            if (canFocus() && !rootEl.contains(rootEl.ownerDocument.activeElement)) {
                 kit.attr(rootEl, 'tabindex', '-1');
                 rootEl.focus();
             }
+        }
+
+        // The keyboard moves only while this window is the active one and no overlay is open.
+        function canFocus() {
+            if (overlay !== null) return false;
+            const shell = session.shell;
+            if (shell && typeof shell.isActive === 'function') {
+                try {
+                    return shell.isActive() !== false;
+                } catch (err) {
+                    return true;
+                }
+            }
+            return true;
         }
 
         function disposePlay() {
@@ -337,6 +351,7 @@
             boot: boot,
             screen: function () { return screen; },
             overlay: function () { return overlay; },
+            canFocus: canFocus,
             key: key,
             // The command line reports each key first; the same event is skipped when it reaches the root listener.
             inputKey: function (ev) {
@@ -392,7 +407,12 @@
             if (ev === seen) return;
             key(ev);
         }, signal);
-        kit.observeSize(rootEl, function (w) { kit.attr(rootEl, 'data-sg-layout', w >= WIDE_MIN ? 'wide' : 'narrow'); }, signal);
+        kit.observeSize(rootEl, function (w) {
+            const next = w >= WIDE_MIN ? 'wide' : 'narrow';
+            const changed = rootEl.getAttribute('data-sg-layout') !== next;
+            kit.attr(rootEl, 'data-sg-layout', next);
+            if (changed && play) play.relayout();
+        }, signal);
         kit.onMotion(applyMotion, signal);
         kit.watchActive(session.shell, rootEl, function (active) {
             session.audio.setActive(active);
