@@ -93,6 +93,10 @@ func ExecuteWasBas(ctx context.Context, cfg *config.Config, req WasBasRequest) (
 		return wasbasRun(ctx, cfg, req, budget)
 	case "docs":
 		return wasbasDocs(req, budget)
+	case "save":
+		return wasbasSave(ctx, cfg, req)
+	case "open":
+		return wasbasOpen(ctx, cfg, req)
 	default:
 		return wasbasFailure("error", "invalid_request", "operation must be check, run, docs, save or open.")
 	}
@@ -144,7 +148,7 @@ func wasbasSources(ctx context.Context, cfg *config.Config, req WasBasRequest) (
 	if strings.TrimSpace(req.Path) == "" {
 		return wasbasSource{}, wasbasErr("error", "invalid_request", "check and run need code (the BASIC source) or path (a .bas file or project folder below WasBas/).")
 	}
-	return wasbasSource{}, wasbasErr("error", "invalid_request", "Reading path from the desktop workspace is not available yet; pass the source as code.")
+	return wasbasLoad(ctx, cfg, req.Path)
 }
 
 // wasbasInlineName is the file name of inline code: the base name of path when it is a valid .bas name, else main.bas.
