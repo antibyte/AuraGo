@@ -36,6 +36,15 @@
             search.reject(error);
         }
 
+        /* Stockfish reports the score from the point of view of the side to move. */
+        function parseScore(line) {
+            const mate = /\bscore mate (-?\d+)/.exec(line);
+            if (mate) return { mate: Number(mate[1]) };
+            const cp = /\bscore cp (-?\d+)/.exec(line);
+            if (cp) return { cp: Number(cp[1]) };
+            return null;
+        }
+
         function handleMessage(event) {
             const line = String(event && event.data != null ? event.data : '').trim();
             if (!line) return;
@@ -47,7 +56,13 @@
                 resolveReady();
                 return;
             }
-            if (!activeSearch || !line.startsWith('bestmove ')) return;
+            if (!activeSearch) return;
+            if (line.startsWith('info ')) {
+                const score = parseScore(line);
+                if (score) activeSearch.score = score;
+                return;
+            }
+            if (!line.startsWith('bestmove ')) return;
             const move = line.split(/\s+/)[1] || '';
             const search = activeSearch;
             activeSearch = null;
@@ -56,7 +71,7 @@
                 search.reject(chessErr('engine_no_move', 'Stockfish did not return a move.'));
                 return;
             }
-            search.resolve(move);
+            search.resolve(move, search.score);
         }
 
         function ensureWorker() {
@@ -78,10 +93,9 @@
             return Math.max(1, Math.min(14, Math.round(2 + value * 0.55)));
         }
 
-        async function findMove({ fen, legalMoves, strength = 8, timeoutMs = 15000 } = {}) {
-            if (!fen) throw new Error('FEN is required.');
-            await ensureWorker();
-            if (activeSearch) rejectSearch(new Error('Superseded by a new search.'));
+        /* One search at a time: the worker answers them in order, so a new one
+           supersedes the running search instead of interleaving with it. */
+        function search({ fen, legalMoves, strength, depth, timeoutMs }) {
             const legal = new Set((legalMoves || []).map(move => String(move || '').toLowerCase()));
             return new Promise((resolve, reject) => {
                 const timeoutId = window.setTimeout(() => {
@@ -89,20 +103,44 @@
                 }, timeoutMs);
                 activeSearch = {
                     timeoutId,
-                    resolve(move) {
+                    score: null,
+                    resolve(move, score) {
                         const normalized = String(move || '').toLowerCase();
                         if (legal.size && !legal.has(normalized)) {
                             reject(chessErr('engine_illegal', 'Stockfish returned an illegal move.'));
                             return;
                         }
-                        resolve(normalized);
+                        resolve({ move: normalized, score: score || null });
                     },
                     reject
                 };
                 postMessage('setoption name Skill Level value ' + Math.max(1, Math.min(20, Number(strength) || 8)));
                 postMessage('position fen ' + fen);
-                postMessage('go depth ' + strengthDepth(strength));
+                postMessage('go depth ' + (depth > 0 ? depth : strengthDepth(strength)));
             });
+        }
+
+        async function start(options) {
+            if (!options || !options.fen) throw new Error('FEN is required.');
+            await ensureWorker();
+            if (activeSearch) rejectSearch(new Error('Superseded by a new search.'));
+            return search({
+                fen: options.fen,
+                legalMoves: options.legalMoves,
+                strength: options.strength,
+                depth: options.depth,
+                timeoutMs: options.timeoutMs
+            });
+        }
+
+        async function findMove({ fen, legalMoves, strength = 8, timeoutMs = 15000 } = {}) {
+            const result = await start({ fen, legalMoves, strength, timeoutMs });
+            return result.move;
+        }
+
+        /* A deeper, full-strength search that also reports the score of the line. */
+        async function analyse({ fen, legalMoves, strength = 20, depth = 0, timeoutMs = 20000 } = {}) {
+            return start({ fen, legalMoves, strength, depth, timeoutMs });
         }
 
         function newGame() {
@@ -120,7 +158,7 @@
             }
         }
 
-        return { findMove, newGame, dispose };
+        return { findMove, analyse, newGame, dispose };
     }
 
     window.createChessEngine = createChessEngine;

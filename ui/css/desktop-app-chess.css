@@ -1562,6 +1562,35 @@
     flex: 0 0 auto;
 }
 
+/* The cheat button is the one control that plays outside the rules: a gold
+   edge and glyph keep it apart from the hint next to it. */
+.vd-chess-actions button[data-cheat] {
+    border-color: color-mix(in srgb, #f0b429 55%, var(--chess-line));
+}
+
+.vd-chess-actions button[data-cheat] .vd-chess-action-icon {
+    color: #f0b429;
+}
+
+/* The watch toggle shows the glyph of what it does next: pause while the
+   engines play, play while they stand still. */
+.vd-chess-actions button[data-watch-toggle] .is-play {
+    display: none;
+}
+
+.vd-chess-actions button[data-watch-toggle][aria-pressed="true"] .is-play {
+    display: inline-block;
+}
+
+.vd-chess-actions button[data-watch-toggle][aria-pressed="true"] .is-pause {
+    display: none;
+}
+
+.vd-chess-actions button[data-watch-toggle].is-active {
+    background: var(--vd-mat-selected, color-mix(in srgb, var(--chess-accent) 26%, var(--chess-panel-strong)));
+    border-color: color-mix(in srgb, var(--chess-accent) 60%, var(--chess-line));
+}
+
 .vd-chess-field.is-disabled {
     opacity: 0.58;
 }

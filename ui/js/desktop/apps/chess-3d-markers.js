@@ -81,6 +81,10 @@
         want('hint-from', 'ring', data.hintMove.slice(0, 2), 0x27c7a6, 0.72, 2);
         want('hint-to', 'ring', data.hintMove.slice(2, 4), 0x27c7a6, 0.85, 2);
       }
+      if (data.cheatMove && data.cheatMove.length >= 4) {
+        want('cheat-from', 'disc', data.cheatMove.slice(0, 2), 0xf0b429, 0.5, 2);
+        want('cheat-to', 'disc', data.cheatMove.slice(2, 4), 0xf0b429, 0.68, 2);
+      }
       if (data.checkSquare) want('check', 'disc', data.checkSquare, 0xe64848, 0.6, 1);
       if (view.selected) want('selected', 'square', view.selected, 0x3b9eff, 0.38);
       if (view.hovered && view.hovered !== view.selected) want('hover', 'square', view.hovered, 0xffffff, 0.14);

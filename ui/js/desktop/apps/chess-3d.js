@@ -655,6 +655,7 @@
         pieceSet: app.pieceSet === 'figures' ? 'figures' : 'classic',
         lastMove: app.reviewActive ? (app.reviewMove || null) : (app.lastMove || null),
         hintMove: app.reviewActive ? null : (app.hintMove || null),
+        cheatMove: app.reviewActive ? null : (app.cheatMove || null),
         playerColor: player,
         review: !!app.reviewActive,
         checkSquare: inCheck ? kingSquare(fen, turn) : null

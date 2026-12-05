@@ -59,7 +59,7 @@ try {
         await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
         await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
         await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
-        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-coach.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
             await page.addScriptTag({url: `${origin}/js/${file}`});
         }
         await page.evaluate(words => {
@@ -279,7 +279,7 @@ try {
         await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
         await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
         await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
-        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-coach.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
             await page.addScriptTag({url: `${origin}/js/${file}`});
         }
         await page.evaluate(words => {
@@ -326,7 +326,7 @@ try {
         await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
         await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
         await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
-        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-coach.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
             await page.addScriptTag({url: `${origin}/js/${file}`});
         }
         await page.evaluate(words => {
@@ -401,7 +401,74 @@ try {
         assert.equal(errors.length, 0, `chess page errors: ${errors.join(' | ')}`);
         await page.close();
     }
-    console.log('Chess browser: sidebar fits, panels stay exclusive, plates and rim follow the board, captures fill the trays, 2D square, 3D wide board and the victory cheer passed.');
+    /* Computer vs computer and the cheat button: both plates are the engine, the
+       board takes no hand moves, the pause toggle holds the show, and the cheat
+       button is offered on the player's turn. */
+    {
+        const page = await browser.newPage({viewport: {width: 1100, height: 700}});
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.addInitScript(() => { try { window.localStorage.setItem('aurago.desktop.chess.viewMode', '2d'); } catch (e) {} });
+        await page.goto(origin);
+        await page.addStyleTag({url: `${origin}/css/desktop-shell.bundle.css`});
+        await page.addStyleTag({url: `${origin}/css/cm-chessboard.css`});
+        await page.addStyleTag({url: `${origin}/css/desktop-app-chess.css`});
+        for (const file of ['vendor/three.min.js', 'vendor/GLTFLoader.min.js', 'vendor/OrbitControls.min.js', 'desktop/apps/chess-engine.js', 'desktop/apps/chess-agent.js', 'desktop/apps/chess-commentary.js', 'desktop/apps/chess-fx.js', 'desktop/apps/chess-table.js', 'desktop/apps/chess-coach.js', 'desktop/apps/chess-3d-stage.js', 'desktop/apps/chess-3d-markers.js', 'desktop/apps/chess-3d-sound.js', 'desktop/apps/chess-3d-queue.js', 'desktop/apps/chess-3d-figures.js', 'desktop/apps/chess-3d.js', 'desktop/apps/chess-3d-mode.js', 'desktop/apps/chess.js']) {
+            await page.addScriptTag({url: `${origin}/js/${file}`});
+        }
+        await page.evaluate(words => {
+            const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
+            document.body.className = 'desktop-body';
+            document.body.dataset.theme = 'standard';
+            document.body.dataset.scheme = 'dark';
+            window.ChessApp.render(document.querySelector('#host'), 'chess', {
+                t: key => words[key] || key,
+                esc,
+                iconMarkup: (key, fallback, cls) => `<span class="${esc(cls || '')}">${esc(fallback || key || '')}</span>`,
+                api: async () => ({}),
+                notify: () => {},
+                setWindowMenus: () => {},
+                clearWindowMenus: () => {}
+            }, {});
+        }, words);
+        await page.locator('.cm-chessboard').first().waitFor({state: 'attached', timeout: 15000});
+        await page.waitForTimeout(400);
+        const plateName = name => page.locator(`[data-plate="${name}"] [data-plate-name]`).textContent();
+
+        // The cheat button is offered on the player's turn and starts without a suggestion.
+        assert.equal(await page.locator('[data-cheat]').isVisible(), true, 'the cheat button is offered');
+        assert.equal(await page.locator('[data-cheat]').isDisabled(), false, 'the cheat button is live while the player is to move');
+        assert.equal(await page.locator('[data-cheat-text]').textContent(), words['desktop.chess_cheat_none'], 'the cheat row starts without a suggestion');
+        assert.equal(await page.locator('[data-watch-toggle]').isVisible(), false, 'the pause toggle belongs to computer vs computer only');
+        assert.equal(await page.locator('[data-mode] option[value="watch"]').count(), 1, 'the mode select offers computer vs computer');
+
+        await page.locator('[data-mode]').selectOption('watch');
+        await page.waitForTimeout(400);
+        const engine = `${words['desktop.chess_opponent_computer']} · ${words['desktop.chess_strength']} 8`;
+        assert.equal(await plateName('top'), engine, 'the top plate is the engine in computer vs computer');
+        assert.equal(await plateName('bottom'), engine, 'the bottom plate is the engine in computer vs computer');
+        assert.equal(await page.locator('[data-watch-toggle]').isVisible(), true, 'computer vs computer offers the pause toggle');
+        assert.equal(await page.locator('[data-resign]').isVisible(), false, 'nobody can resign a game of two engines');
+        assert.equal(await page.locator('[data-draw]').isVisible(), false, 'nobody can offer a draw in a game of two engines');
+        assert.equal(await page.locator('[data-hint]').isVisible(), false, 'the hint steps aside for the cheat button');
+        await page.locator('.vd-chess-board [data-square="e2"]').first().click();
+        await page.waitForTimeout(250);
+        assert.equal(await page.locator('.marker-circle-primary').count(), 0, 'the board takes no hand moves while the engines play');
+
+        await page.locator('[data-watch-toggle]').click();
+        assert.equal(await page.locator('[data-watch-toggle]').getAttribute('aria-pressed'), 'true', 'the pause toggle presses');
+        assert.equal(await page.locator('[data-watch-toggle] span').textContent(), words['desktop.chess_watch_resume'], 'a paused game offers to resume');
+        /* The status says so once a search that was already running has settled. */
+        await page.waitForFunction(label => document.querySelector('.vd-chess-status-label').textContent === label, words['desktop.chess_watch_paused'], {timeout: 25000});
+
+        await page.locator('[data-mode]').selectOption('computer');
+        await page.waitForTimeout(400);
+        assert.equal(await page.locator('[data-watch-toggle]').isVisible(), false, 'leaving computer vs computer hides the pause toggle again');
+        assert.equal(await page.locator('[data-resign]').isVisible(), true, 'a game against the engine can be resigned again');
+        assert.equal(errors.length, 0, `chess page errors: ${errors.join(' | ')}`);
+        await page.close();
+    }
+    console.log('Chess browser: sidebar fits, panels stay exclusive, plates and rim follow the board, captures fill the trays, 2D square, 3D wide board, the victory cheer, computer vs computer and the cheat button passed.');
 } finally {
     await browser.close();
     server.close();

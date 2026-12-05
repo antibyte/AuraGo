@@ -58,6 +58,8 @@
   function nameFor(state, side) {
     const t = state.ctx.t;
     if (state.mode === 'local') return t(side === 'w' ? 'desktop.chess_color_white' : 'desktop.chess_color_black');
+    /* Both sides are engines in watch mode, so neither plate is the player. */
+    if (state.mode === 'watch') return t('desktop.chess_opponent_computer') + ' · ' + t('desktop.chess_strength') + ' ' + state.strength;
     if (side === (state.playerColor === 'black' ? 'b' : 'w')) return t('desktop.chess_you');
     if (state.opponent === 'agent') return t('desktop.chess_opponent_agent');
     return t('desktop.chess_opponent_computer') + ' · ' + t('desktop.chess_strength') + ' ' + state.strength;

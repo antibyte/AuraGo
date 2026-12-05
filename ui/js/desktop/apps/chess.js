@@ -24,10 +24,11 @@
             pieceSet: window.ChessPieceSet ? window.ChessPieceSet.load() : 'figures',
             soundMuted: (window.ChessSoundPref && window.ChessSoundPref.load) ? window.ChessSoundPref.load() : false,
             clockBase: 0, flipped: false, busy: false, pendingMove: null,
-            searchToken: 0, hintToken: 0, agentComment: '',
+            searchToken: 0, agentComment: '',
             commentaryText: '', commentarySpeaking: false, commentaryAudioUnavailable: false,
             lastMove: null, reviewIndex: -1, reviewActive: false, reviewFen: '', reviewMove: null,
             hintMove: null, selectedSquare: null, clockTimer: null, whiteTime: 0, blackTime: 0, lastTickSecond: -1,
+            cheatMove: null, cheatScore: null,
             activeTab: 'moves', captured: { w: [], b: [] }, prevCapturedCounts: { w: 0, b: 0 },
             materialScore: 0, gameOver: false, endToken: 0, endedReason: '', refs: {}
         };
@@ -78,7 +79,6 @@
         if (!state) return;
         state.disposed = true;
         state.searchToken++;
-        state.hintToken++;
         stopClock(state);
         quiet(() => state.commentary?.dispose());
         state.audio?.dispose();
@@ -89,6 +89,7 @@
         if (state.resizeHandler) window.removeEventListener('resize', state.resizeHandler);
         if (state.keyHandler && state.refs.root) state.refs.root.removeEventListener('keydown', state.keyHandler);
         quiet(() => state.engine?.dispose());
+        quiet(() => window.ChessCoach?.dispose(state));
         if (state.ctx && typeof state.ctx.clearWindowMenus === 'function') state.ctx.clearWindowMenus(windowId);
         instances.delete(windowId);
     }
@@ -161,7 +162,10 @@
             reviewPrev: q('[data-review-prev]'),
             reviewNext: q('[data-review-next]'),
             reviewLast: q('[data-review-last]'),
-            reviewLabel: q('[data-review-label]')
+            reviewLabel: q('[data-review-label]'),
+            cheat: q('[data-cheat]'),
+            cheatText: q('[data-cheat-text]'),
+            watchToggle: q('[data-watch-toggle]')
         };
     }
 
@@ -228,7 +232,9 @@
         refs.newGame.addEventListener('click', () => startNewGame(state));
         refs.undo.addEventListener('click', () => undoMove(state));
         refs.flip.addEventListener('click', () => flipBoard(state));
-        refs.hint.addEventListener('click', () => requestHint(state));
+        refs.hint.addEventListener('click', () => window.ChessCoach?.requestHint(state));
+        if (refs.cheat) refs.cheat.addEventListener('click', () => window.ChessCoach?.requestCheat(state));
+        if (refs.watchToggle) refs.watchToggle.addEventListener('click', () => window.ChessCoach?.togglePause(state));
         refs.resign.addEventListener('click', () => confirmResign(state));
         refs.draw.addEventListener('click', () => confirmDraw(state));
         refs.reviewFirst.addEventListener('click', () => reviewJump(state, 0));
@@ -349,7 +355,6 @@
         if (!state.vendor || state.disposed) return;
         state.endToken++;
         state.searchToken++;
-        state.hintToken++;
         state.game = new state.vendor.Chess();
         state.pendingMove = null;
         state.agentComment = '';
@@ -370,6 +375,7 @@
         state.commentary?.resetGame();
         if (state.fx) { state.fx.dismissResult(); state.fx.setThinking(false); }
         state.engine?.newGame();
+        window.ChessCoach?.reset(state);
         initClocks(state);
         syncBoard(state, false);
         clearMoveMarkers(state);
@@ -378,7 +384,8 @@
         updateAll(state);
         setWindowMenus(state);
         clearReview(state);
-        if (!isPlayersTurn(state) && state.mode !== 'local') requestOpponentMove(state);
+        if (state.mode === 'watch') window.ChessCoach?.afterMove(state);
+        else if (!isPlayersTurn(state) && state.mode !== 'local') requestOpponentMove(state);
     }
 
     /* The clocks live in the player plates; chess-table.js renders them from the state. */
@@ -402,7 +409,7 @@
 
     function tickClock(state) {
         if (state.disposed || state.gameOver || state.reviewActive) return;
-        if (!state.game || !(state.mode === 'local' || isPlayersTurn(state))) return;
+        if (!state.game || !(state.mode === 'local' || state.mode === 'watch' || isPlayersTurn(state))) return;
         const turn = state.game.turn();
         if (turn === 'w') state.whiteTime = Math.max(0, state.whiteTime - 0.25);
         else state.blackTime = Math.max(0, state.blackTime - 0.25);
@@ -439,7 +446,7 @@
         const piece = state.game.get(square);
         if (!piece || (state.mode !== 'local' && piece.color !== playerSide(state))) return false;
         clearMoveMarkers(state);
-        if (state.hintMove) drawHintMarkers(state);
+        if (state.hintMove) window.ChessCoach?.drawHintMarkers(state);
         const moves = state.game.moves({ square, verbose: true });
         if (moves.length > 0) {
             state.audio?.select?.();
@@ -451,6 +458,7 @@
     }
 
     function canPlayerMove(state) {
+        if (state.mode === 'watch') return false;
         if (state.mode === 'local') return !state.busy && !isGameOver(state) && !state.reviewActive;
         return isPlayersTurn(state);
     }
@@ -507,6 +515,7 @@
         state.agentComment = comment || '';
         state.lastMove = { from: move.from, to: move.to };
         state.hintMove = null;
+        window.ChessCoach?.onMoveApplied(state);
         state.reviewIndex = -1;
         state.reviewActive = false;
         state.reviewFen = '';
@@ -523,7 +532,8 @@
         updateCheckMarkers(state);
         if (isGameOver(state)) { handleGameOver(state); return; }
         state.commentary?.onMove(state, move);
-        if (state.mode !== 'local' && !isPlayersTurn(state)) requestOpponentMove(state);
+        if (state.mode === 'watch') window.ChessCoach?.afterMove(state);
+        else if (state.mode !== 'local' && !isPlayersTurn(state)) requestOpponentMove(state);
     }
 
     function moveFxKind(state, move) {
@@ -611,9 +621,9 @@
         if (!state.game || state.busy || state.game.history().length === 0 || state.reviewActive) return;
         state.endToken++;
         state.searchToken++;
-        state.hintToken++;
+        window.ChessCoach?.onRewind(state);
         undoSingleHalfMove(state);
-        if (state.mode !== 'local' && state.game.history().length && state.game.turn() !== playerSide(state)) {
+        if (state.mode !== 'local' && state.mode !== 'watch' && state.game.history().length && state.game.turn() !== playerSide(state)) {
             undoSingleHalfMove(state);
         }
         const rem = state.game.history({ verbose: true });
@@ -634,46 +644,6 @@
         state.flipped = !state.flipped;
         state.audio?.select?.();
         updateOrientation(state, true);
-    }
-
-    async function requestHint(state) {
-        if (!state.game || state.busy || state.gameOver || state.reviewActive) return;
-        if (state.mode !== 'local' && !isPlayersTurn(state)) return;
-        const token = ++state.hintToken;
-        state.refs.hintText.textContent = state.ctx.t('desktop.chess_hint_thinking');
-        setStatus(state, state.ctx.t('desktop.chess_hint_thinking'));
-        state.commentary?.onAction('hint');
-        try {
-            let uci;
-            if (state.engine) {
-                uci = await state.engine.findMove({ fen: state.game.fen(), legalMoves: legalMovesUCI(state), strength: Math.max(4, Math.min(10, state.strength)) });
-            } else {
-                const moves = state.game.moves({ verbose: true });
-                if (!moves.length) throw new Error('no moves');
-                uci = moves[0].from + moves[0].to + (moves[0].promotion || '');
-            }
-            if (state.disposed || token !== state.hintToken) return;
-            state.hintMove = uci;
-            drawHintMarkers(state);
-            window.ChessView3D?.sync(state);
-            const moveText = state.ctx.t('desktop.chess_hint') + ': ' + String(uci || '').toUpperCase();
-            state.refs.hintText.textContent = moveText;
-            setStatus(state, moveText);
-        } catch (err) {
-            if (state.disposed || token !== state.hintToken) return;
-            state.refs.hintText.textContent = state.ctx.t('desktop.chess_hint_failed');
-            setStatus(state, state.ctx.t('desktop.chess_hint_failed'));
-        }
-    }
-
-    function drawHintMarkers(state) {
-        if (!state.hintMove || !state.board || !state.vendor?.MARKER_TYPE) return;
-        const MT = state.vendor.MARKER_TYPE;
-        try {
-            state.board.removeMarkers(MT.frame);
-            state.board.addMarker(MT.frame, String(state.hintMove).slice(0, 2));
-            state.board.addMarker(MT.frame, String(state.hintMove).slice(2, 4));
-        } catch (e) {}
     }
 
     function confirmResign(state) {
@@ -707,11 +677,11 @@
             state.commentary?.onGameOver('draw');
         } else if (reason === 'time') {
             message = loserSide === 'w' ? state.ctx.t('desktop.chess_black_wins') : state.ctx.t('desktop.chess_white_wins');
-            win = state.mode !== 'local' && loserSide !== playerSide(state);
+            win = isVersus(state) && loserSide !== playerSide(state);
             state.commentary?.onGameOver('timeout');
         } else if (reason === 'resign') {
             message = state.ctx.t('desktop.chess_resigned') + ' — ' + (loserSide === 'w' ? state.ctx.t('desktop.chess_black_wins') : state.ctx.t('desktop.chess_white_wins'));
-            win = state.mode !== 'local' && loserSide !== playerSide(state);
+            win = isVersus(state) && loserSide !== playerSide(state);
             state.commentary?.onGameOver('resign');
         } else {
             message = state.ctx.t('desktop.chess_title');
@@ -755,7 +725,7 @@
             winner = state.game.turn() === 'w' ? 'b' : 'w';
             message = state.ctx.t('desktop.chess_checkmate');
             detail = winner === 'w' ? state.ctx.t('desktop.chess_white_wins') : state.ctx.t('desktop.chess_black_wins');
-            if (state.mode !== 'local') {
+            if (isVersus(state)) {
                 win = winner === playerSide(state);
                 detail += ' — ' + (win ? state.ctx.t('desktop.chess_game_over_win') : state.ctx.t('desktop.chess_game_over_loss'));
                 state.commentary?.onGameOver(win ? 'checkmate_win' : 'checkmate_loss');
@@ -877,6 +847,7 @@
         state.refs.hint.disabled = !idle || !canPlayerMove(state);
         state.refs.resign.disabled = !idle || !state.game;
         state.refs.draw.disabled = !idle || !state.game;
+        window.ChessCoach?.syncControls(state);
         if (!idle || !canPlayerMove(state)) { state.board.disableMoveInput(); return; }
         state.board.disableMoveInput();
         const color = playerSide(state) === 'b' ? state.vendor.COLOR.black : state.vendor.COLOR.white;
@@ -907,8 +878,10 @@
             tone = 'is-thinking';
         } else if (state.reviewActive) {
             message = state.ctx.t('desktop.chess_reviewing').replace('{n}', String(state.reviewIndex + 1));
-        } else if (state.mode === 'local') {
-            message = state.game.turn() === 'w' ? state.ctx.t('desktop.chess_local_turn_white') : state.ctx.t('desktop.chess_local_turn_black');
+        } else if (state.mode === 'local' || state.mode === 'watch') {
+            const paused = state.mode === 'watch' && window.ChessCoach?.isPaused(state);
+            message = paused ? state.ctx.t('desktop.chess_watch_paused')
+                : (state.game.turn() === 'w' ? state.ctx.t('desktop.chess_local_turn_white') : state.ctx.t('desktop.chess_local_turn_black'));
             tone = 'is-your-turn';
         } else {
             const yours = isPlayersTurn(state);
@@ -939,11 +912,12 @@
 
     function updateLocalMode(state) {
         const local = state.mode === 'local';
-        state.refs.colorGroup.classList.toggle('is-disabled', local);
-        state.refs.colorGroup.querySelectorAll('button').forEach(b => b.disabled = local);
-        state.refs.hint.hidden = local;
-        state.refs.resign.hidden = false;
-        state.refs.draw.hidden = false;
+        const watch = state.mode === 'watch';
+        state.refs.colorGroup.classList.toggle('is-disabled', local || watch);
+        state.refs.colorGroup.querySelectorAll('button').forEach(b => b.disabled = local || watch);
+        state.refs.hint.hidden = local || watch;
+        state.refs.resign.hidden = watch;
+        state.refs.draw.hidden = watch;
     }
 
     /* Captured material, the material balance and the player plates are painted by chess-table.js. */
@@ -983,6 +957,7 @@
 
     function reviewJump(state, idx) {
         if (!state.game) return;
+        window.ChessCoach?.hold(state);
         const total = state.game.history().length;
         if (idx < 0 || idx >= total) { clearReview(state); updateAll(state); return; }
         state.reviewActive = true;
@@ -1036,7 +1011,8 @@
                 items: [
                     { id: 'new', labelKey: 'desktop.chess_new_game', icon: 'refresh', shortcut: 'Ctrl+N', action: () => startNewGame(state) },
                     { id: 'undo', labelKey: 'desktop.chess_undo', icon: 'undo', disabled: !state.game || !state.game.history().length || state.busy, shortcut: 'Ctrl+Z', action: () => undoMove(state) },
-                    { id: 'hint', labelKey: 'desktop.chess_hint', icon: 'refresh', disabled: !state.game || state.busy || state.gameOver, action: () => requestHint(state) },
+                    { id: 'hint', labelKey: 'desktop.chess_hint', icon: 'refresh', disabled: !state.game || state.busy || state.gameOver, action: () => window.ChessCoach?.requestHint(state) },
+                    { id: 'cheat', labelKey: 'desktop.chess_cheat', icon: 'help', disabled: !window.ChessCoach?.canCheat(state), action: () => window.ChessCoach?.requestCheat(state) },
                     { id: 'copy-pgn', labelKey: 'desktop.chess_copy_pgn', icon: 'copy', action: () => window.ChessInfoTools?.copyChessNotation(state.game, 'pgn', () => notify(state, state.ctx.t('desktop.chess_copied'))) }
                 ]
             },
@@ -1069,6 +1045,8 @@
     function legalMovesUCI(state) { return state.game.moves({ verbose: true }).map(move => move.from + move.to + (move.promotion || '')); }
     function isPlayersTurn(state) { return state.game && state.game.turn() === playerSide(state); }
     function playerSide(state) { return state.playerColor === 'black' ? 'b' : 'w'; }
+    /* Only a game against the engine or the agent has a winner the player can call their own. */
+    function isVersus(state) { return state.mode === 'computer' || state.mode === 'agent'; }
     function oppositeColor(color) { return color === 'black' ? 'white' : 'black'; }
     function fullMoveNumber(state) { return Number(state.game.fen().split(/\s+/)[5]) || 1; }
     function isGameOver(state) { return state.gameOver || (state.game && callBool(state.game, 'isGameOver', 'game_over')); }
@@ -1092,6 +1070,9 @@
         if (!resp.ok) throw new Error(data.error || data.message || ('HTTP ' + resp.status));
         return data;
     }
+
+    /* The coach (chess-coach.js) drives watch mode, the cheat button and the hint through this. */
+    window.ChessCoachApi = { engineMove: requestOpponentMove, clearReview, updateAll, setStatus, legalMovesUCI, sync3d: state => window.ChessView3D?.sync(state) };
 
     window.ChessApp = { render, dispose };
 })();

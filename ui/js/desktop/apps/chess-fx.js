@@ -706,6 +706,7 @@
             '<select id="chess-mode" data-mode>' +
             '<option value="computer">' + esc(t('desktop.chess_mode_computer')) + '</option>' +
             '<option value="agent">' + esc(t('desktop.chess_mode_agent')) + '</option>' +
+            '<option value="watch">' + esc(t('desktop.chess_mode_watch')) + '</option>' +
             '<option value="local">' + esc(t('desktop.chess_mode_local')) + '</option></select></div>' +
             '<div class="vd-chess-field" data-strength-wrap><label for="chess-strength">' + esc(t('desktop.chess_strength')) +
             ' <span data-strength-value>8</span></label><input id="chess-strength" data-strength type="range" min="1" max="20" value="8"></div>' +
@@ -737,6 +738,8 @@
             '<button type="button" data-undo>' + icon('undo', 'U') + '<span>' + esc(t('desktop.chess_undo')) + '</span></button>' +
             '<button type="button" data-flip>' + icon('refresh', 'F') + '<span>' + esc(t('desktop.chess_flip')) + '</span></button>' +
             '<button type="button" data-hint>' + icon('help', 'H') + '<span>' + esc(t('desktop.chess_hint')) + '</span></button>' +
+            '<button type="button" data-cheat title="' + esc(t('desktop.chess_cheat_hint')) + '">' + icon('eye', 'C') + '<span>' + esc(t('desktop.chess_cheat')) + '</span></button>' +
+            '<button type="button" data-watch-toggle hidden aria-pressed="false">' + icon('pause', 'P', 'vd-chess-watch-icon is-pause') + icon('play', 'P', 'vd-chess-watch-icon is-play') + '<span>' + esc(t('desktop.chess_watch_pause')) + '</span></button>' +
             '<button type="button" data-resign>' + icon('stop', 'R') + '<span>' + esc(t('desktop.chess_resign')) + '</span></button>' +
             '<button type="button" data-draw>' + icon('check-square', 'D') + '<span>' + esc(t('desktop.chess_draw')) + '</span></button></div>' +
             '<div class="vd-chess-replay" data-replay hidden>' +
@@ -760,6 +763,7 @@
             '<div class="vd-chess-info-row"><span>' + esc(t('desktop.chess_material')) + '</span><span data-material>0</span></div>' +
             '<div class="vd-chess-info-row"><span>' + esc(t('desktop.chess_eval')) + '</span><span data-eval>' + esc(t('desktop.chess_even')) + '</span></div>' +
             '<div class="vd-chess-info-row"><span>' + esc(t('desktop.chess_hint')) + '</span><span data-hint-text>' + esc(t('desktop.chess_no_moves')) + '</span></div>' +
+            '<div class="vd-chess-info-row"><span>' + esc(t('desktop.chess_cheat')) + '</span><span data-cheat-text>' + esc(t('desktop.chess_cheat_none')) + '</span></div>' +
             '<div class="vd-chess-info-tools">' +
             '<button type="button" data-copy-pgn>' + icon('copy', '⧉') + '<span>' + esc(t('desktop.chess_copy_pgn')) + '</span></button>' +
             '<button type="button" data-copy-fen>' + icon('copy', '⧉') + '<span>' + esc(t('desktop.chess_copy_fen')) + '</span></button>' +

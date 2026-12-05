@@ -22,6 +22,7 @@ func TestDesktopChessAppAssetsAreLocalAndLazy(t *testing.T) {
 		"'/js/desktop/apps/chess-commentary.js'",
 		"'/js/desktop/apps/chess-fx.js'",
 		"'/js/desktop/apps/chess-table.js'",
+		"'/js/desktop/apps/chess-coach.js'",
 		"'/js/desktop/apps/chess-3d-stage.js'",
 		"'/js/desktop/apps/chess-3d-markers.js'",
 		"'/js/desktop/apps/chess-3d-sound.js'",
@@ -380,6 +381,7 @@ func TestDesktopChessAppFilesStaySmall(t *testing.T) {
 		"js/desktop/apps/chess-commentary.js",
 		"js/desktop/apps/chess-fx.js",
 		"js/desktop/apps/chess-table.js",
+		"js/desktop/apps/chess-coach.js",
 		"js/desktop/apps/chess-3d-stage.js",
 		"js/desktop/apps/chess-3d-markers.js",
 		"js/desktop/apps/chess-3d-sound.js",
@@ -522,6 +524,18 @@ func TestDesktopChessCommentaryAndPolishContracts(t *testing.T) {
 		"desktop.chess_piece_set_classic",
 		"desktop.chess_piece_set_figures",
 		"desktop.chess_shortcuts",
+		/* computer vs computer and the cheat button */
+		"desktop.chess_mode_watch",
+		"desktop.chess_watch_pause",
+		"desktop.chess_watch_resume",
+		"desktop.chess_watch_paused",
+		"desktop.chess_cheat",
+		"desktop.chess_cheat_hint",
+		"desktop.chess_cheat_thinking",
+		"desktop.chess_cheat_failed",
+		"desktop.chess_cheat_none",
+		"desktop.chess_cheat_best",
+		"desktop.chess_cheat_mate",
 	}
 	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		raw, err := Content.ReadFile("lang/desktop/" + lang + ".json")
@@ -537,5 +551,108 @@ func TestDesktopChessCommentaryAndPolishContracts(t *testing.T) {
 				t.Fatalf("locale %s missing %s", lang, key)
 			}
 		}
+	}
+}
+
+// TestDesktopChessCoachContracts pins the computer vs computer mode and the
+// cheat button. The coach owns both, the app only wires them, and the engine
+// must never run two searches at once.
+func TestDesktopChessCoachContracts(t *testing.T) {
+	t.Parallel()
+
+	coach := readEmbeddedText(t, "js/desktop/apps/chess-coach.js")
+	for _, want := range []string{
+		"window.ChessCoach = {",
+		/* both sides are engines, and a pause or an open review stops the loop */
+		"const WATCH_MODE = 'watch';",
+		"function schedule(state, delayMs)",
+		"bridge.engineMove(state)",
+		"function togglePause(state)",
+		"function hold(state)",
+		/* the cheat searches at full strength and reports what it found */
+		"const CHEAT_STRENGTH = 20;",
+		"const CHEAT_DEPTH = 16;",
+		"state.engine.analyse({",
+		"function canCheat(state)",
+		/* a gold frame keeps the cheat apart from the marching hint brackets */
+		"markers.framePrimary",
+		/* the engine scores from the side to move, the board shows white's view */
+		"function scoreText(state, score)",
+		/* the hint lives here too: modest strength, own token, never over a cheat */
+		"function requestHint(state)",
+		"function drawHintMarkers(state)",
+		"markers.frame",
+		"if (entry.busy) return;",
+	} {
+		if !strings.Contains(coach, want) {
+			t.Fatalf("chess coach module missing marker %q", want)
+		}
+	}
+
+	app := readEmbeddedText(t, "js/desktop/apps/chess.js")
+	for _, want := range []string{
+		"window.ChessCoachApi = {",
+		"engineMove: requestOpponentMove",
+		/* watch mode: nobody moves by hand and the engine answers every turn */
+		"if (state.mode === 'watch') return false;",
+		"if (state.mode === 'watch') window.ChessCoach?.afterMove(state);",
+		"state.mode === 'local' || state.mode === 'watch' || isPlayersTurn(state)",
+		/* a watch game has no winner of its own, so no win or loss is claimed */
+		"function isVersus(state) { return state.mode === 'computer' || state.mode === 'agent'; }",
+		"window.ChessCoach?.requestCheat(state)",
+		"window.ChessCoach?.requestHint(state)",
+		"window.ChessCoach?.drawHintMarkers(state)",
+		"window.ChessCoach?.togglePause(state)",
+		"window.ChessCoach?.syncControls(state)",
+		"quiet(() => window.ChessCoach?.dispose(state));",
+	} {
+		if !strings.Contains(app, want) {
+			t.Fatalf("chess app coach wiring missing marker %q", want)
+		}
+	}
+
+	engine := readEmbeddedText(t, "js/desktop/apps/chess-engine.js")
+	for _, want := range []string{
+		/* analyse keeps the move contract of findMove and adds the score */
+		"async function analyse(",
+		"return { findMove, analyse, newGame, dispose };",
+		"function parseScore(line)",
+		"resolve({ move: normalized, score: score || null })",
+	} {
+		if !strings.Contains(engine, want) {
+			t.Fatalf("chess engine analysis missing marker %q", want)
+		}
+	}
+
+	fx := readEmbeddedText(t, "js/desktop/apps/chess-fx.js")
+	for _, want := range []string{
+		"<option value=\"watch\">",
+		"<button type=\"button\" data-cheat",
+		"data-watch-toggle hidden",
+		"data-cheat-text",
+	} {
+		if !strings.Contains(fx, want) {
+			t.Fatalf("chess template missing coach control %q", want)
+		}
+	}
+
+	table := readEmbeddedText(t, "js/desktop/apps/chess-table.js")
+	if !strings.Contains(table, "if (state.mode === 'watch') return t('desktop.chess_opponent_computer')") {
+		t.Fatal("chess table must name both plates as the engine in watch mode")
+	}
+
+	view3d := readEmbeddedText(t, "js/desktop/apps/chess-3d.js")
+	if !strings.Contains(view3d, "cheatMove: app.reviewActive ? null : (app.cheatMove || null)") {
+		t.Fatal("chess 3D snapshot must carry the cheat move and hide it during a review")
+	}
+	markers := readEmbeddedText(t, "js/desktop/apps/chess-3d-markers.js")
+	if !strings.Contains(markers, "want('cheat-to'") {
+		t.Fatal("chess 3D markers must draw the cheat move on the board")
+	}
+
+	/* The cheat must not steal the search of a thinking engine: the button is
+	   only live when no search is running. */
+	if !strings.Contains(coach, "if (!state || !state.game || state.busy || state.gameOver || state.reviewActive) return false;") {
+		t.Fatal("the cheat button must stay disabled while the engine searches")
 	}
 }

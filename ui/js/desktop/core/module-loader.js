@@ -665,6 +665,7 @@
                 '/js/desktop/apps/chess-commentary.js',
                 '/js/desktop/apps/chess-fx.js',
                 '/js/desktop/apps/chess-table.js',
+                '/js/desktop/apps/chess-coach.js',
                 '/js/desktop/apps/chess-3d-stage.js',
                 '/js/desktop/apps/chess-3d-markers.js',
                 '/js/desktop/apps/chess-3d-sound.js',
