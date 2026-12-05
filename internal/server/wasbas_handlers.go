@@ -75,6 +75,7 @@ func registerWasBasRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc(wasbasReferencePath, handleWasBasReference(s))
 	mux.HandleFunc(wasbasExamplesPath, handleWasBasExamples(s))
 	mux.HandleFunc(wasbasExamplesPath+"/", handleWasBasExample(s))
+	mux.HandleFunc(wasbasRunnerPath, handleWasBasRunner(s))
 }
 
 // handleWasBasCheck serves POST /api/wasbas/check. The body is {"files":[{"path","text"}],

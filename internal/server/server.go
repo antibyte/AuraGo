@@ -2370,7 +2370,7 @@ func (s *Server) serveWithShutdown(server, redirectServer, ttsServer *http.Serve
 func securityHeadersMiddleware(next http.Handler, tlsActive, behindProxy bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
-		allowDesktopIframe := path == "/api/desktop/bookshelf/reader" || path == "/api/desktop/storymaker/player" || strings.HasPrefix(path, "/files/desktop/") ||
+		allowDesktopIframe := path == "/api/desktop/bookshelf/reader" || path == "/api/desktop/storymaker/player" || path == "/api/desktop/wasbas/runner" || strings.HasPrefix(path, "/files/desktop/") ||
 			strings.HasPrefix(path, "/api/go2rtc/viewer/") ||
 			strings.HasPrefix(path, "/api/game-maker/preview/")
 
