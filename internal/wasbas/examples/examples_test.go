@@ -1,6 +1,7 @@
 package examples
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -18,19 +19,27 @@ import (
 
 	"aurago/internal/wasbas/compiler"
 	"aurago/internal/wasbas/diag"
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/interp"
 	"aurago/internal/wasbas/ir"
 	"aurago/internal/wasbas/project"
 	"aurago/internal/wasbas/source"
 )
 
-var update = flag.Bool("update", false, "rewrite expect.out and expect.screen from the L1 interpreter run")
+var update = flag.Bool("update", false, "rewrite expect.out, expect.screen and expect.log from the L1 interpreter run")
 
 // galleryIDs is the order of the demo gallery (Part 0 section 9.1).
-var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake"}
+var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm"}
 
-// wantDemos is how many gallery demos exist so far; Part E raises it to 10.
-const wantDemos = 10
+// wantDemos is the size of the gallery (Part 0 section 9.3).
+const wantDemos = 14
+
+// pendingDemos are gallery demos whose folders a later task of the P3 Part E
+// plan adds; the gallery checks skip them. E3 leaves this map empty.
+var pendingDemos = map[string]bool{"catcher": true, "breaker": true, "cave": true, "swarm": true}
+
+// maxFrames is the largest frames value of an expect.json (Part 0 section 9.3).
+const maxFrames = 6000
 
 // stepBudget is the L1 step limit of every demo (Part 0 section 9.2).
 const stepBudget = 30_000_000
@@ -51,21 +60,44 @@ const maxLines = 300
 var forbiddenFuncs = []string{"$rt_rnd", "$rt_rnd_arg", "$rt_rnd_seed", "$rt_randomize_timer"}
 
 // demoFiles are the only files a demo folder may hold.
-var demoFiles = map[string]bool{"main.bas": true, "meta.json": true, "expect.out": true, "expect.json": true, "expect.screen": true}
+var demoFiles = map[string]bool{"main.bas": true, "meta.json": true, "expect.out": true, "expect.json": true, "expect.screen": true, "expect.log": true}
 
 var tagPattern = regexp.MustCompile(`^[a-z]+$`)
 
-// demoInput is the optional expect.json of a demo (Part 0 section 9.3).
+// demoInput is the optional expect.json of a demo (Part 0 section 9.3). A
+// demo with frames runs until its Flip limit with the scripted key events.
 type demoInput struct {
-	Stdin    []string `json:"stdin"`
-	Keys     string   `json:"keys"`
-	MaxSteps int64    `json:"max_steps"`
+	Stdin     []string        `json:"stdin"`
+	Keys      string          `json:"keys"`
+	MaxSteps  int64           `json:"max_steps"`
+	Frames    int             `json:"frames"`
+	KeyEvents []host.KeyEvent `json:"key_events"`
+}
+
+// demoLog is the content of expect.log: the completed frames and the command
+// log of the run (Part 0 section 7.8).
+type demoLog struct {
+	Frames int            `json:"frames"`
+	Counts map[string]int `json:"counts"`
+	Last   []host.Command `json:"last"`
+}
+
+// goldens is the expected outcome of a demo run: the stop reason, stdout, the
+// optional final screen and, for a demo with frames, the canonical command
+// log ("" otherwise).
+type goldens struct {
+	stop      interp.StopReason
+	out       string
+	screen    string
+	hasScreen bool
+	log       string
 }
 
 // TestDemos runs every demo in the interpreter at L1 and at L2 IDE-Run with
-// chaos seed 1, compares stdout and the final screen with the goldens, and
-// builds it for Debug, IDE-Run and Release (Part 0 section 9.3). With -update
-// it first rewrites expect.out and expect.screen from the L1 run.
+// chaos seed 1, compares stdout, the final screen and, for a demo with frames,
+// the stop frame_limit and the command log with the goldens, and builds it for
+// Debug, IDE-Run and Release (Part 0 section 9.3). With -update it first
+// rewrites expect.out, expect.screen and expect.log from the L1 run.
 func TestDemos(t *testing.T) {
 	start := time.Now()
 	t.Run("all", func(t *testing.T) {
@@ -102,21 +134,20 @@ func checkDemo(t *testing.T, id string) {
 			t.Errorf("the module contains %s; demos use their own LCG instead of Rnd and Randomize", name)
 		}
 	}
-	r1 := interp.Run(ctx, l1.Module, interp.Options{Stdin: in.Stdin, Keys: in.Keys, MaxSteps: limit, Timeout: runTimeout})
-	t.Logf("L1: %d steps (limit %d)", r1.Steps, limit)
+	r1 := interp.Run(ctx, l1.Module, interp.Options{Stdin: in.Stdin, Keys: in.Keys, MaxSteps: limit, Timeout: runTimeout, MaxFrames: in.Frames, KeyEvents: in.KeyEvents})
+	t.Logf("L1: %d steps (limit %d), %d frames", r1.Steps, limit, r1.Frames)
 	if *update {
-		writeGoldens(t, id, r1)
+		writeGoldens(t, id, in, r1)
 	}
-	wantOut := readGolden(t, id, "expect.out")
-	wantScreen, hasScreen := readOptional(t, id, "expect.screen")
-	checkRun(t, "L1", r1, wantOut, wantScreen, hasScreen)
+	want := readGoldens(t, id, in)
+	checkRun(t, "L1", r1, want)
 
 	l2 := compiler.IR(ctx, p, ir.L2, ir.ProfileIDERun)
 	if msgs := diagLines(l2.FileSet, l2.Diagnostics, diag.Error); len(msgs) > 0 || l2.Module == nil {
 		t.Fatalf("L2 compile:\n%s", strings.Join(msgs, "\n"))
 	}
-	opts := interp.Options{Stdin: in.Stdin, Keys: in.Keys, MaxSteps: l2StepFactor * limit, Timeout: runTimeout, Fuel: runFuel, Chaos: true, Seed: 1}
-	checkRun(t, "L2-ide-chaos1", interp.Run(ctx, l2.Module, opts), wantOut, wantScreen, hasScreen)
+	opts := interp.Options{Stdin: in.Stdin, Keys: in.Keys, MaxSteps: l2StepFactor * limit, Timeout: runTimeout, Fuel: runFuel, Chaos: true, Seed: 1, MaxFrames: in.Frames, KeyEvents: in.KeyEvents}
+	checkRun(t, "L2-ide-chaos1", interp.Run(ctx, l2.Module, opts), want)
 
 	for _, prof := range []ir.Profile{ir.ProfileDebug, ir.ProfileIDERun, ir.ProfileRelease} {
 		b := compiler.Build(ctx, p, prof)
@@ -126,15 +157,25 @@ func checkDemo(t *testing.T, id string) {
 	}
 }
 
-// writeGoldens stores the L1 outcome as expect.out and, when the program used
-// Cls, Locate, Color or Width, as expect.screen.
-func writeGoldens(t *testing.T, id string, r interp.Result) {
+// writeGoldens stores the L1 outcome: expect.out; expect.screen when the
+// program used Cls, Locate, Color or Width; and, for a demo with frames, the
+// command log as expect.log.
+func writeGoldens(t *testing.T, id string, in demoInput, r interp.Result) {
 	t.Helper()
-	if r.Stop != interp.StopDone || r.ExitCode != 0 {
-		t.Fatalf("-update: L1 ended with %s, exit code %d%s; goldens not written", r.Stop, r.ExitCode, runDetail(r))
+	if r.Stop != wantStop(in) || r.ExitCode != 0 {
+		t.Fatalf("-update: L1 ended with %s (want %s), exit code %d%s; goldens not written", r.Stop, wantStop(in), r.ExitCode, runDetail(r))
 	}
 	if err := os.WriteFile(filepath.Join(id, "expect.out"), []byte(r.Stdout), 0o644); err != nil {
 		t.Fatal(err)
+	}
+	if in.Frames > 0 {
+		text, err := formatLog(logOf(r))
+		if err != nil {
+			t.Fatalf("-update: %s/expect.log: %v", id, err)
+		}
+		if err := os.WriteFile(filepath.Join(id, "expect.log"), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 	screen := filepath.Join(id, "expect.screen")
 	if !r.ScreenTouched {
@@ -148,19 +189,139 @@ func writeGoldens(t *testing.T, id string, r interp.Result) {
 	}
 }
 
-// checkRun compares one interpreter run with the goldens.
-func checkRun(t *testing.T, label string, r interp.Result, wantOut, wantScreen string, hasScreen bool) {
+// wantStop is how a demo run must end: frame_limit for a demo with frames,
+// done for the others (Part 0 section 9.3).
+func wantStop(in demoInput) interp.StopReason {
+	if in.Frames > 0 {
+		return interp.StopFrameLimit
+	}
+	return interp.StopDone
+}
+
+// readGoldens reads the goldens of a demo: expect.out, the optional
+// expect.screen and, for a demo with frames, expect.log.
+func readGoldens(t *testing.T, id string, in demoInput) goldens {
 	t.Helper()
-	if r.Stop != interp.StopDone || r.ExitCode != 0 {
-		t.Errorf("%s: ended with %s, exit code %d%s", label, r.Stop, r.ExitCode, runDetail(r))
+	g := goldens{stop: wantStop(in), out: readGolden(t, id, "expect.out")}
+	g.screen, g.hasScreen = readOptional(t, id, "expect.screen")
+	if in.Frames > 0 {
+		text, err := canonicalLog(readGolden(t, id, "expect.log"))
+		if err != nil {
+			t.Fatalf("%s/expect.log: %v", id, err)
+		}
+		g.log = text
+	}
+	return g
+}
+
+// checkRun compares one interpreter run with the goldens.
+func checkRun(t *testing.T, label string, r interp.Result, want goldens) {
+	t.Helper()
+	if r.Stop != want.stop || r.ExitCode != 0 {
+		t.Errorf("%s: ended with %s (want %s), exit code %d%s", label, r.Stop, want.stop, r.ExitCode, runDetail(r))
 		return
 	}
-	if r.Stdout != wantOut {
-		t.Errorf("%s: stdout differs from expect.out\n%s", label, firstDiff(wantOut, r.Stdout))
+	if r.Stdout != want.out {
+		t.Errorf("%s: stdout differs from expect.out\n%s", label, firstDiff(want.out, r.Stdout))
 	}
-	if hasScreen && r.Screen != wantScreen {
-		t.Errorf("%s: screen differs from expect.screen\n%s", label, firstDiff(wantScreen, r.Screen))
+	if want.hasScreen && r.Screen != want.screen {
+		t.Errorf("%s: screen differs from expect.screen\n%s", label, firstDiff(want.screen, r.Screen))
 	}
+	if want.log == "" {
+		return
+	}
+	got, err := formatLog(logOf(r))
+	if err == nil {
+		got, err = canonicalLog(got)
+	}
+	if err != nil {
+		t.Errorf("%s: command log: %v", label, err)
+	} else if got != want.log {
+		t.Errorf("%s: command log differs from expect.log\n%s", label, firstDiff(want.log, got))
+	}
+}
+
+// logOf is the expect.log value of a run. Empty counts, last and args are
+// written as {} and [], never as null.
+func logOf(r interp.Result) demoLog {
+	l := demoLog{Frames: r.Frames, Counts: r.Log.Counts, Last: make([]host.Command, len(r.Log.Last))}
+	if l.Counts == nil {
+		l.Counts = map[string]int{}
+	}
+	for i, c := range r.Log.Last {
+		if c.Args == nil {
+			c.Args = []any{}
+		}
+		l.Last[i] = c
+	}
+	return l
+}
+
+// formatLog writes a log in the layout of expect.log: frames and counts on one
+// line each, then one line per entry of last, so a review reads call by call.
+func formatLog(l demoLog) (string, error) {
+	counts, err := compactJSON(l.Counts)
+	if err != nil {
+		return "", err
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "{\n  \"frames\": %d,\n  \"counts\": %s,\n  \"last\": [", l.Frames, counts)
+	for i, c := range l.Last {
+		entry, err := compactJSON(c)
+		if err != nil {
+			return "", err
+		}
+		if i > 0 {
+			b.WriteString(",")
+		}
+		b.WriteString("\n    " + entry)
+	}
+	if len(l.Last) > 0 {
+		b.WriteString("\n  ")
+	}
+	b.WriteString("]\n}\n")
+	return b.String(), nil
+}
+
+// canonicalLog parses a log strictly and formats it again, so two logs are
+// equal exactly when their JSON values are (Part 0 section 7.8).
+func canonicalLog(text string) (string, error) {
+	var l demoLog
+	dec := json.NewDecoder(strings.NewReader(text))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&l); err != nil {
+		return "", err
+	}
+	if l.Counts == nil || l.Last == nil {
+		return "", errors.New("counts and last must be present")
+	}
+	return formatLog(l)
+}
+
+// compactJSON encodes v on one line without HTML escaping, as Part 0
+// section 7.8 asks of Go.
+func compactJSON(v any) (string, error) {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return "", err
+	}
+	return strings.TrimSuffix(buf.String(), "\n"), nil
+}
+
+// shippedDemos lists the gallery demos that exist so far, in gallery order,
+// with their order numbers (positions in galleryIDs, counted from 1).
+func shippedDemos() ([]string, map[string]int) {
+	var ids []string
+	order := map[string]int{}
+	for i, id := range galleryIDs[:wantDemos] {
+		if !pendingDemos[id] {
+			ids = append(ids, id)
+			order[id] = i + 1
+		}
+	}
+	return ids, order
 }
 
 // runDetail explains a run that did not end normally.
@@ -222,6 +383,12 @@ func readInput(t *testing.T, id string) demoInput {
 	if in.MaxSteps < 0 || in.MaxSteps > stepBudget {
 		t.Fatalf("%s/expect.json: max_steps %d is outside 0..%d", id, in.MaxSteps, stepBudget)
 	}
+	if in.Frames < 0 || in.Frames > maxFrames {
+		t.Fatalf("%s/expect.json: frames %d is outside 0..%d", id, in.Frames, maxFrames)
+	}
+	if len(in.KeyEvents) > 0 && in.Frames == 0 {
+		t.Fatalf("%s/expect.json: key_events need frames", id)
+	}
 	return in
 }
 
@@ -269,7 +436,7 @@ func TestDemoMeta(t *testing.T) {
 	if p := loadProblems(); len(p) > 0 {
 		t.Fatalf("the loader skipped demos:\n%s", strings.Join(p, "\n"))
 	}
-	want := galleryIDs[:wantDemos]
+	want, order := shippedDemos()
 	if got := IDs(); !slices.Equal(got, want) {
 		t.Fatalf("IDs() = %v, want %v", got, want)
 	}
@@ -286,10 +453,10 @@ func TestDemoMeta(t *testing.T) {
 	if sorted := slices.Sorted(slices.Values(want)); !slices.Equal(dirs, sorted) {
 		t.Errorf("demo folders %v, want %v", dirs, sorted)
 	}
-	for i, id := range want {
+	for _, id := range want {
 		m := readMeta(t, id)
-		if m.ID != id || m.Order != i+1 {
-			t.Errorf("%s/meta.json: id %q order %d, want id %q order %d", id, m.ID, m.Order, id, i+1)
+		if m.ID != id || m.Order != order[id] {
+			t.Errorf("%s/meta.json: id %q order %d, want id %q order %d", id, m.ID, m.Order, id, order[id])
 		}
 		if len(m.Title) != 2 || m.Title["en"] == "" || m.Title["de"] == "" {
 			t.Errorf("%s/meta.json: title needs exactly a non-empty en and de text, got %v", id, m.Title)
@@ -335,8 +502,8 @@ func TestDemoMeta(t *testing.T) {
 // unknown id (Part 0 section 9.3).
 func TestExamplesAPI(t *testing.T) {
 	ids := IDs()
-	if len(ids) != wantDemos {
-		t.Fatalf("IDs() = %v, want %d demos", ids, wantDemos)
+	if want, _ := shippedDemos(); len(ids) != len(want) {
+		t.Fatalf("IDs() = %v, want %d demos", ids, len(want))
 	}
 	de, en := List("de"), List("en")
 	if len(de) != len(ids) || len(en) != len(ids) {

@@ -347,13 +347,13 @@ func TestWasBasExamplesListIsLocalized(t *testing.T) {
 	want := examples.List("de")
 	english := examples.List("en")
 	ids := examples.IDs()
-	if len(got.Examples) != 10 || len(want) != 10 || len(english) != 10 || len(ids) != 10 {
-		t.Fatalf("examples = %d (package: %d de, %d en, %d ids), want 10", len(got.Examples), len(want), len(english), len(ids))
+	if len(ids) < 10 || len(got.Examples) != len(ids) || len(want) != len(ids) || len(english) != len(ids) {
+		t.Fatalf("examples = %d (package: %d de, %d en, %d ids), want all package demos and at least 10", len(got.Examples), len(want), len(english), len(ids))
 	}
 	german := 0
 	for i, ex := range got.Examples {
-		if ex.ID != ids[i] || ex.Order != i+1 {
-			t.Fatalf("example %d = %s order %d, want %s order %d", i, ex.ID, ex.Order, ids[i], i+1)
+		if ex.ID != ids[i] || ex.Order != want[i].Order {
+			t.Fatalf("example %d = %s order %d, want %s order %d", i, ex.ID, ex.Order, ids[i], want[i].Order)
 		}
 		if ex.Title == "" || ex.Title != want[i].Title {
 			t.Fatalf("%s title = %q, want the German %q", ex.ID, ex.Title, want[i].Title)
@@ -367,8 +367,8 @@ func TestWasBasExamplesListIsLocalized(t *testing.T) {
 	}
 	var fallback wasbasExampleList
 	decodeWasBasBody(t, serveWasBas(s, http.MethodGet, wasbasExamplesPath+"?lang=xx", "", nil), &fallback)
-	if len(fallback.Examples) != 10 {
-		t.Fatalf("lang=xx: %d examples, want 10", len(fallback.Examples))
+	if len(fallback.Examples) != len(ids) {
+		t.Fatalf("lang=xx: %d examples, want %d", len(fallback.Examples), len(ids))
 	}
 	for i, ex := range fallback.Examples {
 		if ex.Title != english[i].Title {

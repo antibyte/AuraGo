@@ -159,8 +159,43 @@ function readGoldenText(file) {
   return readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 }
 
+// sameJSON compares two parsed JSON values: numbers and strings with ===, arrays
+// element by element, objects by their key sets and values (Part 0 section 7.8).
+function sameJSON(a, b) {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => sameJSON(v, b[i]));
+  }
+  if (a !== null && b !== null && typeof a === 'object' && typeof b === 'object') {
+    const ka = Object.keys(a).sort();
+    const kb = Object.keys(b).sort();
+    return sameJSON(ka, kb) && ka.every((k) => sameJSON(a[k], b[k]));
+  }
+  return a === b;
+}
+
+// logDiff names the first differences between two command logs.
+function logDiff(want, got) {
+  const out = [];
+  if (want.frames !== got.frames) out.push(`    frames: want ${want.frames}, got ${got.frames}`);
+  const wc = want.counts || {};
+  const gc = got.counts || {};
+  for (const name of [...new Set([...Object.keys(wc), ...Object.keys(gc)])].sort()) {
+    if (wc[name] !== gc[name]) out.push(`    counts[${name}]: want ${wc[name]}, got ${gc[name]}`);
+  }
+  const wl = want.last || [];
+  const gl = got.last || [];
+  for (let i = 0; i < Math.max(wl.length, gl.length); i++) {
+    if (!sameJSON(wl[i], gl[i])) {
+      out.push(`    last[${i}]: want ${JSON.stringify(wl[i])}, got ${JSON.stringify(gl[i])}`);
+      break;
+    }
+  }
+  return out.slice(0, 12).join('\n');
+}
+
 // runDemos builds every gallery demo for each profile with wasbas-dev and checks
-// the wasm run against the Go goldens (Part 0 section 9.4).
+// the wasm run against the Go goldens (Part 0 section 9.4). A demo with frames
+// must stop with frame_limit and match expect.log as well.
 async function runDemos(exe, tmp, failures) {
   const ids = readdirSync(DEMO_DIR, { withFileTypes: true })
     .filter((d) => d.isDirectory() && existsSync(path.join(DEMO_DIR, d.name, 'main.bas')))
@@ -179,6 +214,14 @@ async function runDemos(exe, tmp, failures) {
     const wantScreen = existsSync(screenFile) ? readGoldenText(screenFile) : null;
     const inputFile = path.join(dir, 'expect.json');
     const input = existsSync(inputFile) ? JSON.parse(readFileSync(inputFile, 'utf8')) : {};
+    const frames = input.frames > 0 ? input.frames : 0;
+    const logFile = path.join(dir, 'expect.log');
+    if (frames > 0 && !existsSync(logFile)) {
+      failures.push(`demo ${id}: expect.log is missing`);
+      continue;
+    }
+    const wantLog = frames > 0 ? JSON.parse(readFileSync(logFile, 'utf8')) : null;
+    const wantStop = frames > 0 ? 'frame_limit' : 'done';
     for (const profile of DEMO_PROFILES) {
       const label = `demo ${id} (${profile})`;
       const wasmFile = path.join(tmp, `${id}-${profile}.wasm`);
@@ -189,14 +232,25 @@ async function runDemos(exe, tmp, failures) {
         continue;
       }
       const debugMap = JSON.parse(readFileSync(mapFile, 'utf8'));
-      const r = await runModule(readFileSync(wasmFile), { stdin: input.stdin || [], keys: input.keys || '', debugMap });
+      const r = await runModule(readFileSync(wasmFile), {
+        stdin: input.stdin || [],
+        keys: input.keys || '',
+        keyEvents: input.key_events || [],
+        maxFrames: frames,
+        recordCommands: frames > 0,
+        debugMap,
+      });
       runs++;
       const problems = [];
       if (r.detail) problems.push(`${r.stop}: ${r.detail}`);
-      if (r.stop !== 'done') problems.push(`stop: want done, got ${r.stop}`);
+      if (r.stop !== wantStop) problems.push(`stop: want ${wantStop}, got ${r.stop}`);
       if (r.exitCode !== 0) problems.push(`exit code: want 0, got ${r.exitCode}`);
       if (r.stdout !== wantOut) problems.push('stdout differs from expect.out:\n' + lineDiff(wantOut, r.stdout));
       if (wantScreen !== null && r.screen !== wantScreen) problems.push('screen differs from expect.screen:\n' + lineDiff(wantScreen, r.screen));
+      if (wantLog !== null) {
+        const gotLog = { frames: r.frames, counts: r.commands ? r.commands.counts : undefined, last: r.commands ? r.commands.last : undefined };
+        if (!sameJSON(wantLog, gotLog)) problems.push('command log differs from expect.log:\n' + logDiff(wantLog, gotLog));
+      }
       if (problems.length > 0) failures.push(`${label}:\n  ${problems.join('\n  ')}`);
     }
   }
