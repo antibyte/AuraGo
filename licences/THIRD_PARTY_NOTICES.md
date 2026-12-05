@@ -81,6 +81,36 @@ archives, reads the IFF 8SVX sample data, loop points and rates, keeps RAW files
 writes the PCM to `st-NN.bin` with the original file names in `index.json`; the sample data itself is
 not altered. The archive URLs, sizes and SHA-256 hashes are pinned in `tools/tracker-samples/sources.json`.
 
+## Synth Studio — Tracker engine UADE (GPL-2.0-or-later)
+
+The Tracker Player opens exotic Amiga formats (TFMX, Future Composer, Hippel and
+200+ more) with `ui/js/vendor/tracker/uade.wasm`, which
+`scripts/build-tracker-vendor.mjs` builds from pinned sources:
+
+- UADE 3.05 (https://gitlab.com/uade-music-player/uade at commit
+659d2fb2dda66bb16ae43b46147135759f993d8e): the UAE-derived emulator core
+`uadecore` and the frontend library `libuade`, GNU GPL version 2 or later.
+AuraGo patches it to run in-process and step-wise
+(`tools/tracker-wasm/patches/uade-3.05.json`) and adds a glue
+(`tools/tracker-wasm/glue/uade_*.c`, `glue/uade-include/`) under the same
+licence.
+- bencodetools (https://gitlab.com/heikkiorsila/bencodetools at commit
+5fa73d33780cc5a70b8958b955a01d8d12aa7660), BSD-2-Clause, Copyright (C)
+2009-2020 Heikki Orsila.
+- `ui/js/vendor/tracker/uade-players.bin` bundles UADE's score (GNU LGPL 2.1)
+and its eagleplayers. UADE states that the players are under various
+licences, stated inside each player binary. They ship exactly as the UADE
+source tree ships them.
+
+`uade.wasm`, its glue and `uade-players.bin` are GPL-2.0-or-later; the browser
+combination containing them follows GPL terms. AuraGo's JavaScript talks to
+`uade.wasm` only over the `tk_*` C ABI. The corresponding source ships as
+`ui/js/vendor/tracker/sources.zip` (UADE and bencodetools sources, patches,
+glue, export lists and the build script);
+`node scripts/build-tracker-vendor.mjs --verify-sources` rebuilds `uade.wasm`
+from it byte for byte. The licence texts are in
+`ui/js/vendor/tracker/licenses/`. Nothing of it is linked into the Go binaries.
+
 ## Browser Linux (unkernel)
 
 The Linux (unkernel) desktop app ships unkernel `v0.3.0-261130-3ef745b` (commit
