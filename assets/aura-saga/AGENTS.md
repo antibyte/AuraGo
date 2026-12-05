@@ -25,8 +25,11 @@ worked example. Read its files alongside this guide.
 | `ui/3d/aura-saga/v1/<story>/*.json` | The nine pack files (shipped) |
 | `assets/aura-saga/stories/<story>/text/de/*.md` | German source text (not shipped) |
 | `ui/lang/aura-saga/<story>/<locale>.json` | Compiled text, generated; never edit by hand |
+| `ui/3d/aura-saga/v1/shelf.json` | The shelf: one entry per story (shipped, written by hand) |
 | `assets/aura-saga/modules.json` | Engine load order (not story data) |
 | `assets/aura-saga/lexicon/<locale>.json`, `parser-golden/<locale>.json` | Parser word lists and golden phrases |
+| `assets/aura-saga/i18n/<locale>.json` | Interface texts of the app (`saga.ui.*`), the master is `en` |
+| `ui/lang/aura-saga/<locale>.json` | Interface texts plus lexicon, generated, 16 files, never edit by hand |
 
 All ids match `^[a-z][a-z0-9_]{0,39}$`. Until every translation exists, a story locale folder holds only `de.json`;
 a folder that holds `en.json` must hold all 16 locales.
@@ -234,6 +237,71 @@ Ein zweiter Absatz.
   that already has a pack folder, a source folder or a text table, Windows device names such as `con`, and a
   `--title` that would break the source file.
 
+### Presentation: how a story looks and sounds
+
+Everything the player sees and hears beyond the text is data in the pack. Presentation keys are optional; a story
+without them still plays, on a painted backdrop with the default look. `node scripts/aura-saga-lint.mjs <story>` runs
+`scene.check` and reports a bad value as an error. Colours are `#rrggbb` only; coordinates are fractions (0 to 1) of
+the 1600 by 900 frame. Unknown ids are dropped (an unknown `sfx` is silent, any `music` id picks a mood), so a typo
+costs the effect, not the game: run the linter.
+
+- `story.json` `look`: `{ "palette": { "ink", "paper", "accent", "shade", "glow" }, "type", "ornament" }`. `type` is
+  `serif`, `humanist`, `grotesk`, `mono` or `slab` (local font stacks, no font files). `ornament` is `rule`, `knot`, `wave`,
+  `circuit`, `star`, `leaf` or `frost`. Pick ink on paper with real contrast: the log is ink on paper. The same `look`
+  goes into the shelf entry, which draws the cover.
+- `story.json` `effects`: a map of effect definitions, `{ "dunst": { "type": "fog", "density": 0.35 } }`. The types are
+  `rain`, `snow`, `dust`, `embers`, `fog`, `smoke`, `leaves`, `waterline`, `glitch` and `candle`; each has its own numbers
+  (see `SG.scene.FX_TYPES` in `ui/js/desktop/apps/aura-saga/scene.js`). A place lists effect ids in `fx` (at most 6 per
+  scene); an id with no definition falls back to the built-in type of the same name. `waterline` can follow a meter
+  with `"meter": "tide", "levels": [...]`, one height per meter value. Under reduced motion particles are not drawn;
+  fog and the waterline stay as a still picture.
+- `story.json` `ambiences` maps a place's `ambience` id to a bed: a built-in (`water`, `wind`, `room`), `{ "base", "level" }`
+  or a full bed object (noise layers with filter and LFO, plus timed events `drip`, `gust` or `creak`). An unknown id
+  is silence. The bed crossfades when the player changes place.
+- `story.json` `synth`: the music is generated, not played from a file. Use a built-in preset id (`calm`) or an object
+  that overrides fields of it (`root`, `scale`, `bpm`, voices, moods). The moods `calm`, `tense` and `end` exist in every
+  preset; a music cue picks one by name.
+- `story.json` `grades`: colour grades by id, which replace or add to the built-ins `dusk`, `night` and `candle`:
+  `{ "tint", "mode", "amount", "vignette", "desat", "lift", "flicker" }`. A place sets `grade`; a variant can replace it,
+  and an interior keeps its own light.
+- Places: `fx`, `ambience`, `grade`, `drift` (slow camera drift, default true; it needs a picture), `sprites`,
+  `hotspots` (`{ "kind": "thing" | "person" | "exit", "id", "rect": [x, y, w, h] }`, so the stage can be clicked) and
+  `stand` (`{ "<person>": { "x", "y", "layer" } }`). A variant may replace `sprites`, `fx`, `ambience`, `grade` and
+  `hotspots`. Without art the stage is not clickable and the chips are the way in.
+- Cues: the effect `{ "cue": { "kind": "music" | "sfx" | "sprite" | "fx" | "grade", "id": … } }` in any `do` list changes
+  the presentation from then on; `"id": "none"` clears it (for `sfx` nothing is kept, it plays once). Cues stay in
+  effect across a save and load.
+- Sprites and pictures arrive with the art phase. The shelf entry lists the picture names (`art`, bare names such
+  as `cover` or `ending_bleiben`) and whether an atlas exists (`atlas`); the app requests only what the shelf lists, so a
+  story never causes a 404.
+- Chapter and phase names: `chapter.<id>.name` and `phase.<id>.name` give the card that appears on the stage when
+  they change. `tagline` is the line under the title on the shelf. A story can also give its own wording of any
+  interface line marked in-world, as `saga.<story>.ui.<rest>` (with `_2` and `_3` variants); that is how a genre gets
+  its own voice.
+
+### The shelf file
+
+`ui/3d/aura-saga/v1/shelf.json` lists the stories, at most 64 KB, written by hand. An entry has `id`, `shelf`, `order`,
+`sourceLocale`, `locales` (the locales that exist on disk), `endings` (the number the shelf counts against), `look`
+(as in `story.json`), `title` and `tagline` per locale, `art` and `atlas`. `shelf` is `true` (shown), `"dev"` (shown when no
+`true` entry exists, or when the player has set `dev.v1`; it carries the "Test story" ribbon) or `false`. The first
+`true` entry hides the probe. `TestAuraSagaShelf` checks that each id has a pack folder and each listed picture exists.
+
+### Interface texts and how locale files become shipped files
+
+- The texts of the app itself (shelf, menu, refusals, the words of the command line) are not in a pack. They are
+  `assets/aura-saga/i18n/<locale>.json` (flat, keys `saga.ui.*`, `en` is the master) and
+  `assets/aura-saga/lexicon/<locale>.json` (keys `saga.lex.*`: verbs, directions, word endings, `mode` `space` or `nospace`).
+- `node scripts/aura-saga-i18n.mjs` merges both into the 16 files of `ui/lang/aura-saga/<locale>.json`, sorted. It fails,
+  and never fills a gap with English, when a key set or a `{placeholder}` set differs from `en`, a value is empty or
+  broken, or a file is over 64 KB. `--check` writes nothing and fails when a shipped file is stale. Edit the sources,
+  run the generator, commit both.
+- A new interface key therefore needs 16 translations, and a new language word list needs a golden-phrase file
+  (`parser-golden/<locale>.json`, written with names in that language) so the parser tests cover it.
+- The story's own text follows the same rule in its folder: sources in German Markdown, compiled by
+  `aura-saga-text.mjs` into `ui/lang/aura-saga/<story>/<locale>.json`. A story folder holds only `de.json` until every
+  translation exists; the app then plays the story in its source locale and keeps the chrome in the interface language.
+
 ## Work Guidance
 
 Story quality rules (story bible, section 0):
@@ -279,6 +347,7 @@ Authoring patterns that the contract makes necessary:
 
 - `node scripts/aura-saga-text.mjs <story> --check`, `node scripts/aura-saga-lint.mjs <story>`,
   `node scripts/aura-saga-sim.mjs <story>`
+- `node scripts/aura-saga-i18n.mjs --check`
 - `node scripts/test-aura-saga-compile.mjs`, `node scripts/test-aura-saga-probe.mjs`
 - `go test ./ui -run "(?i)(AuraSaga)" -count=1`
 

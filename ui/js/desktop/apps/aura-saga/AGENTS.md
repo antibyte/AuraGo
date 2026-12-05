@@ -4,8 +4,11 @@
 
 This folder holds the AuraSaga text-adventure engine. Each module is a classic script in one IIFE that attaches to
 the namespace `AuraSaga` (short `SG`); together they play a declarative story pack. The engine is a pure function:
-`SG.engine.apply(pack, state, command) → { state, events }`. In phase P1 all 17 modules are DOM-free core modules
-that run in Node. Presentation (P2) and the server AI (P3) consume the events and call only the frozen APIs.
+`SG.engine.apply(pack, state, command) → { state, events }`. The 17 modules of phase P1 and eight more (`words`,
+`sentence`, `offers`, `scene`, `pacing`, `interlude`, `log-core`, `prefs`) are DOM-free core modules that run in Node.
+The other 26 modules of phase P2 are DOM modules: stage, widgets, audio, saves, screens and the desktop entry
+(`app.js`). They consume the events of the engine and call only the frozen APIs. The server AI (P3) will plug in
+through `SG.ports`, which is declared in `flow.js` and not called yet.
 
 ## Ownership
 
@@ -17,8 +20,9 @@ that run in Node. Presentation (P2) and the server AI (P3) consume the events an
   first version, and where they differ from this folder, this folder is right. The design is
   `docs/superpowers/specs/2026-12-04-aura-saga-design.md`; the five stories are in
   `docs/superpowers/specs/2026-12-04-aura-saga-story-bible.md`. Both are git-ignored and live in the main checkout.
-- Guards: `ui/desktop_aura_saga_test.go` (Go) and `scripts/aura-saga-test-kit.mjs` (Node vm sandbox, `check`,
-  `summary`, `scanCore`, pack and table loaders).
+- Guards: `ui/desktop_aura_saga_test.go`, `ui/desktop_aura_saga_data_test.go` and `ui/desktop_aura_saga_registration_test.go` (Go),
+  `scripts/aura-saga-test-kit.mjs` (Node vm sandbox, `check`,
+  `summary`, `scanCore`, `scanDom`, pack and table loaders) and `scripts/aura-saga-dom-kit.mjs` (the fake browser).
 
 ## Local Contracts
 
@@ -26,8 +30,10 @@ that run in Node. Presentation (P2) and the server AI (P3) consume the events an
 
 - `assets/aura-saga/modules.json` is the single source of the load order:
   `{ "version": 1, "base": "/js/desktop/apps/aura-saga/", "modules": [ { "file": "core.js", "kind": "core" } ] }`.
-  `kind` is `core` or `dom`; every P1 module is `core`.
-- P1 order: `core`, `rng`, `pack-schema`, `pack`, `rules`, `text`, `world`, `state`, `dialogue`, `commands`,
+  `kind` is `core` or `dom`. The list has 51 rows; `app.js` is last. `ui/js/desktop/core/module-loader.js` carries the
+  same list as a static array (the browser never reads `modules.json`), and `TestAuraSagaRegistration` fails when the
+  two differ.
+- P1 order (the first 17 rows): `core`, `rng`, `pack-schema`, `pack`, `rules`, `text`, `world`, `state`, `dialogue`, `commands`,
   `engine`, `triggers`, `lexicon`, `parser`, `director`, `ai-validate`, `save-core`.
 - Every `.js` file in this folder is listed exactly once and every listed file exists (`TestAuraSagaModulesExist`).
   Add the row in the same commit as the file.
@@ -78,12 +84,100 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 - `triggers.run` knows five kinds: `start`, `enter`, `phase`, `command` and `option`. Repeating rules tick only in
   a `command` run.
 
+## Phase 2: the playable surface
+
+### Two kinds of module
+
+- Core modules (`kind: core`) know no browser and have the header ending `DOM-free.` They are checked by
+  `TestAuraSagaCoreModulesAreDOMFree` and by `scanCore` in the Node kit.
+- DOM modules (`kind: dom`) have the header `/* AuraSaga <module>: <summary>. DOM. */`. They must have no top-level side
+  effect besides `SG.<name> = …`, because the Node kit loads all 51 files into the one core sandbox, which has no
+  `window`. `TestAuraSagaDomModules` and `scanDom` check header, size (below 700 lines), the forbidden list and the
+  four seams below. The class prefix `sg-` is checked by `TestAuraSagaClassPrefix`: every class literal starts with
+  `sg-`, and no class or selector is built from a pack id (ids go into `data-sg-*` attributes).
+- Where a DOM module needs a browser feature, it asks a seam, so every feature has one owner:
+  - `kit.js` owns `document.`, timers (`kit.clock.after`, `kit.clock.frame`), `performance.now`, `Date.now(`,
+    `Math.random(`, `matchMedia`, `ResizeObserver` and `Intl.`. `kit.el` sets class and text only; `kit.attr` has an
+    allow-list of attribute names, so nothing can set `on*`, `href` or `src`.
+  - `net.js` owns `fetch(` and `new Image`. Paths come only from `net.paths.*`, which check every part and add `?v=`.
+  - `save.js` owns `localStorage`, with a memory store when storage is off.
+  - `audio.js` owns `AudioContext`.
+- Why: a seam can be faked in one place, and the guards can forbid the rest. Do not widen a seam list to make a module
+  pass; move the call into the seam.
+
+### Testing a DOM module
+
+- `scripts/aura-saga-dom-kit.mjs` is a fake browser: a small DOM, a manual clock, `fetch`, `Image`, `localStorage`
+  (modes `ok`, `quota`, `throw`), `matchMedia`, `ResizeObserver`, a recording 2D canvas and a recording
+  `AudioContext`. `loadApp(need, options)` loads the modules and returns `{ SG, env }`; `env.advance(ms)`,
+  `env.frame()` and `await env.settle()` move time and promises; `click`, `pressKey` and `typeText` act like a user.
+- A DOM suite is written like this: load the modules it needs, mount a root with `env.mount()`, build the widget,
+  drive it with `click` and `pressKey`, advance the clock, then assert on the DOM (`env.byData`, `env.text`) or on the
+  canvas recorder. Suites print one `PASS <name>` line per check; the check lists are in the plan and are complete.
+- The fake has no layout and no CSS. Pixels, focus order, real audio, the real `ResizeObserver` and the real shell are
+  proven only by the browser smoke `TestDesktopAuraSagaBrowser` (`AURAGO_RUN_BROWSER_SMOKE=1`, see Verification).
+  Anything visual is checked there or by looking at a screenshot.
+
+### Text comes from locale keys
+
+- No module contains a display string. Chrome text is `T.t('shelf.begin')` (the UI table of the desktop language, key
+  `saga.ui.shelf.begin`); play text is `T.p(key)` or `T.line(key)` (story override first, then the story-locale table).
+  The play screen runs in the story locale: `ui-log`, `ui-input`, `ui-actions`, `ui-hud`, `ui-panels`, `ui-page` and
+  `stage` use `T.p` only, even for their `aria-label`s; `T.t` belongs to `ui-shelf`, `ui-menu` and `flow` (shelf, menu,
+  loading and error screens). A missing key gives an empty string and one console warning, so a typo is visible in the
+  smoke test.
+- The one exception is `shell.t('desktop.aura_saga_load_failed')` for the error screen shown before any table is loaded.
+- A literal `'saga.ui.…'` and every `T.t('…')` must exist in `ui/lang/aura-saga/en.json`
+  (`TestAuraSagaLiteralTextKeysExist`). Literals of the form `t('key', 'text')` and `t('key') || 'text'` are forbidden by
+  repository tests. Add a key to `assets/aura-saga/i18n/en.json` first, then run `scripts/aura-saga-i18n.mjs`
+  (see `assets/aura-saga/AGENTS.md`); never edit `ui/lang/aura-saga/<locale>.json` by hand.
+
+### Frame loop and audio
+
+- The stage draws only through `kit.clock.frame`, at most 30 frames per second, and only while something moves: a fade,
+  a grade mix, a card, a moving effect, drift (with a picture) or an animated sprite. Otherwise it draws once per change
+  and asks for no frames. `debug.snapshot().frames` counts draws, which is how the smoke test proves the idle stage is
+  idle.
+- Reduced motion means the desktop animation switch (`body[data-animations="false"]`), the system setting, or the app
+  setting `motion`. Under it nothing moves: no particles, no drift, short fades, no slide. The stylesheet puts every
+  transition under `prefers-reduced-motion: no-preference` and `data-sg-motion=full`.
+- An inactive window (another desktop window has focus, the window is hidden or minimised, the page is hidden) stops the
+  frame loop and suspends audio. `kit.watchActive` polls `shell.isActive()` every 400 ms because no event fires when
+  another window takes the focus.
+- Audio is procedural (no audio files). The `AudioContext` is created on the first `pointerdown` or `keydown` in the
+  app (`audio.unlock()`); before that every call only records the wish. Volumes are squared, then ramped with
+  `setTargetAtTime`. At most 16 sound-effect voices play at once. The music scheduler is pumped by a timer, not by the
+  frame loop, because frames stop with the stage.
+
+### Where saves live
+
+- `localStorage`, only through `save.js`, keys under `aurago.desktop.aura-saga.`: `settings.v1`, `progress.v1`,
+  `save.<story>.<slot>.v1` (slots `auto`, `1`, `2`, `3`), `save.<story>.<slot>.v1.bak` (raw copy of a damaged slot) and
+  `dev.v1` (`"1"` shows dev stories such as the probe on the shelf).
+- The window closes through `shell.setWindowBeforeClose`; `app.js` flushes the autosave there and again in `dispose`.
+  A closed window is not restored with the desktop session (`session-runtime.js`).
+- Saves are validated on read (`save-core`, `log-core.clean`); text of a save never reaches the DOM as markup.
+
+### Registration
+
+- The app is registered in `internal/desktop/types.go` (`BuiltinApps`), `module-loader.js` (assets), `desktop-foundation.js`
+  (glyph, global name), `menus-and-routing.js` (render branch), `window-shell-runtime.js` (size presets),
+  `session-runtime.js` (no restore) and the 16 `ui/lang/desktop/*.json` files (`desktop.app_aura_saga`,
+  `desktop.aura_saga_load_failed`). After a change to any `core/` file run `npm run build:ui`; the bundle is generated.
+- The shell calls `AuraSagaApp.render(host, windowId, shell)` with `shell = { esc, t, api, readonly, notify, lang,
+  isActive, setWindowBeforeClose, focusWindow }` and `AuraSagaApp.dispose(windowId)` on close.
+- `ui/css/desktop-app-aura-saga.css` scopes every selector under `.sg-app`, has no `@import` and no remote `url(`, and reads
+  the desktop material tokens (`--vd-mat-*`). Mind that `--vd-mat-card-color` and the like are *background* colours; text
+  uses `--vd-text` or the `*-text` tokens (`TestAuraSagaStylesheetScoped`).
+
 ## Work Guidance
 
 - Read plan section 2 before changing a module and implement its shapes exactly. To change the contract, update the
   plan first, then the modules, the tests and both AuraSaga guides, all in one change.
 - Keep the Node suites lean: they print `PASS <name>` per check and end with `ok <n> checks in <ms> ms`. Values from
   the vm sandbox have foreign prototypes, so compare them after `JSON.parse(JSON.stringify(value))`.
+- A change to a shared registration file also needs the tests of the other apps that read it as text: run
+  `go test ./ui -run "(?i)(Registration|I18n|Materials|LineBudget|IconSize|BuiltinApp|StartMenu|Unkernel|Bundle|Shell)" -count=1`.
 - Before editing an existing function, run the GitNexus impact check that the root `CLAUDE.md` requires.
 - New `AGENTS.md` files and everything under `docs/` are git-ignored: `git add -f <path>`, then `git ls-files <path>`.
 
@@ -96,6 +190,9 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
   `node scripts/test-aura-saga-compile.mjs`, `node scripts/test-aura-saga-probe.mjs`, `node scripts/test-aura-saga-lint.mjs`,
   `node scripts/test-aura-saga-sim.mjs`
 - `go test ./ui -run "(?i)(AuraSaga)" -count=1`
+- Browser smoke (a real headless Chrome; start it from a normal shell, not from a sandbox):
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run "^TestDesktopAuraSagaBrowser$" -count=1 -timeout 30m`. The test emulates
+  the motion preference itself, because headless Chrome inherits the Windows animation setting.
 
 ## Child DOX Index
 
