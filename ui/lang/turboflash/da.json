@@ -2,6 +2,7 @@
   "turboflash.intro": "Skriv og kontrollér firmware på en mikrocontroller, der er sluttet til denne computer.",
   "turboflash.target": "Målenhed",
   "turboflash.board": "Printkort og forbindelse",
+  "turboflash.select_board": "Vælg et kort",
   "turboflash.choose": "Vælg enhed",
   "turboflash.firmware": "Firmware",
   "turboflash.files": "Vælg firmwarefiler, eller træk dem hertil",

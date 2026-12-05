@@ -2,6 +2,7 @@
   "turboflash.intro": "Nahraj a ověř firmware mikrokontroléru připojeného k tomuto počítači.",
   "turboflash.target": "Cílové zařízení",
   "turboflash.board": "Deska a připojení",
+  "turboflash.select_board": "Vyber desku",
   "turboflash.choose": "Vybrat zařízení",
   "turboflash.firmware": "Firmware",
   "turboflash.files": "Vyber soubory firmwaru nebo je přetáhni sem",

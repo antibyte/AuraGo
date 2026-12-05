@@ -9,19 +9,20 @@
         const events = new AbortController();
         const signal = events.signal;
         const state = {
-            profile: TF.profiles[0], files: [], addresses: [], device: null, plan: null, wireError: '',
+            profile: null, files: [], addresses: [], device: null, plan: null, wireError: '',
             result: null, stage: '', request: false, job: null, boot: null, generation: 0, permissionEpoch: 0, ended: false
         };
         let planTimer;
         host.innerHTML = '<div class="tf"><div class="tf-body">' +
             '<header class="tf-header"><p data-t="intro"></p><span class="tf-transport"></span></header>' +
             '<div class="tf-fields">' +
-            '<fieldset><legend data-t="target"></legend><label><span data-t="board"></span><select class="tf-board"></select></label>' +
+            '<fieldset><legend data-t="target"></legend><label><span data-t="board"></span><select class="tf-board"><option value="" data-t="select_board"></option></select></label>' +
             '<p class="tf-wiring"></p><div class="tf-device-row"><button type="button" class="tf-select" data-t="choose"></button>' +
             '<output class="tf-device"></output></div><p class="tf-policy"></p></fieldset>' +
             '<fieldset class="tf-drop"><legend data-t="firmware"></legend><button type="button" class="tf-browse" data-t="files"></button><input type="file" class="tf-files" hidden>' +
             '<ul class="tf-images"></ul><div class="tf-plan" hidden><h3 data-t="ranges"></h3><ul></ul></div>' +
-            '<p class="tf-input-error" role="status"></p></fieldset></div></div>' +
+            '<p class="tf-input-error" role="status"></p></fieldset></div>' +
+            '<div class="tf-art" aria-hidden="true"><img alt="" decoding="async" draggable="false"></div></div>' +
             '<div class="tf-run"><label class="tf-erase" hidden><input type="checkbox" class="tf-consent"><span data-t="erase_warning"></span></label>' +
             '<div class="tf-actions"><button type="button" class="tf-start" data-t="start"></button><button type="button" class="tf-stop" data-t="cancel" hidden></button>' +
             '<button type="button" class="tf-boot" data-t="choose_boot" hidden></button></div>' +
@@ -42,11 +43,13 @@
         const planList = get('.tf-plan ul');
         const imageList = get('.tf-images');
         const wiring = get('.tf-wiring');
+        const artwork = get('.tf-art img');
+        const transport = get('.tf-transport');
         const policy = get('.tf-policy');
         const drop = get('.tf-drop');
         const errorGroups = { count: 'format', size: 'format', empty: 'format', alignment: 'address', protocol: 'communication', refused: 'communication', read: 'communication' };
         const localizedError = code => t('error.' + (errorGroups[code] || code));
-        const authorize = () => state.ended ? 'unavailable' : TF.availability(state.profile, context.getBootstrap());
+        const authorize = () => state.ended ? 'unavailable' : state.profile ? TF.availability(state.profile, context.getBootstrap()) : '';
 
         for (const profile of TF.profiles) {
             let group = [...groupSelect.children].find(node => node.label === profile.family);
@@ -63,11 +66,13 @@
 
         function defaultOptions() {
             const profile = state.profile;
-            wiring.textContent = t('hint.' + profile.hint);
-            get('.tf-transport').textContent = profile.transport === 'serial' ? 'Web Serial' : 'WebUSB';
-            upload.accept = profile.formats.map(format => '.' + format).join(',');
-            upload.multiple = profile.driver === 'esp';
-            get('.tf-erase').hidden = !profile.eraseChip;
+            artwork.src = window.AuraLazyAssets.versionedURL('/img/turboflash/' + (profile?.artwork || 'logo') + '.webp');
+            wiring.textContent = profile ? t('hint.' + profile.hint) : '';
+            transport.hidden = !profile;
+            transport.textContent = profile?.transport === 'serial' ? 'Web Serial' : 'WebUSB';
+            upload.accept = profile ? profile.formats.map(format => '.' + format).join(',') : '';
+            upload.multiple = profile?.driver === 'esp';
+            get('.tf-erase').hidden = !profile?.eraseChip;
         }
 
         function stateChanged() {
@@ -76,12 +81,12 @@
             const running = Boolean(state.job);
             const pending = state.request || running;
             groupSelect.disabled = pending;
-            upload.disabled = pending;
-            browse.disabled = pending;
+            upload.disabled = pending || !state.profile;
+            browse.disabled = upload.disabled;
             imageList.querySelectorAll('input, button').forEach(node => { node.disabled = pending; });
             consent.disabled = pending;
-            choose.disabled = pending || Boolean(reason);
-            start.disabled = pending || Boolean(reason) || !state.device || !state.plan || (state.profile.eraseChip && !consent.checked);
+            choose.disabled = upload.disabled || Boolean(reason);
+            start.disabled = choose.disabled || !state.device || !state.plan || (state.profile?.eraseChip && !consent.checked);
             stop.hidden = !running;
             boot.hidden = !state.boot;
             boot.disabled = state.boot?.picking === true || Boolean(reason);
@@ -131,9 +136,9 @@
         }
 
         function selectedFiles(files) {
-            state.files = files;
-            state.addresses = files.map(() => files.length === 1 ? addressText(state.profile.start) : '');
-            imageList.replaceChildren(...files.map((file, index) => {
+            state.files = state.profile ? files : [];
+            state.addresses = state.files.map(() => state.files.length === 1 ? addressText(state.profile.start) : '');
+            imageList.replaceChildren(...state.files.map((file, index) => {
                 const li = document.createElement('li');
                 const name = document.createElement('span');
                 name.textContent = file.name;
@@ -174,13 +179,13 @@
             if (!upload.disabled) selectedFiles(Array.from(event.dataTransfer.files).slice(0, 17));
         }, { signal });
         groupSelect.addEventListener('change', () => {
-            state.profile = TF.profiles.find(profile => profile.id === groupSelect.value);
+            state.profile = TF.profiles.find(profile => profile.id === groupSelect.value) || null;
             state.device = null;
             defaultOptions();
             selectedFiles([]);
         }, { signal });
         choose.addEventListener('click', async () => {
-            if (authorize() || state.request || state.job) return;
+            if (!state.profile || authorize() || state.request || state.job) return;
             const permissionEpoch = state.permissionEpoch;
             const profile = state.profile;
             state.request = true;

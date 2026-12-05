@@ -7,6 +7,7 @@ Flash and verify local firmware on explicitly selected microcontrollers from the
 ## Ownership
 
 This folder owns the app, profile catalog, firmware and page planning, adapters, and flash lifecycle. The loader owns script order and the locale namespace. The common ESP MD5 implementation lives in ../firmware-md5.js. Server policy and the built-in manifest belong to internal/server and internal/desktop.
+The versioned transparent WebP artwork lives in ui/img/turboflash. It is decorative product imagery and the board select remains the source of the target identity.
 
 ## Local Contracts
 
@@ -15,6 +16,7 @@ This folder owns the app, profile catalog, firmware and page planning, adapters,
 - Use a user-activated browser chooser and a separate flash action. Honor the live Desktop, serial or USB grant and secure top-level context. One active operation per origin uses Web Locks. Abort on policy revocation, session end, window disposal, or device loss. Close transfers in reverse acquisition order. No automatic replay after a flash mutation is attempted.
 - Verify exactly the planned page bytes on the device. ESP32 uses the stub’s MD5 response. Finish and reset only after verification. USB-DFU leaves the board ready for the documented manual reset.
 - Keep firmware, port data and device identifiers within the browser. App translations live in all sixteen ui/lang/turboflash dictionaries. The Virtual Desktop USB control belongs to the existing config locale section.
+- Open without a selected profile and show the TurboFlash logo. A selected profile supplies its artwork key, with the same image for profiles that differ only by bootloader or programmer. Keep the image inside the scrollable app body and the flash controls in their separate action bar.
 
 ## Work Guidance
 

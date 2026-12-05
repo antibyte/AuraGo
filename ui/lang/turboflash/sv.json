@@ -2,6 +2,7 @@
   "turboflash.intro": "Skriv och verifiera fast programvara på en mikrokontroller som är ansluten till den här datorn.",
   "turboflash.target": "Målenhet",
   "turboflash.board": "Kort och anslutning",
+  "turboflash.select_board": "Välj ett kort",
   "turboflash.choose": "Välj enhet",
   "turboflash.firmware": "Fast programvara",
   "turboflash.files": "Välj filer eller släpp dem här",

@@ -2,6 +2,7 @@
   "turboflash.intro": "向连接到这台电脑的微控制器写入固件并校验。",
   "turboflash.target": "目标设备",
   "turboflash.board": "板卡和连接方式",
+  "turboflash.select_board": "选择板卡",
   "turboflash.choose": "选择设备",
   "turboflash.firmware": "固件",
   "turboflash.files": "选择固件文件，或拖到这里",

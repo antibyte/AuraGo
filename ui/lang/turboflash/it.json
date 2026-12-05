@@ -2,6 +2,7 @@
   "turboflash.intro": "Scrivi e verifica il firmware su un microcontrollore collegato a questo computer.",
   "turboflash.target": "Destinazione",
   "turboflash.board": "Scheda e collegamento",
+  "turboflash.select_board": "Scegli una scheda",
   "turboflash.choose": "Scegli dispositivo",
   "turboflash.firmware": "Firmware",
   "turboflash.files": "Scegli i file del firmware o trascinali qui",

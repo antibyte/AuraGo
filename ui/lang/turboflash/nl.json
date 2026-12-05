@@ -2,6 +2,7 @@
   "turboflash.intro": "Schrijf en controleer firmware op een microcontroller die op deze computer is aangesloten.",
   "turboflash.target": "Doelapparaat",
   "turboflash.board": "Bord en verbinding",
+  "turboflash.select_board": "Kies een bord",
   "turboflash.choose": "Apparaat kiezen",
   "turboflash.firmware": "Firmware",
   "turboflash.files": "Kies de firmwarebestanden of sleep ze hierheen",

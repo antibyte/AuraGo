@@ -21,6 +21,11 @@
 }
 
 .tf-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intro" "fields" "art";
+    grid-template-rows: auto auto minmax(132px, 1fr);
+    gap: 12px;
     overflow: auto;
     padding: clamp(14px, 3vw, 24px);
 }
@@ -43,7 +48,6 @@
 }
 
 .tf-header,
-.tf-fields,
 .tf-device-row,
 .tf-actions {
     display: flex;
@@ -51,9 +55,10 @@
 }
 
 .tf-header {
+    grid-area: intro;
     align-items: flex-start;
     justify-content: space-between;
-    margin-bottom: 18px;
+    margin-bottom: 6px;
 }
 
 .tf p {
@@ -73,8 +78,27 @@
 
 .tf-fields {
     display: grid;
+    grid-area: fields;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
     align-items: start;
+}
+
+.tf-art {
+    position: relative;
+    grid-area: art;
+    align-self: stretch;
+    pointer-events: none;
+}
+
+.tf-art img {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: min(82%, 448px);
+    block-size: 100%;
+    max-block-size: 214px;
+    object-fit: contain;
 }
 
 .tf fieldset {
@@ -239,8 +263,24 @@
 }
 
 @container turboflash (max-width: 580px) {
+    .tf-body {
+        grid-template-columns: minmax(0, 1fr) min(43%, 190px);
+        grid-template-areas: "intro art" "fields fields";
+        grid-template-rows: auto auto;
+        align-content: start;
+    }
+
     .tf-fields {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tf-art {
+        min-block-size: 94px;
+    }
+
+    .tf-art img {
+        inline-size: 100%;
+        max-block-size: 94px;
     }
 
     .tf-header {

@@ -2,6 +2,7 @@
   "turboflash.intro": "Zapisz i zweryfikuj oprogramowanie układowe mikrokontrolera podłączonego do tego komputera.",
   "turboflash.target": "Urządzenie docelowe",
   "turboflash.board": "Płytka i połączenie",
+  "turboflash.select_board": "Wybierz płytkę",
   "turboflash.choose": "Wybierz urządzenie",
   "turboflash.firmware": "Oprogramowanie układowe",
   "turboflash.files": "Wybierz pliki lub upuść je tutaj",

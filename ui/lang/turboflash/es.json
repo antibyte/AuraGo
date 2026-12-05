@@ -2,6 +2,7 @@
   "turboflash.intro": "Graba y verifica el firmware de un microcontrolador conectado a este equipo.",
   "turboflash.target": "Dispositivo de destino",
   "turboflash.board": "Placa y conexión",
+  "turboflash.select_board": "Selecciona una placa",
   "turboflash.choose": "Elegir dispositivo",
   "turboflash.firmware": "Firmware",
   "turboflash.files": "Selecciona los archivos de firmware o arrástralos aquí",

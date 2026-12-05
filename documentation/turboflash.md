@@ -11,6 +11,8 @@ For serial profiles, enable **Virtual Desktop → Serial ports on this computer*
 
 ## Profiles
 
+The window shows a TurboFlash logo until a target is selected. Each profile then shows a transparent illustration of its board or package. ESP32 profiles depict representative Espressif development boards. Refer to the device documentation for wiring and pin assignments. See the [artwork prompt record](turboflash-artwork.md).
+
 | Target | Connection | Input |
 |---|---|---|
 | Arduino Uno R3, Nano ATmega328P with Optiboot or ATmegaBOOT | Web Serial, STK500v1 | HEX |

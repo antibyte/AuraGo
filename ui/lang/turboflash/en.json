@@ -2,6 +2,7 @@
   "turboflash.intro": "Flash and verify firmware on a microcontroller connected to this computer.",
   "turboflash.target": "Target",
   "turboflash.board": "Board and connection",
+  "turboflash.select_board": "Select a board",
   "turboflash.choose": "Select device",
   "turboflash.firmware": "Firmware",
   "turboflash.files": "Choose firmware files or drop them here",

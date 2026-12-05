@@ -2,6 +2,7 @@
   "turboflash.intro": "इस कंप्यूटर से जुड़े माइक्रोकंट्रोलर पर फ़र्मवेयर लिखें और उसकी पुष्टि करें।",
   "turboflash.target": "लक्ष्य डिवाइस",
   "turboflash.board": "बोर्ड और कनेक्शन",
+  "turboflash.select_board": "बोर्ड चुनें",
   "turboflash.choose": "डिवाइस चुनें",
   "turboflash.firmware": "फ़र्मवेयर",
   "turboflash.files": "फ़र्मवेयर फ़ाइलें चुनें या यहाँ खींचकर छोड़ें",

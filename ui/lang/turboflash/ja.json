@@ -2,6 +2,7 @@
   "turboflash.intro": "このコンピューターに接続したマイコンにファームウェアを書き込み、検証します。",
   "turboflash.target": "対象デバイス",
   "turboflash.board": "ボードと接続方式",
+  "turboflash.select_board": "ボードを選択",
   "turboflash.choose": "デバイスを選択",
   "turboflash.firmware": "ファームウェア",
   "turboflash.files": "ファームウェアファイルを選択するか、ここにドロップしてください",

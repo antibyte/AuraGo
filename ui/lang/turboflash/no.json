@@ -2,6 +2,7 @@
   "turboflash.intro": "Skriv og kontroller fastvare på en mikrokontroller som er koblet til denne datamaskinen.",
   "turboflash.target": "Målenhet",
   "turboflash.board": "Kort og tilkobling",
+  "turboflash.select_board": "Velg et kort",
   "turboflash.choose": "Velg enhet",
   "turboflash.firmware": "Fastvare",
   "turboflash.files": "Velg fastvarefilene eller slipp dem her",

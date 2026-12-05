@@ -2,6 +2,7 @@
   "turboflash.intro": "Flashe und prüfe Firmware auf einem Mikrocontroller, der an diesem Rechner angeschlossen ist.",
   "turboflash.target": "Zielgerät",
   "turboflash.board": "Board und Anschluss",
+  "turboflash.select_board": "Board auswählen",
   "turboflash.choose": "Gerät auswählen",
   "turboflash.firmware": "Firmware",
   "turboflash.files": "Wähle die Firmwaredateien oder ziehe sie hierher",

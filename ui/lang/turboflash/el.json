@@ -2,6 +2,7 @@
   "turboflash.intro": "Γράψε και επαλήθευσε υλικολογισμικό σε μικροελεγκτή που είναι συνδεδεμένος σε αυτόν τον υπολογιστή.",
   "turboflash.target": "Συσκευή-στόχος",
   "turboflash.board": "Πλακέτα και σύνδεση",
+  "turboflash.select_board": "Επίλεξε πλακέτα",
   "turboflash.choose": "Επιλογή συσκευής",
   "turboflash.firmware": "Υλικολογισμικό",
   "turboflash.files": "Επίλεξε αρχεία ή σύρε τα εδώ",

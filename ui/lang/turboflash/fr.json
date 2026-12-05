@@ -2,6 +2,7 @@
   "turboflash.intro": "Flashez et vérifiez le micrologiciel d’un microcontrôleur connecté à cet ordinateur.",
   "turboflash.target": "Cible",
   "turboflash.board": "Carte et connexion",
+  "turboflash.select_board": "Choisir une carte",
   "turboflash.choose": "Choisir un appareil",
   "turboflash.firmware": "Micrologiciel",
   "turboflash.files": "Choisissez les fichiers du micrologiciel ou déposez-les ici",

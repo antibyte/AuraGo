@@ -40,6 +40,46 @@ func TestDesktopTurboFlashBrowser(t *testing.T) {
 	page.MustEval(`()=>[...document.querySelectorAll('#vd-start-apps button')].find(b=>b.textContent.includes('TurboFlash')).click()`)
 	page.MustWait(`()=>Boolean(document.querySelector('.tf-select')?.disabled && window.I18N?.['turboflash.start'])`)
 	page.MustEval(`()=>turboTest.update({serial_browser_enabled:true,usb_browser_enabled:false,readonly:false})`)
+	page.MustEval(`async()=>{
+		const board=document.querySelector('.tf-board');
+		const artwork=document.querySelector('.tf-art img');
+		const canvas=document.createElement('canvas');
+		canvas.width=64;
+		canvas.height=64;
+		const context=canvas.getContext('2d',{willReadFrequently:true});
+		const assertArtwork=async name=>{
+			await artwork.decode();
+			const src=new URL(artwork.currentSrc);
+			if(src.pathname!=='/img/turboflash/'+name+'.webp' || !src.searchParams.has('v') || !artwork.naturalWidth) {
+				throw Error('Incorrect versioned artwork for '+name);
+			}
+			context.clearRect(0,0,64,64);
+			context.drawImage(artwork,0,0,64,64);
+			const samples=context.getImageData(0,0,64,64).data;
+			let clear=0, subject=0;
+			for(let index=3;index<samples.length;index+=4) {
+				if(samples[index]===0) clear++;
+				if(samples[index]>220) subject++;
+			}
+			if(clear<200 || subject<200) throw Error('Missing transparent background or board in '+name);
+		};
+		const select=id=>{
+			board.value=id;
+			board.dispatchEvent(new Event('change'));
+		};
+		if(board.value!=='' || !document.querySelector('.tf-browse').disabled || !document.querySelector('.tf-select').disabled) {
+			throw Error('The board picker should start empty');
+		}
+		await assertArtwork('logo');
+		for(const profile of AuraTurboFlash.profiles){
+			select(profile.id);
+			await assertArtwork(profile.artwork);
+		}
+		select('');
+		await assertArtwork('logo');
+		select('uno');
+		await assertArtwork('uno');
+	}`)
 	page.MustWait(`()=>!document.querySelector('.tf-select').disabled`)
 	page.MustEval(`()=>{
 		const files=new DataTransfer();
@@ -80,8 +120,16 @@ func TestDesktopTurboFlashBrowser(t *testing.T) {
 		page.MustEval(`()=>auditTest.refreshSpacesForViewport()`)
 		if !page.MustEval(`()=>{
 			const app=document.querySelector('.tf');
+			const body=app.querySelector('.tf-body').getBoundingClientRect();
 			const action=app.querySelector('.tf-start').getBoundingClientRect();
+			const transport=app.querySelector('.tf-transport').getBoundingClientRect();
+			const fields=app.querySelector('.tf-fields').getBoundingClientRect();
+			const image=app.querySelector('.tf-art img').getBoundingClientRect();
+			const slot=app.querySelector('.tf-art').getBoundingClientRect();
 			return app.clientWidth>0 && app.scrollWidth<=app.clientWidth+1 &&
+				image.width>0 && image.left>=slot.left && image.right<=slot.right && image.bottom<=slot.bottom+1 &&
+				image.top>=body.top && image.bottom<=body.bottom+1 &&
+				transport.bottom<=fields.top+1 &&
 				action.height>0 && action.bottom<=Math.min(app.getBoundingClientRect().bottom, innerHeight)+1;
 		}`).Bool() {
 			t.Fatalf("TurboFlash or its action bar overflows the compact %s window", theme)
