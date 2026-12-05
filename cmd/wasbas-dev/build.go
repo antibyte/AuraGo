@@ -1,0 +1,210 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"math"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"aurago/internal/wasbas/compiler"
+	"aurago/internal/wasbas/interp"
+	"aurago/internal/wasbas/ir"
+)
+
+func init() {
+	register("build", "--profile debug|ide|release -o OUT.wasm [--map OUT.map.json] PATH", cmdBuild)
+	register("run", "[--level 0|1|2] [--profile debug|ide|release] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH", cmdRun)
+}
+
+func cmdBuild(args []string, stdout, stderr io.Writer) int {
+	fl := newFlags("build", stderr)
+	profileName := fl.String("profile", "", "build profile: debug, ide or release (required)")
+	outPath := fl.String("o", "", "output .wasm file (required)")
+	mapPath := fl.String("map", "", "debug map output file")
+	path, code := onePath(fl, args, stderr)
+	if code != exitOK {
+		return code
+	}
+	if *profileName == "" || *outPath == "" {
+		fmt.Fprintln(stderr, "build: --profile and -o are required")
+		return exitUsage
+	}
+	prof, err := ir.ParseProfile(*profileName)
+	if err != nil {
+		fmt.Fprintf(stderr, "build: %v\n", err)
+		return exitUsage
+	}
+	p, ok := loadProject(path, stderr)
+	if !ok {
+		return exitUsage
+	}
+	res := compiler.Build(context.Background(), p, prof)
+	printDiags(stderr, res.FileSet, res.Diagnostics)
+	if res.Wasm == nil {
+		return moduleExit(res.Diagnostics)
+	}
+	if err := os.WriteFile(*outPath, res.Wasm, 0o644); err != nil {
+		fmt.Fprintf(stderr, "build: %v\n", err)
+		return exitUsage
+	}
+	if *mapPath != "" {
+		if err := os.WriteFile(*mapPath, res.DebugMap, 0o644); err != nil {
+			fmt.Fprintf(stderr, "build: %v\n", err)
+			return exitUsage
+		}
+	}
+	fmt.Fprintf(stdout, "%s %d bytes (profile %s)\n", *outPath, len(res.Wasm), res.Profile)
+	return exitOK
+}
+
+func cmdRun(args []string, stdout, stderr io.Writer) int {
+	fl := newFlags("run", stderr)
+	level := fl.Int("level", 1, "IR level 0, 1 or 2")
+	profileName := fl.String("profile", "ide", "profile for level 2: debug, ide or release")
+	stdinPath := fl.String("stdin", "", "file with input lines")
+	keys := fl.String("keys", "", "InKey queue")
+	chaos := false
+	var seed uint64
+	fl.Func("chaos", "chaos seed (level 2): suspending calls suspend at random", func(s string) error {
+		v, err := strconv.ParseUint(s, 10, 64)
+		if err != nil {
+			return err
+		}
+		seed, chaos = v, true
+		return nil
+	})
+	fuel := fl.Int("fuel", 1000000, "fuel refill at level 2")
+	maxSteps := fl.Int64("max-steps", 0, "step limit (0 = interpreter default)")
+	timeoutMs := fl.Int64("timeout-ms", 0, "wall-clock limit in ms (0 = interpreter default)")
+	asJSON := fl.Bool("json", false, "print the result as JSON")
+	path, code := onePath(fl, args, stderr)
+	if code != exitOK {
+		return code
+	}
+	lvl, prof, ok := levelAndProfile(*level, *profileName, stderr)
+	if !ok {
+		return exitUsage
+	}
+	if chaos && lvl != ir.L2 {
+		fmt.Fprintln(stderr, "run: --chaos needs --level 2")
+		return exitUsage
+	}
+	if *fuel <= 0 || *fuel > math.MaxInt32 || *maxSteps < 0 || *timeoutMs < 0 {
+		fmt.Fprintln(stderr, "run: --fuel must be in 1..2147483647; --max-steps and --timeout-ms must not be negative")
+		return exitUsage
+	}
+	var stdin []string
+	if *stdinPath != "" {
+		data, err := os.ReadFile(*stdinPath)
+		if err != nil {
+			fmt.Fprintf(stderr, "run: %v\n", err)
+			return exitUsage
+		}
+		stdin = inputLines(string(data))
+	}
+	p, ok := loadProject(path, stderr)
+	if !ok {
+		return exitUsage
+	}
+	res := compiler.IR(context.Background(), p, lvl, prof)
+	printDiags(stderr, res.FileSet, res.Diagnostics)
+	if res.Module == nil {
+		return moduleExit(res.Diagnostics)
+	}
+	opts := interp.Options{Stdin: stdin, Keys: *keys, Chaos: chaos, Seed: seed, Fuel: int32(*fuel), MaxSteps: *maxSteps, Timeout: time.Duration(*timeoutMs) * time.Millisecond}
+	r := interp.Run(context.Background(), res.Module, opts)
+	if *asJSON {
+		if err := writeJSON(stdout, runJSONOf(r)); err != nil {
+			fmt.Fprintf(stderr, "run: %v\n", err)
+			return exitUsage
+		}
+	} else {
+		reportRun(stdout, stderr, res.Module, p.Entry, r)
+	}
+	return stopExit(r.Stop)
+}
+
+// inputLines splits stdin text like a conformance .in file: CRLF → LF, one trailing "\n"
+// removed, and an empty text means no lines.
+func inputLines(text string) []string {
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	if text == "" {
+		return nil
+	}
+	return strings.Split(strings.TrimSuffix(text, "\n"), "\n")
+}
+
+// reportRun writes the program output to stdout and the run report to stderr (Part 0 §9).
+func reportRun(stdout, stderr io.Writer, m *ir.Module, entry string, r interp.Result) {
+	io.WriteString(stdout, r.Stdout)
+	if r.Error != nil {
+		fmt.Fprintf(stderr, "runtime error %d (%s) at %s:%d:%d\n", r.Error.Number, r.Error.Message, stmtFile(m, r.Error.Stmt, entry), r.Error.Line, r.Error.Col)
+	}
+	if r.Stop != interp.StopDone && r.Stop != interp.StopError {
+		fmt.Fprintf(stderr, "stopped: %s\n", r.Stop)
+	}
+	if r.Internal != "" {
+		fmt.Fprintf(stderr, "internal: %s\n", r.Internal)
+	}
+	if r.ExitCode != 0 {
+		fmt.Fprintf(stderr, "exit code %d\n", r.ExitCode)
+	}
+}
+
+// stmtFile returns the file of statement id stmt, or fallback when it is unknown.
+func stmtFile(m *ir.Module, stmt int, fallback string) string {
+	if stmt >= 0 && stmt < len(m.Stmts) {
+		if fi := m.Stmts[stmt].File; fi >= 0 && fi < len(m.Files) {
+			return m.Files[fi]
+		}
+	}
+	return fallback
+}
+
+// stopExit maps a stop reason to the run exit code: 0 done, 4 runtime error, 3 internal, 5 other.
+func stopExit(stop interp.StopReason) int {
+	switch stop {
+	case interp.StopDone:
+		return exitOK
+	case interp.StopError:
+		return exitRuntime
+	case interp.StopInternal:
+		return exitInternal
+	default:
+		return exitStopped
+	}
+}
+
+type runErrorJSON struct {
+	Number  int    `json:"number"`
+	Stmt    int    `json:"stmt"`
+	Line    int    `json:"line"`
+	Col     int    `json:"col"`
+	Message string `json:"message"`
+}
+
+// runJSON is the `run --json` document; field order as in Part 0 §9.
+type runJSON struct {
+	Stop          string        `json:"stop"`
+	ExitCode      int           `json:"exit_code"`
+	Stdout        string        `json:"stdout"`
+	Screen        string        `json:"screen"`
+	ScreenTouched bool          `json:"screen_touched"`
+	Error         *runErrorJSON `json:"error"`
+	Steps         int64         `json:"steps"`
+	VirtualMs     int64         `json:"virtual_ms"`
+	Suspends      int           `json:"suspends"`
+	Slices        int           `json:"slices"`
+}
+
+func runJSONOf(r interp.Result) runJSON {
+	out := runJSON{Stop: string(r.Stop), ExitCode: r.ExitCode, Stdout: r.Stdout, Screen: r.Screen, ScreenTouched: r.ScreenTouched, Steps: r.Steps, VirtualMs: r.VirtualMs, Suspends: r.Suspends, Slices: r.Slices}
+	if r.Error != nil {
+		out.Error = &runErrorJSON{Number: r.Error.Number, Stmt: r.Error.Stmt, Line: r.Error.Line, Col: r.Error.Col, Message: r.Error.Message}
+	}
+	return out
+}

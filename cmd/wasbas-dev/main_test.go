@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -23,6 +24,14 @@ type checkOutput struct {
 	Diagnostics []jsonDiag
 	Index       struct{ Decls []jsonDecl }
 }
+
+type runOutput struct {
+	Stop   string
+	Stdout string
+	Error  *struct{ Number, Line int }
+}
+
+const inputSrc = "Dim n As String\nInput \"Name\"; n\nPrint \"Hi \"; n\n"
 
 func runCLI(t *testing.T, args ...string) (int, string, string) {
 	t.Helper()
@@ -140,5 +149,115 @@ func TestIRLevelsAndFunc(t *testing.T) {
 	}
 	if code, _, _ := runCLI(t, "ir", program(t, "Print x\n")); code != 1 {
 		t.Fatalf("compile error: exit %d, want 1", code)
+	}
+}
+
+func TestBuildWritesWasmAndMap(t *testing.T) {
+	path := program(t, "Print \"Hello\"\n")
+	dir := t.TempDir()
+	out, mapPath := filepath.Join(dir, "out.wasm"), filepath.Join(dir, "out.map.json")
+	code, stdout, stderr := runCLI(t, "build", "--profile", "ide", "-o", out, "--map", mapPath, path)
+	if code != 0 {
+		t.Fatalf("exit %d stderr %q", code, stderr)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil || !strings.HasPrefix(string(data), "\x00asm") {
+		t.Fatalf("bad wasm: %v", err)
+	}
+	if want := out + " " + strconv.Itoa(len(data)) + " bytes (profile ide)\n"; stdout != want {
+		t.Fatalf("stdout %q, want %q", stdout, want)
+	}
+	var m struct {
+		Version int
+		Profile string
+	}
+	raw, err := os.ReadFile(mapPath)
+	if err != nil || json.Unmarshal(raw, &m) != nil || m.Version != 1 || m.Profile != "ide" {
+		t.Fatalf("bad map %q: %v", raw, err)
+	}
+}
+
+func TestBuildErrors(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "out.wasm")
+	if code, _, stderr := runCLI(t, "build", "--profile", "release", "-o", out, program(t, "Print x\n")); code != 1 || !strings.Contains(stderr, "WB2001") {
+		t.Fatalf("compile error: exit %d stderr %q", code, stderr)
+	}
+	if _, err := os.Stat(out); err == nil {
+		t.Fatal("build wrote a module despite errors")
+	}
+	path := program(t, "Print 1\n")
+	if code, _, _ := runCLI(t, "build", "--profile", "ide", path); code != 2 {
+		t.Fatalf("missing -o: exit %d, want 2", code)
+	}
+	if code, _, _ := runCLI(t, "build", "--profile", "fast", "-o", out, path); code != 2 {
+		t.Fatalf("bad profile: exit %d, want 2", code)
+	}
+}
+
+func TestRunLevels(t *testing.T) {
+	path := program(t, "Print 1 + 2\n")
+	for _, args := range [][]string{{"--level", "0"}, {"--level", "1"}, {"--level", "2"}, {"--level", "2", "--profile", "release"}, {"--level", "2", "--profile", "debug", "--chaos", "3"}} {
+		code, stdout, stderr := runCLI(t, append(append([]string{"run"}, args...), path)...)
+		if code != 0 || stdout != " 3\n" {
+			t.Fatalf("%v: exit %d stdout %q stderr %q", args, code, stdout, stderr)
+		}
+	}
+}
+
+func TestRunStdinAndChaos(t *testing.T) {
+	path := program(t, inputSrc)
+	stdin := filepath.Join(t.TempDir(), "in.txt")
+	writeFile(t, stdin, "Bob\r\n")
+	for _, args := range [][]string{{"--level", "1"}, {"--level", "2", "--chaos", "1"}, {"--level", "2", "--chaos", "2"}} {
+		code, stdout, stderr := runCLI(t, append(append([]string{"run", "--stdin", stdin}, args...), path)...)
+		if code != 0 || stdout != "Name? Bob\nHi Bob\n" {
+			t.Fatalf("%v: exit %d stdout %q stderr %q", args, code, stdout, stderr)
+		}
+	}
+}
+
+func TestRunInputExhausted(t *testing.T) {
+	code, stdout, stderr := runCLI(t, "run", program(t, inputSrc))
+	if code != 5 || stdout != "Name? " || !strings.Contains(stderr, "stopped: input_exhausted") {
+		t.Fatalf("exit %d stdout %q stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestRunRuntimeError(t *testing.T) {
+	code, _, stderr := runCLI(t, "run", program(t, "Dim a(2) As Integer\na(5) = 1\n"))
+	if code != 4 || !strings.Contains(stderr, "runtime error 9 (Subscript out of range) at prog.bas:2:1") {
+		t.Fatalf("exit %d stderr %q", code, stderr)
+	}
+}
+
+func TestRunEndCode(t *testing.T) {
+	code, stdout, stderr := runCLI(t, "run", program(t, "Print \"x\"\nEnd 3\n"))
+	if code != 0 || stdout != "x\n" || !strings.Contains(stderr, "exit code 3") {
+		t.Fatalf("exit %d stdout %q stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestRunJSON(t *testing.T) {
+	code, stdout, _ := runCLI(t, "run", "--json", program(t, "Print 1 + 2\n"))
+	var got runOutput
+	if code != 0 || json.Unmarshal([]byte(stdout), &got) != nil || got.Stop != "done" || got.Stdout != " 3\n" || got.Error != nil {
+		t.Fatalf("exit %d stdout %q", code, stdout)
+	}
+	code, stdout, _ = runCLI(t, "run", "--json", "--level", "2", program(t, "Dim a(2) As Integer\na(5) = 1\n"))
+	got = runOutput{}
+	if code != 4 || json.Unmarshal([]byte(stdout), &got) != nil || got.Stop != "error" || got.Error == nil || got.Error.Number != 9 || got.Error.Line != 2 {
+		t.Fatalf("exit %d stdout %q", code, stdout)
+	}
+}
+
+func TestRunFlagErrors(t *testing.T) {
+	path := program(t, "Print 1\n")
+	for _, args := range [][]string{{"--chaos", "1"}, {"--level", "2", "--fuel", "0"}, {"--profile", "fast"}, {"--level", "2", "--chaos", "x"}} {
+		if code, _, _ := runCLI(t, append(append([]string{"run"}, args...), path)...); code != 2 {
+			t.Fatalf("%v: exit %d, want 2", args, code)
+		}
+	}
+	if code, _, _ := runCLI(t, "run", "--stdin", filepath.Join(t.TempDir(), "none.txt"), path); code != 2 {
+		t.Fatalf("missing stdin file: exit %d, want 2", code)
 	}
 }
