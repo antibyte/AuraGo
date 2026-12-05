@@ -422,6 +422,218 @@ check('wasbas-runner.css holds the CGA palette, 32 unambiguous colour rules, the
   assert.ok(!/url\(|@import/i.test(css), 'no url() and no @import');
 });
 
+// --- wasbas-run.js (Task C5) ---
+
+// useFakeDom installs a tiny fake window (message listeners) and document (iframes that record what the IDE
+// posts) as globals and loads wasbas-run.js once; send(frame, data) delivers a message from that frame's
+// window, deliver(source, data) from any source.
+let runnerIDE = null;
+function useFakeDom() {
+  const listeners = [];
+  const frames = [];
+  const win = {
+    addEventListener(type, fn) {
+      if (type === 'message') listeners.push(fn);
+    },
+    removeEventListener(type, fn) {
+      const i = listeners.indexOf(fn);
+      if (i >= 0) listeners.splice(i, 1);
+    },
+  };
+  const doc = {
+    createElement(tag) {
+      const el = { tag, className: '', src: '', attributes: {}, posted: [], removed: false, focused: 0 };
+      el.setAttribute = (name, value) => {
+        el.attributes[name] = String(value);
+      };
+      el.remove = () => {
+        el.removed = true;
+      };
+      el.focus = () => {
+        el.focused++;
+      };
+      el.contentWindow = { postMessage: (msg, origin, transfer) => el.posted.push({ msg, origin, transfer }) };
+      frames.push(el);
+      return el;
+    },
+  };
+  const host = {
+    children: [],
+    appendChild(el) {
+      this.children.push(el);
+      return el;
+    },
+  };
+  globalThis.window = win;
+  globalThis.document = doc;
+  if (!runnerIDE) {
+    const filename = path.join(REPO_ROOT, 'ui', 'js', 'desktop', 'apps', 'wasbas', 'wasbas-run.js');
+    vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
+    runnerIDE = win.WasBasIDE;
+  }
+  const deliver = (source, data) => {
+    for (const fn of listeners.slice()) fn({ data, source });
+  };
+  return { host, frames, listeners, IDE: runnerIDE, deliver, send: (frame, data) => deliver(frame.contentWindow, data) };
+}
+
+const BUILD_OK = { ok: true, profile: 'ide', entry: 'src/main.bas', diagnostics: [], wasm_b64: 'AGFzbQEAAAA=', debug_map: TEST_MAP, modules: ['src/main.bas'], imports: ['wb.print_str'], sizes: { code: 1, data: 0, total: 8 } };
+const lastSent = (frame, type) => frame.posted.filter((p) => p.msg.type === type).at(-1);
+const echoT = (k) => k;
+
+check('createRunner builds, waits for wb:ready, posts wb:run and accepts only its own messages', async () => {
+  const dom = useFakeDom();
+  const calls = [];
+  const statuses = [];
+  const outs = [];
+  const exits = [];
+  const builds = [];
+  const runner = dom.IDE.createRunner({
+    host: dom.host,
+    api: async (url, opts) => {
+      calls.push({ url, opts });
+      return BUILD_OK;
+    },
+    t: echoT,
+    onStdout: (text) => outs.push(text),
+    onStatus: (state) => statuses.push(state),
+    onExit: (info) => exits.push(info),
+    onBuild: (info) => builds.push(info),
+  });
+  const frame = dom.frames[0];
+  assert.equal(dom.host.children[0], frame);
+  assert.equal(frame.tag, 'iframe');
+  assert.equal(frame.className, 'wb-runner-frame');
+  assert.deepEqual(frame.attributes, { sandbox: 'allow-scripts allow-pointer-lock', allow: 'autoplay; gamepad', referrerpolicy: 'no-referrer', title: 'desktop.app_wasbas' });
+  assert.equal(frame.src, '/api/desktop/wasbas/runner');
+  assert.equal(dom.listeners.length, 1);
+  dom.send(frame, { type: 'wb:ready' });
+  const files = [{ path: 'wasbas.json', text: '{}' }, { path: 'src/main.bas', text: 'Print 1\n' }];
+  await runner.run({ files, entry: '', profile: 'ide' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, '/api/wasbas/build');
+  assert.equal(calls[0].opts.method, 'POST');
+  assert.equal(calls[0].opts.headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(calls[0].opts.body), { files, profile: 'ide' });
+  assert.deepEqual(builds, [{ ok: true, profile: 'ide', entry: 'src/main.bas', diagnostics: [], modules: ['src/main.bas'], imports: ['wb.print_str'], sizes: { code: 1, data: 0, total: 8 } }]);
+  const sent = lastSent(frame, 'wb:run');
+  assert.equal(sent.origin, '*');
+  assert.deepEqual([...new Uint8Array(sent.msg.wasm)], [0, 97, 115, 109, 1, 0, 0, 0]);
+  assert.deepEqual(sent.transfer, [sent.msg.wasm]);
+  assert.deepEqual(sent.msg.debugMap, TEST_MAP);
+  assert.equal(sent.msg.profile, 'ide');
+  assert.equal(sent.msg.fuel, 1000000);
+  const runId = sent.msg.runId;
+  assert.equal(typeof runId, 'string');
+  assert.equal(frame.focused, 1);
+  assert.equal(lastSent(frame, 'wb:focus').msg.runId, runId);
+  assert.equal(runner.isRunning(), true);
+  dom.send(frame, { type: 'wb:started', runId });
+  dom.send(frame, { type: 'wb:stdout', runId, text: 'Hi' });
+  dom.send(frame, { type: 'wb:stdout', runId: 'stale', text: 'old run' });
+  dom.deliver({}, { type: 'wb:stdout', runId, text: 'other window' });
+  dom.send(frame, { type: 'wb:status', runId, state: 'bogus' });
+  dom.send(frame, { type: 'wb:status', runId, state: 'input' });
+  const error = { number: 9, message: 'Subscript out of range', line: 4, col: 1, file: 'src/main.bas' };
+  dom.send(frame, { type: 'wb:exit', runId, status: 'error', exitCode: 0, error, detail: '' });
+  assert.deepEqual(outs, ['Hi']);
+  assert.deepEqual(statuses, ['building', 'running', 'input', 'idle']);
+  assert.deepEqual(exits, [{ status: 'error', exitCode: 0, error, detail: '', diagnostics: [], replaced: false, message: '' }]);
+  assert.equal(runner.isRunning(), false);
+  runner.dispose();
+  assert.equal(frame.removed, true);
+  assert.equal(dom.listeners.length, 0);
+});
+
+check('createRunner reports build failures, server and network errors, and stop() cancels a build', async () => {
+  const dom = useFakeDom();
+  const statuses = [];
+  const exits = [];
+  const builds = [];
+  const diagnostics = [{ code: 'WB2001', severity: 'error', message: 'Unknown name x', file: 'src/main.bas', line: 1, col: 7 }];
+  let mode = 'diagnostics';
+  let release = null;
+  const api = async () => {
+    if (mode === 'network') throw new TypeError('Failed to fetch');
+    if (mode === 'server') {
+      const err = new Error('too_large');
+      err.status = 413;
+      err.body = { error: 'too_large' };
+      throw err;
+    }
+    if (mode === 'hang') {
+      return new Promise((resolve) => {
+        release = resolve;
+      });
+    }
+    return { ok: false, profile: 'debug', entry: 'src/main.bas', diagnostics, wasm_b64: '', debug_map: null, modules: [], imports: [], sizes: { code: 0, data: 0, total: 0 } };
+  };
+  const runner = dom.IDE.createRunner({ host: dom.host, api, t: echoT, onStdout() {}, onStatus: (s) => statuses.push(s), onExit: (info) => exits.push(info), onBuild: (info) => builds.push(info) });
+  dom.send(dom.frames[0], { type: 'wb:ready' });
+  await runner.run({ files: [], entry: '', profile: 'debug' });
+  mode = 'network';
+  await runner.run({ files: [], entry: '', profile: 'ide' });
+  mode = 'server';
+  await runner.run({ files: [], entry: '', profile: 'ide' });
+  assert.deepEqual(exits[0], { status: 'build_failed', exitCode: 0, error: null, detail: '', diagnostics, replaced: false, message: '' });
+  assert.deepEqual([exits[1].status, exits[1].message, exits[1].detail], ['trap', 'wasbas.run.network_error', 'wasbas.run.network_error']);
+  assert.deepEqual([exits[2].status, exits[2].message, exits[2].detail], ['trap', 'too_large', 'too_large']);
+  mode = 'hang';
+  const pending = runner.run({ files: [], entry: '', profile: 'ide' });
+  assert.equal(runner.isRunning(), true);
+  await runner.stop();
+  assert.deepEqual([exits[3].status, exits[3].replaced], ['stopped', false]);
+  assert.equal(runner.isRunning(), false);
+  release(BUILD_OK);
+  await pending;
+  assert.equal(exits.length, 4);
+  assert.deepEqual(builds, [], 'onBuild fires only after a successful build that is still current');
+  assert.deepEqual(statuses, ['building', 'idle', 'building', 'idle', 'building', 'idle', 'building', 'idle']);
+  assert.equal(dom.frames[0].posted.length, 0);
+  runner.dispose();
+});
+
+check('stop resolves on wb:exit, replaces an unresponsive runner after 500 ms; shortcuts and reloads are handled', async () => {
+  const dom = useFakeDom();
+  const exits = [];
+  const shortcuts = [];
+  const runner = dom.IDE.createRunner({ host: dom.host, api: async () => BUILD_OK, t: echoT, onStdout() {}, onStatus() {}, onExit: (info) => exits.push(info), onShortcut: (k) => shortcuts.push(k) });
+  const first = dom.frames[0];
+  dom.send(first, { type: 'wb:ready' });
+  const request = { files: [], entry: '', profile: 'ide' };
+  await runner.run(request);
+  let runId = lastSent(first, 'wb:run').msg.runId;
+  const stopping = runner.stop();
+  assert.equal(lastSent(first, 'wb:stop').msg.runId, runId);
+  dom.send(first, { type: 'wb:exit', runId, status: 'stopped', exitCode: 0, error: null, detail: '' });
+  await stopping;
+  assert.deepEqual([exits[0].status, exits[0].replaced], ['stopped', false]);
+  await runner.run(request);
+  runId = lastSent(first, 'wb:run').msg.runId;
+  dom.send(first, { type: 'wb:key-shortcut', runId, key: 'Shift+F5' });
+  dom.send(first, { type: 'wb:key-shortcut', runId, key: 'F6' });
+  dom.send(first, { type: 'wb:key-shortcut', runId: 'old', key: 'F5' });
+  assert.deepEqual(shortcuts, ['Shift+F5']);
+  const began = Date.now();
+  await runner.stop();
+  assert.ok(Date.now() - began >= 450, 'the fallback waits about 500 ms');
+  assert.deepEqual([exits[1].status, exits[1].replaced], ['stopped', true]);
+  assert.equal(first.removed, true);
+  assert.equal(dom.frames.length, 2);
+  assert.equal(dom.host.children.at(-1), dom.frames[1]);
+  dom.send(first, { type: 'wb:exit', runId, status: 'done', exitCode: 0, error: null, detail: '' });
+  assert.equal(exits.length, 2, 'a late message from the replaced frame is dropped');
+  const second = dom.frames[1];
+  dom.send(second, { type: 'wb:ready' });
+  await runner.run(request);
+  assert.equal(lastSent(second, 'wb:run').msg.type, 'wb:run');
+  assert.equal(runner.isRunning(), true);
+  dom.send(second, { type: 'wb:ready' });
+  assert.deepEqual([exits[2].status, exits[2].replaced], ['stopped', true]);
+  assert.equal(runner.isRunning(), false);
+  runner.dispose();
+});
+
 check('browser runtime files and this script stay below the line budget', () => {
   const files = [...BROWSER_FILES.map((name) => path.join(RUNTIME_DIR, name)), path.join(REPO_ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')];
   for (const file of files) {

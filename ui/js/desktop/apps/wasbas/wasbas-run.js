@@ -1,0 +1,367 @@
+// WasBas IDE runner (P2 Part 0 §6.4). WasBasIDE.createRunner builds the project through POST /api/wasbas/build
+// and runs the module in the sandboxed runner iframe (/api/desktop/wasbas/runner, sandbox="allow-scripts
+// allow-pointer-lock", opaque origin). Messages follow §6.2: the IDE posts with targetOrigin '*' (the frame's
+// origin is opaque) and accepts a message only when event.source is the frame's own window and the message fits
+// a fixed schema; except wb:ready and wb:key-shortcut it must also carry the current runId. Stop waits 500 ms
+// for wb:exit and otherwise replaces the iframe, because a Release build has no fuel checks and never yields.
+// Classic script; publishes WasBasIDE.createRunner.
+(function () {
+    'use strict';
+
+    const IDE = window.WasBasIDE = window.WasBasIDE || {};
+
+    const RUNNER_URL = '/api/desktop/wasbas/runner';
+    const BUILD_URL = '/api/wasbas/build';
+    const READY_TIMEOUT_MS = 10000;
+    const STOP_FALLBACK_MS = 500;
+    const RUN_FUEL = 1000000;
+    const MAX_STDOUT = 1 << 20;
+    const MAX_TEXT = 2000;
+    const PROFILES = ['debug', 'ide', 'release'];
+    const STATES = ['running', 'input', 'sleeping', 'waiting_key'];
+    const EXIT_STATUSES = ['done', 'error', 'stopped', 'trap'];
+    const SHORTCUTS = ['F5', 'Shift+F5'];
+
+    // fill replaces {name} placeholders (the ECalc pattern) in case ctx.t leaves them in place.
+    function fill(text, vars) {
+        let out = String(text);
+        for (const [name, value] of Object.entries(vars || {})) out = out.split('{' + name + '}').join(String(value));
+        return out;
+    }
+
+    function isObject(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    function isInt(value) {
+        return typeof value === 'number' && Number.isInteger(value);
+    }
+
+    function clip(value, max) {
+        return typeof value === 'string' ? value.slice(0, max) : '';
+    }
+
+    // base64Buffer decodes BuildResponse.wasm_b64 into a fresh ArrayBuffer, which is transferred to the runner.
+    function base64Buffer(b64) {
+        const binary = atob(String(b64));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes.buffer;
+    }
+
+    function cleanError(raw) {
+        if (!isObject(raw) || !isInt(raw.number)) return null;
+        return {
+            number: raw.number,
+            message: clip(raw.message, 400),
+            line: isInt(raw.line) ? raw.line : 0,
+            col: isInt(raw.col) ? raw.col : 0,
+            file: clip(raw.file, 240),
+        };
+    }
+
+    // checkIncoming returns a cleaned copy of a runner message (Part 0 §6.2, §7.3) or null.
+    function checkIncoming(msg) {
+        if (!isObject(msg) || typeof msg.type !== 'string') return null;
+        if (msg.type === 'wb:ready') return { type: 'wb:ready' };
+        if (typeof msg.runId !== 'string') return null;
+        const base = { type: msg.type, runId: msg.runId };
+        switch (msg.type) {
+            case 'wb:started':
+                return base;
+            case 'wb:stdout':
+                return typeof msg.text === 'string' ? Object.assign(base, { text: msg.text.slice(0, MAX_STDOUT) }) : null;
+            case 'wb:status':
+                return STATES.indexOf(msg.state) >= 0 ? Object.assign(base, { state: msg.state }) : null;
+            case 'wb:exit':
+                if (EXIT_STATUSES.indexOf(msg.status) < 0) return null;
+                return Object.assign(base, { status: msg.status, exitCode: isInt(msg.exitCode) ? msg.exitCode : 0, error: cleanError(msg.error), detail: clip(msg.detail, MAX_TEXT) });
+            case 'wb:key-shortcut':
+                return SHORTCUTS.indexOf(msg.key) >= 0 ? Object.assign(base, { key: msg.key }) : null;
+            default:
+                return null;
+        }
+    }
+
+    // exitInfo fills every field of the onExit payload (Part 0 §6.4).
+    function exitInfo(fields) {
+        return Object.assign({ status: 'stopped', exitCode: 0, error: null, detail: '', diagnostics: [], replaced: false, message: '' }, fields);
+    }
+
+    // buildSummary is the BuildResponse without the module bytes and the debug map (onBuild).
+    function buildSummary(resp) {
+        return {
+            ok: resp.ok === true,
+            profile: clip(resp.profile, 16),
+            entry: clip(resp.entry, 240),
+            diagnostics: Array.isArray(resp.diagnostics) ? resp.diagnostics : [],
+            modules: Array.isArray(resp.modules) ? resp.modules : [],
+            imports: Array.isArray(resp.imports) ? resp.imports : [],
+            sizes: isObject(resp.sizes) ? resp.sizes : { code: 0, data: 0, total: 0 },
+        };
+    }
+
+    // createRunner({host, api, t, onStdout, onStatus, onExit, onShortcut?, onBuild?}) → {run, stop, restart,
+    // focus, fullscreen, isRunning, dispose} (Part 0 §6.4). The iframe is created at once, so it loads while the
+    // user edits; run() waits at most READY_TIMEOUT_MS for its wb:ready.
+    function createRunner(options) {
+        const o = options || {};
+        const host = o.host;
+        const api = o.api;
+        const t = (key, vars) => fill(typeof o.t === 'function' ? o.t(key, vars) : key, vars);
+        let frame = null;
+        let ready = false;
+        let readyWaiters = [];
+        let disposed = false;
+        let seq = 0;
+        let runCount = 0;
+        let currentRunId = '';
+        let lastRunId = '';
+        let running = false;
+        let building = false;
+        let lastRequest = null;
+        let stopping = null;
+
+        function emit(name, value) {
+            const fn = o[name];
+            if (typeof fn !== 'function') return;
+            try {
+                fn(value);
+            } catch (err) {
+                console.error('wasbas runner: ' + name + ' failed', err);
+            }
+        }
+
+        function newFrame() {
+            if (frame) frame.remove();
+            ready = false;
+            frame = document.createElement('iframe');
+            frame.className = 'wb-runner-frame';
+            frame.setAttribute('sandbox', 'allow-scripts allow-pointer-lock');
+            frame.setAttribute('allow', 'autoplay; gamepad');
+            frame.setAttribute('referrerpolicy', 'no-referrer');
+            frame.setAttribute('title', t('desktop.app_wasbas'));
+            frame.src = RUNNER_URL;
+            host.appendChild(frame);
+        }
+
+        function post(msg, transfer) {
+            if (disposed || !frame || !frame.contentWindow) return false;
+            frame.contentWindow.postMessage(msg, '*', transfer || []);
+            return true;
+        }
+
+        function settleReady(value) {
+            const waiters = readyWaiters;
+            readyWaiters = [];
+            for (const waiter of waiters) {
+                clearTimeout(waiter.timer);
+                waiter.resolve(value);
+            }
+        }
+
+        // waitReady resolves true once the current frame has said wb:ready, false after READY_TIMEOUT_MS.
+        function waitReady() {
+            if (ready) return Promise.resolve(true);
+            return new Promise((resolve) => {
+                const waiter = { resolve: resolve, timer: 0 };
+                waiter.timer = setTimeout(() => {
+                    readyWaiters = readyWaiters.filter((w) => w !== waiter);
+                    resolve(false);
+                }, READY_TIMEOUT_MS);
+                readyWaiters.push(waiter);
+            });
+        }
+
+        function endRun(fields) {
+            running = false;
+            building = false;
+            currentRunId = '';
+            if (stopping) {
+                const pending = stopping;
+                stopping = null;
+                clearTimeout(pending.timer);
+                pending.resolve();
+            }
+            emit('onStatus', 'idle');
+            emit('onExit', exitInfo(fields));
+        }
+
+        // requestErrorText is the onExit message for a failed build request: the network text when the server
+        // was not reached (no HTTP status), else the server's message or error code.
+        function requestErrorText(err) {
+            if (!err || !err.status) return t('wasbas.run.network_error');
+            const body = isObject(err.body) ? err.body : {};
+            return clip(body.message, MAX_TEXT) || clip(body.error, MAX_TEXT) || clip(err.message, MAX_TEXT);
+        }
+
+        function onMessage(event) {
+            if (disposed || !frame || !event || event.source !== frame.contentWindow) return;
+            const msg = checkIncoming(event.data);
+            if (!msg) return;
+            if (msg.type === 'wb:ready') {
+                ready = true;
+                settleReady(true);
+                if (running) endRun({ status: 'stopped', replaced: true });
+                return;
+            }
+            if (msg.type === 'wb:key-shortcut') {
+                if (msg.runId !== lastRunId) return;
+                if (typeof o.onShortcut === 'function') emit('onShortcut', msg.key);
+                else if (msg.key === 'F5') restart();
+                else stop();
+                return;
+            }
+            if (!running || msg.runId !== currentRunId) return;
+            if (msg.type === 'wb:started') emit('onStatus', 'running');
+            else if (msg.type === 'wb:stdout') {
+                if (msg.text) emit('onStdout', msg.text);
+            } else if (msg.type === 'wb:status') emit('onStatus', msg.state);
+            else if (msg.type === 'wb:exit') endRun({ status: msg.status, exitCode: msg.exitCode, error: msg.error, detail: msg.detail });
+        }
+
+        // run builds request.files and posts the module to the runner. It resolves once the program is posted
+        // (or the build failed); the program's end arrives through onExit.
+        async function run(request) {
+            if (disposed) return;
+            const r = request || {};
+            const req = {
+                files: Array.isArray(r.files) ? r.files : [],
+                entry: typeof r.entry === 'string' ? r.entry : '',
+                profile: PROFILES.indexOf(r.profile) >= 0 ? r.profile : 'ide',
+            };
+            lastRequest = req;
+            if (running) await stop();
+            if (disposed) return;
+            const mine = ++seq;
+            building = true;
+            emit('onStatus', 'building');
+            const payload = { files: req.files, profile: req.profile };
+            if (req.entry) payload.entry = req.entry;
+            let resp;
+            try {
+                resp = await api(BUILD_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            } catch (err) {
+                if (mine !== seq) return;
+                const message = requestErrorText(err);
+                endRun({ status: 'trap', detail: message, message: message });
+                return;
+            }
+            if (mine !== seq) return;
+            if (!isObject(resp) || resp.ok !== true || typeof resp.wasm_b64 !== 'string' || resp.wasm_b64 === '') {
+                endRun({ status: 'build_failed', diagnostics: isObject(resp) && Array.isArray(resp.diagnostics) ? resp.diagnostics : [] });
+                return;
+            }
+            emit('onBuild', buildSummary(resp));
+            let wasm;
+            try {
+                wasm = base64Buffer(resp.wasm_b64);
+            } catch (err) {
+                endRun({ status: 'trap', detail: clip(String(err && err.message ? err.message : err), MAX_TEXT) });
+                return;
+            }
+            const isReady = await waitReady();
+            if (mine !== seq || disposed) return;
+            if (!isReady) {
+                newFrame();
+                const message = t('wasbas.run.ready_timeout');
+                endRun({ status: 'trap', detail: message, message: message });
+                return;
+            }
+            building = false;
+            runCount++;
+            currentRunId = 'run-' + runCount + '-' + Math.random().toString(36).slice(2, 10);
+            lastRunId = currentRunId;
+            running = true;
+            const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
+            const profile = PROFILES.indexOf(resp.profile) >= 0 ? resp.profile : req.profile;
+            post({ type: 'wb:run', runId: currentRunId, wasm: wasm, debugMap: debugMap, profile: profile, fuel: RUN_FUEL }, [wasm]);
+            focus();
+        }
+
+        // stop asks the runner to stop and resolves on its wb:exit, or after STOP_FALLBACK_MS by replacing the
+        // iframe. During a build it drops the build answer.
+        function stop() {
+            if (disposed) return Promise.resolve();
+            if (stopping) return stopping.promise;
+            if (!running) {
+                if (building) {
+                    seq++;
+                    endRun({ status: 'stopped' });
+                }
+                return Promise.resolve();
+            }
+            const pending = { promise: null, resolve: null, timer: 0 };
+            pending.promise = new Promise((resolve) => {
+                pending.resolve = resolve;
+            });
+            pending.timer = setTimeout(() => {
+                if (stopping !== pending) return;
+                newFrame();
+                endRun({ status: 'stopped', replaced: true });
+            }, STOP_FALLBACK_MS);
+            stopping = pending;
+            post({ type: 'wb:stop', runId: currentRunId });
+            return pending.promise;
+        }
+
+        async function restart() {
+            if (disposed) return;
+            await stop();
+            if (lastRequest) await run(lastRequest);
+        }
+
+        function focus() {
+            if (disposed || !frame) return;
+            try {
+                frame.focus();
+            } catch (err) {
+                // A detached frame cannot take focus.
+            }
+            if (ready) post({ type: 'wb:focus', runId: lastRunId || 'none' });
+        }
+
+        function fullscreen() {
+            if (disposed || !frame || typeof frame.requestFullscreen !== 'function') return;
+            try {
+                Promise.resolve(frame.requestFullscreen()).then(() => focus(), () => {});
+            } catch (err) {
+                // Fullscreen is not allowed here; the runner stays in its pane.
+            }
+        }
+
+        function dispose() {
+            if (disposed) return;
+            if (running) post({ type: 'wb:stop', runId: currentRunId });
+            disposed = true;
+            seq++;
+            running = false;
+            building = false;
+            currentRunId = '';
+            if (stopping) {
+                clearTimeout(stopping.timer);
+                stopping.resolve();
+                stopping = null;
+            }
+            settleReady(false);
+            window.removeEventListener('message', onMessage);
+            if (frame) frame.remove();
+            frame = null;
+        }
+
+        window.addEventListener('message', onMessage);
+        newFrame();
+
+        return {
+            run: run,
+            stop: stop,
+            restart: restart,
+            focus: focus,
+            fullscreen: fullscreen,
+            isRunning: () => running || building,
+            dispose: dispose,
+        };
+    }
+
+    IDE.createRunner = createRunner;
+})();
