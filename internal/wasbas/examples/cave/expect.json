@@ -1,0 +1,21 @@
+{
+  "frames": 600,
+  "key_events": [
+    {"frame": 10, "key": "SPACE", "hold": 1},
+    {"frame": 21, "key": "SPACE", "hold": 20},
+    {"frame": 61, "key": "UP", "hold": 20},
+    {"frame": 101, "key": "SPACE", "hold": 20},
+    {"frame": 141, "key": "UP", "hold": 20},
+    {"frame": 181, "key": "SPACE", "hold": 20},
+    {"frame": 221, "key": "UP", "hold": 20},
+    {"frame": 261, "key": "SPACE", "hold": 20},
+    {"frame": 301, "key": "UP", "hold": 20},
+    {"frame": 341, "key": "SPACE", "hold": 20},
+    {"frame": 381, "key": "UP", "hold": 20},
+    {"frame": 421, "key": "SPACE", "hold": 20},
+    {"frame": 461, "key": "UP", "hold": 20},
+    {"frame": 501, "key": "SPACE", "hold": 20},
+    {"frame": 541, "key": "UP", "hold": 20},
+    {"frame": 581, "key": "SPACE", "hold": 20}
+  ]
+}

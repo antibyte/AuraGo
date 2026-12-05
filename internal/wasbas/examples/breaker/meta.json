@@ -1,0 +1,13 @@
+{
+  "id": "breaker",
+  "order": 12,
+  "tags": ["game", "mouse", "sound"],
+  "title": {
+    "en": "Prism Breaker",
+    "de": "Prismenbrecher"
+  },
+  "description": {
+    "en": "Bounce a ball into a wall of glass prisms with the mouse, a finger or the arrow keys. Sparks in additive light, a wall painted into one image and sound effects.",
+    "de": "Lenke einen Ball mit Maus, Finger oder Pfeiltasten in eine Wand aus Glasprismen. Funken in additivem Licht, eine in ein Bild gemalte Wand und Soundeffekte."
+  }
+}

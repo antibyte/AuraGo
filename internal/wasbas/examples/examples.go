@@ -1,5 +1,5 @@
 // Package examples is the WasBas demo gallery (Part 0 sections 4.5 and 9):
-// console programs that show what WasBas can do, one folder <id>/ each with
+// console and graphics programs that show what WasBas can do, one folder <id>/ each with
 // main.bas and meta.json. The test files next to them (expect.out,
 // expect.screen, expect.json) are not embedded.
 package examples

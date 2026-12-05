@@ -1,0 +1,13 @@
+{
+  "id": "cave",
+  "order": 13,
+  "tags": ["game", "camera", "physics"],
+  "title": {
+    "en": "Cave Flyer",
+    "de": "Höhlenflieger"
+  },
+  "description": {
+    "en": "Steer a ship through an endless cave: hold Space, the up arrow or gamepad button 0 to climb. A scrolling, tilting camera and physics in fixed steps.",
+    "de": "Steuere ein Schiff durch eine endlose Höhle: Leertaste, Pfeil nach oben oder Gamepad-Taste 0 halten, um zu steigen. Eine mitlaufende, kippende Kamera und Physik in festen Schritten."
+  }
+}
