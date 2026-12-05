@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="WasBas">
+  <defs>
+    <linearGradient id="wbFrame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef1f8"/>
+      <stop offset="1" stop-color="#b8c0d4"/>
+    </linearGradient>
+    <linearGradient id="wbScreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f45d8"/>
+      <stop offset="1" stop-color="#18208f"/>
+    </linearGradient>
+    <linearGradient id="wbChip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a73ff"/>
+      <stop offset="1" stop-color="#5a3fe0"/>
+    </linearGradient>
+  </defs>
+  <path d="M26 47h12l2.5 8h-17z" fill="#8f98b0"/>
+  <rect x="17" y="54" width="30" height="4" rx="2" fill="#737c95"/>
+  <rect x="4" y="6" width="56" height="42" rx="7" fill="url(#wbFrame)"/>
+  <rect x="4.5" y="6.5" width="55" height="41" rx="6.5" fill="none" stroke="#5b6480" stroke-opacity=".35"/>
+  <rect x="9" y="11" width="46" height="32" rx="3" fill="url(#wbScreen)"/>
+  <rect x="9" y="11" width="46" height="4" rx="2" fill="#ffffff" fill-opacity=".14"/>
+  <path d="M14 21h4M14 27h4M14 33h4" stroke="#ffd447" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M22 21h15M22 27h20M22 33h8" stroke="#e9edff" stroke-width="2.6" stroke-linecap="round"/>
+  <rect x="32" y="31.2" width="5" height="3.6" rx=".6" fill="#7df0ff"/>
+  <rect x="40" y="34" width="20" height="20" rx="5" fill="url(#wbChip)"/>
+  <path d="M47 39.5v9l7.5-4.5z" fill="#ffffff"/>
+</svg>
