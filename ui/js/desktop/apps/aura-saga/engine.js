@@ -199,5 +199,41 @@
         return { state: draft, events: events };
     }
 
-    SG.engine = { start: start, apply: apply, applyOption: applyOption };
+    // The persona of the person in talk mode, or null when there is none.
+    function personaOf(pack, state) {
+        const person = state.talk && typeof state.talk.person === 'string' ? state.talk.person : null;
+        if (!person || !hasOwn(pack.people, person)) return null;
+        const ref = pack.people[person].ai;
+        const persons = pack.ai && pack.ai.persons;
+        return typeof ref === 'string' && hasOwn(persons, ref) ? { person: person, persona: persons[ref] } : null;
+    }
+
+    // Applies the outcome of a free-talk reply: a talk bundle (once per person and run) and/or the end of the talk.
+    function applyTalk(pack, state, result) {
+        if (state.ending) return refusal(state, 'unknown');
+        const found = personaOf(pack, state);
+        if (!found) return refusal(state, 'unknown');
+        const res = result && typeof result === 'object' ? result : {};
+        const bundles = found.persona.talkBundles;
+        const bundle = typeof res.bundle === 'string' && hasOwn(bundles, res.bundle) ? res.bundle : null;
+        const seenKey = bundle ? 'talk:' + found.person + '.' + bundle : null;
+        const bundleDue = !!bundle && !(state.seen && state.seen[seenKey]);
+        const ends = res.end === true;
+        if (!bundleDue && !ends) return { state: state, events: [] };
+        const draft = SG.util.clone(state);
+        const events = [];
+        if (bundleDue) {
+            if (!draft.seen || typeof draft.seen !== 'object') draft.seen = {};
+            draft.seen[seenKey] = true;
+            SG.rules.apply(pack, draft, Array.isArray(bundles[bundle]) ? bundles[bundle] : [], events);
+        }
+        if (ends && draft.talk) {
+            draft.talk = null;
+            events.push({ t: 'talk', person: found.person, on: false });
+        }
+        SG.triggers.run(pack, draft, events, { kind: 'option' });
+        return { state: draft, events: events };
+    }
+
+    SG.engine = { start: start, apply: apply, applyOption: applyOption, applyTalk: applyTalk };
 })(typeof window !== 'undefined' ? window : globalThis);

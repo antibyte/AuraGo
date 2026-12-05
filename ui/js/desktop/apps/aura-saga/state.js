@@ -47,10 +47,24 @@
         return i > 0 ? [id.slice(0, i), id.slice(i + 1)] : [null, null];
     }
 
+    // `talk:<person>.<bundle>`: the person has an `ai` reference. The bundle must exist only when the talk bundles
+    // of that persona are loaded; with missing AI data the key stays, so a save never changes because of it.
+    function talkOk(pack, id) {
+        const parts = split2(id);
+        if (!parts[0] || !hasOwn(pack.people, parts[0])) return false;
+        const ref = pack.people[parts[0]].ai;
+        if (typeof ref !== 'string') return false;
+        const persons = pack.ai && pack.ai.persons;
+        const persona = hasOwn(persons, ref) ? persons[ref] : null;
+        const bundles = hasOwn(persona, 'talkBundles') ? persona.talkBundles : null;
+        return !bundles || Object.keys(bundles).length === 0 || hasOwn(bundles, parts[1]);
+    }
+
     function seenOk(pack, key) {
-        const m = /^(beat|topic|window|rule|fallback):([a-z0-9_.]+)$/.exec(key);
+        const m = /^(beat|topic|window|rule|fallback|talk):([a-z0-9_.]+)$/.exec(key);
         if (!m) return false;
         const id = m[2];
+        if (m[1] === 'talk') return talkOk(pack, id);
         if (m[1] === 'beat') return hasOwn(pack.beats, id);
         if (m[1] === 'window') return hasOwn(pack.windows, id);
         if (m[1] === 'rule') return pack.rules.some((r) => r.id === id);

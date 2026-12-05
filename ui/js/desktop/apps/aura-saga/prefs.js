@@ -3,10 +3,10 @@
     'use strict';
     const SG = root.AuraSaga = root.AuraSaga || {};
 
-    const SETTINGS = Object.freeze({ music: 0.6, ambience: 0.7, sfx: 0.8, muted: false, textSpeed: 'normal', motion: 'system' });
+    const SETTINGS = Object.freeze({ music: 0.6, ambience: 0.7, sfx: 0.8, voice: 0.8, muted: false, textSpeed: 'normal', motion: 'system', ai: true, narrator: false });
     const TEXT_SPEEDS = ['slow', 'normal', 'fast', 'instant'];
     const MOTIONS = ['system', 'full', 'reduced'];
-    const VOLUMES = ['music', 'ambience', 'sfx'];
+    const VOLUMES = ['music', 'ambience', 'sfx', 'voice'];
     const MAX_STORIES = 16;
     const MAX_ENDINGS = 16;
     const MAX_RUNS = 1000000;
@@ -32,6 +32,8 @@
         out.muted = typeof r.muted === 'boolean' ? r.muted : SETTINGS.muted;
         out.textSpeed = TEXT_SPEEDS.indexOf(r.textSpeed) >= 0 ? r.textSpeed : SETTINGS.textSpeed;
         out.motion = MOTIONS.indexOf(r.motion) >= 0 ? r.motion : SETTINGS.motion;
+        out.ai = typeof r.ai === 'boolean' ? r.ai : SETTINGS.ai;
+        out.narrator = typeof r.narrator === 'boolean' ? r.narrator : SETTINGS.narrator;
         return out;
     }
 

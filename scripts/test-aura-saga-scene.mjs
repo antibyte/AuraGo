@@ -344,7 +344,7 @@ await check('interlude commands parse by number and label', () => {
 
 // ---- log-core and prefs -----------------------------------------------------------------------
 
-await check('log-core clean drops foreign keys, bad ids and ai entries', () => {
+await check('log-core clean drops foreign keys and bad ids', () => {
     const L = SG.logCore;
     const good = [
         L.text(key('place', 'steg', 'desc'), null, 'desc'), L.text(key('topic', 'faehrmann', 'fahrt', 1), 'faehrmann', 'speech'),
@@ -359,7 +359,7 @@ await check('log-core clean drops foreign keys, bad ids and ai entries', () => {
         L.command('   '), L.ui('saga.ui.x', { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6, g: 7 }), L.ui('saga.ui.x', { Bad: 1 }),
         L.ui('saga.ui.x', { nested: { a: 1 } }), L.mark('item', 'give', 'gold'), L.mark('item', 'drop', 'schluessel'), L.mark('learn', 'words', 'feuer'),
         L.mark('slot', 'tasche', 'put', 'gold'), L.mark('record', 'fahrt', 'frech'), L.mark('journal', 'saga.other.journal.x'),
-        L.mark('mystery', 'a'), L.ai(['Ein Absatz']), { k: 'zz' }, 'text', null, 7
+        L.mark('mystery', 'a'), { k: 'zz' }, 'text', null, 7
     ];
     const cleaned = L.clean(pack, [...bad.slice(0, 3), ...good, ...bad.slice(3)]);
     same(cleaned.entries, good);
@@ -371,7 +371,53 @@ await check('log-core clean drops foreign keys, bad ids and ai entries', () => {
     const cap = L.clean(pack, Array.from({ length: 450 }, (_, i) => L.command('n' + i)));
     assert.equal(cap.entries.length, L.LIVE_MAX);
     assert.equal(cap.entries[cap.entries.length - 1].s, 'n449');
+});
+
+await check('log-core ai entry: builder, clean rules and a save round trip', () => {
+    const L = SG.logCore;
     same(L.ai(['  eins  ', '', 'zwei']), { k: 'ai', p: ['eins', 'zwei'] });
+    same(L.ai(['a'], 'faehrmann', 'speech'), { k: 'ai', p: ['a'], sp: 'faehrmann', cls: 'speech' });
+    same(L.ai(['a', 'b', 'c', 'd', 'e']).p, ['a', 'b', 'c', 'd']);
+    const good = [L.ai(['Ein Absatz']), L.ai(['Die Antwort.', 'Noch eine.'], 'faehrmann', 'speech'), L.ai(['x'.repeat(1000)])];
+    const bad = [L.ai([]), L.ai(['a'], 'ghost'), L.ai(['a'], null, 'loud'), { k: 'ai', p: 'text' }, { k: 'ai', p: ['a', 5] },
+        { k: 'ai', p: ['1', '2', '3', '4', '5'] }, { k: 'ai' }];
+    const out = L.clean(pack, [bad[0], good[0], bad[1], good[1], bad[2], bad[3], bad[4], bad[5], bad[6], good[2]]).entries;
+    assert.equal(out.length, 3);
+    same(out.slice(0, 2), good.slice(0, 2));
+    assert.equal(Array.from(out[2].p[0]).length, 900);
+    // A save writes the entry and a load reads it back unchanged.
+    const saved = L.forSave([L.command('a'), good[1]], none(), null);
+    const env = SG.saveCore.wrap(pack, start.state, { at: 1, title: 't', log: saved });
+    same(L.clean(pack, JSON.parse(JSON.stringify(env.log))).entries, [L.command('a'), good[1]]);
+});
+
+await check('interlude AI view: lines, options o1 o2, choice and names with text labels', () => {
+    const ai = { id: 'w7', paragraphs: ['Der Nebel hob sich.', 'Ein Boot lag still.'], image: 'steg', grade: 'nacht', fact: 'Der Nebel hob sich.',
+        sprites: [{ sheet: 'faehrmann' }], options: [{ label: 'Einsteigen', bundle: 'mut' }, { label: 'Warten' }] };
+    const before = JSON.stringify(ai);
+    const view = SG.interlude.open(pack, start.state, 'begegnung', 1, ai);
+    assert.equal(JSON.stringify(ai), before);
+    same(view, { window: 'begegnung', instance: 1, source: 'ai', fallback: null, aiId: 'w7',
+        lines: [{ text: 'Der Nebel hob sich.', n: 0 }, { text: 'Ein Boot lag still.', n: 1 }],
+        options: [{ id: 'o1', label: { text: 'Einsteigen' }, bundle: 'mut' }, { id: 'o2', label: { text: 'Warten' }, bundle: null }],
+        fact: 'Der Nebel hob sich.', image: 'steg', sprites: [{ sheet: 'faehrmann' }], grade: 'nacht', continueOnly: false });
+    same(SG.interlude.choice(view, 'o1'), { bundle: 'mut', fallback: null, fact: 'Der Nebel hob sich.' });
+    same(SG.interlude.choice(view, 'o2'), { bundle: null, fallback: null, fact: 'Der Nebel hob sich.' });
+    const cmds = SG.interlude.commands(view);
+    same(cmds.map((c) => c.id), ['choose:o1', 'choose:o2']);
+    const names = SG.interlude.names(view, lang, pack);
+    same(names.map((n) => [n.kind, n.id, n.names]), [['choice', 'o1', ['Einsteigen']], ['choice', 'o2', ['Warten']]]);
+    same(SG.parser.parse('warten', lang.lex, cmds, names), { kind: 'one', id: 'choose:o2' });
+    // The pick feeds the engine: bundle played, no fallback key, the fact reaches the chronicle.
+    const done = SG.engine.applyOption(pack, start.state, 'begegnung', SG.interlude.choice(view, 'o1'));
+    assert.equal(done.state.meters.helfer, 1);
+    assert.ok(!Object.keys(done.state.seen).some((k) => k.startsWith('fallback:')));
+    assert.ok(done.state.chronicle[done.state.chronicle.length - 1].includes('Nebel'));
+    // No options: continue only; minimal value; an empty or missing value falls back.
+    const bare = SG.interlude.open(pack, start.state, 'traum', 1, { id: 'w8', paragraphs: ['Still.'] });
+    same([bare.continueOnly, bare.options.length, bare.image, bare.grade, bare.fact, bare.sprites.length], [true, 0, null, null, null, 0]);
+    assert.equal(SG.interlude.open(pack, start.state, 'traum', 1, { id: 'w9', paragraphs: [] }).source, 'fallback');
+    assert.equal(SG.interlude.open(pack, start.state, 'traum', 1, null).source, 'fallback');
 });
 
 await check('forSave keeps pres last within 200; clean reads only the last pres', () => {
@@ -404,12 +450,16 @@ await check('forSave keeps pres last within 200; clean reads only the last pres'
 
 await check('prefs clean clamps; noteStart sets last; noteEnding isNew once', () => {
     const P = SG.prefs;
-    same(P.SETTINGS, { music: 0.6, ambience: 0.7, sfx: 0.8, muted: false, textSpeed: 'normal', motion: 'system' });
+    same(P.SETTINGS, { music: 0.6, ambience: 0.7, sfx: 0.8, voice: 0.8, muted: false, textSpeed: 'normal', motion: 'system', ai: true, narrator: false });
     same(P.cleanSettings(null), P.SETTINGS);
     same(P.cleanSettings({ music: 7, ambience: -1, sfx: 0.33, muted: 'yes', textSpeed: 'warp', motion: 'full', extra: 1 }),
-        { music: 1, ambience: 0, sfx: 0.35, muted: false, textSpeed: 'normal', motion: 'full' });
+        { music: 1, ambience: 0, sfx: 0.35, voice: 0.8, muted: false, textSpeed: 'normal', motion: 'full', ai: true, narrator: false });
     same(P.cleanSettings({ music: NaN, sfx: '0.5', muted: true, textSpeed: 'instant', motion: 'reduced' }),
-        { music: 0.6, ambience: 0.7, sfx: 0.8, muted: true, textSpeed: 'instant', motion: 'reduced' });
+        { music: 0.6, ambience: 0.7, sfx: 0.8, voice: 0.8, muted: true, textSpeed: 'instant', motion: 'reduced', ai: true, narrator: false });
+    same(P.cleanSettings({ voice: 0.52, ai: false, narrator: true, extra: 1 }),
+        { music: 0.6, ambience: 0.7, sfx: 0.8, voice: 0.5, muted: false, textSpeed: 'normal', motion: 'system', ai: false, narrator: true });
+    same(P.cleanSettings({ voice: 'laut', ai: 'yes', narrator: 1 }).voice, 0.8);
+    same([P.cleanSettings({ ai: 'yes', narrator: 1 }).ai, P.cleanSettings({ ai: 'yes', narrator: 1 }).narrator], [true, false]);
     same(P.cleanProgress(undefined), { v: 1, stories: {} });
     const dirty = P.cleanProgress({ v: 9, stories: { probe: { endings: ['a', 'a', 'B', 5, 'b'], last: 'x', runs: -3 }, 'Bad Id': {}, other: 4 } });
     assert.equal(P.cleanProgress({ stories: { probe: { last: 1e20 } } }).stories.probe.last, null);

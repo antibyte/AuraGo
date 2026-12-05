@@ -10,12 +10,13 @@
     //   { k: 'u', key, p? }         UI line with flat params
     //   { k: 'm', t, a, b?, c? }    receipt; item (op, id), learn (set, id), slot (slot, op, id),
     //                               record (entry, variant), journal (text key)
-    //   { k: 'ai', p: [string] }    AI paragraphs (built here, dropped by clean in this phase)
+    //   { k: 'ai', p: [string], sp?, cls? }  generated paragraphs (1 to 4), sp = speaker person id
     //   { k: 'pres', grade, music, fx, sprites, win }  last entry of a save only
     const LIVE_MAX = 400;
     const SAVE_ENTRIES = 199;
     const SENTENCE_MAX = 200;
     const AI_MAX = 900;
+    const AI_PARAGRAPHS = 4;
     const PARAM_MAX = 6;
     const CLASSES = ['line', 'desc', 'speech', 'beat', 'window', 'journal', 'refuse', 'sys', 'echo', 'mark', 'ending'];
     const MARKS = ['item', 'learn', 'slot', 'record', 'journal'];
@@ -56,9 +57,17 @@
         return e;
     }
 
-    function ai(paragraphs) {
+    function aiParagraphs(paragraphs) {
         const list = Array.isArray(paragraphs) ? paragraphs : [];
-        return { k: 'ai', p: list.map(function (p) { return SG.util.plainLine(p, AI_MAX); }).filter(Boolean) };
+        return list.filter(function (p) { return typeof p === 'string'; })
+            .map(function (p) { return SG.util.plainLine(p, AI_MAX); }).filter(Boolean).slice(0, AI_PARAGRAPHS);
+    }
+
+    function ai(paragraphs, speaker, cls) {
+        const e = { k: 'ai', p: aiParagraphs(paragraphs) };
+        if (speaker) e.sp = speaker;
+        if (cls) e.cls = cls;
+        return e;
     }
 
     // ---- cleaning ---------------------------------------------------------------------------
@@ -119,6 +128,21 @@
         if (e.k === 't') {
             if (!keyOk(pack, e.key)) return null;
             const out = { k: 't', key: e.key };
+            if (e.sp !== undefined) {
+                if (!own(pack.people, e.sp)) return null;
+                out.sp = e.sp;
+            }
+            if (e.cls !== undefined) {
+                if (CLASSES.indexOf(e.cls) < 0) return null;
+                out.cls = e.cls;
+            }
+            return out;
+        }
+        if (e.k === 'ai') {
+            const p = Array.isArray(e.p) && e.p.length <= AI_PARAGRAPHS && e.p.every(function (x) { return typeof x === 'string'; })
+                ? aiParagraphs(e.p) : [];
+            if (!p.length) return null;
+            const out = { k: 'ai', p: p };
             if (e.sp !== undefined) {
                 if (!own(pack.people, e.sp)) return null;
                 out.sp = e.sp;

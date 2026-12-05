@@ -371,6 +371,86 @@ await check('apply never mutates its input state', () => {
     assert.ok(steps >= 20, 'only ' + steps + ' steps ran');
 });
 
+// ---- applyTalk --------------------------------------------------------------------------------
+
+function talkPack() {
+    const files = plain(FILES);
+    files.people.faehrmann.ai = 'fae';
+    files.ai.persons = { fae: { persona: 'Wortkarg.', talkBundles: { vertrauen: [{ add: { mut: 1 } }], zu: [{ set: 'zu_an' }] } } };
+    return SG.pack.build(files);
+}
+
+await check('applyTalk applies a bundle once per person and run, and sets the seen key', () => {
+    const tp = talkPack();
+    const talking = SG.engine.apply(tp, SG.engine.start(tp, 's').state, 'talk:faehrmann').state;
+    assert.deepEqual(plain(talking.talk), { person: 'faehrmann' });
+    const before = JSON.stringify(talking);
+    const a = SG.engine.applyTalk(tp, talking, { bundle: 'vertrauen' });
+    assert.equal(JSON.stringify(talking), before, 'applyTalk mutated its input');
+    assert.deepEqual(brief(a.events), ['meter mut 0->1']);
+    assert.equal(a.state.meters.mut, 1);
+    assert.equal(a.state.seen['talk:faehrmann.vertrauen'], true);
+    assert.equal(a.state.turns, talking.turns);
+    assert.deepEqual(plain(a.state.talk), { person: 'faehrmann' });
+    const again = SG.engine.applyTalk(tp, a.state, { bundle: 'vertrauen' });
+    assert.equal(again.state, a.state);
+    assert.deepEqual(plain(again.events), []);
+    // The seen key survives normalise; an unknown bundle or person does not.
+    const kept = SG.state.normalise(tp, Object.assign(plain(a.state), { seen: { 'talk:faehrmann.vertrauen': true, 'talk:faehrmann.nope': true, 'talk:ghost.vertrauen': true } }));
+    assert.deepEqual(Object.keys(kept.seen), ['talk:faehrmann.vertrauen']);
+    assert.deepEqual(Object.keys(SG.state.normalise(pack, { seen: { 'talk:faehrmann.vertrauen': true } }).seen), []);
+});
+
+await check('normalise keeps a talk key while the persona data is missing, drops it for a person without a persona', () => {
+    const keys = { seen: { 'talk:faehrmann.vertrauen': true, 'talk:faehrmann.nope': true } };
+    const seenOf = (p, s) => Object.keys(SG.state.normalise(p, s).seen);
+    // talk bundles loaded: a missing bundle is dropped
+    assert.deepEqual(seenOf(talkPack(), keys), ['talk:faehrmann.vertrauen']);
+    // the persona is known but its talkBundles are empty: both keys stay
+    const empty = plain(FILES);
+    empty.people.faehrmann.ai = 'fae';
+    empty.ai.persons = { fae: { persona: 'Wortkarg.', talkBundles: {} } };
+    assert.deepEqual(seenOf(SG.pack.build(empty), keys), ['talk:faehrmann.vertrauen', 'talk:faehrmann.nope']);
+    // no ai file at all: both keys stay
+    assert.deepEqual(seenOf(Object.assign({}, talkPack(), { ai: null }), keys), ['talk:faehrmann.vertrauen', 'talk:faehrmann.nope']);
+    // a person without an ai reference: dropped
+    assert.deepEqual(seenOf(pack, keys), []);
+});
+
+await check('applyTalk ends the talk, runs bundle and end together, and ignores an empty result', () => {
+    const tp = talkPack();
+    const talking = SG.engine.apply(tp, SG.engine.start(tp, 's').state, 'talk:faehrmann').state;
+    const e = SG.engine.applyTalk(tp, talking, { end: true });
+    assert.equal(e.state.talk, null);
+    assert.deepEqual(brief(e.events), ['talk faehrmann false']);
+    assert.equal(e.state.turns, talking.turns);
+    const both = SG.engine.applyTalk(tp, talking, { bundle: 'zu', end: true });
+    assert.deepEqual(brief(both.events), ['talk faehrmann false']);
+    assert.equal(both.state.flags.zu_an, true);
+    assert.equal(both.state.talk, null);
+    for (const none of [{}, { bundle: 'unbekannt' }, { bundle: null, end: false }, null]) {
+        const r = SG.engine.applyTalk(tp, talking, none);
+        assert.equal(r.state, talking);
+        assert.deepEqual(plain(r.events), []);
+    }
+});
+
+await check('applyTalk refuses without a talk, without a persona and after an ending', () => {
+    const tp = talkPack();
+    const idle = SG.engine.start(tp, 's').state;
+    const none = SG.engine.applyTalk(tp, idle, { bundle: 'vertrauen' });
+    assert.equal(none.state, idle);
+    assert.deepEqual(brief(none.events).length, 1);
+    assert.equal(plain(none.events)[0].t, 'refuse');
+    // The plain pack has a person without a persona.
+    const talking = step(s0.state, 'talk:faehrmann').state;
+    const r = SG.engine.applyTalk(pack, talking, { bundle: 'vertrauen', end: true });
+    assert.equal(r.state, talking);
+    assert.equal(plain(r.events)[0].t, 'refuse');
+    const ended = Object.assign(plain(SG.engine.apply(tp, idle, 'talk:faehrmann').state), { ending: 'nacht' });
+    assert.equal(plain(SG.engine.applyTalk(tp, ended, { end: true }).events)[0].t, 'refuse');
+});
+
 await check('triggers and engine pass the core scan', () => {
     assert.deepEqual(scanCore('triggers').concat(scanCore('engine')), []);
 });
