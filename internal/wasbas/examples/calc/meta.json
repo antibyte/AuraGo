@@ -1,0 +1,13 @@
+{
+  "id": "calc",
+  "order": 8,
+  "tags": ["parsing", "strings", "input"],
+  "title": {
+    "en": "Calculator",
+    "de": "Taschenrechner"
+  },
+  "description": {
+    "en": "An interactive calculator with a recursive-descent parser: precedence, powers, variables, sqr sin cos abs int, and clear error messages.",
+    "de": "Ein interaktiver Taschenrechner mit rekursivem Abstiegsparser: Vorrang, Potenzen, Variablen, sqr sin cos abs int und klare Fehlermeldungen."
+  }
+}

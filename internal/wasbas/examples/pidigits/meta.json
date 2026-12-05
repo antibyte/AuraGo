@@ -1,0 +1,13 @@
+{
+  "id": "pidigits",
+  "order": 7,
+  "tags": ["math", "arrays"],
+  "title": {
+    "en": "1,000 digits of pi",
+    "de": "1.000 Stellen von Pi"
+  },
+  "description": {
+    "en": "A spigot algorithm computes 1,000 decimals of pi with nothing but Long arithmetic in an array and prints them in blocks of ten.",
+    "de": "Ein Tröpfel-Algorithmus berechnet 1.000 Nachkommastellen von Pi nur mit Long-Arithmetik in einem Array und gibt sie in Zehnerblöcken aus."
+  }
+}

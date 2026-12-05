@@ -1,0 +1,24 @@
+calc> sin(pi / 6) + cos(0)
+  = 1.5
+calc> abs(-7.5) + int(3.99)
+  = 10.5
+calc> ans * 2
+  = 21
+calc> 10 / (5 - 5)
+  error: division by zero
+calc> 3 * (4 + 5
+  error: missing )
+calc> 2 $ 3
+  error: unexpected '$'
+calc> foo + 1
+  error: unknown variable 'foo'
+calc> sqr(-1)
+  error: sqr of a negative number
+calc> vars
+  pi = 3.1415926536
+  e = 2.7182818285
+  ans = 21
+  r = 5
+  area = 78.5398163397
+calc> quit
+Bye.

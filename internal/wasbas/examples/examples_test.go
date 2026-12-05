@@ -30,7 +30,7 @@ var update = flag.Bool("update", false, "rewrite expect.out and expect.screen fr
 var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake"}
 
 // wantDemos is how many gallery demos exist so far; Part E raises it to 10.
-const wantDemos = 6
+const wantDemos = 8
 
 // stepBudget is the L1 step limit of every demo (Part 0 section 9.2).
 const stepBudget = 30_000_000

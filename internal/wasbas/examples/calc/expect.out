@@ -1,0 +1,47 @@
+WasBas calculator
+Type an expression, name = expression, help or quit.
+calc> help
+  Operators:  + - * / ^  and ( )
+  Functions:  sqr sin cos abs int
+  Variables:  name = expression;  ans is the last result
+  Commands:   vars  help  quit
+calc> 1 + 2 * 3
+  = 7
+calc> (1 + 2) * 3
+  = 9
+calc> 2 ^ 10
+  = 1024
+calc> 2 ^ 3 ^ 2
+  = 512
+calc> -2 ^ 2
+  = -4
+calc> r = 5
+  r = 5
+calc> area = pi * r ^ 2
+  area = 78.5398163397
+calc> sqr(2) * sqr(2)
+  = 2
+calc> sin(pi / 6) + cos(0)
+  = 1.5
+calc> abs(-7.5) + int(3.99)
+  = 10.5
+calc> ans * 2
+  = 21
+calc> 10 / (5 - 5)
+  error: division by zero
+calc> 3 * (4 + 5
+  error: missing )
+calc> 2 $ 3
+  error: unexpected '$'
+calc> foo + 1
+  error: unknown variable 'foo'
+calc> sqr(-1)
+  error: sqr of a negative number
+calc> vars
+  pi = 3.1415926536
+  e = 2.7182818285
+  ans = 21
+  r = 5
+  area = 78.5398163397
+calc> quit
+Bye.
