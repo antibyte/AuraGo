@@ -23,6 +23,7 @@ type Import struct {
 	Suspends bool
 	Fetch    string
 	ErrCode  bool
+	Stmt     bool // the last parameter is the statement id (P3-12); it is not a BASIC argument
 	NoReturn bool
 	JSFile   string
 	Phase    int
@@ -57,6 +58,58 @@ var Registry = []Import{
 	{Module: "wb", Name: "res_i32", Results: []ValType{VI32}, JSFile: "core.js", Phase: 1, Doc: "Pending i32 result (unused in P1)"},
 	{Module: "wb", Name: "res_f64", Results: []ValType{VF64}, JSFile: "core.js", Phase: 1, Doc: "Pending f64 result (unused in P1)"},
 	{Module: "wb", Name: "res_str", Results: []ValType{VStr}, JSFile: "core.js", Phase: 1, Doc: "Pending string result"},
+	// P3 media rows (P3 Part 0 section 4.1), indexes 26..76.
+	{Module: "wb_gfx", Name: "screen", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Screen w, h: both 16..2048, else 5; resizes and clears; opens the screen"},
+	{Module: "wb_gfx", Name: "screen_width", Results: []ValType{VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Current screen width (640 at start)"},
+	{Module: "wb_gfx", Name: "screen_height", Results: []ValType{VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Current screen height (360 at start)"},
+	{Module: "wb_gfx", Name: "clear", Params: []ValType{VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Cls colour: clears the graphics screen; opens the screen"},
+	{Module: "wb_gfx", Name: "pset", Params: []ValType{VF64, VF64, VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Fills pixel floor(x), floor(y); opens the screen"},
+	{Module: "wb_gfx", Name: "line", Params: []ValType{VF64, VF64, VF64, VF64, VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Line x1, y1 to x2, y2 in the line width; opens the screen"},
+	{Module: "wb_gfx", Name: "rect", Params: []ValType{VF64, VF64, VF64, VF64, VI32, VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Box x, y, w, h, colour, filled (0 strokes); opens the screen"},
+	{Module: "wb_gfx", Name: "circle", Params: []ValType{VF64, VF64, VF64, VI32, VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Circle x, y, r, colour, filled (0 strokes); opens the screen"},
+	{Module: "wb_gfx", Name: "ellipse", Params: []ValType{VF64, VF64, VF64, VF64, VI32, VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Ellipse x, y, rx, ry, colour, filled (0 strokes); opens the screen"},
+	{Module: "wb_gfx", Name: "triangle", Params: []ValType{VF64, VF64, VF64, VF64, VF64, VF64, VI32, VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Triangle of three points, colour, filled (0 strokes); opens the screen"},
+	{Module: "wb_gfx", Name: "line_width", Params: []ValType{VF64}, JSFile: "gfx2d.js", Phase: 3, Doc: "Line width clamped to 0.1..64; NaN gives 1"},
+	{Module: "wb_gfx", Name: "set_alpha", Params: []ValType{VF64}, JSFile: "gfx2d.js", Phase: 3, Doc: "Alpha clamped to 0..1; NaN gives 1"},
+	{Module: "wb_gfx", Name: "set_blend", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "0 normal, 1 add, 2 multiply; else 5"},
+	{Module: "wb_gfx", Name: "text_size", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Text size 6..128 (default 16); else 5"},
+	{Module: "wb_gfx", Name: "draw_text", Params: []ValType{VF64, VF64, VStr, VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "fillText with its top left at x, y; opens the screen"},
+	{Module: "wb_gfx", Name: "camera", Params: []ValType{VF64, VF64, VF64, VF64}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "World x, y at the screen centre, zoom (finite > 0, else 5), angle in degrees clockwise"},
+	{Module: "wb_gfx", Name: "camera_off", JSFile: "gfx2d.js", Phase: 3, Doc: "Identity camera"},
+	{Module: "wb_gfx", Name: "load_image", Params: []ValType{VStr, VI32}, Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", Stmt: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Image handle; bad path 52, missing or undecodable 53, too many images 7"},
+	{Module: "wb_gfx", Name: "create_image", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Transparent w x h image, both 1..2048, else 5; too many images 7"},
+	{Module: "wb_gfx", Name: "free_image", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Invalidates the handle; bad handle 5"},
+	{Module: "wb_gfx", Name: "image_width", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Image width; bad handle 5"},
+	{Module: "wb_gfx", Name: "image_height", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Image height; bad handle 5"},
+	{Module: "wb_gfx", Name: "set_frames", Params: []ValType{VI32, VI32, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Frame size 1..width x 1..height, else 5; frames go row by row"},
+	{Module: "wb_gfx", Name: "draw_image", Params: []ValType{VI32, VF64, VF64}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Whole image with its top left at x, y; bad handle 5; opens the screen"},
+	{Module: "wb_gfx", Name: "draw_sprite", Params: []ValType{VI32, VF64, VF64, VF64, VF64, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "One frame centred on x, y, angle, scale; bad handle or frame 5; opens the screen"},
+	{Module: "wb_gfx", Name: "set_pixel", Params: []ValType{VI32, VI32, VI32, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Negative colour = transparent, else colour And &HFFFFFF; outside ignored; bad handle 5"},
+	{Module: "wb_gfx", Name: "get_pixel", Params: []ValType{VI32, VI32, VI32, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 3, Doc: "RGB colour, or -1 when transparent or outside; bad handle 5"},
+	{Module: "wb_gfx", Name: "flip", Suspends: true, JSFile: "gfx2d.js", Phase: 3, Doc: "Frame advance: frame limit, count, clock, dt, accumulator, key script"},
+	{Module: "wb_gfx", Name: "set_fps", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "gfx2d.js", Phase: 3, Doc: "0..1000 (0 = display rate); else 5"},
+	{Module: "wb_gfx", Name: "delta_time", Results: []ValType{VF64}, JSFile: "gfx2d.js", Phase: 3, Doc: "dt of the last Flip; 1/60 before the first"},
+	{Module: "wb_gfx", Name: "fixed_step", Params: []ValType{VF64, VI32}, Results: []ValType{VI32}, Stmt: true, JSFile: "gfx2d.js", Phase: 3, Doc: "True and acc -= step when acc + 1e-9 >= step; step finite > 0, else 5"},
+	{Module: "wb_gfx", Name: "millisecs", Results: []ValType{VI32}, JSFile: "gfx2d.js", Phase: 3, Doc: "Clock ms since the start, wrapped to Int32"},
+	{Module: "wb_in", Name: "key_down", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "True while the key's down counter > 0"},
+	{Module: "wb_in", Name: "key_hit", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "True when the key's hit counter > 0; resets it"},
+	{Module: "wb_in", Name: "mouse_x", Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Pointer x in screen pixels; headless 0"},
+	{Module: "wb_in", Name: "mouse_y", Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Pointer y in screen pixels; headless 0"},
+	{Module: "wb_in", Name: "mouse_z", Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Sum of wheel steps; headless 0"},
+	{Module: "wb_in", Name: "mouse_down", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Button 1..3 held; headless False"},
+	{Module: "wb_in", Name: "mouse_hit", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Button 1..3 pressed since the last call; headless False"},
+	{Module: "wb_in", Name: "joy_count", Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Connected gamepads; headless 0"},
+	{Module: "wb_in", Name: "joy_down", Params: []ValType{VI32, VI32}, Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Button 0..16 of pad 1..4 held; headless False"},
+	{Module: "wb_in", Name: "joy_axis", Params: []ValType{VI32, VI32}, Results: []ValType{VF64}, JSFile: "input.js", Phase: 3, Doc: "Axis 0..3 of pad 1..4, |v| < 0.15 reads 0; headless 0"},
+	{Module: "wb_in", Name: "touch_count", Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Touches on the screen; headless 0"},
+	{Module: "wb_in", Name: "touch_x", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Touch i x in screen pixels; headless 0"},
+	{Module: "wb_in", Name: "touch_y", Params: []ValType{VI32}, Results: []ValType{VI32}, JSFile: "input.js", Phase: 3, Doc: "Touch i y in screen pixels; headless 0"},
+	{Module: "wb_snd", Name: "load_sound", Params: []ValType{VStr, VI32}, Results: []ValType{VI32}, Suspends: true, Fetch: "res_i32", Stmt: true, JSFile: "audio.js", Phase: 3, Doc: "Sound handle; bad path 52, missing 53"},
+	{Module: "wb_snd", Name: "play_sound", Params: []ValType{VI32, VF64, VF64, VF64}, Results: []ValType{VI32}, ErrCode: true, JSFile: "audio.js", Phase: 3, Doc: "Plays with volume 0..4, pan -1..1, pitch 0.25..4 clamped; bad handle 5"},
+	{Module: "wb_snd", Name: "stop_sound", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "audio.js", Phase: 3, Doc: "Stops every voice of the sound; bad handle 5"},
+	{Module: "wb_snd", Name: "free_sound", Params: []ValType{VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "audio.js", Phase: 3, Doc: "Stops the sound and invalidates the handle; bad handle 5"},
+	{Module: "wb_snd", Name: "tone", Params: []ValType{VF64, VI32, VI32}, Results: []ValType{VI32}, ErrCode: true, JSFile: "audio.js", Phase: 3, Doc: "Queues a tone: freq 0 or 20..20000, ms 1..10000, wave 0..3; else 5"},
+	{Module: "wb_snd", Name: "beep", JSFile: "audio.js", Phase: 3, Doc: "Queues Sound 800, 250"},
 }
 
 // Registry indexes of the imports the Go machine dispatches on.
@@ -87,6 +140,61 @@ const (
 	IdxResI32    = 23
 	IdxResF64    = 24
 	IdxResStr    = 25
+)
+
+// Registry indexes of the P3 media imports (P3 Part 0 section 4.1), in row order.
+const (
+	IdxGfxScreen = 26 + iota
+	IdxGfxScreenWidth
+	IdxGfxScreenHeight
+	IdxGfxClear
+	IdxGfxPset
+	IdxGfxLine
+	IdxGfxRect
+	IdxGfxCircle
+	IdxGfxEllipse
+	IdxGfxTriangle
+	IdxGfxLineWidth
+	IdxGfxSetAlpha
+	IdxGfxSetBlend
+	IdxGfxTextSize
+	IdxGfxDrawText
+	IdxGfxCamera
+	IdxGfxCameraOff
+	IdxGfxLoadImage
+	IdxGfxCreateImage
+	IdxGfxFreeImage
+	IdxGfxImageWidth
+	IdxGfxImageHeight
+	IdxGfxSetFrames
+	IdxGfxDrawImage
+	IdxGfxDrawSprite
+	IdxGfxSetPixel
+	IdxGfxGetPixel
+	IdxGfxFlip
+	IdxGfxSetFPS
+	IdxGfxDeltaTime
+	IdxGfxFixedStep
+	IdxGfxMillisecs
+	IdxInKeyDown
+	IdxInKeyHit
+	IdxInMouseX
+	IdxInMouseY
+	IdxInMouseZ
+	IdxInMouseDown
+	IdxInMouseHit
+	IdxInJoyCount
+	IdxInJoyDown
+	IdxInJoyAxis
+	IdxInTouchCount
+	IdxInTouchX
+	IdxInTouchY
+	IdxSndLoadSound
+	IdxSndPlaySound
+	IdxSndStopSound
+	IdxSndFreeSound
+	IdxSndTone
+	IdxSndBeep
 )
 
 var index = func() map[string]int {

@@ -193,7 +193,7 @@ func (r *rewriter) split(k int, rp *resumePoint) error {
 	next := rp.join
 	if h.Fetch != "" {
 		rp.fetch = f.NewBlock()
-		res, err := hostCall(r.m, rp.fetch, h.Module+"."+h.Fetch)
+		res, err := hostCall(r.m, rp.fetch, "wb."+h.Fetch) // fetch imports always live in module wb
 		if err != nil {
 			return err
 		}

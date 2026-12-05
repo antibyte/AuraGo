@@ -244,3 +244,16 @@ func TestEndToEndPrograms(t *testing.T) {
 		}
 	}
 }
+
+// TestModulesFollowJSFiles checks the fixed module order of P3 Part 0 section 4.4:
+// Flip and KeyDown imports give core, gfx2d, input.
+func TestModulesFollowJSFiles(t *testing.T) {
+	g := &gen{imports: []*importInfo{{name: "wb_gfx.flip"}, {name: "wb_in.key_down"}, {name: "wb.rt_error"}}}
+	if got := g.modules(); !reflect.DeepEqual(got, []string{"core", "gfx2d", "input"}) {
+		t.Errorf("Flip + KeyDown modules = %v", got)
+	}
+	g.imports = append(g.imports, &importInfo{name: "wb_snd.beep"}, &importInfo{name: "wb.print_str"})
+	if got := g.modules(); !reflect.DeepEqual(got, []string{"core", "console", "gfx2d", "input", "audio"}) {
+		t.Errorf("all modules = %v", got)
+	}
+}

@@ -114,12 +114,20 @@ func (g *gen) names() *wasm.Names {
 	return n
 }
 
-// modules lists the JS host modules: "core" always, "console" if a console.js import is emitted.
+// modules lists the JS host modules in a fixed order (P3 Part 0 section 4.4):
+// "core" always, then "console", "gfx2d", "input" and "audio" for the JSFiles
+// of the emitted imports.
 func (g *gen) modules() []string {
-	out := []string{"core"}
+	used := map[string]bool{}
 	for _, ii := range g.imports {
-		if imp, ok := host.Lookup(ii.name); ok && imp.JSFile == "console.js" {
-			return append(out, "console")
+		if imp, ok := host.Lookup(ii.name); ok {
+			used[imp.JSFile] = true
+		}
+	}
+	out := []string{"core"}
+	for _, m := range []string{"console", "gfx2d", "input", "audio"} {
+		if used[m+".js"] {
+			out = append(out, m)
 		}
 	}
 	return out

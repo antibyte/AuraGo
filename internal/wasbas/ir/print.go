@@ -129,7 +129,7 @@ func importLine(i int, h *HostImport) string {
 		b.WriteString(" suspends")
 	}
 	if h.Fetch != "" {
-		b.WriteString(" fetch=" + h.Module + "." + h.Fetch)
+		b.WriteString(" fetch=wb." + h.Fetch)
 	}
 	if h.ErrCode {
 		b.WriteString(" errcode")

@@ -9,10 +9,10 @@ import (
 
 func TestRegistryTable(t *testing.T) {
 	want := []string{"print_str", "print_zone", "cls", "locate", "color", "width", "input_line", "inkey", "sleep", "timer", "slice", "rt_error", "end", "math_sin", "math_cos", "math_tan", "math_atan", "math_exp", "math_log", "math_pow", "fmt_f64", "fmt_f32", "parse_f64", "res_i32", "res_f64", "res_str"}
-	if len(Registry) != len(want) {
-		t.Fatalf("Registry has %d rows, want %d", len(Registry), len(want))
+	if len(Registry) != 77 {
+		t.Fatalf("Registry has %d rows, want 77", len(Registry))
 	}
-	for i, imp := range Registry {
+	for i, imp := range Registry[:len(want)] {
 		if imp.Module != "wb" || imp.Name != want[i] || imp.Phase != 1 || imp.Doc == "" {
 			t.Errorf("row %d = %+v", i+1, imp)
 		}
@@ -35,6 +35,70 @@ func TestRegistryTable(t *testing.T) {
 	if len(Registry[19].Params) != 2 || Registry[22].Params[0] != VStr || Registry[21].Params[0] != VF32 {
 		t.Error("math_pow/parse_f64/fmt_f32 signatures")
 	}
+}
+
+// TestP3Rows checks the 51 media rows of P3 Part 0 section 4.1 (indexes 26..76).
+func TestP3Rows(t *testing.T) {
+	names := strings.Fields("wb_gfx.screen wb_gfx.screen_width wb_gfx.screen_height wb_gfx.clear wb_gfx.pset wb_gfx.line wb_gfx.rect " +
+		"wb_gfx.circle wb_gfx.ellipse wb_gfx.triangle wb_gfx.line_width wb_gfx.set_alpha wb_gfx.set_blend wb_gfx.text_size " +
+		"wb_gfx.draw_text wb_gfx.camera wb_gfx.camera_off wb_gfx.load_image wb_gfx.create_image wb_gfx.free_image " +
+		"wb_gfx.image_width wb_gfx.image_height wb_gfx.set_frames wb_gfx.draw_image wb_gfx.draw_sprite wb_gfx.set_pixel " +
+		"wb_gfx.get_pixel wb_gfx.flip wb_gfx.set_fps wb_gfx.delta_time wb_gfx.fixed_step wb_gfx.millisecs " +
+		"wb_in.key_down wb_in.key_hit wb_in.mouse_x wb_in.mouse_y wb_in.mouse_z wb_in.mouse_down wb_in.mouse_hit " +
+		"wb_in.joy_count wb_in.joy_down wb_in.joy_axis wb_in.touch_count wb_in.touch_x wb_in.touch_y " +
+		"wb_snd.load_sound wb_snd.play_sound wb_snd.stop_sound wb_snd.free_sound wb_snd.tone wb_snd.beep")
+	stmt := nameSet("wb_gfx.load_image wb_gfx.create_image wb_gfx.image_width wb_gfx.image_height wb_gfx.get_pixel wb_gfx.fixed_step wb_snd.load_sound")
+	fetch := nameSet("wb_gfx.load_image wb_snd.load_sound")
+	susp := nameSet("wb_gfx.load_image wb_gfx.flip wb_snd.load_sound")
+	errc := nameSet("wb_gfx.screen wb_gfx.set_blend wb_gfx.text_size wb_gfx.camera wb_gfx.free_image wb_gfx.set_frames " +
+		"wb_gfx.draw_image wb_gfx.draw_sprite wb_gfx.set_pixel wb_gfx.set_fps wb_snd.play_sound wb_snd.stop_sound wb_snd.free_sound wb_snd.tone")
+	jsFile := map[string]string{"wb_gfx": "gfx2d.js", "wb_in": "input.js", "wb_snd": "audio.js"}
+	if len(names) != 51 {
+		t.Fatalf("%d names, want 51", len(names))
+	}
+	for i, name := range names {
+		imp := Registry[26+i]
+		if imp.Module+"."+imp.Name != name || imp.Phase != 3 || imp.Doc == "" || imp.JSFile != jsFile[imp.Module] || imp.NoReturn {
+			t.Errorf("row %d = %+v, want %s", 27+i, imp, name)
+		}
+		wantFetch := ""
+		if fetch[name] {
+			wantFetch = "res_i32"
+		}
+		if imp.Stmt != stmt[name] || imp.Suspends != susp[name] || imp.ErrCode != errc[name] || imp.Fetch != wantFetch {
+			t.Errorf("%s: Stmt=%v Suspends=%v ErrCode=%v Fetch=%q", name, imp.Stmt, imp.Suspends, imp.ErrCode, imp.Fetch)
+		}
+		if imp.ErrCode && (len(imp.Results) != 1 || imp.Results[0] != VI32) {
+			t.Errorf("%s: an ErrCode row returns one VI32", name)
+		}
+		if imp.Stmt && imp.Params[len(imp.Params)-1] != VI32 {
+			t.Errorf("%s: a Stmt row ends with the VI32 statement id", name)
+		}
+		strs := 0
+		for _, p := range imp.Params {
+			if p == VStr {
+				strs++
+			}
+		}
+		if strs > 1 {
+			t.Errorf("%s: %d String parameters, P3-24 allows one", name, strs)
+		}
+	}
+	if IdxGfxScreen != 26 || IdxGfxFlip != 53 || IdxInKeyDown != 58 || IdxSndLoadSound != 71 || IdxSndBeep != 76 {
+		t.Error("the Idx constants do not match the rows")
+	}
+	if Registry[IdxGfxDeltaTime].Results[0] != VF64 || Registry[IdxInJoyAxis].Results[0] != VF64 || len(Registry[IdxGfxTriangle].Params) != 8 {
+		t.Error("delta_time/joy_axis/triangle signatures")
+	}
+}
+
+// nameSet turns a space-separated list into a set.
+func nameSet(s string) map[string]bool {
+	m := map[string]bool{}
+	for _, f := range strings.Fields(s) {
+		m[f] = true
+	}
+	return m
 }
 
 func TestLookupAndUse(t *testing.T) {
