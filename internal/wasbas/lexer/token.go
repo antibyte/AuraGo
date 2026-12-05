@@ -1,0 +1,180 @@
+// Package lexer turns WasBas source text into tokens.
+package lexer
+
+import (
+	"fmt"
+	"strings"
+
+	"aurago/internal/wasbas/source"
+)
+
+// Kind is a token kind. Keywords lie strictly between keywordBeg and keywordEnd.
+type Kind uint16
+
+// Token kinds. String() returns the matching kindNames entry: "EOF", "NEWLINE",
+// "IDENT", "INT", "FLOAT", "STRING", "METACMD", operator spellings ("+", "<=",
+// "+=") and keyword names in upper case. The order here and in kindNames must match.
+const (
+	EOF Kind = iota
+	NEWLINE
+	IDENT
+	INT
+	FLOAT
+	STRING
+	METACMD
+	PLUS
+	MINUS
+	STAR
+	SLASH
+	BACKSLASH
+	CARET
+	AMP
+	EQ
+	NE
+	LT
+	LE
+	GT
+	GE
+	LPAREN
+	RPAREN
+	COMMA
+	SEMI
+	COLON
+	DOT
+	ADDASSIGN
+	SUBASSIGN
+	MULASSIGN
+	DIVASSIGN
+	INTDIVASSIGN
+	POWASSIGN
+	CATASSIGN
+	keywordBeg
+	AND
+	ANDALSO
+	AS
+	BYREF
+	BYVAL
+	CALL
+	CASE
+	CLASS
+	CONST
+	CONTINUE
+	DATA
+	DIM
+	DO
+	ELSE
+	ELSEIF
+	END
+	ENUM
+	EQV
+	ERASE
+	EXIT
+	FALSE
+	FOR
+	FUNCTION
+	GOSUB
+	GOTO
+	IF
+	IMP
+	IMPORT
+	INPUT
+	IS
+	LET
+	LINE
+	LINEINPUT
+	LOOP
+	MOD
+	NEXT
+	NOT
+	ON
+	OPTION
+	OPTIONAL
+	OR
+	ORELSE
+	PRESERVE
+	PRINT
+	READ
+	REDIM
+	RESTORE
+	RETURN
+	SELECT
+	SHARED
+	STATIC
+	STEP
+	STOP
+	SUB
+	THEN
+	TO
+	TRUE
+	TRY
+	TYPE
+	UNTIL
+	WEND
+	WHILE
+	XOR
+	keywordEnd
+)
+
+var kindNames = []string{
+	"EOF", "NEWLINE", "IDENT", "INT", "FLOAT", "STRING", "METACMD",
+	"+", "-", "*", "/", "\x5c", "^", "&",
+	"=", "<>", "<", "<=", ">", ">=",
+	"(", ")", ",", ";", ":", ".",
+	"+=", "-=", "*=", "/=", "\x5c=", "^=", "&=",
+	"",
+	"AND", "ANDALSO", "AS", "BYREF", "BYVAL", "CALL", "CASE", "CLASS", "CONST", "CONTINUE",
+	"DATA", "DIM", "DO", "ELSE", "ELSEIF", "END", "ENUM", "EQV", "ERASE", "EXIT",
+	"FALSE", "FOR", "FUNCTION", "GOSUB", "GOTO", "IF", "IMP", "IMPORT", "INPUT", "IS",
+	"LET", "LINE", "LINEINPUT", "LOOP", "MOD", "NEXT", "NOT", "ON", "OPTION", "OPTIONAL",
+	"OR", "ORELSE", "PRESERVE", "PRINT", "READ", "REDIM", "RESTORE", "RETURN", "SELECT", "SHARED",
+	"STATIC", "STEP", "STOP", "SUB", "THEN", "TO", "TRUE", "TRY", "TYPE", "UNTIL",
+	"WEND", "WHILE", "XOR",
+	"",
+}
+
+// String returns the kind name ("IDENT", "<=", "DIM", ...).
+func (k Kind) String() string {
+	if int(k) < len(kindNames) && kindNames[k] != "" {
+		return kindNames[k]
+	}
+	return fmt.Sprintf("Kind(%d)", int(k))
+}
+
+// IsKeyword reports whether k is a reserved word.
+func (k Kind) IsKeyword() bool { return k > keywordBeg && k < keywordEnd }
+
+var keywords = buildKeywords()
+
+func buildKeywords() map[string]Kind {
+	m := make(map[string]Kind, int(keywordEnd-keywordBeg))
+	for k := keywordBeg + 1; k < keywordEnd; k++ {
+		m[strings.ToLower(kindNames[k])] = k
+	}
+	return m
+}
+
+// Keyword returns the keyword kind of word (case-insensitive).
+func Keyword(word string) (Kind, bool) {
+	k, ok := keywords[strings.ToLower(word)]
+	return k, ok
+}
+
+// Token is one lexical token. Text is the source text as written (keywords keep
+// their spelling; strings hold the decoded value; numbers exclude the suffix;
+// METACMD holds the comment text after the quote, trimmed). Suffix is 0 or one of
+// '%', '&', '!', '#', '$'; Span covers the suffix.
+type Token struct {
+	Kind   Kind
+	Span   source.Span
+	Text   string
+	Suffix byte
+}
+
+// FormatTokens writes one line per token: "<line>:<col> <KIND> <text quoted with %q>".
+func FormatTokens(toks []Token) string {
+	var b strings.Builder
+	for _, t := range toks {
+		fmt.Fprintf(&b, "%d:%d %s %q\n", t.Span.Start.Line, t.Span.Start.Col, t.Kind, t.Text)
+	}
+	return b.String()
+}
