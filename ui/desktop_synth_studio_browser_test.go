@@ -640,6 +640,34 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustElement(".ss-tk [data-tk-action=stop]").MustClick()
 	tkKey("Escape", "Escape", 27)
 	check("Esc leaves edit mode", `()=>document.querySelector('.ss-tk [data-tk-action=record]').getAttribute('aria-pressed')==='false'`)
+	// Plan 4: the Player opens a self-built AHX (THX v0) module, HivelyTracker plays it, and the player's
+	// own analyser peak proves the signal. The 72 bytes equal buildTestAhx in scripts/test-synth-studio-tracker.mjs.
+	{
+		plWait := func(name, cond string) {
+			t.Helper()
+			check(name, `async()=>{const ok=()=>{try{return !!(`+cond+`)}catch(e){return false}};const end=Date.now()+20000;while(Date.now()<end){if(ok())return true;await new Promise(r=>setTimeout(r,50))}return ok()}`)
+		}
+		check("the player module is in the tracker bundle", `()=>typeof SynthStudioTrackerPlayer==='object'&&typeof SynthStudioTrackerPlayer.create==='function'`)
+		page.MustElement("[data-work-tab=tracker]").MustClick()
+		plWait("the tracker panel is shown", `!document.querySelector('[data-tracker-panel]').hidden&&!!document.querySelector('.ss-tk')`)
+		page.MustEval(`async()=>{
+			const head=[84,72,88,0,0,60,128,1,0,0,4,1,1,0],pos=[1,0,0,0,0,0,0,0],trk=[100,16,0,100,16,0,100,16,0,100,16,0];
+			const ins=[64,3,1,64,1,64,200,1,0,0,0,0,0,0,0,0,32,32,0,0,1,1,1,0,0,0],txt=s=>[...s].map(c=>c.charCodeAt(0)).concat([0]);
+			const ahx=Uint8Array.from([...head,...pos,...trk,...ins,...txt('TK test'),...txt('saw')]);
+			if(ahx.length!==72)throw new Error('AHX fixture is '+ahx.length+' bytes');
+			await synthInstance().tracker().openBytes(ahx,'tk-test.ahx',{view:'player'});
+		}`)
+		plWait("the player opens the AHX module with the hvl engine", `document.querySelector('.ss-tk-player').dataset.tkPlState==='ready'&&document.querySelector('.ss-tk-player').dataset.tkPlEngine==='hvl'`)
+		check("the info panel shows the AHX module", `()=>{const p=document.querySelector('.ss-tk-player'),q=k=>p.querySelector('[data-tk-pl-info='+k+']').textContent;return document.querySelector('.ss-tk').dataset.tkView==='player'&&q('engine')==='hvl'&&q('title')==='TK test'&&q('channels')==='4'&&q('duration')==='--:--'&&[...p.querySelectorAll('[data-tk-pl-info=names] li')].map(e=>e.textContent).join()==='saw'&&p.querySelector('[data-tk-pl=seek]').hidden&&p.querySelector('[data-tk-pl=filter]').disabled&&p.querySelector('[data-tk-action=pl-open-editor]').disabled}`)
+		page.MustElement(".ss-tk-player [data-tk-pl=loop]").MustClick()
+		page.MustElement(".ss-tk-player [data-tk-action=pl-play]").MustClick()
+		plWait("the AHX module is audible in the player", `document.querySelector('.ss-tk-player').dataset.tkPeak==='1'&&document.querySelector('.ss-tk-player').dataset.tkPlState==='playing'`)
+		page.MustElement(".ss-tk-player [data-tk-action=pl-stop]").MustClick()
+		plWait("stop ends player playback", `document.querySelector('.ss-tk-player').dataset.tkPlState==='ready'`)
+		page.MustElement("[data-tk-action=view-editor]").MustClick()
+		plWait("the editor view is back", `document.querySelector('.ss-tk').dataset.tkView==='editor'`)
+		check("the player check leaves no browser errors", `()=>fixtureErrors.length===0`)
+	}
 	// ---- Tracker end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
