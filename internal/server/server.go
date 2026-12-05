@@ -420,6 +420,16 @@ type Server struct {
 	// chibiFreeDiskOverride replaces fileutil.FreeDiskBytes in the training preflight in tests (read in chibiFreeDisk).
 	chibiFreeDiskOverride func(path string) (int64, error)
 
+	// AuraSaga: the runtime of the AI endpoints and the narrator, made once per data directory.
+	auraSagaMu sync.Mutex
+	auraSaga   *auraSagaRuntime
+	// auraSagaUI replaces uiFiles as the source of story packs in tests.
+	auraSagaUI fs.FS
+	// auraSagaLLMOverride replaces the model client in tests.
+	auraSagaLLMOverride llm.ChatClient
+	// auraSagaTTSOverride replaces the speech synthesis in tests (read by the narrate handler).
+	auraSagaTTSOverride func(ctx context.Context, cfg tools.TTSConfig, text string) ([]byte, string, error)
+
 	// Docker Manager: the host registry and its SQLite store (docker_manager.db).
 	// DockerHosts stays nil when the store could not be opened; DockerStacks (the
 	// stacks service on the same database) stays nil when it could not be opened.
