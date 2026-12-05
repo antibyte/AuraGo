@@ -231,5 +231,14 @@
         return done(errors, value);
     }
 
-    SG.aiValidate = { window: checkWindow, talk: checkTalk, scriptOk: scriptOk };
+    // The model's choice among n numbered sentences: an integer from 0 (none) to n.
+    function checkIntent(payload, n) {
+        const p = isObj(payload) ? payload : {};
+        const max = Number.isInteger(n) && n > 0 ? n : 0;
+        if (!Number.isInteger(p.choice)) return done(['choice: not an integer'], {});
+        if (p.choice < 0 || p.choice > max) return done(['choice: outside 0 to ' + max], {});
+        return done([], { choice: p.choice });
+    }
+
+    SG.aiValidate = { window: checkWindow, talk: checkTalk, intent: checkIntent, scriptOk: scriptOk };
 })(typeof window !== 'undefined' ? window : globalThis);

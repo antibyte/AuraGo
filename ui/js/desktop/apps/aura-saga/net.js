@@ -58,7 +58,23 @@
         return NAME_RE.test(file) ? file + '.webp' : '';
     }
 
+    const API_BASE = '/api/desktop/aura-saga/';
+    const API_NAMES = Object.freeze(['meta', 'ai/model', 'ai/window', 'ai/talk', 'ai/intent', 'narrate']);
+    const API_RE = /^\/api\/desktop\/aura-saga\/(meta(\?locale=[a-z]{2})?|ai\/model|ai\/window|ai\/talk|ai\/intent|narrate)$/;
+
+    // The server API of the AI and the narrator: a fixed name, no version parameter, a query only for `meta`.
+    function apiPath(name, query) {
+        if (API_NAMES.indexOf(name) === -1) return '';
+        if (query === undefined || query === null) return API_BASE + name;
+        if (name !== 'meta' || typeof query !== 'object') return '';
+        const keys = Object.keys(query);
+        if (keys.length !== 1 || keys[0] !== 'locale') return '';
+        const l = locale(query.locale);
+        return l ? API_BASE + name + '?locale=' + l : '';
+    }
+
     const paths = {
+        api: apiPath,
         shelf: function () {
             return url(BASE + 'shelf.json');
         },
@@ -173,6 +189,129 @@
         });
     }
 
+    const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
+    const MAX_PARTS = 64;
+    const CODE_RE = /^[a-z_]{1,40}$/;
+
+    function headerOf(res, name) {
+        const h = res && res.headers && typeof res.headers.get === 'function' ? res.headers.get(name) : null;
+        return typeof h === 'string' ? h : '';
+    }
+
+    // The `code` of an error body, when the body is JSON that carries one; else ''.
+    function codeOf(text) {
+        try {
+            const v = JSON.parse(text);
+            return v && typeof v.code === 'string' && CODE_RE.test(v.code) ? v.code : '';
+        } catch (err) {
+            return '';
+        }
+    }
+
+    function exchange(target, body, opts, audio) {
+        const o = opts || {};
+        const method = o.method === undefined ? 'POST' : o.method;
+        const maxChars = positive(o.maxChars, DEFAULTS.maxChars);
+        const timeoutMs = positive(o.timeoutMs, DEFAULTS.jsonMs);
+        const base = audio ? { ok: false, value: null, parts: 0, cached: false } : { ok: false, value: null };
+        const bad = function (error, status, code) {
+            return Object.assign({}, base, { status: status || 0, error: error, code: code || '' });
+        };
+        let payload;
+        try {
+            payload = method === 'GET' ? undefined : JSON.stringify(body);
+        } catch (err) {
+            payload = undefined;
+        }
+        const allowed = method === 'POST' || method === 'PUT' || (method === 'GET' && !audio);
+        if (typeof target !== 'string' || !API_RE.test(target) || !allowed || (method !== 'GET' && typeof payload !== 'string')) {
+            return Promise.resolve(bad('path'));
+        }
+        let controller = null;
+        return guarded(o, timeoutMs, function (finish) {
+            if (typeof AbortController === 'function') controller = new AbortController();
+            const headers = { Accept: audio ? 'audio/*, application/json' : 'application/json' };
+            if (payload !== undefined) headers['Content-Type'] = 'application/json';
+            fetch(target, {
+                method: method,
+                credentials: 'same-origin',
+                headers: headers,
+                body: payload,
+                signal: controller ? controller.signal : undefined
+            }).then(function (res) {
+                const status = res && typeof res.status === 'number' ? res.status : 0;
+                if (status === 204) {
+                    finish(Object.assign({}, base, { ok: true, status: status, error: '', code: '' }));
+                    return null;
+                }
+                if (status < 200 || status > 299) {
+                    return res.text().then(function (text) {
+                        finish(bad('http', status, typeof text === 'string' && text.length <= maxChars ? codeOf(text) : ''));
+                    }, function () {
+                        finish(bad('http', status));
+                    });
+                }
+                const length = Number(headerOf(res, 'content-length'));
+                if (audio) {
+                    if (headerOf(res, 'content-type').toLowerCase().indexOf('audio/') !== 0) {
+                        finish(bad('type', status));
+                        return null;
+                    }
+                    if (Number.isFinite(length) && length > MAX_AUDIO_BYTES) {
+                        finish(bad('size', status));
+                        return null;
+                    }
+                    return res.arrayBuffer().then(function (buf) {
+                        if (!buf || typeof buf.byteLength !== 'number' || buf.byteLength > MAX_AUDIO_BYTES) {
+                            finish(bad('size', status));
+                            return;
+                        }
+                        const parts = Number(headerOf(res, 'x-saga-parts'));
+                        finish({
+                            ok: true, value: buf, status: status, error: '', code: '',
+                            parts: Number.isInteger(parts) && parts > 0 && parts <= MAX_PARTS ? parts : 0,
+                            cached: headerOf(res, 'x-saga-cached') === '1'
+                        });
+                    });
+                }
+                if (Number.isFinite(length) && length > maxChars * 4) {
+                    finish(bad('size', status));
+                    return null;
+                }
+                return res.text().then(function (text) {
+                    if (typeof text !== 'string' || text.length > maxChars) {
+                        finish(bad('size', status));
+                        return;
+                    }
+                    let value;
+                    try {
+                        value = JSON.parse(text);
+                    } catch (err) {
+                        finish(bad('json', status));
+                        return;
+                    }
+                    finish({ ok: true, value: value, status: status, error: '', code: '' });
+                });
+            }).catch(function () {
+                finish(bad('network'));
+            });
+        }, function () {
+            if (controller) controller.abort();
+        }).then(function (r) {
+            return Object.assign({}, base, { status: 0, error: '', code: '' }, r);
+        });
+    }
+
+    // JSON call to the server API (POST by default; PUT, or GET without a body). Never rejects.
+    function send(target, body, opts) {
+        return exchange(target, body, opts, false);
+    }
+
+    // The same request for the narrator: expects audio bytes (status 204 means nothing to speak).
+    function speech(target, body, opts) {
+        return exchange(target, body, opts, true);
+    }
+
     function image(target, opts) {
         const o = opts || {};
         const timeoutMs = positive(o.timeoutMs, DEFAULTS.imageMs);
@@ -199,5 +338,5 @@
         });
     }
 
-    SG.net = { url: url, paths: paths, json: json, image: image };
+    SG.net = { url: url, paths: paths, json: json, send: send, speech: speech, image: image };
 })(typeof window !== 'undefined' ? window : globalThis);

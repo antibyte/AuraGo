@@ -176,4 +176,15 @@ await check('V4 script check counts every foreign letter', () => {
     assert.equal(s('Der Fährmann wartet am Steg und sagt zu dem müden Reisenden nur ein einziges Wort: ' + CP(0x3b1), 'de'), true, 'one greek letter in de');
 });
 
+await check('intent choice is an integer from 0 to n', () => {
+    assert.deepEqual(plain(SG.aiValidate.intent({ choice: 2, extra: 1 }, 3)), { ok: true, errors: [], value: { choice: 2 } });
+    assert.equal(SG.aiValidate.intent({ choice: 0 }, 3).value.choice, 0);
+    for (const bad of [{ choice: 4 }, { choice: -1 }, { choice: 1.5 }, { choice: '2' }, { choice: null }, {}, null, 'x']) {
+        const r = plain(SG.aiValidate.intent(bad, 3));
+        assert.equal(r.ok, false, JSON.stringify(bad));
+        assert.equal(r.errors.length, 1);
+    }
+    assert.equal(SG.aiValidate.intent({ choice: 1 }, 0).ok, false, 'no sentences offered');
+});
+
 summary();

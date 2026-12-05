@@ -333,4 +333,106 @@ await check('net builds versioned same-origin paths only; bad ids give path erro
     }
 });
 
+await check('net.paths.api, send and speech: paths, bodies, codes, audio, timeouts', async () => {
+    const { SG, env } = loadApp(['kit', 'net'], { buildVersion: '1.2.3' });
+    const { net } = SG;
+    const api = net.paths.api;
+    assert.equal(api('ai/window'), '/api/desktop/aura-saga/ai/window');
+    assert.equal(api('meta', { locale: 'de' }), '/api/desktop/aura-saga/meta?locale=de');
+    assert.equal(api('meta'), '/api/desktop/aura-saga/meta');
+    for (const [name, query] of [['nope'], ['../x'], [''], [null], ['meta', { locale: 'xx' }], ['meta', { locale: 'de', a: 1 }], ['ai/talk', { locale: 'de' }], ['meta', 'de']]) {
+        assert.equal(api(name, query), '', String(name) + JSON.stringify(query));
+    }
+    const run = async (p, ms) => {
+        if (ms) env.advance(ms);
+        await env.settle();
+        return p;
+    };
+    const W = api('ai/window');
+
+    env.json(W, { id: 'a1', paragraphs: ['x'] });
+    let r = await run(net.send(W, { story: 'probe', n: 1 }));
+    assert.deepEqual(j(r), { ok: true, value: { id: 'a1', paragraphs: ['x'] }, status: 200, error: '', code: '' });
+    let call = env.requests('/api/desktop/aura-saga/ai/window')[0];
+    assert.deepEqual([call.url, call.method, call.opts.credentials], [W, 'POST', 'same-origin']);
+    assert.equal(call.headers['content-type'], 'application/json');
+    assert.deepEqual(call.json, { story: 'probe', n: 1 });
+
+    env.route(api('ai/model'), { json: { choice: {} } });
+    r = await run(net.send(api('ai/model'), { provider: '', model: '' }, { method: 'PUT' }));
+    assert.equal(env.fetches[env.fetches.length - 1].method, 'PUT');
+    r = await run(net.send(api('ai/model'), null, { method: 'GET' }));
+    call = env.fetches[env.fetches.length - 1];
+    assert.deepEqual([call.method, call.body, 'content-type' in call.headers], ['GET', undefined, false]);
+    for (const method of ['DELETE', 'post', 'PATCH']) {
+        const n = env.fetches.length;
+        r = await run(net.send(W, {}, { method }));
+        assert.deepEqual([r.ok, r.error, env.fetches.length], [false, 'path', n], method);
+    }
+
+    for (const [status, code] of [[429, 'budget'], [403, 'ai_off'], [413, 'too_large'], [502, 'invalid']]) {
+        env.route(W, { status, code });
+        r = await run(net.send(W, {}));
+        assert.deepEqual([r.ok, r.status, r.error, r.code, r.value], [false, status, 'http', code, null]);
+    }
+    env.route(W, { status: 500, text: 'not json' });
+    r = await run(net.send(W, {}));
+    assert.deepEqual([r.ok, r.status, r.code], [false, 500, '']);
+    env.route(W, { status: 400, json: { error: 'x', code: 'Bad Code!' } });
+    r = await run(net.send(W, {}));
+    assert.equal(r.code, '', 'a code outside the pattern is dropped');
+    env.route(W, { status: 204 });
+    r = await run(net.send(W, {}));
+    assert.deepEqual([r.ok, r.value, r.status], [true, null, 204]);
+    env.route(W, { text: '{"a":' });
+    r = await run(net.send(W, {}));
+    assert.deepEqual([r.ok, r.error], [false, 'json']);
+    env.route(W, { text: JSON.stringify({ pad: 'x'.repeat(200) }) });
+    r = await run(net.send(W, {}, { maxChars: 100 }));
+    assert.deepEqual([r.ok, r.error], [false, 'size']);
+    env.route(W, { reject: 'offline' });
+    r = await run(net.send(W, {}));
+    assert.deepEqual([r.ok, r.error, r.code], [false, 'network', '']);
+    env.route(W, { hang: true });
+    r = await run(net.send(W, {}, { timeoutMs: 500 }), 500);
+    assert.deepEqual([r.ok, r.error, r.code], [false, 'timeout', '']);
+    const ctl = new AbortController();
+    const p = net.send(W, {}, { signal: ctl.signal });
+    await env.settle();
+    ctl.abort();
+    r = await p;
+    assert.deepEqual([r.ok, r.error], [false, 'abort']);
+
+    // speech
+    const N = api('narrate');
+    env.route(N, { bytes: [1, 2, 3, 4], headers: { 'Content-Type': 'audio/mpeg', 'X-Saga-Parts': '3', 'X-Saga-Cached': '1' } });
+    r = await run(net.speech(N, { part: 0 }));
+    assert.equal(r.ok, true);
+    assert.deepEqual([r.parts, r.cached, r.status, r.error, r.code], [3, true, 200, '', '']);
+    assert.deepEqual(Array.from(new Uint8Array(r.value)), [1, 2, 3, 4]);
+    assert.equal(env.fetches[env.fetches.length - 1].headers.accept.indexOf('audio/') >= 0, true);
+    env.route(N, { bytes: [9], headers: { 'content-type': 'audio/wav', 'X-Saga-Parts': '1' } });
+    r = await run(net.speech(N, {}));
+    assert.deepEqual([r.ok, r.parts, r.cached], [true, 1, false]);
+    env.route(N, { status: 204, headers: { 'X-Saga-Parts': '0' } });
+    r = await run(net.speech(N, {}));
+    assert.deepEqual(j(r), { ok: true, value: null, parts: 0, cached: false, status: 204, error: '', code: '' });
+    env.route(N, { bytes: [1], headers: { 'Content-Type': 'text/html' } });
+    r = await run(net.speech(N, {}));
+    assert.deepEqual([r.ok, r.error, r.value], [false, 'type', null]);
+    env.route(N, { bytes: [1], headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(8 * 1024 * 1024 + 1) } });
+    r = await run(net.speech(N, {}));
+    assert.deepEqual([r.ok, r.error], [false, 'size']);
+    env.route(N, { status: 422, code: 'language' });
+    r = await run(net.speech(N, {}));
+    assert.deepEqual([r.ok, r.status, r.code, r.parts, r.value], [false, 422, 'language', 0, null]);
+    env.route(N, { hang: true });
+    r = await run(net.speech(N, {}, { timeoutMs: 800 }), 800);
+    assert.deepEqual([r.ok, r.error, r.parts], [false, 'timeout', 0]);
+    r = await run(net.speech(N, {}, { method: 'GET' }));
+    assert.equal(r.error, 'path', 'speech is never a GET');
+    r = await run(net.speech('https://evil.test/x', {}));
+    assert.equal(r.error, 'path');
+});
+
 summary();

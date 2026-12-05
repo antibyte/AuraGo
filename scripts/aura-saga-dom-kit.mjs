@@ -65,7 +65,12 @@
 //   env.route(match, spec)   match: path string without query, RegExp (tested on the full url) or function(url, opts);
 //                            spec: { status = 200, json, text, headers, delay (ms), hang, reject: 'message' } or a function
 //                            (url, opts) returning a spec. An unrouted request answers 404. env.json(path, value, extra)
-//                            is the short form. env.fetches = [{ url, path, opts }] records every call.
+//                            is the short form. env.fetches = [{ url, path, opts, method, headers, body, json }] records every call
+//                            (headers: lower-case names; json: the request body parsed, else undefined); env.requests(path) filters them.
+//                            More spec fields: code ('budget': a JSON error body { error, code }, give it with a status), bytes (an array
+//                            of byte values for arrayBuffer(); the text body is the default), status 204 (empty), hang (never answers;
+//                            a client timeout on the fake clock ends it). A json or code body gets Content-Type application/json unless
+//                            headers say otherwise; headers: { 'Content-Type': 'audio/mpeg', 'X-Saga-Parts': '2', 'X-Saga-Cached': '1' }.
 //   Images: env.images.set(path, { w, h, delay } | { error: true } | { hang: true }); env.images.default (null = error);
 //   env.images.requests = [url]. An Image loads on the fake clock (env.advance / settle).
 //
@@ -948,6 +953,8 @@ export function createEnv(opts = {}) {
     env.fetches = [];
     env.route = (match, spec) => { const r = { match, spec }; routes.push(r); return r; };
     env.json = (p, value, extra) => env.route(p, Object.assign({ json: value }, extra));
+    // Calls recorded for a path (without query): [{ url, path, opts, method, headers (lower-case names), body, json }].
+    env.requests = (p) => env.fetches.filter((f) => f.path === p);
     const pathOf = (url) => String(url).split('?')[0];
     const findRoute = (url, o) => {
         for (let i = routes.length - 1; i >= 0; i -= 1) {
@@ -958,7 +965,11 @@ export function createEnv(opts = {}) {
         return { status: 404, text: '' };
     };
     const fakeFetch = (url, o) => {
-        env.fetches.push({ url: String(url), path: pathOf(url), opts: o });
+        const sent = {};
+        for (const k of Object.keys((o && o.headers) || {})) sent[k.toLowerCase()] = String(o.headers[k]);
+        let parsed;
+        try { parsed = o && typeof o.body === 'string' ? JSON.parse(o.body) : undefined; } catch (err) { parsed = undefined; }
+        env.fetches.push({ url: String(url), path: pathOf(url), opts: o, method: (o && o.method) || 'GET', headers: sent, body: o ? o.body : undefined, json: parsed });
         return new Promise((resolve, reject) => {
             const signal = o && o.signal;
             let settled = false;
@@ -969,15 +980,19 @@ export function createEnv(opts = {}) {
             if (spec.hang) return;
             const answer = () => {
                 if (spec.reject) { done(reject, new TypeError(String(spec.reject))); return; }
-                const body = spec.json !== undefined ? JSON.stringify(spec.json) : (spec.text === undefined ? '' : String(spec.text));
+                const body = spec.json !== undefined ? JSON.stringify(spec.json)
+                    : (spec.code !== undefined ? JSON.stringify({ error: 'failed', code: spec.code }) : (spec.text === undefined ? '' : String(spec.text)));
                 const status = spec.status === undefined ? 200 : spec.status;
                 const headers = Object.assign({}, spec.headers);
                 const lower = {};
                 for (const k of Object.keys(headers)) lower[k.toLowerCase()] = String(headers[k]);
+                if ((spec.json !== undefined || spec.code !== undefined) && !('content-type' in lower)) lower['content-type'] = 'application/json';
+                const bytes = spec.bytes !== undefined ? Uint8Array.from(spec.bytes) : new TextEncoder().encode(body);
                 done(resolve, {
                     status, ok: status >= 200 && status < 300, statusText: '', url: String(url),
                     headers: { get: (k) => (Object.prototype.hasOwnProperty.call(lower, String(k).toLowerCase()) ? lower[String(k).toLowerCase()] : null) },
                     text: () => Promise.resolve(body),
+                    arrayBuffer: () => Promise.resolve(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)),
                     json: () => Promise.resolve().then(() => JSON.parse(body))
                 });
             };
