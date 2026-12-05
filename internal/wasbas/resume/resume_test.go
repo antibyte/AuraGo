@@ -1,12 +1,18 @@
 package resume
 
 import (
+	"flag"
+	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
 )
+
+var update = flag.Bool("update", false, "rewrite the testdata/l2 goldens")
 
 func constI32(b *ir.Block, x int64) *ir.Value {
 	v := b.NewValue(ir.OpConstI32, ir.I32)
@@ -235,5 +241,173 @@ func TestLiveness(t *testing.T) {
 	}
 	if in2 := l.in[b2]; !in2.has(l.index[x]) || !in2.has(l.index[s]) {
 		t.Error("live-in of the latch must contain x and s")
+	}
+}
+
+// sleepModule: $main keeps x = 7 live across Sleep 5 and stores x + x in @g.
+func sleepModule() *ir.Module {
+	m := ir.NewModule("sleep")
+	g := m.AddGlobal("g", ir.I32)
+	main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+	b := main.Entry()
+	x := constI32(b, 7)
+	callHost(m, b, "wb.sleep", ir.Void, constI32(b, 5))
+	y := b.NewValue(ir.OpAdd, ir.I32, x, x)
+	gs := b.NewValue(ir.OpGlobalSet, ir.Void, y)
+	gs.Global = g
+	b.SetReturn()
+	return m
+}
+
+// askModule: $main prints Ask(3); Ask reads a line, stores its param in @g and returns the line.
+func askModule() *ir.Module {
+	m := ir.NewModule("ask")
+	str := ir.Ref(m.StrType())
+	g := m.AddGlobal("g", ir.I32)
+	main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+	ask := m.NewFunc("Ask", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{str})
+	mb := main.Entry()
+	line := call(mb, ask, constI32(mb, 3))
+	callHost(m, mb, "wb.print_str", ir.Void, line)
+	mb.SetReturn()
+	ab := ask.Entry()
+	in := callHost(m, ab, "wb.input_line", str)
+	gs := ab.NewValue(ir.OpGlobalSet, ir.Void, ab.Params[0])
+	gs.Global = g
+	ab.SetReturn(in)
+	return m
+}
+
+func TestL2Goldens(t *testing.T) {
+	cases := []struct {
+		name  string
+		build func() *ir.Module
+	}{
+		{"sleep", sleepModule},
+		{"ask", askModule},
+	}
+	for _, c := range cases {
+		m := c.build()
+		if err := ir.Verify(m); err != nil {
+			t.Fatalf("%s: input does not verify: %v", c.name, err)
+		}
+		if err := Lower(m, Options{Profile: ir.ProfileRelease}); err != nil {
+			t.Fatalf("%s: Lower: %v", c.name, err)
+		}
+		got := strings.TrimRight(ir.Print(m), "\n") + "\n"
+		path := filepath.Join("..", "testdata", "l2", c.name+".l2.ir")
+		if *update {
+			if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			continue
+		}
+		want, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("%s: %v (run with -update to create it)", c.name, err)
+		}
+		if got != string(want) {
+			t.Errorf("%s: L2 differs from %s\n--- got ---\n%s--- want ---\n%s", c.name, path, got, want)
+		}
+	}
+}
+
+func countOps(m *ir.Module, op ir.Op) int {
+	n := 0
+	for _, f := range m.Funcs {
+		for _, b := range f.Blocks {
+			for _, v := range b.Values {
+				if v.Op == op {
+					n++
+				}
+			}
+		}
+	}
+	return n
+}
+
+func resumableNames(m *ir.Module) []string {
+	var out []string
+	for _, f := range m.Funcs {
+		if f.Resumable {
+			out = append(out, f.Name)
+		}
+	}
+	return out
+}
+
+func TestLowerProfiles(t *testing.T) {
+	m, _ := loopModule()
+	if err := Lower(m, Options{Profile: ir.ProfileRelease}); err != nil {
+		t.Fatal(err)
+	}
+	if m.Level != ir.L2 || m.Profile != ir.ProfileRelease || len(resumableNames(m)) != 0 || countOps(m, ir.OpFuelDec) != 0 {
+		t.Errorf("release: level %s profile %s resumable %v", m.Level, m.Profile, resumableNames(m))
+	}
+	m, _ = loopModule()
+	if err := Lower(m, Options{Profile: ir.ProfileIDERun}); err != nil {
+		t.Fatal(err)
+	}
+	if got := resumableNames(m); !reflect.DeepEqual(got, []string{"$main"}) || countOps(m, ir.OpFuelDec) != 1 {
+		t.Errorf("ide: resumable %v, %d fuel.dec\n%s", got, countOps(m, ir.OpFuelDec), ir.Print(m))
+	}
+	if m.Funcs[0].NumStates != 1 || m.Funcs[0].Frame == nil || m.Funcs[0].Frame.Name != "frame_main" {
+		t.Errorf("ide: $main states %d frame %v", m.Funcs[0].NumStates, m.Funcs[0].Frame)
+	}
+}
+
+func TestLowerResumableSets(t *testing.T) {
+	m := callGraphModule()
+	if err := Lower(m, Options{Profile: ir.ProfileRelease}); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := resumableNames(m), []string{"$main", "A", "B"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("release resumable = %v, want %v", got, want)
+	}
+	m = callGraphModule()
+	if err := Lower(m, Options{Profile: ir.ProfileDebug}); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := resumableNames(m), []string{"$main", "A", "B", "C", "E"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("debug resumable = %v, want %v", got, want)
+	}
+	if m.Profile != ir.ProfileDebug {
+		t.Errorf("profile = %s", m.Profile)
+	}
+}
+
+func TestLowerTupleCall(t *testing.T) {
+	m := ir.NewModule("tuple")
+	g := m.AddGlobal("g", ir.I64)
+	main := m.NewFunc("$main", ir.FuncMain, nil, nil)
+	pair := m.NewFunc("Pair", ir.FuncUser, nil, []ir.Type{ir.I32, ir.I64})
+	pb := pair.Entry()
+	c1 := constI32(pb, 4)
+	c2 := pb.NewValue(ir.OpConstI64, ir.I64)
+	c2.AuxInt = 9
+	callHost(m, pb, "wb.sleep", ir.Void, c1)
+	pb.SetReturn(c1, c2)
+	mb := main.Entry()
+	tv := mb.NewValue(ir.OpCall, ir.Tuple(ir.I32, ir.I64))
+	tv.Func = pair
+	k := mb.NewValue(ir.OpConstI64, ir.I64)
+	k.AuxInt = 1
+	a := mb.NewValue(ir.OpExtract, ir.I32, tv)
+	b := mb.NewValue(ir.OpExtract, ir.I64, tv)
+	b.AuxInt = 1
+	x := mb.NewValue(ir.OpExtendS, ir.I64, a)
+	y := mb.NewValue(ir.OpAdd, ir.I64, x, b)
+	z := mb.NewValue(ir.OpAdd, ir.I64, y, k)
+	gs := mb.NewValue(ir.OpGlobalSet, ir.Void, z)
+	gs.Global = g
+	mb.SetReturn()
+	if err := Lower(m, Options{Profile: ir.ProfileRelease}); err != nil {
+		t.Fatalf("Lower: %v\n%s", err, ir.Print(m))
+	}
+	if got := resumableNames(m); !reflect.DeepEqual(got, []string{"$main", "Pair"}) {
+		t.Errorf("resumable = %v", got)
+	}
+	if fr := m.FuncByName("Pair").Frame; len(fr.Fields) != 3 {
+		t.Errorf("Pair frame has %d fields, want state + 2 slots", len(fr.Fields))
 	}
 }

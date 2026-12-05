@@ -1,0 +1,64 @@
+module ask level=L2 profile=release
+
+type $str = string
+type $frame = frame { state: i32 }
+type $frame_main = frame extends $frame { state: i32 }
+type $frame_Ask = frame extends $frame { state: i32, s0: i32 }
+
+import 0 wb.print_str(ref $str) -> ()
+import 1 wb.input_line() -> (ref $str) suspends fetch=wb.res_str
+import 2 wb.res_str() -> (ref $str)
+
+global @g: i32
+
+func @$main() -> () kind=main resumable frame=$frame_main states=1
+b0() resume=-1:
+  v0: i32 = mode.check 2
+  if v0 then b4() else b1()
+b1() resume=-1:
+  v1: i32 = const.i32 3
+  v2: ref $str = call @Ask(v1)
+  v3: i32 = mode.check 1
+  if v3 then b3() else b2(v2)
+b2(v4: ref $str) resume=-1:
+  call.host wb.print_str(v4)
+  return
+b3() resume=-1:
+  frame.save $frame_main 0()
+  return
+b4() resume=-1:
+  v5: ref $frame_main = frame.load $frame_main
+  v6: i32 = struct.get $frame_main.state v5
+  dispatch v6 [b5()]
+b5() resume=0:
+  v7: i32 = const.i32 0
+  v8: ref $str = call @Ask(v7)
+  v9: i32 = mode.check 1
+  if v9 then b3() else b2(v8)
+
+func @Ask(i32) -> (ref $str) kind=user resumable frame=$frame_Ask states=1
+b0(v0: i32) resume=-1:
+  v1: i32 = mode.check 2
+  if v1 then b5() else b1()
+b1() resume=-1:
+  v2: i32 = call.host wb.input_line()
+  if v2 then b4() else b3(v0)
+b2(v3: ref $str) resume=-1:
+  global.set @g, v4
+  return v3
+b3(v4: i32) resume=-1:
+  v5: ref $str = call.host wb.res_str()
+  jump b2(v5)
+b4() resume=-1:
+  mode.set 1
+  frame.save $frame_Ask 0(v0)
+  v6: ref $str = const.null $str
+  return v6
+b5() resume=-1:
+  v7: ref $frame_Ask = frame.load $frame_Ask
+  v8: i32 = struct.get $frame_Ask.state v7
+  dispatch v8 [b6()]
+b6() resume=0:
+  v9: i32 = struct.get $frame_Ask.s0 v7
+  mode.set 0
+  jump b3(v9)
