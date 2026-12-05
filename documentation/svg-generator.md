@@ -10,7 +10,9 @@ The model download takes about 2.8 GB of disk space. The server GPU needs at lea
 
 1. Enable the virtual desktop and **SVG Generator** in Config, then save.
 2. AuraGo prepares the local runtime and downloads the model in the background.
-   Config and SVG Magic display progress. AuraGo retries failed downloads and reuses verified files after a restart.
+   Config and SVG Magic show the current step, selected backend and the transferred
+   bytes for each download. A failed step shows its reason and the next retry
+   when another attempt can help. AuraGo reuses verified files after a restart.
 3. Open **SVG Magic** from the Creative category. Pick an image, drop it on the
    window, or use **Open with → SVG Magic** in File Manager.
 4. Convert it and use **Download SVG** or **Save to desktop**. A new
@@ -29,6 +31,10 @@ The host GPU driver and, in Docker, access to the GPU from the container
 provide the hardware. Downloaded packages and model files are retained in the
 data directory.
 
+The status names the missing package if a source-built executable has no bound
+runtime archive and no compatible prepared runtime. Use an official release
+or the current x86-64 Docker image for automatic provisioning in that case.
+
 The 2048-pixel projector comes from a [llama.cpp change](https://github.com/ggml-org/llama.cpp/pull/33456).
 The prepared build and the published llama.cpp packages share the Go
 supervisor. Promoting this source revision to the published Embeddings and
@@ -44,8 +50,8 @@ Linux package uses the same Debian Bookworm build as the default image.
 ## Verification
 
 `go test ./internal/svggen ./internal/llamacpp ./internal/chibisensei/chatrt`
-covers the backend and shared process API. `TestDesktopSVGMagicBrowser` uses a
-fixture for the Desktop upload, export and cancellation paths. Set
+covers the backend and shared process API. `TestDesktopSVGMagicBrowser` checks
+setup diagnostics in Config and SVG Magic as well as upload, export and cancellation. Set
 `AURAGO_SVG_SMOKE_DATA` to an installed data directory and run
 `go test ./internal/svggen -run '^TestRealSVGMagicGPU$' -v -count=1 -timeout 8m`
 to test the actual model and local GPU.

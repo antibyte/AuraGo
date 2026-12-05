@@ -20,6 +20,9 @@ supervision and prepared-runtime receipts belong to the shared llama.cpp package
 - The server starts setup when SVG Generator is enabled and writable. Select and
   probe a compatible GPU runtime before fetching the two fixed model files.
   Verify their hashes before inference. Image and output bytes belong to the request.
+- Setup status reports the phase, backend, current asset, transferred bytes,
+  failure code and scheduled retry. Mark setup ready after the GPU and model
+  have been verified. Keep raw process and download errors out of the status API.
 - CUDA precedes Vulkan when both have usable memory. Vulkan admission uses the pinned runtime’s UMA evidence to exclude shared system memory. Admit one job per server.
   A verified GPU backend must host all decoder layers and the vision projector.
   Request termination on completion or cancellation. Wait up to ten seconds in

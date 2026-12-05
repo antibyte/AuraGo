@@ -113,7 +113,7 @@ func svgCUDAExecutable(ctx context.Context, dataDir string, progress func(onnxrt
 	}
 	server, err := FindServer(engineDir)
 	if err != nil {
-		return SVGRuntime{}, err
+		return SVGRuntime{}, ErrSVGPackageInvalid
 	}
 	return SVGRuntime{Path: server, LibraryDir: libraryDir, CUDADevice: uuid}, nil
 }

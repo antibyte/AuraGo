@@ -19,6 +19,7 @@ type Status struct {
 	Download         onnxrt.DownloadStatus `json:"download"`
 	Error            string                `json:"error,omitempty"`
 	Build            string                `json:"build"`
+	Setup            SetupStatus           `json:"setup"`
 }
 
 type Manager struct {
@@ -27,6 +28,7 @@ type Manager struct {
 	busy     bool
 	prepared bool
 	status   Status
+	setup    SetupStatus
 }
 
 func runtimeAvailable(dataDir string) bool {
@@ -44,14 +46,23 @@ func (m *Manager) NeedsSetup(dataDir string) bool {
 func (m *Manager) Status(dataDir string) Status {
 	m.mu.Lock()
 	status := m.status
+	prepared := m.dir == dataDir && m.prepared
 	if m.dir != dataDir {
 		status = Status{}
+	} else {
+		status.Setup = m.setup
 	}
 	busy := m.busy
 	m.mu.Unlock()
 	status.Build = llamacpp.PreparedCommit
 	status.RuntimeAvailable = runtimeAvailable(dataDir)
 	status.ModelPresent = modelsPresent(dataDir)
+	if status.Setup.Phase == "" {
+		status.Setup.Phase = setupWaiting
+	}
+	if status.Setup.Error != "" {
+		status.Error = status.Setup.Error
+	}
 	if busy {
 		if status.State == "" {
 			status.State = "busy"
@@ -59,10 +70,14 @@ func (m *Manager) Status(dataDir string) Status {
 		return status
 	}
 	switch {
+	case status.Setup.Error != "":
+		status.State = "setup_failed"
 	case !status.RuntimeAvailable:
 		status.State = "runtime_missing"
 	case !status.ModelPresent:
 		status.State = "model_missing"
+	case !prepared:
+		status.State = "installing"
 	default:
 		status.State = "ready"
 	}
@@ -79,9 +94,14 @@ func (m *Manager) begin(dataDir, state string) bool {
 	if m.dir != dataDir {
 		device = Device{}
 		m.prepared = false
+		m.setup = SetupStatus{}
 	}
 	m.dir = dataDir
 	m.status = Status{State: state, Device: device}
+	if state == "installing" {
+		m.setup = SetupStatus{Phase: setupRuntime}
+		m.status.Device = Device{}
+	}
 	m.busy = true
 	return true
 }
@@ -116,29 +136,35 @@ func (m *Manager) Prepare(ctx context.Context, dataDir string) (err error) {
 	if !m.begin(dataDir, "installing") {
 		return ErrBusy
 	}
-	defer func() {
-		m.mu.Lock()
-		m.prepared = err == nil
-		m.mu.Unlock()
-		m.finish(err)
-	}()
+	defer func() { m.finishSetup(err) }()
 	progress := func(download onnxrt.DownloadStatus) {
 		m.mu.Lock()
 		m.status.Download = download
 		m.mu.Unlock()
 	}
-	_, device, err := probeRuntime(ctx, dataDir, progress)
+	step := func(phase, backend string) {
+		m.mu.Lock()
+		m.setup.Phase = phase
+		m.setup.Backend = backend
+		m.setup.Asset = ""
+		m.status.Download = onnxrt.DownloadStatus{}
+		m.mu.Unlock()
+	}
+	_, device, err := probeRuntime(ctx, dataDir, progress, step)
 	m.mu.Lock()
 	m.status.Device = device
 	m.status.Download = onnxrt.DownloadStatus{}
 	m.mu.Unlock()
-	if errors.Is(err, llamacpp.ErrPreparedRuntime) {
-		return ErrRuntime
-	}
 	if err != nil {
 		return err
 	}
-	if err := installModels(ctx, dataDir, progress); err != nil {
+	step(setupModel, device.Backend)
+	if err := installModels(ctx, dataDir, progress, func(asset string) {
+		m.mu.Lock()
+		m.setup.Asset = asset
+		m.status.Download = onnxrt.DownloadStatus{}
+		m.mu.Unlock()
+	}); err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -162,9 +188,10 @@ func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, pr
 		return "", ErrBusy
 	}
 	defer func() {
-		if errors.Is(err, ErrModel) || errors.Is(err, llamacpp.ErrPreparedRuntime) {
+		if errors.Is(err, ErrModel) || errors.Is(err, llamacpp.ErrPreparedRuntime) || errors.Is(err, llamacpp.ErrSVGPackageInvalid) {
 			m.mu.Lock()
 			m.prepared = false
+			m.setup = SetupStatus{Phase: setupWaiting}
 			m.mu.Unlock()
 		}
 		m.finish(err)

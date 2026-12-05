@@ -23,6 +23,22 @@ var (
 
 var svgReleaseTag = regexp.MustCompile(`^v[0-9][0-9A-Za-z._-]*$`)
 
+var (
+	ErrSVGPlatform       = errors.New("svg runtime platform unsupported")
+	ErrSVGPackageMissing = errors.New("svg runtime package not bound to this build")
+	ErrSVGPackageInvalid = errors.New("invalid svg runtime package receipt")
+)
+
+// SVGPackageError identifies the pinned component whose download or
+// verification failed. Status APIs expose the asset identifier separately.
+type SVGPackageError struct {
+	Asset string
+	Err   error
+}
+
+func (e *SVGPackageError) Error() string { return e.Err.Error() }
+func (e *SVGPackageError) Unwrap() error { return e.Err }
+
 const (
 	SVGMinimumVRAMMiB = 6000 // The driver can reserve part of a 6144 MiB card.
 	SVGMinimumFreeMiB = 4500
@@ -99,6 +115,15 @@ func SVGServer(ctx context.Context, dataDir, backend string, progress func(onnxr
 	}
 	spec, ok := installedSVGAsset(backend)
 	if !ok || dataDir == "" {
+		if progress != nil && backend == "vulkan" && dataDir != "" {
+			if runtime.GOARCH != "amd64" || (runtime.GOOS != "linux" && runtime.GOOS != "windows") {
+				return SVGRuntime{}, ErrSVGPlatform
+			}
+			if _, err := PreparedServer(dataDir, backend, false); err == nil {
+				return SVGRuntime{}, ErrSVGPackageInvalid
+			}
+			return SVGRuntime{}, ErrSVGPackageMissing
+		}
 		return SVGRuntime{}, ErrPreparedRuntime
 	}
 	dir, err := openSVGAsset(ctx, dataDir, spec, progress)
@@ -107,7 +132,7 @@ func SVGServer(ctx context.Context, dataDir, backend string, progress func(onnxr
 	}
 	path, err := checkedPreparedServer(dir, backend, true)
 	if err != nil {
-		return SVGRuntime{}, errors.New("invalid SVG runtime package receipt")
+		return SVGRuntime{}, ErrSVGPackageInvalid
 	}
 	return SVGRuntime{Path: path}, nil
 }
@@ -120,5 +145,9 @@ func openSVGAsset(ctx context.Context, dataDir string, spec onnxrt.AssetSpec, pr
 	if progress == nil {
 		return "", ErrPreparedRuntime
 	}
-	return cache.EnsureRuntime(ctx, spec)
+	dir, err := cache.EnsureRuntime(ctx, spec)
+	if err != nil {
+		return "", &SVGPackageError{Asset: spec.ID, Err: err}
+	}
+	return dir, nil
 }

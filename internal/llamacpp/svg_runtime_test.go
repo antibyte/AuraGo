@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -84,6 +85,16 @@ func TestSVGServerInstallsAndReusesPinnedPackage(t *testing.T) {
 	reused, err := SVGServer(t.Context(), dir, "vulkan", nil)
 	if err != nil || reused != installed {
 		t.Fatalf("installed package was not reused: %+v, %v", reused, err)
+	}
+}
+
+func TestSVGSourceBuildReportsMissingRuntimePackage(t *testing.T) {
+	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" || svgRuntimeRelease != "" {
+		t.Skip("checks a Windows x64 source build with no linked package")
+	}
+	_, err := SVGServer(t.Context(), t.TempDir(), "vulkan", func(onnxrt.DownloadStatus) {})
+	if !errors.Is(err, ErrSVGPackageMissing) {
+		t.Fatalf("want missing release package, got %v", err)
 	}
 }
 

@@ -768,7 +768,7 @@
         },
         'svg-magic': {
             styles: appStyles('/css/desktop-app-svg-magic.css'),
-            scripts: ['/js/desktop/apps/svg-magic.js']
+            scripts: ['/cfg/svg_magic_status.js', '/js/desktop/apps/svg-magic.js']
         },
         'disk-management': {
             styles: appStyles('/css/desktop-app-disk-management.css'),
