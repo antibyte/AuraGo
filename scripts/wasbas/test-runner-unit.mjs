@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import { loadRuntime, REPO_ROOT, RUNTIME_DIR } from './node-host.mjs';
 
 // The browser-only runtime files, loaded after core.js and console.js like the runner page does.
-const BROWSER_FILES = ['screen-view.js'];
+const BROWSER_FILES = ['screen-view.js', 'runner.js'];
 const LINE_BUDGET = 1100;
 const NUL = String.fromCharCode(0);
 const ESC = String.fromCharCode(27);
@@ -147,6 +147,257 @@ check('screen-view.js exports the view factory and the palette names', () => {
   assert.deepEqual(R.screenPalette, Array.from({ length: 16 }, (_, i) => '--wb-c' + i));
   assert.ok(Object.isFrozen(R.screenPalette));
   assert.equal(R.modules.screen, undefined, 'screen-view.js must not register a host module');
+});
+
+// --- runner.js (Task C3) ---
+
+// The hand-assembled module of scripts/wasbas/test-runtime-unit.mjs: wb_main prints "Hi" from its data
+// segment and returns wb.sleep(7); wb_resume raises runtime error 9 at statement 3 (line 4 of TEST_MAP).
+const TEST_MODULE = [
+  '0061736d01000000',
+  '01130460027f7f0060017f017f6000017f60017f00',
+  '022903027762097072696e745f737472000002776205736c65657000010277620872745f6572726f720000',
+  '030403020203',
+  '0503010001',
+  '072e04066d656d6f727902000777625f6d61696e00030977625f726573756d6500040b77625f7365745f6675656c0005',
+  '0a1e030c00411041021000410710010b0900410941031002000b050020001a0b',
+  '0b0a010041100b0448006900',
+].join('');
+const TEST_MAP = { version: 1, profile: 'ide', files: ['t.bas'], stmts: [[0, 1, 1, 1, 5], [0, 2, 1, 2, 5], [0, 3, 1, 3, 5], [0, 4, 1, 4, 5]], funcs: [], offsets: [] };
+
+function hexBytes(hex) {
+  return Uint8Array.from(hex.match(/../g), (h) => parseInt(h, 16));
+}
+
+// fakeEnv records what a session posts and hands every wait, tick and frame to the test, which fires them by
+// hand (entry.fn()) and can see whether the session cancelled them; now() is env.clock, localSeconds() is
+// env.seconds.
+function fakeEnv(overrides) {
+  const env = { posted: [], waits: [], ticks: [], frames: [], renders: [], focused: 0, clock: 0, seconds: 3600.5 };
+  const later = (list, extra) => (fn) => {
+    const entry = Object.assign({ fn, cancelled: false }, extra);
+    list.push(entry);
+    return () => {
+      entry.cancelled = true;
+    };
+  };
+  env.post = (msg) => env.posted.push(msg);
+  env.now = () => env.clock;
+  env.localSeconds = () => env.seconds;
+  env.view = { render: (screen, input) => env.renders.push({ screen, input }) };
+  env.wait = (ms, fn) => later(env.waits, { ms })(fn);
+  env.tick = later(env.ticks);
+  env.frame = later(env.frames);
+  env.focus = () => {
+    env.focused++;
+  };
+  return Object.assign(env, overrides || {});
+}
+
+// fakeInstantiate turns a JS program into env.instantiate: body(wb, io) returns {main, resume}. io.print
+// writes text into the fake memory at 4096 and calls wb.print_str; io.str(len) reads a string result that the
+// host wrote at the scratch base 16.
+function fakeInstantiate(body) {
+  return async (bytes, imports) => {
+    const wb = imports.wb;
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    const io = {
+      print(text) {
+        const units = new Uint16Array(memory.buffer, 4096, text.length);
+        for (let i = 0; i < text.length; i++) units[i] = text.charCodeAt(i);
+        wb.print_str(4096, text.length);
+      },
+      str(len) {
+        return String.fromCharCode(...new Uint16Array(memory.buffer, 16, len));
+      },
+    };
+    const program = body(wb, io);
+    return { exports: { memory, wb_set_fuel() {}, wb_main: program.main, wb_resume: program.resume } };
+  };
+}
+
+function runMsg(runId, wasm) {
+  return { type: 'wb:run', runId, wasm: wasm || new ArrayBuffer(8), debugMap: TEST_MAP, profile: 'ide', fuel: 1000 };
+}
+
+const types = (env) => env.posted.map((m) => m.type);
+
+check('checkRunnerMessage accepts the three IDE messages and cleans wb:run', () => {
+  const C = R.checkRunnerMessage;
+  assert.equal(C(null), null);
+  assert.equal(C([]), null);
+  assert.equal(C({ type: 'wb:stop' }), null);
+  assert.equal(C({ type: 'wb:stop', runId: '' }), null);
+  assert.equal(C({ type: 'wb:stop', runId: 'x'.repeat(65) }), null);
+  assert.equal(C({ type: 'wb:exit', runId: 'a' }), null);
+  assert.deepEqual(C({ type: 'wb:stop', runId: 'a', extra: 1 }), { type: 'wb:stop', runId: 'a' });
+  assert.deepEqual(C({ type: 'wb:focus', runId: 'a' }), { type: 'wb:focus', runId: 'a' });
+  assert.equal(C({ type: 'wb:run', runId: 'a', wasm: new Uint8Array(4) }), null);
+  assert.equal(C({ type: 'wb:run', runId: 'a', wasm: new ArrayBuffer(0) }), null);
+  const wasm = new ArrayBuffer(4);
+  assert.deepEqual(C({ type: 'wb:run', runId: 'a', wasm, fuel: 0.5, profile: 'fast', debugMap: [] }), { type: 'wb:run', runId: 'a', wasm, debugMap: {}, profile: 'ide', fuel: 1000000 });
+  const kept = C({ type: 'wb:run', runId: 'a', wasm, fuel: 500, profile: 'release', debugMap: TEST_MAP });
+  assert.deepEqual([kept.fuel, kept.profile, kept.debugMap], [500, 'release', TEST_MAP]);
+});
+
+check('runnerExitInfo maps exceptions like node-host and positions errors through the debug map', () => {
+  const X = R.runnerExitInfo;
+  assert.deepEqual(X(new R.WasBasExit(3), TEST_MAP), { status: 'done', exitCode: 3, error: null, detail: '' });
+  assert.deepEqual(X(new R.WasBasRuntimeError(9, 3), TEST_MAP), { status: 'error', exitCode: 0, error: { number: 9, message: 'Subscript out of range', line: 4, col: 1, file: 't.bas' }, detail: '' });
+  assert.deepEqual(X(new R.WasBasRuntimeError(11, 99), TEST_MAP).error, { number: 11, message: 'Division by zero', line: 0, col: 0, file: '' });
+  assert.deepEqual(X(new RangeError('Maximum call stack size exceeded'), TEST_MAP).error, { number: 28, message: 'Out of stack space', line: 0, col: 0, file: '' });
+  const firefox = new Error('too much recursion');
+  firefox.name = 'InternalError';
+  assert.equal(X(firefox, TEST_MAP).error.number, 28);
+  assert.deepEqual(X(new R.WasBasStop(), TEST_MAP), { status: 'stopped', exitCode: 0, error: null, detail: '' });
+  assert.deepEqual(X(new TypeError('boom'), null), { status: 'trap', exitCode: 0, error: null, detail: 'TypeError: boom' });
+});
+
+check('a session runs the test module: started, a real 7 ms wait, then stdout and the mapped error', async () => {
+  const env = fakeEnv();
+  const session = R.createRunnerSession(env);
+  await session.handle({ type: 'wb:run', runId: 'r1', wasm: hexBytes(TEST_MODULE).buffer, debugMap: TEST_MAP, profile: 'ide', fuel: 1000 });
+  assert.deepEqual(types(env), ['wb:started']);
+  assert.equal(env.focused, 1);
+  assert.equal(env.waits.length, 1);
+  assert.equal(env.waits[0].ms, 7);
+  env.waits[0].fn();
+  assert.deepEqual(types(env), ['wb:started', 'wb:stdout', 'wb:exit']);
+  assert.equal(env.posted[1].text, 'Hi');
+  assert.deepEqual(env.posted[2], { type: 'wb:exit', runId: 'r1', status: 'error', exitCode: 0, error: { number: 9, message: 'Subscript out of range', line: 4, col: 1, file: 't.bas' }, detail: '' });
+  assert.ok(env.renders.length >= 1);
+  assert.equal(env.renders.at(-1).screen.render(), 'Hi\n');
+  assert.equal(env.frames.every((f) => f.cancelled), true, 'the exit renders at once and drops the pending frame');
+});
+
+check('wb:stop during a sleep cancels the wait and ends with stopped; other run ids are ignored', async () => {
+  const env = fakeEnv();
+  const session = R.createRunnerSession(env);
+  await session.handle({ type: 'wb:run', runId: 'r2', wasm: hexBytes(TEST_MODULE).buffer, debugMap: TEST_MAP });
+  session.handle({ type: 'wb:stop', runId: 'other' });
+  assert.equal(env.waits[0].cancelled, false);
+  session.handle({ type: 'wb:stop', runId: 'r2' });
+  assert.equal(env.waits[0].cancelled, true);
+  assert.deepEqual(types(env), ['wb:started', 'wb:stdout', 'wb:exit']);
+  assert.deepEqual(env.posted[2], { type: 'wb:exit', runId: 'r2', status: 'stopped', exitCode: 0, error: null, detail: '' });
+  env.waits[0].fn();
+  session.handle({ type: 'wb:stop', runId: 'r2' });
+  assert.equal(env.posted.length, 3);
+});
+
+check('Input runs the line editor; Enter echoes the line through host.perform and resumes', async () => {
+  let got = null;
+  const env = fakeEnv({
+    instantiate: fakeInstantiate((wb, io) => ({
+      main() {
+        io.print('Name? ');
+        return wb.input_line();
+      },
+      resume() {
+        got = io.str(wb.res_str());
+        io.print('Hello ' + got);
+        return 0;
+      },
+    })),
+  });
+  const session = R.createRunnerSession(env);
+  await session.handle(runMsg('r3'));
+  assert.deepEqual(types(env), ['wb:started', 'wb:stdout', 'wb:status']);
+  assert.equal(env.posted[1].text, 'Name? ');
+  assert.equal(env.posted[2].state, 'input');
+  for (const k of ['B', 'o', 'b', 'Backspace', 'x']) assert.equal(session.keydown(key(k)), true, k);
+  assert.equal(session.keydown(key('ArrowUp')), false);
+  env.frames.at(-1).fn();
+  assert.deepEqual(env.renders.at(-1).input, { text: 'Box', cursor: 3 });
+  assert.equal(session.keydown(key('Enter')), true);
+  assert.equal(got, 'Box');
+  assert.deepEqual(types(env).slice(3), ['wb:status', 'wb:stdout', 'wb:exit']);
+  assert.equal(env.posted[3].state, 'running');
+  assert.equal(env.posted[4].text, 'Box\nHello Box');
+  assert.equal(env.posted[5].status, 'done');
+  assert.equal(env.renders.at(-1).input, null);
+  assert.equal(env.renders.at(-1).screen.render(), 'Name? Box\nHello Box\n');
+});
+
+check('Sleep without a duration waits for a key that stays in the InKey queue; Timer is local time', async () => {
+  const seen = [];
+  const env = fakeEnv({
+    instantiate: fakeInstantiate((wb, io) => ({
+      main() {
+        return wb.sleep(-1);
+      },
+      resume() {
+        for (let i = 0; i < 4; i++) seen.push(io.str(wb.inkey()));
+        seen.push(wb.timer());
+        return 0;
+      },
+    })),
+  });
+  const session = R.createRunnerSession(env);
+  assert.equal(session.keydown(key('a')), false, 'no run: nothing is queued');
+  await session.handle(runMsg('r4'));
+  assert.deepEqual(types(env), ['wb:started', 'wb:status']);
+  assert.equal(env.posted[1].state, 'waiting_key');
+  assert.equal(session.keydown(key('c', { ctrlKey: true })), false);
+  assert.equal(session.keydown(key('ArrowUp')), true);
+  assert.deepEqual(seen, [NUL, 'H', '', '', 3600.5]);
+  assert.deepEqual(types(env).slice(2), ['wb:status', 'wb:exit']);
+  assert.equal(env.posted[2].state, 'running');
+  assert.equal(env.posted[3].status, 'done');
+});
+
+check('slices yield after 8 ms, F5 is forwarded, a new run replaces the old one silently, Stop cancels the tick', async () => {
+  const env = fakeEnv({
+    instantiate: fakeInstantiate((wb) => {
+      const loop = () => {
+        for (;;) {
+          if (wb.slice() === 1) return 1;
+          env.clock += 3;
+        }
+      };
+      return { main: loop, resume: loop };
+    }),
+  });
+  const session = R.createRunnerSession(env);
+  await session.handle(runMsg('r5'));
+  assert.equal(env.ticks.length, 1);
+  assert.equal(env.clock, 9);
+  env.ticks[0].fn();
+  assert.equal(env.ticks.length, 2);
+  assert.equal(env.clock, 18);
+  assert.equal(session.keydown(key('F5')), true);
+  assert.equal(session.keydown(key('F5', { shiftKey: true })), true);
+  assert.deepEqual(env.posted.slice(-2), [
+    { type: 'wb:key-shortcut', runId: 'r5', key: 'F5' },
+    { type: 'wb:key-shortcut', runId: 'r5', key: 'Shift+F5' },
+  ]);
+  await session.handle(runMsg('r6'));
+  assert.equal(env.ticks[1].cancelled, true);
+  assert.ok(!env.posted.some((m) => m.type === 'wb:exit' && m.runId === 'r5'));
+  assert.equal(env.ticks.length, 3);
+  session.handle({ type: 'wb:stop', runId: 'r6' });
+  assert.equal(env.ticks[2].cancelled, true);
+  assert.deepEqual(env.posted.at(-1), { type: 'wb:exit', runId: 'r6', status: 'stopped', exitCode: 0, error: null, detail: '' });
+  env.ticks[2].fn();
+  assert.equal(env.posted.at(-1).type, 'wb:exit');
+  assert.equal(env.posted.filter((m) => m.type === 'wb:exit').length, 1);
+});
+
+check('a session says wb:ready, ignores junk and reports a module that does not compile as trap', async () => {
+  const env = fakeEnv();
+  const session = R.createRunnerSession(env);
+  session.ready();
+  assert.deepEqual(env.posted, [{ type: 'wb:ready' }]);
+  assert.equal(session.handle({ type: 'wb:run', runId: 'x' }), undefined);
+  assert.equal(session.handle('wb:stop'), undefined);
+  assert.equal(session.keydown(key('a')), false);
+  assert.equal(env.posted.length, 1);
+  await session.handle(runMsg('r7', Uint8Array.of(0, 1, 2, 3).buffer));
+  assert.deepEqual(types(env), ['wb:ready', 'wb:started', 'wb:exit']);
+  assert.equal(env.posted[2].status, 'trap');
+  assert.ok(env.posted[2].detail.startsWith('instantiate: '), env.posted[2].detail);
+  assert.equal(env.posted[2].error, null);
+  assert.deepEqual(Object.keys(R.modules).sort(), ['console', 'core'], 'browser files register no host module');
 });
 
 check('browser runtime files and this script stay below the line budget', () => {
