@@ -1,13 +1,19 @@
 package codegen
 
 import (
+	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
 
 	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/lower"
+	"aurago/internal/wasbas/opt"
 	"aurago/internal/wasbas/resume"
+	"aurago/internal/wasbas/sema"
 	"aurago/internal/wasbas/wasm"
 )
 
@@ -122,5 +128,119 @@ func TestEmptyArraysInJSON(t *testing.T) {
 	js, _ := d.JSON()
 	if string(js) != `{"version":1,"profile":"debug","files":[],"stmts":[],"funcs":[],"offsets":[]}` {
 		t.Errorf("JSON = %s", js)
+	}
+}
+
+// compileProgram runs the full pipeline of one profile on a source file.
+func compileProgram(t *testing.T, path string, p ir.Profile) (*ir.Module, *Output) {
+	t.Helper()
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := sema.CheckSource(path, string(text), sema.DefaultOptions())
+	if res.HasErrors() {
+		t.Fatalf("%s: sema errors", path)
+	}
+	m, diags := lower.Program(res)
+	if len(diags) > 0 || m == nil {
+		t.Fatalf("%s: lower: %+v", path, diags)
+	}
+	if p != ir.ProfileDebug {
+		if err := opt.Run(m, opt.DefaultOptions()); err != nil {
+			t.Fatalf("%s: opt: %v", path, err)
+		}
+	}
+	if err := resume.Lower(m, resume.Options{Profile: p}); err != nil {
+		t.Fatalf("%s: resume.Lower(%s): %v", path, p, err)
+	}
+	out, err := Emit(m, Options{Profile: p, NameSection: p != ir.ProfileRelease})
+	if err != nil {
+		t.Fatalf("%s: Emit(%s): %v", path, p, err)
+	}
+	return m, out
+}
+
+// samplePrograms lists testdata/l2 (required) and the conformance corpus (when present).
+func samplePrograms(t *testing.T) []string {
+	t.Helper()
+	l2, err := filepath.Glob(filepath.Join("..", "testdata", "l2", "*.bas"))
+	if err != nil || len(l2) < 3 {
+		t.Fatalf("testdata/l2 programs: %v, %v", l2, err)
+	}
+	corpus, err := filepath.Glob(filepath.Join("..", "testdata", "conformance", "*.bas"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return append(l2, corpus...)
+}
+
+func checkOutput(t *testing.T, name string, p ir.Profile, m *ir.Module, out *Output) {
+	t.Helper()
+	if err := wasm.Validate(out.Wasm); err != nil {
+		t.Errorf("%s %s: Validate: %v", name, p, err)
+		return
+	}
+	hasErr := false
+	for _, imp := range out.Imports {
+		if imp == "wb.rt_error" {
+			hasErr = true
+		}
+	}
+	if !hasErr || len(out.Modules) == 0 || out.Modules[0] != "core" || len(out.Exports) != 8 {
+		t.Errorf("%s %s: imports %v modules %v exports %v", name, p, out.Imports, out.Modules, out.Exports)
+	}
+	mod, err := wasm.Decode(out.Wasm)
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := len(mod.Customs) == 1 && mod.Customs[0].Name == "name"
+	if named != (p != ir.ProfileRelease) {
+		t.Errorf("%s %s: name section present = %v", name, p, named)
+	}
+	d := out.DebugMap
+	if d.Profile != p.String() || len(d.Stmts) != len(m.Stmts) || len(d.Funcs) != len(m.Funcs)+rtCount {
+		t.Errorf("%s %s: debug map profile %q, %d stmts, %d funcs", name, p, d.Profile, len(d.Stmts), len(d.Funcs))
+	}
+	for i, df := range d.Funcs {
+		if df.Index != len(out.Imports)+i {
+			t.Errorf("%s %s: funcs[%d] %s has index %d", name, p, i, df.Name, df.Index)
+			break
+		}
+	}
+	have := map[int]bool{}
+	for i, o := range d.Offsets {
+		if o[1] <= 0 || o[1] >= len(out.Wasm) {
+			t.Errorf("%s %s: offset %v outside the binary", name, p, o)
+		}
+		if i > 0 && (d.Offsets[i-1][0] > o[0] || (d.Offsets[i-1][0] == o[0] && d.Offsets[i-1][1] > o[1])) {
+			t.Errorf("%s %s: offsets not sorted at %d", name, p, i)
+		}
+		have[o[2]] = true
+	}
+	for _, f := range m.Funcs {
+		for _, b := range f.RPO() {
+			for _, v := range b.Values {
+				if v.Op == ir.OpStmtMark && !have[int(v.AuxInt)] {
+					t.Errorf("%s %s: stmt #%d in %s has no offset", name, p, v.AuxInt, f.Name)
+				}
+			}
+		}
+	}
+}
+
+func TestEndToEndPrograms(t *testing.T) {
+	profiles := []ir.Profile{ir.ProfileDebug, ir.ProfileIDERun, ir.ProfileRelease}
+	for _, path := range samplePrograms(t) {
+		name := strings.TrimSuffix(filepath.Base(path), ".bas")
+		for _, p := range profiles {
+			m, out := compileProgram(t, path, p)
+			checkOutput(t, name, p, m, out)
+		}
+		_, again := compileProgram(t, path, ir.ProfileIDERun)
+		_, first := compileProgram(t, path, ir.ProfileIDERun)
+		if !bytes.Equal(first.Wasm, again.Wasm) {
+			t.Errorf("%s: two IDE-Run compilations differ", name)
+		}
 	}
 }
