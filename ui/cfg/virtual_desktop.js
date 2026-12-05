@@ -94,6 +94,7 @@ function renderVirtualDesktopSection(section) {
     html += vdCfgRetroGames();
     html += vdCfgUnkernel();
     html += vdCfgStorymaker();
+    html += vdCfgAuraSaga();
     const infra = data.infra || {};
     html += '<h3>Infra</h3>';
     html += vdCfgToggleRow('config.infra.enabled', 'config.infra.help', infra.enabled === true, 'virtual_desktop.infra.enabled');
@@ -327,6 +328,28 @@ function vdCfgStorymaker() {
     html += vdCfgField(prefix + 'agent_timeout', prefix + 'agent_timeout_help', '<input class="field-input" type="number" min="120" max="7200" value="' + escapeAttr(String(agent.job_timeout_seconds || 1800)) + '" data-path="storymaker.agent.job_timeout_seconds">');
     html += vdCfgField(prefix + 'agent_max_length', prefix + 'agent_max_length_help', '<input class="field-input" type="number" min="15" max="3600" value="' + escapeAttr(String(agent.max_length_seconds || 180)) + '" data-path="storymaker.agent.max_length_seconds">');
     html += vdCfgField(prefix + 'agent_max_daily_jobs', prefix + 'agent_max_daily_jobs_help', '<input class="field-input" type="number" min="1" max="1000" value="' + escapeAttr(String(agent.max_daily_jobs || 10)) + '" data-path="storymaker.agent.max_daily_jobs">');
+    html += '</div>';
+    return html;
+}
+
+function vdCfgAuraSaga() {
+    const data = configData.aura_saga || (configData.aura_saga = {});
+    const ai = data.ai || (data.ai = {});
+    const narrator = data.narrator || (data.narrator = {});
+    if (typeof ai.enabled !== 'boolean') ai.enabled = true;
+    if (typeof narrator.enabled !== 'boolean') narrator.enabled = true;
+    const numberOr = (value, fallback) => (typeof value === 'number' ? value : fallback);
+    const prefix = 'config.aura_saga.';
+    let html = '<h3>' + t(prefix + 'title') + '</h3><p class="field-help">' + t(prefix + 'help') + '</p>';
+    html += '<div class="field-grid two-cols">';
+    html += vdCfgToggleRow(prefix + 'ai_enabled', prefix + 'ai_help', ai.enabled === true, 'aura_saga.ai.enabled');
+    html += vdCfgToggleRow(prefix + 'narrator_enabled', prefix + 'narrator_help', narrator.enabled === true, 'aura_saga.narrator.enabled');
+    html += '</div><div class="field-grid two-cols">';
+    html += vdCfgField(prefix + 'ai_provider', prefix + 'ai_provider_help', '<select class="field-select" data-path="aura_saga.ai.provider" data-config-choice="providers" aria-label="' + escapeAttr(t(prefix + 'ai_provider')) + '">' + cfgChoiceOptionsHTML('providers', helpTexts['aura_saga.ai.provider'] || {}, ai.provider || '') + '</select>' + cfgChoiceHintHTML('providers'));
+    html += vdCfgField(prefix + 'ai_model', prefix + 'ai_model_help', '<input class="field-input" type="text" spellcheck="false" autocomplete="off" value="' + escapeAttr(ai.model || '') + '" data-path="aura_saga.ai.model">');
+    html += vdCfgField(prefix + 'ai_max_calls', prefix + 'ai_max_calls_help', '<input class="field-input" type="number" min="0" max="100000" value="' + escapeAttr(String(numberOr(ai.max_calls_per_day, 400))) + '" data-path="aura_saga.ai.max_calls_per_day">');
+    html += vdCfgField(prefix + 'narrator_cache', prefix + 'narrator_cache_help', '<input class="field-input" type="number" min="0" max="5000" value="' + escapeAttr(String(numberOr(narrator.cache_mb, 200))) + '" data-path="aura_saga.narrator.cache_mb">');
+    html += vdCfgField(prefix + 'narrator_cloud_chars', prefix + 'narrator_cloud_chars_help', '<input class="field-input" type="number" min="0" max="5000000" value="' + escapeAttr(String(numberOr(narrator.max_daily_cloud_chars, 60000))) + '" data-path="aura_saga.narrator.max_daily_cloud_chars">');
     html += '</div>';
     return html;
 }
