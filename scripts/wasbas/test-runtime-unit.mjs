@@ -22,6 +22,17 @@ const TEST_MODULE = [
   '0b0a010041100b0448006900',
 ].join('');
 const TEST_MAP = { version: 1, profile: 'ide', files: ['t.bas'], stmts: [[0, 1, 1, 1, 5], [0, 2, 1, 2, 5], [0, 3, 1, 3, 5], [0, 4, 1, 4, 5]], funcs: [], offsets: [] };
+// Hand-assembled P3 module. Imports wb_gfx.flip; exports memory, wb_main and wb_resume (each returns
+// wb_gfx.flip(), so every resume flips again) and wb_set_fuel (ignores its argument).
+const FLIP_MODULE = [
+  '0061736d01000000',
+  '0109026000017f60017f00',
+  '020f010677625f67667804666c69700000',
+  '030403000001',
+  '0503010001',
+  '072e04066d656d6f727902000777625f6d61696e00010977625f726573756d6500020b77625f7365745f6675656c0003',
+  '0a0e03040010000b040010000b02000b',
+].join('');
 
 const checks = [];
 function check(name, fn) {
@@ -424,6 +435,60 @@ check('the key script drives KeyDown and KeyHit by frame (P3 Part 0 §7.6); an u
   assert.deepEqual(seen, [[0, 0, -1], [-1, -1, 0], [-1, 0, 0], [0, 0, 0]]);
   assert.equal(input.key_down(999), 0);
   assert.throws(() => R.createHost({ keyEvents: [{ frame: 0, key: 'nope', hold: 1 }] }), /unknown key/);
+});
+
+check('Flip advances frames, clock and key script; the frame limit stops runModule with frame_limit', async () => {
+  const host = newHost({ maxFrames: 2, keyEvents: [{ frame: 1, key: 'space', hold: 1 }] });
+  const gfx = host.imports.wb_gfx;
+  assert.equal(gfx.delta_time(), 1 / 60);
+  assert.equal(gfx.flip(), 1);
+  assert.deepEqual(host.pending, { kind: 'flip' });
+  host.perform();
+  assert.deepEqual([host.gfx.frames, host.clockMs, gfx.millisecs(), host.imports.wb_in.key_down(57)], [1, 16, 16, -1]);
+  gfx.flip();
+  host.perform();
+  assert.deepEqual([host.gfx.frames, host.clockMs], [2, 33]);
+  gfx.flip();
+  assert.throws(() => host.perform(), R.WasBasFrameLimit);
+  assert.deepEqual([host.gfx.frames, host.clockMs], [2, 33]);
+  const r = await runModule(hexBytes(FLIP_MODULE), { maxFrames: 2, recordCommands: true });
+  assert.equal(r.stop, 'frame_limit');
+  assert.equal(r.frames, 2);
+  const flip = { name: 'wb_gfx.flip', args: [] };
+  assert.deepEqual(r.commands, { counts: { 'wb_gfx.flip': 3 }, last: [flip, flip, flip] });
+  assert.deepEqual(r.assetsMissing, []);
+});
+
+check('FixedStep is False before the first Flip, then True once per frame', () => {
+  const host = newHost();
+  const gfx = host.imports.wb_gfx;
+  const step = 1 / 60;
+  assert.equal(gfx.fixed_step(step, 1), 0);
+  const got = [];
+  for (let i = 0; i < 3; i++) {
+    gfx.flip();
+    host.perform();
+    got.push(gfx.fixed_step(step, 1), gfx.fixed_step(step, 1));
+  }
+  assert.deepEqual(got, [-1, 0, -1, 0, -1, 0]);
+});
+
+check('CreateImage pixels start transparent; SetPixel/GetPixel are binary-alpha; a freed image is error 5', () => {
+  const host = newHost();
+  const gfx = host.imports.wb_gfx;
+  const img = gfx.create_image(3, 2, 1);
+  assert.equal(img, 1);
+  assert.equal(gfx.get_pixel(img, 0, 0, 1), -1);
+  assert.equal(gfx.set_pixel(img, 1, 1, 0x12345678), 0);
+  assert.equal(gfx.get_pixel(img, 1, 1, 1), 0x345678);
+  assert.equal(gfx.set_pixel(img, 1, 1, -5), 0);
+  assert.equal(gfx.get_pixel(img, 1, 1, 1), -1);
+  assert.equal(gfx.set_pixel(img, 3, 0, 0xff), 0);
+  assert.equal(gfx.get_pixel(img, 3, 0, 1), -1);
+  assert.equal(gfx.create_image(1, 1, 1), 2);
+  assert.equal(gfx.free_image(img), 0);
+  assert.throws(() => gfx.get_pixel(img, 0, 0, 7), (e) => e instanceof R.WasBasRuntimeError && e.number === 5 && e.stmt === 7);
+  assert.equal(gfx.create_image(1, 1, 1), 3, 'handles are never reused');
 });
 
 check('runModule: print, one sleep yield, then a runtime error mapped to its line', async () => {

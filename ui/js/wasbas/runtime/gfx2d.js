@@ -1,0 +1,538 @@
+// WasBas 2D graphics (P3 Part 0 §7.1, §7.2, §7.5, §7.9). Classic script loaded after core.js and console.js: the
+// screen, image and frame state, its checks and the 32 imports of module "wb_gfx", plus the runner's Canvas2D
+// device. DOM-free at load time, so Node loads it through vm. Without options.gfxDevice (Node) the imports keep
+// only the state of §7.1, §7.2 and §7.5 and draw nothing; with the device (R.createCanvasDevice in the runner)
+// they also draw into its back buffer. Flip suspends; host.performers.flip completes it (§7.5): headless at once
+// through host.perform(), in the runner with the present time after the animation frame.
+(function () {
+  'use strict';
+
+  const R = (globalThis.WasBasRuntime = globalThis.WasBasRuntime || {});
+  R.modules = R.modules || {};
+
+  const START_W = 640;
+  const START_H = 360;
+  const SCREEN_MIN = 16;
+  const SIDE_MAX = 2048;
+  const IMAGES_MAX = 1024;
+  const FRAME_DT = 1 / 60;
+  const ACC_MAX = 0.25;
+  const STEP_EPS = 1e-9;
+  const RGB_MASK = 0xffffff;
+  const DEG = Math.PI / 180;
+  const FLIP_REQUEST = Object.freeze({ kind: 'flip' });
+  const BLENDS = ['source-over', 'lighter', 'multiply'];
+  const IDENTITY = [1, 0, 0, 1, 0, 0];
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function finite2(a, b) {
+    return Number.isFinite(a) && Number.isFinite(b);
+  }
+
+  // cameraMatrix is the camera of §7.1 as a canvas matrix [a, b, c, d, e, f]: world (x, y) at the screen centre,
+  // scaled by zoom and rotated by angle degrees clockwise.
+  function cameraMatrix(cam, w, h) {
+    const r = cam.angle * DEG;
+    const a = cam.zoom * Math.cos(r);
+    const b = cam.zoom * Math.sin(r);
+    return [a, b, -b, a, w / 2 - (a * cam.x - b * cam.y), h / 2 - (b * cam.x + a * cam.y)];
+  }
+
+  function installGfx(host, options) {
+    const opts = options || {};
+    const dev = opts.gfxDevice || null;
+    const images = new Map();
+    const g = {
+      width: START_W,
+      height: START_H,
+      open: false,
+      lineWidth: 1,
+      alpha: 1,
+      blend: 0,
+      textSize: 16,
+      camera: null,
+      frames: 0,
+      dt: FRAME_DT,
+      acc: 0,
+      fps: 0,
+      startMs: host.clockMs,
+      runStart: dev ? dev.now() : 0,
+      lastFlip: null,
+      images: images,
+      nextImage: 1,
+    };
+    host.gfx = g;
+    const def = function (name, sig, fn) {
+      R.defineImport(host, 'wb_gfx', name, sig, fn);
+    };
+
+    function style() {
+      if (dev) dev.style(g.alpha, g.blend, g.lineWidth);
+    }
+
+    function updateCamera() {
+      if (dev) dev.camera(g.camera ? cameraMatrix(g.camera, g.width, g.height) : null);
+    }
+
+    function addPixels(w, h, pixels) {
+      const id = g.nextImage++;
+      images.set(id, { w: w, h: h, pixels: pixels, fw: w, fh: h, cols: 1, count: 1, token: dev ? dev.newImage(w, h) : null, dirty: true });
+      return id;
+    }
+
+    // sync uploads changed pixels to the device before an image is drawn.
+    function sync(im) {
+      if (!im.dirty) return;
+      dev.upload(im.token, im.pixels, im.w, im.h);
+      im.dirty = false;
+    }
+
+    // addImage registers a decoded image for the runner's LoadImage (§7.2, §7.7). rgba is laid out as
+    // getImageData returns it; alpha >= 128 is opaque (P3-7). A side outside 1…2048 or missing pixels is
+    // error 53, a 1025th live image error 7. It returns the new handle.
+    g.addImage = function (w, h, rgba, stmt) {
+      if (!(w >= 1 && w <= SIDE_MAX && h >= 1 && h <= SIDE_MAX) || !rgba || rgba.length < w * h * 4) throw new R.WasBasRuntimeError(53, stmt);
+      if (images.size >= IMAGES_MAX) throw new R.WasBasRuntimeError(7, stmt);
+      const pixels = new Int32Array(w * h);
+      for (let i = 0, j = 0; i < pixels.length; i++, j += 4) {
+        pixels[i] = rgba[j + 3] >= 128 ? (rgba[j] << 16) | (rgba[j + 1] << 8) | rgba[j + 2] : -1;
+      }
+      return addPixels(w, h, pixels);
+    };
+
+    // The flip performer completes a Flip in the order of §7.5. now is the present time in ms in the runner;
+    // host.perform() passes the request object instead, which means headless: the clock advances and the key
+    // script runs.
+    host.performers.flip = function (now) {
+      const headless = typeof now !== 'number';
+      if (host.maxFrames > 0 && g.frames === host.maxFrames) throw new R.WasBasFrameLimit();
+      g.frames++;
+      let dt = FRAME_DT;
+      if (headless) {
+        host.clockMs += Math.floor((g.frames * 1000) / 60) - Math.floor(((g.frames - 1) * 1000) / 60);
+      } else {
+        if (g.lastFlip !== null) dt = clamp((now - g.lastFlip) / 1000, 0, ACC_MAX);
+        g.lastFlip = now;
+      }
+      g.dt = dt;
+      g.acc = Math.min(g.acc + dt, ACC_MAX);
+      if (headless && host.input) host.input.script(g.frames);
+    };
+    host.assetPerformers.image = function (request) {
+      R.assetMissing(host, request);
+    };
+
+    if (dev) {
+      dev.resize(g.width, g.height);
+      style();
+      updateCamera();
+    }
+
+    def('screen', 'ii', function (w, h) {
+      g.open = true;
+      if (!(w >= SCREEN_MIN && w <= SIDE_MAX && h >= SCREEN_MIN && h <= SIDE_MAX)) return 5;
+      g.width = w;
+      g.height = h;
+      if (dev) {
+        dev.resize(w, h);
+        style();
+        updateCamera();
+      }
+      return 0;
+    });
+    def('screen_width', '', function () {
+      return g.width;
+    });
+    def('screen_height', '', function () {
+      return g.height;
+    });
+    def('clear', 'i', function (color) {
+      g.open = true;
+      if (dev) dev.clear(color & RGB_MASK);
+    });
+    def('pset', 'ddi', function (x, y, color) {
+      g.open = true;
+      if (dev && finite2(x, y)) dev.pset(Math.floor(x), Math.floor(y), color & RGB_MASK);
+    });
+    def('line', 'ddddi', function (x1, y1, x2, y2, color) {
+      g.open = true;
+      if (dev && finite2(x1, y1) && finite2(x2, y2)) dev.line(x1, y1, x2, y2, color & RGB_MASK);
+    });
+    def('rect', 'ddddii', function (x, y, w, h, color, filled) {
+      g.open = true;
+      if (dev && finite2(x, y) && finite2(w, h) && w > 0 && h > 0) dev.rect(x, y, w, h, color & RGB_MASK, filled !== 0);
+    });
+    def('circle', 'dddii', function (x, y, r, color, filled) {
+      g.open = true;
+      if (dev && finite2(x, y) && Number.isFinite(r) && r > 0) dev.ellipse(x, y, r, r, color & RGB_MASK, filled !== 0);
+    });
+    def('ellipse', 'ddddii', function (x, y, rx, ry, color, filled) {
+      g.open = true;
+      if (dev && finite2(x, y) && finite2(rx, ry) && rx > 0 && ry > 0) dev.ellipse(x, y, rx, ry, color & RGB_MASK, filled !== 0);
+    });
+    def('triangle', 'ddddddii', function (x1, y1, x2, y2, x3, y3, color, filled) {
+      g.open = true;
+      if (dev && finite2(x1, y1) && finite2(x2, y2) && finite2(x3, y3)) dev.triangle(x1, y1, x2, y2, x3, y3, color & RGB_MASK, filled !== 0);
+    });
+    def('line_width', 'd', function (w) {
+      g.lineWidth = w !== w ? 1 : clamp(w, 0.1, 64);
+      style();
+    });
+    def('set_alpha', 'd', function (a) {
+      g.alpha = a !== a ? 1 : clamp(a, 0, 1);
+      style();
+    });
+    def('set_blend', 'i', function (mode) {
+      if (mode < 0 || mode > 2) return 5;
+      g.blend = mode;
+      style();
+      return 0;
+    });
+    def('text_size', 'i', function (px) {
+      if (px < 6 || px > 128) return 5;
+      g.textSize = px;
+      return 0;
+    });
+    def('draw_text', 'ddsi', function (x, y, text, color) {
+      g.open = true;
+      if (dev && finite2(x, y)) dev.text(x, y, text, color & RGB_MASK, g.textSize);
+    });
+    def('camera', 'dddd', function (x, y, zoom, angle) {
+      if (!(Number.isFinite(zoom) && zoom > 0)) return 5;
+      g.camera = { x: x, y: y, zoom: zoom, angle: angle };
+      updateCamera();
+      return 0;
+    });
+    def('camera_off', '', function () {
+      g.camera = null;
+      updateCamera();
+    });
+    def('load_image', 'st', function (path, stmt) {
+      if (!R.validAssetPath(path)) throw new R.WasBasRuntimeError(52, stmt);
+      host.pending = { kind: 'asset', type: 'image', path: path, stmt: stmt };
+      return 1;
+    });
+    def('create_image', 'iit', function (w, h, stmt) {
+      if (!(w >= 1 && w <= SIDE_MAX && h >= 1 && h <= SIDE_MAX)) throw new R.WasBasRuntimeError(5, stmt);
+      if (images.size >= IMAGES_MAX) throw new R.WasBasRuntimeError(7, stmt);
+      return addPixels(w, h, new Int32Array(w * h).fill(-1));
+    });
+    def('free_image', 'i', function (img) {
+      const im = images.get(img);
+      if (!im) return 5;
+      images.delete(img);
+      if (dev) dev.freeImage(im.token);
+      return 0;
+    });
+    def('image_width', 'it', function (img, stmt) {
+      const im = images.get(img);
+      if (!im) throw new R.WasBasRuntimeError(5, stmt);
+      return im.w;
+    });
+    def('image_height', 'it', function (img, stmt) {
+      const im = images.get(img);
+      if (!im) throw new R.WasBasRuntimeError(5, stmt);
+      return im.h;
+    });
+    def('set_frames', 'iii', function (img, fw, fh) {
+      const im = images.get(img);
+      if (!im || fw < 1 || fw > im.w || fh < 1 || fh > im.h) return 5;
+      im.fw = fw;
+      im.fh = fh;
+      im.cols = Math.floor(im.w / fw);
+      im.count = im.cols * Math.floor(im.h / fh);
+      return 0;
+    });
+    def('draw_image', 'idd', function (img, x, y) {
+      g.open = true;
+      const im = images.get(img);
+      if (!im) return 5;
+      if (dev && finite2(x, y)) {
+        sync(im);
+        dev.drawImage(im.token, x, y);
+      }
+      return 0;
+    });
+    def('draw_sprite', 'iddddi', function (img, x, y, angle, scale, frame) {
+      g.open = true;
+      const im = images.get(img);
+      if (!im || frame < 0 || frame >= im.count) return 5;
+      if (dev) {
+        sync(im);
+        dev.sprite(im.token, (frame % im.cols) * im.fw, Math.floor(frame / im.cols) * im.fh, im.fw, im.fh, x, y, angle, scale);
+      }
+      return 0;
+    });
+    def('set_pixel', 'iiii', function (img, x, y, color) {
+      const im = images.get(img);
+      if (!im) return 5;
+      if (x >= 0 && x < im.w && y >= 0 && y < im.h) {
+        im.pixels[y * im.w + x] = color < 0 ? -1 : color & RGB_MASK;
+        im.dirty = true;
+      }
+      return 0;
+    });
+    def('get_pixel', 'iiit', function (img, x, y, stmt) {
+      const im = images.get(img);
+      if (!im) throw new R.WasBasRuntimeError(5, stmt);
+      if (x < 0 || x >= im.w || y < 0 || y >= im.h) return -1;
+      return im.pixels[y * im.w + x];
+    });
+    def('flip', '', function () {
+      host.pending = FLIP_REQUEST;
+      return 1;
+    });
+    def('set_fps', 'i', function (n) {
+      if (n < 0 || n > 1000) return 5;
+      g.fps = n;
+      return 0;
+    });
+    def('delta_time', '', function () {
+      return g.dt;
+    });
+    def('fixed_step', 'dt', function (step, stmt) {
+      if (!(Number.isFinite(step) && step > 0)) throw new R.WasBasRuntimeError(5, stmt);
+      if (g.acc + STEP_EPS >= step) {
+        g.acc -= step;
+        return -1;
+      }
+      return 0;
+    });
+    def('millisecs', '', function () {
+      return (dev ? Math.floor(dev.now() - g.runStart) : host.clockMs - g.startMs) | 0;
+    });
+  }
+
+  // createCanvasDevice(canvas) is the runner's Canvas2D device (P3-2, P3-5). Drawing goes to an off-screen back
+  // buffer of the screen size; present() copies it to canvas, which CSS scales to the viewport. Images are
+  // canvases filled from the binary-alpha pixels (P3-7). A sprite sets its own transform; the next drawing call
+  // restores the camera. Browser only: Node never calls it.
+  function createCanvasDevice(canvas) {
+    const doc = canvas.ownerDocument;
+    const back = doc.createElement('canvas');
+    const ctx = back.getContext('2d');
+    const view = canvas.getContext('2d');
+    let w = START_W;
+    let h = START_H;
+    let alpha = 1;
+    let blend = 0;
+    let lineWidth = 1;
+    let matrix = null;
+    let skip = false;
+    let worldSet = false;
+    let fillRgb = -1;
+    let strokeRgb = -1;
+    let font = '';
+
+    function css(rgb) {
+      return '#' + (0x1000000 | rgb).toString(16).slice(1);
+    }
+
+    function fill(rgb) {
+      if (rgb === fillRgb) return;
+      fillRgb = rgb;
+      ctx.fillStyle = css(rgb);
+    }
+
+    function stroke(rgb) {
+      if (rgb === strokeRgb) return;
+      strokeRgb = rgb;
+      ctx.strokeStyle = css(rgb);
+    }
+
+    function applyStyle() {
+      ctx.globalAlpha = alpha;
+      ctx.globalCompositeOperation = BLENDS[blend];
+      ctx.lineWidth = lineWidth;
+    }
+
+    // world restores the camera transform after a sprite; false means a camera with a non-finite entry, which
+    // draws nothing.
+    function world() {
+      if (skip) return false;
+      if (!worldSet) {
+        const m = matrix || IDENTITY;
+        ctx.setTransform(m[0], m[1], m[2], m[3], m[4], m[5]);
+        worldSet = true;
+      }
+      return true;
+    }
+
+    function shape(rgb, filled) {
+      if (filled) {
+        fill(rgb);
+        ctx.fill();
+      } else {
+        stroke(rgb);
+        ctx.stroke();
+      }
+    }
+
+    return {
+      now: function () {
+        return performance.now();
+      },
+      // resize sets the back buffer and the canvas to nw × nh, which resets both contexts, and clears to black.
+      resize: function (nw, nh) {
+        w = nw;
+        h = nh;
+        back.width = w;
+        back.height = h;
+        canvas.width = w;
+        canvas.height = h;
+        fillRgb = -1;
+        strokeRgb = -1;
+        font = '';
+        worldSet = false;
+        ctx.imageSmoothingEnabled = false;
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, w, h);
+        applyStyle();
+        view.imageSmoothingEnabled = false;
+        view.globalCompositeOperation = 'copy';
+      },
+      style: function (a, b, lw) {
+        alpha = a;
+        blend = b;
+        lineWidth = lw;
+        applyStyle();
+      },
+      camera: function (m) {
+        matrix = m;
+        skip = m !== null && !m.every(Number.isFinite);
+        worldSet = false;
+      },
+      clear: function (rgb) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = css(rgb);
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      },
+      pset: function (x, y, rgb) {
+        if (!world()) return;
+        fill(rgb);
+        ctx.fillRect(x, y, 1, 1);
+      },
+      line: function (x1, y1, x2, y2, rgb) {
+        if (!world()) return;
+        stroke(rgb);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      },
+      rect: function (x, y, rw, rh, rgb, filled) {
+        if (!world()) return;
+        if (filled) {
+          fill(rgb);
+          ctx.fillRect(x, y, rw, rh);
+        } else {
+          stroke(rgb);
+          ctx.strokeRect(x, y, rw, rh);
+        }
+      },
+      ellipse: function (x, y, rx, ry, rgb, filled) {
+        if (!world()) return;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
+        shape(rgb, filled);
+      },
+      triangle: function (x1, y1, x2, y2, x3, y3, rgb, filled) {
+        if (!world()) return;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x3, y3);
+        ctx.closePath();
+        shape(rgb, filled);
+      },
+      // text draws with the generic monospace family at size pixels, baseline top (P3-6).
+      text: function (x, y, text, rgb, size) {
+        if (!world()) return;
+        const f = size + 'px monospace';
+        if (f !== font) {
+          font = f;
+          ctx.font = f;
+        }
+        fill(rgb);
+        ctx.fillText(text, x, y);
+      },
+      newImage: function (iw, ih) {
+        const c = doc.createElement('canvas');
+        c.width = iw;
+        c.height = ih;
+        return c;
+      },
+      // upload writes the pixels (RGB or -1) into the image canvas: opaque or fully transparent.
+      upload: function (c, pixels, iw, ih) {
+        const x = c.getContext('2d');
+        const data = x.createImageData(iw, ih);
+        const d = data.data;
+        for (let i = 0, j = 0; i < pixels.length; i++, j += 4) {
+          const p = pixels[i];
+          if (p < 0) continue;
+          d[j] = (p >> 16) & 255;
+          d[j + 1] = (p >> 8) & 255;
+          d[j + 2] = p & 255;
+          d[j + 3] = 255;
+        }
+        x.putImageData(data, 0, 0);
+      },
+      drawImage: function (c, x, y) {
+        if (!world()) return;
+        ctx.drawImage(c, x, y);
+      },
+      // sprite draws the frame (sx, sy, sw, sh) of c centred on (x, y), rotated by angle degrees clockwise and
+      // scaled by scale, under the camera: one setTransform and one drawImage, no allocation.
+      sprite: function (c, sx, sy, sw, sh, x, y, angle, scale) {
+        if (skip || !(Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(angle) && Number.isFinite(scale) && scale > 0)) return;
+        const r = angle * DEG;
+        const cs = Math.cos(r) * scale;
+        const sn = Math.sin(r) * scale;
+        const m = matrix || IDENTITY;
+        ctx.setTransform(m[0] * cs + m[2] * sn, m[1] * cs + m[3] * sn, m[2] * cs - m[0] * sn, m[3] * cs - m[1] * sn, m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]);
+        worldSet = false;
+        ctx.drawImage(c, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+      },
+      freeImage: function (c) {
+        c.width = 0;
+        c.height = 0;
+      },
+      present: function () {
+        view.drawImage(back, 0, 0);
+      },
+      // decodeImage turns asset bytes into {width, height, data} with data as getImageData returns it, or data
+      // null for a side over 2048 (P3-10). A failed decode rejects.
+      decodeImage: function (bytes) {
+        return createImageBitmap(new Blob([bytes]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(function (bitmap) {
+          const iw = bitmap.width;
+          const ih = bitmap.height;
+          if (iw < 1 || ih < 1 || iw > SIDE_MAX || ih > SIDE_MAX) {
+            bitmap.close();
+            return { width: iw, height: ih, data: null };
+          }
+          const c = doc.createElement('canvas');
+          c.width = iw;
+          c.height = ih;
+          const x = c.getContext('2d', { willReadFrequently: true });
+          x.drawImage(bitmap, 0, 0);
+          bitmap.close();
+          const data = x.getImageData(0, 0, iw, ih).data;
+          c.width = 0;
+          c.height = 0;
+          return { width: iw, height: ih, data: data };
+        });
+      },
+    };
+  }
+
+  R.createCanvasDevice = createCanvasDevice;
+  R.modules.gfx2d = installGfx;
+})();
