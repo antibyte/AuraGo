@@ -300,25 +300,32 @@
         return !!preset && preset.category === 'drums';
     }
 
-    const MAX_AUDIO_SONG_BYTES = 512 * 1024;
+    // Per-kind limits of the module a v4 audio clip carries (base64-decoded bytes) and of its span.
+    const AUDIO_CLIP_KINDS = Object.freeze({
+        rb338: Object.freeze({ bytes: 512 * 1024, label: '512 KiB', maxEnd: MAX_TICK }),
+        tracker: Object.freeze({ bytes: 1024 * 1024, label: '1 MiB', maxEnd: 128 })
+    });
 
-    // A v4 audio clip carries the RB-338 song that renders its PCM at runtime.
+    // A v4 audio clip carries the RB-338 song or the Tracker module that renders its PCM at runtime.
     function normalizedAudio(source) {
         const audio = plainObject(source, 'clip.audio', ['kind', 'song', 'mode', 'start', 'end', 'frames']);
-        if (required(audio, 'kind', 'clip.audio') !== 'rb338') throw error('E_PROJECT_TYPE', 'clip.audio.kind must be rb338.');
+        const kind = required(audio, 'kind', 'clip.audio');
+        const limits = typeof kind === 'string' && Object.prototype.hasOwnProperty.call(AUDIO_CLIP_KINDS, kind) ? AUDIO_CLIP_KINDS[kind] : null;
+        if (!limits) throw error('E_PROJECT_TYPE', 'clip.audio.kind must be rb338 or tracker.');
         const song = required(audio, 'song', 'clip.audio');
         if (typeof song !== 'string' || song.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(song)) {
             throw error('E_PROJECT_TYPE', 'clip.audio.song must be base64.');
         }
         const padding = song.endsWith('==') ? 2 : song.endsWith('=') ? 1 : 0;
-        if (song.length / 4 * 3 - padding > MAX_AUDIO_SONG_BYTES) throw error('E_PROJECT_SIZE', 'clip.audio.song exceeds 512 KiB.');
+        if (song.length / 4 * 3 - padding > limits.bytes) throw error('E_PROJECT_SIZE', `clip.audio.song exceeds ${limits.label}.`);
         const mode = required(audio, 'mode', 'clip.audio');
         if (mode !== 'song' && mode !== 'pattern') throw error('E_PROJECT_TYPE', 'clip.audio.mode must be song or pattern.');
         const start = number(required(audio, 'start', 'clip.audio'), 'clip.audio.start', 0, MAX_TICK, true);
         const end = number(required(audio, 'end', 'clip.audio'), 'clip.audio.end', 0, MAX_TICK, true);
         if (end <= start) throw error('E_PROJECT_TICK', 'clip.audio.end must be after clip.audio.start.');
+        if (end > limits.maxEnd) throw error('E_PROJECT_TICK', `clip.audio.end of a ${kind} clip must be at most ${limits.maxEnd}.`);
         const frames = number(required(audio, 'frames', 'clip.audio'), 'clip.audio.frames', 1, 2147483647, true);
-        return { kind: 'rb338', song, mode, start, end, frames };
+        return { kind, song, mode, start, end, frames };
     }
 
     function normalizedClip(source, ids, totals, allowAudio = true) {
