@@ -1,0 +1,44 @@
+package sema
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"aurago/internal/wasbas/diag"
+)
+
+// needsExpect reports the catalog codes that testdata/sema must cover: WB1xxx
+// to WB4xxx. WB5xxx and WB6xxx are tested in parser_test.go, sema_test.go and
+// project_test.go; WB9xxx cannot be provoked.
+func needsExpect(code diag.Code) bool {
+	switch string(code)[:3] {
+	case "WB1", "WB2", "WB3", "WB4":
+		return true
+	}
+	return false
+}
+
+// TestCoverage requires every WB1-WB4 catalog code to appear in an expectation
+// of some testdata/sema program (Part 0 section 8.2).
+func TestCoverage(t *testing.T) {
+	seen := map[diag.Code]bool{}
+	for _, path := range expectFiles(t) {
+		_, want := readExpects(t, path)
+		for _, e := range want {
+			if _, ok := diag.Lookup(e.code); !ok {
+				t.Errorf("%s: unknown code %s", filepath.Base(path), e.code)
+			}
+			seen[e.code] = true
+		}
+	}
+	var missing []string
+	for _, e := range diag.Catalog {
+		if needsExpect(e.Code) && !seen[e.Code] {
+			missing = append(missing, string(e.Code))
+		}
+	}
+	if len(missing) > 0 {
+		t.Errorf("catalog codes without a sema expectation: %s", strings.Join(missing, " "))
+	}
+}
