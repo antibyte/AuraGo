@@ -1,0 +1,13 @@
+{
+  "id": "swarm",
+  "order": 14,
+  "tags": ["graphics", "performance"],
+  "title": {
+    "en": "Sprite Swarm",
+    "de": "Sprite-Schwarm"
+  },
+  "description": {
+    "en": "5,000 bouncing sprites with a frame-rate readout; + and - (or the up and down arrows) change the number by 500, from 100 to 20,000.",
+    "de": "5.000 hüpfende Sprites mit Bildraten-Anzeige; + und - (oder die Pfeiltasten hoch und runter) ändern die Anzahl um 500, von 100 bis 20.000."
+  }
+}

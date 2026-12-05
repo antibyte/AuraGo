@@ -36,7 +36,7 @@ const wantDemos = 14
 
 // pendingDemos are gallery demos whose folders a later task of the P3 Part E
 // plan adds; the gallery checks skip them. E3 leaves this map empty.
-var pendingDemos = map[string]bool{"catcher": true, "breaker": true, "cave": true, "swarm": true}
+var pendingDemos = map[string]bool{"breaker": true, "cave": true}
 
 // maxFrames is the largest frames value of an expect.json (Part 0 section 9.3).
 const maxFrames = 6000

@@ -1,0 +1,13 @@
+{
+  "id": "catcher",
+  "order": 11,
+  "tags": ["game", "sprites", "sound"],
+  "title": {
+    "en": "Star Catcher",
+    "de": "Sternenfänger"
+  },
+  "description": {
+    "en": "Catch falling stars in a woven basket and dodge the comets, with the arrow keys or the mouse. Sprites painted pixel by pixel, a frame loop, score, lives and tones.",
+    "de": "Fange fallende Sterne mit einem geflochtenen Korb und weiche den Kometen aus, mit den Pfeiltasten oder der Maus. Pixelweise gemalte Sprites, eine Bildschleife, Punkte, Leben und Töne."
+  }
+}
