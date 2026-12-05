@@ -1,0 +1,189 @@
+package ui
+
+import (
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// Registration guards of WasBas: the stylesheet scope and tokens, the literal text keys and contracts of the IDE
+// scripts, the places where the desktop shell learns about the app and the app root.
+
+const wasbasRegStylesheet = "css/desktop-app-wasbas.css"
+
+var (
+	wasbasRegCommentRE = regexp.MustCompile(`(?s)/\*.*?\*/`)
+	// A --vd-mat-* token without a fallback would leave a property unset on skins that do not define it.
+	wasbasRegBareMatRE = regexp.MustCompile(`var\(--vd-mat-[a-z0-9-]+\s*\)`)
+	wasbasRegMotionRE  = regexp.MustCompile(`\b(?:transition|animation)\s*:`)
+)
+
+func wasbasRegRead(t *testing.T, rel string) string {
+	t.Helper()
+	raw, err := os.ReadFile(rel)
+	if err != nil {
+		t.Fatalf("read %s: %v", rel, err)
+	}
+	return string(raw)
+}
+
+// wasbasRegSplitTop splits a selector list at commas outside brackets and parentheses.
+func wasbasRegSplitTop(list string) []string {
+	var out []string
+	depth := 0
+	start := 0
+	for i := 0; i < len(list); i++ {
+		switch list[i] {
+		case '(', '[':
+			depth++
+		case ')', ']':
+			depth--
+		case ',':
+			if depth == 0 {
+				out = append(out, strings.TrimSpace(list[start:i]))
+				start = i + 1
+			}
+		}
+	}
+	return append(out, strings.TrimSpace(list[start:]))
+}
+
+// wasbasRegWalkCSS visits every style rule of css and reports the selectors that do not start with .wb-. Grouping
+// at-rules (media, supports, container, starting-style, layer) are entered; keyframes and font faces are refused.
+func wasbasRegWalkCSS(t *testing.T, css string) {
+	t.Helper()
+	i := 0
+	n := len(css)
+	for i < n {
+		for i < n && strings.ContainsRune(" \t\r\n;", rune(css[i])) {
+			i++
+		}
+		if i >= n {
+			return
+		}
+		start := i
+		depth := 0
+		var quote byte
+		for ; i < n; i++ {
+			c := css[i]
+			if quote != 0 {
+				if c == '\\' {
+					i++
+				} else if c == quote {
+					quote = 0
+				}
+				continue
+			}
+			if c == '\'' || c == '"' {
+				quote = c
+			} else if c == '(' || c == '[' {
+				depth++
+			} else if c == ')' || c == ']' {
+				depth--
+			} else if depth == 0 && (c == '{' || c == ';') {
+				break
+			}
+		}
+		if i >= n || css[i] == ';' {
+			i++
+			continue
+		}
+		prelude := strings.TrimSpace(css[start:i])
+		i++
+		bodyStart := i
+		level := 1
+		quote = 0
+		for ; i < n && level > 0; i++ {
+			c := css[i]
+			if quote != 0 {
+				if c == '\\' {
+					i++
+				} else if c == quote {
+					quote = 0
+				}
+				continue
+			}
+			switch c {
+			case '\'', '"':
+				quote = c
+			case '{':
+				level++
+			case '}':
+				level--
+			}
+		}
+		body := css[bodyStart : i-1]
+		if strings.HasPrefix(prelude, "@") {
+			word := strings.ToLower(strings.FieldsFunc(prelude[1:], func(r rune) bool { return r == ' ' || r == '(' })[0])
+			switch word {
+			case "media", "supports", "container", "starting-style", "layer":
+				wasbasRegWalkCSS(t, body)
+			case "keyframes", "-webkit-keyframes", "font-face":
+				t.Errorf("%s: @%s is not used by this sheet", wasbasRegStylesheet, word)
+			default:
+				t.Errorf("%s: unsupported at-rule %q", wasbasRegStylesheet, prelude)
+			}
+			continue
+		}
+		for _, sel := range wasbasRegSplitTop(prelude) {
+			if !strings.HasPrefix(sel, ".wb-") {
+				t.Errorf("%s: selector %q does not start with .wb-", wasbasRegStylesheet, sel)
+			}
+		}
+	}
+}
+
+// The stylesheet stays inside .wb-, takes every colour from tokens (each --vd-mat-* with a fallback) and gates its motion.
+func TestWasBasStylesheetScoped(t *testing.T) {
+	t.Parallel()
+	css := wasbasRegCommentRE.ReplaceAllString(wasbasRegRead(t, wasbasRegStylesheet), "")
+	for label, pattern := range map[string]string{
+		"hex colour":      `#[0-9a-fA-F]{3,8}\b`,
+		"colour function": `\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(\s*[\d.]`,
+		"named colour":    `(?i)[:\s(,](?:white|black|red|green|blue|gray|grey|orange|yellow|purple)\b\s*[;,)]`,
+		"url":             `url\(`,
+		"import":          `@import`,
+		"theme id":        `data-theme=`,
+	} {
+		if match := regexp.MustCompile(pattern).FindString(css); match != "" {
+			t.Errorf("%s has a %s: %q", wasbasRegStylesheet, label, match)
+		}
+	}
+	if strings.Count(css, "!important") != 1 || !strings.Contains(css, ".wb-app [hidden] { display: none !important; }") {
+		t.Error("the only !important allowed is the [hidden] rule")
+	}
+	if !strings.Contains(css, "var(--vd-mat-") {
+		t.Error("the sheet must read the desktop material tokens (--vd-mat-*)")
+	}
+	if bare := wasbasRegBareMatRE.FindString(css); bare != "" {
+		t.Errorf("%s has no fallback; every --vd-mat-* token needs one", bare)
+	}
+	for _, marker := range []string{
+		"grid-template-rows: auto auto minmax(0, 1fr) 200px;",
+		"grid-template-columns: 220px minmax(0, 1fr) 45%;",
+		".wb-runner-pane .wb-runner-frame { display: block; width: 100%; height: 100%; border: 0;",
+		".wb-editor-host { grid-row: 2;",
+		".wb-editor-error {",
+		`.wb-sev[data-severity="error"]`,
+		`.wb-tab[data-dirty="true"]::after`,
+		"@container (max-width: 1000px)",
+	} {
+		if !strings.Contains(css, marker) {
+			t.Errorf("%s is missing %q", wasbasRegStylesheet, marker)
+		}
+	}
+	gate := strings.Index(css, "@media (prefers-reduced-motion: no-preference)")
+	if gate < 0 {
+		t.Fatalf("%s has no reduced-motion gate", wasbasRegStylesheet)
+	}
+	for _, motion := range wasbasRegMotionRE.FindAllStringIndex(css, -1) {
+		if motion[0] < gate {
+			t.Errorf("a transition or animation at offset %d sits outside @media (prefers-reduced-motion: no-preference)", motion[0])
+		}
+	}
+	if strings.Count(css, "{") != strings.Count(css, "}") {
+		t.Fatal("unbalanced braces")
+	}
+	wasbasRegWalkCSS(t, css)
+}
