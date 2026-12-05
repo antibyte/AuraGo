@@ -70,7 +70,7 @@ func TestFrozenSignatures(t *testing.T) {
 	for _, e := range frozen {
 		name, sig := e[0], e[1]
 		if !registered[name] {
-			t.Logf("%s: not registered yet (Task B6)", name)
+			t.Errorf("%s is not registered", name)
 			continue
 		}
 		m := moduleWith(name)
@@ -79,6 +79,41 @@ func TestFrozenSignatures(t *testing.T) {
 		if !sameTypes(f.Params, wp) || !sameTypes(f.Results, wr) {
 			t.Errorf("%s: signature (%v) -> (%v), want %s", name, f.Params, f.Results, sig)
 		}
+	}
+	for _, internal := range []string{"rt_str_instr_at", "rt_rng_next", "rt_arr_dim", "rt_arr_mul"} {
+		if !registered[internal] {
+			t.Errorf("internal helper %s is not registered", internal)
+		}
+	}
+}
+
+func TestGlobalsAndImports(t *testing.T) {
+	m := moduleWith("rt_rnd_arg", "rt_randomize_timer", "rt_read_num", "rt_read_str", "rt_restore", "rt_log", "rt_pow")
+	want := map[string]string{"$rt_rng0": "i32", "$rt_rng1": "i32", "$rt_rng2": "i32", "$rt_rng3": "i32", "$rt_rnd_last": "f64", "$rt_data_kind": "ref $data_i32", "$rt_data_num": "ref $data_f64", "$rt_data_str": "ref $data_str", "$rt_data_pos": "i32"}
+	got := map[string]string{}
+	for _, g := range m.Globals {
+		got[g.Name] = g.Type.String()
+	}
+	for name, ty := range want {
+		if got[name] != ty {
+			t.Errorf("global %s = %q, want %q", name, got[name], ty)
+		}
+	}
+	hosts := map[string]bool{}
+	for _, h := range m.Hosts {
+		hosts[h.FullName()] = true
+	}
+	for _, h := range []string{"wb.timer", "wb.math_log", "wb.math_pow"} {
+		if !hosts[h] {
+			t.Errorf("import %s missing", h)
+		}
+	}
+	kind, num, str, pos := DataGlobals(m)
+	if kind.Name != "$rt_data_kind" || num.Name != "$rt_data_num" || str.Name != "$rt_data_str" || pos.Name != "$rt_data_pos" {
+		t.Error("DataGlobals must return the existing globals")
+	}
+	if err := ir.Verify(m); err != nil {
+		t.Fatal(err)
 	}
 }
 
