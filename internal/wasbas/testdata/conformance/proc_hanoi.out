@@ -1,0 +1,8 @@
+move A->C
+move A->B
+move C->B
+ 7
+move A->B
+move A->C
+move B->C
+ 1023
