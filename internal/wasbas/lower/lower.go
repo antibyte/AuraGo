@@ -67,7 +67,6 @@ type lowerer struct {
 	prog    *sema.Program
 	m       *ir.Module
 	str     *ir.HeapType
-	file    int
 	checked bool
 
 	stmtIDs  map[ast.Stmt]int
@@ -88,24 +87,30 @@ func (l *lowerer) run() {
 	file := l.res.Files[0]
 	l.m = ir.NewModule(file.Source.Path)
 	l.str = l.m.StrType()
-	l.file = l.m.AddFile(file.Source.Path)
-	l.assignStmtIDs(file)
+	// Files are added in file-set order, so a source position's file index is the
+	// IR file index; the statements of all modules are numbered entry file first.
+	for _, f := range l.res.Files {
+		l.m.AddFile(f.Source.Path)
+	}
+	for _, f := range l.res.Files {
+		l.assignStmtIDs(f)
+	}
 	l.declareStructs()
 	for _, g := range l.prog.Globals {
-		l.globals[g] = l.m.AddGlobal("g_"+g.Name, l.irType(g.Type))
+		l.globals[g] = l.m.AddGlobal("g_"+modulePrefix(g.Module)+g.Name, l.irType(g.Type))
 	}
 	for _, s := range l.prog.Statics {
 		owner := ""
 		if s.Proc != nil {
 			owner = s.Proc.Name
 		}
-		l.globals[s] = l.m.AddGlobal("s_"+owner+"_"+s.Name, l.irType(s.Type))
+		l.globals[s] = l.m.AddGlobal("s_"+modulePrefix(s.Module)+owner+"_"+s.Name, l.irType(s.Type))
 	}
 	main := l.m.NewFunc("$main", ir.FuncMain, nil, nil)
 	main.Src = l.src(file)
 	l.funcs[l.prog.Main] = main
 	for _, p := range l.prog.Procs {
-		f := l.m.NewFunc(p.Name, ir.FuncUser, l.paramTypes(p), l.resultTypes(p))
+		f := l.m.NewFunc(modulePrefix(p.Module)+p.Name, ir.FuncUser, l.paramTypes(p), l.resultTypes(p))
 		f.Src = l.src(p.Decl)
 		l.funcs[p] = f
 	}
@@ -138,7 +143,7 @@ func (l *lowerer) assignStmtIDs(f *ast.File) {
 			return true
 		}
 		switch s.(type) {
-		case *ast.ProcDecl, *ast.TypeDecl, *ast.LabelStmt, *ast.DataStmt, *ast.OptionStmt, *ast.ConstStmt, *ast.BadStmt:
+		case *ast.ProcDecl, *ast.TypeDecl, *ast.LabelStmt, *ast.DataStmt, *ast.OptionStmt, *ast.ConstStmt, *ast.BadStmt, *ast.ImportStmt:
 			return true
 		case *ast.ReadStmt, *ast.RestoreStmt:
 			l.usesData = true
@@ -150,7 +155,16 @@ func (l *lowerer) assignStmtIDs(f *ast.File) {
 
 func (l *lowerer) stmtInfo(n ast.Node) ir.StmtInfo {
 	s := n.Span()
-	return ir.StmtInfo{File: l.file, Line: s.Start.Line, Col: s.Start.Col, EndLine: s.End.Line, EndCol: s.End.Col}
+	return ir.StmtInfo{File: s.Start.File, Line: s.Start.Line, Col: s.Start.Col, EndLine: s.End.Line, EndCol: s.End.Col}
+}
+
+// modulePrefix is the IR name prefix of a module's declarations: "<module>." for
+// an imported module, empty for the entry module.
+func modulePrefix(m *sema.Module) string {
+	if m == nil || m.Entry || m.Prefix == "" {
+		return ""
+	}
+	return m.Prefix + "."
 }
 
 func (l *lowerer) src(n ast.Node) *ir.StmtInfo {

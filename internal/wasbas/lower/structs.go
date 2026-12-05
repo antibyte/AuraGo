@@ -13,7 +13,7 @@ func (l *lowerer) declareStructs() {
 		for i, f := range st.Fields {
 			fields[i] = ir.Field{Name: f.Name, Type: l.irType(f.Type)}
 		}
-		l.structs[st] = l.m.StructType("T_"+st.Name, fields)
+		l.structs[st] = l.m.StructType("T_"+st.IRName(), fields)
 	}
 }
 
@@ -35,7 +35,7 @@ func (l *lowerer) genFunc(name string, params, results []ir.Type, build func(fs 
 // newFunc is $new_<Name>: a fresh value with default fields.
 func (l *lowerer) newFunc(st *types.StructType) *ir.Func {
 	h := l.structs[st]
-	return l.genFunc("$new_"+st.Name, nil, []ir.Type{ir.Ref(h)}, func(fs *fnState) {
+	return l.genFunc("$new_"+st.IRName(), nil, []ir.Type{ir.Ref(h)}, func(fs *fnState) {
 		vals := make([]*ir.Value, len(st.Fields))
 		for i, f := range st.Fields {
 			if at, ok := f.Type.(*types.ArrayType); ok && len(f.Dims) > 0 {
@@ -53,7 +53,7 @@ func (l *lowerer) newFunc(st *types.StructType) *ir.Func {
 func (l *lowerer) copyFunc(st *types.StructType) *ir.Func {
 	h := l.structs[st]
 	ref := ir.Ref(h)
-	return l.genFunc("$copy_"+st.Name, []ir.Type{ref, ref}, nil, func(fs *fnState) {
+	return l.genFunc("$copy_"+st.IRName(), []ir.Type{ref, ref}, nil, func(fs *fnState) {
 		dst, src := fs.f.Entry().Params[0], fs.f.Entry().Params[1]
 		for i, f := range st.Fields {
 			v := fs.sget(h, src, i)

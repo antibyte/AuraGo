@@ -120,6 +120,9 @@ func (fs *fnState) lvalue(e ast.Expr) lval {
 	case *ast.CallExpr:
 		return fs.elemLval(e)
 	case *ast.SelectorExpr:
+		if fs.l.info.Qualified[e] != nil {
+			return fs.symLval(fs.symOf(e.Sel))
+		}
 		return fs.fieldLval(e)
 	}
 	panic(internalf("%T is not assignable", e))

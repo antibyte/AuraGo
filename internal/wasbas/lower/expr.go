@@ -47,6 +47,12 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 			return fs.call(c)
 		}
 	case *ast.SelectorExpr:
+		if info.Qualified[e] != nil {
+			if c := info.Calls[e]; c != nil {
+				return fs.call(c)
+			}
+			return fs.ident(e.Sel)
+		}
 		lv := fs.fieldLval(e)
 		return lv.load(), lv.t
 	case *ast.IntLit:
