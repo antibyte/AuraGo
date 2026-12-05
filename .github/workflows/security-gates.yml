@@ -143,6 +143,9 @@ jobs:
       - name: Check Desktop module structure before Go tests
         run: go test ./ui -p 1 -run '^TestVirtualDesktop(FirstPartyJSFilesStayBelowLineBudget|JSUsesSemanticChunkNames)$' -count=1
 
+      - name: Run the WasBas Node harness
+        run: node scripts/test-wasbas.mjs
+
       - name: Prepare verified prompt baseline vocabulary
         env:
           TIKTOKEN_CACHE_DIR: ${{ runner.temp }}/tiktoken-cache
