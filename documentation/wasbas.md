@@ -114,6 +114,29 @@ Debug map v1 (JSON, every profile) has the keys `version`, `profile`, `files`, `
   6. checks the line budget (< 1100 lines) of the runtime and harness files.
 - CI runs the harness in the `go-security` job of `.github/workflows/security-gates.yml` on Node 22.
 
+### Graphics, input and sound (P3)
+
+- **Runtime modules.** `gfx2d.js` (import module `wb_gfx`), `input.js` (`wb_in`) and `audio.js` (`wb_snd`) are classic scripts like `core.js`, loaded after `console.js`.
+  - Each keeps the state and the checks of the P3 contract, the same rules as Go `internal/wasbas/host`: screen, images and the frame clock; keys, mouse, gamepads and touch; sound handles.
+  - They touch no DOM at load time, so `node-host.mjs` loads them with `vm`.
+  - `createHost` returns the import object `host.imports` = `{wb, wb_gfx, wb_in, wb_snd}`. `R.defineImport` installs each import. Without the command log and without a String parameter, the import is the plain function, so a call allocates nothing.
+- **Devices.** Drawing, sound and gamepads go through optional devices passed to `createHost`. Node passes none, so its runs are headless: state, validation and the command log, no pixels.
+  - `R.createCanvasDevice(canvas)` draws with Canvas2D into an off-screen back buffer. `Flip` waits for the next animation frame (and for `SetFPS`), advances the frame and presents the back buffer. Before the first `Flip`, every render tick presents it. Images are canvases filled from binary-alpha pixels (alpha ≥ 128 is opaque).
+  - `R.createAudioDevice()` plays up to 32 sound effect voices and the queued tones of `Sound` and `Beep` with Web Audio. A context that is still suspended 250 ms after it was created is reported once per run (`wb:audio-blocked`). The next key or pointer press in the runner resumes it.
+  - The runner passes `navigator.getGamepads` as the gamepad source and feeds key, pointer and wheel events to `host.input`.
+- **Suspends.** `Flip`, `LoadImage` and `LoadSound` suspend through the P1 protocol. The loads fetch their handle with `res_i32`, which throws a stored load error. Node performs them at once: every asset load fails with error 53, and its path joins `assetsMissing`.
+- **Asset protocol.** An asset path starts with `assets/` (`R.validAssetPath`; anything else is error 52).
+  1. The runner posts `wb:asset-request {runId, reqId, path}` to the IDE and shows the state `loading` after 200 ms.
+  2. The IDE reads the file below the project folder through `GET /api/wasbas/asset`. It answers `wb:asset {runId, reqId, ok, bytes, error}` with the bytes in the transfer list.
+  3. The runner decodes images with `createImageBitmap` and sounds with `decodeAudioData`. A failed reply, a failed decode or 30 s without a reply is error 53. Stop cancels the wait.
+- **Command log.** With `recordCommands` on (Node and the interpreter; the browser records nothing):
+  - every `wb_gfx`, `wb_in` and `wb_snd` call is counted by its full name;
+  - the last 64 `wb_gfx`/`wb_snd` calls are kept with their BASIC-visible arguments: non-finite numbers as `"NaN"`, `"Infinity"` or `"-Infinity"`, Strings cut to 64 code units, no statement id.
+  - `runModule` returns the log as `commands`, together with `frames` and `assetsMissing`. `maxFrames` stops a run with `frame_limit`; `keyEvents` is the headless key script.
+- **Sync test.** `internal/wasbas/host/js_sync_test.go` checks that every P3 import signature in the three files, and the 80-row key table of `input.js`, equal the Go registry and `host.Keys`.
+
+Sprite Swarm with 5,000 sprites in desktop Chrome: not yet measured.
+
 ### Number formatting
 
 `Str`, `Val`, `Print` of numbers and numeric `Input` fields use one algorithm (Part 0 §6.6). It is implemented twice: in Go `internal/wasbas/numfmt` for the interpreter and in `core.js` for wasm.
