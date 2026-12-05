@@ -491,6 +491,20 @@ check('CreateImage pixels start transparent; SetPixel/GetPixel are binary-alpha;
   assert.equal(gfx.create_image(1, 1, 1), 3, 'handles are never reused');
 });
 
+check('Sound validates freq, ms and wave; an invalid sound handle is error 5; LoadSound fails headless with 53', () => {
+  const host = newHost();
+  const snd = host.imports.wb_snd;
+  assert.deepEqual([snd.tone(440, 100, 0), snd.tone(0, 1, 3), snd.tone(20000, 10000, 2), snd.beep()], [0, 0, 0, undefined]);
+  assert.deepEqual([snd.tone(19.5, 100, 0), snd.tone(NaN, 100, 0), snd.tone(440, 0, 0), snd.tone(440, 10001, 0), snd.tone(440, 100, 4)], [5, 5, 5, 5, 5]);
+  assert.deepEqual([snd.play_sound(1, 1, 0, 1), snd.stop_sound(0), snd.free_sound(1)], [5, 5, 5]);
+  assert.equal(snd.load_sound(SCRATCH, host.writeStr('assets/none.wav'), 3), 1);
+  assert.deepEqual(host.pending, { kind: 'asset', type: 'sound', path: 'assets/none.wav', stmt: 3 });
+  host.perform();
+  assert.deepEqual(host.assetsMissing, ['assets/none.wav']);
+  assert.throws(() => host.wb.res_i32(), (e) => e instanceof R.WasBasRuntimeError && e.number === 53 && e.stmt === 3);
+  assert.throws(() => snd.load_sound(SCRATCH, host.writeStr('none.wav'), 4), (e) => e instanceof R.WasBasRuntimeError && e.number === 52 && e.stmt === 4);
+});
+
 check('runModule: print, one sleep yield, then a runtime error mapped to its line', async () => {
   const r = await runModule(hexBytes(TEST_MODULE), { debugMap: TEST_MAP });
   assert.equal(r.stop, 'error');
@@ -532,7 +546,7 @@ check('mulberry32 is deterministic per seed and stays in [0, 1)', () => {
 });
 
 check('loadRuntime loads the runtime files once; each registers its module in load order', () => {
-  assert.deepEqual(RUNTIME_FILES.slice(0, 2), ['core.js', 'console.js']);
+  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js']);
   assert.equal(loadRuntime(), R);
   assert.equal(R, globalThis.WasBasRuntime);
   assert.deepEqual(Object.keys(R.modules), RUNTIME_FILES.map((name) => name.slice(0, -3)));
