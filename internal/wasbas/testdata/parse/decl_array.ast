@@ -1,0 +1,47 @@
+File @1:1-7:1
+  Body:
+    TypeDecl @1:1-4:9
+      Name:
+        Ident @1:6-1:8 name="Pt"
+      Fields:
+        FieldDecl @2:3-2:14
+          Name:
+            Ident @2:3-2:4 name="x"
+          Type:
+            TypeRef @2:8-2:14
+              Name:
+                Ident @2:8-2:14 name="Single"
+        FieldDecl @3:3-3:18
+          Name:
+            Ident @3:3-3:4 name="c"
+          Dims:
+            Bound @3:5-3:6
+              Upper:
+                IntLit @3:5-3:6 value=2 text="2"
+          Type:
+            TypeRef @3:11-3:18
+              Name:
+                Ident @3:11-3:18 name="Integer"
+    ReDimStmt @5:1-5:28 preserve=true
+      Items:
+        ReDimItem @5:16-5:28
+          Name:
+            Ident @5:16-5:17 name="m"
+          Dims:
+            Bound @5:18-5:24
+              Lower:
+                IntLit @5:18-5:19 value=1 text="1"
+              Upper:
+                IntLit @5:23-5:24 value=3 text="3"
+            Bound @5:26-5:27
+              Upper:
+                IntLit @5:26-5:27 value=4 text="4"
+    DimStmt @6:1-6:16
+      Vars:
+        DimVar @6:5-6:16 dynamic=true rank=1
+          Name:
+            Ident @6:5-6:6 name="d"
+          Type:
+            TypeRef @6:12-6:16
+              Name:
+                Ident @6:12-6:16 name="Long"

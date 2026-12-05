@@ -1,0 +1,54 @@
+File @1:1-5:1
+  Body:
+    DimStmt @1:1-1:29
+      Vars:
+        DimVar @1:5-1:6
+          Name:
+            Ident @1:5-1:6 name="a"
+          Type:
+            TypeRef @1:13-1:20
+              Name:
+                Ident @1:13-1:20 name="Integer"
+        DimVar @1:8-1:20
+          Name:
+            Ident @1:8-1:9 name="b"
+          Type:
+            TypeRef @1:13-1:20
+              Name:
+                Ident @1:13-1:20 name="Integer"
+        DimVar @1:22-1:29
+          Name:
+            Ident @1:22-1:23 name="s"
+          Init:
+            StringLit @1:26-1:29 value="x"
+    ConstStmt @2:1-2:21
+      Items:
+        ConstItem @2:7-2:21
+          Name:
+            Ident @2:7-2:8 name="N"
+          Type:
+            TypeRef @2:12-2:16
+              Name:
+                Ident @2:12-2:16 name="Long"
+          Value:
+            IntLit @2:19-2:21 value=10 text="10"
+    ProcDecl @3:1-4:8
+      Name:
+        Ident @3:5-3:6 name="P"
+      Params:
+        Param @3:7-3:24 mode=byref
+          Name:
+            Ident @3:13-3:14 name="v"
+          Type:
+            TypeRef @3:18-3:24
+              Name:
+                Ident @3:18-3:24 name="Double"
+        Param @3:26-3:51 optional=true
+          Name:
+            Ident @3:35-3:36 name="n"
+          Type:
+            TypeRef @3:40-3:47
+              Name:
+                Ident @3:40-3:47 name="Integer"
+          Default:
+            IntLit @3:50-3:51 value=1 text="1"
