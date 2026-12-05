@@ -13,7 +13,9 @@ that run in Node. Presentation (P2) and the server AI (P3) consume the events an
 - Story packs, their text keys and the Markdown sources belong to `assets/aura-saga/AGENTS.md`.
 - The frozen contract lives in section 2 of `docs/superpowers/plans/2026-12-04-aura-saga-p1-core-engine.md`: pack
   shapes, conditions, effects, state, command ids, events, text keys, module APIs, turn order, built pack and test
-  kit. The design is `docs/superpowers/specs/2026-12-04-aura-saga-design.md`; the five stories are in
+  kit. Section 7 of the plan lists what changed after the review; the code blocks of the plan's parts A–E show the
+  first version, and where they differ from this folder, this folder is right. The design is
+  `docs/superpowers/specs/2026-12-04-aura-saga-design.md`; the five stories are in
   `docs/superpowers/specs/2026-12-04-aura-saga-story-bible.md`. Both are git-ignored and live in the main checkout.
 - Guards: `ui/desktop_aura_saga_test.go` (Go) and `scripts/aura-saga-test-kit.mjs` (Node vm sandbox, `check`,
   `summary`, `scanCore`, pack and table loaders).
@@ -65,11 +67,16 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 ### Clarifications to the contract
 
 - A story verb with `target: 'none'` takes its cases from the `things.json` entry whose id equals the verb id. That
-  entry is never listed in a place. The command id is the bare verb id; it is listed while one of the cases matches
-  and disabled while that case's cost cannot be paid. Case text key: `thing.<verb>.<verb>.<say>`.
+  entry must not be listed in a place (schema error). The command id is the bare verb id; it is listed while one of
+  the cases matches and disabled while that case's cost cannot be paid. Case text key: `thing.<verb>.<verb>.<say>`.
 - `look:<id>` falls back to `thing.<id>.look.default` or `person.<id>.look.default`. A carried item or a slot pool
   member uses `item.<id>.look`.
 - Slot pool members need not be in `story.items`. `slot:<slot>+<item>` is listed once the flag `found_<item>` is set.
+- The engine functions expect a state from `engine.start`, `engine.apply`, `engine.applyOption` or
+  `saveCore.unwrap`. `state.normalise` is the only place that repairs a foreign state.
+- Text that does not come from the pack (an AI fact, a loaded chronicle) is stored only after `SG.util.plainLine`.
+- `triggers.run` knows five kinds: `start`, `enter`, `phase`, `command` and `option`. Repeating rules tick only in
+  a `command` run.
 
 ## Work Guidance
 
@@ -82,6 +89,7 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 
 ## Verification
 
+- All suites: `npm run test:aura-saga`
 - `node scripts/test-aura-saga-kit.mjs`, `node scripts/test-aura-saga-rules.mjs`, `node scripts/test-aura-saga-text.mjs`,
   `node scripts/test-aura-saga-save.mjs`, `node scripts/test-aura-saga-engine.mjs`, `node scripts/test-aura-saga-parser.mjs`,
   `node scripts/test-aura-saga-director.mjs`, `node scripts/test-aura-saga-validate.mjs`,

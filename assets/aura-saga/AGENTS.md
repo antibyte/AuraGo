@@ -83,14 +83,18 @@ it is a `once` topic that has been seen. Defaults: `once` false, `lines` 1.
     "topics": [ { "id": "wasser", "once": true, "lines": 2, "do": [ { "learn": { "set": "words", "id": "wasser" } } ] } ] } }
 ```
 
-`beats.json`: key scenes. `do` applies when the beat starts. A beat with `choices` waits until one is chosen.
+`beats.json`: key scenes. `do` applies when the beat starts. A beat with `choices` waits until one is chosen. It
+waits only while at least one choice can be taken, so give every beat with choices one choice without `when` and
+`cost` (the linter demands it); otherwise the decision could be skipped.
 
 ```json
 { "rast": { "lines": 1, "choices": [
     { "id": "bleiben", "do": [ { "set": "ende" }, { "ending": "bleiben" } ] }, { "id": "weiter", "do": [] } ] } }
 ```
 
-`rules.json`: an array checked after every command, in file order, until none fires. `once` defaults to true.
+`rules.json`: an array checked after every command, in file order, until a pass fires nothing. `once` defaults to
+true. A rule with `once: false` fires at most once per turn and only in the turn of a player command (not at the
+start, not after a window option): use it for a clock that ticks while a condition holds.
 
 ```json
 [ { "id": "nacht_faellt", "when": { "meter": "watches", "lte": 3 },
@@ -98,7 +102,8 @@ it is a `once` topic that has been seen. Defaults: `once` false, `lines` 1.
 ```
 
 `windows.json`: AI windows. `trigger` is `enter` (the player enters a place in `at`) or `phase` (a phase begins).
-Every window needs at least `max(2, instances)` hand-written fallbacks. An option may apply one bundle.
+Every window needs at least `max(2, instances)` hand-written fallbacks. An option may apply one bundle. A trigger
+that falls into a waiting beat or a talk is not lost: the window opens when the beat or the talk is over.
 
 ```json
 { "begegnung": { "trigger": "enter", "at": ["steg"], "when": { "visited": "haus" }, "instances": 1,
@@ -160,11 +165,11 @@ A cost is `{ meterId: n }` with n > 0. An action whose cost would drop a meter b
 ### Story verbs, look texts and pool members
 
 1. A story verb with `target: 'none'` takes its cases from the `things.json` entry whose id equals the verb id, for
-   example `"warten": { "verbs": { "warten": [case, …] } }`. That entry is never listed in a place and needs no
-   `thing.<verb>.name`, `.alias` or `.look.default`; the verb is named by `verb.<verb>.name` and `verb.<verb>.alias`.
-   Case texts are `thing.<verb>.<verb>.<say>` (for example `thing.warten.warten.default`). The command id is the bare
-   verb id. It is listed while one of its cases matches and disabled while that case's cost cannot be paid. A verb
-   that should always be available ends with a case that has no `when`.
+   example `"warten": { "verbs": { "warten": [case, …] } }`. That entry must not be listed in a place (schema error)
+   and needs no `thing.<verb>.name`, `.alias` or `.look.default`; the verb is named by `verb.<verb>.name` and
+   `verb.<verb>.alias`. Case texts are `thing.<verb>.<verb>.<say>` (for example `thing.warten.warten.default`). The
+   command id is the bare verb id. It is listed while one of its cases matches and disabled while that case's cost
+   cannot be paid. A verb that should always be available ends with a case that has no `when`.
 2. `look:<id>` is listed for every visible thing and person. Without a matching `look` case the engine uses
    `thing.<id>.look.default` or `person.<id>.look.default`, so every thing listed in a place and every person needs
    that key. Carried items use `item.<id>.look`, which is needed for every id in `story.items` and for every slot pool
@@ -202,9 +207,10 @@ Ein zweiter Absatz.
 
 - A block starts at `### <key>`; the key matches `^[a-z0-9_]+(\.[a-z0-9_]+)*$`. The text runs to the next heading.
 - A single line break inside a paragraph becomes a space. One or more blank lines between paragraphs become one
-  `\n`. Leading and trailing blank lines are dropped. Lines starting with `<!--` are comments.
+  `\n`. Leading and trailing blank lines are dropped. A comment is one whole line: `<!-- ... -->`.
 - Errors (exit 1, with file and line): text before the first key or outside a block, an invalid key, an empty block,
-  and a key that appears twice across all files of the story and locale.
+  a key that appears twice across all files of the story and locale, a comment that does not open and close on one
+  line, and a line that starts with `#` without being a heading (for example `###key` without the space).
 - Files are read in file-name order. Use `01-orte.md`, `02-figuren.md`, `03-szenen.md`, `04-system.md` as the probe
   does.
 
@@ -213,15 +219,20 @@ Ein zweiter Absatz.
 - Compile: `node scripts/aura-saga-text.mjs <story>` writes `ui/lang/aura-saga/<story>/<sourceLocale>.json`.
   `--locale <code>` picks another source folder, `--check` writes nothing and exits 1 if the file is missing or
   stale, and `--root <dir>` uses another root.
-- Lint: `node scripts/aura-saga-lint.mjs <story>`. It checks the schema, references, text keys, fallbacks, bundles
-  and word caps.
+- Lint: `node scripts/aura-saga-lint.mjs <story>`. It checks the schema, references, text keys, markers, fallbacks,
+  bundles and word caps (a marker counts as one word, `{record:<entry>}` as its longest variant), that every place
+  can be reached by a path of exits from the start or from a `move` target, and that every beat with choices has
+  a choice without `when` and `cost`.
 - Simulate: `node scripts/aura-saga-sim.mjs <story>`. It runs a bounded state search and seeded random walks. A
   search that finishes inside its budget (`--max-states`) proves which endings are reachable and that no state is a
   dead end. A full-size story is too large for that (even the six-place test story is): then the report says
   "search incomplete", an ending counts as found when the search or a walk reached it, and the walks are the
-  evidence against dead ends. It exits 1 for an ending nobody found, a dead end, a walk that got stuck or ran out of
-  turns, or an error.
-- New story skeleton: `node scripts/aura-saga-new.mjs <story>`.
+  evidence against dead ends. The same holds when the search recorded an error: the report then says "search
+  finished with errors" and proves nothing. It exits 1 for an ending nobody found, a dead end, a walk that got
+  stuck or ran out of turns, or an error.
+- New story skeleton: `node scripts/aura-saga-new.mjs <story>`. It writes all files or none, and it refuses an id
+  that already has a pack folder, a source folder or a text table, Windows device names such as `con`, and a
+  `--title` that would break the source file.
 
 ## Work Guidance
 
@@ -255,8 +266,8 @@ Authoring patterns that the contract makes necessary:
 - Never trap the player in a closed place. Being inside when a place closes is fine, but every place inside it needs
   an exit to a place that stays open.
 - Ending lines have no conditions. To vary an ending, write a journal line from a rule that tests the ending place
-  and the condition. Do the `move` in the command or in a rule, not in a beat: beats run after the rules and the
-  rules do not run again.
+  and the condition. The `move` may happen in the command, in a rule or in a beat's `do`: the rules run again after
+  every beat.
 - An ending that quotes `{record:<entry>}` should be reachable only once that entry is written.
 - Give every story a clock: a meter or phase that some always-available command advances (in the test story
   `warten` costs a watch) and a rule that ends the story when it runs out. That is what keeps a state from becoming

@@ -147,10 +147,10 @@ The first case whose `when` holds and whose `with` matches the command wins. Its
 (for a person `person.<id>.look.default`).
 
 **Story verbs without a target.** The cases of a story verb with `target: 'none'` live in `things.json` under an
-entry whose id equals the verb id (`things.<verb>.verbs.<verb>`). Such a *verb entry* is never listed in a place and
-is never a visible thing; its case text key is `thing.<verb>.<verb>.<say>`; it needs no `name`, `alias` or
-`look.default` text (the verb is named by `verb.<verb>.name|alias`). Story verbs with `target: 'thing'` or `'person'`
-keep their cases in that thing's or person's `verbs`.
+entry whose id equals the verb id (`things.<verb>.verbs.<verb>`). Such a *verb entry* must not be listed in a place
+(schema error) and is never a visible thing; its case text key is `thing.<verb>.<verb>.<say>`; it needs no
+`name`, `alias` or `look.default` text (the verb is named by `verb.<verb>.name|alias`). Story verbs with
+`target: 'thing'` or `'person'` keep their cases in that thing's or person's `verbs`.
 
 **Pool members** of a slot need not be listed in `story.items`. `give`, `take` and `has` resolve against `story.items`
 plus all pool members; slot effects and conditions resolve against the slot's pool.
@@ -174,6 +174,8 @@ plus all pool members; slot effects and conditions resolve against the slot's po
 Line keys `beat.<id>.1` … `.<lines>`; choice label key `beat.<id>.choice.<choice>`. `do` is applied when the beat starts.
 
 `rules.json` — array of `{ "id": id, "when": cond, "do": [effect], "once"?: bool }` (`once` defaults to true).
+A rule with `once: false` is a repeating rule: it fires at most once per turn and only in the turn of a player
+command (see 2.10).
 
 `windows.json` — map of window id to
 
@@ -266,6 +268,7 @@ Effect details that every part relies on:
   talk: null,             // { person: id } while in talk mode
   beat: null,             // { id } while a beat waits for a choice
   queue: [],              // queued beat ids
+  pending: [],            // 'enter' and/or 'phase': window triggers that wait for a beat or a talk to finish
   ending: null }
 ```
 
@@ -273,7 +276,10 @@ The example shows the state after `engine.start`. `state.initial` leaves `visite
 start place.
 
 `seen` keys: `beat:<id>`, `topic:<tree>.<id>`, `window:<id>`, `rule:<id>`, `fallback:<window>.<id>`, value `true`.
-`chronicle` holds at most 12 strings of at most 140 characters (oldest dropped first).
+`chronicle` holds at most 12 strings of at most 140 characters (oldest dropped first). Each entry is one plain
+line: it is written through `SG.util.plainLine`. `journal` holds text keys. `state.normalise` cleans a loaded
+state: chronicle entries go through `plainLine`, the journal keeps only well-formed keys of at most 120
+characters (each once, at most the last 400), and `pending` keeps only `enter` and `phase`.
 
 ### 2.6 Commands
 
@@ -330,14 +336,18 @@ Aliases are one string with `|` between alternatives. Inline markers inside a te
 (the recorded wording), `{name:<kind>.<id>}`, `[[word:<set>.<member>]]`.
 
 Markdown source: a file holds blocks that start with a heading line `### <key without the saga.<story>. prefix>`;
-the block's text runs to the next heading. Blank lines inside a block become one `\n`. Lines starting with `<!--`
-are comments.
+the block's text runs to the next heading. Blank lines inside a block become one `\n`.
+A comment is one whole line (`<!-- ... -->`); any other line that contains `<!--` or `-->`, and a line that
+starts with `#` without being a heading, is a compile error.
 
 ### 2.9 Module APIs
 
 ```js
 // core.js
-SG.util = { clamp(v, lo, hi), clone(v), isId(s), isObj(v), asArray(v), deepFreeze(v), stableStringify(v) }
+SG.util = { clamp(v, lo, hi), clone(v), isId(s), isObj(v), asArray(v), deepFreeze(v), stableStringify(v),
+            plainLine(text, max) }
+// plainLine → one line of plain text: control and format characters and line breaks become spaces, the marker
+//             characters ({ } U+2039 U+203A [[ ]]) are removed, white space is collapsed, cut to max code points
 
 // rng.js
 SG.rng = { hash32(str), seedOf(seed, ...labels), fromSeed(seed, ...labels) }   // stream: { next(), int(n), pick(arr) }
@@ -386,7 +396,7 @@ SG.engine = { start(pack, seed), apply(pack, state, command), applyOption(pack, 
 
 // triggers.js
 SG.triggers = { run(pack, draft, events, trigger), windowsDue(pack, state, trigger) }
-// trigger = { kind:'start'|'enter'|'phase'|'command' }; windowsDue → [{ id, instance }]
+// trigger = { kind:'start'|'enter'|'phase'|'command'|'option' }; windowsDue → [{ id, instance }]
 
 // lexicon.js
 SG.lexicon = { build(locale, table), normalise(text, lex) }
@@ -394,6 +404,7 @@ SG.lexicon = { build(locale, table), normalise(text, lex) }
 // parser.js
 SG.parser = { parse(input, lex, commands, names) }
 // → { kind:'one', id } | { kind:'many', ids:[2..4] } | { kind:'none' }
+// input longer than 400 characters → { kind:'none' }
 
 // director.js
 SG.director = { near(pack, state), inputsHash(pack, state, windowId), cacheKey(pack, windowId, instance, locale, hash),
@@ -405,8 +416,10 @@ SG.aiValidate = { window(pack, windowId, payload, locale), talk(pack, personId, 
 // → { ok, errors:[string], value }
 
 // save-core.js
-SG.saveCore = { FORMAT: 'aura-saga-save', MAX_BYTES: 400000, MIGRATIONS, wrap(pack, state, meta), unwrap(pack, envelope),
-                encode(envelope), decode(text) }
+SG.saveCore = { FORMAT: 'aura-saga-save', MAX_BYTES: 400000, LOG_MAX: 200, MIGRATIONS, wrap(pack, state, meta),
+                unwrap(pack, envelope), encode(envelope), decode(text) }
+// encode → the JSON text, or null when the envelope cannot be written or is longer than MAX_BYTES (UTF-16
+//          units); wrap and unwrap keep only strings and plain objects of the log, the last LOG_MAX
 ```
 
 ### 2.10 Turn order inside `engine.apply`
@@ -416,13 +429,18 @@ SG.saveCore = { FORMAT: 'aura-saga-save', MAX_BYTES: 400000, MIGRATIONS, wrap(pa
 2. Clone the state into a draft, `turns += 1`, pay the cost.
 3. Run the command (move, case, topic, choice, slot change, story verb).
 4. `triggers.run(pack, draft, events, trigger)`:
-   a. rules in file order, repeated until no rule fires (at most 32 firings; a `once` rule is marked `rule:<id>`);
-   b. queued beats in order: emit lines, apply `do`; a beat with choices sets `draft.beat`, emits `choices` and stops;
-   c. if no beat waits, no ending is set and the player is not in talk mode: due windows → at most one `window`
-      event per run (the first due window in file order; it is marked played by `applyOption`, not here).
-      `enter` windows are checked when this command's events contain a `place` event, `phase` windows when they
-      contain a `phase` event; `engine.start` checks both;
-   d. an ending → `ending` event, `talk` and `beat` cleared.
+   a. rules in file order, repeated until a pass fires nothing. A rule fires at most once per run: a `once` rule
+      is marked `rule:<id>` and never fires again; a repeating rule (`once: false`) fires only in a run of kind
+      `command`, so it ticks once per player turn (not at the start, not after a window option);
+   b. queued beats in order: emit lines, apply `do`; a beat of which at least one choice is enabled sets
+      `draft.beat`, emits `choices` and stops. A beat whose choices are all disabled or hidden does not wait. The
+      rules run again after each beat, with the same once-per-run record. At most 32 beats play per run;
+   c. window triggers: `enter` is wanted when this run's events contain a `place` event, `phase` when they contain
+      a `phase` event; `engine.start` wants both; a kind stored in `draft.pending` is wanted too. While a beat
+      waits or the player is in talk mode, the wanted kinds are stored in `draft.pending` and no window opens.
+      Otherwise `pending` is cleared and the due windows are checked: at most one `window` event per run (the
+      first due window in file order; it is marked played by `applyOption`, not here);
+   d. an ending → `ending` event; `talk`, `beat` and `pending` cleared.
 5. Return the draft as the new state.
 
 `engine.start(pack, seed)` builds the initial state, calls `world.enter` for the start place, queues the start beat
@@ -435,7 +453,10 @@ event is `played + 1`.
 `applyOption(pack, state, windowId, choice)` increases `windows[id].played`, sets `windows[id].last = turns`, sets
 `seen['window:<id>']` and, when `choice.fallback` is given, `seen['fallback:<id>.<fallback>']`; applies the bundle
 (nothing when `choice.bundle` is null; an unknown bundle id is ignored), adds `choice.fact` to the chronicle through
-`director.chronicle`, and runs `triggers.run` with `{ kind: 'command' }`. It does not change `turns`.
+`director.chronicle`, and runs `triggers.run` with `{ kind: 'option' }`: repeating rules do not tick, and a window
+opens only through a `place` or `phase` event of the bundle or a pending trigger. It does not change `turns`. It
+is refused with `unknown` (state unchanged) after an ending and when the window has no instance left
+(`played >= instances`), so a late AI answer cannot be applied on top of a fallback.
 
 `director.pickFallback(pack, state, windowId)` returns one fallback of the window (normalised form) or `null`: only
 fallbacks whose `when` holds; unseen ones first; among equals a seeded pick with
@@ -496,8 +517,9 @@ Story verbs and names come from the story table (`verb.<id>.name|alias`, `thing.
 
 ## 3. The test story "probe" (Die letzte Fähre)
 
-Six places, no art. It exists to exercise every mechanic of the launch stories in miniature and to serve as the
-example for authors. It is never shown on the shelf.
+Six places, no art. It exists to exercise the five story mechanics of the launch stories in miniature and to serve as
+the example for authors. It is never shown on the shelf. It does not use every condition and effect node; each single
+node is covered by `scripts/test-aura-saga-rules.mjs`.
 
 - **Situation:** dusk at a river landing. The last ferry leaves when the ferryman has enough reason to cross.
 - **Places:** `steg` (landing, start), `haus` (ferry house; open only in phase `daemmerung`), `kammer` (back room;
@@ -584,7 +606,9 @@ here on.
 - Text of a person's cases carries `speaker`, the text of a look at a person does not. The greeting carries it.
 - `applyOption` with an unknown window id is refused with `unknown`. A beat's music `cue` follows its lines.
 - `triggers.windowsDue` with `{ kind: 'command' }` returns `[]`; `run` decides from the turn's `place` and `phase`
-  events.
+  events and from `state.pending`.
+- The engine functions expect a state that came from `engine.start`, `engine.apply`, `engine.applyOption` or
+  `saveCore.unwrap` (which normalises). They do not defend against a hand-made state with missing fields.
 
 **Parser, director, validation (Part C)**
 
@@ -599,6 +623,17 @@ here on.
 - `director.near` reads "last but one" as the phase index `phases.length - 2` of the current chapter, and "due right
   now" through `triggers.windowsDue(..., { kind: 'enter' })`. `director.chronicle` returns the draft.
 - `aiValidate` also rejects an empty paragraph and an option without a label, and keeps `end` as a boolean.
+- The director's circuit breaker stays open once it has opened: for the rest of the session the game runs on the
+  hand-written fallbacks. Recovery is a question for the server phase (P3).
+- `director.inputsHash` hashes the content of the chronicle, not its length. `director.chronicle` and the
+  engine's own fallback for it store a fact only after `SG.util.plainLine`.
+- `aiValidate` rejects control and format characters and the engine's marker characters in every text field,
+  limits characters next to words (16 per allowed word), allows at most 4 sprites (`clip` an id, `slot` an id
+  or 0–9), and counts every letter of a foreign script: Latin-script locales allow at most 20 % non-Latin
+  letters; `ja`, `zh`, `el` and `hi` need at least half of the letters in their own script.
+- The parser refuses input longer than 400 characters. In talk mode and at a beat a keyword is enough: after
+  the exact, the all-label-words, the number and the leave pass, an input whose every word occurs in a label
+  picks that topic or choice (several matches give `many`).
 
 **Story tools (Parts D and E)**
 
@@ -607,6 +642,12 @@ here on.
   `set` or `clear` effect or any `flag` condition names it (flags have no declaration).
 - The linter's art check looks in `ui/3d/aura-saga/v1/<story>/art/*.webp`; without that folder it prints one warning
   and skips the check. The probe has no art, so its lint result is `0 errors, 1 warnings`.
+- Further linter checks: a place must be reachable by a path of exits from the start place or from a `move`
+  target; a beat with choices needs one choice without `when` and `cost`; for the word caps a marker counts as
+  one word and `{record:<entry>}` as its longest variant; an unreadable locale table is one `table:` error.
+- The schema rejects the things entry of a story verb with `target: 'none'` in a place's `things` list.
+- The scaffold refuses Windows device names as ids, a title that would break the source file and an existing
+  text table, and it removes what it wrote when a later step fails.
 - **Simulator.** A complete state search is not possible for a real story, and not even for the probe: many side
   activities are independent of each other (found items, the slot, learned words, topics), so six places already
   give millions of states, and the sandboxed engine explores roughly 1,500 states per second. The simulator
@@ -618,6 +659,9 @@ here on.
   over the bundles of every fallback whose `when` holds, because which fallback a player sees depends on the seed.
   `chance` conditions and window cooldowns read `turns`, which is not in the key, so the search explores them for
   the first state found only.
+  The report field `complete` is true only when the search stayed inside its budget and recorded no error; only
+  then the simulator prints `search complete`, `UNREACHABLE` and a dead-end count. `state.pending` is part of
+  the state key.
 - Consequence for the full stories (P5, P6): each story's own test scripts one walkthrough per ending, as
   `scripts/test-aura-saga-probe.mjs` does, and every story has a clock that some always-available command advances.
 
@@ -633,6 +677,35 @@ simulator's first design (section 5).
 Not covered by the dry run: the red state before each implementation step, the commit steps, the GitNexus checks,
 the `package.json` line and the two index lines in the existing `AGENTS.md` files (their anchor lines were checked
 to exist), and the Go guard inside the real `ui` package.
+
+## 7. Changes after the review (2026-12-05)
+
+Parts A–E were implemented exactly as written below and then reviewed: one code review per part and one security
+review. The fixes were made in the repository, not in the code blocks of the parts. From here on:
+
+- Sections 2, 3 and 5 of this plan describe the behaviour after the fixes.
+- The code blocks of parts A–E show the first version. Where they differ from the repository, the repository is
+  right. Do not copy a block from this plan over a file that exists.
+
+| Area | Change |
+|---|---|
+| Turn order | A beat waits only when a choice is enabled. Window triggers that fall into a waiting beat or a talk are kept in `state.pending`. A rule fires at most once per run; a repeating rule ticks once per player turn. `applyOption` runs the triggers as kind `option` and refuses after an ending and for a used-up window. The budget of 32 rule firings is gone (the limit of 32 beats stays). |
+| State and save | `SG.util.plainLine`. Chronicle and journal are cleaned on load. The save log keeps strings and plain objects, the last 200. `saveCore.encode` returns `null` for an envelope that is too large. |
+| AI validation, director | Control, format and marker characters are rejected; character limits; sprite limits; the script check counts every foreign letter; the chronicle is cleaned where it is written; the staleness hash covers the chronicle's content. |
+| Parser | Input cap of 400 characters; keyword picks for topics and choices; "show" forms belong to `give` in German and Japanese, as in English. |
+| Schema and tools | Verb entries may not stand in a place. Linter: path reachability, a free choice per beat, markers in the word caps, table errors. Simulator: `complete`, honest wording, `pending` in the state key, id check. Scaffold: all or nothing. Compiler: one-line comments, strict headings. |
+
+Suites after the fixes: 15 Node suites with 201 checks (kit 13, schema 12, rules 42, text 18, save 8, commands 11,
+engine 20, parser 8, director 10, validate 9, compile 10, probe 9, lint 14, sim 9, new 8). `aura-saga-text.mjs probe
+--check` is clean, the linter reports `0 errors, 1 warnings` for the probe, and the Go guard passes.
+
+Open after the review (none blocks P2):
+
+- Flags have no declaration, so `state.normalise` cannot drop unknown flags of a loaded save; it keeps them.
+- Pack files are trusted input: the schema does not reject a key such as `__proto__`.
+- The engine expects a normalised state (section 5).
+- The circuit breaker has no recovery (section 5); decide in P3.
+- A topic whose `when` reads the meter it costs can be skipped after payment (section 5).
 
 ---
 
