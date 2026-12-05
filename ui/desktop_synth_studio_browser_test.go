@@ -19,8 +19,8 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	html := readDesktopAssetText(t, "desktop.html")
 	html = regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(html, "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
-	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/desktop-app-synth-studio.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-modern.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-rb338.css"><style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)
-	scripts := []string{"/synth-shell.js", "/js/desktop/apps/writer-session.js", "/js/vendor/synth-studio/gm-data.js", "/js/desktop/apps/synth-studio-presets.js", "/js/desktop/apps/synth-studio-designer.js", "/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js", "/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-fx.js", "/js/desktop/apps/synth-studio-music.js", "/js/desktop/apps/synth-studio-voices.js", "/js/desktop/apps/synth-studio-audio.js", "/js/desktop/apps/synth-studio-export.js", "/js/desktop/apps/synth-studio-midi.js", "/js/desktop/apps/synth-studio-storage.js", "/js/desktop/apps/synth-studio-editor.js", "/js/desktop/apps/synth-studio-controls.js", "/js/desktop/apps/synth-studio-curves.js", "/js/desktop/apps/synth-studio-workspace.js", "/js/desktop/apps/synth-studio-compose.js", "/js/desktop/apps/synth-studio-performance.js", "/js/desktop/apps/synth-studio-stage.js", "/js/desktop/apps/synth-studio-rb338-model.js", "/js/desktop/apps/synth-studio-rb338-host.js", "/js/desktop/bundles/synth-studio-rb338.bundle.js", "/js/desktop/apps/synth-studio.js", "/testdata/synth-studio-fixture.js"}
+	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/desktop-app-synth-studio.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-modern.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-rb338.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-tracker.css"><style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)
+	scripts := []string{"/synth-shell.js", "/js/desktop/apps/writer-session.js", "/js/vendor/synth-studio/gm-data.js", "/js/desktop/apps/synth-studio-presets.js", "/js/desktop/apps/synth-studio-designer.js", "/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js", "/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-fx.js", "/js/desktop/apps/synth-studio-music.js", "/js/desktop/apps/synth-studio-voices.js", "/js/desktop/apps/synth-studio-audio.js", "/js/desktop/apps/synth-studio-export.js", "/js/desktop/apps/synth-studio-midi.js", "/js/desktop/apps/synth-studio-storage.js", "/js/desktop/apps/synth-studio-editor.js", "/js/desktop/apps/synth-studio-controls.js", "/js/desktop/apps/synth-studio-curves.js", "/js/desktop/apps/synth-studio-workspace.js", "/js/desktop/apps/synth-studio-compose.js", "/js/desktop/apps/synth-studio-performance.js", "/js/desktop/apps/synth-studio-stage.js", "/js/desktop/apps/synth-studio-rb338-model.js", "/js/desktop/apps/synth-studio-rb338-host.js", "/js/desktop/bundles/synth-studio-rb338.bundle.js", "/js/desktop/apps/synth-studio-tracker-abi.js", "/js/desktop/apps/synth-studio-tracker-model.js", "/js/desktop/apps/synth-studio-tracker-host.js", "/js/desktop/bundles/synth-studio-tracker.bundle.js", "/js/desktop/apps/synth-studio.js", "/testdata/synth-studio-fixture.js"}
 	var tags strings.Builder
 	scripts = append([]string{"/js/desktop/apps/synth-studio-strudel.js"}, scripts...)
 	for _, path := range scripts {
@@ -47,8 +47,9 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	defer srv.Close()
 	// The page context carries one deadline for the whole run. The demo holds 138
 	// clips and the responsive pass renders the arrangement twelve times, so the
-	// budget has to cover the complete flow.
-	page := newSmokeBrowser(t).MustPage().Timeout(180 * time.Second)
+	// budget has to cover the complete flow. The Tracker section adds a wasm
+	// engine boot and an audible playback check.
+	page := newSmokeBrowser(t).MustPage().Timeout(300 * time.Second)
 	defer func() {
 		_, _ = page.Eval(`()=>{for(const id of [...SynthStudioApp.instances.keys()])SynthStudioApp.dispose(id)}`)
 		_ = page.Close()
@@ -588,6 +589,56 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustElement(".ss-rb338-workbench .ss-rb-demomenu [role=menuitem]").MustClick()
 	waitForJSBool(t, page, `()=>(document.querySelector('.ss-rb338-workbench [data-rb-docstate]')?.textContent||'').startsWith(`+fmt.Sprintf("%q", rbDemos)+`)`)
 	check("RB-338 demo menu loads the first demo", `()=>fixtureErrors.length===0&&document.querySelector('.ss-rb338-workbench .ss-rb-demomenu').hidden`)
+	// ---- Tracker ----
+	// libopenmpt runs in an AudioWorklet. A note typed on the ProTracker keyboard must reach the
+	// MOD model and the running engine, and the pattern must play audibly.
+	for _, asset := range []string{"/js/vendor/tracker/openmpt.wasm", "/js/desktop/apps/synth-studio-tracker-worklet.js", "/js/desktop/apps/synth-studio-tracker-abi.js"} {
+		resp, err := http.Get(srv.URL + asset)
+		if err != nil {
+			t.Fatal(err)
+		}
+		size := resp.ContentLength
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || size == 0 {
+			t.Fatalf("%s is not served: status %d, length %d", asset, resp.StatusCode, size)
+		}
+	}
+	tkWait := func(name, js string) {
+		deadline := time.Now().Add(30 * time.Second)
+		for !page.MustEval(js).Bool() {
+			if time.Now().After(deadline) {
+				t.Fatalf("Tracker: %s timed out (state %s)", name, page.MustEval(`()=>document.querySelector('.ss-tk')?.dataset.tkState||'missing'`).Str())
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	tkKey := func(key, code string, vk int) {
+		for _, typ := range []proto.InputDispatchKeyEventType{proto.InputDispatchKeyEventTypeKeyDown, proto.InputDispatchKeyEventTypeKeyUp} {
+			if err := (proto.InputDispatchKeyEvent{Type: typ, Key: key, Code: code, WindowsVirtualKeyCode: vk}).Call(page); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	check("Tracker tab is offered", `()=>!!document.querySelector('[data-work-tab=tracker]')`)
+	page.MustElement("[data-work-tab=tracker]").MustClick()
+	tkWait("engine boot", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')||document.querySelector('.ss-tk')?.dataset.tkState==='error'`)
+	check("Tracker engine is ready and the arrangement transport is hidden", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-tk[data-tk-ready]')&&document.querySelector('.ss-tk').dataset.tkView==='editor'&&[...document.querySelectorAll('.ss-transport')].every(e=>getComputedStyle(e).display==='none')`)
+	page.MustEval(`async()=>{const M=SynthStudioTrackerModel,s=M.emptySong({channels:4}),pcm=new Int8Array(64);for(let i=0;i<64;i++)pcm[i]=i<32?100:-100;Object.assign(s.samples[0],{name:'square',pcm,volume:64,finetune:0,loopStart:0,loopLength:64});return await synthInstance().tracker().openBytes(M.serialize(s),'tk-browser.mod',{view:'editor'})}`)
+	tkWait("editor reload", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')&&synthInstance().tracker().song().samples[0].name==='square'`)
+	page.MustElement(`.ss-tk [data-tk-cell][data-row="0"][data-ch="0"][data-field="note"]`).MustClick()
+	tkKey("Escape", "Escape", 27)
+	check("Esc switches the Tracker to edit mode", `()=>document.querySelector('.ss-tk [data-tk-action=record]').getAttribute('aria-pressed')==='true'`)
+	tkKey("z", "KeyZ", 90)
+	tkWait("note in the model", `()=>{const c=SynthStudioTrackerModel.decodeCell(synthInstance().tracker().song().patterns[0][0]);return c.note===13&&c.sample===1}`)
+	tkWait("note in the engine", `async()=>{const l=synthInstance().tracker().live();if(!l)return false;const t=await l.patternText(0);return String(t[0][0]).startsWith('C-5')}`)
+	check("the typed note shows in the grid", `()=>document.querySelector('.ss-tk [data-tk-cell][data-row="0"][data-ch="0"][data-field="note"]').textContent==='C-2'`)
+	page.MustElement(".ss-tk [data-tk-action=play-pattern]").MustClick()
+	tkWait("audible pattern playback", `()=>document.querySelector('.ss-tk').dataset.tkPeak==='1'`)
+	check("Tracker plays without errors", `()=>fixtureErrors.length===0&&synthInstance().tracker().isPlaying()`)
+	page.MustElement(".ss-tk [data-tk-action=stop]").MustClick()
+	tkKey("Escape", "Escape", 27)
+	check("Esc leaves edit mode", `()=>document.querySelector('.ss-tk [data-tk-action=record]').getAttribute('aria-pressed')==='false'`)
+	// ---- Tracker end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
 	page.MustElement("[data-work-tab=performance]").MustClick()
