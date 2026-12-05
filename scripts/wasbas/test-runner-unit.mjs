@@ -270,6 +270,29 @@ check('a session runs the test module: started, a real 7 ms wait, then stdout an
   assert.equal(env.frames.every((f) => f.cancelled), true, 'the exit renders at once and drops the pending frame');
 });
 
+check('a run that never yields keeps only the last STREAM_KEEP units of undrained stdout', async () => {
+  const env = fakeEnv({
+    instantiate: fakeInstantiate((wb, io) => ({
+      main() {
+        for (let i = 0; i < 1000; i++) io.print('x'.repeat(999) + '\n');
+        io.print('END');
+        return 0;
+      },
+      resume() {
+        return 0;
+      },
+    })),
+  });
+  const session = R.createRunnerSession(env);
+  await session.handle(runMsg('big'));
+  const text = env.posted.filter((m) => m.type === 'wb:stdout').map((m) => m.text).join('');
+  assert.ok(text.length <= 2 * R.STREAM_KEEP, 'stdout length ' + text.length);
+  assert.ok(text.endsWith('END'));
+  const exit = env.posted.find((m) => m.type === 'wb:exit');
+  assert.ok(exit, 'the run ended');
+  assert.equal(exit.status, 'done');
+});
+
 check('wb:stop during a sleep cancels the wait and ends with stopped; other run ids are ignored', async () => {
   const env = fakeEnv();
   const session = R.createRunnerSession(env);

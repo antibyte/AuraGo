@@ -23,6 +23,33 @@
   const FUEL_MAX = 1000000000;
   const PROFILES = ['debug', 'ide', 'release'];
 
+  // STREAM_KEEP bounds the stdout a run holds between flushes. A Release run has no fuel checks, so a loop that never
+  // yields is never flushed (P2-16); past 2 × STREAM_KEEP code units the stream keeps only the last STREAM_KEEP, the
+  // most the IDE console shows anyway (wasbas-console.js MAX_CHARS).
+  const STREAM_KEEP = 200000;
+
+  // boundStream wraps screen.print so the undrained stream stays within 2 × STREAM_KEEP code units; a cut inside a
+  // surrogate pair moves one unit forward, like the console's trimFront. flushStdout resets screen.pendingUnits.
+  function boundStream(screen) {
+    if (!screen || typeof screen.print !== 'function') return;
+    const print = screen.print;
+    screen.pendingUnits = 0;
+    screen.print = function (value) {
+      const text = String(value);
+      print(text);
+      screen.pendingUnits += text.length;
+      if (screen.pendingUnits <= 2 * STREAM_KEEP) return;
+      const joined = screen.stream.join('');
+      let cut = joined.length - STREAM_KEEP;
+      const c = joined.charCodeAt(cut);
+      if (c >= 0xdc00 && c <= 0xdfff) cut++;
+      const kept = joined.slice(cut);
+      screen.stream.length = 0;
+      screen.stream.push(kept);
+      screen.pendingUnits = kept.length;
+    };
+  }
+
   function isPlainObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
@@ -122,6 +149,7 @@
       if (!screen || screen.stream.length === 0) return;
       const text = screen.stream.join('');
       screen.stream.length = 0;
+      screen.pendingUnits = 0;
       if (text) post({ type: 'wb:stdout', runId: r.id, text: text });
     }
 
@@ -264,6 +292,7 @@
           return env.now() - r.lastYield >= SLICE_MS;
         },
       });
+      boundStream(host.console);
       host.wb.timer = function () {
         return env.localSeconds();
       };
@@ -419,6 +448,7 @@
   R.checkRunnerMessage = checkRunnerMessage;
   R.runnerExitInfo = runnerExitInfo;
   R.createRunnerSession = createRunnerSession;
+  R.STREAM_KEEP = STREAM_KEEP;
   // The runner page loads this script in <head>, before #wb-screen exists, so boot waits for the parsed document.
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && typeof document.getElementById === 'function') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
