@@ -130,6 +130,7 @@
         let seq = 0;
         let runCount = 0;
         let currentRunId = '';
+        let runAssetRoot = null; // project folder captured when the current run started, so a project switch cannot redirect its assets
         let lastRunId = '';
         let running = false;
         let building = false;
@@ -259,7 +260,7 @@
                 if (!running || currentRunId !== runId) return;
                 post({ type: 'wb:asset', runId: runId, reqId: reqId, ok: !!bytes, bytes: bytes, error: error }, bytes ? [bytes] : []);
             };
-            const root = assetRootNow();
+            const root = runAssetRoot;
             if (!root) return reply(null, 'no_project');
             if (!path || path.length > ASSET_PATH_MAX || path.indexOf('assets/') !== 0) return reply(null, 'bad_path');
             let res;
@@ -330,6 +331,7 @@
             building = false;
             runCount++;
             currentRunId = 'run-' + runCount + '-' + Math.random().toString(36).slice(2, 10);
+            runAssetRoot = assetRootNow();
             lastRunId = currentRunId;
             running = true;
             const debugMap = isObject(resp.debug_map) ? resp.debug_map : {};
