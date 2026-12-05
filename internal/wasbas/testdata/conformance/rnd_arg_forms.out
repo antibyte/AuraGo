@@ -1,0 +1,4 @@
+reseed equal:True
+next differs:True
+repeat equal:True
+Randomize -7 = Rnd(-7):True

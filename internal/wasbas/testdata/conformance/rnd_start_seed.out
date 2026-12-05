@@ -1,0 +1,3 @@
+start = seed 0:True
+timer seed at 0 s:True
+timer seed at 1.5 s:True
