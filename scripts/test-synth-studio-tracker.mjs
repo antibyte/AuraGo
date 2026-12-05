@@ -523,6 +523,55 @@ async function p2aFiles() {
   }
 }
 
+// ---- plan 2b: ProTracker keyboard and block logic ----
+function p2bKeys() {
+  const M = loadUmd('ui/js/desktop/apps/synth-studio-tracker-model.js');
+  globalThis.SynthStudioTrackerModel = M;
+  const K = loadUmd('ui/js/desktop/apps/synth-studio-tracker-keys.js');
+  assert.equal(K.noteForCode('KeyZ', 2), 13);
+  assert.equal(K.noteForCode('KeyQ', 1), 13);
+  assert.equal(K.noteForCode('KeyU', 2), 36);
+  assert.equal(K.noteForCode('KeyI', 1), 25);
+  assert.equal(K.noteForCode('KeyP', 1), 29);
+  assert.equal(K.noteForCode('KeyI', 2), 0, 'octave 2 plus the I row is past B-3');
+  assert.equal(K.noteForCode('KeyA', 2), 0);
+  assert.equal(K.hexForKey('Digit7', '/'), 7);
+  assert.equal(K.hexForKey('KeyQ', 'a'), 10, 'hex letters follow the keyboard layout');
+  assert.equal(K.hexForKey('KeyG', 'g'), -1);
+  assert.equal(K.midiToNote(60), 13);
+  assert.equal(K.midiToNote(47), 0);
+  assert.equal(K.EFFECTS.length, 32);
+  const base = M.encodeCell({ note: 0, sample: 0, effect: 0xC, param: 0x20 }) >>> 0;
+  const noted = K.writeNote(base, 13, 1);
+  assert.deepEqual(K.cellText(noted), { note: 'C-2', sample: '01', effect: 'C', param: '20' });
+  assert.equal(M.decodeCell(K.writeHex(noted, 'sample', 0, 1)).sample, 0x11);
+  assert.equal(K.writeHex(noted, 'sample', 0, 2), -1, 'sample numbers stop at 1F');
+  assert.equal(M.decodeCell(K.writeHex(noted, 'param', 1, 0xF)).param, 0x2F);
+  assert.deepEqual(K.cellText(K.clearField(noted, 'note')), { note: '---', sample: '..', effect: 'C', param: '20' });
+  assert.equal(M.decodeCell(K.transposeWord(noted, 12)).note, 25);
+  assert.equal(K.transposeWord(noted, 24), noted, 'out-of-range transposition keeps the cell');
+  assert.deepEqual(K.stepCursor('param', 1, 0, 1, 4), { field: 'note', digit: 0, channel: 1 });
+  assert.deepEqual(K.stepCursor('note', 0, 0, -1, 4), { field: 'note', digit: 0, channel: 0 });
+  assert.deepEqual(K.keyAction('KeyZ', 'z', {}, { field: 'note' }), { type: 'note', key: 'KeyZ' });
+  assert.deepEqual(K.keyAction('Digit5', '5', {}, { field: 'param' }), { type: 'hex', value: 5 });
+  assert.equal(K.keyAction('KeyZ', 'z', {}, { field: 'effect' }), null);
+  assert.deepEqual(K.keyAction('KeyZ', 'z', { ctrl: true, shift: true }, {}), { type: 'redo' });
+  assert.deepEqual(K.keyAction('ArrowDown', 'ArrowDown', { ctrl: true, shift: true }, {}), { type: 'transpose', semis: -12 });
+  assert.deepEqual(K.keyAction('Escape', 'Escape', {}, {}), { type: 'edit' });
+  assert.deepEqual(K.keyAction('Space', ' ', { shift: true }, {}), { type: 'playPattern' });
+  assert.deepEqual(K.keyAction('Backspace', 'Backspace', {}, {}), { type: 'deleteRow', all: false });
+  assert.equal(K.keyAction('KeyZ', 'z', { alt: true }, { field: 'note' }), null);
+  const words = new Uint32Array(64 * 4), w2 = M.encodeCell({ note: 30, sample: 2, effect: 0, param: 0 }) >>> 0;
+  words[0] = noted; words[5] = w2;
+  const clip = K.copyBlock(words, 4, { row0: 1, ch0: 1, row1: 0, ch1: 0 });
+  assert.deepEqual([clip.rows, clip.cols, Array.from(clip.words)], [2, 2, [noted, 0, 0, w2]]);
+  assert.deepEqual(K.pasteCells(clip, 3, 63, 3, 4), [{ pattern: 3, row: 63, channel: 3, word: noted }]);
+  assert.equal(K.clearCells(3, { row0: 0, row1: 1, ch0: 0, ch1: 0 }, 4).length, 2);
+  const up = K.transposeCells(words, 4, 0, { row0: 0, row1: 1, ch0: 0, ch1: 1 }, 12);
+  assert.deepEqual(up.map(c => [c.row, c.channel, M.decodeCell(c.word).note]), [[0, 0, 25]]);
+  console.log('p2b keys: ok');
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -533,6 +582,7 @@ async function main() {
     await p2aWorker();
     await p2aWorklet();
     await p2aFiles();
+    await p2bKeys();
     console.log('synth-studio-tracker: all checks passed');
 }
 
