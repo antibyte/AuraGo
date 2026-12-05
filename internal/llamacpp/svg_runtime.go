@@ -12,13 +12,18 @@ import (
 	"aurago/internal/onnxrt"
 )
 
-// Native releases bind the optional packages to the same trusted binary that
-// identifies the release. Source builds and the Docker image can use a locally
-// prepared instance of the same source pin.
+// Native releases bind their optional packages to the release binary.
 var (
 	svgRuntimeRelease       string
 	svgRuntimeWindowsVulkan string // size:sha256
 	svgRuntimeLinuxVulkan   string // size:sha256
+)
+
+// Builds without a release archive download the same source revision from the runtime prerelease.
+const (
+	svgRuntimePrerelease    = "svg-runtime-d7fe2c6-v1"
+	svgPrereleaseWindowsPin = "22723590:f7178e178ac9bc72617ee761ded182ae723becdbe1e4471e4eb0a87b45830100"
+	svgPrereleaseLinuxPin   = "16768365:080a13651e86a0d056239b1509693fce9e9bd72ea7ff3d93f7b9504798e61564"
 )
 
 var svgReleaseTag = regexp.MustCompile(`^v[0-9][0-9A-Za-z._-]*$`)
@@ -51,7 +56,7 @@ type SVGRuntime struct {
 }
 
 func svgVulkanAsset(goos, goarch, release, windows, linux string) (onnxrt.AssetSpec, bool) {
-	if goarch != "amd64" || !svgReleaseTag.MatchString(release) {
+	if goarch != "amd64" || (release != svgRuntimePrerelease && !svgReleaseTag.MatchString(release)) {
 		return onnxrt.AssetSpec{}, false
 	}
 	var pin string
@@ -80,7 +85,10 @@ func installedSVGAsset(backend string) (onnxrt.AssetSpec, bool) {
 	if backend != "vulkan" {
 		return onnxrt.AssetSpec{}, false
 	}
-	return svgVulkanAsset(runtime.GOOS, runtime.GOARCH, svgRuntimeRelease, svgRuntimeWindowsVulkan, svgRuntimeLinuxVulkan)
+	if spec, ok := svgVulkanAsset(runtime.GOOS, runtime.GOARCH, svgRuntimeRelease, svgRuntimeWindowsVulkan, svgRuntimeLinuxVulkan); ok {
+		return spec, true
+	}
+	return svgVulkanAsset(runtime.GOOS, runtime.GOARCH, svgRuntimePrerelease, svgPrereleaseWindowsPin, svgPrereleaseLinuxPin)
 }
 
 func svgRuntimeCache(dataDir string) string {
@@ -104,7 +112,7 @@ func SVGServerPresent(dataDir, backend string) bool {
 	return err == nil
 }
 
-// SVGServer reuses a prepared build or opens the version-bound native package.
+// SVGServer reuses a prepared build or opens the pinned native package.
 // Only the background setup caller supplies progress and can download it.
 func SVGServer(ctx context.Context, dataDir, backend string, progress func(onnxrt.DownloadStatus)) (SVGRuntime, error) {
 	if path, err := PreparedServer(dataDir, backend, true); err == nil {

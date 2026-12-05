@@ -5,11 +5,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"aurago/internal/onnxrt"
@@ -65,8 +65,8 @@ func TestSVGServerInstallsAndReusesPinnedPackage(t *testing.T) {
 	})
 	svgRuntimeRelease, svgRuntimeWindowsVulkan, svgRuntimeLinuxVulkan = "v2026.12.05", pin, pin
 	spec, ok := installedSVGAsset("vulkan")
-	if !ok {
-		t.Fatal("release asset was not pinned")
+	if !ok || spec.Size != int64(len(raw)) || !strings.Contains(spec.URL, "/v2026.12.05/") {
+		t.Fatalf("release asset was not preferred: %+v", spec)
 	}
 	cached := onnxrt.ArchivePath(svgRuntimeCache(dir), spec)
 	if err := os.MkdirAll(filepath.Dir(cached), 0o750); err != nil {
@@ -88,13 +88,16 @@ func TestSVGServerInstallsAndReusesPinnedPackage(t *testing.T) {
 	}
 }
 
-func TestSVGSourceBuildReportsMissingRuntimePackage(t *testing.T) {
-	if runtime.GOOS != "windows" || runtime.GOARCH != "amd64" || svgRuntimeRelease != "" {
-		t.Skip("checks a Windows x64 source build with no linked package")
+func TestSVGSourceBuildSelectsPinnedVulkanPackage(t *testing.T) {
+	if runtime.GOARCH != "amd64" || (runtime.GOOS != "linux" && runtime.GOOS != "windows") || svgRuntimeRelease != "" {
+		t.Skip("checks a Linux or Windows x64 source build with no linked package")
 	}
-	_, err := SVGServer(t.Context(), t.TempDir(), "vulkan", func(onnxrt.DownloadStatus) {})
-	if !errors.Is(err, ErrSVGPackageMissing) {
-		t.Fatalf("want missing release package, got %v", err)
+	spec, ok := installedSVGAsset("vulkan")
+	if !ok || !strings.HasSuffix(spec.URL, "/svg-runtime-"+runtime.GOOS+"-amd64.zip") {
+		t.Fatalf("source build has no matching Vulkan package: %+v", spec)
+	}
+	if err := onnxrt.ValidateAssetSpec(spec); err != nil {
+		t.Fatal(err)
 	}
 }
 
