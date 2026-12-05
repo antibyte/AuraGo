@@ -420,6 +420,71 @@ async function p2aWorker() {
   }
 }
 
+async function p2aWorklet() {
+  const M = p2aLoad('model');
+  const posted = [];
+  const registered = {};
+  const restore = p2aSwap({
+      AudioWorkletProcessor: class { constructor() { this.port = { onmessage: null, postMessage: (m) => posted.push(m) }; } },
+      registerProcessor: (name, cls) => { registered[name] = cls; },
+      sampleRate: 44100,
+      SynthStudioTrackerAbi: Abi
+  });
+  try {
+      new Function(fs.readFileSync(P2A_DIR + 'worklet.js', 'utf8'))();
+      const Proc = registered['aurago-tracker'];
+      assert.equal(typeof Proc, 'function');
+      const p = new Proc({});
+      const send = (d) => p.port.onmessage({ data: d });
+      const reply = (type, id) => posted.filter((m) => m.type === type && (id === undefined || m.id === id));
+      const L = new Float32Array(128), R = new Float32Array(128);
+      const run = (quanta) => {
+          let s = 0;
+          for (let q = 0; q < quanta; q++) {
+              L.fill(0); R.fill(0);
+              assert.equal(p.process([], [[L, R]]), true);
+              for (let i = 0; i < 128; i++) s += L[i] * L[i] + R[i] * R[i];
+          }
+          return Math.sqrt(s / (quanta * 256));
+      };
+      const ed = M.createEditor(M.parse(buildTestMod()));
+      send({ type: 'load', id: 1, bytes: M.serialize(ed.song).buffer, flags: Abi.LOAD.EDITOR });
+      assert.equal(reply('error', 1)[0].code, 20, 'command before ready');
+      send({ type: 'init', bytes: fs.readFileSync(VENDOR + 'openmpt.wasm'), engine: 'openmpt' });
+      assert.deepEqual(reply('ready')[0], { type: 'ready', engine: 'openmpt', abi: 1 });
+      send({ type: 'load', id: 2, bytes: M.serialize(ed.song).buffer, flags: Abi.LOAD.EDITOR });
+      const loaded = reply('loaded', 2)[0];
+      assert.ok(loaded.ok && loaded.info.editable, 'editor load');
+      assert.equal(run(20), 0, 'silent while stopped');
+      send({ type: 'play' });
+      assert.ok(run(200) > 0.01, 'play renders the song');
+      const snap = reply('snap').at(-1);
+      assert.deepEqual([snap.playing, snap.vu.length], [true, 8]);
+      send({ type: 'stop' });
+      run(10);
+      assert.equal(run(20), 0, 'stop silences');
+      send({ type: 'noteOn', key: 'kb:KeyZ', sample: 1, note: 13, volume: 1 });
+      assert.ok(run(100) > 0.01, 'jam while stopped');
+      send({ type: 'noteOff', key: 'kb:KeyZ' });
+      run(40);
+      assert.ok(run(100) < 1e-4, 'noteOff cuts the jam voice');
+      send({ type: 'patternText', id: 3, pattern: 0 });
+      const before = reply('patternText', 3)[0].rows;
+      const syncs = ed.apply({ type: 'cells', cells: [{ pattern: 0, row: 8, channel: 1, word: M.encodeCell({ note: 25, sample: 1, effect: 0, param: 0 }) }] });
+      send({ type: 'cells', list: syncs[0].list });
+      send({ type: 'patternText', id: 4, pattern: 0 });
+      const after = reply('patternText', 4)[0].rows;
+      const c2 = before[0][0].slice(0, 3);
+      assert.notEqual(after[8][1], before[8][1], 'cells sync reached the engine');
+      assert.equal(after[8][1].slice(0, 3), c2.slice(0, 2) + (Number(c2[2]) + 1), 'C-3 is one octave above the C-2 in row 0');
+      send({ type: 'load', id: 5, bytes: NOT_A_MODULE.slice().buffer, flags: 0 });
+      assert.deepEqual(reply('loaded', 5)[0], { type: 'loaded', id: 5, ok: false, code: 30, engineCode: Abi.ERR.FORMAT });
+      assert.equal(reply('error').length, 1, 'no other errors');
+  } finally {
+      restore();
+  }
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -428,6 +493,7 @@ async function main() {
     await p2aModel();
     await p2aEditor();
     await p2aWorker();
+    await p2aWorklet();
     console.log('synth-studio-tracker: all checks passed');
 }
 
