@@ -86,20 +86,75 @@ func TestSafeSVG(t *testing.T) {
 func TestSVGDeviceAdmission(t *testing.T) {
 	devices := "ggml_vulkan: 0 = integrated | uma: 1 |\nggml_vulkan: 1 = discrete | uma: 0 |\nggml_vulkan: 2 = busy | uma: 0 |\n" +
 		"  Vulkan0: integrated (32551 MiB, 32551 MiB free)\n  Vulkan1: discrete (6144 MiB, 5500 MiB free)\n  Vulkan2: busy (12288 MiB, 3000 MiB free)"
-	device, err := availableDevice(devices, "vulkan")
+	device, err := availableDevice(devices, "vulkan", "")
 	if err != nil || device.id != "Vulkan1" || device.FreeMiB != 5500 {
 		t.Fatalf("device=%+v err=%v", device, err)
 	}
-	if _, err := availableDevice(devices, "cuda"); !errors.Is(err, ErrNoGPU) {
+	if _, err := availableDevice(devices, "cuda", ""); !errors.Is(err, ErrNoGPU) {
 		t.Errorf("CUDA error=%v", err)
 	}
-	if _, err := availableDevice(strings.ReplaceAll(devices, "5500", "3500"), "vulkan"); !errors.Is(err, ErrVRAM) {
+	if _, err := availableDevice(strings.ReplaceAll(devices, "5500", "3500"), "vulkan", ""); !errors.Is(err, ErrVRAM) {
 		t.Errorf("busy device error=%v", err)
 	}
 	log := "offloaded 13/13 layers to GPU\nmtmd: using Vulkan1 backend"
 	if !gpuOffloaded(log, "Vulkan1") || gpuOffloaded(strings.ReplaceAll(log, "13/13", "12/13"), "Vulkan1") ||
 		gpuOffloaded(strings.ReplaceAll(log, "Vulkan1", "CPU"), "Vulkan1") {
 		t.Fatal("invalid offload attestation")
+	}
+}
+
+func TestSVGDeviceAdmissionUsesAMDReservedVRAM(t *testing.T) {
+	drmRoot := t.TempDir()
+	deviceDir := filepath.Join(drmRoot, "renderD128", "device")
+	if err := os.MkdirAll(deviceDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for name, value := range map[string]string{"vendor": "0x1002", "mem_info_vram_total": "8589934592"} {
+		if err := os.WriteFile(filepath.Join(deviceDir, name), []byte(value), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const devices = "ggml_vulkan: 0 = AMD Radeon Graphics (RADV RENOIR) (radv) | uma: 1 | rebar: 1 |\n" +
+		"  Vulkan0: AMD Radeon Graphics (RADV RENOIR) (19887 MiB, 5874 MiB free)"
+	for _, tc := range []struct {
+		name string
+		used string
+		free int
+		err  error
+	}{
+		{"busy reservation", "8581971968", 7, ErrVRAM},
+		{"available reservation", "3221225472", 5120, nil},
+		{"Vulkan budget is smaller", "0", 5874, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if err := os.WriteFile(filepath.Join(deviceDir, "mem_info_vram_used"), []byte(tc.used), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			device, err := availableDevice(devices, "vulkan", drmRoot)
+			if !errors.Is(err, tc.err) || device.id != "Vulkan0" || device.TotalMiB != 8192 || device.FreeMiB != tc.free {
+				t.Fatalf("device=%+v err=%v", device, err)
+			}
+			if tc.err == ErrVRAM && setupErrorCode(err, setupGPU, device) != "vram_busy" {
+				t.Fatal("an occupied reservation must report a busy GPU")
+			}
+		})
+	}
+	if _, err := availableDevice(devices, "vulkan", ""); !errors.Is(err, ErrNoGPU) {
+		t.Fatalf("accepted shared memory without a VRAM reservation: %v", err)
+	}
+	ambiguous := "ggml_vulkan: 1 = Another Radeon (radv) | uma: 0 | rebar: 1 |\n" + devices
+	if _, err := availableDevice(ambiguous, "vulkan", drmRoot); !errors.Is(err, ErrNoGPU) {
+		t.Fatalf("assigned VRAM with ambiguous Vulkan device identity: %v", err)
+	}
+	otherDevice := filepath.Join(drmRoot, "renderD129", "device")
+	if err := os.MkdirAll(otherDevice, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(otherDevice, "vendor"), []byte("0x1002"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := availableDevice(devices, "vulkan", drmRoot); !errors.Is(err, ErrNoGPU) {
+		t.Fatalf("assigned VRAM with ambiguous AMD render nodes: %v", err)
 	}
 }
 

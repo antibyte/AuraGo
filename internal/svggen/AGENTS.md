@@ -23,7 +23,10 @@ supervision and prepared-runtime receipts belong to the shared llama.cpp package
 - Setup status reports the phase, backend, current asset, transferred bytes,
   failure code and scheduled retry. Mark setup ready after the GPU and model
   have been verified. Keep raw process and download errors out of the status API.
-- CUDA precedes Vulkan when both have usable memory. Vulkan admission uses the pinned runtime’s UMA evidence to exclude shared system memory. Admit one job per server.
+- CUDA precedes Vulkan when both have usable memory. Vulkan admission excludes
+  shared system memory. On Linux, a single identifiable RADV device with UMA
+  can use the reserved VRAM reported by its AMD render node. Cap its total and
+  free memory by the kernel's VRAM total and current usage. Admit one job per server.
   A verified GPU backend must host all decoder layers and the vision projector.
   Request termination on completion or cancellation. Wait up to ten seconds in
   the conversion call and keep the slot busy until the child is reaped.
@@ -39,9 +42,10 @@ The maintained deployment matrix and operator instructions live in
 
 ## Verification
 
-Run the SVG package and Desktop route tests. The opt-in GPU smoke uses
-`AURAGO_SVG_SMOKE_DATA` with the prepared runtime and model pair. A software
-fixture cannot qualify GPU memory on a 6 GB card.
+Run the SVG package and Desktop route tests. `TestSVGDeviceAdmissionUsesAMDReservedVRAM`
+covers available and occupied AMD reservations and ambiguous device matches.
+The opt-in GPU smoke uses `AURAGO_SVG_SMOKE_DATA` with the prepared runtime and
+model pair. A software fixture cannot qualify GPU memory on a 6 GB card.
 
 ## Child DOX Index
 
