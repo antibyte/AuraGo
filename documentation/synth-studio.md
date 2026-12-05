@@ -12,11 +12,11 @@ audio/project core.
 ## Workspace Cockpit & Navigation
 
 - **Compact 2-bar header and transport.** Mode tabs (**Arrange**, **Sound design**,
-  **Perform**, **Mixer**, **Strudel**, **RB-338**) live directly in the header alongside
-  the dirty indicator, the **Library** drawer toggle, the **MIDI** popover toggle (with
-  activity LED) and file/export actions. The transport bar adds a global **Active track**
-  selector with direct M/S buttons, while **Strudel** and **RB-338** hide the global
-  arrangement transport so their own editors fill the workspace (`Alt+1`–`Alt+6` switches
+  **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**) live directly in the header
+  alongside the dirty indicator, the **Library** drawer toggle, the **MIDI** popover toggle
+  (with activity LED) and file/export actions. The transport bar adds a global **Active track**
+  selector with direct M/S buttons, while **Strudel**, **RB-338** and **Tracker** hide the global
+  arrangement transport so their own editors fill the workspace (`Alt+1`–`Alt+7` switches
   modes, `Alt+L` toggles the library, `Esc` closes popovers/drawers).
 - **Arrange & Quick Sound Strip.** Compact tracks (`60 px`) show an inline **FX** count
   pill jumping straight to **Sound design**. Melodic piano rolls offer **Scale only**
@@ -40,6 +40,9 @@ audio/project core.
   (sticky toolbar/transport/machine tabs, focused instrument pattern + controls, 4-channel
   mixer strip below, Master and tabbed PCF/Delay/Dist/Comp effects) with a persisted toggle
   to **Full Rack** (`aurago:synth-studio:rb338:1`).
+- **Tracker.** A ProTracker MOD editor (order list, pattern grid, sample list and inspector,
+  drawer with sample editor, ST sample browser and effect reference) and a multi-format module
+  player behind an **Editor | Player** switch; see "Tracker (Amiga modules)".
 
 ## Strudel live coding
 
@@ -74,6 +77,123 @@ the package and integration sources; notices and version/hash records are in
 `ui/js/vendor/strudel/`. Rebuild with `npm run build:strudel-vendor` after `npm ci`,
 and verify with `npm run check:strudel-vendor`. The browser tests use the real
 engine and check signal output, updates, isolation, errors and cancellation.
+
+## Tracker (Amiga modules)
+
+The **Tracker** mode (`Alt+7`) holds a ProTracker MOD editor and a player for classic Amiga and PC
+module formats. Original players compiled to WebAssembly run in an AudioWorklet:
+libopenmpt 0.8.10 with a small AuraGo edit extension (`openmpt.wasm`) and the HivelyTracker
+replayer (`hvl.wasm`), both BSD-3-Clause. A segmented switch selects **Editor** or **Player**.
+Like Strudel and RB-338, the tab hides the global arrangement transport. Tracker, Arrange,
+Strudel and RB-338 playback are mutually exclusive: starting one stops the others. An engine
+loads only when the tab needs it; if it cannot load, the tab shows a notice and the rest of
+Synth Studio keeps working. If autoplay is blocked, click the sound notice in the tab.
+
+**Editor.** The editor works on ProTracker MOD files with 4, 6 or 8 channels. Limits:
+- 64-row patterns;
+- up to 128 order positions;
+- 31 samples of up to 131,070 bytes;
+- 64 patterns for M.K. and up to 100 for M!K!.
+
+The toolbar offers New, Open, Save, Save as, Export WAV, Send to Arrange, Demos and the
+Editor | Player switch. The transport strip offers:
+- Play song, Play pattern and Stop;
+- the edit LED and the POS/PAT/ROW display;
+- speed, BPM, octave and edit step;
+- the Amiga model (A500/A1200), stereo separation and volume.
+
+The order list (insert, delete, duplicate, song length, restart) sits on the left. The pattern
+grid with per-channel mute, solo and VU sits in the centre. The sample list with the inspector
+(name, volume 0–64, finetune -8..+7, loop start and length) sits on the right. The drawer below
+holds the sample editor, the sample browser and the effect reference (`0xy`–`Fxx`, `E0x`–`EFx`).
+
+| Keys | Action |
+|---|---|
+| `Z S X D C V G B H N J M` | Notes of the current octave |
+| `Q 2 W 3 E R 5 T 6 Y 7 U`, `I 9 O 0 P` | Notes of the next two octaves |
+| Hex digits | Sample, effect and parameter columns |
+| Arrows, `Tab` / `Shift+Tab`, `PgUp` / `PgDn`, `Home` / `End` | Cursor, next/previous channel, 16 rows, first/last row |
+| `Delete`, `Insert`, `Backspace` | Clear the field, insert a row, delete a row |
+| `Space`, `Shift+Space` | Play/stop, play the pattern |
+| `Esc` | Edit (record) mode on/off; an open popover closes first |
+| Numpad `+` / `-` | Octave up/down |
+| `Shift`+arrows, `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Select a block, copy, cut, paste |
+| `Ctrl+Up` / `Ctrl+Down` (with `Shift`: by an octave) | Transpose the block by a semitone |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo/redo (200 steps) |
+
+Keys never fire while a text field has focus. With edit mode on, a note writes the cell and moves
+by the edit step; with edit mode off, keys only play the note. A connected MIDI keyboard enters
+notes the same way.
+
+**Samples.** The sample editor offers zoom, selection, draggable loop markers, crop,
+cut/copy/paste, silence, normalize, reverse, fades, gain, halve rate and "tune to C-3".
+- Import: WAV (8/16/24-bit or float, any rate, stereo mixed to mono), IFF 8SVX and raw signed
+8-bit. Everything is converted to 8-bit with TPDF dither and truncated at 131,070 bytes with a
+notice.
+- Export: WAV and 8SVX.
+- **Record instrument** renders a Synth Studio preset at 16,574 Hz (ProTracker C-3), so the
+sample plays at its original pitch on C-3.
+- The sample browser lists the classic ST-01..ST-10 sample disks from Aminet with their original
+names. A click previews a sample; **Use** loads it with its loop. The disks state no licence
+upstream and ship at the user's request, like RB-338's `Standard.rbm`.
+
+**Player.** The Player opens:
+- everything libopenmpt reads: the MOD family including StarTrekker and 6/8-channel variants,
+OctaMED, Oktalyzer, DigiBooster, S3M, XM, IT and more;
+- AHX/THX and HVL.
+
+It shows the format, title, message, channels, subsongs and duration. It offers:
+- play, pause, stop and subsong select;
+- seek (libopenmpt only) and loop;
+- a read-only pattern view, per-channel VU and a master oscilloscope;
+- the Amiga filter (A500/A1200/off) and stereo separation;
+- WAV export of the current subsong (at most 15 minutes);
+- **Open in Editor** for MODs with at most eight channels;
+- a recent-files list (paths only, 20 entries).
+
+**UADE:** Exotic Amiga formats (Future Composer, TFMX, Hippel, Delta Music, Sonic Arranger and about
+200 more) play through UADE 3.05 (`uade.wasm`, GPL-2.0-or-later, corresponding source in
+`ui/js/vendor/tracker/sources.zip`). For multi-file formats such as TFMX `mdat.*` + `smpl.*` the
+Player reads the companion file from the same Desktop folder, or takes it from the files uploaded
+together, and names a missing one.
+
+**Files.** Open and save use the Desktop file dialogs (default folder `Documents/Synth Studio`).
+Upload (multi-select), download and drag-and-drop work too. Loading accepts 15-sample SoundTracker,
+M.K., M!K!, FLT4, FLT8 and 4CHN/6CHN/8CHN. MODs with more than eight channels and all other formats
+open in the Player. Saving writes canonical M.K., M!K!, 6CHN or 8CHN, and a canonical file
+round-trips byte-identical. `.mod` has no Desktop-wide file association, because `go.mod` shares
+the extension. The editor module is kept as a draft in this browser (at most 4 MiB) and offered
+for restore when the window reopens.
+
+**Demos.** **Demos** loads one of five original modules made for AuraGo. Their drums come from
+the ST disks and their instruments are synthesized:
+- "Copper Bars" (demoscene intro, four channels);
+- "Warehouse 92" (1992 rave, four channels);
+- "Crystal Keep" (game title theme, four channels);
+- "Quiet Pixels" (chip ballad, four channels);
+- "Eight Lanes" (eight channels).
+
+Each is mastered to -16 LUFS integrated with a true peak at or below -1 dBTP.
+
+**Send to Arrange.** Renders the whole song or the current pattern into a clip at the arrangement
+cursor, on an audio track named "Tracker". Before that it offers to set the project tempo to the
+module's tempo.
+- The clip stores the module itself: `clip.audio.kind` `tracker`, the base64 MOD, the mode, the
+rendered span in order positions (song: 0 to the song length; pattern: p to p+1) and the frame
+count, in project format v4.
+- The module may be at most 1 MiB. The clip re-renders deterministically when the project opens
+again, and WAV and stem export include it.
+- **Edit in Tracker** on the clip opens the module in the editor.
+- Clips render with the engine defaults (Amiga filter auto, stereo separation 100 %), independent
+of the transport settings.
+
+Maintenance:
+- `node scripts/build-tracker-vendor.mjs --check` verifies the engines.
+- `node scripts/build-tracker-samples.mjs --check` verifies the ST disks.
+- `node scripts/build-tracker-demos.mjs --check` verifies the demos, including the loudness gate
+and the render hashes.
+- `npm run test:synth-studio` runs the Node tests, and `TestDesktopSynthStudioBrowser` covers the
+tab in a real browser.
 
 ## Compose
 
