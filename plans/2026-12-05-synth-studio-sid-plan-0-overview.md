@@ -444,7 +444,7 @@ On sidplay, a change to MODEL, CLOCK or DIGI_BOOST re-applies `sidplayfp::config
 ```
 {exports, id, name:'sidplay'|'goat'|'goatexport', has(exportName),
  create(rate) → h, destroy(h), render(h, frames) → {frames:n, out: Float32Array (copy, 2*frames)}, setPlaying(h, bool),
- isEnded(h) → bool, selectSubtune(h, n), info(h, key) → number|null, string(h, key) → string|null (null on UNSUPPORTED),
+ isEnded(h) → bool, selectSubtune(h, n), info(h, key) → number|null, string(h, key) → string|null (null on UNSUPPORTED or STATE = no song loaded),
  setCtl(h, ctl, v), getCtl(h, ctl) → number|null, setCtls(h, [[ctl, v]…]), setVoiceMute(h, sid, voice, bool),
  regs(h) → Uint8Array(96) (copy),
  // sidplay
