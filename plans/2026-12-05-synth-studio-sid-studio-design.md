@@ -4,6 +4,8 @@ This spec covers a new SID mode for Synth Studio. It has a GoatTracker-style edi
 
 Status: Design approved by the user on 2026-12-05 ("Write the spec"); implementation plan follows.
 
+Amendment (2026-12-05, user licence decision L1 "Separate export module"): GoatTracker's Exomizer assembler (`src/asm/`) is licensed for non-commercial, non-profit use only. It and the relocator `greloc.c` therefore move out of `goat.wasm` into a third module, `goatexport.wasm` (GoatTracker code only, no SID emulation), which does every `.sid`/`.prg` export. Wherever this spec says the export runs "through `goat.wasm`" (sections 3, 7, 8, 12), read `goatexport.wasm`. `goat.wasm` keeps playback, jamming, `.sng` load and the one-pass song length. Plan 0 (`plans/2026-12-05-synth-studio-sid-plan-0-overview.md`) has the details and wins where it is more specific.
+
 ## 0. Decisions at a glance
 
 | Topic | Decision |
@@ -24,7 +26,7 @@ Status: Design approved by the user on 2026-12-05 ("Write the spec"); implementa
 | Arrange | New clip kind `sid` in the existing audio clip model. Project version stays 4. Limit 128 KiB per tune |
 | Playback | SID, Tracker, Arrange, Strudel and RB-338 playback are mutually exclusive |
 | Testing | Lean: Node tests, vendor and content checks, one browser test extension |
-| Licensing | libsidplayfp and libresidfp GPL-2.0-or-later, GoatTracker GPL-2.0. Both wasm files ship with `sources.zip` and a byte-identical `--verify-sources` rebuild |
+| Licensing | libsidplayfp and libresidfp GPL-2.0-or-later, GoatTracker GPL-2.0; GoatTracker's `src/asm/` (Exomizer) under Magnus Lind's non-commercial licence, compiled only into `goatexport.wasm`. All three wasm files ship with `sources.zip` and a byte-identical `--verify-sources` rebuild |
 
 ---
 

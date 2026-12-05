@@ -793,13 +793,13 @@ Files = {pickOpen({multiple, extensions, title?, filterLabel?}), pickSave({defau
  read(path, {maxBytes}?), write(path, bytes) → Promise<{path, version}>, upload({multiple, accept}), download(name, bytes, mime),
  pickFolder({title?}) → Promise<string|null>, list(path) → Promise<[{name, path, isDir}]>,
  onDrop(element, handler([{name, bytes}])) → off,
- drafts: {save(windowId, {bytes, name, settings}) → Promise<boolean>, load(windowId) → {bytes, name, settings, savedAt}|null, clear(windowId)},
+ drafts: {save(windowId, {bytes, name, settings}) → Promise<boolean>, load(windowId) → Promise<{bytes, name, settings, savedAt}|null>, clear(windowId) → Promise<void>} (IndexedDB is asynchronous; callers await both),
  recent: {list() → [{path, name, at}], add(path, name), clear()}}
 ```
 
 - The first six methods delegate to the Tracker Files instance. Callers always pass `extensions`: `['sng']`, `['ins']`, or the Player list from `manifest.engines.sidplay.extensions`.
 - `pickFolder` uses `ctx.openFileDialog({mode:'select-folder', initialPath:'Documents/Synth Studio', title})`. Plan 4 confirms the result shape against `file-dialog-runtime.js` line 199.
-- `list` calls `ctx.api('/api/desktop/files?path=' + encodeURIComponent(path))` and maps `{files:[{name, path, is_dir}]}`.
+- `list` calls `ctx.api('/api/desktop/files?path=' + encodeURIComponent(path))` and maps the server's `FileEntry` list (`internal/desktop/types.go` 143-156: `{name, path, type, size, …}`) to `{name, path, isDir}`, where `isDir` is `type` equal to `directory` or `folder` (case-insensitive) or a truthy legacy `is_dir`, as `synth-studio-tracker-files.js` 215-216 does. There is no `is_dir` field in the server response.
 - `onDrop` sets `data-sd-drop="1"` on the element while files hover.
 - Drafts:
   - IndexedDB `aurago-synth-sid`, store `drafts`;
