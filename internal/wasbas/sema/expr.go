@@ -318,6 +318,12 @@ func (c *checker) foldError(e ast.Expr, err error, t types.Type) {
 
 // selector types x.field (WB2111 if x is not a TYPE, WB2110 for an unknown field).
 func (c *checker) selector(e *ast.SelectorExpr) types.Type {
+	if sym, handled := c.qualifiedSym(e); handled {
+		if sym == nil {
+			return nil
+		}
+		return c.qualifiedValue(e, sym)
+	}
 	xt := c.expr(e.X)
 	if xt == nil {
 		return nil

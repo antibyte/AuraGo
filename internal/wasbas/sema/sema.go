@@ -59,6 +59,7 @@ var finishers []func(c *checker)
 type typeDecl struct {
 	decl *ast.TypeDecl
 	st   *types.StructType
+	mod  *Module
 }
 
 // byRefArg is a WB3204 candidate: global sym passed ByRef to proc at span.
@@ -82,6 +83,8 @@ type checker struct {
 	diags       []diag.Diagnostic
 	seen        map[diagKey]bool
 	global      *scope
+	cur         *Module
+	ambiguous   []*Module
 	procScope   *scope
 	scope       *scope
 	proc        *Proc
@@ -247,8 +250,9 @@ func unknownFields(text string) []string {
 	return out
 }
 
-// parseEntry adds the entry file to fs (as file 0) and parses it. A missing
-// entry is WB6004; a line longer than maxLineChars is WB5004 and skips parsing.
+// parseEntry adds the entry file to fs (as file 0) and parses it, then the
+// modules it imports (loadImports). A missing entry is WB6004; a line longer than
+// maxLineChars is WB5004 and skips parsing.
 func parseEntry(fs *source.FileSet, p *project.Project, ds []diag.Diagnostic) ([]*ast.File, []diag.Diagnostic) {
 	for _, pf := range p.Files {
 		if p.Entry == "" || pf.Path != p.Entry {
@@ -259,7 +263,7 @@ func parseEntry(fs *source.FileSet, p *project.Project, ds []diag.Diagnostic) ([
 			return nil, append(ds, d)
 		}
 		file, parseDiags := parser.ParseFile(f)
-		return []*ast.File{file}, append(ds, parseDiags...)
+		return loadImports(fs, p, []*ast.File{file}, append(ds, parseDiags...))
 	}
 	path := p.Entry
 	if path == "" {
@@ -291,8 +295,9 @@ func longLine(f *source.File) (diag.Diagnostic, bool) {
 	return diag.Diagnostic{}, false
 }
 
-// Check checks files[0] (P1 compiles exactly one file) with opts as the base
-// options; Option statements in the source override them.
+// Check checks the program that starts at files[0] and the modules it imports
+// (the other files) with opts as the base options; Option statements in the
+// entry file override them.
 func Check(fs *source.FileSet, files []*ast.File, opts Options) *Result {
 	return check(context.Background(), time.Now(), fs, files, opts)
 }
@@ -302,7 +307,7 @@ func check(ctx context.Context, start time.Time, fs *source.FileSet, files []*as
 	c := newChecker(opts)
 	c.ctx = ctx
 	if !c.cancelled() && len(files) > 0 && files[0] != nil {
-		c.checkFile(files[0])
+		c.checkModules(files)
 	}
 	if c.stopped {
 		c.diags = append(c.diags, cancelDiag(start))
@@ -324,42 +329,61 @@ func cancelDiag(start time.Time) diag.Diagnostic {
 	return diag.New("WB5006", source.Span{}, "limit", strconv.FormatInt(time.Since(start).Milliseconds(), 10))
 }
 
-func (c *checker) checkFile(f *ast.File) {
-	c.global.span = f.S
+// checkModules checks the entry file (files[0]) and the modules it imports. Every
+// phase runs over all modules in initialization order, each in its own scope, so
+// a module sees the finished declarations of its imports; the top-level
+// statements of the modules form Main.Body in that order, the entry last.
+func (c *checker) checkModules(files []*ast.File) {
+	mods := c.buildModules(files)
+	entry := mods[len(mods)-1]
+	f := entry.File
 	c.applyOptions(f.Body)
 	main := c.prog.Main
-	for _, s := range f.Body {
-		switch s.(type) {
-		case *ast.ProcDecl, *ast.TypeDecl:
-		default:
-			main.Body = append(main.Body, s)
-		}
+	c.prog.Modules = mods
+	for _, m := range mods {
+		main.Body = append(main.Body, m.body...)
 	}
+	c.enter(entry)
 	c.collectData(f)
-	c.declareTypes(f.Body)
-	c.topConsts(main.Body)
+	for _, m := range mods {
+		c.enter(m)
+		c.declareTypes(m.File.Body)
+	}
+	for _, m := range mods {
+		c.enter(m)
+		c.topConsts(m.body)
+	}
 	c.resolveFields()
 	c.orderTypes()
-	c.declareProcs(f.Body)
+	for _, m := range mods {
+		c.enter(m)
+		c.declareProcs(m.File.Body)
+	}
 	if c.cancelled() {
 		return
 	}
+	c.enter(entry)
 	c.collectLabels(main, main.Body, f.S)
 	for _, p := range c.prog.Procs {
 		c.collectLabels(p, p.Body, p.Decl.S)
 	}
-	for _, s := range main.Body {
-		if c.cancelled() {
-			return
+	for _, m := range mods {
+		c.enter(m)
+		for _, s := range m.body {
+			if c.cancelled() {
+				return
+			}
+			c.stmt(s)
 		}
-		c.stmt(s)
 	}
 	for _, p := range c.prog.Procs {
 		if c.cancelled() {
 			return
 		}
+		c.enter(p.Module)
 		c.checkProc(p)
 	}
+	c.enter(entry)
 	if c.cancelled() {
 		return
 	}

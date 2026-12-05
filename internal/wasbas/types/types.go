@@ -101,6 +101,16 @@ type StructType struct {
 	Fields []*Field
 	Decl   source.Span
 	Index  int
+	Module string // IR prefix of the declaring module; "" for the entry module
+}
+
+// IRName is the name lowering uses: the TYPE name, qualified by its module
+// prefix for TYPEs of imported modules.
+func (s *StructType) IRName() string {
+	if s.Module == "" {
+		return s.Name
+	}
+	return s.Module + "." + s.Name
 }
 
 // Kind returns Struct.

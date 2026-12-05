@@ -1,0 +1,444 @@
+package sema
+
+import (
+	"path"
+	"strings"
+
+	"aurago/internal/wasbas/ast"
+	"aurago/internal/wasbas/diag"
+	"aurago/internal/wasbas/parser"
+	"aurago/internal/wasbas/project"
+	"aurago/internal/wasbas/source"
+	"aurago/internal/wasbas/types"
+)
+
+// Module is one compiled .bas file (spec section 3.9). The entry module is the
+// program; every other module is reached through Import. Name is the file name
+// without extension, Prefix the IR name prefix ("" for the entry module).
+type Module struct {
+	Name    string
+	Key     string
+	Prefix  string
+	Path    string
+	File    *ast.File
+	Entry   bool
+	Imports []*Module // direct imports in source order, without duplicates
+
+	global *scope
+	types  map[string]*Symbol
+	body   []ast.Stmt // top-level statements that run (no procedures, TYPEs or imports)
+}
+
+// moduleRoot is the directory of the entry file: the base of every import path.
+func moduleRoot(entryPath string) string {
+	if i := strings.LastIndex(entryPath, "/"); i >= 0 {
+		return entryPath[:i]
+	}
+	return ""
+}
+
+// importTarget returns the import path as written ("Engine.Physics") and the
+// project path it resolves to ("src/engine/physics.bas").
+func importTarget(root string, segs []*ast.Ident) (name, expected string) {
+	parts := make([]string, len(segs))
+	lower := make([]string, len(segs))
+	for i, s := range segs {
+		parts[i] = s.Name
+		lower[i] = strings.ToLower(s.Name)
+	}
+	expected = strings.Join(lower, "/") + ".bas"
+	if root != "" {
+		expected = root + "/" + expected
+	}
+	return strings.Join(parts, "."), expected
+}
+
+// topImports lists the Import statements at the top level of f.
+func topImports(f *ast.File) []*ast.ImportStmt {
+	var out []*ast.ImportStmt
+	for _, s := range f.Body {
+		if imp, ok := s.(*ast.ImportStmt); ok && len(imp.Path) > 0 {
+			out = append(out, imp)
+		}
+	}
+	return out
+}
+
+// loadImports parses every module reachable from files[0] by Import (depth
+// first, in statement order) and appends it to files. A module that is not in
+// the project is WB6005 at its Import; a module with a line over the limit is
+// reported by longLine and not parsed.
+func loadImports(fs *source.FileSet, p *project.Project, files []*ast.File, ds []diag.Diagnostic) ([]*ast.File, []diag.Diagnostic) {
+	byPath := map[string]project.File{}
+	for _, pf := range p.Files {
+		if strings.HasSuffix(strings.ToLower(pf.Path), ".bas") {
+			byPath[strings.ToLower(pf.Path)] = pf
+		}
+	}
+	root := moduleRoot(p.Entry)
+	loaded := map[string]bool{strings.ToLower(p.Entry): true}
+	var visit func(f *ast.File)
+	visit = func(f *ast.File) {
+		for _, imp := range topImports(f) {
+			name, expected := importTarget(root, imp.Path)
+			key := strings.ToLower(expected)
+			pf, ok := byPath[key]
+			if !ok {
+				ds = append(ds, diag.New("WB6005", imp.S, "name", name, "path", expected))
+				continue
+			}
+			if loaded[key] {
+				continue
+			}
+			loaded[key] = true
+			sf := fs.Add(pf.Path, pf.Text)
+			if d, long := longLine(sf); long {
+				ds = append(ds, d)
+				continue
+			}
+			mf, md := parser.ParseFile(sf)
+			ds = append(ds, md...)
+			files = append(files, mf)
+			visit(mf)
+		}
+	}
+	visit(files[0])
+	return files, ds
+}
+
+// buildModules turns the parsed files into modules: it resolves the imports,
+// reports cycles (WB4002) and statements that may not stand at the top level of
+// a non-entry module (WB4003), and returns the modules that are reachable from
+// the entry in initialization order (imports first, the entry last).
+func (c *checker) buildModules(files []*ast.File) []*Module {
+	root := moduleRoot(files[0].Source.Path)
+	all := make([]*Module, 0, len(files))
+	byPath := map[string]*Module{}
+	for i, f := range files {
+		base := path.Base(f.Source.Path)
+		name := strings.TrimSuffix(base, path.Ext(base))
+		m := &Module{Name: name, Key: strings.ToLower(name), Path: f.Source.Path, File: f, Entry: i == 0}
+		m.global = newScope(nil, f.S)
+		m.types = map[string]*Symbol{}
+		all = append(all, m)
+		byPath[strings.ToLower(f.Source.Path)] = m
+	}
+	type edge struct {
+		stmt   *ast.ImportStmt
+		target *Module
+	}
+	edges := map[*Module][]edge{}
+	for _, m := range all {
+		for _, imp := range topImports(m.File) {
+			_, expected := importTarget(root, imp.Path)
+			if t := byPath[strings.ToLower(expected)]; t != nil {
+				edges[m] = append(edges[m], edge{imp, t})
+			}
+		}
+	}
+	state := map[*Module]int{}
+	var order, stack []*Module
+	var visit func(m *Module)
+	visit = func(m *Module) {
+		state[m] = 1
+		stack = append(stack, m)
+		for _, e := range edges[m] {
+			switch state[e.target] {
+			case 1:
+				names := make([]string, 0, len(stack)+1)
+				for _, s := range stack {
+					names = append(names, s.Key)
+				}
+				names = append(names, e.target.Key)
+				c.report("WB4002", e.stmt.S, "cycle", strings.Join(names, " → "))
+				continue
+			case 0:
+				visit(e.target)
+			}
+			if !containsModule(m.Imports, e.target) {
+				m.Imports = append(m.Imports, e.target)
+			}
+		}
+		stack = stack[:len(stack)-1]
+		state[m] = 2
+		order = append(order, m)
+	}
+	visit(all[0])
+	setPrefixes(order, root)
+	for _, m := range order {
+		m.body = c.moduleBody(m)
+	}
+	return order
+}
+
+func containsModule(list []*Module, m *Module) bool {
+	for _, x := range list {
+		if x == m {
+			return true
+		}
+	}
+	return false
+}
+
+// setPrefixes names the IR prefix of every non-entry module: its lower-case name,
+// or its dotted project path when two modules share a name.
+func setPrefixes(mods []*Module, root string) {
+	count := map[string]int{}
+	for _, m := range mods {
+		count[m.Key]++
+	}
+	for _, m := range mods {
+		switch {
+		case m.Entry:
+		case count[m.Key] == 1:
+			m.Prefix = m.Key
+		default:
+			rel := strings.TrimPrefix(strings.ToLower(m.Path), strings.ToLower(root)+"/")
+			rel = strings.TrimSuffix(rel, ".bas")
+			m.Prefix = strings.ReplaceAll(rel, "/", ".")
+		}
+	}
+}
+
+// moduleBody collects the top-level statements of m that run at start-up. The
+// entry module keeps everything except procedures, TYPEs and imports; any other
+// module may only declare (WB4003).
+func (c *checker) moduleBody(m *Module) []ast.Stmt {
+	var body []ast.Stmt
+	for _, s := range m.File.Body {
+		switch s.(type) {
+		case *ast.ProcDecl, *ast.TypeDecl, *ast.ImportStmt:
+			continue
+		}
+		if !m.Entry {
+			switch s.(type) {
+			case *ast.DimStmt, *ast.ConstStmt, *ast.BadStmt:
+			default:
+				c.report("WB4003", s.Span(), "module", m.Name)
+				continue
+			}
+		}
+		body = append(body, s)
+	}
+	return body
+}
+
+// enter makes m the module being checked.
+func (c *checker) enter(m *Module) {
+	c.cur = m
+	c.global = m.global
+	c.scope = m.global
+	c.procScope = nil
+	c.typeSyms = m.types
+}
+
+// importedSym finds name among the Public declarations of the modules the
+// current module imports directly; from lists every module that has one.
+func (c *checker) importedSym(key string) (*Symbol, []*Module) {
+	var found *Symbol
+	var from []*Module
+	if c.cur == nil {
+		return nil, nil
+	}
+	for _, m := range c.cur.Imports {
+		if s := m.global.syms[key]; s != nil && s.Public && s.Module == m {
+			if found == nil {
+				found = s
+			}
+			from = append(from, m)
+		}
+	}
+	return found, from
+}
+
+// userVisible reports whether name is declared in a visible scope or exported by
+// an import; builtins do not count.
+func (c *checker) userVisible(name string) bool {
+	key := fold(name)
+	for s := c.scope; s != nil; s = s.parent {
+		if s.syms[key] != nil {
+			return true
+		}
+	}
+	sym, _ := c.importedSym(key)
+	return sym != nil
+}
+
+func moduleNames(mods []*Module) string {
+	names := make([]string, len(mods))
+	for i, m := range mods {
+		names[i] = m.Name
+	}
+	return strings.Join(names, ", ")
+}
+
+// modulesNamed lists the directly imported modules called name.
+func (c *checker) modulesNamed(name string) []*Module {
+	if c.cur == nil {
+		return nil
+	}
+	var out []*Module
+	for _, m := range c.cur.Imports {
+		if m.Key == fold(name) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// qualifier resolves id as the module qualifier of "id.Member". ok is false when
+// id is not a module name here (no such import, or a visible symbol of that name
+// keeps its own meaning); m is nil after a WB2119 for two modules of that name.
+func (c *checker) qualifier(id *ast.Ident) (m *Module, ok bool) {
+	mods := c.modulesNamed(id.Name)
+	if len(mods) == 0 || c.userVisible(id.Name) {
+		return nil, false
+	}
+	if len(mods) > 1 {
+		c.report("WB2119", id.S, "name", id.Name, "modules", moduleNames(mods))
+		return nil, true
+	}
+	return mods[0], true
+}
+
+// member finds the Public declaration called sel in m: WB2120 if there is none,
+// WB2121 if it is Private. It returns nil after an error.
+func (c *checker) member(m *Module, sel *ast.Ident) *Symbol {
+	sym := m.global.syms[fold(sel.Name)]
+	if sym == nil || sym.Module != m {
+		c.report("WB2120", sel.S, "module", m.Name, "name", sel.Name)
+		return nil
+	}
+	if !sym.Public {
+		c.report("WB2121", sel.S, "name", sel.Name, "module", m.Name)
+		return nil
+	}
+	return sym
+}
+
+// qualifiedSym resolves "Mod.Name" at e. handled is false when e.X is no module
+// qualifier (then e is a TYPE field access); sym is nil after an error.
+func (c *checker) qualifiedSym(e *ast.SelectorExpr) (sym *Symbol, handled bool) {
+	id, isIdent := e.X.(*ast.Ident)
+	if !isIdent || c.cur == nil || len(c.cur.Imports) == 0 {
+		return nil, false
+	}
+	m, ok := c.qualifier(id)
+	if !ok {
+		return nil, false
+	}
+	if m == nil {
+		return nil, true
+	}
+	sym = c.member(m, e.Sel)
+	if sym != nil {
+		c.info.Qualified[e] = sym
+		c.info.Uses[e.Sel] = sym
+	}
+	return sym, true
+}
+
+// qualifiedValue types "Mod.Name" for a variable, constant or array.
+func (c *checker) qualifiedValue(e *ast.SelectorExpr, sym *Symbol) types.Type {
+	c.noteGlobalUse(sym)
+	switch sym.Kind {
+	case SymVar:
+		c.use(sym)
+		return sym.Type
+	case SymConst:
+		c.use(sym)
+		if sym.Const == nil {
+			return nil
+		}
+		c.info.Consts[e] = *sym.Const
+		return sym.Type
+	}
+	c.internal(e.S, "no checker for a use of "+e.Sel.Name)
+	return nil
+}
+
+// noteGlobalUse records that the current procedure touches a global (WB3204).
+func (c *checker) noteGlobalUse(sym *Symbol) {
+	if sym.Storage != StorageGlobal || c.proc == c.prog.Main {
+		return
+	}
+	m := c.globalUses[c.proc]
+	if m == nil {
+		m = map[*Symbol]bool{}
+		c.globalUses[c.proc] = m
+	}
+	m[sym] = true
+}
+
+// qualifiedCallStmt checks "Mod.Sub args" and "Call Mod.Sub(args)".
+func (c *checker) qualifiedCallStmt(s *ast.CallStmt) {
+	q, id := s.Qual, s.Name
+	m, ok := c.qualifier(q)
+	if !ok {
+		if c.userVisible(q.Name) {
+			c.report("WB2004", q.S, "name", q.Name+"."+id.Name)
+		} else {
+			c.report("WB2001", q.S, "name", q.Name)
+		}
+		c.exprs(s.Args)
+		return
+	}
+	if m == nil {
+		c.exprs(s.Args)
+		return
+	}
+	sym := c.member(m, id)
+	if sym == nil {
+		c.exprs(s.Args)
+		return
+	}
+	c.info.Uses[id] = sym
+	if sym.Kind != SymProc {
+		c.report("WB2004", id.S, "name", id.Name)
+		c.exprs(s.Args)
+		return
+	}
+	c.call(s, id, sym, s.Args, false)
+}
+
+// moduleType resolves a TYPE name through the current module, its imports and
+// the qualifier. reported is true after a diagnostic.
+func (c *checker) moduleType(tr *ast.TypeRef) (sym *Symbol, reported bool) {
+	key := fold(tr.Name.Name)
+	if tr.Qual != nil {
+		m, ok := c.qualifier(tr.Qual)
+		if !ok {
+			c.report("WB2006", tr.Qual.S, "name", tr.Qual.Name+"."+tr.Name.Name)
+			return nil, true
+		}
+		if m == nil {
+			return nil, true
+		}
+		sym = m.types[key]
+		switch {
+		case sym == nil:
+			c.report("WB2120", tr.Name.S, "module", m.Name, "name", tr.Name.Name)
+			return nil, true
+		case !sym.Public:
+			c.report("WB2121", tr.Name.S, "name", tr.Name.Name, "module", m.Name)
+			return nil, true
+		}
+		return sym, false
+	}
+	if sym = c.typeSyms[key]; sym != nil || c.cur == nil {
+		return sym, false
+	}
+	var from []*Module
+	for _, m := range c.cur.Imports {
+		if s := m.types[key]; s != nil && s.Public {
+			if sym == nil {
+				sym = s
+			}
+			from = append(from, m)
+		}
+	}
+	if len(from) > 1 {
+		c.report("WB2119", tr.Name.S, "name", tr.Name.Name, "modules", moduleNames(from))
+	}
+	return sym, false
+}

@@ -26,6 +26,9 @@ type Info struct {
 	Fields  map[*ast.SelectorExpr]*types.Field
 	Labels  map[*ast.Ident]*ast.LabelStmt
 	Results map[*ast.Ident]*Proc
+	// Qualified maps a "Mod.Name" selector to the module member it names; the
+	// member's identifier is also in Uses.
+	Qualified map[*ast.SelectorExpr]*Symbol
 }
 
 func newInfo() *Info {
@@ -40,6 +43,8 @@ func newInfo() *Info {
 		Fields:  map[*ast.SelectorExpr]*types.Field{},
 		Labels:  map[*ast.Ident]*ast.LabelStmt{},
 		Results: map[*ast.Ident]*Proc{},
+
+		Qualified: map[*ast.SelectorExpr]*Symbol{},
 	}
 }
 
@@ -126,6 +131,8 @@ type Symbol struct {
 	Label      *ast.LabelStmt
 	Written    bool
 	Used       bool
+	Module     *Module // declaring module (nil for builtins)
+	Public     bool    // exported by its module
 }
 
 // Program is what lowering consumes. Symbols[i].ID == i; Globals and Statics
@@ -141,6 +148,10 @@ type Program struct {
 	Data       []DataItem
 	DataLabels map[*ast.LabelStmt]int
 	Options    Options
+	// Modules lists the compiled modules in initialization order (imports first,
+	// the entry module last). Main.Body is the concatenation of their top-level
+	// statements in that order.
+	Modules []*Module
 }
 
 // Proc is a user procedure or the main program. Main has a zero Sym, Decl and
@@ -157,6 +168,7 @@ type Proc struct {
 	Locals []*Symbol
 	Body   []ast.Stmt
 	Labels map[string]*ast.LabelStmt
+	Module *Module // declaring module (nil for Main)
 }
 
 // DataItem is one DATA item; numbers are stored as Double (P0-20).

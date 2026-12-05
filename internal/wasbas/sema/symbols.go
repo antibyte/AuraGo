@@ -24,7 +24,7 @@ func newScope(parent *scope, span source.Span) *scope {
 func fold(name string) string { return strings.ToLower(name) }
 
 func (c *checker) newSymbol(kind SymbolKind, name string, t types.Type) *Symbol {
-	s := &Symbol{ID: len(c.prog.Symbols), Kind: kind, Name: name, Type: t}
+	s := &Symbol{ID: len(c.prog.Symbols), Kind: kind, Name: name, Type: t, Module: c.cur}
 	c.prog.Symbols = append(c.prog.Symbols, s)
 	return s
 }
@@ -102,14 +102,22 @@ func dollarBuiltin(id *ast.Ident) bool {
 	return id.Suffix == '$' && builtins.Lookup(id.Name+"$") != nil
 }
 
-// lookup finds name in the scopes, then among the builtins (special forms such
-// as Print are keywords and never resolve here).
+// lookup finds name in the scopes, then among the Public declarations of the
+// directly imported modules (c.ambiguous lists the modules when several export
+// it), then among the builtins (special forms such as Print are keywords and
+// never resolve here).
 func (c *checker) lookup(name string) *Symbol {
 	key := fold(name)
 	for s := c.scope; s != nil; s = s.parent {
 		if sym := s.syms[key]; sym != nil {
 			return sym
 		}
+	}
+	if sym, from := c.importedSym(key); sym != nil {
+		if len(from) > 1 {
+			c.ambiguous = from
+		}
+		return sym
 	}
 	if b := builtins.Lookup(name); b != nil && b.Kind != builtins.SpecialKind {
 		return c.builtinSymbol(b)
@@ -137,7 +145,13 @@ func (c *checker) lookupIdent(id *ast.Ident) *Symbol {
 	if dollarBuiltin(id) {
 		return c.builtinSymbol(builtins.Lookup(id.Name + "$"))
 	}
-	return c.lookup(id.Name)
+	c.ambiguous = nil
+	sym := c.lookup(id.Name)
+	if c.ambiguous != nil {
+		c.report("WB2119", id.S, "name", id.Name, "modules", moduleNames(c.ambiguous))
+		c.ambiguous = nil
+	}
+	return sym
 }
 
 // resultOf maps the current function's own symbol to its result variable
@@ -208,9 +222,11 @@ func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
 	if t := types.Primitive(tr.Name.Name); t != nil {
 		return t
 	}
-	sym := c.typeSyms[fold(tr.Name.Name)]
+	sym, reported := c.moduleType(tr)
 	if sym == nil {
-		c.report("WB2006", tr.Name.S, "name", tr.Name.Name)
+		if !reported {
+			c.report("WB2006", tr.Name.S, "name", tr.Name.Name)
+		}
 		return nil
 	}
 	c.info.Uses[tr.Name] = sym

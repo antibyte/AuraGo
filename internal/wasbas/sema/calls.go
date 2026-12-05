@@ -41,6 +41,15 @@ func (c *checker) callHandler(e ast.Expr) (types.Type, bool) {
 		c.useSuffix(e)
 		c.info.Uses[e] = sym
 		return c.call(e, e, sym, nil, true), true
+	case *ast.SelectorExpr:
+		sym, handled := c.qualifiedSym(e)
+		if !handled {
+			return nil, false
+		}
+		if sym == nil || !callable(sym) {
+			return nil, sym == nil
+		}
+		return c.call(e, e.Sel, sym, nil, true), true
 	}
 	return nil, false
 }
@@ -60,6 +69,10 @@ func (c *checker) callStmt(s *ast.CallStmt) {
 	id := s.Name
 	if id == nil {
 		c.exprs(s.Args)
+		return
+	}
+	if s.Qual != nil {
+		c.qualifiedCallStmt(s)
 		return
 	}
 	c.useSuffix(id)
@@ -102,6 +115,17 @@ func (c *checker) callExpr(e *ast.CallExpr) types.Type {
 			c.useSuffix(id)
 			c.info.Uses[id] = sym
 			return c.call(e, id, sym, e.Args, true)
+		}
+	}
+	if sel, isSel := e.Fun.(*ast.SelectorExpr); isSel {
+		if sym, handled := c.qualifiedSym(sel); handled {
+			if sym == nil {
+				c.exprs(e.Args)
+				return nil
+			}
+			if callable(sym) {
+				return c.call(e, sel.Sel, sym, e.Args, true)
+			}
 		}
 	}
 	ft := c.expr(e.Fun)
@@ -285,6 +309,9 @@ func (c *checker) lvalueRoot(e ast.Expr) *Symbol {
 	case *ast.SelectorExpr:
 		if c.info.Fields[e] != nil {
 			return c.lvalueRoot(e.X)
+		}
+		if sym := c.info.Qualified[e]; sym != nil && (sym.Kind == SymVar || sym.Kind == SymParam || sym.Kind == SymResult) {
+			return sym
 		}
 	case *ast.CallExpr:
 		if c.info.Indexes[e] != nil {

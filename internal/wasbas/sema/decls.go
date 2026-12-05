@@ -132,12 +132,16 @@ func (c *checker) declareTypes(body []ast.Stmt) {
 			continue
 		}
 		st := &types.StructType{Name: d.Name.Name, Decl: d.Name.S}
+		if c.cur != nil {
+			st.Module = c.cur.Prefix
+		}
 		sym := c.newSymbol(SymType, d.Name.Name, st)
+		sym.Public = d.Public
 		sym.Decl = d.Name.S
 		sym.Scope = c.global.span
 		c.typeSyms[key] = sym
 		c.info.Defs[d.Name] = sym
-		c.typeDecls = append(c.typeDecls, typeDecl{decl: d, st: st})
+		c.typeDecls = append(c.typeDecls, typeDecl{decl: d, st: st, mod: c.cur})
 	}
 }
 
@@ -154,6 +158,9 @@ func (c *checker) topConsts(body []ast.Stmt) {
 
 func (c *checker) resolveFields() {
 	for _, td := range c.typeDecls {
+		if td.mod != nil {
+			c.enter(td.mod)
+		}
 		names := map[string]bool{}
 		for _, fd := range td.decl.Fields {
 			if fd == nil || fd.Name == nil || fd.Type == nil {
@@ -259,8 +266,9 @@ func (c *checker) declareProcs(body []ast.Stmt) {
 		if !ok || d.Name == nil {
 			continue
 		}
-		p := &Proc{Decl: d, Name: d.Name.Name, Body: d.Body, Labels: map[string]*ast.LabelStmt{}}
+		p := &Proc{Decl: d, Name: d.Name.Name, Body: d.Body, Labels: map[string]*ast.LabelStmt{}, Module: c.cur}
 		sym := c.newSymbol(SymProc, p.Name, nil)
+		sym.Public = d.Public
 		sym.Proc = p
 		p.Sym = sym
 		c.declare(d.Name, sym)
@@ -381,14 +389,16 @@ func (c *checker) dimStmt(s *ast.DimStmt) {
 	}
 	for _, v := range s.Vars {
 		if v != nil && v.Name != nil {
-			c.dimVar(v, s.Static && !main)
+			if sym := c.dimVar(v, s.Static && !main); sym != nil && main {
+				sym.Public = s.Public
+			}
 		}
 	}
 }
 
 // dimVar declares one variable (P0-7). A Dim at the top level outside any block
 // declares a global; Static gives static storage; everything else is local.
-func (c *checker) dimVar(v *ast.DimVar, static bool) {
+func (c *checker) dimVar(v *ast.DimVar, static bool) *Symbol {
 	var elem types.Type
 	if v.Type != nil {
 		elem = c.resolveType(v.Type)
@@ -432,6 +442,7 @@ func (c *checker) dimVar(v *ast.DimVar, static bool) {
 	if static && v.Init != nil && it != nil && elem != nil {
 		c.staticInit(sym, v.Init, elem)
 	}
+	return sym
 }
 
 // staticInit stores the constant initializer of a Static (WB2112, P0-19).
@@ -487,6 +498,7 @@ func (c *checker) constStmt(s *ast.ConstStmt) {
 			t = nil
 		}
 		sym := c.newSymbol(SymConst, it.Name.Name, t)
+		sym.Public = s.Public && c.scope == c.global
 		sym.Const = val
 		if c.scope != c.global {
 			sym.Proc = c.proc

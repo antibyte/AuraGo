@@ -16,10 +16,16 @@ func (c *checker) flowWarnings() {
 		}
 	}
 	for _, sym := range c.prog.Symbols {
-		if sym.Kind == SymVar && sym.Decl.IsValid() && !sym.Used && !sym.Written {
+		if sym.Kind == SymVar && sym.Decl.IsValid() && !sym.Used && !sym.Written && !exported(sym) {
 			c.report("WB3001", sym.Decl, "name", sym.Name)
 		}
 	}
+}
+
+// exported reports a Public declaration of an imported module: other modules
+// may use it, so an unused one is no mistake.
+func exported(sym *Symbol) bool {
+	return sym.Public && sym.Module != nil && !sym.Module.Entry
 }
 
 // unreachable walks one statement list. After GoTo, Exit, Continue, Return or
