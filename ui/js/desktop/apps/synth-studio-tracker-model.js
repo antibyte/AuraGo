@@ -313,5 +313,276 @@
       return { song: Object.assign({}, song, { orders, length: 1, restart: 0 }), speed: t.speed, bpm: t.bpm };
   }
 
-  return { LIMITS, PERIODS, ModError, parse, serialize, validate, signature, emptySong, encodeCell, decodeCell, noteName, initialTempo, setInitialTempo, patternSong };
+  // ---- editor -------------------------------------------------------------------------------
+  // Each apply(op) is one undo step and returns the syncs the host mirrors into the engine.
+  // Ops validate before they mutate; a failing batch is rolled back. The internal ops
+  // _tempoCells, _insertPattern and _layout only appear as undo inverses.
+
+  const reloadSync = () => ({ type: 'reload' });
+
+  function coalesce(syncs) {
+      if (syncs.some((s) => s.type === 'reload')) return [reloadSync()];
+      const out = [];
+      for (const s of syncs) {
+          const prev = out[out.length - 1];
+          if (s.type === 'cells' && prev && prev.type === 'cells') {
+              const list = new Uint32Array(prev.list.length + s.list.length);
+              list.set(prev.list);
+              list.set(s.list, prev.list.length);
+              out[out.length - 1] = { type: 'cells', list };
+          } else {
+              out.push(s);
+          }
+      }
+      return out;
+  }
+
+  function createEditor(initial, opts) {
+      let song = validate(initial);
+      const limit = Math.max(1, (opts && opts.historyLimit) || 200);
+      let undoStack = [], redoStack = [], counter = 0, current = 0, saved = 0;
+
+      const patternLimit = () => (song.st15 ? LIMITS.patternsMK : LIMITS.patterns);
+      const checkPattern = (p) => { if (!isInt(p, 0, song.patterns.length - 1)) fail('bad_value', 'pattern'); };
+      const checkSlot = (slot) => { if (!isInt(slot, 1, song.st15 ? 15 : 31)) fail('bad_value', 'slot'); };
+      const sampleSync = (slot, s) => ({ type: 'sample', slot, pcm: s.pcm, loopStart: s.loopStart, loopLength: s.loopLength, volume: s.volume, finetune: s.finetune, name: s.name });
+
+      function opCells(cells) {
+          if (!Array.isArray(cells)) fail('bad_value', 'cells');
+          for (const c of cells) {
+              if (!c) fail('bad_value', 'cell');
+              checkPattern(c.pattern);
+              if (!isInt(c.row, 0, 63) || !isInt(c.channel, 0, song.channels - 1) || !isInt(c.word, 0, 0xffffffff)) fail('bad_value', 'cell');
+          }
+          const old = cells.map((c) => ({ pattern: c.pattern, row: c.row, channel: c.channel, word: song.patterns[c.pattern][c.row * song.channels + c.channel] }));
+          const list = new Uint32Array(cells.length * 4);
+          cells.forEach((c, i) => {
+              const w = c.word >>> 0;
+              song.patterns[c.pattern][c.row * song.channels + c.channel] = w;
+              list[i * 4] = c.pattern; list[i * 4 + 1] = c.row; list[i * 4 + 2] = c.channel; list[i * 4 + 3] = w;
+          });
+          return { syncs: cells.length ? [{ type: 'cells', list }] : [], inverse: { type: 'cells', cells: old.reverse() } };
+      }
+
+      function opShift(op, dir) {
+          checkPattern(op.pattern);
+          if (!isInt(op.row, 0, 63)) fail('bad_value', 'row');
+          if (op.channel != null && !isInt(op.channel, 0, song.channels - 1)) fail('bad_value', 'channel');
+          const ch = song.channels, pat = song.patterns[op.pattern], cells = [];
+          const chans = op.channel == null ? Array.from({ length: ch }, (_, i) => i) : [op.channel];
+          for (const c of chans) {
+              for (let r = op.row; r < 64; r++) {
+                  let w;
+                  if (dir > 0) w = r === op.row ? 0 : pat[(r - 1) * ch + c];
+                  else w = r === 63 ? 0 : pat[(r + 1) * ch + c];
+                  if (w !== pat[r * ch + c]) cells.push({ pattern: op.pattern, row: r, channel: c, word: w });
+              }
+          }
+          return opCells(cells);
+      }
+
+      function opOrders(op) {
+          const t = op.orders;
+          if (!(t instanceof Uint8Array) || t.length !== 128) fail('bad_value', 'orders');
+          if (!isInt(op.length, 1, 128) || !isInt(op.restart, 0, 255)) fail('bad_value', 'length or restart');
+          let top = 0;
+          for (let i = 0; i < 128; i++) {
+              if (t[i] >= song.patterns.length) fail('order_pattern_missing', String(i));
+              if (t[i] > top) top = t[i];
+          }
+          if (op.length === 128 && top < song.patterns.length - 1) fail('unreferenced_pattern');
+          const inverse = { type: 'orders', orders: Uint8Array.from(song.orders), length: song.length, restart: song.restart };
+          song.orders = Uint8Array.from(t);
+          song.length = op.length;
+          song.restart = op.restart;
+          return { syncs: [{ type: 'orders', table: Uint8Array.from(t), length: op.length, restart: op.restart }], inverse };
+      }
+
+      function opAppend(words) {
+          if (song.patterns.length >= patternLimit()) fail('too_many_patterns');
+          if (song.length === 128) fail('unreferenced_pattern');
+          song.patterns.push(words);
+          return { syncs: [reloadSync()], inverse: { type: 'removePattern', pattern: song.patterns.length - 1 } };
+      }
+
+      function opRemove(p) {
+          checkPattern(p);
+          if (song.patterns.length < 2) fail('bad_value', 'last pattern');
+          for (let i = 0; i < song.length; i++) if (song.orders[i] === p) fail('pattern_in_use', String(i));
+          const inverse = { type: '_insertPattern', pattern: p, words: song.patterns[p], orders: Uint8Array.from(song.orders) };
+          song.patterns.splice(p, 1);
+          for (let i = 0; i < 128; i++) {
+              if (song.orders[i] > p) song.orders[i]--;
+              else if (song.orders[i] === p) song.orders[i] = 0;
+          }
+          return { syncs: [reloadSync()], inverse };
+      }
+
+      function opInsert(op) {
+          song.patterns.splice(op.pattern, 0, op.words);
+          song.orders = Uint8Array.from(op.orders);
+          return { syncs: [reloadSync()], inverse: { type: 'removePattern', pattern: op.pattern } };
+      }
+
+      function opChannels(n) {
+          if (n !== 4 && n !== 6 && n !== 8) fail('too_many_channels', String(n));
+          if (n === song.channels) return { syncs: [], inverse: { type: 'channels', channels: n } };
+          const inverse = { type: '_layout', channels: song.channels, st15: song.st15, patterns: song.patterns };
+          const old = song.channels, keep = Math.min(old, n);
+          song.patterns = song.patterns.map((pat) => {
+              const out = new Uint32Array(64 * n);
+              for (let r = 0; r < 64; r++) for (let c = 0; c < keep; c++) out[r * n + c] = pat[r * old + c];
+              return out;
+          });
+          song.channels = n;
+          if (n !== 4) song.st15 = false;
+          return { syncs: [reloadSync()], inverse };
+      }
+
+      function opLayout(op) {
+          const inverse = { type: '_layout', channels: song.channels, st15: song.st15, patterns: song.patterns };
+          song.channels = op.channels;
+          song.st15 = op.st15;
+          song.patterns = op.patterns;
+          return { syncs: [reloadSync()], inverse };
+      }
+
+      function opName(name) {
+          if (typeof name !== 'string' || name.length > LIMITS.nameChars) fail('bad_value', 'name');
+          const inverse = { type: 'name', name: song.name };
+          song.name = name;
+          return { syncs: [], inverse };
+      }
+
+      function opSample(op) {
+          checkSlot(op.slot);
+          const next = {
+              name: op.name == null ? '' : op.name, pcm: op.pcm instanceof Int8Array ? new Int8Array(op.pcm) : op.pcm,
+              volume: op.volume, finetune: op.finetune, loopStart: op.loopStart, loopLength: op.loopLength
+          };
+          validateSample(next, op.slot, song.st15);
+          const prev = song.samples[op.slot - 1];
+          song.samples[op.slot - 1] = next;
+          return { syncs: [sampleSync(op.slot, next)], inverse: Object.assign({ type: 'sample', slot: op.slot }, prev) };
+      }
+
+      function opSampleProps(op) {
+          checkSlot(op.slot);
+          const prev = song.samples[op.slot - 1];
+          const keys = ['name', 'volume', 'finetune', 'loopStart', 'loopLength'].filter((k) => op[k] !== undefined);
+          const next = Object.assign({}, prev);
+          for (const k of keys) next[k] = op[k];
+          validateSample(next, op.slot, song.st15);
+          const inverse = { type: 'sampleProps', slot: op.slot };
+          for (const k of keys) inverse[k] = prev[k];
+          song.samples[op.slot - 1] = next;
+          const audible = keys.some((k) => k !== 'name');
+          return {
+              syncs: audible ? [{ type: 'sampleProps', slot: op.slot, loopStart: next.loopStart, loopLength: next.loopLength, volume: next.volume, finetune: next.finetune }] : [],
+              inverse
+          };
+      }
+
+      function opTempoCells(cells, speed, bpm) {
+          if (!isInt(speed, 1, 31) || !isInt(bpm, 32, 255)) fail('bad_value', 'tempo');
+          const before = initialTempo(song);
+          const r = opCells(cells);
+          return { syncs: r.syncs.concat([{ type: 'tempo', speed, bpm }]), inverse: { type: '_tempoCells', cells: r.inverse.cells, speed: before.speed, bpm: before.bpm } };
+      }
+
+      function opBatch(ops) {
+          if (!Array.isArray(ops)) fail('bad_value', 'batch');
+          const done = [];
+          let syncs = [];
+          try {
+              for (const o of ops) {
+                  const r = run(o);
+                  done.push(r.inverse);
+                  syncs = syncs.concat(r.syncs);
+              }
+          } catch (err) {
+              for (let i = done.length - 1; i >= 0; i--) run(done[i]);
+              throw err;
+          }
+          return { syncs: coalesce(syncs), inverse: { type: 'batch', ops: done.reverse() } };
+      }
+
+      function run(op) {
+          if (!op || typeof op.type !== 'string') fail('bad_value', 'op');
+          switch (op.type) {
+              case 'cells': return opCells(op.cells);
+              case 'insertRow': return opShift(op, 1);
+              case 'deleteRow': return opShift(op, -1);
+              case 'orders': return opOrders(op);
+              case 'addPattern': return opAppend(new Uint32Array(64 * song.channels));
+              case 'clonePattern': checkPattern(op.pattern); return opAppend(Uint32Array.from(song.patterns[op.pattern]));
+              case 'removePattern': return opRemove(op.pattern);
+              case 'channels': return opChannels(op.channels);
+              case 'name': return opName(op.name);
+              case 'sample': return opSample(op);
+              case 'sampleProps': return opSampleProps(op);
+              case 'tempo': return opTempoCells(setInitialTempo(song, op.speed, op.bpm), op.speed, op.bpm);
+              case 'batch': return opBatch(op.ops);
+              case '_tempoCells': return opTempoCells(op.cells, op.speed, op.bpm);
+              case '_insertPattern': return opInsert(op);
+              case '_layout': return opLayout(op);
+              default: return fail('bad_value', 'op ' + op.type);
+          }
+      }
+
+      // Keeps the engine's default speed/BPM equal to initialTempo(song) after any op.
+      function step(op) {
+          const t0 = initialTempo(song);
+          const r = run(op);
+          const syncs = coalesce(r.syncs);
+          if (!(syncs.length === 1 && syncs[0].type === 'reload')) {
+              const t1 = initialTempo(song);
+              if ((t0.speed !== t1.speed || t0.bpm !== t1.bpm) && !syncs.some((s) => s.type === 'tempo')) syncs.push({ type: 'tempo', speed: t1.speed, bpm: t1.bpm });
+          }
+          return { syncs, inverse: r.inverse };
+      }
+
+      return {
+          get song() { return song; },
+          apply(op) {
+              const r = step(op);
+              undoStack.push({ inverse: r.inverse, prev: current });
+              if (undoStack.length > limit) undoStack.shift();
+              redoStack = [];
+              current = ++counter;
+              return r.syncs;
+          },
+          undo() {
+              const e = undoStack.pop();
+              if (!e) return null;
+              const r = step(e.inverse);
+              redoStack.push({ inverse: r.inverse, next: current });
+              current = e.prev;
+              return r.syncs;
+          },
+          redo() {
+              const e = redoStack.pop();
+              if (!e) return null;
+              const r = step(e.inverse);
+              undoStack.push({ inverse: r.inverse, prev: current });
+              current = e.next;
+              return r.syncs;
+          },
+          canUndo() { return undoStack.length > 0; },
+          canRedo() { return redoStack.length > 0; },
+          get modified() { return current !== saved; },
+          markSaved() { saved = current; },
+          replace(next) {
+              song = validate(next);
+              undoStack = [];
+              redoStack = [];
+              current = ++counter;
+              saved = current;
+              return [reloadSync()];
+          }
+      };
+  }
+
+
+  return { LIMITS, PERIODS, ModError, parse, serialize, validate, signature, emptySong, encodeCell, decodeCell, noteName, initialTempo, setInitialTempo, patternSong, createEditor };
 });

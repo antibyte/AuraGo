@@ -303,12 +303,78 @@ async function p2aModel() {
   assert.equal(M.parse(M.serialize(ps.song)).patterns.length, 3);
 }
 
+async function p2aEditor() {
+  const M = p2aLoad('model');
+  const ed = M.createEditor(M.parse(p2aRichMod()), { historyLimit: 50 });
+  const ser = () => Buffer.from(M.serialize(ed.song));
+  const types = (syncs) => syncs.map((s) => s.type);
+  // apply, undo, redo: syncs of the expected types each way, song bytes restored each way
+  const step = (op, want) => {
+      const a = ser();
+      const syncs = ed.apply(op);
+      assert.deepEqual(types(syncs), want, op.type + ' syncs');
+      const b = ser();
+      assert.notEqual(Buffer.compare(a, b), 0, op.type + ' changed the song');
+      assert.deepEqual(types(ed.undo()), want, op.type + ' undo syncs');
+      assert.equal(Buffer.compare(ser(), a), 0, op.type + ' undo');
+      assert.deepEqual(types(ed.redo()), want, op.type + ' redo syncs');
+      assert.equal(Buffer.compare(ser(), b), 0, op.type + ' redo');
+      return syncs;
+  };
+  assert.equal(ed.modified, false);
+  const w = M.encodeCell({ note: 25, sample: 1, effect: 0, param: 0 });
+  assert.deepEqual(Array.from(step({ type: 'cells', cells: [{ pattern: 1, row: 8, channel: 1, word: w }] }, ['cells'])[0].list), [1, 8, 1, w]);
+  step({ type: 'insertRow', pattern: 2, row: 60 }, ['cells']);
+  step({ type: 'deleteRow', pattern: 0, row: 0, channel: 0 }, ['cells', 'tempo']);
+  assert.throws(() => ed.apply({ type: 'removePattern', pattern: 1 }), (e) => e.code === 'pattern_in_use');
+  const table = new Uint8Array(128);
+  table[1] = 2;
+  const os = step({ type: 'orders', orders: table, length: 2, restart: 0 }, ['orders'])[0];
+  assert.deepEqual([os.table[1], os.length, os.restart], [2, 2, 0]);
+  step({ type: 'removePattern', pattern: 1 }, ['reload']);
+  assert.deepEqual([ed.song.patterns.length, ed.song.orders[1]], [2, 1]);
+  step({ type: 'addPattern' }, ['reload']);
+  step({ type: 'clonePattern', pattern: 0 }, ['reload']);
+  assert.deepEqual([ed.song.patterns.length, Array.from(ed.song.patterns[3])], [4, Array.from(ed.song.patterns[0])]);
+  step({ type: 'channels', channels: 8 }, ['reload']);
+  assert.equal(ed.song.patterns[0].length, 512);
+  step({ type: 'name', name: 'Renamed' }, []);
+  const pcm = new Int8Array(64).fill(40);
+  const ss = step({ type: 'sample', slot: 3, name: 'kick', pcm, volume: 50, finetune: 2, loopStart: 0, loopLength: 2 }, ['sample'])[0];
+  assert.deepEqual([ss.slot, ss.pcm.length, ss.volume, ss.finetune, ss.name], [3, 64, 50, 2, 'kick']);
+  assert.notEqual(ed.song.samples[2].pcm, pcm, 'the editor keeps its own copy');
+  const sp = step({ type: 'sampleProps', slot: 1, volume: 20 }, ['sampleProps'])[0];
+  assert.deepEqual([sp.volume, sp.loopLength, sp.finetune], [20, 32, -3]);
+  step({ type: 'sampleProps', slot: 1, name: 'lead' }, []);
+  const ts = step({ type: 'tempo', speed: 4, bpm: 150 }, ['cells', 'tempo']);
+  assert.deepEqual([ts[1].speed, ts[1].bpm, M.initialTempo(ed.song).speed, M.initialTempo(ed.song).bpm], [4, 150, 4, 150]);
+  const bs = step({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 1, channel: 2, word: w }] }, { type: 'cells', cells: [{ pattern: 0, row: 2, channel: 3, word: w }] }] }, ['cells']);
+  assert.equal(bs[0].list.length, 8);
+  const before = ser();
+  assert.throws(() => ed.apply({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 3, channel: 0, word: w }] }, { type: 'removePattern', pattern: 0 }] }), (e) => e.code === 'pattern_in_use');
+  assert.equal(Buffer.compare(ser(), before), 0, 'a failed batch leaves the song unchanged');
+  assert.equal(ed.modified, true);
+  ed.markSaved();
+  assert.equal(ed.modified, false);
+  ed.undo();
+  assert.equal(ed.modified, true);
+  ed.redo();
+  assert.equal(ed.modified, false);
+  const small = M.createEditor(M.emptySong(), { historyLimit: 2 });
+  for (const n of ['a', 'b', 'c']) small.apply({ type: 'name', name: n });
+  assert.ok(small.undo() && small.undo());
+  assert.deepEqual([small.undo(), small.song.name], [null, 'a']);
+  assert.deepEqual(small.replace(M.emptySong({ channels: 6 })), [{ type: 'reload' }]);
+  assert.deepEqual([small.canUndo(), small.canRedo(), small.modified, small.song.channels], [false, false, false, 6]);
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
     await openmptEdit();
     await hvlSmoke();
     await p2aModel();
+    await p2aEditor();
     console.log('synth-studio-tracker: all checks passed');
 }
 
