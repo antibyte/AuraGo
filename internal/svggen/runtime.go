@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -46,19 +47,24 @@ type Device struct {
 
 var (
 	devicePattern       = regexp.MustCompile(`(?m)^\s*((?:CUDA|Vulkan)[0-9]+): ([^\r\n]+) \(([0-9]+) MiB, ([0-9]+) MiB free\)\r?$`)
-	vulkanMemoryPattern = regexp.MustCompile(`(?m)\bggml_vulkan: ([0-9]+) = [^\r\n]*\| uma: ([01]) \|`)
+	vulkanMemoryPattern = regexp.MustCompile(`(?m)\bggml_vulkan: ([0-9]+) = ([^\r\n]+) \| uma: ([01]) \|`)
 	offloadPattern      = regexp.MustCompile(`offloaded ([0-9]+)/([0-9]+) layers to GPU`)
 )
 
-func availableDevice(output, backend string) (Device, error) {
+func availableDevice(output, backend, drmRoot string) (Device, error) {
 	vulkanDedicated := make(map[string]bool)
+	vulkanRADV := make(map[string]bool)
 	for _, match := range vulkanMemoryPattern.FindAllStringSubmatch(output, -1) {
-		vulkanDedicated["Vulkan"+match[1]] = match[2] == "0"
+		id := "Vulkan" + match[1]
+		vulkanDedicated[id] = match[3] == "0"
+		if strings.HasSuffix(match[2], " (radv)") {
+			vulkanRADV[id] = true
+		}
 	}
 	var best Device
 	for _, match := range devicePattern.FindAllStringSubmatch(output, -1) {
-		if !strings.HasPrefix(strings.ToLower(match[1]), backend) ||
-			(backend == "vulkan" && !vulkanDedicated[match[1]]) {
+		id := match[1]
+		if !strings.HasPrefix(strings.ToLower(id), backend) {
 			continue
 		}
 		total, errTotal := strconv.Atoi(match[3])
@@ -66,7 +72,20 @@ func availableDevice(output, backend string) (Device, error) {
 		if errTotal != nil || errFree != nil || free > total || total <= 0 {
 			continue
 		}
-		device := Device{Backend: backend, id: match[1], Name: strings.TrimSpace(match[2]), TotalMiB: total, FreeMiB: free}
+		if backend == "vulkan" && !vulkanDedicated[id] {
+			// llama.cpp sums all memory heaps for integrated GPUs. A unique RADV
+			// device can use the AMD kernel driver's reserved VRAM instead.
+			if len(vulkanRADV) != 1 || !vulkanRADV[id] {
+				continue
+			}
+			reserved, available := reservedAMDVRAM(drmRoot)
+			if reserved == 0 {
+				continue
+			}
+			total = min(total, reserved)
+			free = min(free, available, total)
+		}
+		device := Device{Backend: backend, id: id, Name: strings.TrimSpace(match[2]), TotalMiB: total, FreeMiB: free}
 		if best.id == "" || total >= llamacpp.SVGMinimumVRAMMiB && (best.TotalMiB < llamacpp.SVGMinimumVRAMMiB || free > best.FreeMiB) ||
 			total < llamacpp.SVGMinimumVRAMMiB && best.TotalMiB < llamacpp.SVGMinimumVRAMMiB && total > best.TotalMiB {
 			best = device
@@ -79,6 +98,47 @@ func availableDevice(output, backend string) (Device, error) {
 		return best, ErrVRAM
 	}
 	return best, nil
+}
+
+// reservedAMDVRAM reads the VRAM of an unambiguous AMD render device from
+// Linux DRM sysfs. GTT and other shared memory are outside this reservation.
+func reservedAMDVRAM(drmRoot string) (totalMiB, freeMiB int) {
+	if drmRoot == "" {
+		return 0, 0
+	}
+	nodes, err := os.ReadDir(drmRoot)
+	if err != nil {
+		return 0, 0
+	}
+	var deviceDir string
+	for _, node := range nodes {
+		if !strings.HasPrefix(node.Name(), "renderD") {
+			continue
+		}
+		candidate := filepath.Join(drmRoot, node.Name(), "device")
+		vendor, err := os.ReadFile(filepath.Join(candidate, "vendor"))
+		if err != nil {
+			return 0, 0
+		}
+		if strings.TrimSpace(string(vendor)) != "0x1002" {
+			continue
+		}
+		if deviceDir != "" {
+			return 0, 0
+		}
+		deviceDir = candidate
+	}
+	if deviceDir == "" {
+		return 0, 0
+	}
+	totalBytes, totalReadErr := os.ReadFile(filepath.Join(deviceDir, "mem_info_vram_total"))
+	usedBytes, usedReadErr := os.ReadFile(filepath.Join(deviceDir, "mem_info_vram_used"))
+	total, totalParseErr := strconv.ParseInt(strings.TrimSpace(string(totalBytes)), 10, 64)
+	used, usedParseErr := strconv.ParseInt(strings.TrimSpace(string(usedBytes)), 10, 64)
+	if totalReadErr != nil || usedReadErr != nil || totalParseErr != nil || usedParseErr != nil || total <= 0 || used < 0 {
+		return 0, 0
+	}
+	return int(total >> 20), int(max(0, total-used) >> 20)
 }
 
 func gpuOffloaded(log, device string) bool {
@@ -158,7 +218,11 @@ func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.Down
 			}
 			continue
 		}
-		device, err := availableDevice(log.String(), backend)
+		drmRoot := ""
+		if runtime.GOOS == "linux" && backend == "vulkan" {
+			drmRoot = "/sys/class/drm"
+		}
+		device, err := availableDevice(log.String(), backend, drmRoot)
 		if err == nil {
 			return exe, device, nil
 		}
