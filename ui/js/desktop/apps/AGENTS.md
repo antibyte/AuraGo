@@ -7435,7 +7435,15 @@ registration lives in `internal/desktop/types.go`.
   `bbs` entries 80×25, `c64` entries 40×25, Telnet `world` entries and all SSH entries (catalog
   and own) the 80×24 VT screen `vt`. The grid is pinned synchronously, so the session URL
   carries it (the server's first NAWS and SSH PTY size) and no `resize` frame ever follows
-  (`TerminalRetroNetSession` has no resize); `onTermResize` only redraws the directory.
+  (`TerminalRetroNetSession` has no resize); `onTermResize` sends the shell's grid
+  (`{"type":"resize","cols","rows"}`) while the shell socket is open and redraws the
+  directory. The shell socket speaks Code Studio's protocol: keystrokes leave as binary
+  UTF-8 frames (`ws.send(encoder.encode(data))`) because the server's terminal loop reads
+  text frames as control messages only, output arrives as binary frames, `openShell()`
+  sends the current grid once the socket opens, and the line-mode fallback's
+  `{"type":"line"}` text frame is a control message that is never written to the screen.
+  Opening the shell focuses xterm, as the directory does, but only while the window is
+  active (`ctx.isActive`), so a policy event never takes the keyboard from another window.
   `bbs` entries use a fixed 80×25 grid with the vendored `Aura VGA` font
   (Px437 IBM VGA 8x16, CC BY-SA 4.0, `ui/fonts/Px437-LICENSE.txt`), `c64`
   entries 40×25 with the vendored `Aura C64` font (C64 Pro Mono by Style,

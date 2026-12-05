@@ -530,9 +530,12 @@ func runTerminalRetroNetBrowser(t *testing.T, browser *rod.Browser, base, motion
 		s.binaryType==='arraybuffer'&&s.readyState===1&&root.dataset.terminalMode==='shell'&&root.dataset.terminalState==='desktop.terminal_running'&&
 		fixtureTerm().options.convertEol===true&&fixtureLive().length===1&&!btn.hidden&&btn.textContent===t('desktop.terminal_retronet_directory');}`)
 	run(`async()=>{await fixtureInput('ls');}`)
-	check("shell keystrokes stay text frames", `()=>fixtureSocket().sent.includes('ls')`)
+	check("shell keystrokes leave as binary frames", `()=>{const s=fixtureSocket();
+		return s.sent.some(f=>f instanceof Uint8Array&&new TextDecoder().decode(f)==='ls')&&!fixtureSent(s).includes('txt:ls');}`)
+	check("the shell socket takes the xterm grid", `()=>{const s=fixtureSocket(),term=fixtureTerm(),frames=fixtureSent(s).filter(f=>f.startsWith('txt:{"type":"resize"'));
+		if(!frames.length)return false;const grid=JSON.parse(frames.at(-1).slice(4));return grid.cols===term.cols&&grid.rows===term.rows;}`)
 	run(`async()=>{window.fixtureShell=fixtureSocket();await fixtureInput('\x1d');}`)
-	wait("Ctrl+] leaves the shell for the directory", `async()=>fixtureShell.readyState===3&&!fixtureShell.sent.includes('\x1d')&&fixtureRoot().dataset.terminalMode==='directory'&&(await fixtureText()).includes('Telehack')&&fixtureLive().length===0`)
+	wait("Ctrl+] leaves the shell for the directory", `async()=>fixtureShell.readyState===3&&!fixtureSent(fixtureShell).includes('bin:\x1d')&&fixtureRoot().dataset.terminalMode==='directory'&&(await fixtureText()).includes('Telehack')&&fixtureLive().length===0`)
 	// Keys are handled in order: once the later jump to 02 shows, N has been processed.
 	run(`async()=>{await fixtureInput('n');await fixtureInput('0');await fixtureInput('2');}`)
 	wait("the keys after N are handled", `async()=>(await fixtureSelectedLine()).startsWith('>02')`)
@@ -561,7 +564,7 @@ func runTerminalRetroNetBrowser(t *testing.T, browser *rod.Browser, base, motion
 		s.readyState===1&&root.querySelector('[data-terminal-retronet-action]').hidden&&root.querySelector('[data-terminal-baud-label]').hidden&&
 		fixtureLive().length===1;}`)
 	run(`async()=>{await fixtureInput('\x1d');}`)
-	check("with Retro-Net off Ctrl+] reaches the shell", `()=>fixtureSocket().sent.includes('\x1d')&&fixtureRoot().dataset.terminalMode==='shell'`)
+	check("with Retro-Net off Ctrl+] reaches the shell", `()=>fixtureSent(fixtureSocket()).includes('bin:\x1d')&&fixtureRoot().dataset.terminalMode==='shell'`)
 
 	// 17. A new window with the toggle off behaves exactly as today.
 	run(`async()=>{window.fixtureMark=fixtureSockets.length;window.fixtureCallMark=fixtureCalls.length;await fixtureBoot(false);}`)
@@ -607,7 +610,7 @@ func runTerminalRetroNetBrowser(t *testing.T, browser *rod.Browser, base, motion
 		!text.trim()&&root.querySelector('[data-terminal-retronet-action]').hidden&&root.querySelector('[data-terminal-baud-label]').hidden;}`)
 	check("the shell screen is the normal buffer with a visible cursor and auto-wrap", `()=>{const term=fixtureTerm();return term.buffer.active.type==='normal'&&term._core.coreService.isCursorHidden===false&&term.modes.wraparoundMode===true&&!fixtureLines().join('').trim();}`)
 	run(`async()=>{window.fixtureDirectoryStatus=0;await fixtureInput('ls');}`)
-	check("the fallback shell takes keys and Ctrl+] stays with it", `async()=>{await fixtureInput('\x1d');const s=fixtureSocket();return s.sent.includes('ls')&&s.sent.includes('\x1d')&&fixtureRoot().dataset.terminalMode==='shell'&&fixtureLive().length===1;}`)
+	check("the fallback shell takes keys and Ctrl+] stays with it", `async()=>{await fixtureInput('\x1d');const s=fixtureSent(fixtureSocket());return s.includes('bin:ls')&&s.includes('bin:\x1d')&&fixtureRoot().dataset.terminalMode==='shell'&&fixtureLive().length===1;}`)
 
 	// 18c. The server ends a call with NO CARRIER / disabled before the policy change reaches the page (the
 	// bootstrap still says on): the result already offers the shell and the next key opens it, not the directory.

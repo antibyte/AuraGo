@@ -5,6 +5,11 @@
     let windowSerial = 0;
     const LAST_ENTRY_KEY = 'aurago.desktop.terminal.retronet.last';
     const HANGUP_KEY = '\x1d';
+    // The shell socket shares Code Studio's protocol: keystrokes leave as binary UTF-8 frames because the
+    // server's terminal loop reads text frames as control messages (resize, end) and never as shell input.
+    const encoder = new TextEncoder();
+    // The line-mode fallback announces itself with this text frame; it is a control message, not screen output.
+    const LINE_MODE_MESSAGE = '{"type":"line"}';
     // C64 sessions (Contract C): black screen, cursor and border in C64 light blue (colour 14, the power-on text).
     const C64_THEME = { background: '#000000', cursor: '#706DEB', cursorAccent: '#000000' };
     const C64_BORDER = '#706DEB';
@@ -89,6 +94,8 @@
         const esc = typeof ctx.esc === 'function' ? ctx.esc : escapeHTML;
         const tr = function (key, params) { return translate(ctx, key, params); };
         const getBootstrap = typeof ctx.getBootstrap === 'function' ? ctx.getBootstrap : function () { return {}; };
+        // A background window must not take the keyboard when a policy event reopens its shell.
+        const windowActive = typeof ctx.isActive === 'function' ? ctx.isActive : function () { return true; };
         const retroNetReady = retroNetModulesLoaded();
         const initial = styles ? styles.load() : 'modern';
         const muted = window.TerminalAudio ? window.TerminalAudio.loadMuted() : false;
@@ -412,6 +419,13 @@
             }
         }
 
+        // The PTY starts at the server's default size and follows the xterm grid from here. The directory
+        // and Retro-Net sessions keep their own grids and never send a resize frame.
+        function shellResize() {
+            if (!term || mode !== 'shell' || !ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }));
+        }
+
         // Today's Code Studio shell socket; the only WebSocket this file creates.
         function openShell() {
             leaveDirectory();
@@ -429,12 +443,20 @@
             let opened = false;
             sock.onopen = function () {
                 opened = true;
-                if (ws === sock) setStatus('desktop.terminal_running');
+                if (ws !== sock) return;
+                setStatus('desktop.terminal_running');
+                shellResize();
             };
             sock.onmessage = function (event) {
                 if (ws !== sock || !term) return;
-                if (event.data instanceof ArrayBuffer) term.write(new Uint8Array(event.data));
-                else term.write(String(event.data));
+                if (event.data instanceof ArrayBuffer) {
+                    term.write(new Uint8Array(event.data));
+                    return;
+                }
+                const text = String(event.data);
+                // The fallback's marker is protocol, not output: written into the screen it would read as garbage.
+                if (text === LINE_MODE_MESSAGE) return;
+                term.write(text);
             };
             // A shell that never opened stays "unavailable" (error and close both end it, the first one counts);
             // one that was open reads "stopped" after its close.
@@ -460,6 +482,8 @@
                     writeDim(ctx.t(dead));
                 }
             };
+            // The shell is the window's working surface: opening it takes the keyboard, as the directory does.
+            if (windowActive()) term.focus();
         }
 
         // Own-entry dialogs belong to the directory: removed, not closed (close() reopens a dialog whose save
@@ -803,7 +827,7 @@
                     showDirectory();
                     return;
                 }
-                if (ws && ws.readyState === WebSocket.OPEN) ws.send(data);
+                if (ws && ws.readyState === WebSocket.OPEN) ws.send(encoder.encode(data));
                 return;
             }
             if (mode === 'result') {
@@ -846,9 +870,10 @@
             if (audio && retro && retro.c64 && mode === 'retro') audio.beep();
         }
 
-        // Only the directory follows the grid: Retro-Net sessions run on pinned grids and never resize.
+        // Only the shell follows the grid; Retro-Net sessions run on pinned grids and never resize.
         function onTermResize() {
             updateGrid();
+            shellResize();
             if (mode === 'directory' && directory) directory.render();
         }
 

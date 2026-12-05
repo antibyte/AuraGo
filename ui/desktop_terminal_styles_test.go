@@ -326,6 +326,10 @@ func TestDesktopTerminalAppWiresStyles(t *testing.T) {
 		"playKey",
 		"/api/code-studio/terminal",
 		"binaryType = 'arraybuffer'",
+		// The shell socket speaks Code Studio's protocol: keystrokes are binary, text frames are control only.
+		"ws.send(encoder.encode(data))",
+		"JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows })",
+		`const LINE_MODE_MESSAGE = '{"type":"line"}'`,
 		"fonts.load",
 		"function openShell()",
 		"TerminalModem.create(",
@@ -427,7 +431,7 @@ func TestDesktopTerminalAppWiresStyles(t *testing.T) {
 	}
 	for _, forbidden := range []string{"function printable", "function cellWidth", "function fitToCells", "key === 'y'", "dialog.close(); dialog.remove()", "ctx.t(key, params)",
 		"bbsMode", "fitBbsFont", "VGA_FONT", "function wrapHints", "styles.save('commodore64')", "forEach(writeDim)", "function wrapWords", "function sentences",
-		"CLASSIC_GRID", "retro.session.resize("} {
+		"CLASSIC_GRID", "retro.session.resize(", "ws.send(data)"} {
 		if strings.Contains(source, forbidden) {
 			t.Fatalf("terminal.js must use the shared TerminalText/session helpers; found %q", forbidden)
 		}

@@ -222,7 +222,7 @@ func TestDesktopTerminalRetroBrowser(t *testing.T) {
 	check(t, "resize and DPR budget", `async()=>{await new Promise(r=>setTimeout(r,150));const a=document.querySelector('.vd-terminal-crt-overlay'),s=document.querySelector('.vd-terminal-screen'),r=s.getBoundingClientRect();return a.width<=Math.ceil(r.width*1.25) && a.height<=Math.ceil(r.height*1.25) && s.scrollWidth<=s.clientWidth+1;}`)
 	check(t, "xterm retains device pixel geometry", `()=>{const d=fixtureTerms[0]._core._renderService.dimensions;return Math.abs(d.device.canvas.width-d.css.canvas.width*devicePixelRatio)<2;}`)
 	page.MustElement(".xterm-helper-textarea").MustType(input.KeyA)
-	check(t, "keyboard reaches existing session", `()=>fixtureSockets[0].sent.join('').includes('a')`)
+	check(t, "keyboard reaches existing session", `()=>fixtureSockets[0].sent.some(f=>f instanceof Uint8Array&&new TextDecoder().decode(f).includes('a'))`)
 	check(t, "selection remains available", `()=>{fixtureTerms[0].select(0,fixtureTerms[0].buffer.active.baseY,6);return fixtureTerms[0].getSelection().length>0;}`)
 	page.MustEval(`()=>fixtureTerms[0].clearSelection()`)
 	check(t, "keyboard focus cannot scroll the glass overlay", `()=>{const s=document.querySelector('.vd-terminal-screen'),a=document.querySelector('.vd-terminal-crt-overlay'),r=s.getBoundingClientRect(),c=a.getBoundingClientRect();return s.scrollTop===0 && Math.abs(r.top-c.top)<1 && Math.abs(r.bottom-c.bottom)<1;}`)
