@@ -10,7 +10,7 @@ This folder owns the Ansible, Browser Automation and browser-egress Dockerfiles,
 
 ## Local Contracts
 
-- The main x86-64 Dockerfile builds the prepared llama.cpp source on Debian Bookworm, stages its receipt under `/opt/aurago/runtime/llama.cpp/`, and includes the Mesa Vulkan runtime. Its `svg-runtime-export` stage produces the Linux native release archive. `svg-magic-vulkan.Dockerfile` can add the same runtime to an existing image. GPU device access comes from the deployment. The model stays in the mounted data directory.
+- The main x86-64 Dockerfile builds the prepared llama.cpp source on Debian Bookworm with the pinned Khronos headers from `build-llama-runtime.py`. It stages the receipt under `/opt/aurago/runtime/llama.cpp/` and includes the Mesa Vulkan runtime. Its `svg-runtime-export` stage produces the Linux native release archive. `svg-magic-vulkan.Dockerfile` can add the same runtime to an existing image. GPU device access comes from the deployment. The model stays in the mounted data directory.
 
 - Ansible and browser Dockerfiles use the repository root as their build context; moving a Dockerfile does not change its COPY sources.
 - Ansible leaves `DEFAULT_INVENTORY` empty unless explicitly configured; the sidecar then uses a private localhost snapshot. Only an explicit default may permit an inventory outside the playbook root. Runtime policy: `../../ansible_api/AGENTS.md`.

@@ -16,7 +16,8 @@ from pathlib import Path
 
 COMMIT = "d7fe2c6fa01ea39bb19787a8aa705cb8354b9ba2"
 SOURCE_SHA256 = "50c5976944e8dad966d565d6558abce93b24a4dc5e7f3e80684a92101ea3dde1"
-SOURCE_URL = f"https://codeload.github.com/NairoDorian/llama.cpp/tar.gz/{COMMIT}"
+VULKAN_HEADERS_COMMIT = "8864cdc896bbc2a9b6eb36b3218fc9ef57908d77"  # vulkan-sdk-1.4.350.0
+VULKAN_HEADERS_SHA256 = "35824117f649befc664a12622bc801eddbba036ac03d906db400ee1c1e7903e9"
 
 
 def digest(path):
@@ -24,18 +25,19 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def source_tree(work):
-    archive = work / f"{COMMIT}.tar.gz"
+def source_tree(work, repository, commit, sha256):
+    archive = work / f"{commit}.tar.gz"
     if not archive.exists():
         part = archive.with_suffix(".part")
-        with urllib.request.urlopen(SOURCE_URL, timeout=60) as response, part.open("wb") as stream:
+        url = f"https://codeload.github.com/{repository}/tar.gz/{commit}"
+        with urllib.request.urlopen(url, timeout=60) as response, part.open("wb") as stream:
             shutil.copyfileobj(response, stream)
-        if digest(part) != SOURCE_SHA256:
-            raise SystemExit("llama.cpp source checksum mismatch")
+        if digest(part) != sha256:
+            raise SystemExit(f"{repository} source checksum mismatch")
         part.replace(archive)
-    if digest(archive) != SOURCE_SHA256:
-        raise SystemExit("llama.cpp source checksum mismatch")
-    tree = work / f"llama.cpp-{COMMIT}"
+    if digest(archive) != sha256:
+        raise SystemExit(f"{repository} source checksum mismatch")
+    tree = work / f"{repository.rsplit('/', 1)[-1]}-{commit}"
     if not tree.is_dir():
         with tempfile.TemporaryDirectory(dir=work) as temporary:
             stage = Path(temporary)
@@ -72,13 +74,17 @@ def package(source, target, backend, executable):
         stage.rename(target)
 
 
-def archive_runtime(target, archive, executable_name):
+def archive_runtime(target, archive, executable_name, headers):
     archive.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=archive.parent) as temp:
         staged = Path(temp) / archive.name
         with zipfile.ZipFile(staged, "w", compression=zipfile.ZIP_DEFLATED) as package_file:
             for name in (executable_name, "runtime.json", "LICENSE"):
                 package_file.write(target / name, name)
+            if headers is not None:
+                package_file.write(headers / "LICENSE.md", "Vulkan-Headers-LICENSE.md")
+                for name in ("MIT.txt", "Apache-2.0.txt"):
+                    package_file.write(headers / "LICENSES" / name, f"Vulkan-Headers-{name}")
         staged.replace(archive)
 
 
@@ -98,7 +104,7 @@ def main():
 
     work = args.work_dir.resolve()
     work.mkdir(parents=True, exist_ok=True)
-    tree = source_tree(work)
+    tree = source_tree(work, "NairoDorian/llama.cpp", COMMIT, SOURCE_SHA256)
     build = work / f"build-{system}-{args.backend}"
     flags = [
         "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_TRY_COMPILE_CONFIGURATION=Release",
@@ -111,6 +117,11 @@ def main():
     ]
     if system == "windows":
         flags.append("-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded")
+    headers = None
+    if system == "linux" and args.backend == "vulkan":
+        # Keep the Bookworm loader and glibc. Its headers predate VK_EXT_layer_settings.
+        headers = source_tree(work, "KhronosGroup/Vulkan-Headers", VULKAN_HEADERS_COMMIT, VULKAN_HEADERS_SHA256)
+        flags.append(f"-DVulkan_INCLUDE_DIR={headers / 'include'}")
     subprocess.run(["cmake", "-S", str(tree), "-B", str(build), *flags], check=True)
     subprocess.run(
         ["cmake", "--build", str(build), "--config", "Release", "--target", "llama-server", "--parallel", str(args.jobs)],
@@ -124,7 +135,7 @@ def main():
     target = args.data_dir.resolve() / "runtime" / "llama.cpp" / COMMIT / f"{system}-amd64" / args.backend
     package(tree, target, args.backend, exe)
     if args.archive is not None:
-        archive_runtime(target, args.archive, exe.name)
+        archive_runtime(target, args.archive, exe.name, headers)
     print(target)
 
 

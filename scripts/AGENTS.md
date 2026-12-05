@@ -10,7 +10,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
-- `build-llama-runtime.py` verifies the Unlimited-SVG llama.cpp source pin and builds the versioned runtime with a binary receipt. Native releases package both x86-64 Vulkan ZIPs and bind their checksums into the release binary. The official x86-64 Docker image uses the same Linux build.
+- `build-llama-runtime.py` verifies the Unlimited-SVG llama.cpp source pin and builds the versioned runtime with a binary receipt. The Linux Vulkan build uses checksum-pinned Khronos headers with the Bookworm loader and glibc. Native releases package both x86-64 Vulkan ZIPs and bind their checksums into the release binary. The official x86-64 Docker image uses the same Linux build.
 
 - Native release builders include `aurago-disk-service` for Linux and Windows, built for the corresponding AuraGo architectures and covered by the signed release manifest. Host installation is optional. See `../documentation/desktop-disk-management.md`.
 
