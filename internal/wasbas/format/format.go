@@ -1,7 +1,7 @@
 // Package format formats one WasBas source file (Part 0 section 4.3). It
 // recomputes indentation, gives keywords and builtin names their canonical
 // spelling, trims trailing whitespace and writes LF line ends with one final
-// newline. It refuses input with syntax errors.
+// newline. It refuses input with syntax errors and re-lexes its own output.
 package format
 
 import (
@@ -36,8 +36,12 @@ func Source(path, text string) Result {
 	return finish(path, text, norm, layout(norm, toks, declaredNames(file)), fs)
 }
 
-// finish builds the result for the formatted text out.
+// finish runs the safety check (rule 6) on the formatted text out. On a mismatch
+// the result keeps the input text and carries one WB9001.
 func finish(path, text, norm, out string, fs *source.FileSet) Result {
+	if !sameTokens(path, norm, out) {
+		return Result{Text: text, FileSet: fs, Diagnostics: []diag.Diagnostic{diag.New("WB9001", source.Span{}, "detail", "format safety check")}}
+	}
 	return Result{Text: out, Changed: out != norm, OK: true, FileSet: fs}
 }
 
