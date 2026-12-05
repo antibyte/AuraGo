@@ -266,10 +266,60 @@ async function demosSection() {
     console.log('rb338 demos: ok (' + manifest.length + ' songs)');
 }
 
+// Replaces globals for one section; the returned function restores them.
+function swapGlobals(values) {
+    const saved = Object.keys(values).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+    for (const [k, v] of Object.entries(values)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+    return () => { for (const [k, d] of saved) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } };
+}
+
+// Arrange clip cache of the host: an export waits for clips still rendering.
+async function clipsSection() {
+    const Host = loadUmd('ui/js/desktop/apps/synth-studio-rb338-host.js');
+    const song = Buffer.from('rb338-song').toString('base64');
+    const clip = (start) => ({ id: 'c' + start, audio: { kind: 'rb338', song, mode: 'song', start, end: start + 768, frames: 10 } });
+    let open;
+    const gate = new Promise((res) => { open = res; });
+    let renders = 0;
+    class SlowWorker {
+        postMessage(m) {
+            const reply = (d) => setImmediate(() => this.onmessage && this.onmessage({ data: d }));
+            if (m.type === 'init') reply({ type: 'ready' });
+            else if (m.type === 'render') { renders++; gate.then(() => reply({ type: 'rendered', id: m.id, wav: new ArrayBuffer(44 + 16), frames: 4 })); }
+        }
+        terminate() {}
+    }
+    const restore = swapGlobals({
+        Worker: SlowWorker,
+        AudioBuffer: class { constructor(o) { this.length = o.length; this.ch = [new Float32Array(o.length), new Float32Array(o.length)]; } getChannelData(i) { return this.ch[i]; } },
+        fetch: async () => ({ ok: true, arrayBuffer: async () => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]).buffer })
+    });
+    try {
+        const a = clip(0);
+        const proj = { tracks: [{ clips: [a] }] };
+        const first = Host.clips.prepare(proj);
+        // the export's prepare() finds nothing new while the clip is still pending
+        let exported = false;
+        const exportRun = Host.clips.prepare(proj).then(() => { exported = true; });
+        await new Promise((res) => setTimeout(res, 30));
+        assert.equal(exported, false, 'an export waits while a clip it uses is still rendering');
+        open();
+        await exportRun;
+        assert.ok(Host.clips.buffer(a), 'the clip is in the cache when the export goes on');
+        assert.equal(renders, 1, 'the clip renders once');
+        await first;
+    } finally {
+        Host.clips.close();
+        restore();
+    }
+    console.log('rb338 clips: ok');
+}
+
 async function main() {
     await modelSection();
     await wasmSection();
     await demosSection();
+    await clipsSection();
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });
