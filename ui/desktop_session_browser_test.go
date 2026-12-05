@@ -158,6 +158,23 @@ window.WebSocket=class extends EventTarget { close(){} };
 	if actual := snapshot(); actual != expected {
 		t.Fatalf("app deep link lost the session:\nwant %s\ngot  %s", expected, actual)
 	}
+	// Closing an app launched by a URL must stay closed when the session reloads.
+	page.MustNavigate(server.URL + "/fixture?app=svg-magic&keep=one&keep=two#launch")
+	waitBoot()
+	page.MustElement(`.vd-window[data-app-id="svg-magic"] .svg-magic`)
+	page.MustEval(`async()=>{
+        const svg=[...sessionTest.state.windows.values()].find(w=>w.appId==='svg-magic');
+        await sessionTest.closeWindow(svg.id);
+    }`)
+	page.MustWait(`()=>![...sessionTest.state.windows.values()].some(w=>w.appId==='svg-magic')`)
+	page.MustReload()
+	waitBoot()
+	if reopened := page.MustEval(`()=>[...sessionTest.state.windows.values()].some(w=>w.appId==='svg-magic')`).Bool(); reopened {
+		t.Fatal("reloading the desktop reopened the closed SVG Magic window")
+	}
+	if url := page.MustEval(`()=>location.search+location.hash`).Str(); url != "?keep=one&keep=two#launch" {
+		t.Fatalf("launch URL retained or lost unrelated parameters: %s", url)
+	}
 	// Reload immediately after a change, while the 800 ms debounce is pending.
 	page.MustEval(`()=>{
         const w=[...sessionTest.state.windows.values()].find(w=>w.appId==='files'&&w.maximized);

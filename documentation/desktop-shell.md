@@ -13,6 +13,8 @@ minimum or maximum size does not fit. Restore returns to the last free window bo
 after several layout changes.
 Session restore keeps the layout and the original free bounds across reloads.
 On a smaller display, an unavailable layout falls back to a window that fits.
+A direct Desktop app link opens its app once. After closing that window,
+reloading the Desktop follows the saved session.
 
 Win/Command plus Left or Right snaps to a half; then Up or Down selects a quarter.
 The window menu also offers closing other windows on the current workspace or

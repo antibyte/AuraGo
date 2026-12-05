@@ -4797,7 +4797,8 @@
     function openInitialDesktopApp() {
         if (state._initialAppOpened) return;
         state._initialAppOpened = true;
-        const params = new URLSearchParams(window.location.search || '');
+        const url = new URL(window.location.href);
+        const params = url.searchParams;
         const appId = (params.get('app') || '').trim();
         if (appId && isBuiltinApp(appId)) {
             const itemId = appId === 'findit' ? (params.get('item') || '').trim() : '';
@@ -4805,6 +4806,8 @@
             const context = itemId && /^[A-Za-z0-9_-]{1,128}$/.test(itemId) ? { item_id: itemId }
                 : locationId && /^[A-Za-z0-9_-]{1,128}$/.test(locationId) ? { location_id: locationId } : {};
             openApp(appId, context);
+            params.delete('app');
+            window.history.replaceState(window.history.state, '', url.href);
         }
     }
 
