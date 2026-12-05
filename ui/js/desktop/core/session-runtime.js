@@ -295,7 +295,7 @@
     function defaultAppForExtension(ext) {
         const normalized = String(ext || '').toLowerCase().replace(/^\./, '');
         const map = parseDefaultAppsMap();
-        const mapped = map[normalized] || (normalized === 'lyl' ? 'layerling' : '');
+        const mapped = map[normalized] || (normalized === 'lyl' ? 'layerling' : normalized === 'bas' ? 'wasbas' : '');
         return mapped && appById(mapped) ? mapped : '';
     }
 

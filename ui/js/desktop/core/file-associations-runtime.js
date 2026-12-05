@@ -65,6 +65,10 @@
         } else if (typeof h.isSheetsFile === 'function' && h.isSheetsFile(entry)) {
             add('sheets', 'desktop.app_sheets');
             add('viewer', 'desktop.app_viewer');
+        } else if (/\.bas$/i.test(name)) {
+            add('wasbas', 'desktop.app_wasbas');
+            add('code-studio', 'desktop.app_code_studio');
+            add('editor', 'desktop.app_editor');
         } else if (/\.lyl$/i.test(name)) {
             add('layerling', '', 'Layerling');
         } else if (/\.md$/i.test(name)) {

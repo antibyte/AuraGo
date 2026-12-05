@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"aurago/internal/desktop"
 )
 
 // Registration guards of WasBas: the stylesheet scope and tokens, the literal text keys and contracts of the IDE
@@ -261,5 +263,134 @@ func TestWasBasPanelModulesKeepTheirContracts(t *testing.T) {
 				t.Errorf("%s assigns window.WasBasIDE.%s, which Part 0 reserves for the editor", file, name)
 			}
 		}
+	}
+}
+
+// The desktop shell knows WasBas (Part 0 sections 8.5 and 8.6, P2-12, P2-28). This covers the BuiltinApps row, the
+// module loader entry (stylesheet, the eight scripts in the frozen order, the i18n section) and the routing branch with
+// its full context. It also covers the window presets, the reuse branch, the three .bas paths (default app, Open with,
+// Files window), the icon key and the app name in every desktop locale. Every marker must also be in main.bundle.js,
+// so a missing npm run build:ui fails here.
+func TestDesktopWasBasRegistration(t *testing.T) {
+	var row *desktop.AppManifest
+	for _, app := range desktop.BuiltinApps() {
+		if app.ID == "wasbas" {
+			a := app
+			row = &a
+		}
+	}
+	if row == nil {
+		t.Fatal("desktop.BuiltinApps() has no wasbas row")
+	}
+	if row.Name != "WasBas" || row.Icon != "wasbas" || row.Entry != "builtin://wasbas" || row.Runtime != desktop.BuiltinRuntime || row.Category != "dev" {
+		t.Errorf("wasbas row has wrong fields: %+v", *row)
+	}
+	if row.Metadata["logo_path"] != "/img/desktop-icons/wasbas.svg" {
+		t.Errorf("wasbas row logo_path = %q, want /img/desktop-icons/wasbas.svg", row.Metadata["logo_path"])
+	}
+
+	loader := wasbasRegRead(t, "js/desktop/core/module-loader.js")
+	at := strings.Index(loader, "\n        wasbas: { styles: ")
+	if at < 0 {
+		t.Fatal("module-loader.js has no one-line wasbas: { styles: ... } entry in DESKTOP_APP_ASSETS")
+	}
+	line := loader[at+1:]
+	if end := strings.IndexByte(line, '\n'); end >= 0 {
+		line = line[:end]
+	}
+	line = strings.TrimRight(line, "\r")
+	if !strings.Contains(line, "styles: appStyles('/css/desktop-app-wasbas.css'),") {
+		t.Errorf("the wasbas loader entry must load /css/desktop-app-wasbas.css through appStyles: %s", line)
+	}
+	want := []string{
+		"/js/desktop/apps/wasbas/wasbas-lang.js",
+		"/js/desktop/apps/wasbas/wasbas-editor.js",
+		"/js/desktop/apps/wasbas/wasbas-check.js",
+		"/js/desktop/apps/wasbas/wasbas-run.js",
+		"/js/desktop/apps/wasbas/wasbas-project.js",
+		"/js/desktop/apps/wasbas/wasbas-console.js",
+		"/js/desktop/apps/wasbas/wasbas-examples.js",
+		"/js/desktop/apps/wasbas/wasbas.js",
+	}
+	var got []string
+	for _, m := range regexp.MustCompile(`'(/js/[^']+\.js)'`).FindAllStringSubmatch(line, -1) {
+		got = append(got, m[1])
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("wasbas loader scripts = %q, want the frozen order %q", got, want)
+	}
+	if !strings.Contains(loader, "\n        wasbas: ['wasbas'],") {
+		t.Error("APP_I18N_SECTIONS must map the wasbas app to the wasbas section")
+	}
+
+	bundle := wasbasRegRead(t, "js/desktop/bundles/main.bundle.js")
+	markers := map[string][]string{
+		"js/desktop/core/desktop-foundation.js": {
+			"wasbas: 'WasBasApp',",
+			"bas: 'code',",
+		},
+		"js/desktop/core/menus-and-routing.js": {
+			"if (appId === 'wasbas') {",
+			"window.AuraDesktopModules.loadAppScript('wasbas').then(() => renderAppContent(id, appId, context))",
+			"return window.WasBasApp.render(contentEl(id), id, Object.assign({}, context || {}, {",
+			"esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,",
+			"isActive: () => state.activeWindowId === id,",
+			"openApp, confirmDialog, promptDialog,",
+			"updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }",
+		},
+		"js/desktop/core/window-shell-runtime.js": {
+			"wasbas: { width: 1280, height: 820 },",
+			"if (appId === 'wasbas') return { width: 900, height: 560 };",
+			"if (appId === 'wasbas' && context && context.path != null && window.WasBasApp && typeof window.WasBasApp.open === 'function') window.WasBasApp.open(existing.id, { path: context.path });",
+		},
+		"js/desktop/core/session-runtime.js": {
+			"normalized === 'bas' ? 'wasbas' : ''",
+		},
+		"js/desktop/core/file-associations-runtime.js": {
+			`} else if (/\.bas$/i.test(name)) {`,
+			"add('wasbas', 'desktop.app_wasbas');",
+		},
+		"js/desktop/apps/editor-filemenu.js": {
+			`if (/\.bas$/i.test(entry.name || entry.path)) return openApp((typeof defaultAppForExtension === 'function' && defaultAppForExtension('bas')) || 'wasbas', { path: entry.path });`,
+		},
+	}
+	for file, list := range markers {
+		text := wasbasRegRead(t, file)
+		for _, marker := range list {
+			if !strings.Contains(text, marker) {
+				t.Errorf("%s lacks %q", file, marker)
+			}
+			if !strings.Contains(bundle, marker) {
+				t.Errorf("main.bundle.js lacks %q from %s (run npm run build:ui)", marker, file)
+			}
+		}
+	}
+
+	session := wasbasRegRead(t, "js/desktop/core/session-runtime.js")
+	if first := strings.SplitN(session, "\n", 2)[0]; strings.Contains(first, "'wasbas'") {
+		t.Error("session-runtime.js line 1 (SESSION_SKIP_APP_IDS) must not list wasbas: a restored window reopens its project (P2-12)")
+	}
+
+	entries, err := os.ReadDir("lang/desktop")
+	if err != nil {
+		t.Fatalf("read lang/desktop: %v", err)
+	}
+	count := 0
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
+			continue
+		}
+		count++
+		var values map[string]string
+		if err := json.Unmarshal([]byte(wasbasRegRead(t, "lang/desktop/"+entry.Name())), &values); err != nil {
+			t.Errorf("parse lang/desktop/%s: %v", entry.Name(), err)
+			continue
+		}
+		if values["desktop.app_wasbas"] != "WasBas" {
+			t.Errorf("lang/desktop/%s: desktop.app_wasbas = %q, want WasBas", entry.Name(), values["desktop.app_wasbas"])
+		}
+	}
+	if count != 16 {
+		t.Errorf("found %d desktop locale files, want 16", count)
 	}
 }

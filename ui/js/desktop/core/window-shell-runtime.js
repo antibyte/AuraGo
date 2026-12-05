@@ -1357,6 +1357,7 @@
             ecalc: { width: 1100, height: 760 },
             storymaker: { width: 1320, height: 840 },
             'chibi-sensei': { width: 1280, height: 820 },
+            wasbas: { width: 1280, height: 820 },
             tresor: { width: 1060, height: 700 },
             launchpad: { width: 1100, height: 700 },
             'system-info': { width: 800, height: 600 },
@@ -1409,6 +1410,7 @@
         if (appId === 'storymaker') return { width: 640, height: 480 };
         if (appId === 'unkernel') return { width: 640, height: 480 };
         if (appId === 'chibi-sensei') return { width: 900, height: 600 };
+        if (appId === 'wasbas') return { width: 900, height: 560 };
         if (appId === 'radio') return { width: 360, height: 540 };
         if (appId === 'teevee') return { width: 1140, height: 540 }; // Keep the sidebar above its 1050px content breakpoint plus wood trim.
         if (appId === 'meshcore') return { width: 360, height: 480 };
@@ -1706,6 +1708,7 @@
             if (appId === 'retro-games' && context && context.game && window.RetroGamesApp && typeof window.RetroGamesApp.open === 'function') window.RetroGamesApp.open(existing.id, context);
             if (appId === 'storymaker' && context && typeof context.projectId === 'string' && context.projectId) window.StorymakerApp?.open?.(existing.id, context.projectId);
             if (appId === 'ecalc' && context && context.launch && window.ECalcApp && typeof window.ECalcApp.launch === 'function') window.ECalcApp.launch(existing.id, context.launch);
+            if (appId === 'wasbas' && context && context.path != null && window.WasBasApp && typeof window.WasBasApp.open === 'function') window.WasBasApp.open(existing.id, { path: context.path });
             if (appId === 'detective' && context && context.case_id && window.DetectiveApp && typeof window.DetectiveApp.open === 'function') {
                 updateWindowContext(existing.id, context);
                 window.DetectiveApp.open(existing.id, context);

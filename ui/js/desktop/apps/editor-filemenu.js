@@ -49,6 +49,7 @@
                     if (desktopIsArchiveFile(entry.name || entry.path)) return openApp('zipper', { path: entry.path });
                     if (/\.lyl$/i.test(entry.name || entry.path)) return openApp('layerling', { path: entry.path });
                     if (/\.aurasynth$/i.test(entry.name || entry.path)) return openApp('synth-studio', { path: entry.path });
+                    if (/\.bas$/i.test(entry.name || entry.path)) return openApp((typeof defaultAppForExtension === 'function' && defaultAppForExtension('bas')) || 'wasbas', { path: entry.path });
                     if (isWriterFile(entry)) return openApp('writer', { path: entry.path });
                     if (isSheetsFile(entry)) return openApp('sheets', { path: entry.path }); if (is3DFile(entry)) return openApp('viewer-3d', { path: entry.path });
                     if (isWindowImageFile(entry)) return openApp('viewer', { path: entry.path });

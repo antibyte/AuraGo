@@ -1551,6 +1551,10 @@
         } else if (typeof h.isSheetsFile === 'function' && h.isSheetsFile(entry)) {
             add('sheets', 'desktop.app_sheets');
             add('viewer', 'desktop.app_viewer');
+        } else if (/\.bas$/i.test(name)) {
+            add('wasbas', 'desktop.app_wasbas');
+            add('code-studio', 'desktop.app_code_studio');
+            add('editor', 'desktop.app_editor');
         } else if (/\.lyl$/i.test(name)) {
             add('layerling', '', 'Layerling');
         } else if (/\.md$/i.test(name)) {
@@ -3670,6 +3674,7 @@
         py: 'python',
         scad: 'openscad',
         go: 'go',
+        bas: 'code',
         pdf: 'pdf',
         png: 'image',
         jpg: 'image',
@@ -4104,6 +4109,7 @@
             ecalc: 'ECalcApp',
             storymaker: 'StorymakerApp',
             'chibi-sensei': 'ChibiSenseiApp',
+            wasbas: 'WasBasApp',
             tresor: 'TresorApp',
             openscad: 'OpenSCADApp',
             looper: 'LooperApp',
@@ -11176,6 +11182,7 @@
             ecalc: { width: 1100, height: 760 },
             storymaker: { width: 1320, height: 840 },
             'chibi-sensei': { width: 1280, height: 820 },
+            wasbas: { width: 1280, height: 820 },
             tresor: { width: 1060, height: 700 },
             launchpad: { width: 1100, height: 700 },
             'system-info': { width: 800, height: 600 },
@@ -11228,6 +11235,7 @@
         if (appId === 'storymaker') return { width: 640, height: 480 };
         if (appId === 'unkernel') return { width: 640, height: 480 };
         if (appId === 'chibi-sensei') return { width: 900, height: 600 };
+        if (appId === 'wasbas') return { width: 900, height: 560 };
         if (appId === 'radio') return { width: 360, height: 540 };
         if (appId === 'teevee') return { width: 1140, height: 540 }; // Keep the sidebar above its 1050px content breakpoint plus wood trim.
         if (appId === 'meshcore') return { width: 360, height: 480 };
@@ -11525,6 +11533,7 @@
             if (appId === 'retro-games' && context && context.game && window.RetroGamesApp && typeof window.RetroGamesApp.open === 'function') window.RetroGamesApp.open(existing.id, context);
             if (appId === 'storymaker' && context && typeof context.projectId === 'string' && context.projectId) window.StorymakerApp?.open?.(existing.id, context.projectId);
             if (appId === 'ecalc' && context && context.launch && window.ECalcApp && typeof window.ECalcApp.launch === 'function') window.ECalcApp.launch(existing.id, context.launch);
+            if (appId === 'wasbas' && context && context.path != null && window.WasBasApp && typeof window.WasBasApp.open === 'function') window.WasBasApp.open(existing.id, { path: context.path });
             if (appId === 'detective' && context && context.case_id && window.DetectiveApp && typeof window.DetectiveApp.open === 'function') {
                 updateWindowContext(existing.id, context);
                 window.DetectiveApp.open(existing.id, context);
@@ -14914,7 +14923,7 @@ function wireWindow(win, id) {
     function defaultAppForExtension(ext) {
         const normalized = String(ext || '').toLowerCase().replace(/^\./, '');
         const map = parseDefaultAppsMap();
-        const mapped = map[normalized] || (normalized === 'lyl' ? 'layerling' : '');
+        const mapped = map[normalized] || (normalized === 'lyl' ? 'layerling' : normalized === 'bas' ? 'wasbas' : '');
         return mapped && appById(mapped) ? mapped : '';
     }
 
@@ -25678,6 +25687,20 @@ if (appId === 'system-info') {
                 return window.ECalcApp.render(contentEl(id), id, Object.assign({}, context || {}, { esc, api, t }));
             }
         }
+        if (appId === 'wasbas') {
+            if (!window.WasBasApp) {
+                window.AuraDesktopModules.loadAppScript('wasbas').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.WasBasApp.render(contentEl(id), id, Object.assign({}, context || {}, {
+                esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
+                lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
+                isActive: () => state.activeWindowId === id,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                openApp, confirmDialog, promptDialog,
+                updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
+            }));
+        }
         if (appId === 'unkernel') {
             if (!window.UnkernelApp) {
                 window.AuraDesktopModules.loadAppScript('unkernel').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
@@ -26086,6 +26109,7 @@ if (appId === 'pixel') {
                     if (desktopIsArchiveFile(entry.name || entry.path)) return openApp('zipper', { path: entry.path });
                     if (/\.lyl$/i.test(entry.name || entry.path)) return openApp('layerling', { path: entry.path });
                     if (/\.aurasynth$/i.test(entry.name || entry.path)) return openApp('synth-studio', { path: entry.path });
+                    if (/\.bas$/i.test(entry.name || entry.path)) return openApp((typeof defaultAppForExtension === 'function' && defaultAppForExtension('bas')) || 'wasbas', { path: entry.path });
                     if (isWriterFile(entry)) return openApp('writer', { path: entry.path });
                     if (isSheetsFile(entry)) return openApp('sheets', { path: entry.path }); if (is3DFile(entry)) return openApp('viewer-3d', { path: entry.path });
                     if (isWindowImageFile(entry)) return openApp('viewer', { path: entry.path });
