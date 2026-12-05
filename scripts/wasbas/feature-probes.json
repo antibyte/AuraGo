@@ -1,0 +1,67 @@
+[
+  {
+    "name": "mvp",
+    "hex": "0061736d010000000105016000017f030201000a06010400412a0b",
+    "meaning": "WebAssembly 1.0 baseline: one function returning an i32 constant"
+  },
+  {
+    "name": "multi_value",
+    "hex": "0061736d010000000106016000027f7f030201000a08010600410141020b",
+    "meaning": "multi-value: a function returning two i32 values"
+  },
+  {
+    "name": "bulk_memory",
+    "hex": "0061736d010000000104016000000302010005030100010a0d010b00410041004100fc0b000b",
+    "meaning": "bulk memory: memory.fill"
+  },
+  {
+    "name": "sign_ext",
+    "hex": "0061736d010000000105016000017f030201000a070105004100c00b",
+    "meaning": "sign-extension operators: i32.extend8_s"
+  },
+  {
+    "name": "nontrapping_f2i",
+    "hex": "0061736d010000000105016000017f030201000a0b0109004300000000fc000b",
+    "meaning": "non-trapping float-to-int: i32.trunc_sat_f32_s"
+  },
+  {
+    "name": "gc_struct",
+    "hex": "0061736d010000000109025f017f006000017f030201010a0d010b004107fb0000fb0200000b",
+    "meaning": "WasmGC structs: struct.new and struct.get"
+  },
+  {
+    "name": "gc_array_new_data",
+    "hex": "0061736d010000000109025e77016000016400030201010c01010a0c010a0041004101fb0900000b0b050101024142",
+    "meaning": "WasmGC arrays: array.new_data of (array (mut i16)) from a passive data segment (string literals)"
+  },
+  {
+    "name": "gc_cast",
+    "hex": "0061736d010000000108025f0060016e017f030201010a0f010d002000fb17001a2000fb14000b",
+    "meaning": "WasmGC casts: ref.cast and ref.test on anyref"
+  },
+  {
+    "name": "typed_funcref",
+    "hex": "0061736d010000000105016000017f0303020000090501030001000a0d02040041010b0600d20014000b",
+    "meaning": "typed function references: ref.func and call_ref"
+  },
+  {
+    "name": "exnref",
+    "hex": "0061736d01000000010401600000030201000a0d010b0002401f400102000b0b0b",
+    "meaning": "exception handling with exnref: try_table (not used in P1)"
+  },
+  {
+    "name": "legacy_eh",
+    "hex": "0061736d01000000010401600000030201000a080106000640190b0b",
+    "meaning": "legacy exception handling: try/catch_all (not used in P1)"
+  },
+  {
+    "name": "simd128",
+    "hex": "0061736d010000000105016000017b030201000a16011400fd0c000000000000000000000000000000000b",
+    "meaning": "fixed-width SIMD: v128.const (P5, optional)"
+  },
+  {
+    "name": "tail_call",
+    "hex": "0061736d010000000105016000017f03030200000a0b02040041010b040012000b",
+    "meaning": "tail calls: return_call (not used in P1)"
+  }
+]
