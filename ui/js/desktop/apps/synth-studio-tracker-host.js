@@ -500,5 +500,121 @@
       return chooseEngines(typeof result === 'number' ? result : null, data, String(name || ''));
   }
 
-  return { ASSETS, RATE, versioned, assets, createContext, live, renderer, chooseEngines, detectEngines, wavToBuffer, clipKey };
+  // ---- plan 6: Arrange audio clips -----------------------------------------------------------
+  // A clip renders exactly like Send to Arrange: editor load, worker defaults, LOOP=0, 900 s;
+  // pattern clips render patternSong(song, start) with its speed and BPM. Same input, same PCM.
+  const CLIP_RATE = 44100;
+
+  function arrangeRequest(bytes, mode, start) {
+      const M = root.SynthStudioTrackerModel;
+      const A = root.SynthStudioTrackerAbi;
+      const req = { engine: 'openmpt', bytes, flags: A.LOAD.EDITOR, maxSeconds: 900 };
+      if (mode === 'pattern') {
+          const ps = M.patternSong(M.parse(bytes), start | 0);
+          req.bytes = M.serialize(ps.song);
+          req.speed = ps.speed;
+          req.bpm = ps.bpm;
+      }
+      return req;
+  }
+
+  // The Worker's PCM16 stereo WAV as an AudioBuffer, without an AudioContext.
+  function audioBufferOfWav(wav) {
+      const dv = wav instanceof ArrayBuffer ? new DataView(wav) : new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+      const frames = Math.max(0, (dv.byteLength - 44) >> 2);
+      const buf = new root.AudioBuffer({ numberOfChannels: 2, length: Math.max(1, frames), sampleRate: CLIP_RATE });
+      const l = buf.getChannelData(0);
+      const r = buf.getChannelData(1);
+      for (let i = 0; i < frames; i++) {
+          l[i] = dv.getInt16(44 + i * 4, true) / 32768;
+          r[i] = dv.getInt16(46 + i * 4, true) / 32768;
+      }
+      return buf;
+  }
+
+  function clipSongBytes(b64) {
+      const s = root.atob(String(b64 || ''));
+      const out = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+      return out;
+  }
+
+  // Same shape as the RB-338 createClips(); ignores clips whose kind is not 'tracker'.
+  function createClips() {
+      const cache = new Map(); // key -> AudioBuffer | 'pending' | 'failed'
+      let queue = Promise.resolve();
+      let epoch = 0;
+      let holders = 0;
+
+      const renderClip = async (clip) => {
+          const a = clip.audio;
+          const out = await renderer().render(arrangeRequest(clipSongBytes(a.song), a.mode, a.start));
+          return audioBufferOfWav(out.wav);
+      };
+
+      const api = {
+          buffer(clip) {
+              const v = cache.get(clipKey(clip));
+              return v && typeof v === 'object' ? v : null;
+          },
+          put(clip, audioBuffer) {
+              const k = clipKey(clip);
+              if (k && audioBuffer) cache.set(k, audioBuffer);
+          },
+          prepare(project, onReady) {
+              const todo = [];
+              const seen = new Set();
+              for (const track of (project && project.tracks) || []) {
+                  for (const clip of track.clips || []) {
+                      const k = clipKey(clip);
+                      if (!k || seen.has(k) || cache.has(k)) continue;
+                      seen.add(k);
+                      todo.push([k, clip]);
+                  }
+              }
+              if (!todo.length) return Promise.resolve();
+              for (const [k] of todo) cache.set(k, 'pending');
+              const mine = epoch;
+              const run = queue.then(async () => {
+                  for (const [k, clip] of todo) {
+                      if (epoch !== mine) return;
+                      try {
+                          const buf = await renderClip(clip);
+                          if (epoch !== mine) return;
+                          cache.set(k, buf);
+                          if (onReady) onReady(clip);
+                      } catch (_err) {
+                          if (epoch !== mine) return;
+                          cache.set(k, 'failed');
+                      }
+                  }
+              });
+              queue = run.catch(() => {});
+              return run;
+          },
+          failed(clip) {
+              return cache.get(clipKey(clip)) === 'failed';
+          },
+          // Counts users of the clip cache; the last release() clears it. The shared renderer
+          // stops on its own after 30 s idle, so it is not closed here.
+          retain() {
+              holders++;
+              let released = false;
+              return () => {
+                  if (released) return;
+                  released = true;
+                  holders--;
+                  if (holders <= 0) { holders = 0; api.close(); }
+              };
+          },
+          close() {
+              epoch++;
+              queue = Promise.resolve();
+              cache.clear();
+          }
+      };
+      return api;
+  }
+
+  return { clips: createClips(), arrangeRequest, audioBufferOfWav, ASSETS, RATE, versioned, assets, createContext, live, renderer, chooseEngines, detectEngines, wavToBuffer, clipKey };
 });

@@ -1077,6 +1077,34 @@ const playerAt = bundles.indexOf("'ui/js/desktop/apps/synth-studio-tracker-playe
 assert.ok(uade > 0 && playerAt > uade, 'the companion module sits before the player in the tracker bundle');
 }
 
+async function p6Clips() {
+  const Model = loadUmd('ui/js/desktop/apps/synth-studio-tracker-model.js');
+  globalThis.SynthStudioTrackerModel = Model;
+  globalThis.SynthStudioTrackerAbi = Abi;
+  const Host = loadUmd('ui/js/desktop/apps/synth-studio-tracker-host.js');
+  const song = Model.emptySong({ channels: 4 });
+  const bytes = Model.serialize(song);
+  const b64 = Buffer.from(bytes).toString('base64');
+  const clip = (audio) => ({ id: 'c1', audio });
+  const tk = clip({ kind: 'tracker', song: b64, mode: 'song', start: 0, end: 1, frames: 10 });
+  assert.equal(Host.clipKey(tk), 'tracker|song|0|1|' + b64, 'clipKey of a tracker clip');
+  assert.equal(Host.clipKey(clip({ kind: 'rb338', song: b64, mode: 'song', start: 0, end: 768, frames: 10 })), '', 'clipKey ignores other kinds');
+  const s = Host.arrangeRequest(bytes, 'song', 0);
+  assert.equal(s.engine, 'openmpt');
+  assert.equal(s.flags, Abi.LOAD.EDITOR, 'clips render like the editor');
+  assert.equal(s.maxSeconds, 900);
+  assert.equal(s.speed, undefined);
+  assert.equal(Buffer.compare(Buffer.from(s.bytes), Buffer.from(bytes)), 0, 'song clips render the module itself');
+  const p = Host.arrangeRequest(bytes, 'pattern', 0);
+  const ps = Model.patternSong(song, 0);
+  assert.equal(Buffer.compare(Buffer.from(p.bytes), Buffer.from(Model.serialize(ps.song))), 0, 'pattern clips render patternSong');
+  assert.equal(p.speed, ps.speed);
+  assert.equal(p.bpm, ps.bpm);
+  assert.equal(typeof Host.audioBufferOfWav, 'function');
+  assert.equal(Host.clips.buffer(tk), null, 'an empty cache has no buffer');
+  assert.equal(Host.clips.failed(tk), false);
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -1107,6 +1135,7 @@ async function main() {
     await p5Worklet();
     await p5Companions();
     await p5PlayerHook();
+    await p6Clips();
     console.log('synth-studio-tracker: all checks passed');
 }
 
