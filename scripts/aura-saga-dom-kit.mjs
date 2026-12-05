@@ -87,6 +87,9 @@
 //   cancelScheduledValues); param.final() = the value the last event moves towards. Sources: started, stopped, ended,
 //   startTime, stopTime; start twice or stop before start throws; ended fires at stop time or buffer end on the fake clock.
 //   Buffers hold real Float32Arrays.
+//   decodeAudioData(bytes) answers a buffer { duration, ... } from env.audio.decode = { duration: 1 (seconds or fn(bytes)), fail: false,
+//   delay: 0 (ms) }; a failed or empty decode rejects; env.audio.decoded lists { bytes, duration }. A buffer source with such a buffer
+//   ends (onended, on the fake clock) after its duration or at stop().
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -1077,7 +1080,9 @@ export function createEnv(opts = {}) {
     };
 
     // -- audio --
-    env.audio = { contexts: [], last() { return this.contexts[this.contexts.length - 1] || null; } };
+    // decode: what decodeAudioData answers: duration (seconds, or a function of the bytes), fail, delay (ms on the fake clock).
+    // decoded: one { bytes, duration } per successful decode.
+    env.audio = { contexts: [], decode: { duration: 1, fail: false, delay: 0 }, decoded: [], last() { return this.contexts[this.contexts.length - 1] || null; } };
     class FakeParam {
         constructor(owner, name, value, ctx) { this.owner = owner; this.name = name; this._value = value; this.defaultValue = value; this.events = []; this._ctx = ctx; }
         get value() { return this._value; }
@@ -1182,7 +1187,19 @@ export function createEnv(opts = {}) {
         resume() { this.calls.push('resume'); if (this.state === 'closed') return Promise.reject(domError('InvalidStateError')); this._set('running'); return Promise.resolve(); }
         suspend() { this.calls.push('suspend'); if (this.state === 'closed') return Promise.reject(domError('InvalidStateError')); this._set('suspended'); return Promise.resolve(); }
         close() { this.calls.push('close'); this._set('closed'); return Promise.resolve(); }
-        decodeAudioData() { return Promise.reject(domError('EncodingError', 'no audio files in the fake')); }
+        decodeAudioData(data) {
+            const cfg = env.audio.decode;
+            const size = data && typeof data.byteLength === 'number' ? data.byteLength : 0;
+            if (cfg.fail || size === 0) return Promise.reject(domError('EncodingError', 'unable to decode audio data'));
+            const duration = Number(typeof cfg.duration === 'function' ? cfg.duration(data) : cfg.duration);
+            const rate = this.sampleRate;
+            const buffer = {
+                numberOfChannels: 1, sampleRate: rate, duration, length: Math.max(1, Math.round(duration * rate)),
+                getChannelData: () => new Float32Array(1)
+            };
+            env.audio.decoded.push({ bytes: size, duration });
+            return new Promise((resolve) => { if (cfg.delay > 0) setTimer(() => resolve(buffer), cfg.delay, false); else resolve(buffer); });
+        }
         createGain() { const n = new FakeAudioNode(this, 'gain'); n._param('gain', 1); return n; }
         createDynamicsCompressor() {
             const n = new FakeAudioNode(this, 'dynamicscompressor');

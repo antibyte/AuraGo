@@ -5,7 +5,10 @@
 
     // Base level of each bus; the user volume is applied squared on top.
     const BASE = { music: 0.5, ambience: 0.6, sfx: 0.8, voice: 1 };
-    const VOLUME_KEYS = ['music', 'ambience', 'sfx'];
+    const VOLUME_KEYS = ['music', 'ambience', 'sfx', 'voice'];
+    const DUCK = { music: 0.355, ambience: 0.501 };   // -9 dB and -6 dB while a clip speaks
+    const DUCK_DOWN_S = 0.08;    // time constants of the duck going down and coming back
+    const DUCK_UP_S = 0.35;
     const SETTLE_S = 0.05;       // time constant of every volume change
     const SUSPEND_MS = 220;      // master fades over 200 ms before the context is suspended
 
@@ -18,7 +21,11 @@
 
     function create(session) {
         const defaults = SG.prefs && SG.prefs.SETTINGS ? SG.prefs.SETTINGS : { music: 0.6, ambience: 0.7, sfx: 0.8, muted: false };
-        const settings = { music: defaults.music, ambience: defaults.ambience, sfx: defaults.sfx, muted: !!defaults.muted };
+        const settings = {
+            music: defaults.music, ambience: defaults.ambience, sfx: defaults.sfx,
+            voice: typeof defaults.voice === 'number' ? defaults.voice : 0.8, muted: !!defaults.muted
+        };
+        let ducked = false;
         let ctx = null;
         let master = null;
         let comp = null;
@@ -40,17 +47,19 @@
 
         function targetOf(name) {
             if (settings.muted) return 0;
-            const v = name === 'voice' ? 1 : settings[name];
-            return BASE[name] * v * v;
+            const v = settings[name];
+            return BASE[name] * v * v * (ducked && DUCK[name] ? DUCK[name] : 1);
         }
 
-        function applyVolumes(immediate) {
+        // `only` limits the change to some buses (the duck touches music and ambience).
+        function applyVolumes(immediate, timeConstant, only) {
             if (!ctx) return;
             Object.keys(BASE).forEach(function (name) {
+                if (only && only.indexOf(name) < 0) return;
                 const g = buses[name].gain;
                 const target = targetOf(name);
                 if (immediate) g.value = target;
-                else g.setTargetAtTime(target, ctx.currentTime, SETTLE_S);
+                else g.setTargetAtTime(target, ctx.currentTime, timeConstant || SETTLE_S);
             });
         }
 
@@ -125,6 +134,14 @@
             tell();
         };
 
+        // While a speech clip plays the music and the ambience step back; the factor stays through volume changes.
+        audio.duck = function (on) {
+            const want = !!on;
+            if (want === ducked) return;
+            ducked = want;
+            applyVolumes(false, want ? DUCK_DOWN_S : DUCK_UP_S, ['music', 'ambience']);
+        };
+
         audio.setActive = function (b) {
             active = !!b;
             if (!ctx || disposed) return;
@@ -157,6 +174,7 @@
         audio.dispose = function () {
             if (disposed) return;
             if (suspendOff) { suspendOff(); suspendOff = null; }
+            audio.voice.dispose();
             audio.music.dispose();
             audio.ambience.dispose();
             disposed = true;
@@ -170,6 +188,7 @@
 
         audio.music = SG.audioMusic.create(audio);
         audio.ambience = SG.audioAmbience.create(audio);
+        audio.voice = SG.audioVoice.create(audio);
         return audio;
     }
 

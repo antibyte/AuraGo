@@ -60,7 +60,7 @@ await check('silent before unlock; unlock builds bus graph', async () => {
 
 await check('square-law volumes and mute', async () => {
     const { env, audio } = setup();
-    audio.setVolumes({ music: 0.4, ambience: 1, sfx: 0.5, muted: false });
+    audio.setVolumes({ music: 0.4, ambience: 1, sfx: 0.5, voice: 1, muted: false });
     audio.unlock();
     const fin = (n) => audio.bus(n).gain.final();
     const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' vs ' + b);
