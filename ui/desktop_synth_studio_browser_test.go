@@ -700,6 +700,25 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 		check("UADE discover names the TFMX companion file", `()=>window.__p5.missing.split(',').includes('smpl.tktest')`)
 		check("the UADE check leaves no browser errors", `()=>fixtureErrors.length===0`)
 	}
+	// Plan 6: a demo from the Demos menu plays, then Send to Arrange adds a rendered Tracker clip.
+	tkFirst := page.MustEval(`async()=>{const l=await (await fetch('/js/desktop/apps/tracker-demos/demos.json')).json();return l.length===5?l[0].title:''}`).Str()
+	if tkFirst == "" {
+		t.Fatal("tracker-demos/demos.json must list five demos")
+	}
+	page.MustElement("[data-work-tab=tracker]").MustClick()
+	tkWait("Tracker ready for the demo", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')`)
+	page.MustEval(`()=>{const r=document.querySelector('.ss-tk');if(r.dataset.tkView!=='editor')r.querySelector('[data-tk-action="view-editor"]').click()}`)
+	page.MustElement(`.ss-tk [data-tk-action="demos"]`).MustClick()
+	page.MustElement(`.ss-tk [data-tk-demomenu] [role=menuitem]`).MustClick()
+	tkWait("demo loaded", `()=>synthInstance().tracker()?.song?.()?.name===`+fmt.Sprintf("%q", tkFirst))
+	page.MustElement(`.ss-tk [data-tk-action="play-song"]`).MustClick()
+	tkWait("demo audible", `()=>document.querySelector('.ss-tk').dataset.tkPeak==='1'`)
+	check("Tracker demo from the Demos menu plays with signal", `()=>fixtureErrors.length===0&&synthInstance().tracker().isPlaying()`)
+	page.MustElement(`.ss-tk [data-tk-action="stop"]`).MustClick()
+	page.MustElement(`.ss-tk [data-tk-action="send-arrange"]`).MustClick()
+	page.MustElement(`.ss-tk [data-tk-arrmenu] [data-tk-arr="song"]`).MustClick()
+	tkWait("Tracker clip rendered", `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='Tracker');const c=t&&t.clips.find(x=>x.audio&&x.audio.kind==='tracker');const b=c&&SynthStudioTrackerHost.clips.buffer(c);if(!b)return fixtureErrors.length>0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i+=7)m=Math.max(m,Math.abs(d[i]))}window.tkClipPeak=m;return true}`)
+	check("Send to Arrange adds an audio track 'Tracker' with a rendered tracker clip", `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='Tracker'),c=t&&t.clips[t.clips.length-1];return fixtureErrors.length===0&&p.version===4&&!!c&&c.audio.kind==='tracker'&&c.audio.mode==='song'&&c.audio.start===0&&c.audio.end===synthInstance().tracker().song().length&&window.tkClipPeak>0}`)
 	// ---- Tracker end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
