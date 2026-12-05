@@ -1,4 +1,4 @@
-# Die letzte Fähre: Titel, Anzeigen, Wörter, Tasche, Verben
+# Die letzte Fähre: Titel, Anzeigen, Wörter, Tasche, Verben, Untertitel, Phasen
 
 ### title
 Die letzte Fähre
@@ -52,3 +52,14 @@ Warten
 
 ### verb.warten.alias
 warten|warte|abwarten|ausharren
+
+## Untertitel und Phasen
+
+### tagline
+Eine Lampe im Fenster, ein Fluss, der steigt.
+
+### phase.daemmerung.name
+Dämmerung am Fluss
+
+### phase.nacht.name
+Die Nacht kommt auf

@@ -17,5 +17,17 @@
   "verbs": { "pfeifen": { "target": "none" }, "warten": { "target": "none" } },
   "endings": ["ueberfahrt", "bleiben", "nacht"],
   "grades": { "nacht": { "tint": "#1a2a4a", "mode": "multiply", "amount": 0.55, "vignette": 0.35 } },
-  "synth": "calm"
+  "synth": "calm",
+  "look": {
+    "palette": { "ink": "#1d2730", "paper": "#d9d2c2", "accent": "#b4643c", "shade": "#3a4a58", "glow": "#f2c879" },
+    "type": "serif",
+    "ornament": "wave"
+  },
+  "ambiences": { "wasser": "water", "wind": "wind", "haus": "room" },
+  "effects": {
+    "dunst": { "type": "fog", "density": 0.35, "height": 0.4, "speed": 0.04, "layers": 3, "color": "#b9c0c6" },
+    "pegel": { "type": "waterline", "meter": "tide", "levels": [0.88, 0.82, 0.74, 0.66], "color": "#2a4a58", "alpha": 0.5, "reflect": 0.3, "wave": 0.005 },
+    "staub": { "type": "dust", "density": 0.18, "size": 0.25, "speed": 0.08, "color": "#e8d8b0", "alpha": 0.3, "beam": [0.62, 0.1, 0.25, 0.6] },
+    "lampe": { "type": "candle", "x": 0.7, "y": 0.55, "radius": 0.3, "warmth": "#ffb060", "flicker": 0.4 }
+  }
 }

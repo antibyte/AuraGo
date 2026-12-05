@@ -2,21 +2,31 @@
   "steg": {
     "exits": { "n": { "to": "haus" }, "down": { "to": "ufer" } },
     "things": ["fluss", "bank"],
-    "people": [ { "id": "faehrmann" } ]
+    "people": [ { "id": "faehrmann" } ],
+    "fx": ["dunst"],
+    "ambience": "wasser"
   },
   "haus": {
     "open": { "phase": "daemmerung" },
     "exits": { "s": { "to": "steg" }, "in": { "to": "kammer", "when": { "has": "schluessel" } } },
-    "things": ["buch", "schrank", { "id": "lampe", "when": { "not": { "flag": "found_lampe" } } }]
+    "things": ["buch", "schrank", { "id": "lampe", "when": { "not": { "flag": "found_lampe" } } }],
+    "fx": ["staub"],
+    "ambience": "haus",
+    "grade": "candle"
   },
   "kammer": {
     "exits": { "out": { "to": "haus" }, "down": { "to": "ufer" } },
-    "things": [ { "id": "brief", "when": { "not": { "flag": "found_brief" } } } ]
+    "things": [ { "id": "brief", "when": { "not": { "flag": "found_brief" } } } ],
+    "fx": ["lampe"],
+    "ambience": "haus",
+    "grade": "candle"
   },
   "ufer": {
     "exits": { "up": { "to": "steg" } },
     "things": ["fluss", { "id": "muschel", "when": { "not": { "flag": "found_muschel" } } }],
     "people": [ { "id": "kind" } ],
+    "fx": ["dunst", "pegel"],
+    "ambience": "wasser",
     "variants": [
       { "id": "flut", "when": { "meter": "tide", "gte": 2 }, "text": true,
         "exits": { "up": null, "boat": { "to": "kahn" } } }
@@ -24,9 +34,12 @@
   },
   "kahn": {
     "exits": { "out": { "to": "ufer" } },
-    "things": ["ruder"]
+    "things": ["ruder"],
+    "fx": ["dunst", "pegel"],
+    "ambience": "wasser"
   },
   "drueben": {
-    "exits": {}
+    "exits": {},
+    "ambience": "wind"
   }
 }

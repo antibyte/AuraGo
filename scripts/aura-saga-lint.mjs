@@ -26,7 +26,16 @@ export const STOCK_PHRASES_DE = [
     'wie gebannt',
 ];
 
-const NEED = ['core', 'pack-schema', 'pack', 'text'];
+// Story-table keys that need no source of their own: per-story overrides of in-world lines, the shelf tagline and
+// chapter and phase names (contract section 10.1). Tested against the key without the story prefix.
+export const ALLOWED_PATTERNS = [
+    /^ui\.[a-z0-9_.]+$/,
+    /^tagline$/,
+    /^chapter\.[a-z0-9_]+\.name$/,
+    /^phase\.[a-z0-9_]+\.name$/,
+];
+
+const NEED = ['core', 'pack-schema', 'pack', 'text', 'scene'];
 const PLACE_WORDS = 90;
 const BEAT_WORDS = 160;
 const BUNDLE_EFFECTS = ['add', 'set', 'clear', 'learn', 'give'];
@@ -240,7 +249,8 @@ function checkText(SG, pack, table, prefix, found, errors, warnings) {
             continue;
         }
         const suffix = key.slice(prefix.length);
-        if (req.has(suffix) || allowed.has(suffix) || isExtraEndingLine(suffix, prefix, table, endings)) continue;
+        if (req.has(suffix) || allowed.has(suffix) || ALLOWED_PATTERNS.some((r) => r.test(suffix))) continue;
+        if (isExtraEndingLine(suffix, prefix, table, endings)) continue;
         warnings.push(`text: unused key ${key}`);
     }
 }
@@ -513,6 +523,7 @@ export function lintFiles(files, table, options = {}) {
     checkChoices(pack, errors);
     checkAi(pack, errors);
     checkReach(pack, found, errors);
+    errors.push(...Array.from(SG.scene.check(pack) || [], String));
     checkArt(pack, Array.isArray(options.artFiles) ? options.artFiles : null, errors, warnings);
     if (locale === 'de') checkProse(flat, warnings);
     return { errors, warnings };

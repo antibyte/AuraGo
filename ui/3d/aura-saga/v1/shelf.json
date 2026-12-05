@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "stories": [
+    {
+      "id": "probe",
+      "shelf": "dev",
+      "order": 99,
+      "sourceLocale": "de",
+      "locales": ["de"],
+      "endings": 3,
+      "look": {
+        "palette": { "ink": "#1d2730", "paper": "#d9d2c2", "accent": "#b4643c", "shade": "#3a4a58", "glow": "#f2c879" },
+        "type": "serif",
+        "ornament": "wave"
+      },
+      "title": { "de": "Die letzte Fähre" },
+      "tagline": { "de": "Eine Lampe im Fenster, ein Fluss, der steigt." },
+      "art": [],
+      "atlas": false
+    }
+  ]
+}
