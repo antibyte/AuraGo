@@ -2,7 +2,7 @@
 ARG AURAGO_IMAGE=aurago:latest
 FROM python:3.12-slim-bookworm AS llama-builder
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential cmake glslc libvulkan-dev && rm -rf /var/lib/apt/lists/*
+    build-essential cmake glslc libvulkan-dev spirv-headers && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
 COPY scripts/build-llama-runtime.py .
 RUN python build-llama-runtime.py --backend vulkan --data-dir /runtime --work-dir /build/llama

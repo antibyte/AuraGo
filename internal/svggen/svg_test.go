@@ -211,6 +211,11 @@ func TestRealSVGMagicGPU(t *testing.T) {
 		fixtures["photo"] = photo
 	}
 	var manager Manager
+	setupCtx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
+	defer cancel()
+	if err := manager.Prepare(setupCtx, dir); err != nil {
+		t.Fatalf("Automatic GPU setup: %v (status %+v)", err, manager.Status(dir))
+	}
 	for name, input := range fixtures {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)

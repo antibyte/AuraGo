@@ -23,7 +23,6 @@ func (s *Server) svgMagicEnabled() bool {
 
 func (s *Server) registerSVGMagic(mux *http.ServeMux) {
 	mux.HandleFunc("GET "+svgMagicRoute+"status", s.handleSVGMagicStatus)
-	mux.Handle("POST "+svgMagicRoute+"runtime/install", requireAdmin(s, http.HandlerFunc(s.handleSVGMagicInstall)))
 	mux.HandleFunc("POST "+svgMagicRoute+"convert", s.handleSVGMagicConvert)
 }
 
@@ -48,11 +47,10 @@ func (s *Server) handleSVGMagicStatus(w http.ResponseWriter, r *http.Request) {
 		Enabled        bool `json:"enabled"`
 		DesktopEnabled bool `json:"desktop_enabled"`
 		ReadOnly       bool `json:"readonly"`
-		Admin          bool `json:"admin"`
 	}{
 		Status:  s.svgGenerator.Status(cfg.Directories.DataDir),
 		Enabled: cfg.SVGGenerator.Enabled, DesktopEnabled: cfg.VirtualDesktop.Enabled,
-		ReadOnly: cfg.VirtualDesktop.ReadOnly, Admin: chibiRequestIsAdmin(s, r),
+		ReadOnly: cfg.VirtualDesktop.ReadOnly,
 	})
 }
 
@@ -82,8 +80,8 @@ func (s *Server) svgMagicAllowed(dataDir string) bool {
 		!cfg.VirtualDesktop.ReadOnly && cfg.Directories.DataDir == dataDir
 }
 
-// watchSVGMagic adds integration disable and data-root changes to the desktop
-// run grant, which already handles read-only transitions and shutdown.
+// watchSVGMagic cancels setup or conversion when its current configuration
+// no longer permits work for the same data directory.
 func (s *Server) watchSVGMagic(ctx context.Context, dataDir string, cancel context.CancelFunc) {
 	tick := time.NewTicker(500 * time.Millisecond)
 	defer tick.Stop()
@@ -100,30 +98,36 @@ func (s *Server) watchSVGMagic(ctx context.Context, dataDir string, cancel conte
 	}
 }
 
-func (s *Server) handleSVGMagicInstall(w http.ResponseWriter, r *http.Request) {
-	dir, ok := s.svgMagicWriteAccess(w, r)
-	if !ok {
-		return
+// runSVGMagicSetup follows the published config, including settings
+// saved after startup. Setup belongs to AuraGo, independent of browser sessions.
+func (s *Server) runSVGMagicSetup(ctx context.Context, prepare func(context.Context, string) error) {
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	var observedDir string
+	var retryAt time.Time
+	for ctx.Err() == nil {
+		dir := ""
+		if cfg := s.ConfigSnapshot(); cfg != nil && s.svgMagicAllowed(cfg.Directories.DataDir) {
+			dir = cfg.Directories.DataDir
+		}
+		if dir != observedDir {
+			observedDir, retryAt = dir, time.Time{}
+		}
+		if dir != "" && !time.Now().Before(retryAt) && s.svgGenerator.NeedsSetup(dir) {
+			setupCtx, cancel := context.WithTimeout(ctx, time.Hour)
+			go s.watchSVGMagic(setupCtx, dir, cancel)
+			err := prepare(setupCtx, dir)
+			cancel()
+			if err != nil && !errors.Is(err, context.Canceled) {
+				retryAt = time.Now().Add(30 * time.Second)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
 	}
-	ctx, cancel, err := s.beginDesktopBackgroundRun(60 * time.Minute)
-	if err != nil {
-		svgMagicJSON(w, http.StatusForbidden, map[string]string{"error": "desktop_readonly"})
-		return
-	}
-	if !s.svgMagicAllowed(dir) {
-		cancel()
-		svgMagicJSON(w, http.StatusForbidden, map[string]string{"error": "disabled"})
-		return
-	}
-	done, err := s.svgGenerator.BeginInstall(ctx, dir)
-	if err != nil {
-		cancel()
-		svgMagicJSON(w, http.StatusConflict, map[string]string{"error": svggen.Code(err)})
-		return
-	}
-	go s.watchSVGMagic(ctx, dir, cancel)
-	go func() { <-done; cancel() }()
-	svgMagicJSON(w, http.StatusAccepted, s.svgGenerator.Status(dir))
 }
 
 func (s *Server) svgMagicReadImage(w http.ResponseWriter, r *http.Request) ([]byte, error) {

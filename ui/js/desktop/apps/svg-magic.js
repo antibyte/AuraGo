@@ -156,7 +156,7 @@
             cancel.hidden = !busy;
             save.disabled = !svg || readonly || busy || saving;
             download.disabled = !svg || busy;
-            config.hidden = runtime?.state === 'ready';
+            config.hidden = runtime?.enabled && runtime?.desktop_enabled;
             refresh.hidden = busy;
         }
 
@@ -211,9 +211,13 @@
                 runtime = response;
                 const state = !runtime.enabled ? 'disabled' : !runtime.desktop_enabled ? 'desktop_disabled' :
                     runtime.readonly ? 'desktop_readonly' : runtime.error || runtime.state;
-                if (updateText && !active && !svg) feedback(state);
-                if (runtime.state === 'installing' || runtime.state === 'busy' ||
-                    ['preparing', 'starting', 'generating'].includes(runtime.state)) {
+                if (updateText && !active && !svg) {
+                    feedback(state);
+                    if (state === 'installing' && runtime.download?.total > 0) {
+                        status.textContent += ' · ' + Math.floor(runtime.download.percent) + '%';
+                    }
+                }
+                if (runtime.enabled && runtime.desktop_enabled && !runtime.readonly && runtime.state !== 'ready') {
                     pollTimer = setTimeout(refreshStatus, 1500);
                 }
             } catch (_) {

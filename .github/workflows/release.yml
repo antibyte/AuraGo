@@ -52,8 +52,39 @@ jobs:
             gh run watch "$training_gate" --exit-status --interval 20
           fi
 
-  release:
+  svg-runtime:
     needs: verify-source
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - {runner: windows-2022, target: windows-amd64}
+          - {runner: ubuntu-24.04, target: linux-amd64}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install pinned Windows Vulkan SDK
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/decisions/install-vulkan-sdk.ps1 -Architecture amd64
+      - name: Build Windows Vulkan package
+        if: runner.os == 'Windows'
+        run: python scripts/build-llama-runtime.py --backend vulkan --data-dir disposable/_svg-data --archive disposable/_svg-runtime-release/svg-runtime-windows-amd64.zip
+      - name: Build Linux Vulkan package on Debian Bookworm
+        if: runner.os == 'Linux'
+        run: docker buildx build --platform linux/amd64 --target svg-runtime-export --output type=local,dest=disposable/_svg-runtime-release .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: svg-runtime-${{ matrix.target }}
+          path: disposable/_svg-runtime-release/svg-runtime-${{ matrix.target }}.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: [verify-source, svg-runtime]
     runs-on: windows-latest
     timeout-minutes: 120
     permissions:
@@ -69,6 +100,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: svg-runtime-*
+          path: disposable/_svg-runtime-release
+          merge-multiple: true
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod

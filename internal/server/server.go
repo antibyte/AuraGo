@@ -1018,6 +1018,7 @@ func Start(opts StartOptions) error {
 	releaseKnowledgeRuntime := agent.RegisterKnowledgeRuntime(s.configureRunKnowledge)
 	defer releaseKnowledgeRuntime()
 	s.startDesktopBookshelfAtStartup(serverCtx)
+	go s.runSVGMagicSetup(serverCtx, s.svgGenerator.Prepare)
 	// The HTTP drain also ends serverCtx, so it ends when Serve stops on its
 	// own (listener failure) too, not only on shutdownCh.
 	s.setServerLifetimeCancel(serverCancel)

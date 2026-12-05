@@ -11,6 +11,7 @@ import subprocess
 import tarfile
 import tempfile
 import urllib.request
+import zipfile
 from pathlib import Path
 
 COMMIT = "d7fe2c6fa01ea39bb19787a8aa705cb8354b9ba2"
@@ -71,11 +72,22 @@ def package(source, target, backend, executable):
         stage.rename(target)
 
 
+def archive_runtime(target, archive, executable_name):
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=archive.parent) as temp:
+        staged = Path(temp) / archive.name
+        with zipfile.ZipFile(staged, "w", compression=zipfile.ZIP_DEFLATED) as package_file:
+            for name in (executable_name, "runtime.json", "LICENSE"):
+                package_file.write(target / name, name)
+        staged.replace(archive)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, required=True, help="AuraGo's resolved data directory")
     parser.add_argument("--backend", choices=("vulkan", "cuda"), required=True)
     parser.add_argument("--work-dir", type=Path, default=Path("disposable/_llama_runtime"))
+    parser.add_argument("--archive", type=Path, help="Write the completed package as a release ZIP")
     parser.add_argument("--jobs", type=int, default=min(6, os.cpu_count() or 1))
     args = parser.parse_args()
     system = platform.system().lower()
@@ -90,8 +102,8 @@ def main():
     build = work / f"build-{system}-{args.backend}"
     flags = [
         "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_TRY_COMPILE_CONFIGURATION=Release",
-        "-DBUILD_SHARED_LIBS=OFF", "-DGGML_BACKEND_DL=OFF", "-DGGML_NATIVE=OFF",
-        "-DLLAMA_CURL=OFF", "-DLLAMA_OPENSSL=OFF", "-DLLAMA_BUILD_UI=OFF",
+        "-DBUILD_SHARED_LIBS=OFF", "-DGGML_BACKEND_DL=OFF", "-DGGML_NATIVE=OFF", "-DGGML_OPENMP=OFF",
+        "-DLLAMA_CURL=OFF", "-DLLAMA_OPENSSL=OFF", "-DLLAMA_BUILD_UI=OFF", "-DLLAMA_USE_PREBUILT_UI=OFF",
         "-DLLAMA_BUILD_TESTS=OFF", "-DLLAMA_BUILD_EXAMPLES=OFF",
         f"-DLLAMA_BUILD_COMMIT={COMMIT}",
         f"-DGGML_VULKAN={'ON' if args.backend == 'vulkan' else 'OFF'}",
@@ -111,6 +123,8 @@ def main():
         raise SystemExit("The llama-server build did not produce its executable.")
     target = args.data_dir.resolve() / "runtime" / "llama.cpp" / COMMIT / f"{system}-amd64" / args.backend
     package(tree, target, args.backend, exe)
+    if args.archive is not None:
+        archive_runtime(target, args.archive, exe.name)
     print(target)
 
 

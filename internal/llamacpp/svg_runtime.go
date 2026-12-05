@@ -1,0 +1,124 @@
+package llamacpp
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+
+	"aurago/internal/onnxrt"
+)
+
+// Native releases bind the optional packages to the same trusted binary that
+// identifies the release. Source builds and the Docker image can use a locally
+// prepared instance of the same source pin.
+var (
+	svgRuntimeRelease       string
+	svgRuntimeWindowsVulkan string // size:sha256
+	svgRuntimeLinuxVulkan   string // size:sha256
+)
+
+var svgReleaseTag = regexp.MustCompile(`^v[0-9][0-9A-Za-z._-]*$`)
+
+const (
+	SVGMinimumVRAMMiB = 6000 // The driver can reserve part of a 6144 MiB card.
+	SVGMinimumFreeMiB = 4500
+)
+
+type SVGRuntime struct {
+	Path       string
+	LibraryDir string
+	CUDADevice string
+}
+
+func svgVulkanAsset(goos, goarch, release, windows, linux string) (onnxrt.AssetSpec, bool) {
+	if goarch != "amd64" || !svgReleaseTag.MatchString(release) {
+		return onnxrt.AssetSpec{}, false
+	}
+	var pin string
+	switch goos {
+	case "windows":
+		pin = windows
+	case "linux":
+		pin = linux
+	default:
+		return onnxrt.AssetSpec{}, false
+	}
+	length, digest, ok := strings.Cut(pin, ":")
+	size, err := strconv.ParseInt(length, 10, 64)
+	if !ok || err != nil || len(digest) != 64 {
+		return onnxrt.AssetSpec{}, false
+	}
+	spec := onnxrt.AssetSpec{
+		ID: "svg-vulkan-" + digest[:16], Kind: onnxrt.AssetZip,
+		URL:  "https://github.com/antibyte/AuraGo/releases/download/" + release + "/svg-runtime-" + goos + "-amd64.zip",
+		Size: size, SHA256: digest,
+	}
+	return spec, onnxrt.ValidateAssetSpec(spec) == nil
+}
+
+func installedSVGAsset(backend string) (onnxrt.AssetSpec, bool) {
+	if backend != "vulkan" {
+		return onnxrt.AssetSpec{}, false
+	}
+	return svgVulkanAsset(runtime.GOOS, runtime.GOARCH, svgRuntimeRelease, svgRuntimeWindowsVulkan, svgRuntimeLinuxVulkan)
+}
+
+func svgRuntimeCache(dataDir string) string {
+	return filepath.Join(dataDir, "runtime", "llama.cpp", PreparedCommit, "managed")
+}
+
+// SVGServerPresent is the inexpensive status check. Execution also verifies
+// the package and its extracted files.
+func SVGServerPresent(dataDir, backend string) bool {
+	if _, err := PreparedServer(dataDir, backend, false); err == nil {
+		return true
+	}
+	if backend == "cuda" {
+		return svgCUDAAvailable(dataDir)
+	}
+	spec, ok := installedSVGAsset(backend)
+	if !ok || dataDir == "" {
+		return false
+	}
+	_, err := checkedPreparedServer(onnxrt.RuntimeDir(svgRuntimeCache(dataDir), spec), backend, false)
+	return err == nil
+}
+
+// SVGServer reuses a prepared build or opens the version-bound native package.
+// Only the background setup caller supplies progress and can download it.
+func SVGServer(ctx context.Context, dataDir, backend string, progress func(onnxrt.DownloadStatus)) (SVGRuntime, error) {
+	if path, err := PreparedServer(dataDir, backend, true); err == nil {
+		return SVGRuntime{Path: path}, nil
+	}
+	if backend == "cuda" {
+		return svgCUDAExecutable(ctx, dataDir, progress)
+	}
+	spec, ok := installedSVGAsset(backend)
+	if !ok || dataDir == "" {
+		return SVGRuntime{}, ErrPreparedRuntime
+	}
+	dir, err := openSVGAsset(ctx, dataDir, spec, progress)
+	if err != nil {
+		return SVGRuntime{}, err
+	}
+	path, err := checkedPreparedServer(dir, backend, true)
+	if err != nil {
+		return SVGRuntime{}, errors.New("invalid SVG runtime package receipt")
+	}
+	return SVGRuntime{Path: path}, nil
+}
+
+func openSVGAsset(ctx context.Context, dataDir string, spec onnxrt.AssetSpec, progress func(onnxrt.DownloadStatus)) (string, error) {
+	cache := onnxrt.NewAssetCache(svgRuntimeCache(dataDir), "AuraGo/svg-generator", progress)
+	if dir, err := cache.VerifyRuntime(ctx, spec); err == nil {
+		return dir, nil
+	}
+	if progress == nil {
+		return "", ErrPreparedRuntime
+	}
+	return cache.EnsureRuntime(ctx, spec)
+}

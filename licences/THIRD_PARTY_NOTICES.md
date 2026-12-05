@@ -206,7 +206,7 @@ AuraGo links the listed Go modules or retrieves the listed optional model/runtim
 | BiRefNet general lite (Swin-tiny backbone), ONNX file `BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx` from the rembg release `v0.0.0` (224,005,088 bytes) | Pixel background removal, "AI precise" engine; downloaded only when a user clicks "Download model" | MIT License (upstream project: BiRefNet, https://github.com/ZhengPeng7/BiRefNet) |
 | "Pedestrians using crosswalk (Unsplash)" by Peter Miranda | Embedded self-test photo of the person detector (`internal/persondetect/selftest_reference.jpg`) | CC0 1.0 Universal |
 | llama.cpp b9994 | GGUF embedding server and published Docker sidecars; Chibi Sensei test chat (native runtime) | MIT License |
-| llama.cpp d7fe2c6 and Baidu Unlimited-SVG (Nairod785 Q4 GGUF conversion) | Prepared local SVG Generator runtime and on-demand model pair | MIT License |
+| llama.cpp d7fe2c6 and Baidu Unlimited-SVG (Nairod785 Q4 GGUF conversion) | Managed SVG Generator runtime and on-demand model pair | MIT License |
 | Ebitengine PureGo | CGO-free dynamic calls from Go into ONNX Runtime | Apache License 2.0 |
 | dlclark/regexp2 | Go tokenizer regular-expression compatibility | MIT License |
 | emiago/diago v0.31.0 | Native SIP endpoint and RTP media handling | Mozilla Public License 2.0 |
@@ -236,6 +236,7 @@ The upstream projects and their complete license texts remain authoritative:
 - https://github.com/NairoDorian/llama.cpp/releases/tag/limn-engine-d7fe2c6
 - https://huggingface.co/baidu/Unlimited-SVG
 - https://huggingface.co/Nairod785/Unlimited-SVG-GGUF
+- https://github.com/NairoDorian/llama.cpp/releases/tag/limn-engine-d7fe2c6
 - https://github.com/emiago/diago
 - https://github.com/emiago/sipgo
 - https://github.com/hajimehoshi/go-mp3

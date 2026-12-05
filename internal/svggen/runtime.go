@@ -32,8 +32,6 @@ var (
 )
 
 const (
-	minVRAMMiB         = 6000 // A 6144 MiB card can reserve a small portion in the driver.
-	minFreeMiB         = 4500
 	longContextFreeMiB = 8192
 	runtimeStopTimeout = 10 * time.Second
 )
@@ -69,15 +67,15 @@ func availableDevice(output, backend string) (Device, error) {
 			continue
 		}
 		device := Device{Backend: backend, id: match[1], Name: strings.TrimSpace(match[2]), TotalMiB: total, FreeMiB: free}
-		if best.id == "" || total >= minVRAMMiB && (best.TotalMiB < minVRAMMiB || free > best.FreeMiB) ||
-			total < minVRAMMiB && best.TotalMiB < minVRAMMiB && total > best.TotalMiB {
+		if best.id == "" || total >= llamacpp.SVGMinimumVRAMMiB && (best.TotalMiB < llamacpp.SVGMinimumVRAMMiB || free > best.FreeMiB) ||
+			total < llamacpp.SVGMinimumVRAMMiB && best.TotalMiB < llamacpp.SVGMinimumVRAMMiB && total > best.TotalMiB {
 			best = device
 		}
 	}
 	if best.id == "" {
 		return best, ErrNoGPU
 	}
-	if best.TotalMiB < minVRAMMiB || best.FreeMiB < minFreeMiB {
+	if best.TotalMiB < llamacpp.SVGMinimumVRAMMiB || best.FreeMiB < llamacpp.SVGMinimumFreeMiB {
 		return best, ErrVRAM
 	}
 	return best, nil
@@ -89,36 +87,60 @@ func gpuOffloaded(log, device string) bool {
 		strings.Contains(log, "using "+device+" backend")
 }
 
-func runtimeCommand(ctx context.Context, path string, args ...string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, path, args...)
-	root := filepath.Dir(path)
+func runtimeCommand(ctx context.Context, runtime llamacpp.SVGRuntime, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, runtime.Path, args...)
+	root := filepath.Dir(runtime.Path)
 	cmd.Dir = root
-	onnxrt.ConfigureWorkerCommand(cmd, root)
+	onnxrt.ConfigureWorkerCommand(cmd, root, runtime.LibraryDir)
 	cmd.Env = slices.DeleteFunc(cmd.Env, func(value string) bool {
 		name, _, _ := strings.Cut(value, "=")
 		name = strings.ToUpper(name)
 		return strings.HasPrefix(name, "LLAMA_") || strings.HasPrefix(name, "GGML_") ||
 			strings.HasPrefix(name, "MTMD_") || strings.HasPrefix(name, "VK_")
 	})
+	if runtime.CUDADevice != "" {
+		cmd.Env = append(cmd.Env, "CUDA_VISIBLE_DEVICES="+runtime.CUDADevice)
+	}
 	return cmd
 }
 
-func probeRuntime(ctx context.Context, dataDir string) (string, Device, error) {
+func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.DownloadStatus)) (llamacpp.SVGRuntime, Device, error) {
 	var seen Device
 	reason := llamacpp.ErrPreparedRuntime
 	for _, backend := range []string{"cuda", "vulkan"} {
-		exe, err := llamacpp.PreparedServer(dataDir, backend, true)
+		exe, err := llamacpp.SVGServer(ctx, dataDir, backend, download)
+		if ctx.Err() != nil {
+			return llamacpp.SVGRuntime{}, seen, ctx.Err()
+		}
 		if err != nil {
+			if !errors.Is(err, llamacpp.ErrPreparedRuntime) && seen.id == "" {
+				reason = errDownload
+			}
 			continue
 		}
 		probe, cancel := context.WithTimeout(ctx, 10*time.Second)
 		log := llamacpp.NewLogBuffer(32 << 10)
 		cmd := runtimeCommand(probe, exe, "--verbose", "--list-devices")
 		cmd.Stdout, cmd.Stderr = log, log
-		err = cmd.Run()
+		if child, launchErr := llamacpp.StartChild(cmd); launchErr != nil {
+			err = launchErr
+		} else {
+			select {
+			case <-child.Done():
+				if cmd.ProcessState == nil || !cmd.ProcessState.Success() {
+					err = ErrRuntime
+				}
+			case <-probe.Done():
+				err = stopRuntime(child.Done(), child.Kill, probe.Err())
+			}
+		}
 		cancel()
+		var stopping *runtimeStopping
+		if errors.As(err, &stopping) {
+			return llamacpp.SVGRuntime{}, seen, err
+		}
 		if ctx.Err() != nil {
-			return "", seen, ctx.Err()
+			return llamacpp.SVGRuntime{}, seen, ctx.Err()
 		}
 		if err != nil {
 			if seen.id == "" {
@@ -134,7 +156,7 @@ func probeRuntime(ctx context.Context, dataDir string) (string, Device, error) {
 			seen, reason = device, err
 		}
 	}
-	return "", seen, reason
+	return llamacpp.SVGRuntime{}, seen, reason
 }
 
 type runner func(ctx context.Context, dataDir string, png []byte, update func(string, Device)) (string, error)
@@ -168,7 +190,7 @@ func generationLimits(freeMiB int) (contextSize, outputTokens int) {
 }
 
 func runLocal(ctx context.Context, dataDir string, png []byte, update func(string, Device)) (raw string, err error) {
-	exe, device, err := probeRuntime(ctx, dataDir)
+	exe, device, err := probeRuntime(ctx, dataDir, nil)
 	update("starting", device)
 	if err != nil {
 		return "", err

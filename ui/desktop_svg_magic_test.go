@@ -73,7 +73,10 @@ window.setup = plainFetch('/lang/svg_magic/en.json').then(r => r.json()).then(me
     };
     SVGMagicApp.render(document.querySelector('#host'), 'svg-window', {
         t: key => messages[key] || key,
-        api: async () => ({ enabled: true, desktop_enabled: true, state: 'ready' }),
+        api: async () => ({
+            enabled: true, desktop_enabled: true,
+            state: window.modelReady ? 'ready' : 'runtime_missing'
+        }),
         saveFileDialog: async options => {
             window.saved = options;
             return {path:'Documents/example.svg'};
@@ -86,7 +89,7 @@ const svgMagicBrowserChecks = `async () => {
     await window.setup;
     const find = label => Array.from(document.querySelectorAll('button')).find(el => el.textContent === label);
     const until = async check => {
-        for (let i=0;i<100;i++) {
+        for (let i=0;i<200;i++) {
             if (check()) return;
             await new Promise(resolve => setTimeout(resolve,20));
         }
@@ -97,6 +100,8 @@ const svgMagicBrowserChecks = `async () => {
     const transfer = new DataTransfer();
     transfer.items.add(new File([new Uint8Array([0x89,0x50,0x4e,0x47])],'example.png',{type:'image/png'}));
     document.querySelector('.svg-magic').dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}));
+    if (!convert.disabled) throw new Error('Conversion enabled while the runtime is preparing');
+    window.modelReady = true;
     await until(() => !convert.disabled);
     convert.click();
     const save = find('Save to desktop');

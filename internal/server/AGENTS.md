@@ -341,7 +341,7 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### SVG Magic
 
-- `/api/desktop/svg-magic/` uses Desktop read/write scopes and same-origin mutations. Installation additionally requires admin. Conversions stream only phase, value-free error and passive SVG result events. Requests own image bytes. Config disable, read-only, shutdown and client cancellation stop work. Workspace image reads use `OpenPreviewFile`. The Desktop file dialog owns conditional export.
+- `/api/desktop/svg-magic/` uses Desktop read/write scopes and same-origin mutations. The saved integration switch starts server-owned setup in the background, including on startup. It retries failed setup and cancels setup on shutdown, disable, read-only or data-root changes. Conversions also stop on client cancellation and stream only phase, value-free error and passive SVG result events. Workspace image reads use `OpenPreviewFile`. The Desktop file dialog owns conditional export.
 
 ### Chibi Sensei
 
