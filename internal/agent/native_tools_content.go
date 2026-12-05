@@ -43,6 +43,9 @@ func appendContentToolSchemas(tools []openai.Tool, ff ToolFeatureFlags) []openai
 	// ECalc electronics calculators (always enabled — pure computation on the embedded catalog; only open needs the desktop)
 	tools = append(tools, ecalcSchema())
 
+	// WasBas BASIC (always enabled — check, run and docs are pure computation; path reads, save and open need the desktop)
+	tools = append(tools, wasbasSchema())
+
 	if ff.NetworkPingEnabled {
 		// Port Scanner (gated with network_ping — same permission scope)
 		tools = append(tools, tool("port_scanner",

@@ -304,6 +304,7 @@ var toolCategoryDef = map[string][]ToolCategoryEntry{
 		{"layerling", "Inspect and edit an open Layerling 3D CAD model in the Desktop"},
 		{"openscad_render", "Render OpenSCAD CAD source to preview and export files"},
 		{"ecalc", "Electronics calculators, reference tables (AWG, IPC-2221, E-series), component codes and connector pinouts (USB, HDMI, RJ45, ATX, Arduino, GPIO headers): search, calculate with units, read tables and pinouts, decode or encode codes, or open one in the ECalc desktop app"},
+		{"wasbas", "WasBas BASIC: check and run programs headless, search the language reference, save .bas files under WasBas/ and open them in the WasBas IDE"},
 		{"meshcentral", "Manage MeshCentral groups, devices, events, power actions, and commands"},
 		{"remote_control_devices", "List and inspect remote control devices"},
 		{"remote_control_shell", "Run shell commands on remote control devices"},

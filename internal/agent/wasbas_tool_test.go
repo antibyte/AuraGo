@@ -3,7 +3,9 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -204,6 +206,96 @@ func TestWasBasDispatchSaveAndOpenAreDeniedWhileTheGatesAreClosed(t *testing.T) 
 			if !ok || !strings.Contains(out, `"status":"policy_denied"`) || len(broker.json) != 0 {
 				t.Errorf("gate %s, %s: %v %s broadcasts=%d", name, arguments, ok, out, len(broker.json))
 			}
+		}
+	}
+}
+
+func TestWasBasIsAlwaysOnAndFoundThroughDiscovery(t *testing.T) {
+	if !slices.Contains(builtinToolNames(ToolFeatureFlags{}), "wasbas") {
+		t.Fatal("wasbas needs no switch: it must be in the schemas of the zero feature flags")
+	}
+	if got := ToolCategoryForName("wasbas"); got != "infrastructure" {
+		t.Fatalf("category = %q", got)
+	}
+	if terms := toolSearchTermsFor("wasbas"); len(terms) < 6 || !slices.Contains(terms, "BASIC program") || !slices.Contains(terms, "BASIC Programm") {
+		t.Fatalf("search terms = %q", terms)
+	}
+	catalog := BuildToolCatalog(BuildNativeToolSchemas("", nil, ToolFeatureFlags{}, nil), nil, "")
+	for _, query := range []string{"WasBas", "QBasic", "run BASIC code", "BASIC Programm ausführen"} {
+		matches := catalog.Search(query)
+		found := false
+		for _, entry := range matches[:min(5, len(matches))] {
+			found = found || entry.Name == "wasbas"
+		}
+		if !found {
+			t.Errorf("%q did not find wasbas in the top five", query)
+		}
+	}
+}
+
+func TestWasBasDiscoveryOffersAPeerOnlyCheckRunAndDocs(t *testing.T) {
+	catalog := BuildToolCatalog(BuildNativeToolSchemas("", nil, ToolFeatureFlags{}, nil), nil, "")
+	applyCatalogEntryPolicies(catalog, &DispatchContext{Cfg: &config.Config{}, SessionID: "a2a-task-1", IsCoAgent: true, MessageSource: "a2a"})
+	entry, ok := catalog.Get("wasbas")
+	if !ok || !entry.Enabled {
+		t.Fatalf("wasbas must stay discoverable for a peer: %+v", entry)
+	}
+	if ops := toolCatalogOperationField(entry, "operation"); !slices.Equal(ops, []string{"check", "run", "docs"}) {
+		t.Fatalf("a peer is offered %v", ops)
+	}
+	local := BuildToolCatalog(BuildNativeToolSchemas("", nil, ToolFeatureFlags{}, nil), nil, "")
+	applyCatalogEntryPolicies(local, &DispatchContext{Cfg: &config.Config{}, SessionID: "default"})
+	entry, _ = local.Get("wasbas")
+	if ops := toolCatalogOperationField(entry, "operation"); !slices.Equal(ops, []string{"check", "run", "docs", "save", "open"}) {
+		t.Fatalf("the main agent is offered %v", ops)
+	}
+}
+
+// The runnable examples of the manual must be valid calls: known parameters and schema enums. They run in the order of
+// the manual on one desktop, so save comes before the examples that read the saved project.
+func TestWasBasManualExamplesAreValidCalls(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "prompts", "tools_manuals", "wasbas.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	examples := regexp.MustCompile("(?s)```json\\s*\\n(.*?)\\n```").FindAllSubmatch(data, -1)
+	if len(examples) < 5 {
+		t.Fatalf("the manual has %d JSON examples, want at least 5", len(examples))
+	}
+	props := wasbasSchema().Function.Parameters.(map[string]interface{})["properties"].(map[string]interface{})
+	dc := &DispatchContext{Cfg: wasbasDesktopConfig(t), Logger: testLogger, Broker: &wasbasJSONBroker{}}
+	seen := map[string]bool{}
+	for _, example := range examples {
+		var call map[string]any
+		if err := json.Unmarshal(example[1], &call); err != nil {
+			t.Fatalf("%v\n%s", err, example[1])
+		}
+		if call["action"] != "wasbas" {
+			t.Fatalf("example for %v", call["action"])
+		}
+		for key, value := range call {
+			if key == "action" {
+				continue
+			}
+			property, ok := props[key].(map[string]interface{})
+			if !ok {
+				t.Fatalf("unknown parameter %q in %s", key, example[1])
+			}
+			if enum, ok := property["enum"].([]string); ok && !slices.Contains(enum, value.(string)) {
+				t.Fatalf("%s=%v is not in %v", key, value, enum)
+			}
+		}
+		op, _ := call["operation"].(string)
+		seen[op] = true
+		raw, _ := json.Marshal(call)
+		out, ok := dispatchPlatform(context.Background(), wasbasNativeCall(t, string(raw)), dc)
+		if !ok || !strings.Contains(out, `"status":"ok"`) {
+			t.Errorf("the example does not run: %s\n%s", example[1], out)
+		}
+	}
+	for _, op := range []string{"check", "run", "docs", "save", "open"} {
+		if !seen[op] {
+			t.Errorf("the manual has no example for %s", op)
 		}
 	}
 }

@@ -112,3 +112,7 @@ stirling_pdf:
 ziro_export:
   de: ["Ziro exportieren", "KiCad Netzliste", "Fertigungsdaten erstellen", "Gerber Dateien", "Excellon Bohrdaten", "gespeicherte Platine", "Schaltplan exportieren", "Leiterplatte fertigen"]
   en: ["export Ziro", "KiCad netlist", "create manufacturing files", "Gerber export", "Excellon drill data", "saved circuit board", "export schematic", "fabricate PCB"]
+
+wasbas:
+  en: ["WasBas", "BASIC program", "run BASIC code", "QBasic", "QuickBASIC", "check BASIC syntax", "BASIC interpreter", "write a BASIC game", "BASIC language reference", "save .bas file", "open WasBas IDE", "learn programming with BASIC"]
+  de: ["BASIC Programm", "BASIC Programm ausführen", "BASIC Code prüfen", "BASIC Spiel schreiben", "BASIC Befehlsreferenz", "BASIC Interpreter starten", "bas Datei speichern", "WasBas öffnen", "Programmieren lernen mit BASIC", "QBasic Programm"]
