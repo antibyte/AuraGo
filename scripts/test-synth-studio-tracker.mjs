@@ -485,6 +485,44 @@ async function p2aWorklet() {
   }
 }
 
+async function p2aFiles() {
+  const Files = p2aLoad('files');
+  const store = new Map();
+  const etag = '"' + 'a'.repeat(64) + '"', next = '"' + 'b'.repeat(64) + '"';
+  const fetched = [], posted = [];
+  const restore = p2aSwap({
+      localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => { store.set(k, String(v)); }, removeItem: (k) => { store.delete(k); } },
+      fetch: async (url) => { fetched.push(String(url)); return new Response(Uint8Array.of(1, 2, 3), { headers: { ETag: etag } }); }
+  });
+  const api = async (url, opts) => { posted.push({ url, opts }); return { status: 'ok', path: opts.body.get('path') + '/' + opts.body.get('file').name, version: next }; };
+  try {
+      const files = Files.create({ ctx: { readonly: false, api } });
+      const path = 'Documents/Synth Studio/song.mod';
+      assert.deepEqual(Array.from(await files.read(path)), [1, 2, 3]);
+      assert.equal(fetched[0], '/api/desktop/download?path=Documents%2FSynth%20Studio%2Fsong.mod');
+      assert.deepEqual(await files.write(path, Uint8Array.of(9, 8)), { path, version: next });
+      const up = posted[0];
+      assert.deepEqual([up.url, up.opts.method, up.opts.body.get('path'), up.opts.headers['If-Match']], ['/api/desktop/upload', 'POST', 'Documents/Synth Studio', etag]);
+      const part = up.opts.body.get('file');
+      assert.equal(part.name, 'song.mod');
+      assert.deepEqual(Array.from(new Uint8Array(await part.arrayBuffer())), [9, 8]);
+      await files.write(path, Uint8Array.of(7));
+      assert.equal(posted[1].opts.headers['If-Match'], next, 'the version of the last write is used next');
+      await files.write('Documents/Synth Studio/new.mod', Uint8Array.of(1));
+      assert.equal(posted[2].opts.headers, undefined, 'unknown file: the desktop api() adds If-None-Match: *');
+      await assert.rejects(Files.create({ ctx: { readonly: true, api } }).write(path, Uint8Array.of(1)), (e) => e.code === 'readonly');
+      files.recent.add(path);
+      files.recent.add('Documents/b.mod', 'b.mod');
+      files.recent.add(path, 'song.mod');
+      assert.deepEqual(files.recent.list().map((e) => [e.path, e.name]), [[path, 'song.mod'], ['Documents/b.mod', 'b.mod']]);
+      assert.ok(JSON.parse(store.get(Files.RECENT_KEY)).every((e) => !('bytes' in e)), 'paths only');
+      files.recent.clear();
+      assert.deepEqual(files.recent.list(), []);
+  } finally {
+      restore();
+  }
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -494,6 +532,7 @@ async function main() {
     await p2aEditor();
     await p2aWorker();
     await p2aWorklet();
+    await p2aFiles();
     console.log('synth-studio-tracker: all checks passed');
 }
 
