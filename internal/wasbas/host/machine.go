@@ -13,12 +13,16 @@ var ErrOutputLimit = errors.New("output limit exceeded")
 // ErrInputExhausted reports that input_line found no line left.
 var ErrInputExhausted = errors.New("input exhausted")
 
-// MachineOptions configure a Machine. MaxOutput 0 means unlimited.
+// MachineOptions configure a Machine. MaxOutput 0 means unlimited; MaxFrames 0
+// means no frame limit. KeyEvents and Assets feed the media state (section 7).
 type MachineOptions struct {
 	Stdin     []string
 	Keys      string
 	StartMs   int64
 	MaxOutput int
+	MaxFrames int
+	KeyEvents []KeyEvent
+	Assets    AssetLoader
 }
 
 // Machine is the Go host state behind the §4.7 imports: the screen, the stdout stream,
@@ -27,6 +31,7 @@ type Machine struct {
 	Screen  *Screen
 	ClockMs int64
 	Touched bool
+	Media   *Media
 
 	stdin     []string
 	keys      []uint16
@@ -35,9 +40,13 @@ type Machine struct {
 	maxOutput int
 }
 
-// NewMachine returns a machine with an empty 80x25 screen and the clock at StartMs.
+// NewMachine returns a machine with an empty 80x25 screen, the clock at StartMs
+// and fresh media state whose frame advance moves the same clock.
 func NewMachine(o MachineOptions) *Machine {
-	return &Machine{Screen: NewScreen(), ClockMs: o.StartMs, stdin: o.Stdin, keys: UTF16(o.Keys), maxOutput: o.MaxOutput}
+	m := &Machine{Screen: NewScreen(), ClockMs: o.StartMs, stdin: o.Stdin, keys: UTF16(o.Keys), maxOutput: o.MaxOutput}
+	m.Media = NewMedia(o.MaxFrames, o.KeyEvents, o.Assets)
+	m.Media.clock, m.Media.startMs = &m.ClockMs, o.StartMs
+	return m
 }
 
 func unitBytes(c uint16) int {
