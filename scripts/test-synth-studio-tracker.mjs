@@ -703,6 +703,24 @@ async function p3Lha() {
   assert.deepEqual(conv.map((s) => [s.name, s.pcm.length, s.loopStart, s.loopLength, s.rate]), [['bass1', 8, 4, 4, 8363], ['Snare', 3, 0, 2, 8287]]);
 }
 
+async function p3RenderRate() {
+  const { createContext, runInContext } = await import('node:vm');
+  const { webcrypto } = await import('node:crypto');
+  const rates = [];
+  class Stop extends Error {}
+  class RecordingOffline { constructor(channels, frames, rate) { rates.push(rate); throw new Stop('stop'); } }
+  const sb = { console, crypto: webcrypto, TextEncoder, performance, setTimeout, clearTimeout, AudioContext: class {}, OfflineAudioContext: RecordingOffline };
+  sb.globalThis = sb; sb.window = sb; sb.self = sb;
+  const cx = createContext(sb);
+  for (const f of ['ui/js/vendor/synth-studio/gm-data.js', 'ui/js/desktop/apps/synth-studio-presets.js', 'ui/js/desktop/apps/synth-studio-voices.js',
+    'ui/js/desktop/apps/synth-studio-fx.js', 'ui/js/desktop/apps/synth-studio-audio.js']) runInContext(fs.readFileSync(f, 'utf8'), cx, { filename: f });
+  const project = { tempo: 120, ppq: 480, tracks: [{ id: 'r', instrument: 'lead-square', clips: [{ start: 0, length: 960, notes: [{ pitch: 60, start: 0, duration: 960, velocity: 0.9 }] }] }] };
+  for (const opts of [{ sampleRate: 16574 }, undefined, { sampleRate: 5 }]) {
+    await sb.SynthStudioAudio.renderWav(project, opts).then(() => assert.fail('renderWav should stop in the fake context'), (e) => assert.ok(e instanceof Stop, String(e)));
+  }
+  assert.deepEqual(rates, [16574, 44100, 44100]);
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -717,6 +735,7 @@ async function main() {
     await p2bKeys();
     await p3Codecs();
     await p3Lha();
+    await p3RenderRate();
     console.log('synth-studio-tracker: all checks passed');
 }
 

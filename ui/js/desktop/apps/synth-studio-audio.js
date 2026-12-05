@@ -1041,12 +1041,19 @@
     return {info,events,selected,startTick,endTick,audibleEndTick,duration,secPerTick};
   }
 
+  // Offline render rate: 44100 unless the caller asks for another rate (the Tracker records
+  // Synth Studio presets as samples at 16,574 Hz, ProTracker C-3).
+  function renderRate(renderOptions) {
+    const rate = Number(renderOptions?.sampleRate);
+    return Number.isInteger(rate) && rate >= 8000 && rate <= 96000 ? rate : 44100;
+  }
+
   async function renderWav(project, renderOptions = {}) {
     const audioBuffer = typeof renderOptions?.audioBuffer === "function" ? renderOptions.audioBuffer : null;
     const Constructor = offlineContextConstructor();
     if (!Constructor) throw codedError("SYNTH_STUDIO_AUDIO_UNAVAILABLE", "Offline Web Audio is unavailable in this browser.");
     const {info,events,selected,startTick,endTick,audibleEndTick,duration,secPerTick}=prepareRender(project);
-    const rate=44100;
+    const rate = renderRate(renderOptions);
     const frames = Math.ceil(duration * rate);
     const context = new Constructor(2, frames, rate);
     const mix = makeMix(context, { master: info.master, secondsPerBeat: 60 / info.tempo });
