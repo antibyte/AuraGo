@@ -9,8 +9,8 @@ import (
 )
 
 // Run executes m at m.Level. It never panics (panics become StopInternal).
-// L0 and L1 run suspending imports synchronously. The L2 driver arrives in Task B13;
-// until then an L2 module stops with internal_error.
+// L0 and L1 run suspending imports synchronously. L2 runs through the driver in l2.go,
+// which implements wb_main/wb_resume (Part 0 §5.4).
 func Run(ctx context.Context, m *ir.Module, opts Options) (res Result) {
 	res = Result{Stop: StopInternal, Commands: map[string]int{}}
 	defer func() {
@@ -28,14 +28,15 @@ func Run(ctx context.Context, m *ir.Module, opts Options) (res Result) {
 		return res
 	}
 	mc := host.NewMachine(host.MachineOptions{Stdin: opts.Stdin, Keys: opts.Keys, StartMs: opts.StartMs, MaxOutput: it.opts.MaxOutput})
-	it.host = func(x *interp, h *ir.HostImport, args []any) []any { return x.hostCall(mc, h, args) }
-	var sig *stopSignal
 	if m.Level == ir.L2 {
-		sig = &stopSignal{reason: StopInternal, msg: "L2 execution needs the driver of Task B13"}
-	} else {
-		sig = it.protect(func() { it.callFunc(m.Entry, nil) })
+		d := newDriver(it, mc)
+		it.host = d.call
+		res = it.result(d.run(), mc)
+		res.Suspends, res.Slices = d.suspends, it.commands["wb.slice"]
+		return res
 	}
-	return it.result(sig, mc)
+	it.host = func(x *interp, h *ir.HostImport, args []any) []any { return x.hostCall(mc, h, args) }
+	return it.result(it.protect(func() { it.callFunc(m.Entry, nil) }), mc)
 }
 
 func (it *interp) result(sig *stopSignal, mc *host.Machine) Result {
@@ -69,6 +70,7 @@ func (it *interp) hostErr(err error) {
 func argI32(args []any, i int) int32 { return int32(args[i].(int64)) }
 
 // hostCall performs one import synchronously and returns its logical results.
+// At L2 the driver uses it to complete suspending requests; the res_* fetches are the driver's.
 func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any {
 	switch h.Registry {
 	case host.IdxPrintStr:
