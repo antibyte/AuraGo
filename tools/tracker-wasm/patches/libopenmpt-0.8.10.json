@@ -1,0 +1,11 @@
+{
+  "patches": [
+    {
+      "why": "Under emscripten LIBOPENMPT_API adds __attribute__((used)), which would export every C++ API symbol; AURAGO_TRACKER_WASM falls through to the plain GCC/clang visibility branch so only the tk_* ABI is exported.",
+      "file": "libopenmpt/libopenmpt_config.h",
+      "find": "#elif defined(__EMSCRIPTEN__)\n",
+      "replace": "#elif defined(__EMSCRIPTEN__) && !defined(AURAGO_TRACKER_WASM)\n",
+      "count": 1
+    }
+  ]
+}

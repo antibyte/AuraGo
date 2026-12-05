@@ -1,0 +1,34 @@
+{
+  "libopenmpt": {
+    "version": "0.8.10",
+    "url": "https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-0.8.10+release.makefile.tar.gz",
+    "sha256": "95073a10d33d0ed4352f41b68edccb9636002d2626f9fd2e00b191fcaabdd876",
+    "dir": "libopenmpt-0.8.10+release",
+    "license": "BSD-3-Clause",
+    "patches": "patches/libopenmpt-0.8.10.json"
+  },
+  "hivelytracker": {
+    "repo": "https://github.com/pete-gordon/hivelytracker",
+    "commit": "f393ca7c6416f00bcb574b334a7e8b57dcb19eb2",
+    "raw": "https://raw.githubusercontent.com/pete-gordon/hivelytracker/",
+    "license": "BSD-3-Clause",
+    "files": [
+      {
+        "path": "hvl2wav/replay.c",
+        "sha256": "717cfee3496f48c85f35174f0e91e36d930093f306c1ae0641900dba4e4fb9ba"
+      },
+      {
+        "path": "hvl2wav/replay.h",
+        "sha256": "15a3c77ce047e016210fbd377afb752f5f40f393f220cba22996b3bcbbc6567d"
+      },
+      {
+        "path": "hvl2wav/types.h",
+        "sha256": "8ba2925de032d602b64d81ca30a370fb38baecc6e622cccf6c9fb55faafe243e"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "37227f39fc760e01db5b35c1a0b9bc400608232d6e612cfc8aa25777e00837ac"
+      }
+    ]
+  }
+}
