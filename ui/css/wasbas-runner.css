@@ -47,6 +47,28 @@ body {
     cursor: default;
 }
 
+/* P3 graphics screen (P3 Part 0 §7.10): the canvas has the screen size in pixels and is scaled to fit the
+   viewport with its aspect ratio kept (object-fit: contain), pixelated. While it shows, the text grid is hidden;
+   the [hidden] rules beat the display values of both classes. */
+.wb-canvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    background: var(--wb-c0);
+    outline: none;
+    cursor: default;
+    touch-action: none;
+}
+
+.wb-screen[hidden],
+.wb-canvas[hidden] {
+    display: none;
+}
+
 .wb-grid,
 .wb-probe {
     font-family: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;

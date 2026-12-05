@@ -194,24 +194,28 @@ function fakeEnv(overrides) {
   return Object.assign(env, overrides || {});
 }
 
-// fakeInstantiate turns a JS program into env.instantiate: body(wb, io) returns {main, resume}. io.print
-// writes text into the fake memory at 4096 and calls wb.print_str; io.str(len) reads a string result that the
-// host wrote at the scratch base 16.
+// fakeInstantiate turns a JS program into env.instantiate: body(wb, io, imports) returns {main, resume}. io.put
+// writes text into the fake memory at 4096 and returns its length; io.print does that and calls wb.print_str;
+// io.str(len) reads a string result that the host wrote at the scratch base 16. imports is the whole import
+// object (P3: wb, wb_gfx, wb_in, wb_snd).
 function fakeInstantiate(body) {
   return async (bytes, imports) => {
     const wb = imports.wb;
     const memory = new WebAssembly.Memory({ initial: 1 });
     const io = {
-      print(text) {
+      put(text) {
         const units = new Uint16Array(memory.buffer, 4096, text.length);
         for (let i = 0; i < text.length; i++) units[i] = text.charCodeAt(i);
-        wb.print_str(4096, text.length);
+        return text.length;
+      },
+      print(text) {
+        wb.print_str(4096, io.put(text));
       },
       str(len) {
         return String.fromCharCode(...new Uint16Array(memory.buffer, 16, len));
       },
     };
-    const program = body(wb, io);
+    const program = body(wb, io, imports);
     return { exports: { memory, wb_set_fuel() {}, wb_main: program.main, wb_resume: program.resume } };
   };
 }
@@ -655,6 +659,137 @@ check('stop resolves on wb:exit, replaces an unresponsive runner after 500 ms; s
   assert.deepEqual([exits[2].status, exits[2].replaced], ['stopped', true]);
   assert.equal(runner.isRunning(), false);
   runner.dispose();
+});
+
+// --- runner.js P3: graphics, Flip, assets, audio hint (P3 Task C5) ---
+
+// fakeDevice returns a device with the given methods; every other method is a no-op that counts its calls in
+// device.calls[name].
+function fakeDevice(methods) {
+  const calls = {};
+  const target = Object.assign({ calls }, methods);
+  return new Proxy(target, {
+    get(t, name) {
+      if (name in t || typeof name !== 'string' || name === 'then') return t[name];
+      return () => {
+        calls[name] = (calls[name] || 0) + 1;
+      };
+    },
+  });
+}
+
+// fireFrames runs every animation frame callback that is still pending, in order, like one browser frame.
+function fireFrames(env) {
+  const due = env.frames.filter((f) => !f.cancelled && !f.fired);
+  for (const f of due) {
+    f.fired = true;
+    f.fn();
+  }
+  return due.length;
+}
+
+check('a Flip waits for an animation frame, then advances the frame, presents once and resumes', async () => {
+  const seen = [];
+  const env = fakeEnv();
+  env.gfxDevice = fakeDevice({ now: () => env.clock, newImage: () => ({}) });
+  env.showCanvas = (visible) => seen.push('canvas ' + visible);
+  env.instantiate = fakeInstantiate((wb, io, imports) => ({
+    main() {
+      imports.wb_gfx.rect(10, 10, 40, 40, 0x00ff00, -1);
+      seen.push('step ' + imports.wb_gfx.fixed_step(1 / 60, 0));
+      return imports.wb_gfx.flip();
+    },
+    resume() {
+      seen.push('step ' + imports.wb_gfx.fixed_step(1 / 60, 0));
+      return 0;
+    },
+  }));
+  const session = R.createRunnerSession(env);
+  await session.handle(runMsg('g1'));
+  assert.deepEqual(seen, ['canvas false', 'step 0']);
+  assert.equal(env.gfxDevice.calls.rect, 1);
+  assert.equal(env.gfxDevice.calls.present, undefined, 'nothing is presented before the frame');
+  assert.equal(fireFrames(env), 2, 'the render tick and the Flip wait');
+  assert.deepEqual(seen, ['canvas false', 'step 0', 'canvas true', 'step -1']);
+  assert.equal(env.gfxDevice.calls.present, 1);
+  assert.deepEqual(env.posted.at(-1), { type: 'wb:exit', runId: 'g1', status: 'done', exitCode: 0, error: null, detail: '' });
+});
+
+check('LoadImage asks the IDE for the asset, shows loading after 200 ms and resumes with the decoded image', async () => {
+  const seen = [];
+  const env = fakeEnv();
+  env.gfxDevice = fakeDevice({
+    now: () => env.clock,
+    newImage: () => ({}),
+    decodeImage: async (bytes) => {
+      seen.push('decode ' + bytes.byteLength);
+      return { width: 2, height: 1, data: Uint8ClampedArray.of(255, 0, 0, 255, 0, 0, 0, 0) };
+    },
+  });
+  env.instantiate = fakeInstantiate((wb, io, imports) => ({
+    main() {
+      return imports.wb_gfx.load_image(4096, io.put('assets/dot.png'), 2);
+    },
+    resume() {
+      const id = wb.res_i32();
+      seen.push(id, imports.wb_gfx.get_pixel(id, 0, 0, 2), imports.wb_gfx.get_pixel(id, 1, 0, 2));
+      return 0;
+    },
+  }));
+  const session = R.createRunnerSession(env);
+  await session.handle(runMsg('a1'));
+  assert.deepEqual(env.posted.at(-1), { type: 'wb:asset-request', runId: 'a1', reqId: 1, path: 'assets/dot.png' });
+  assert.deepEqual(env.waits.map((w) => w.ms), [200, 30000]);
+  env.waits[0].fn();
+  assert.deepEqual(env.posted.at(-1), { type: 'wb:status', runId: 'a1', state: 'loading' });
+  session.handle({ type: 'wb:asset', runId: 'a1', reqId: 2, ok: true, bytes: new ArrayBuffer(3), error: null });
+  assert.deepEqual(seen, [], 'a reply for another request is dropped');
+  session.handle({ type: 'wb:asset', runId: 'a1', reqId: 1, ok: true, bytes: new ArrayBuffer(3), error: null });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(seen, ['decode 3', 1, 0xff0000, -1]);
+  assert.equal(env.waits[1].cancelled, true);
+  assert.deepEqual(types(env), ['wb:started', 'wb:asset-request', 'wb:status', 'wb:status', 'wb:exit']);
+  assert.equal(env.posted.at(-1).status, 'done');
+});
+
+check('a failed asset reply ends the load with error 53 at its line', async () => {
+  const env = fakeEnv({
+    instantiate: fakeInstantiate((wb, io, imports) => ({
+      main() {
+        return imports.wb_snd.load_sound(4096, io.put('assets/none.wav'), 3);
+      },
+      resume() {
+        wb.res_i32();
+        return 0;
+      },
+    })),
+  });
+  const session = R.createRunnerSession(env);
+  await session.handle(runMsg('a2'));
+  assert.equal(env.posted.at(-1).type, 'wb:asset-request');
+  session.handle({ type: 'wb:asset', runId: 'a2', reqId: 1, ok: false, bytes: null, error: 'not_found' });
+  assert.deepEqual(env.posted.at(-1), { type: 'wb:exit', runId: 'a2', status: 'error', exitCode: 0, error: { number: 53, message: 'File not found', line: 4, col: 1, file: 't.bas' }, detail: '' });
+});
+
+check('a sound call with a suspended audio context posts wb:audio-blocked once per run', async () => {
+  const env = fakeEnv();
+  env.audioDevice = fakeDevice({ blocked: () => true });
+  env.instantiate = fakeInstantiate((wb, io, imports) => ({
+    main() {
+      imports.wb_snd.beep();
+      return wb.sleep(10);
+    },
+    resume() {
+      assert.equal(imports.wb_snd.tone(440, 100, 0), 0);
+      return 0;
+    },
+  }));
+  const session = R.createRunnerSession(env);
+  await session.handle(runMsg('s1'));
+  assert.deepEqual(types(env), ['wb:started', 'wb:audio-blocked']);
+  assert.equal(env.posted[1].runId, 's1');
+  env.waits[0].fn();
+  assert.deepEqual(types(env), ['wb:started', 'wb:audio-blocked', 'wb:exit']);
 });
 
 check('browser runtime files and this script stay below the line budget', () => {

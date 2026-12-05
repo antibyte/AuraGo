@@ -1,5 +1,6 @@
-// WasBas runner (P2 Part 0 §6.2, §6.3, §7.3). Browser-only classic script of the runner iframe
-// (/api/desktop/wasbas/runner, opaque origin), loaded after core.js, console.js and screen-view.js.
+// WasBas runner (P2 Part 0 §6.2, §6.3, §7.3; P3 Part 0 §6.1, §7.10). Browser-only classic script of the runner
+// iframe (/api/desktop/wasbas/runner, opaque origin), loaded after core.js, console.js, gfx2d.js, input.js,
+// audio.js and screen-view.js.
 // createRunnerSession(env) is the message protocol and the driver. It instantiates the module and drives
 // wb_main / wb_resume like scripts/wasbas/node-host.mjs:runModule, but with real waiting: slices yield after
 // 8 ms through a MessageChannel tick, Sleep ms waits ms real milliseconds, Sleep without a duration (or with a
@@ -7,6 +8,9 @@
 // InKey queue, overrides wb.timer and wb.inkey, renders at most once per animation frame and always before
 // wb:exit, and maps exceptions like node-host. Every browser API comes through env, so
 // scripts/wasbas/test-runner-unit.mjs drives a session in Node; boot() wires env to the page.
+// P3: Flip waits for an animation frame (and SetFPS), advances the frame and presents the back buffer; LoadImage
+// and LoadSound ask the IDE for the asset (wb:asset-request / wb:asset, 30 s timeout) and decode it; key, pointer
+// and wheel events feed host.input; a suspended audio context is reported once per run with wb:audio-blocked.
 (function () {
   'use strict';
 
@@ -22,6 +26,10 @@
   const WASM_MAX_BYTES = 64 * 1024 * 1024;
   const FUEL_MAX = 1000000000;
   const PROFILES = ['debug', 'ide', 'release'];
+  const ASSET_TIMEOUT_MS = 30000;
+  const ASSET_REQ_MAX = 2147483647;
+  const ASSET_MAX_BYTES = 16 * 1024 * 1024;
+  const ASSET_ERRORS = ['not_found', 'too_large', 'bad_path', 'no_project', 'network'];
 
   // STREAM_KEEP bounds the stdout a run holds between flushes. A Release run has no fuel checks, so a loop that never
   // yields is never flushed (P2-16); past 2 × STREAM_KEEP code units the stream keeps only the last STREAM_KEEP, the
@@ -58,12 +66,23 @@
     return Object.prototype.toString.call(value) === '[object ArrayBuffer]';
   }
 
-  // checkRunnerMessage returns a cleaned copy of an IDE message (wb:run, wb:stop, wb:focus; Part 0 §6.2) or
-  // null. wb:run needs a non-empty ArrayBuffer; profile, fuel and debugMap fall back to safe defaults.
+  // checkAssetMessage rebuilds a wb:asset reply (P3 Part 0 §6.1) with exactly its fields, or returns null:
+  // reqId 1…2147483647, ok a boolean, bytes an ArrayBuffer of at most 16 MiB or null, error null or a known code.
+  function checkAssetMessage(msg) {
+    if (!Number.isInteger(msg.reqId) || msg.reqId < 1 || msg.reqId > ASSET_REQ_MAX || typeof msg.ok !== 'boolean') return null;
+    if (msg.bytes !== null && !(isArrayBuffer(msg.bytes) && msg.bytes.byteLength <= ASSET_MAX_BYTES)) return null;
+    if (msg.error !== null && ASSET_ERRORS.indexOf(msg.error) < 0) return null;
+    return { type: 'wb:asset', runId: msg.runId, reqId: msg.reqId, ok: msg.ok, bytes: msg.bytes, error: msg.error };
+  }
+
+  // checkRunnerMessage returns a cleaned copy of an IDE message (wb:run, wb:stop, wb:focus; Part 0 §6.2;
+  // wb:asset, P3 Part 0 §6.1) or null. wb:run needs a non-empty ArrayBuffer; profile, fuel and debugMap fall
+  // back to safe defaults.
   function checkRunnerMessage(msg) {
     if (!isPlainObject(msg) || typeof msg.type !== 'string') return null;
     if (typeof msg.runId !== 'string' || msg.runId.length === 0 || msg.runId.length > RUN_ID_MAX) return null;
     if (msg.type === 'wb:stop' || msg.type === 'wb:focus') return { type: msg.type, runId: msg.runId };
+    if (msg.type === 'wb:asset') return checkAssetMessage(msg);
     if (msg.type !== 'wb:run') return null;
     if (!isArrayBuffer(msg.wasm) || msg.wasm.byteLength === 0 || msg.wasm.byteLength > WASM_MAX_BYTES) return null;
     return {
@@ -115,17 +134,30 @@
     return { status: 'trap', exitCode: 0, error: null, detail: errorText(err) };
   }
 
+  // canvasPoint maps client coordinates to screen pixels. The canvas fills its box with object-fit: contain, so
+  // the picture is the largest w × h rectangle centred in rect.
+  function canvasPoint(rect, w, h, clientX, clientY) {
+    if (!rect || !(rect.width > 0) || !(rect.height > 0) || !(w > 0) || !(h > 0)) return { x: 0, y: 0 };
+    const scale = Math.min(rect.width / w, rect.height / h);
+    const left = rect.left + (rect.width - w * scale) / 2;
+    const top = rect.top + (rect.height - h * scale) / 2;
+    return { x: (clientX - left) / scale, y: (clientY - top) / scale };
+  }
+
   function defaultInstantiate(bytes, imports) {
     return WebAssembly.compile(bytes).then(function (module) {
       return WebAssembly.instantiate(module, imports);
     });
   }
 
-  // createRunnerSession(env) → {ready(), handle(msg) → Promise|undefined, keydown(event) → boolean}.
+  // createRunnerSession(env) → {ready(), handle(msg) → Promise|undefined, keydown(event) → boolean, keyup(event),
+  // blur(), pointer(kind, event, rect), wheel(event)}.
   // env: post(msg); view {render(screen, inputState)}; now() in ms; localSeconds(); tick(fn), frame(fn) and
   // wait(ms, fn), each returning a cancel function; focus(); instantiate(bytes, imports) → Promise of an
   // object with exports (optional; WebAssembly by default). keydown returns true when the key was used and
-  // its default action must be prevented.
+  // its default action must be prevented. P3 adds optional env fields: gfxDevice (R.createCanvasDevice),
+  // audioDevice (R.createAudioDevice), gamepads() and showCanvas(visible). pointer's kind is 'down', 'move',
+  // 'up' or 'cancel'; rect is the canvas's client rect.
   function createRunnerSession(env) {
     const instantiate = typeof env.instantiate === 'function' ? env.instantiate : defaultInstantiate;
     let run = null;
@@ -160,8 +192,21 @@
       cancel();
     }
 
+    // showGraphics shows the canvas once the program has opened the graphics screen (P3-4) and, until the first
+    // Flip, presents the back buffer (P3-5). While a Flip waits it does not present: that Flip presents itself.
+    function showGraphics(r) {
+      const g = r.host.gfx;
+      if (!g || !g.open) return;
+      if (!r.canvasShown) {
+        r.canvasShown = true;
+        if (env.showCanvas) env.showCanvas(true);
+      }
+      if (!r.flipped && !r.flipping && env.gfxDevice) env.gfxDevice.present();
+    }
+
     function renderNow(r) {
       cancelFrame();
+      showGraphics(r);
       if (!env.view || !r.host.console) return;
       try {
         env.view.render(r.host.console, r.input ? { text: r.input.text, cursor: r.input.cursor } : null);
@@ -197,6 +242,15 @@
       cancel();
     }
 
+    // checkAudio posts wb:audio-blocked once per run when the program used sound and the audio context is still
+    // suspended (P3-18).
+    function checkAudio(r) {
+      if (r.audioPosted || !r.host.snd || !r.host.snd.used || !env.audioDevice || !env.audioDevice.blocked()) return;
+      r.audioPosted = true;
+      post({ type: 'wb:audio-blocked', runId: r.id });
+    }
+
+    // finish ends a run with wb:exit. Any end except done also silences the run's sounds and queued tones.
     function finish(r, info) {
       if (r.ended) return;
       r.ended = true;
@@ -204,6 +258,8 @@
       r.input = null;
       renderNow(r);
       flushStdout(r);
+      checkAudio(r);
+      if (info.status !== 'done' && env.audioDevice) env.audioDevice.reset();
       post({ type: 'wb:exit', runId: r.id, status: info.status, exitCode: info.exitCode | 0, error: info.error || null, detail: info.detail || '' });
     }
 
@@ -245,7 +301,13 @@
       const request = r.host.pending || { kind: 'slice' };
       requestFrame();
       if (env.now() - r.lastFlush >= STDOUT_FLUSH_MS) flushStdout(r);
-      if (request.kind === 'sleep' && request.ms >= 0) {
+      checkAudio(r);
+      if (request.kind === 'flip' || request.kind === 'asset') {
+        // The runner performs these itself (P3 Part 0 §7.10), so host.perform() in resume finds nothing to do.
+        r.host.pending = null;
+        if (request.kind === 'flip') waitFlip(r);
+        else requestAsset(r, request);
+      } else if (request.kind === 'sleep' && request.ms >= 0) {
         if (request.ms >= SLEEP_STATUS_MS) setState(r, 'sleeping');
         r.cancel = env.wait(request.ms, function () {
           r.cancel = null;
@@ -280,17 +342,119 @@
       });
     }
 
+    // waitFlip waits for the next animation frame and, with SetFPS n > 0, until 1000/n − 1 ms have passed since
+    // the last present (P3 Part 0 §7.10).
+    function waitFlip(r) {
+      r.flipping = true;
+      r.cancel = env.frame(function () {
+        r.cancel = null;
+        const now = env.now();
+        const fps = r.host.gfx ? r.host.gfx.fps : 0;
+        if (fps > 0 && r.lastPresent !== null && now - r.lastPresent < 1000 / fps - 1) {
+          waitFlip(r);
+          return;
+        }
+        flipNow(r, now);
+      });
+    }
+
+    // flipNow completes a Flip: the frame advance of P3 §7.5, one present, then the program continues.
+    function flipNow(r, now) {
+      r.flipping = false;
+      try {
+        r.host.performers.flip(now);
+      } catch (err) {
+        finish(r, runnerExitInfo(err, r.debugMap));
+        return;
+      }
+      r.flipped = true;
+      r.lastPresent = now;
+      showGraphics(r);
+      if (env.gfxDevice) env.gfxDevice.present();
+      resume(r);
+    }
+
+    // requestAsset asks the IDE for an asset (wb:asset-request). The matching wb:asset reply, the 30 s timeout or
+    // Stop ends the wait; a wait of SLEEP_STATUS_MS or more shows the state loading.
+    function requestAsset(r, request) {
+      const reqId = r.assetSeq >= ASSET_REQ_MAX ? 1 : r.assetSeq + 1;
+      r.assetSeq = reqId;
+      r.asset = { reqId: reqId, request: request };
+      const status = env.wait(SLEEP_STATUS_MS, function () {
+        if (r.asset && r.asset.reqId === reqId) setState(r, 'loading');
+      });
+      const timeout = env.wait(ASSET_TIMEOUT_MS, function () {
+        assetReply(r, reqId, null);
+      });
+      r.cancel = function () {
+        status();
+        timeout();
+      };
+      post({ type: 'wb:asset-request', runId: r.id, reqId: reqId, path: request.path });
+    }
+
+    function decodeAsset(type, bytes) {
+      return new Promise(function (resolve) {
+        if (type === 'image') {
+          if (!env.gfxDevice) throw new Error('no canvas device');
+          resolve(env.gfxDevice.decodeImage(bytes));
+        } else {
+          resolve(env.audioDevice ? env.audioDevice.decodeSound(bytes) : null);
+        }
+      });
+    }
+
+    // assetReply ends the wait for reqId with a wb:asset reply, or with null after the timeout. It decodes the
+    // bytes and resumes with the new handle in host.result.i32, or with error 53 (7 for too many images) in
+    // host.result.error, which the res_i32 fetch raises (P3 §7.7).
+    function assetReply(r, reqId, msg) {
+      if (run !== r || r.ended || !r.asset || r.asset.reqId !== reqId) return;
+      const request = r.asset.request;
+      r.asset = null;
+      cancelPending(r);
+      const host = r.host;
+      const fail = function (number) {
+        host.result.error = { number: number, stmt: request.stmt };
+        resume(r);
+      };
+      if (!msg || !msg.ok || !msg.bytes) {
+        fail(53);
+        return;
+      }
+      decodeAsset(request.type, msg.bytes).then(function (decoded) {
+        if (run !== r || r.ended) return;
+        try {
+          host.result.i32 = request.type === 'image' ? host.gfx.addImage(decoded.width, decoded.height, decoded.data, request.stmt) : host.snd.addSound(decoded);
+        } catch (err) {
+          fail(err instanceof R.WasBasRuntimeError ? err.number : 53);
+          return;
+        }
+        resume(r);
+      }, function () {
+        if (run === r && !r.ended) fail(53);
+      });
+    }
+
     async function start(msg) {
       drop(run);
       cancelFrame();
       keys = '';
       const now = env.now();
-      const r = { id: msg.runId, host: null, debugMap: msg.debugMap, state: 'running', ended: false, cancel: null, waitingKey: false, input: null, lastYield: now, lastFlush: now };
+      const r = {
+        id: msg.runId, host: null, debugMap: msg.debugMap, state: 'running', ended: false, cancel: null, waitingKey: false, input: null, lastYield: now, lastFlush: now,
+        flipping: false, flipped: false, lastPresent: null, canvasShown: false, asset: null, assetSeq: 0, audioPosted: false,
+      };
+      if (env.showCanvas) env.showCanvas(false);
+      if (env.audioDevice) env.audioDevice.reset();
       const host = R.createHost({
         fuel: msg.fuel,
         sliceSuspends: function () {
           return env.now() - r.lastYield >= SLICE_MS;
         },
+        recordCommands: false,
+        gfxDevice: env.gfxDevice || null,
+        audioDevice: env.audioDevice || null,
+        gamepads: env.gamepads || null,
       });
       boundStream(host.console);
       host.wb.timer = function () {
@@ -307,7 +471,7 @@
       requestFrame();
       let instance;
       try {
-        instance = await instantiate(msg.wasm, { wb: host.wb });
+        instance = await instantiate(msg.wasm, host.imports);
       } catch (err) {
         finish(r, { status: 'trap', detail: ('instantiate: ' + (err && err.message ? err.message : String(err))).slice(0, DETAIL_MAX) });
         return;
@@ -329,6 +493,11 @@
       const msg = checkRunnerMessage(raw);
       if (!msg) return undefined;
       if (msg.type === 'wb:run') return start(msg);
+      if (msg.type === 'wb:asset') {
+        const r = run;
+        if (r && r.id === msg.runId) assetReply(r, msg.reqId, msg);
+        return undefined;
+      }
       if (msg.type === 'wb:stop') {
         const r = run;
         if (r && r.id === msg.runId && !r.ended) {
@@ -352,6 +521,8 @@
       }
       const r = run;
       if (!r || r.ended) return false;
+      gesture();
+      if (r.host.input && typeof event.code === 'string') r.host.input.keyDown(event.code);
       if (r.input) {
         const result = R.lineEditKey(r.input, event, INPUT_MAX);
         if (!result.handled) return false;
@@ -375,11 +546,46 @@
       return true;
     }
 
+    // gesture resumes a suspended audio context on a key or pointer press inside the runner (P3-18).
+    function gesture() {
+      if (env.audioDevice) env.audioDevice.resume();
+    }
+
+    function liveInput() {
+      const r = run;
+      return r && !r.ended && r.host.input ? r : null;
+    }
+
+    function keyup(event) {
+      const r = liveInput();
+      if (r && event && typeof event.code === 'string') r.host.input.keyUp(event.code);
+    }
+
+    function blur() {
+      const r = liveInput();
+      if (r) r.host.input.allUp();
+    }
+
+    // pointer feeds a pointer event on the canvas to host.input in screen pixels.
+    function pointer(kind, event, rect) {
+      const r = liveInput();
+      if (!r || !event) return;
+      if (kind === 'down') gesture();
+      const g = r.host.gfx;
+      const p = canvasPoint(rect, g ? g.width : 0, g ? g.height : 0, Number(event.clientX) || 0, Number(event.clientY) || 0);
+      r.host.input.pointer(kind, event.pointerId | 0, event.isPrimary === true, String(event.pointerType || 'mouse'), p.x, p.y, event.button | 0);
+    }
+
+    function wheel(event) {
+      const r = liveInput();
+      if (r && event) r.host.input.wheel(Number(event.deltaY) || 0);
+    }
+
     function ready() {
       post({ type: 'wb:ready' });
     }
 
-    return { ready: ready, handle: handle, keydown: keydown };
+    return { ready: ready, handle: handle, keydown: keydown, keyup: keyup, blur: blur, pointer: pointer, wheel: wheel };
   }
 
   // localSeconds is Timer in the browser: real local seconds since midnight (P2-9).
@@ -401,10 +607,24 @@
       tickFn = null;
       if (fn) fn();
     };
+    const canvas = document.createElement('canvas');
+    canvas.className = 'wb-canvas';
+    canvas.hidden = true;
+    canvas.tabIndex = 0;
+    element.after(canvas);
     const focusScreen = function () {
-      element.focus({ preventScroll: true });
+      (canvas.hidden ? element : canvas).focus({ preventScroll: true });
     };
     const session = createRunnerSession({
+      gfxDevice: R.createCanvasDevice(canvas),
+      audioDevice: R.createAudioDevice(),
+      gamepads: () => (navigator.getGamepads ? navigator.getGamepads() : []),
+      showCanvas: function (visible) {
+        const focused = document.activeElement === canvas || document.activeElement === element;
+        canvas.hidden = !visible;
+        element.hidden = visible;
+        if (focused) focusScreen();
+      },
       post: function (msg) {
         window.parent.postMessage(msg, parentOrigin);
       },
@@ -441,11 +661,43 @@
     document.addEventListener('keydown', function (event) {
       if (session.keydown(event)) event.preventDefault();
     });
+    document.addEventListener('keyup', function (event) {
+      session.keyup(event);
+    });
+    window.addEventListener('blur', function () {
+      session.blur();
+    });
     element.addEventListener('pointerdown', focusScreen);
+    const onPointer = function (kind) {
+      return function (event) {
+        if (kind === 'down') {
+          focusScreen();
+          try {
+            canvas.setPointerCapture(event.pointerId);
+          } catch (err) {
+            // The pointer is already gone.
+          }
+        }
+        session.pointer(kind, event, canvas.getBoundingClientRect());
+        event.preventDefault();
+      };
+    };
+    canvas.addEventListener('pointerdown', onPointer('down'));
+    canvas.addEventListener('pointermove', onPointer('move'));
+    canvas.addEventListener('pointerup', onPointer('up'));
+    canvas.addEventListener('pointercancel', onPointer('cancel'));
+    canvas.addEventListener('wheel', function (event) {
+      session.wheel(event);
+      event.preventDefault();
+    }, { passive: false });
+    canvas.addEventListener('contextmenu', function (event) {
+      event.preventDefault();
+    });
     session.ready();
   }
 
   R.checkRunnerMessage = checkRunnerMessage;
+  R.canvasPoint = canvasPoint;
   R.runnerExitInfo = runnerExitInfo;
   R.createRunnerSession = createRunnerSession;
   R.STREAM_KEEP = STREAM_KEEP;

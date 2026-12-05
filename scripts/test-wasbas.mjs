@@ -23,6 +23,9 @@ const BUDGET_FILES = [
   path.join(ROOT, 'scripts', 'wasbas', 'test-runtime-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'feature-probe.mjs'),
+  path.join(RUNTIME_DIR, 'screen-view.js'),
+  path.join(RUNTIME_DIR, 'runner.js'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs'),
 ];
 
 function hexBytes(hex) {
