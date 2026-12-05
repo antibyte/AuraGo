@@ -65,7 +65,7 @@ func TestWasBasSaveCreatesTheManifestAndPathsReadTheProject(t *testing.T) {
 		t.Fatalf("run path = %s", exec.Output)
 	}
 	out, exec = wasbasCall(t, cfg, WasBasRequest{Operation: "check", Path: "wasbas/hello/src/util.bas"})
-	if out.Status != "ok" || !out.OK || out.Entry != "util.bas" || out.Path != "WasBas/hello/src/util.bas" {
+	if out.Status != "ok" || !out.OK || out.Entry != "src/util.bas" || out.Path != "WasBas/hello/src/util.bas" {
 		t.Fatalf("check file = %s", exec.Output)
 	}
 	off := testVirtualDesktopConfig(t)

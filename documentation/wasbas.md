@@ -137,6 +137,23 @@ Debug map v1 (JSON, every profile) has the keys `version`, `profile`, `files`, `
 
 Sprite Swarm with 5,000 sprites in desktop Chrome: not yet measured.
 
+### Modules and Import
+
+A project can split its code over several `.bas` files (spec section 3.9). Only the entry file is a program; every other file is a module that an `Import` reaches.
+
+- **Import.** `Import Palette` resolves `<root>/palette.bas`, `Import Engine.Physics` resolves `<root>/engine/physics.bas`. The module root is the directory of the entry file (`src/` for `src/main.bas`); paths match case-insensitively. The module name used in front of a dot is the last segment (`Physics`).
+  - `Import` stands at the top level before every statement except `Option` (WB1030 otherwise). Repeating an import in one file is harmless.
+  - A missing file is WB6005, an import cycle WB4002 (`main → a → b → a`); the entry module cannot be imported. A `.bas` file that nothing imports is not compiled.
+- **Visibility.** `Public` and `Private` are contextual words in front of `Dim`, `Const`, `Sub`, `Function` and `Type` (`Public x As Integer = 3` is a `Dim`). Declarations are Private by default; inside a procedure the modifiers are WB1019. In the entry module they have no effect.
+- **Top level of a module.** Only `Import`, `Dim` (with initializers), `Const`, `Type`, `Sub` and `Function` (WB4003 otherwise: no statements, `Option`, `Data` or labels).
+- **Lookup.** In module M a name is found in this order: local scopes, M's own declarations (Public and Private), the Public declarations of the modules M imports directly (not transitively), the builtins. A name that two imports export is WB2119 until it is qualified; a name that M declares itself wins silently.
+- **Qualified access.** `Palette.Soil`, `Physics.Grid(3, 4)`, `Physics.Speed(v)`, `Physics.Reset`, `Physics.Move x, y`, `Call Physics.Move(x, y)`, `Physics.Gravity = 9.8` and `Dim c As Palette.Color` work when `Palette` or `Physics` is an imported module and no visible variable has that name (such a variable keeps the TYPE field meaning). An unknown member is WB2120, a Private one WB2121.
+- **Initialization order.** The top-level statements of the imported modules run before the entry statements, dependencies first (ties follow the depth-first walk of the imports from the entry), each module once.
+- **IR names.** Entry-module names are unchanged. Declarations of an imported module carry the lower-case module name: globals `g_<module>.<name>`, statics `s_<module>.<owner>_<name>`, procedures `<module>.<name>`, TYPEs `T_<module>.<name>` (with `$new_`/`$copy_` helpers). Two modules with the same name (`a/util.bas`, `b/util.bas`) use their dotted path (`a.util`) instead.
+- **Debug info.** Every imported file is in the IR module's file list; statement positions and runtime errors report the file of the statement.
+- **Demos.** A demo folder holds `main.bas` plus module files `<name>.bas` (`^[a-z][a-z0-9]*\.bas$`); `GET /api/wasbas/examples/{id}` returns `wasbas.json`, `src/main.bas`, then the modules sorted. Every `.bas` is at most 300 lines.
+- **Agent tool.** A path that names one `.bas` file below `WasBas/<project>/` is checked as a one-file project that keeps its folder inside the project (`src/util.bas`), so its own imports resolve against the same root; sibling modules are only read when the path names the project folder.
+
 ### Number formatting
 
 `Str`, `Val`, `Print` of numbers and numeric `Input` fields use one algorithm (Part 0 §6.6). It is implemented twice: in Go `internal/wasbas/numfmt` for the interpreter and in `core.js` for wasm.

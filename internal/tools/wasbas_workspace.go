@@ -90,7 +90,13 @@ func wasbasLoad(ctx context.Context, cfg *config.Config, raw string) (wasbasSour
 		if err != nil {
 			return wasbasSource{}, err
 		}
-		return wasbasSource{files: []service.File{{Path: path.Base(rel), Text: text}}, path: rel}, nil
+		// A file inside a project folder keeps its folder below it (src/util.bas), so a module opened on its own
+		// still resolves its imports against the folder it lives in.
+		name := path.Base(rel)
+		if len(segs) >= 3 {
+			name = strings.Join(segs[2:], "/")
+		}
+		return wasbasSource{files: []service.File{{Path: name, Text: text}}, path: rel}, nil
 	}
 	return wasbasLoadFolder(ctx, svc, rel)
 }
