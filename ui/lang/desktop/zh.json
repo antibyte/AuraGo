@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "在 Tracker 中编辑",
   "synthStudio.tk_uade_upload_title": "需要配套文件",
   "synthStudio.tk_uade_upload_text": "这首曲子需要 {files}。现在上传吗？",
-  "synthStudio.tk_uade_found": "已加载配套文件：{files}"
+  "synthStudio.tk_uade_found": "已加载配套文件：{files}",
+  "pixel.delete_object": "删除对象",
+  "pixel.delete_target": "删除选区或对象"
 }

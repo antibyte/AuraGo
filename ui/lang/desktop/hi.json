@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Tracker में संपादित करें",
   "synthStudio.tk_uade_upload_title": "सहायक फ़ाइलें चाहिए",
   "synthStudio.tk_uade_upload_text": "इस गाने को {files} चाहिए। क्या अभी अपलोड करें?",
-  "synthStudio.tk_uade_found": "सहायक फ़ाइलें लोड हुईं: {files}"
+  "synthStudio.tk_uade_found": "सहायक फ़ाइलें लोड हुईं: {files}",
+  "pixel.delete_object": "वस्तु हटाएँ",
+  "pixel.delete_target": "चयन या वस्तु हटाएँ"
 }

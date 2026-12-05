@@ -35,6 +35,13 @@ function openWindow(id, opts) {
 }
 
 const { host, rt } = openWindow('t3d-1');
+
+// A key press on the canvas: the runtime ignores keys that arrive from a text field.
+function makeKeyEvent(key) {
+    const e = { key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, defaultPrevented: false, target: { closest: () => null } };
+    e.preventDefault = () => { e.defaultPrevented = true; };
+    return e;
+}
 console.error = realConsoleError;
 assert.equal(consoleErrors.length, 0, 'no install console errors: ' + consoleErrors.join('; '));
 
@@ -270,6 +277,31 @@ check('applyText3D commits a raster layer with single undoable history entry', (
     assert.equal(rt.layers.length, 1, 'undo removes 3D text layer');
     rt.redo();
     assert.equal(rt.layers.length, 2, 'redo restores 3D text layer');
+});
+
+check('Entf removes the live 3D text preview and deletes the placed 3D text layer', () => {
+    rt.newBlankCanvas(200, 140);
+    rt.markActiveWindow();
+    const histBefore = rt.history.length;
+    rt.openText3D({ text: 'DELETE ME' });
+    const st = rt.text3DState();
+    assert.ok(st.transient, 'the preview has its own layer');
+    assert.equal(rt.canDeleteObject(), true, 'the preview is an object the Delete key removes');
+    rt.handleKeydown(makeKeyEvent('Delete'));
+    assert.equal(st.active, false, 'the preview is gone');
+    assert.equal(rt.layers.some(l => l.transient), false, 'the transient layer left the stack');
+    assert.equal(rt.history.length, histBefore, 'removing the preview writes no history');
+
+    // Placed 3D text: an object layer that the Delete key deletes like any other object.
+    rt.openText3D({ text: 'PLACED' });
+    assert.equal(rt.applyText3D(), true);
+    const placed = rt.activeLayer();
+    assert.equal(placed.objectKind, 'text3d', 'the placed layer keeps its object marker');
+    assert.equal(rt.canDeleteObject(), true, 'the placed layer is an object');
+    const hist1 = rt.history.length;
+    rt.handleKeydown(makeKeyEvent('Delete'));
+    assert.equal(rt.layers.includes(placed), false, 'the placed 3D text layer is deleted');
+    assert.equal(rt.history.length, hist1 + 1, 'deleting the layer is undoable');
 });
 
 check('readonly and empty text refuse commit; no-document commit creates canvas', () => {

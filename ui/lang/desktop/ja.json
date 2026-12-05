@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Trackerで編集",
   "synthStudio.tk_uade_upload_title": "付属ファイルが必要です",
   "synthStudio.tk_uade_upload_text": "この曲には {files} が必要です。今すぐアップロードしますか？",
-  "synthStudio.tk_uade_found": "付属ファイルを読み込みました: {files}"
+  "synthStudio.tk_uade_found": "付属ファイルを読み込みました: {files}",
+  "pixel.delete_object": "オブジェクトを削除",
+  "pixel.delete_target": "選択またはオブジェクトを削除"
 }

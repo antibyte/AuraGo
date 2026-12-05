@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Upravit v Trackeru",
   "synthStudio.tk_uade_upload_title": "Jsou potřeba doprovodné soubory",
   "synthStudio.tk_uade_upload_text": "Tato skladba potřebuje {files}. Nahrát je teď?",
-  "synthStudio.tk_uade_found": "Načtené doprovodné soubory: {files}"
+  "synthStudio.tk_uade_found": "Načtené doprovodné soubory: {files}",
+  "pixel.delete_object": "Smazat objekt",
+  "pixel.delete_target": "Smazat výběr nebo objekt"
 }

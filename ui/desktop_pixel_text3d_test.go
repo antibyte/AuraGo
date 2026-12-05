@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-rod/rod/lib/input"
 )
 
 const (
@@ -62,6 +64,9 @@ func TestPixelText3DModulesWiringAndLineBudget(t *testing.T) {
 		"commitLayerPixels(layer, out",
 		"pushHistory('text-3d')",
 		"stripTransientFromHistory",
+		"objectKind: 'text3d'",
+		"r.hasObjectPreview =",
+		"r.deleteObjectPreview =",
 		"r.disposeCore =",
 	} {
 		if !strings.Contains(mod, want) {
@@ -469,5 +474,69 @@ func TestDesktopPixelText3DBrowser(t *testing.T) {
 		if data, err := page.Screenshot(false, nil); err == nil {
 			_ = os.WriteFile(filepath.Join(artifactDir, "pixel-text3d-placed-fruity.png"), data, 0o644)
 		}
+	}
+
+	// Entf removes an object: first the placed 3D text layer, then the live preview of the tool. The key is a real
+	// browser key press, not a synthetic event.
+	page.MustEval(`() => { window.__rt.markActiveWindow(); }`)
+	page.Keyboard.MustType(input.Delete)
+	deleteRes := page.MustEval(`() => {
+		const rt = window.__rt;
+		return { layers: rt.layers.length, names: rt.layers.map(l => l.name), errors: window.__errors };
+	}`)
+	if deleteRes.Get("layers").Int() != 1 {
+		t.Fatalf("Entf must delete the placed 3D text layer, got %s", deleteRes.Raw())
+	}
+	if len(deleteRes.Get("errors").Arr()) > 0 {
+		t.Fatalf("browser errors while Entf deleted the 3D text layer: %s", deleteRes.Get("errors").Raw())
+	}
+
+	page.MustEval(`() => {
+		const rt = window.__rt;
+		rt.openText3D({ text: 'WIEDER', fontSize: 96 });
+		AuraPixelApp.text3d.scheduleRender(rt, rt.text3DState(), { immediate: true, highQuality: true });
+	}`)
+	previewRes := page.MustEval(`() => {
+		const st = window.__rt.text3DState();
+		return { transient: !!st.transient, active: st.active, layers: window.__rt.layers.length };
+	}`)
+	if !previewRes.Get("transient").Bool() || !previewRes.Get("active").Bool() {
+		t.Fatalf("the 3D text preview must be on the canvas, got %s", previewRes.Raw())
+	}
+	// With the focus in the panel text field, Entf stays a text edit and the preview must survive it.
+	page.MustElement("[data-t3d-text]").MustFocus()
+	page.Keyboard.MustType(input.Delete)
+	fieldRes := page.MustEval(`() => {
+		const st = window.__rt.text3DState();
+		return { transient: !!st.transient, active: st.active, layers: window.__rt.layers.length };
+	}`)
+	if !fieldRes.Get("transient").Bool() || !fieldRes.Get("active").Bool() {
+		t.Fatalf("Entf in the 3D Text field must not remove the preview, got %s", fieldRes.Raw())
+	}
+	// On the canvas the key belongs to the app: the preview goes away, the panel and its text stay.
+	page.MustEval(`() => { window.__rt.markActiveWindow(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }`)
+	page.Keyboard.MustType(input.Delete)
+	afterRes := page.MustEval(`() => {
+		const rt = window.__rt;
+		const st = rt.text3DState();
+		return {
+			layers: rt.layers.length, transient: !!st.transient, active: st.active,
+			text: st.params.text, panel: !!document.querySelector('[data-panel="text3d"]'), errors: window.__errors
+		};
+	}`)
+	if afterRes.Get("transient").Bool() || afterRes.Get("active").Bool() {
+		t.Fatalf("Entf must take the 3D text preview off the canvas, got %s", afterRes.Raw())
+	}
+	if afterRes.Get("layers").Int() != 1 {
+		t.Fatalf("the preview layer must leave the layer stack, got %s", afterRes.Raw())
+	}
+	if afterRes.Get("text").Str() != "WIEDER" {
+		t.Fatalf("Entf must keep the text in the panel, got %s", afterRes.Raw())
+	}
+	if !afterRes.Get("panel").Bool() {
+		t.Fatalf("the 3D Text panel must stay open, got %s", afterRes.Raw())
+	}
+	if len(afterRes.Get("errors").Arr()) > 0 {
+		t.Fatalf("browser errors while Entf removed the 3D text preview: %s", afterRes.Get("errors").Raw())
 	}
 }

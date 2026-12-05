@@ -536,7 +536,7 @@
                         ['Ctrl+C', this.t('pixel.copy')],
                         ['Ctrl+V', this.t('pixel.paste')],
                         ['Ctrl+X', this.t('pixel.cut')],
-                        ['Delete', this.t('pixel.delete_selection')],
+                        ['Delete', this.t('pixel.delete_target')],
                         ['Ctrl+A', this.t('pixel.select_all')],
                         ['Ctrl+D', this.t('pixel.deselect')]
                     ]],

@@ -405,7 +405,7 @@
             try {
                 renderToCanvas(r, st, out, r.imgWidth, r.imgHeight, true);
                 const shortText = String(st.params.text).trim().replace(/\s+/g, ' ').slice(0, 24);
-                const layer = r.createLayer({ name: '3D: ' + shortText });
+                const layer = r.createLayer({ name: '3D: ' + shortText, objectKind: 'text3d' });
                 if (!r.commitLayerPixels(layer, out, { respectSelection: false, history: false })) return false;
                 r.layers.splice(r.activeLayerIdx + 1, 0, layer);
                 r.activeLayerIdx = r.layers.indexOf(layer);
@@ -765,6 +765,17 @@
         r.applyText3D = Pixel.bindRuntime(r, function applyText3D() { return commitSession(this, st); });
         r.cancelText3D = Pixel.bindRuntime(r, function cancelText3D() { cancelSession(this, st); });
         r.text3DState = Pixel.bindRuntime(r, function text3DState() { return st; });
+
+        // Entf on the canvas removes the live 3D text from the canvas. The panel stays open and keeps its text,
+        // so the next input brings the preview back.
+        r.hasObjectPreview = Pixel.bindRuntime(r, function hasObjectPreview() {
+            return !!(st.active && st.transient && r.layers.includes(st.transient));
+        });
+        r.deleteObjectPreview = Pixel.bindRuntime(r, function deleteObjectPreview() {
+            if (!this.hasObjectPreview()) return false;
+            cancelSession(r, st);
+            return true;
+        });
 
         r.on('history-changed', () => stripTransientFromHistory(r, st));
         r.on('document-changed', () => {

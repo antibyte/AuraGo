@@ -394,6 +394,10 @@ func TestPixelCoreExposesLayerHistoryAndSelectionContract(t *testing.T) {
 		"getSelectionMask: Pixel.bindRuntime(runtime, function getSelectionMask()",
 		"setSelectionMask: Pixel.bindRuntime(runtime, function setSelectionMask(",
 		"invertSelection: Pixel.bindRuntime(runtime, function invertSelection()",
+		"canDeleteObject: Pixel.bindRuntime(runtime, function canDeleteObject()",
+		"deleteObject: Pixel.bindRuntime(runtime, function deleteObject()",
+		"function isObjectLayer(layer)",
+		"objectKind",
 		"'layers-changed'",
 		"'history-changed'",
 		"'document-changed'",
@@ -811,6 +815,8 @@ func TestPixelRegistriesExist(t *testing.T) {
 		"buildParamControls: Pixel.bindRuntime(runtime, function buildParamControls(",
 		"wireParamControls: Pixel.bindRuntime(runtime, function wireParamControls(",
 		"defaultParams: Pixel.bindRuntime(runtime, function defaultParams(",
+		"id: 'edit.delete'",
+		"id: 'delete-object'",
 	} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("pixel-view.js is missing %q", want)

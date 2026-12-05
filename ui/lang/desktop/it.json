@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Modifica in Tracker",
   "synthStudio.tk_uade_upload_title": "File complementari necessari",
   "synthStudio.tk_uade_upload_text": "Questo brano richiede {files}. Caricarli ora?",
-  "synthStudio.tk_uade_found": "File complementari caricati: {files}"
+  "synthStudio.tk_uade_found": "File complementari caricati: {files}",
+  "pixel.delete_object": "Elimina oggetto",
+  "pixel.delete_target": "Elimina selezione o oggetto"
 }

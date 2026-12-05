@@ -47,7 +47,7 @@
                                 const source = Pixel.acquireTempCanvas(width, height);
                                 try {
                                     source.getContext('2d').clearRect(0, 0, width, height); source.getContext('2d').drawImage(scaled, x, y);
-                                    const layer = this.createLayer({ name: this.t('desktop.qr_title') });
+                                    const layer = this.createLayer({ name: this.t('desktop.qr_title'), objectKind: 'qr' });
                                     if (!this.commitLayerPixels(layer, source, { respectSelection: false, history: false }))
                                         throw new Error(this.t('desktop.qr_failed'));
                                     this.layers.push(layer); this.activeLayerIdx = this.layers.length - 1;

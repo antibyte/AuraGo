@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Edytuj w Trackerze",
   "synthStudio.tk_uade_upload_title": "Potrzebne pliki towarzyszące",
   "synthStudio.tk_uade_upload_text": "Ten utwór potrzebuje plików {files}. Przesłać je teraz?",
-  "synthStudio.tk_uade_found": "Wczytano pliki towarzyszące: {files}"
+  "synthStudio.tk_uade_found": "Wczytano pliki towarzyszące: {files}",
+  "pixel.delete_object": "Usuń obiekt",
+  "pixel.delete_target": "Usuń zaznaczenie lub obiekt"
 }

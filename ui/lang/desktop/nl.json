@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Bewerken in Tracker",
   "synthStudio.tk_uade_upload_title": "Begeleidende bestanden nodig",
   "synthStudio.tk_uade_upload_text": "Dit nummer heeft {files} nodig. Nu uploaden?",
-  "synthStudio.tk_uade_found": "Begeleidende bestanden geladen: {files}"
+  "synthStudio.tk_uade_found": "Begeleidende bestanden geladen: {files}",
+  "pixel.delete_object": "Object verwijderen",
+  "pixel.delete_target": "Selectie of object verwijderen"
 }

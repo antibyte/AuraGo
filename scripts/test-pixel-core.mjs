@@ -635,13 +635,49 @@ check('registerCommand: shortcut dispatch, enabled() fallthrough and later regis
 check('every tool, panel and menu item is a command', () => {
     const ids = rt.listCommands().map(c => c.id);
     ['tool:brush', 'tool:select-rect', 'tool:text', 'panel:layers', 'panel:adjust', 'panel:stickers', 'menu:file:open', 'menu:edit:undo',
-        'menu:image:rotate-cw', 'menu:view:zoom-fit', 'menu:ai:generate', 'edit.cancel', 'edit.delete-selection'].forEach(id => assert.ok(ids.includes(id), id));
+        'menu:image:rotate-cw', 'menu:view:zoom-fit', 'menu:ai:generate', 'menu:edit:delete-object', 'edit.cancel', 'edit.delete'].forEach(id => assert.ok(ids.includes(id), id));
     const brush = rt.listCommands().find(c => c.id === 'tool:brush');
     assert.ok(brush.label.startsWith('Tool: '));
     assert.deepEqual(brush.shortcuts, ['b']);
     assert.ok(rt.listCommands().find(c => c.id === 'panel:filters').label.startsWith('Show '));
     const shortcutsCmd = rt.listCommands().find(c => c.id === 'menu:view:shortcuts');
     assert.deepEqual(shortcutsCmd.shortcuts.sort(), ['f1', 'shift+/']);
+});
+
+check('Entf deletes an object layer but never a plain pixel layer', () => {
+    rt.newBlankCanvas(120, 90);
+    const plain = rt.activeLayer();
+    assert.equal(rt.canDeleteObject(), false, 'a plain pixel layer is not an object');
+    const object = rt.createLayer({ name: 'Sticker', objectKind: 'sticker' });
+    rt.layers.push(object);
+    rt.activeLayerIdx = rt.layers.length - 1;
+    assert.equal(rt.canDeleteObject(), true, 'an object layer can be deleted with Entf');
+    assert.equal(rt.deleteObject(), true);
+    assert.equal(rt.layers.includes(object), false, 'the object layer is gone');
+    assert.equal(rt.layers.includes(plain), true, 'the plain pixel layer stays');
+    // A sticker layer counts as an object as well.
+    const sticker = rt.createLayer({ name: 'Sticker', sticker: { id: 'star', matrix: [1, 0, 0, 1, 0, 0] } });
+    rt.layers.push(sticker);
+    rt.activeLayerIdx = rt.layers.length - 1;
+    assert.equal(rt.canDeleteObject(), true, 'a sticker layer is an object');
+    assert.equal(rt.deleteObject(), true);
+    assert.equal(rt.layers.includes(sticker), false, 'the sticker layer is gone');
+    // The marker survives undo and redo.
+    const qr = rt.createLayer({ name: 'QR', objectKind: 'qr' });
+    rt.layers.push(qr);
+    rt.activeLayerIdx = rt.layers.length - 1;
+    rt.pushHistory('qr');
+    const before = rt.layers.length;
+    rt.undo();
+    assert.equal(rt.layers.length, before - 1, 'undo removes the object layer');
+    rt.redo();
+    assert.equal(rt.activeLayer().objectKind, 'qr', 'the object marker survives undo and redo');
+    assert.equal(rt.canDeleteObject(), true, 'the restored object layer is an object again');
+    // A pixel selection keeps its own meaning: Entf clears the selected pixels.
+    rt.selectAll();
+    assert.equal(rt.canDeleteObject(), false, 'the selection wins over the object delete');
+    assert.equal(rt.selection !== null, true, 'the selection is still there');
+    rt.deselect();
 });
 
 // ---------------------------------------------------------------------------------------------------------------

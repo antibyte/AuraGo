@@ -961,7 +961,11 @@
         { id: 'paste', labelKey: 'pixel.paste', icon: 'image', shortcut: 'Ctrl+V', action: r => r.pasteClipboard() },
         { type: 'separator' },
         { id: 'select-all', labelKey: 'pixel.select_all', icon: 'image', shortcut: 'Ctrl+A', action: r => r.selectAll() },
-        { id: 'deselect', labelKey: 'pixel.deselect', icon: 'image', shortcut: 'Ctrl+D', action: r => r.deselect() }
+        { id: 'deselect', labelKey: 'pixel.deselect', icon: 'image', shortcut: 'Ctrl+D', action: r => r.deselect() },
+        { type: 'separator' },
+        // The same action the Delete key does; the key itself stays with the command below, so the window menu
+        // never takes the key away from the canvas.
+        { id: 'delete-object', labelKey: 'pixel.delete_object', icon: 'trash', action: r => r.deleteObject(), enabled: r => r.canDeleteObject() }
     ], { order: 0 });
     Pixel.registerMenuItems('view', [
         { id: 'zoom-in', labelKey: 'pixel.zoom_in', icon: 'zoom-in', shortcut: 'Ctrl++', action: r => r.zoomTo(r.zoom * 1.25) },
@@ -989,7 +993,13 @@
     Pixel.registerCommand({ id: 'edit.cancel', labelKey: 'pixel.cmd_cancel', fallback: 'Cancel crop / deselect', group: 'edit', shortcut: 'Escape',
         run: r => { if (r.cropState) r.cancelCrop(); if (r.selection) r.deselect(); },
         enabled: r => !!(r.cropState || r.selection) });
-    Pixel.registerCommand({ id: 'edit.delete-selection', labelKey: 'pixel.delete_selection', fallback: 'Delete selection', group: 'edit', shortcut: 'Delete',
-        run: r => { r.deleteSelection(); r.deselect(); },
-        enabled: r => !!r.selection });
+    // Entf on the canvas: the selected pixels first, then an object - the live preview of an object tool (the 3D text
+    // while it is being edited) and object layers (sticker, QR code, placed 3D text). A plain pixel layer stays safe.
+    Pixel.registerCommand({ id: 'edit.delete', labelKey: 'pixel.delete_target', fallback: 'Delete selection or object', group: 'edit', shortcut: 'Delete',
+        keywords: ['delete', 'entf', 'remove', 'object', 'selection'],
+        run: r => {
+            if (r.selection) { r.deleteSelection(); r.deselect(); return; }
+            r.deleteObject();
+        },
+        enabled: r => !!(r.selection || r.canDeleteObject()) });
 })();

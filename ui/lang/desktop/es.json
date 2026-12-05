@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Editar en Tracker",
   "synthStudio.tk_uade_upload_title": "Se necesitan archivos complementarios",
   "synthStudio.tk_uade_upload_text": "Esta canción necesita {files}. ¿Subirlos ahora?",
-  "synthStudio.tk_uade_found": "Archivos complementarios cargados: {files}"
+  "synthStudio.tk_uade_found": "Archivos complementarios cargados: {files}",
+  "pixel.delete_object": "Eliminar objeto",
+  "pixel.delete_target": "Eliminar selección u objeto"
 }

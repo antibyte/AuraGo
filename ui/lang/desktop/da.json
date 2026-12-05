@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Rediger i Tracker",
   "synthStudio.tk_uade_upload_title": "Ledsagende filer påkrævet",
   "synthStudio.tk_uade_upload_text": "Denne sang skal bruge {files}. Vil du uploade dem nu?",
-  "synthStudio.tk_uade_found": "Ledsagende filer indlæst: {files}"
+  "synthStudio.tk_uade_found": "Ledsagende filer indlæst: {files}",
+  "pixel.delete_object": "Slet objekt",
+  "pixel.delete_target": "Slet markering eller objekt"
 }

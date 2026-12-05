@@ -26,6 +26,13 @@
         return !!(canvas && canvas.width > 0 && canvas.height > 0);
     }
 
+    // A layer that came from an object tool (sticker, QR code, 3D text) is an object layer: Entf removes it
+    // like an editor removes a selected object. Plain pixel layers keep the meaning "Entf löscht die Auswahl".
+    function isObjectLayer(layer) {
+        return !!(layer && (layer.sticker || layer.objectKind));
+    }
+    Pixel.isObjectLayer = isObjectLayer;
+
     // --- composition ---
 
     function maskActive(layer) {
@@ -150,7 +157,8 @@
         const meta = {
             id: layer.id, name: layer.name, visible: layer.visible, opacity: layer.opacity, blend: layer.blend,
             lockPixels: layer.lockPixels, lockAlpha: layer.lockAlpha, lockPosition: layer.lockPosition,
-            maskEnabled: layer.maskEnabled, clip: layer.clip, rev: layer.rev, maskRev: layer.maskRev, hasMask: !!layer.maskCanvas
+            maskEnabled: layer.maskEnabled, clip: layer.clip, rev: layer.rev, maskRev: layer.maskRev, hasMask: !!layer.maskCanvas,
+            objectKind: layer.objectKind || ''
         };
         if (layer.sticker) {
             meta.sticker = { id: layer.sticker.id, matrix: layer.sticker.matrix.slice() };
@@ -1004,6 +1012,9 @@
                     layer.sticker = o.sticker;
                     layer.stickerImage = o.stickerImage;
                 }
+                // Object layers (sticker, QR code, 3D text) remember where they came from: Entf removes them
+                // like a selected object, and the marker survives undo and redo.
+                if (o.objectKind) layer.objectKind = o.objectKind;
                 if (o.source && isDrawable(canvas)) canvas.getContext('2d').drawImage(o.source, 0, 0);
                 return layer;
             }),
@@ -1015,6 +1026,21 @@
             }),
             layerIndexById: Pixel.bindRuntime(runtime, function layerIndexById(id) {
                 return this.layers.findIndex(layer => layer.id === id);
+            }),
+            // Entf on the canvas removes an object: first the live preview of an object tool (the 3D text while it is
+            // being edited), then an object layer (sticker, QR code, placed 3D text). The raster selection keeps its own
+            // Delete command, and a plain pixel layer is never touched.
+            canDeleteObject: Pixel.bindRuntime(runtime, function canDeleteObject() {
+                if (this.selection) return false;
+                if (typeof this.hasObjectPreview === 'function' && this.hasObjectPreview()) return true;
+                return isObjectLayer(this.activeLayer());
+            }),
+            deleteObject: Pixel.bindRuntime(runtime, function deleteObject() {
+                if (this.selection) return false;
+                if (typeof this.deleteObjectPreview === 'function' && this.deleteObjectPreview()) return true;
+                const layer = this.activeLayer();
+                if (!isObjectLayer(layer) || !this.layerOps) return false;
+                return this.layerOps.remove(layer.id);
             }),
             // Cheap; called on every stroke move. Revs key the composite caches and the history snapshots.
             markLayerDirty: Pixel.bindRuntime(runtime, function markLayerDirty(layer = this.activeLayer(), { mask = false } = {}) {
@@ -1201,7 +1227,8 @@
                         maskEnabled: meta.maskEnabled, clip: meta.clip, rev: meta.rev, maskRev: meta.maskRev,
                         canvas, maskCanvas,
                         sticker: meta.sticker ? { id: meta.sticker.id, matrix: meta.sticker.matrix.slice() } : null,
-                        stickerImage: meta.stickerImage
+                        stickerImage: meta.stickerImage,
+                        objectKind: meta.objectKind || ''
                     });
                 });
                 this.layers.forEach(layer => { if (layer.sticker) this.repaintSticker(layer); });

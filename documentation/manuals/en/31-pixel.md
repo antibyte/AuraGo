@@ -533,7 +533,7 @@ Shortcuts in the table are the ones registered in the editor. Ctrl and Cmd are t
 | `Ctrl+O`, `Ctrl+S`, `Ctrl+Shift+S` | Open, save, save as |
 | `Ctrl+Z`, `Ctrl+Shift+Z` | Undo, redo |
 | `Ctrl+C`, `Ctrl+X`, `Ctrl+V` | Copy, cut, paste |
-| `Delete` | Delete the selection (in the layer list it deletes the layer) |
+| `Delete` | Delete the selection. Without a selection it deletes an object: the 3D text preview or an object layer (sticker, QR code, placed 3D text). Plain pixel layers stay. In the layer list it deletes the layer |
 | `Ctrl+A`, `Ctrl+D`, `Ctrl+Shift+D`, `Ctrl+Shift+I` | Select all, deselect, reselect, invert selection |
 | `Shift+F6` | Feather the selection |
 | `Ctrl+J` | Layer via copy |

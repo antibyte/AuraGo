@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Redigera i Tracker",
   "synthStudio.tk_uade_upload_title": "Följefiler behövs",
   "synthStudio.tk_uade_upload_text": "Den här låten behöver {files}. Vill du ladda upp dem nu?",
-  "synthStudio.tk_uade_found": "Följefiler inlästa: {files}"
+  "synthStudio.tk_uade_found": "Följefiler inlästa: {files}",
+  "pixel.delete_object": "Ta bort objekt",
+  "pixel.delete_target": "Ta bort markering eller objekt"
 }

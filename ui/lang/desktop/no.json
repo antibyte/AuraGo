@@ -14032,5 +14032,7 @@
   "synthStudio.tk_arr_edit": "Rediger i Tracker",
   "synthStudio.tk_uade_upload_title": "Følgefiler trengs",
   "synthStudio.tk_uade_upload_text": "Denne sangen trenger {files}. Vil du laste dem opp nå?",
-  "synthStudio.tk_uade_found": "Følgefiler lastet inn: {files}"
+  "synthStudio.tk_uade_found": "Følgefiler lastet inn: {files}",
+  "pixel.delete_object": "Slett objekt",
+  "pixel.delete_target": "Slett markering eller objekt"
 }

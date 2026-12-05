@@ -567,7 +567,7 @@ Die Tabelle zeigt die im Editor registrierten Tasten. Strg und Cmd sind dieselbe
 | `Strg+O`, `Strg+S`, `Strg+Umschalt+S` | Öffnen, Speichern, Speichern unter |
 | `Strg+Z`, `Strg+Umschalt+Z` | Rückgängig, Wiederholen |
 | `Strg+C`, `Strg+X`, `Strg+V` | Kopieren, Ausschneiden, Einfügen |
-| `Entf` | Auswahl löschen (in der Ebenenliste wird die Ebene gelöscht) |
+| `Entf` | Auswahl löschen. Ohne Auswahl wird ein Objekt gelöscht: die 3D-Text-Vorschau oder eine Objekt-Ebene (Sticker, QR-Code, platzierter 3D-Text). Normale Pixel-Ebenen bleiben stehen. In der Ebenenliste wird die Ebene gelöscht |
 | `Strg+A`, `Strg+D`, `Strg+Umschalt+D`, `Strg+Umschalt+I` | Alles auswählen, Auswahl aufheben, Auswahl wiederherstellen, Auswahl umkehren |
 | `Umschalt+F6` | Weiche Kante der Auswahl |
 | `Strg+J` | Ebene über Kopie |
