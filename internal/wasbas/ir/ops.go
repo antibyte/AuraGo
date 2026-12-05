@@ -1,0 +1,215 @@
+package ir
+
+import "fmt"
+
+// Op is an IR operation. The order and the mnemonics are frozen by Part 0 §4.8.
+type Op uint16
+
+const (
+	OpInvalid Op = iota
+	OpParam
+	OpConstI32
+	OpConstI64
+	OpConstF32
+	OpConstF64
+	OpConstStr
+	OpConstNull
+	OpCopy
+	OpAdd
+	OpSub
+	OpMul
+	OpNeg
+	OpDivF
+	OpDivS
+	OpRemS
+	OpAnd
+	OpOr
+	OpXor
+	OpNot
+	OpShl
+	OpShrS
+	OpShrU
+	OpRotl
+	OpAbsF
+	OpFloor
+	OpTrunc
+	OpSqrt
+	OpEq
+	OpNe
+	OpLt
+	OpLe
+	OpGt
+	OpGe
+	OpLtU
+	OpLeU
+	OpGtU
+	OpGeU
+	OpSelect
+	OpExtendS
+	OpExtendU
+	OpWrap
+	OpI2F
+	OpF2F
+	OpF2I
+	OpBits
+	OpCheckBounds
+	OpCheckNull
+	OpCheckDivZero
+	OpCheckOverflow
+	OpCheckF2I
+	OpCheckNarrow
+	OpRaise
+	OpStmtMark
+	OpGlobalGet
+	OpGlobalSet
+	OpCall
+	OpCallHost
+	OpExtract
+	OpStructNew
+	OpStructGet
+	OpStructSet
+	OpDataNew
+	OpDataLen
+	OpDataGet
+	OpDataSet
+	OpDataCopy
+	OpDataFill
+	OpModeCheck
+	OpModeSet
+	OpFuelDec
+	OpSaveFrame
+	OpLoadFrame
+)
+
+// opNames is indexed by Op. OpCheckOverflow and OpCheckF2I get their
+// ".<kind>" suffix from the printer, which knows AuxInt.
+var opNames = [...]string{
+	"invalid",
+	"param",
+	"const.i32",
+	"const.i64",
+	"const.f32",
+	"const.f64",
+	"const.str",
+	"const.null",
+	"copy",
+	"add",
+	"sub",
+	"mul",
+	"neg",
+	"div.f",
+	"div.s",
+	"rem.s",
+	"and",
+	"or",
+	"xor",
+	"not",
+	"shl",
+	"shr.s",
+	"shr.u",
+	"rotl",
+	"abs",
+	"floor",
+	"trunc",
+	"sqrt",
+	"eq",
+	"ne",
+	"lt",
+	"le",
+	"gt",
+	"ge",
+	"lt.u",
+	"le.u",
+	"gt.u",
+	"ge.u",
+	"select",
+	"extend.s",
+	"extend.u",
+	"wrap",
+	"i2f",
+	"f2f",
+	"f2i",
+	"bits",
+	"check.bounds",
+	"check.null",
+	"check.divzero",
+	"check.overflow",
+	"check.f2i",
+	"check.narrow",
+	"raise",
+	"stmt",
+	"global.get",
+	"global.set",
+	"call",
+	"call.host",
+	"extract",
+	"struct.new",
+	"struct.get",
+	"struct.set",
+	"data.new",
+	"data.len",
+	"data.get",
+	"data.set",
+	"data.copy",
+	"data.fill",
+	"mode.check",
+	"mode.set",
+	"fuel.dec",
+	"frame.save",
+	"frame.load",
+}
+
+// String returns the mnemonic.
+func (o Op) String() string {
+	if int(o) < len(opNames) {
+		return opNames[o]
+	}
+	return fmt.Sprintf("op(%d)", uint16(o))
+}
+
+// ArithKind is the AuxInt of OpCheckOverflow.
+type ArithKind int64
+
+const (
+	ArithAdd  ArithKind = 1
+	ArithSub  ArithKind = 2
+	ArithMul  ArithKind = 3
+	ArithNeg  ArithKind = 4
+	ArithDivS ArithKind = 5
+	ArithAbs  ArithKind = 6
+)
+
+// String returns "add", "sub", "mul", "neg", "divs" or "abs".
+func (k ArithKind) String() string {
+	switch k {
+	case ArithAdd:
+		return "add"
+	case ArithSub:
+		return "sub"
+	case ArithMul:
+		return "mul"
+	case ArithNeg:
+		return "neg"
+	case ArithDivS:
+		return "divs"
+	case ArithAbs:
+		return "abs"
+	}
+	return fmt.Sprintf("arith(%d)", int64(k))
+}
+
+// Values of $wb_mode (AuxInt of OpModeCheck/OpModeSet).
+const (
+	ModeRun       = 0
+	ModeUnwinding = 1
+	ModeRewinding = 2
+)
+
+// isL2Op reports the ops allowed only in resumable L2 functions.
+func isL2Op(o Op) bool {
+	switch o {
+	case OpModeCheck, OpModeSet, OpFuelDec, OpSaveFrame, OpLoadFrame:
+		return true
+	}
+	return false
+}
