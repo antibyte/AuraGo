@@ -3,11 +3,15 @@
 package project
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
+	"unicode/utf8"
 )
 
 // ManifestName is the file name of the project manifest.
@@ -44,12 +48,52 @@ func Single(path, text string) *Project {
 	return &Project{Files: []File{{Path: path, Text: text}}, Entry: path}
 }
 
+// maxPathBytes bounds a project-relative path (ValidatePath).
+const maxPathBytes = 240
+
+// ValidatePath reports whether p is an acceptable project-relative path:
+// non-empty, at most 240 bytes, valid UTF-8, no NUL, no ':' anywhere, does not start
+// with '/' or a backslash, no "." or ".." segment after normalizing backslashes to
+// '/', no empty segment (no "//", no trailing '/'), and no segment that ends with
+// '.' or ' '.
+func ValidatePath(p string) error {
+	switch {
+	case p == "":
+		return errors.New("project: empty path")
+	case len(p) > maxPathBytes:
+		return fmt.Errorf("project: path is longer than %d bytes", maxPathBytes)
+	case !utf8.ValidString(p):
+		return errors.New("project: path is not valid UTF-8")
+	case strings.IndexByte(p, 0) >= 0:
+		return errors.New("project: path contains NUL")
+	case strings.IndexByte(p, ':') >= 0:
+		return errors.New("project: path contains ':'")
+	case p[0] == '/' || p[0] == '\x5c':
+		return errors.New("project: path is absolute")
+	}
+	for _, seg := range strings.Split(strings.ReplaceAll(p, "\x5c", "/"), "/") {
+		switch {
+		case seg == "":
+			return errors.New("project: path has an empty segment")
+		case seg == "." || seg == "..":
+			return fmt.Errorf("project: path has a %q segment", seg)
+		case strings.HasSuffix(seg, ".") || strings.HasSuffix(seg, " "):
+			return errors.New("project: a path segment ends with '.' or ' '")
+		}
+	}
+	return nil
+}
+
 // FromFiles builds a project from in-memory files (may include "wasbas.json").
-// Paths are normalized to forward slashes; files other than .bas and the root
-// manifest are dropped. Invalid JSON leaves Manifest zero; sema reports WB6002.
+// Files whose path fails ValidatePath are dropped first. Paths are normalized to
+// forward slashes; files other than .bas and the root manifest are dropped.
+// Invalid JSON leaves Manifest zero; sema reports WB6002.
 func FromFiles(files []File) *Project {
 	p := &Project{}
 	for _, f := range files {
+		if ValidatePath(f.Path) != nil {
+			continue
+		}
 		path := cleanPath(f.Path)
 		if path != ManifestName && !isBas(path) {
 			continue
@@ -71,17 +115,19 @@ func FromFiles(files []File) *Project {
 // directory (every .bas file below it plus its wasbas.json). Errors are I/O
 // errors and limit violations: only regular files are read (symlinks and
 // junctions are refused), and the file count, the .bas bytes and the manifest
-// size are checked before a file is read.
+// size are checked before a file is read. Every read goes through
+// io.LimitReader(limit+1), so a file that grows after the check still fails.
 func Load(path string) (*Project, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
 	}
 	if !info.IsDir() {
+		tooLarge := fmt.Errorf("project: %s is too large (limit %d bytes)", filepath.Base(path), MaxSourceBytes)
 		if info.Size() > MaxSourceBytes {
-			return nil, fmt.Errorf("project: %s is too large (limit %d bytes)", filepath.Base(path), MaxSourceBytes)
+			return nil, tooLarge
 		}
-		data, err := os.ReadFile(path)
+		data, err := readLimited(path, MaxSourceBytes, tooLarge)
 		if err != nil {
 			return nil, err
 		}
@@ -111,23 +157,28 @@ func Load(path string) (*Project, error) {
 		if err != nil {
 			return err
 		}
+		var limit int64
+		var tooLarge error
 		if rel == ManifestName {
-			if fi.Size() > MaxManifestBytes {
-				return fmt.Errorf("project: %s is too large (limit %d bytes)", rel, MaxManifestBytes)
-			}
+			limit = MaxManifestBytes
+			tooLarge = fmt.Errorf("project: %s is too large (limit %d bytes)", rel, MaxManifestBytes)
 		} else {
 			nBas++
-			basBytes += fi.Size()
 			if nBas > MaxFiles {
 				return fmt.Errorf("project: too many files (limit %d)", MaxFiles)
 			}
-			if basBytes > MaxSourceBytes {
-				return fmt.Errorf("project: sources too large (limit %d bytes)", MaxSourceBytes)
-			}
+			limit = MaxSourceBytes - basBytes
+			tooLarge = fmt.Errorf("project: sources too large (limit %d bytes)", MaxSourceBytes)
 		}
-		data, err := os.ReadFile(name)
+		if fi.Size() > limit {
+			return tooLarge
+		}
+		data, err := readLimited(name, limit, tooLarge)
 		if err != nil {
 			return err
+		}
+		if rel != ManifestName {
+			basBytes += int64(len(data))
 		}
 		files = append(files, File{Path: rel, Text: string(data)})
 		return nil
@@ -136,4 +187,22 @@ func Load(path string) (*Project, error) {
 		return nil, err
 	}
 	return FromFiles(files), nil
+}
+
+// readLimited reads name through io.LimitReader(limit+1). More than limit bytes
+// (a file that grew after its size was checked) gives tooLarge.
+func readLimited(name string, limit int64, tooLarge error) ([]byte, error) {
+	f, err := os.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, tooLarge
+	}
+	return data, nil
 }
