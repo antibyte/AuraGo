@@ -453,6 +453,8 @@ func TestFrontend_StaticI18nKeysExistInEnglishBundle(t *testing.T) {
 		"vendor":     true,
 		"codemirror": true,
 		"monaco":     true,
+		// AuraSaga resolves its short keys under saga.ui. and is checked by TestAuraSagaLiteralTextKeysExist.
+		"aura-saga": true,
 	}
 	skipFiles := map[string]bool{
 		filepath.ToSlash(filepath.Join("js", "chat", "bundles", "chat-vendor.bundle.js")): true,
