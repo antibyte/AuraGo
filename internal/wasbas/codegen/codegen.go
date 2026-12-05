@@ -18,6 +18,50 @@ type Options struct {
 	NameSection bool
 }
 
+// Sizes reports the size of the code bodies, the data segments and the whole binary.
+type Sizes struct{ Code, Data, Total int }
+
+// Output is the result of Emit.
+type Output struct {
+	Wasm     []byte
+	DebugMap *DebugMap
+	Modules  []string
+	Imports  []string
+	Exports  []string
+	Sizes    Sizes
+}
+
+// Emit compiles verified L2 to wasm. It does not validate (the compiler does).
+func Emit(m *ir.Module, o Options) (*Output, error) {
+	if m.Level != ir.L2 {
+		return nil, fmt.Errorf("codegen: module is %s, want L2", m.Level)
+	}
+	g := newGen(m, o)
+	marks := map[*ir.Func][][2]int{}
+	g.emitBody = func(f *ir.Func) (wasm.FuncBody, error) {
+		body, mk, err := g.emitFunction(f)
+		marks[f] = mk
+		return body, err
+	}
+	mod, err := g.build()
+	if err != nil {
+		return nil, fmt.Errorf("codegen: %v", err)
+	}
+	if o.NameSection {
+		mod.Customs = append(mod.Customs, g.names().Custom())
+	}
+	bin, lay := mod.Encode()
+	out := &Output{Wasm: bin, DebugMap: g.debugMap(lay, marks), Modules: g.modules(), Imports: g.importNames(), Exports: g.exportNames()}
+	for _, c := range mod.Code {
+		out.Sizes.Code += len(c.Body)
+	}
+	for _, d := range mod.Data {
+		out.Sizes.Data += len(d.Bytes)
+	}
+	out.Sizes.Total = len(bin)
+	return out, nil
+}
+
 const noType = ^uint32(0)
 
 // gen holds the state of one module compilation.
