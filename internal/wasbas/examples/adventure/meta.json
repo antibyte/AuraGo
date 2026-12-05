@@ -1,0 +1,13 @@
+{
+  "id": "adventure",
+  "order": 9,
+  "tags": ["game", "strings", "data"],
+  "title": {
+    "en": "The Lighthouse",
+    "de": "Der Leuchtturm"
+  },
+  "description": {
+    "en": "A small text adventure: the lighthouse keeper is gone and a ship is in danger. Six rooms from DATA, items, a locked door and a goal.",
+    "de": "Ein kleines Textabenteuer (auf Englisch): Der Leuchtturmwärter ist fort, und ein Schiff ist in Gefahr. Sechs Räume aus DATA, Gegenstände, eine verschlossene Tür und ein Ziel."
+  }
+}

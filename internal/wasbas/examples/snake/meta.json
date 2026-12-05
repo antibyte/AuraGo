@@ -1,0 +1,13 @@
+{
+  "id": "snake",
+  "order": 10,
+  "tags": ["game", "input", "animation"],
+  "title": {
+    "en": "Snake",
+    "de": "Snake"
+  },
+  "description": {
+    "en": "Classic Snake in the console: steer with the arrow keys or WASD, eat the stars, and hit neither the wall nor yourself.",
+    "de": "Das klassische Snake in der Konsole: mit Pfeiltasten oder WASD steuern, Sterne fressen und weder die Wand noch sich selbst treffen."
+  }
+}

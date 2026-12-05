@@ -1,0 +1,144 @@
+THE LIGHTHOUSE
+A storm is coming in. Type HELP for the commands.
+
+Stormy Beach
+Waves crash onto a strip of sand below the cliffs, and a narrow path climbs
+north. High above, the lighthouse is dark. Out at sea the lights of a ship
+drift closer to the rocks.
+You see a can of lamp oil.
+You see a spiral shell.
+Exits: north
+> look
+
+Stormy Beach
+Waves crash onto a strip of sand below the cliffs, and a narrow path climbs
+north. High above, the lighthouse is dark. Out at sea the lights of a ship
+drift closer to the rocks.
+You see a can of lamp oil.
+You see a spiral shell.
+Exits: north
+> take shell
+Taken: a spiral shell.
+> n
+
+Cliff Path
+The wind tears at your coat on the path along the cliff. The beach lies to
+the south, a cottage crouches to the west, and the lighthouse rises to the
+east.
+Exits: south east west
+> w
+
+Keeper's Cottage
+A small room with a cold stove and an unmade bed. The keeper is nowhere to
+be seen. A trapdoor leads down into a cellar; the door to the path is east.
+You see a box of matches.
+You see the keeper's logbook.
+Exits: east down
+> read logbook
+The last entry reads: Storm coming. Lost the oil can on the beach. Left the
+tower key in the cellar. Must fetch both!
+> take matches
+Taken: a box of matches.
+> d
+
+Cellar
+A damp cellar full of ropes, nets and empty crates. A ladder leads up to the
+cottage.
+You see a brass key.
+Exits: up
+> take key
+Taken: a brass key.
+> x key
+A heavy brass key. Its tag says: TOWER.
+> u
+
+Keeper's Cottage
+A small room with a cold stove and an unmade bed. The keeper is nowhere to
+be seen. A trapdoor leads down into a cellar; the door to the path is east.
+You see the keeper's logbook.
+Exits: east down
+> e
+
+Cliff Path
+The wind tears at your coat on the path along the cliff. The beach lies to
+the south, a cottage crouches to the west, and the lighthouse rises to the
+east.
+Exits: south east west
+> e
+
+Foot of the Lighthouse
+The white tower rises into the rain. An iron door leads to the stairs up,
+and the cliff path runs back to the west.
+The iron door is shut and locked.
+Exits: west up
+> u
+The iron door is locked.
+> open door
+The brass key turns with a screech, and the iron door swings open.
+> u
+
+Lamp Room
+The great lamp sits inside its glass lens at the top of the tower. Through
+the windows you see the ship drifting toward the rocks. The stairs lead
+down.
+Exits: down
+> light lamp
+You strike a match, but the lamp is dry. It needs oil.
+> d
+
+Foot of the Lighthouse
+The white tower rises into the rain. An iron door leads to the stairs up,
+and the cliff path runs back to the west.
+The iron door stands open.
+Exits: west up
+> w
+
+Cliff Path
+The wind tears at your coat on the path along the cliff. The beach lies to
+the south, a cottage crouches to the west, and the lighthouse rises to the
+east.
+Exits: south east west
+> s
+
+Stormy Beach
+Waves crash onto a strip of sand below the cliffs, and a narrow path climbs
+north. High above, the lighthouse is dark. Out at sea the lights of a ship
+drift closer to the rocks.
+You see a can of lamp oil.
+Exits: north
+> take oil
+Your hands are full. Drop something first.
+> drop shell
+Dropped: a spiral shell.
+> take oil
+Taken: a can of lamp oil.
+> i
+You carry a can of lamp oil.
+You carry a box of matches.
+You carry a brass key.
+> n
+
+Cliff Path
+The wind tears at your coat on the path along the cliff. The beach lies to
+the south, a cottage crouches to the west, and the lighthouse rises to the
+east.
+Exits: south east west
+> e
+
+Foot of the Lighthouse
+The white tower rises into the rain. An iron door leads to the stairs up,
+and the cliff path runs back to the west.
+The iron door stands open.
+Exits: west up
+> u
+
+Lamp Room
+The great lamp sits inside its glass lens at the top of the tower. Through
+the windows you see the ship drifting toward the rocks. The stairs lead
+down.
+Exits: down
+> light lamp
+You pour the oil into the lamp and strike a match. The wick catches, the
+great lens begins to turn, and a beam of light sweeps across the water. Far
+out, the ship sounds its horn and turns away from the rocks.
+*** You saved the ship in 27 turns! ***

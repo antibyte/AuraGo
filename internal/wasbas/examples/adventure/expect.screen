@@ -1,0 +1,24 @@
+Cliff Path
+The wind tears at your coat on the path along the cliff. The beach lies to
+the south, a cottage crouches to the west, and the lighthouse rises to the
+east.
+Exits: south east west
+> e
+
+Foot of the Lighthouse
+The white tower rises into the rain. An iron door leads to the stairs up,
+and the cliff path runs back to the west.
+The iron door stands open.
+Exits: west up
+> u
+
+Lamp Room
+The great lamp sits inside its glass lens at the top of the tower. Through
+the windows you see the ship drifting toward the rocks. The stairs lead
+down.
+Exits: down
+> light lamp
+You pour the oil into the lamp and strike a match. The wick catches, the
+great lens begins to turn, and a beam of light sweeps across the water. Far
+out, the ship sounds its horn and turns away from the rocks.
+*** You saved the ship in 27 turns! ***
