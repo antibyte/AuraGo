@@ -392,3 +392,88 @@ func TestByRefAliasWarning(t *testing.T) {
 		t.Errorf("WB3204 = %q\n%s", got, messages(k.all))
 	}
 }
+
+func TestStatementErrors(t *testing.T) {
+	k := checkText(t, "Const K = 1\nDim n As Integer\nDim s As String\nDim a(3) As Integer\n"+
+		"K = 2\na = 1\nInput s, a\nLine Input n\nIf s Then n = 1\nFor s = 1 To 3\nNext\n"+
+		"GoTo Nowhere\nLen(s) = 1\nn += \"x\"\nSelect Case n\nCase \"a\"\nEnd Select\nPrint a\n"+
+		"If n > 0 Then\n    Dim inner As Integer = n\n    If n > 1 Then\n        Dim inner As Long\n    End If\nEnd If\n")
+	want := "WB2003@5:1 WB4001@6:1 WB4001@7:10 WB2104@8:12 WB2106@9:4 WB2115@10:5 WB2007@12:6 " +
+		"WB2014@13:1 WB2102@14:6 WB2102@16:6 WB2101@18:7 WB2002@22:13"
+	if got := codes(k.all, diag.Error); got != want {
+		t.Errorf("errors:\n got  %s\n want %s\n%s", got, want, messages(k.all))
+	}
+	all := messages(k.all)
+	for _, text := range []string{"Assignment needs a variable, array element or field", "'Array assignment' is not supported"} {
+		if !strings.Contains(all, text) {
+			t.Errorf("missing message %q in\n%s", text, all)
+		}
+	}
+}
+
+func TestStatementInfo(t *testing.T) {
+	k := checkText(t, "Dim total As Long\nDim d As Double = 1\nDim i As Integer\nDim words As String\n"+
+		"For i = 1 To 10 Step 2\n    total += i\nNext i\n"+
+		"d /= 4\nwords &= 1\n"+
+		"Select Case d\nCase 1 To 3, Is > 2.5\n    total = 0\nEnd Select\n"+
+		"If total > 0 Then\n    Dim tmp As Integer = 1\n    total = tmp\nElse\n    Dim tmp As String = \"x\"\n    words = tmp\nEnd If\n"+
+		"GoTo Done\nDone:\nRestore Done\n"+
+		"Function Twice(x As Integer) As Integer\n    Twice = x * 2\nEnd Function\n")
+	k.mustClean(t)
+	info, body := k.res.Info, k.file.Body
+	loop := body[4].(*ast.ForStmt)
+	iSym := info.Uses[loop.Var]
+	if iSym == nil || iSym.Name != "i" || info.Uses[loop.NextVar] != iSym || !iSym.Written || !iSym.Used {
+		t.Fatalf("For variable = %+v, Next variable = %+v", iSym, info.Uses[loop.NextVar])
+	}
+	add := loop.Body[0].(*ast.AssignStmt)
+	if got := typeName(info.Convert[add.Value]); got != "Long" {
+		t.Errorf("total += i converts i to %s, want Long", got)
+	}
+	if got := typeName(info.Convert[body[5].(*ast.AssignStmt).Value]); got != "Double" {
+		t.Errorf("d /= 4 converts 4 to %s, want Double", got)
+	}
+	if to, ok := info.Convert[body[6].(*ast.AssignStmt).Value]; ok {
+		t.Errorf("words &= 1 converts its operand to %s", typeName(to))
+	}
+	items := body[7].(*ast.SelectStmt).Cases[0].Items
+	if typeName(info.Convert[items[0].X]) != "Double" || typeName(info.Convert[items[0].Y]) != "Double" {
+		t.Errorf("Case 1 To 3 bounds convert to %s and %s", typeName(info.Convert[items[0].X]), typeName(info.Convert[items[0].Y]))
+	}
+	if to, ok := info.Convert[items[1].X]; ok {
+		t.Errorf("Is > 2.5 converts to %s", typeName(to))
+	}
+	if got := symbolNames(k.res.Program.Main.Locals); got != "tmp Integer, tmp String" {
+		t.Errorf("Main locals = %s", got)
+	}
+	if got := symbolNames(k.res.Program.Globals); got != "total Long, d Double, i Integer, words String" {
+		t.Errorf("Globals = %s", got)
+	}
+	label := body[10].(*ast.LabelStmt)
+	goTo, restore := body[9].(*ast.GoToStmt), body[11].(*ast.RestoreStmt)
+	if info.Labels[goTo.Label] != label || info.Labels[restore.Label] != label {
+		t.Errorf("label targets = %v, %v", info.Labels[goTo.Label], info.Labels[restore.Label])
+	}
+	if sym := info.Uses[goTo.Label]; sym == nil || sym.Kind != SymLabel || sym.Label != label {
+		t.Errorf("GoTo label symbol = %+v", sym)
+	}
+	set := body[12].(*ast.ProcDecl).Body[0].(*ast.AssignStmt).Target.(*ast.Ident)
+	p := k.res.Program.Procs[0]
+	if info.Results[set] != p || info.Uses[set] != p.Result || !p.Result.Written {
+		t.Errorf("Twice = x * 2: Results %v, Uses %+v", info.Results[set], info.Uses[set])
+	}
+}
+
+func TestFlowWarnings(t *testing.T) {
+	k := checkText(t, "Dim unused As Integer\nDim kept As Integer\nkept = 1\n"+
+		"Sub S()\n    Print \"a\"\n    Exit Sub\n    Print \"b\"\n    Print \"c\"\nagain:\n    Print \"d\"\nEnd Sub\n"+
+		"Function NoValue() As Integer\n    Print \"x\"\nEnd Function\n"+
+		"Function Stops() As Integer\n    End\nEnd Function\n"+
+		"Function Fine() As Integer\n    Return 1\nEnd Function\n"+
+		"End\nPrint \"after\"\nData 1, 2\n")
+	k.mustClean(t)
+	want := "WB3001@1:5 WB3002@7:5 WB3003@12:10 WB3002@22:1"
+	if got := codes(k.all, diag.Warning, "WB3001", "WB3002", "WB3003"); got != want {
+		t.Errorf("warnings:\n got  %s\n want %s\n%s", got, want, messages(k.all))
+	}
+}
