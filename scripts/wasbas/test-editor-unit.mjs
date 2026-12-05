@@ -242,6 +242,33 @@ check('folding covers block pairs and case clauses', () => {
   assert.deepEqual(ends, { 0: 2, 3: 29, 4: 6, 5: -1, 6: 8, 8: 11, 12: 17, 13: 15, 15: 17, 18: -1, 19: 21, 22: 25 });
 });
 
+check('createEditor shows the load error when the CodeMirror bundle cannot load', async () => {
+  const element = (tag) => ({
+    tagName: String(tag).toUpperCase(),
+    className: '',
+    textContent: '',
+    attrs: {},
+    setAttribute(name, value) { this.attrs[name] = String(value); },
+  });
+  const children = [element('span')];
+  const host = {
+    dataset: {},
+    get firstChild() { return children[0] || null; },
+    removeChild(node) { children.splice(children.indexOf(node), 1); return node; },
+    appendChild(node) { children.push(node); return node; },
+  };
+  const IDE = loadIDE(['wasbas-lang.js', 'wasbas-editor.js'], { document: { createElement: element } });
+  assert.equal(typeof IDE.createEditor, 'function');
+  assert.equal(typeof IDE.lang.support, 'function');
+  // The vm context has no dynamic-import loader, so the bundle import rejects like a failed download.
+  await assert.rejects(IDE.createEditor(host, { t: (key) => key, api: async () => ({}), lang: 'en' }));
+  assert.equal(host.dataset.editor, 'failed');
+  assert.equal(children.length, 1);
+  assert.equal(children[0].className, 'wb-editor-error');
+  assert.equal(children[0].textContent, 'wasbas.editor.load_failed');
+  assert.equal(children[0].attrs.role, 'alert');
+});
+
 let failed = 0;
 for (const c of checks) {
   try {
