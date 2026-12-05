@@ -368,6 +368,58 @@ async function p2aEditor() {
   assert.deepEqual([small.canUndo(), small.canRedo(), small.modified, small.song.channels], [false, false, false, 6]);
 }
 
+// A Worker stand-in that runs the real worker file in-process with a tiny `self` shim.
+class P2aFakeWorker {
+  constructor(url) {
+      assert.match(String(url), /synth-studio-tracker-worker\.js/);
+      this.onmessage = null;
+      this.onerror = null;
+      this.dead = false;
+      const shim = {
+          importScripts: (u) => { assert.match(String(u), /synth-studio-tracker-abi\.js/); shim.SynthStudioTrackerAbi = Abi; },
+          postMessage: (msg) => { if (!this.dead) setImmediate(() => this.onmessage && this.onmessage({ data: msg })); },
+          close: () => { this.dead = true; }
+      };
+      new Function('self', fs.readFileSync(P2A_DIR + 'worker.js', 'utf8'))(shim);
+      this.shim = shim;
+  }
+  postMessage(msg) { if (!this.dead) setImmediate(() => this.shim.onmessage({ data: msg })); }
+  terminate() { this.dead = true; }
+}
+
+async function p2aWorker() {
+  const Host = p2aLoad('host');
+  const M = p2aLoad('model');
+  const restore = p2aSwap({
+      fetch: async (url) => new Response(fs.readFileSync('ui' + String(url).split('?')[0])),
+      Worker: P2aFakeWorker
+  });
+  const rend = Host.renderer();
+  try {
+      assert.equal(Host.renderer(), rend, 'one shared renderer');
+      const mod = M.serialize(M.parse(buildTestMod()));
+      const req = { engine: 'openmpt', bytes: mod, flags: Abi.LOAD.EDITOR, maxSeconds: 3 };
+      const a = await rend.render(req);
+      const b = await rend.render(req);
+      const wa = Buffer.from(a.wav), wb = Buffer.from(b.wav);
+      assert.deepEqual([a.rate, a.frames, wa.length], [44100, 3 * 44100, 44 + 3 * 44100 * 4]);
+      assert.deepEqual([wa.toString('latin1', 0, 4), wa.toString('latin1', 8, 16), wa.readUInt16LE(22), wa.readUInt32LE(24), wa.readUInt16LE(34)], ['RIFF', 'WAVEfmt ', 2, 44100, 16]);
+      assert.equal(Buffer.compare(wa, wb), 0, 'byte-identical WAV from the same input');
+      assert.ok(wa.subarray(44).some((x) => x !== 0), 'WAV is not silent');
+      assert.ok(a.info.editable);
+      assert.equal(await rend.probe(mod), 1);
+      await assert.rejects(rend.render({ engine: 'openmpt', bytes: NOT_A_MODULE }), (e) => e.code === 30 && e.engineCode === Abi.ERR.FORMAT);
+      const ctx = { createBuffer: (n, len, rate) => { const d = [new Float32Array(len), new Float32Array(len)]; return { numberOfChannels: n, length: len, sampleRate: rate, getChannelData: (i) => d[i] }; } };
+      const buf = Host.wavToBuffer(ctx, a.wav);
+      assert.deepEqual([buf.length, buf.sampleRate, buf.getChannelData(0)[1000]], [a.frames, 44100, wa.readInt16LE(44 + 4000) / 32768]);
+      assert.equal(Host.clipKey({ audio: { kind: 'tracker', mode: 'song', start: 0, end: 4, song: 'QUJD' } }), 'tracker|song|0|4|QUJD');
+      assert.equal(Host.clipKey({ audio: { kind: 'rb338', mode: 'song' } }), '');
+  } finally {
+      rend.close();
+      restore();
+  }
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -375,6 +427,7 @@ async function main() {
     await hvlSmoke();
     await p2aModel();
     await p2aEditor();
+    await p2aWorker();
     console.log('synth-studio-tracker: all checks passed');
 }
 
