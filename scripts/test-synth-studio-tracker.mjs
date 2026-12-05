@@ -820,6 +820,16 @@ function p4PanelWiring() {
   assert.ok(player > 0 && panelAt > player, 'the player sits directly before the panel in the tracker bundle');
 }
 
+function p4I18nKeys() {
+  const src = fs.readFileSync('ui/js/desktop/apps/synth-studio-tracker-player.js', 'utf8');
+  const keys = [...new Set([...src.matchAll(/'(tk_pl_[a-z0-9_]+)'/g)].map((m) => m[1]))];
+  assert.equal(keys.length, 44, 'player i18n keys: ' + keys.join(','));
+  for (const lang of ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']) {
+    const words = JSON.parse(fs.readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8'));
+    for (const k of keys) assert.ok(String(words['synthStudio.' + k] || '').trim(), lang + ' lacks synthStudio.' + k);
+  }
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -839,6 +849,7 @@ async function main() {
     await p4DetectEngines();
     await p4PlayerHelpers();
     await p4PanelWiring();
+    await p4I18nKeys();
     console.log('synth-studio-tracker: all checks passed');
 }
 
