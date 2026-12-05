@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"aurago/internal/wasbas/ast"
+	"aurago/internal/wasbas/diag"
 	"aurago/internal/wasbas/types"
 )
 
@@ -76,6 +77,13 @@ func (c *checker) ident(id *ast.Ident) types.Type {
 		c.use(sym)
 		return sym.Type
 	case SymConst, SymBuiltin:
+		if sym.Const == nil && sym.Kind == SymConst && diag.HasErrors(c.diags) {
+			// The Const's initializer failed and its declaration already reported
+			// the error; a use adds nothing (P2-2). A nil value without any error
+			// stays an internal error below.
+			c.use(sym)
+			return nil
+		}
 		if sym.Const == nil {
 			break
 		}
