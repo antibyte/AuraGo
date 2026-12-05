@@ -182,6 +182,15 @@
       const view = views.get(state);
       if (view) view.sync();
     },
+    /* True while the board still plays a move: a queued move or figures that
+       walk, fight, fall or appear. The coach waits for this before it lets
+       the engines play on. A hidden page plays nobody, so it never holds the
+       engines back for an animation that cannot be seen. */
+    busy: function (state) {
+      if (typeof document !== 'undefined' && document.hidden) return false;
+      const view = views.get(state);
+      return !!(view && typeof view.drawn === 'function' && !view.drawn());
+    },
     /* Resolves true when the winning figures cheer (the result may follow), false otherwise. */
     celebrate: function (state, winner, onStart) {
       const view = views.get(state);

@@ -1072,7 +1072,12 @@
     }
 
     /* The coach (chess-coach.js) drives watch mode, the cheat button and the hint through this. */
-    window.ChessCoachApi = { engineMove: requestOpponentMove, clearReview, updateAll, setStatus, legalMovesUCI, sync3d: state => window.ChessView3D?.sync(state) };
+    window.ChessCoachApi = {
+        engineMove: requestOpponentMove, clearReview, updateAll, setStatus, legalMovesUCI,
+        sync3d: state => window.ChessView3D?.sync(state),
+        /* The living figures must finish a move before the next one is played. */
+        boardBusy: state => !!window.ChessView3D?.busy?.(state)
+    };
 
     window.ChessApp = { render, dispose };
 })();

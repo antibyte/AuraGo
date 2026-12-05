@@ -583,6 +583,11 @@ func TestDesktopChessCoachContracts(t *testing.T) {
 		"function drawHintMarkers(state)",
 		"markers.frame",
 		"if (entry.busy) return;",
+		/* the board must finish a move before the engines play on, then a breath */
+		"function step(state)",
+		"const SETTLE_MS = 150;",
+		"const PAUSE_MS = 1000;",
+		"bridge.boardBusy(state)",
 	} {
 		if !strings.Contains(coach, want) {
 			t.Fatalf("chess coach module missing marker %q", want)
@@ -605,6 +610,8 @@ func TestDesktopChessCoachContracts(t *testing.T) {
 		"window.ChessCoach?.togglePause(state)",
 		"window.ChessCoach?.syncControls(state)",
 		"quiet(() => window.ChessCoach?.dispose(state));",
+		/* the coach asks the view whether the living figures still play a move */
+		"boardBusy: state => !!window.ChessView3D?.busy?.(state)",
 	} {
 		if !strings.Contains(app, want) {
 			t.Fatalf("chess app coach wiring missing marker %q", want)
@@ -648,6 +655,17 @@ func TestDesktopChessCoachContracts(t *testing.T) {
 	markers := readEmbeddedText(t, "js/desktop/apps/chess-3d-markers.js")
 	if !strings.Contains(markers, "want('cheat-to'") {
 		t.Fatal("chess 3D markers must draw the cheat move on the board")
+	}
+
+	/* The view tells the coach whether a move is still being played: a queued
+	   move or walking figures. Without it the engines would outrun the
+	   animation of the living figures. */
+	mode := readEmbeddedText(t, "js/desktop/apps/chess-3d-mode.js")
+	if !strings.Contains(mode, "busy: function (state)") || !strings.Contains(mode, "!view.drawn()") {
+		t.Fatal("the view mode must report a board that still plays a move")
+	}
+	if !strings.Contains(mode, "document.hidden) return false;") {
+		t.Fatal("a hidden page must not hold the engines back for an unseen animation")
 	}
 
 	/* The cheat must not steal the search of a thinking engine: the button is

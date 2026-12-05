@@ -12,7 +12,16 @@
     'use strict';
 
     const WATCH_MODE = 'watch';
-    const MOVE_DELAY_MS = 500;
+    /* A move is only played once the board has finished the last one: the
+       living figures walk, fight and fall for seconds, and a move that arrives
+       mid-walk would be set without its animation. SETTLE_MS gives the board a
+       moment to pick the move up, RETRY_MS is how often the coach looks at it,
+       MAX_RETRIES (15 s) keeps a stuck board from stalling the game, and
+       PAUSE_MS is the breath between two moves. */
+    const SETTLE_MS = 150;
+    const RETRY_MS = 120;
+    const MAX_RETRIES = 125;
+    const PAUSE_MS = 1000;
     const RESUME_DELAY_MS = 200;
     const CHEAT_STRENGTH = 20;
     const CHEAT_DEPTH = 16;
@@ -23,7 +32,7 @@
     function session(state) {
         let entry = sessions.get(state);
         if (!entry) {
-            entry = { timer: null, paused: false, busy: false, token: 0, hintToken: 0 };
+            entry = { timer: null, paused: false, busy: false, token: 0, hintToken: 0, phase: 'settle', retries: 0 };
             sessions.set(state, entry);
         }
         return entry;
@@ -56,12 +65,33 @@
         if (!isWatch(state) || state.disposed || state.gameOver || state.reviewActive) return;
         const entry = session(state);
         if (entry.paused) return;
-        entry.timer = window.setTimeout(() => {
-            entry.timer = null;
-            const bridge = api();
-            if (!bridge || state.disposed || state.gameOver || entry.paused || state.reviewActive) return;
-            bridge.engineMove(state);
-        }, delayMs == null ? MOVE_DELAY_MS : delayMs);
+        entry.phase = 'settle';
+        entry.retries = 0;
+        entry.timer = window.setTimeout(() => step(state), delayMs == null ? SETTLE_MS : delayMs);
+    }
+
+    /* settle: wait until the board stands still (a walking figure owns the
+       board, and a second move would cut its animation short). pause: take the
+       breath. Then the engine moves. */
+    function step(state) {
+        const entry = session(state);
+        entry.timer = null;
+        const bridge = api();
+        if (!bridge || state.disposed || state.gameOver || entry.paused || state.reviewActive) return;
+        if (entry.phase === 'settle') {
+            const busy = bridge.boardBusy ? bridge.boardBusy(state) : false;
+            if (busy && entry.retries < MAX_RETRIES) {
+                entry.retries += 1;
+                entry.timer = window.setTimeout(() => step(state), RETRY_MS);
+                return;
+            }
+            entry.phase = 'pause';
+            entry.timer = window.setTimeout(() => step(state), PAUSE_MS);
+            return;
+        }
+        entry.phase = 'settle';
+        entry.retries = 0;
+        bridge.engineMove(state);
     }
 
     function afterMove(state) {
@@ -275,6 +305,8 @@
         entry.busy = false;
         entry.token++;
         entry.hintToken++;
+        entry.phase = 'settle';
+        entry.retries = 0;
         clearCheat(state);
     }
 

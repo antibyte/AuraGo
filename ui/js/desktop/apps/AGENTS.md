@@ -4801,7 +4801,8 @@ buttons and menu popovers remain excluded from those gestures.
   `/api/desktop/logs/download` in that mode.
 - `chess*.js` implements Chess, a desktop chess app using `cm-chessboard`,
   `chess.js`, a local Stockfish WebWorker, and the optional AuraGo agent move
-  endpoint. Features three opponent modes (Computer, Agent, Local 2P),
+  endpoint. Features four opponent modes (Computer, Agent, Local 2P,
+  Computer vs Computer),
   optional chess clocks (3/5/10 min) in the player plates, player plates with
   captured-material trays and material lead, material balance bar, board-skin
   selector (green/blue/wood/classic/marble/slate, persisted in
@@ -4819,11 +4820,21 @@ buttons and menu popovers remain excluded from those gestures.
   the tab strip), `chess-table.js` (`window.ChessTable`: player plates, clocks,
   capture trays and rim coordinates), `chess-commentary.js` (situation
   classifier and TTS client), `chess-engine.js` (Stockfish worker bridge),
-  `chess-agent.js` (AuraGo agent move API client), `chess-3d-stage.js`
+  `chess-agent.js` (AuraGo agent move API client), `chess-coach.js`
+  (`window.ChessCoach`: computer vs computer, the cheat button and the hint,
+  driven through `window.ChessCoachApi`), `chess-3d-stage.js`
   (`window.ChessStage3D`: grain, studio environment, coordinate, lamp-pool,
   felt, contact-shadow and backdrop texture builders),
   `chess-3d-markers.js` (`window.ChessMarkers3D`: the flat marks on the
   squares) and `chess-3d.js` (the optional 3D board).
+- `chess-coach.js` owns the computer vs computer loop, the cheat button and
+  the hint; `chess.js` only wires them through `window.ChessCoachApi`. The
+  loop plays the next engine move only after `window.ChessView3D.busy(state)`
+  reports a finished board (a queued move, or living figures still walking,
+  fighting or falling) and a `PAUSE_MS` breath; the 15 s retry cap keeps a
+  stuck board from stalling the game, and a hidden page never waits. A cheat
+  search (Skill Level 20, depth 16) must never start while the engine itself
+  searches, and the hint keeps its own token so it never cuts a cheat short.
 - `chess-3d.js` owns the optional 3D board mode of the Chess app. It renders
   the live position with the original AuraGo piece kit from `/3d/chess/v1/`
   through the vendored global Three.js, GLTFLoader and OrbitControls, and
@@ -5364,6 +5375,8 @@ registration lives in `internal/desktop/types.go`.
   `chess-3d-stage.js` and `chess-3d-markers.js` are classic scripts in the same
   lazy list, after `chess-fx.js` and before `chess-3d.js`; none of them owns
   timers or listeners, and their GPU resources are disposed with the 3D view.
+  `chess-coach.js` joins that list after `chess-table.js`; it owns the
+  watch-mode move timer and clears it through `window.ChessCoach.dispose`.
 - Chess engine code must load Stockfish only from
   `/js/vendor/stockfish/stockfish-19-lite-single.js` and browser-side agent
   moves must call `/api/desktop/chess/agent-move`.
@@ -6358,10 +6371,10 @@ registration lives in `internal/desktop/types.go`.
   `ensureNebulaCanvas`) must be reused; see
   `ui/desktop_runtime_performance_test.go` for enforced markers.
 - Keep Chess split across `chess.js`, `chess-fx.js`, `chess-table.js`,
-  `chess-commentary.js`, `chess-engine.js`, `chess-agent.js`,
+  `chess-commentary.js`, `chess-engine.js`, `chess-agent.js`, `chess-coach.js`,
   `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-3d.js`; do not fold
-  worker, API bridge, template, FX/audio, table, stage-texture, square-mark or
-  commentary helpers into the main app file. `chess-fx.js`, `chess-table.js`,
+  worker, API bridge, template, FX/audio, table, coach, stage-texture,
+  square-mark or commentary helpers into the main app file. `chess-fx.js`, `chess-table.js`,
   `chess-3d-stage.js`, `chess-3d-markers.js` and `chess-commentary.js` must
   load before `chess.js`.
 - Keep Cheater split across `cheater.js`, `cheater-toolbar.js`,
