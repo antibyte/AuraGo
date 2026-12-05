@@ -953,16 +953,18 @@ func (a *ArrayType) String() string
 // NewArray interns: identical (elem, rank) give the same pointer.
 func NewArray(elem Type, rank int) *ArrayType
 
-type Struct struct {
+// StructType is a TYPE. (Named StructType, not Struct: the Kind constant Struct
+// already uses that identifier, like Array / ArrayType.)
+type StructType struct {
 	Name   string // declared spelling
 	Fields []*Field
 	Decl   source.Span
 	Index  int // position in sema.Program.Types
 }
 
-func (s *Struct) Kind() Kind
-func (s *Struct) String() string
-func (s *Struct) Field(name string) *Field // case-insensitive; nil if absent
+func (s *StructType) Kind() Kind // returns Struct
+func (s *StructType) String() string
+func (s *StructType) Field(name string) *Field // case-insensitive; nil if absent
 
 type Field struct {
 	Name  string
@@ -1134,7 +1136,7 @@ type Symbol struct {
 	ID         int
 	Kind       SymbolKind
 	Name       string     // declared spelling
-	Type       types.Type // vars/params/consts/result; SymProc: *types.Signature; SymType: *types.Struct
+	Type       types.Type // vars/params/consts/result; SymProc: *types.Signature; SymType: *types.StructType
 	Storage    Storage
 	Dynamic    bool        // arrays declared "()" and array params
 	Decl       source.Span // declaring identifier; zero for builtins and implicit vars
@@ -1153,7 +1155,7 @@ type Program struct {
 	Symbols    []*Symbol // Symbols[i].ID == i
 	Globals    []*Symbol // StorageGlobal, declaration order
 	Statics    []*Symbol // StorageStatic, declaration order
-	Types      []*types.Struct // dependency order
+	Types      []*types.StructType // dependency order
 	Procs      []*Proc   // user procedures, source order
 	Main       *Proc
 	Data       []DataItem
@@ -2164,7 +2166,7 @@ Every profile exports the same set. A program end through `wb.end` or `wb.rt_err
 
 ### 5.2 Imports and value lowering
 
-Only imports referenced after DCE are emitted, plus `wb.rt_error` whenever any check or raise is emitted. All imports are in module `wb` and named as in section 4.7.
+Only imports referenced after DCE are emitted, plus `wb.rt_error`, which every module imports: the runtime helper `$wb_ensure` is part of every module and raises error 7 when `memory.grow` fails (§5.3). All imports are in module `wb` and named as in section 4.7.
 
 Lowering of the IR signature to wasm:
 - VI32 → i32, VI64 → i64 (JS BigInt), VF32 → f32, VF64 → f64.
