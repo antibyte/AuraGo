@@ -155,6 +155,9 @@ const jsBundles = [
       'ui/js/desktop/apps/synth-studio-tracker-keys.js',
       'ui/js/desktop/apps/synth-studio-tracker-lists.js',
       'ui/js/desktop/apps/synth-studio-tracker-editor.js',
+      'ui/js/desktop/apps/synth-studio-tracker-sample-codecs.js',
+      'ui/js/desktop/apps/synth-studio-tracker-sample-browser.js',
+      'ui/js/desktop/apps/synth-studio-tracker-samples.js',
       'ui/js/desktop/apps/synth-studio-tracker.js'
     ]
   },

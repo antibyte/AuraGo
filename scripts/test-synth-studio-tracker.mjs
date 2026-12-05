@@ -721,6 +721,37 @@ async function p3RenderRate() {
   assert.deepEqual(rates, [16574, 44100, 44100]);
 }
 
+async function p3SamplesWiring() {
+  const { createContext, runInContext } = await import('node:vm');
+  const sb = { console, AbortController };
+  sb.window = sb; sb.globalThis = sb;
+  const cx = createContext(sb);
+  for (const f of ['synth-studio-tracker-sample-codecs.js', 'synth-studio-tracker-sample-browser.js', 'synth-studio-tracker-samples.js']) {
+      runInContext(fs.readFileSync('ui/js/desktop/apps/' + f, 'utf8'), cx, { filename: f });
+  }
+  const tabs = [], rootEvents = [], off = () => {};
+  const viewCtx = {
+      tr: (k) => k, esc: (s) => String(s), signal: new AbortController().signal, notice() {}, confirm: async () => true,
+      readonly: () => false, blocked: () => false, root: { addEventListener: (type) => rootEvents.push(type), removeEventListener() {} },
+      host: { ASSETS: { st: '/js/vendor/tracker/st/' }, versioned: (u) => u }, files: {},
+      ensureLive: async () => null, live: () => null, editor: () => null, apply: () => false,
+      selection: { get: () => ({ sample: 1 }), set() {}, on: () => off },
+      drawer: { addTab: (t) => tabs.push(t) }, toolbar: { addAction() {} },
+      view: () => 'editor', setView() {}, openBytes() {}, on: () => off
+  };
+  const inst = sb.SynthStudioTrackerSamples.create(viewCtx);
+  assert.deepEqual(tabs.map((t) => t.id), ['samples-editor', 'samples-browser']);
+  assert.ok(tabs.every((t) => typeof t.render === 'function' && t.label));
+  assert.ok(rootEvents.includes('dragover') && rootEvents.includes('drop'));
+  inst.dispose();
+  const bundles = fs.readFileSync('scripts/build-ui-bundles.js', 'utf8');
+  const order = ['synth-studio-tracker-sample-codecs.js', 'synth-studio-tracker-sample-browser.js', 'synth-studio-tracker-samples.js', 'synth-studio-tracker.js']
+      .map((f) => bundles.indexOf("'ui/js/desktop/apps/" + f + "'"));
+  assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), 'tracker bundle order: codecs, browser, samples, then the panel');
+  const bundle = fs.readFileSync('ui/js/desktop/bundles/synth-studio-tracker.bundle.js', 'utf8');
+  assert.ok(bundle.includes('SynthStudioTrackerSampleCodecs') && bundle.includes('SynthStudioTrackerSamples ='), 'the bundle carries the sample modules');
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -736,6 +767,7 @@ async function main() {
     await p3Codecs();
     await p3Lha();
     await p3RenderRate();
+  await p3SamplesWiring();
     console.log('synth-studio-tracker: all checks passed');
 }
 

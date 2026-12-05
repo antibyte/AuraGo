@@ -1113,6 +1113,1079 @@
 })();
 
 ;
+/* ui/js/desktop/apps/synth-studio-tracker-sample-codecs.js */
+// SPDX-License-Identifier: MIT
+// Synth Studio Tracker: sample codecs and sample maths (plan 3). UMD, no DOM, Node-testable.
+// WAV (8/16/24/32-bit PCM, 32/64-bit float, any rate, any channel count mixed to mono), IFF 8SVX
+// (VHDR loop points and rate, odd chunk padding, truncated bodies, Fibonacci-delta), RAW signed 8-bit;
+// WAV and 8SVX export; TPDF dither to signed 8-bit; windowed-sinc resampling; ProTracker limits;
+// edit operations; pitch detection. Shared by synth-studio-tracker-samples.js (browser) and
+// scripts/build-tracker-samples.mjs (Node), so imports and the shipped ST disks use one 8SVX parser.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module && module.exports) module.exports = api;
+  else root.SynthStudioTrackerSampleCodecs = api;
+})(typeof globalThis !== 'undefined' ? globalThis : self, function () {
+  'use strict';
+
+  const MAX_BYTES = 131070;   // ProTracker sample limit (65,535 words)
+  const C3_RATE = 16574;      // ProTracker C-3: PAL clock 3,546,895 Hz / period 214
+  const RAW_RATE = 8287;      // RAW files carry no rate; C-2 (period 428) is assumed
+  const C_HZ = 261.6255653;   // a sample "tuned to C-3" sounds this C (or an octave of it) at C-3
+  const FIB = [-34, -21, -13, -8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8, 13, 21];
+
+  class SampleError extends Error {
+      constructor(code, detail) {
+          super(code + (detail ? ': ' + detail : ''));
+          this.name = 'SampleError';
+          this.code = code;
+          this.detail = detail || '';
+      }
+  }
+
+  function u8(data) {
+      if (data instanceof Uint8Array) return data;
+      if (data instanceof ArrayBuffer) return new Uint8Array(data);
+      return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+  }
+  const tag = (b, o) => (o + 4 <= b.length ? String.fromCharCode(b[o], b[o + 1], b[o + 2], b[o + 3]) : '');
+  const be32 = (b, o) => b[o] * 16777216 + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3];
+  const be16 = (b, o) => (b[o] << 8) | b[o + 1];
+  const le32 = (b, o) => b[o] + (b[o + 1] << 8) + (b[o + 2] << 16) + b[o + 3] * 16777216;
+  const le16 = (b, o) => b[o] | (b[o + 1] << 8);
+  function latin1(b) { let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return s; }
+  function writeTag(out, o, id) { for (let i = 0; i < 4; i++) out[o + i] = id.charCodeAt(i); }
+  function latinName(text) { return String(text == null ? '' : text).replace(/[^\x20-\x7e\xa0-\xff]/g, '?').slice(0, 22); }
+  function latinBytes(text) { const s = latinName(text); const out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
+
+  function sniff(bytes) {
+      const b = u8(bytes);
+      if (tag(b, 0) === 'RIFF' && tag(b, 8) === 'WAVE') return 'wav';
+      if (tag(b, 0) === 'FORM') return tag(b, 8) === '8SVX' ? '8svx' : 'iff';
+      return 'raw';
+  }
+
+  // ---- loops and limits -----------------------------------------------------------------------
+
+  // Even loop inside `len`; anything of 2 bytes or less is "no loop" (start 0, length 2, as ProTracker writes it).
+  function fitLoop(start, length, len) {
+      const s = Math.max(0, Math.floor(start || 0)) & ~1;
+      let l = Math.max(0, Math.floor(length || 0)) & ~1;
+      if (s >= len) return { loopStart: 0, loopLength: 2 };
+      if (s + l > len) l = (len - s) & ~1;
+      return l > 2 ? { loopStart: s, loopLength: l } : { loopStart: 0, loopLength: 2 };
+  }
+  function fitSample(pcm, loopStart, loopLength) {
+      const len = Math.min(pcm.length, MAX_BYTES) & ~1;
+      const out = len === pcm.length ? pcm : pcm.slice(0, len);
+      const loop = fitLoop(loopStart, loopLength, len);
+      return { pcm: out, loopStart: loop.loopStart, loopLength: loop.loopLength, truncated: pcm.length > MAX_BYTES };
+  }
+  function cropLoop(start, length, a, b) {
+      if (length <= 2) return fitLoop(0, 0, b - a);
+      const s = Math.max(start, a), e = Math.min(start + length, b);
+      return e - s > 2 ? fitLoop(s - a, e - s, b - a) : fitLoop(0, 0, b - a);
+  }
+  // Loop after replacing [a, b) with `insertLen` bytes.
+  function spliceLoop(start, length, a, b, insertLen, newLen) {
+      if (length <= 2) return fitLoop(0, 0, newLen);
+      const end = start + length, delta = insertLen - (b - a);
+      if (end <= a) return fitLoop(start, length, newLen);
+      if (start >= b) return fitLoop(start + delta, length, newLen);
+      if (start <= a && end >= b) return fitLoop(start, length + delta, newLen);
+      return fitLoop(0, 0, newLen);
+  }
+  const scaleLoop = (s, r, n) => (s.loopLength > 2 ? fitLoop(Math.round(s.loopStart * r), Math.round(s.loopLength * r), n) : fitLoop(0, 0, n));
+
+  // ---- WAV ------------------------------------------------------------------------------------
+
+  function encodingName(format, bits) {
+      const names = { 1: 'PCM', 2: 'MS ADPCM', 3: 'IEEE float', 6: 'A-law', 7: 'mu-law', 0x11: 'IMA ADPCM', 0x55: 'MP3' };
+      return (names[format] || 'format 0x' + format.toString(16).padStart(4, '0')) + ', ' + bits + '-bit';
+  }
+
+  // opts.maxBytes/targetRate stop decoding once enough frames for MAX_BYTES at the target rate exist.
+  function parseWav(bytes, opts) {
+      const b = u8(bytes);
+      if (tag(b, 0) !== 'RIFF' || tag(b, 8) !== 'WAVE') throw new SampleError('wav_format', 'no RIFF/WAVE header');
+      let fmt = null, data = null;
+      for (let o = 12; o + 8 <= b.length;) {
+          const id = tag(b, o), start = o + 8;
+          let size = le32(b, o + 4);
+          if (size > b.length - start) size = b.length - start;   // streamed or truncated files
+          if (id === 'fmt ') fmt = b.subarray(start, start + size);
+          else if (id === 'data' && !data) data = b.subarray(start, start + size);
+          o = start + size + (size & 1);
+      }
+      if (!fmt || fmt.length < 16) throw new SampleError('wav_format', 'no fmt chunk');
+      if (!data) throw new SampleError('wav_format', 'no data chunk');
+      let format = le16(fmt, 0);
+      const channels = le16(fmt, 2), rate = le32(fmt, 4), bits = le16(fmt, 14);
+      if (format === 0xfffe && fmt.length >= 26) format = le16(fmt, 24);
+      const pcm = format === 1 && (bits === 8 || bits === 16 || bits === 24 || bits === 32);
+      const float = format === 3 && (bits === 32 || bits === 64);
+      if (!pcm && !float) throw new SampleError('wav_encoding', encodingName(format, bits));
+      if (!channels || !rate) throw new SampleError('wav_format', 'zero channels or rate');
+      const width = bits >> 3, step = width * channels;
+      const total = Math.floor(data.length / step);
+      const limit = opts && opts.maxBytes ? Math.ceil((opts.maxBytes + 2) * rate / (opts.targetRate || rate)) + 64 : total;
+      const frames = Math.min(total, limit);
+      const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
+      const read = (o) => {
+          if (float) return bits === 32 ? dv.getFloat32(o, true) : dv.getFloat64(o, true);
+          if (bits === 8) return (data[o] - 128) / 128;
+          if (bits === 16) return dv.getInt16(o, true) / 32768;
+          if (bits === 24) return (((data[o + 2] << 24) | (data[o + 1] << 16) | (data[o] << 8)) >> 8) / 8388608;
+          return dv.getInt32(o, true) / 2147483648;
+      };
+      const out = new Float32Array(frames);
+      for (let f = 0, o = 0; f < frames; f++, o += step) {
+          let sum = 0;
+          for (let c = 0; c < channels; c++) sum += read(o + c * width);
+          const v = sum / channels;
+          out[f] = Number.isFinite(v) ? v : 0;
+      }
+      return { rate, channels, bits, float, frames: total, samples: out };
+  }
+
+  function encodeWav(pcm, rate) {
+      const n = pcm.length, out = new Uint8Array(44 + n + (n & 1)), dv = new DataView(out.buffer);
+      writeTag(out, 0, 'RIFF'); dv.setUint32(4, 36 + n + (n & 1), true); writeTag(out, 8, 'WAVE');
+      writeTag(out, 12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+      dv.setUint32(24, rate, true); dv.setUint32(28, rate, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+      writeTag(out, 36, 'data'); dv.setUint32(40, n, true);
+      for (let i = 0; i < n; i++) out[44 + i] = (pcm[i] + 128) & 255;
+      return out;
+  }
+
+  // ---- IFF 8SVX -------------------------------------------------------------------------------
+
+  function fibDecode(body) {
+      if (body.length < 2) return new Int8Array(0);
+      const out = new Int8Array((body.length - 2) * 2);
+      let x = (body[1] << 24) >> 24;
+      for (let i = 2, o = 0; i < body.length; i++) {
+          x = ((x + FIB[body[i] >> 4]) << 24) >> 24; out[o++] = x;
+          x = ((x + FIB[body[i] & 15]) << 24) >> 24; out[o++] = x;
+      }
+      return out;
+  }
+
+  // Robust for damaged copies: a wrong FORM size is ignored (chunks are scanned to the end of the
+  // file), odd chunks skip their pad byte, a truncated BODY keeps the bytes that are there. The IFF
+  // header is never turned into sound data.
+  function parse8svx(bytes) {
+      const b = u8(bytes);
+      if (tag(b, 0) !== 'FORM' || tag(b, 8) !== '8SVX') throw new SampleError('iff_format', 'no FORM 8SVX header');
+      let vhdr = null, name = '', body = null;
+      for (let o = 12; o + 8 <= b.length;) {
+          const id = tag(b, o);
+          if (!/^[\x20-\x7e]{4}$/.test(id)) break;
+          const size = be32(b, o + 4), start = o + 8, stop = Math.min(b.length, start + size);
+          if (id === 'VHDR' && stop - start >= 20) vhdr = b.subarray(start, start + 20);
+          else if (id === 'NAME') name = latin1(b.subarray(start, stop));
+          else if (id === 'BODY' && !body) body = b.subarray(start, stop);
+          o = start + size + (size & 1);
+      }
+      if (!vhdr) throw new SampleError('iff_format', 'no VHDR chunk');
+      if (!body) throw new SampleError('iff_format', 'no BODY chunk');
+      const oneShot = be32(vhdr, 0), repeat = be32(vhdr, 4), rate = be16(vhdr, 12), octaves = vhdr[14], comp = vhdr[15], vol = be32(vhdr, 16);
+      let pcm;
+      if (comp === 0) pcm = new Int8Array(body.buffer, body.byteOffset, body.byteLength).slice();
+      else if (comp === 1) pcm = fibDecode(body);
+      else throw new SampleError('iff_compression', String(comp));
+      if (octaves > 1 && oneShot + repeat > 0 && oneShot + repeat < pcm.length) pcm = pcm.slice(0, oneShot + repeat);   // highest octave only
+      return {
+          pcm,
+          loopStart: repeat > 0 ? oneShot : 0,
+          loopLength: repeat > 0 ? repeat : 0,
+          rate: rate || RAW_RATE,
+          volume: vol > 0 && vol < 0x10000 ? Math.max(1, Math.round(vol / 1024)) : 64,   // Fixed 16.16, 0x10000 = full
+          name: name.replace(/\0[\s\S]*$/, '').trim()
+      };
+  }
+
+  function encode8svx(s) {
+      const pcm = s.pcm, looped = s.loopLength > 2, nm = latinBytes(s.name || '');
+      const vhdr = new Uint8Array(20), dv = new DataView(vhdr.buffer);
+      dv.setUint32(0, looped ? s.loopStart : pcm.length);
+      dv.setUint32(4, looped ? s.loopLength : 0);
+      dv.setUint16(12, Math.max(1, Math.min(65535, Math.round(s.rate || C3_RATE))));
+      vhdr[14] = 1;
+      dv.setUint32(16, Math.round(Math.max(0, Math.min(64, s.volume === undefined ? 64 : s.volume)) * 1024));
+      const chunks = [['VHDR', vhdr]];
+      if (nm.length) chunks.push(['NAME', nm]);
+      chunks.push(['BODY', new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)]);   // the full data; readers that honour VHDR loop it
+      let size = 4;
+      for (const [, d] of chunks) size += 8 + d.length + (d.length & 1);
+      const out = new Uint8Array(8 + size), odv = new DataView(out.buffer);
+      writeTag(out, 0, 'FORM'); odv.setUint32(4, size); writeTag(out, 8, '8SVX');
+      let o = 12;
+      for (const [id, d] of chunks) { writeTag(out, o, id); odv.setUint32(o + 4, d.length); out.set(d, o + 8); o += 8 + d.length + (d.length & 1); }
+      return out;
+  }
+
+  // ---- conversion -------------------------------------------------------------------------------
+
+  // Float [-1, 1] -> signed 8-bit with TPDF dither (deterministic xorshift). Exact zeros stay 0, so
+  // silence and padding stay clean.
+  function ditherTo8(samples, seed) {
+      const out = new Int8Array(samples.length);
+      let s = (seed === undefined ? 0x2545f491 : seed) | 0;
+      const rnd = () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) / 4294967296; };
+      for (let i = 0; i < samples.length; i++) {
+          const x = samples[i];
+          if (x === 0) continue;
+          const v = Math.round(x * 128 + rnd() - rnd());
+          out[i] = v > 127 ? 127 : v < -128 ? -128 : v;
+      }
+      return out;
+  }
+
+  function toFloat(pcm) { const f = new Float32Array(pcm.length); for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 128; return f; }
+
+  // Blackman-windowed sinc, 16 zero crossings, cut-off below the lower Nyquist frequency.
+  function resample(samples, from, to) {
+      if (from === to || !samples.length) return Float32Array.from(samples);
+      const ratio = to / from, n = Math.max(1, Math.round(samples.length * ratio)), out = new Float32Array(n);
+      const cutoff = Math.min(1, ratio) * 0.95, width = Math.ceil(16 / cutoff);
+      for (let i = 0; i < n; i++) {
+          const centre = i / ratio;
+          const lo = Math.max(0, Math.ceil(centre - width)), hi = Math.min(samples.length - 1, Math.floor(centre + width));
+          let acc = 0, norm = 0;
+          for (let j = lo; j <= hi; j++) {
+              const t = j - centre, x = t * cutoff;
+              const k = (x === 0 ? 1 : Math.sin(Math.PI * x) / (Math.PI * x)) * (0.42 + 0.5 * Math.cos(Math.PI * t / width) + 0.08 * Math.cos(2 * Math.PI * t / width));
+              acc += samples[j] * k;
+              norm += k;
+          }
+          out[i] = norm ? acc / norm : 0;
+      }
+      return out;
+  }
+
+  // Any import -> {kind, pcm (even, <= 131,070), loopStart, loopLength, rate, volume, name, resampledFrom, truncated}.
+  // WAV is resampled to 16,574 Hz (C-3 plays it at the original pitch) when its rate differs by more
+  // than 0.1 %. 8SVX and RAW keep their data unchanged.
+  function importSample(bytes) {
+      const b = u8(bytes), kind = sniff(b);
+      if (kind === 'iff') throw new SampleError('iff_format', 'FORM ' + tag(b, 8));
+      let pcm, loopStart = 0, loopLength = 0, rate = RAW_RATE, volume = 64, name = '', resampledFrom = 0, cut = false;
+      if (kind === 'wav') {
+          const w = parseWav(b, { maxBytes: MAX_BYTES, targetRate: C3_RATE });
+          let f = w.samples;
+          if (Math.abs(w.rate - C3_RATE) > C3_RATE * 0.001) { f = resample(f, w.rate, C3_RATE); resampledFrom = w.rate; }
+          cut = w.frames > w.samples.length;
+          pcm = ditherTo8(f);
+          rate = C3_RATE;
+      } else if (kind === '8svx') {
+          const s = parse8svx(b);
+          pcm = s.pcm; loopStart = s.loopStart; loopLength = s.loopLength; rate = s.rate; volume = s.volume; name = s.name;
+      } else {
+          pcm = new Int8Array(b.buffer, b.byteOffset, b.byteLength).slice();
+      }
+      if (!pcm.length) throw new SampleError('empty');
+      const fit = fitSample(pcm, loopStart, loopLength);
+      return { kind, pcm: fit.pcm, loopStart: fit.loopStart, loopLength: fit.loopLength, rate, volume, name, resampledFrom, truncated: cut || fit.truncated };
+  }
+
+  // ---- edit operations (pure; return new arrays) --------------------------------------------------
+
+  function splice(pcm, a, b, insert) {
+      const out = new Int8Array(pcm.length - (b - a) + insert.length);
+      out.set(pcm.subarray(0, a)); out.set(insert, a); out.set(pcm.subarray(b), a + insert.length);
+      return out;
+  }
+  function mapRegion(pcm, a, b, fn) {
+      const out = pcm.slice();
+      for (let i = a; i < b; i++) { const v = Math.round(fn(pcm[i], i)); out[i] = v > 127 ? 127 : v < -128 ? -128 : v; }
+      return out;
+  }
+  const silence = (pcm, a, b) => mapRegion(pcm, a, b, () => 0);
+  const gain = (pcm, a, b, factor) => mapRegion(pcm, a, b, (v) => v * factor);
+  function reverse(pcm, a, b) { const out = pcm.slice(); out.subarray(a, b).reverse(); return out; }
+  function normalize(pcm, a, b) { let peak = 0; for (let i = a; i < b; i++) peak = Math.max(peak, Math.abs(pcm[i])); return peak ? gain(pcm, a, b, 127 / peak) : pcm.slice(); }
+  function fade(pcm, a, b, fadeIn) { const n = Math.max(1, b - a); return mapRegion(pcm, a, b, (v, i) => v * (fadeIn ? (i - a) / n : (b - 1 - i) / n)); }
+
+  function halveRate(s) {
+      const out = ditherTo8(resample(toFloat(s.pcm), 2, 1));
+      const loop = scaleLoop(s, 0.5, out.length);
+      return { pcm: out, loopStart: loop.loopStart, loopLength: loop.loopLength };
+  }
+
+  // Fundamental period in bytes (normalised autocorrelation over up to 4096 bytes, first peak within
+  // 90 % of the best one, parabolic interpolation). 0 when no clear pitch exists.
+  function detectPeriod(pcm, from, to) {
+      const n = Math.min(4096, to - from);
+      if (n < 64) return 0;
+      const minLag = 8, maxLag = Math.min(2048, n >> 1), r = new Float32Array(maxLag + 2);
+      let max = 0;
+      for (let lag = minLag; lag <= maxLag; lag++) {
+          let s = 0, e1 = 0, e2 = 0;
+          for (let i = 0; i + lag < n; i++) { const x = pcm[from + i], y = pcm[from + i + lag]; s += x * y; e1 += x * x; e2 += y * y; }
+          r[lag] = e1 && e2 ? s / Math.sqrt(e1 * e2) : 0;
+          if (r[lag] > max) max = r[lag];
+      }
+      if (max < 0.5) return 0;
+      for (let lag = minLag + 1; lag < maxLag; lag++) {
+          if (r[lag] >= 0.9 * max && r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1]) {
+              const y0 = r[lag - 1], y1 = r[lag], y2 = r[lag + 1], d = y0 - 2 * y1 + y2;
+              return lag + (d ? 0.5 * (y0 - y2) / d : 0);
+          }
+      }
+      return 0;
+  }
+
+  // Resample so that the sample sounds the nearest C when played at ProTracker C-3 (16,574 Hz).
+  function tuneToC3(s, from, to) {
+      const period = detectPeriod(s.pcm, from, to);
+      if (!period) return null;
+      const f0 = C3_RATE / period;
+      const target = C_HZ * Math.pow(2, Math.round(Math.log2(f0 / C_HZ)));
+      const ratio = f0 / target;
+      const out = Math.abs(ratio - 1) < 0.001 ? s.pcm.slice() : ditherTo8(resample(toFloat(s.pcm), target, f0));
+      const loop = scaleLoop(s, ratio, out.length);
+      return { pcm: out, loopStart: loop.loopStart, loopLength: loop.loopLength, period, ratio };
+  }
+
+  // Rendered instrument (float, 16,574 Hz) -> trimmed release tail, normalised, dithered 8-bit; null if silent.
+  function finishRecording(samples) {
+      let peak = 0;
+      for (let i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i]));
+      if (peak < 1e-4) return null;
+      const floor = peak * 0.002;   // -54 dB, below one 8-bit step after normalising
+      let end = samples.length;
+      while (end > 0 && Math.abs(samples[end - 1]) < floor) end--;
+      const n = Math.min(samples.length, end + 16, MAX_BYTES) & ~1;
+      if (n < 2) return null;
+      let keep = 0;
+      for (let i = 0; i < n; i++) keep = Math.max(keep, Math.abs(samples[i]));
+      const g = 0.99 / keep, out = new Float32Array(n), fadeLen = Math.min(n, 64);
+      for (let i = 0; i < n; i++) out[i] = samples[i] * g;
+      for (let i = 0; i < fadeLen; i++) out[n - 1 - i] *= i / fadeLen;   // 4 ms fade-out avoids a click at a cut inside the tail
+      return ditherTo8(out);
+  }
+
+  return {
+      MAX_BYTES, C3_RATE, RAW_RATE, SampleError, sniff, parseWav, encodeWav, parse8svx, encode8svx, importSample,
+      ditherTo8, toFloat, resample, fitLoop, fitSample, cropLoop, spliceLoop, splice, silence, gain, reverse, normalize,
+      fade, halveRate, detectPeriod, tuneToC3, finishRecording, latinName
+  };
+});
+
+;
+/* ui/js/desktop/apps/synth-studio-tracker-sample-browser.js */
+// SPDX-License-Identifier: MIT
+// Synth Studio Tracker, plan 3: the "Sample browser" drawer tab (spec 5.8) over the shipped ST-01..ST-10
+// pack (ui/js/vendor/tracker/st/index.json + st-NN.bin, fetched lazily, one disk at a time). A click on
+// a name previews the sample at its own rate, with its loop. "Use", or a drag onto a sample slot
+// ([data-tk-sample]) or the sample editor waveform, puts it into that slot with its IFF loop points.
+(function (root) {
+  'use strict';
+
+  const DRAG_MIME = 'application/x-aurago-tracker-sample';
+  const shared = { index: null, bins: new Map() };   // one download per page, shared by every window
+
+  function create(viewCtx, opts) {
+      const { tr, esc } = viewCtx;
+      const H = viewCtx.host, C = root.SynthStudioTrackerSampleCodecs;
+      const life = new AbortController(), offs = [];
+      let box = null, els = null, renderLife = null, disk = 0, filter = '', source = null, playing = '', token = 0, hot = null;
+      const url = (name) => H.versioned(H.ASSETS.st + name);
+      const slotNow = () => { const n = Number(viewCtx.selection.get().sample) | 0; return n >= 1 && n <= 31 ? n : 1; };
+
+      function loadIndex() {
+          if (!shared.index) {
+              const p = fetch(url('index.json')).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                  .then((j) => { if (!j || j.schema !== 1 || !Array.isArray(j.disks)) throw new Error('bad index.json'); return j; });
+              shared.index = p;
+              p.catch(() => { if (shared.index === p) shared.index = null; });
+          }
+          return shared.index;
+      }
+      function loadBin(d) {
+          let p = shared.bins.get(d.file);
+          if (!p) {
+              p = fetch(url(d.file)).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+                  .then((buf) => { if (buf.byteLength !== d.bytes) throw new Error('size mismatch ' + d.file); return buf; });
+              shared.bins.set(d.file, p);
+              p.catch(() => { if (shared.bins.get(d.file) === p) shared.bins.delete(d.file); });
+          }
+          return p;
+      }
+      async function sampleAt(di, i) {
+          const idx = await loadIndex();
+          const d = idx.disks[di], s = d && d.samples[i];
+          if (!s) throw new Error('no sample ' + di + ':' + i);
+          const buf = await loadBin(d);
+          return { name: s.name, pcm: new Int8Array(buf, s.offset, s.length), loopStart: s.loopStart, loopLength: s.loopLength, rate: s.rate };
+      }
+
+      function render(container) {
+          if (renderLife) renderLife.abort();
+          renderLife = new AbortController();
+          const rs = { signal: renderLife.signal };
+          box = container;
+          box.innerHTML = '<div class="ss-tk-smpb">'
+              + '<div class="ss-tk-smpb-head"><label>' + esc(tr('tk_smp_br_disk')) + ' <select data-tk-smpb="disk"></select></label>'
+              + '<input type="search" spellcheck="false" placeholder="' + esc(tr('tk_smp_br_filter')) + '" aria-label="' + esc(tr('tk_smp_br_filter')) + '" data-tk-smpb="filter">'
+              + '<span class="ss-tk-smpb-count" data-tk-smpb="count"></span></div>'
+              + '<p class="ss-tk-smpb-hint">' + esc(tr('tk_smp_br_drag')) + '</p>'
+              + '<ul class="ss-tk-smpb-list" data-tk-smpb="list"><li class="ss-tk-smpb-msg">' + esc(tr('tk_smp_br_loading')) + '</li></ul>'
+              + '<p class="ss-tk-smpb-source">' + esc(tr('tk_smp_br_source')) + '</p></div>';
+          els = {
+              disk: box.querySelector('[data-tk-smpb="disk"]'), filter: box.querySelector('[data-tk-smpb="filter"]'),
+              count: box.querySelector('[data-tk-smpb="count"]'), list: box.querySelector('[data-tk-smpb="list"]')
+          };
+          els.disk.addEventListener('change', () => { disk = Number(els.disk.value) | 0; stop(); renderList(); }, rs);
+          els.filter.addEventListener('input', () => { filter = els.filter.value.trim().toLowerCase(); renderList(); }, rs);
+          els.list.addEventListener('click', onClick, rs);
+          els.list.addEventListener('dragstart', onDragStart, rs);
+          renderList();
+      }
+      async function renderList() {
+          if (!els) return;
+          let idx;
+          try { idx = await loadIndex(); }
+          catch (_) { if (els) els.list.innerHTML = '<li class="ss-tk-smpb-msg">' + esc(tr('tk_smp_br_failed')) + '</li>'; return; }
+          if (!els) return;
+          if (els.disk.options.length !== idx.disks.length) els.disk.innerHTML = idx.disks.map((d, i) => '<option value="' + i + '">' + esc(d.id.toUpperCase()) + '</option>').join('');
+          if (disk >= idx.disks.length) disk = 0;
+          els.disk.value = String(disk);
+          const d = idx.disks[disk];
+          if (!d) return;
+          const rows = [];
+          d.samples.forEach((s, i) => {
+              if (filter && !s.name.toLowerCase().includes(filter)) return;
+              rows.push('<li class="ss-tk-smpb-item' + (playing === disk + ':' + i ? ' is-playing' : '') + '" draggable="true" data-tk-smpb-item="' + i + '">'
+                  + '<button type="button" class="ss-tk-smpb-name" data-tk-smpb-act="play" title="' + esc(tr('tk_smp_br_preview')) + '">' + esc(s.name) + '</button>'
+                  + '<span class="ss-tk-smpb-meta">' + esc(tr('tk_smp_bytes', { n: s.length })) + (s.loopLength > 2 ? ' · ' + esc(tr('tk_smp_loop')) : '') + '</span>'
+                  + '<button type="button" class="ss-tk-smp-btn" data-tk-smpb-act="use" title="' + esc(tr('tk_smp_br_use_title')) + '">' + esc(tr('tk_smp_br_use')) + '</button></li>');
+          });
+          els.list.innerHTML = rows.join('');
+          els.count.textContent = tr('tk_smp_br_count', { n: rows.length });
+      }
+      function onClick(e) {
+          const b = e.target.closest('[data-tk-smpb-act]');
+          const li = b && b.closest('[data-tk-smpb-item]');
+          if (!li) return;
+          const i = Number(li.dataset.tkSmpbItem);
+          if (b.dataset.tkSmpbAct === 'play') play(disk, i);
+          else use(disk, i, slotNow());
+      }
+      async function use(di, i, n) {
+          try {
+              const s = await sampleAt(di, i);
+              const name = s.name.split('/').pop();
+              opts.assign({ name, pcm: s.pcm.slice(), loopStart: s.loopStart, loopLength: s.loopLength, rate: s.rate, volume: 64, finetune: 0 }, n, name);
+          } catch (_) { viewCtx.notice(tr('tk_smp_br_failed')); }
+      }
+
+      // Preview through Web Audio on the live engine's context (into its output gain), so the song
+      // and the engine stay untouched.
+      async function play(di, i) {
+          stop();
+          const mine = ++token;
+          try {
+              const livePromise = viewCtx.live('editor') ? Promise.resolve(viewCtx.live('editor')) : viewCtx.ensureLive('openmpt', { owner: 'editor' });
+              const [live, s] = await Promise.all([livePromise, sampleAt(di, i)]);
+              if (mine !== token || !live) return;
+              const ctx = live.output.context;
+              if (ctx.state === 'suspended') await ctx.resume();
+              const rate = Math.max(3000, Math.min(96000, s.rate || C.RAW_RATE));
+              let buf;
+              try {
+                  buf = ctx.createBuffer(1, Math.max(1, s.pcm.length), rate);
+                  buf.copyToChannel(C.toFloat(s.pcm), 0);
+              } catch (_) {   // a browser that refuses low buffer rates gets a resampled copy
+                  const f = C.resample(C.toFloat(s.pcm), rate, ctx.sampleRate);
+                  buf = ctx.createBuffer(1, Math.max(1, f.length), ctx.sampleRate);
+                  buf.copyToChannel(f, 0);
+              }
+              if (mine !== token) return;
+              const src = ctx.createBufferSource();
+              src.buffer = buf;
+              if (s.loopLength > 2) { src.loop = true; src.loopStart = s.loopStart / rate; src.loopEnd = (s.loopStart + s.loopLength) / rate; }
+              src.connect(live.output);
+              src.onended = () => { if (source === src) { source = null; playing = ''; mark(); } };
+              src.start();
+              if (src.loop) src.stop(ctx.currentTime + Math.min(6, s.loopStart / rate + 2));
+              source = src;
+              playing = di + ':' + i;
+              mark();
+          } catch (_) { if (mine === token) viewCtx.notice(tr('tk_smp_br_failed')); }
+      }
+      function stop() {
+          token++;
+          const s = source;
+          source = null;
+          playing = '';
+          if (s) {
+              try { s.stop(); } catch (_) { /* not started */ }
+              try { s.disconnect(); } catch (_) { /* already gone */ }
+          }
+          mark();
+      }
+      function mark() {
+          if (!els) return;
+          for (const li of els.list.querySelectorAll('[data-tk-smpb-item]')) li.classList.toggle('is-playing', disk + ':' + li.dataset.tkSmpbItem === playing);
+      }
+
+      // ---- drag onto a sample slot or the sample editor waveform -----------------------------------
+      function onDragStart(e) {
+          const li = e.target.closest('[data-tk-smpb-item]');
+          if (!li || !e.dataTransfer) return;
+          e.dataTransfer.setData(DRAG_MIME, JSON.stringify({ disk, index: Number(li.dataset.tkSmpbItem) }));
+          e.dataTransfer.setData('text/plain', li.querySelector('.ss-tk-smpb-name').textContent);
+          e.dataTransfer.effectAllowed = 'copy';
+      }
+      function targetOf(e) {
+          if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes(DRAG_MIME) || !e.target.closest) return null;
+          const slotEl = e.target.closest('[data-tk-sample]');
+          if (slotEl) return { el: slotEl, slot: Number(slotEl.dataset.tkSample) | 0 };
+          const wave = e.target.closest('[data-tk-smp-wave]');
+          return wave ? { el: wave, slot: slotNow() } : null;
+      }
+      function setHot(el) {
+          if (hot && hot !== el) hot.classList.remove('ss-tk-smp-drop-target');
+          hot = el;
+          if (el) el.classList.add('ss-tk-smp-drop-target');
+      }
+      const ls = { signal: life.signal };
+      viewCtx.root.addEventListener('dragover', (e) => { const t = targetOf(e); if (!t) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; setHot(t.el); }, ls);
+      viewCtx.root.addEventListener('dragleave', (e) => { if (hot && !hot.contains(e.relatedTarget)) setHot(null); }, ls);
+      viewCtx.root.addEventListener('drop', (e) => {
+          const t = targetOf(e);
+          setHot(null);
+          if (!t) return;
+          e.preventDefault();
+          e.stopPropagation();
+          let data;
+          try { data = JSON.parse(e.dataTransfer.getData(DRAG_MIME)); } catch (_) { return; }
+          if (t.slot < 1 || t.slot > 31) return;
+          viewCtx.selection.set({ sample: t.slot });
+          use(data.disk | 0, data.index | 0, t.slot);
+      }, ls);
+
+      function dispose() {
+          stop();
+          life.abort();
+          if (renderLife) renderLife.abort();
+          for (const off of offs.splice(0)) { try { off(); } catch (_) { /* already removed */ } }
+          box = null;
+          els = null;
+      }
+
+      viewCtx.drawer.addTab({ id: 'samples-browser', label: tr('tk_smp_tab_browser'), order: 20, render, onShow: () => renderList(), onHide: stop });
+      const off = viewCtx.on('view', () => stop());
+      if (typeof off === 'function') offs.push(off);
+      return { dispose };
+  }
+
+  root.SynthStudioTrackerSampleBrowser = { create };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
+/* ui/js/desktop/apps/synth-studio-tracker-samples.js */
+// SPDX-License-Identifier: MIT
+// Synth Studio Tracker, plan 3: the "Sample editor" drawer tab (spec 5.6, 5.7). Waveform canvas with
+// zoom, selection and draggable loop markers; crop, cut/copy/paste, silence, normalize, reverse, fades,
+// gain, halve rate and tune to C-3; WAV / IFF 8SVX / RAW import; WAV and IFF 8SVX export; preview through
+// the engine's jam voice; "record instrument as sample" via SynthStudioAudio.renderWav at 16,574 Hz.
+// The "Sample browser" tab is synth-studio-tracker-sample-browser.js; codecs and maths live in
+// synth-studio-tracker-sample-codecs.js. Every edit is one viewCtx.apply (one undo step).
+(function (root) {
+  'use strict';
+
+  const PREVIEW_KEY = 'smp:preview';
+  const PREVIEW_NOTE = 25;   // ProTracker C-3 (period 214)
+  const MARKER_PX = 6;
+  const NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
+  const IMPORT_ACCEPT = '.wav,.iff,.8svx,.svx,.raw,.smp,.snd,audio/wav,audio/x-wav';
+  const OPS = [['select-all', 'tk_smp_select_all'], ['crop', 'tk_smp_crop'], ['cut', 'tk_smp_cut'], ['copy', 'tk_smp_copy'],
+      ['paste', 'tk_smp_paste'], ['silence', 'tk_smp_silence'], ['normalize', 'tk_smp_normalize'], ['reverse', 'tk_smp_reverse'],
+      ['fade-in', 'tk_smp_fade_in'], ['fade-out', 'tk_smp_fade_out'], ['halve', 'tk_smp_halve'], ['tune', 'tk_smp_tune']];
+  const NEEDS_SEL = new Set(['crop', 'cut', 'silence']);
+  const NEEDS_DATA = new Set(['normalize', 'reverse', 'fade-in', 'fade-out', 'gain', 'halve', 'tune']);
+  const VIEW_ONLY = new Set(['export-wav', 'export-8svx', 'preview', 'zoom-in', 'zoom-out', 'zoom-all', 'select-all']);
+  const midiName = (p) => NOTE_NAMES[p % 12] + (Math.floor(p / 12) - 1);
+  const clampInt = (v, lo, hi, dflt) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : dflt; };
+  const baseName = (name) => String(name || '').replace(/^.*[\\/]/, '');
+
+  function create(viewCtx) {
+      const C = root.SynthStudioTrackerSampleCodecs;
+      const { tr, esc } = viewCtx;
+      const offs = [], rates = new Map();   // rates: slot -> source rate of the last import (WAV export header, halve rate)
+      let box = null, els = null, renderLife = null, disposed = false, shown = false, busy = false;
+      let previewing = false, recordOpen = false, clipboard = null, lastSlot = 0;
+      let view = { start: 0, span: 0 }, sel = { a: 0, b: 0 }, drag = null, dragLoop = null;
+
+      const slot = () => { const n = Number(viewCtx.selection.get().sample) | 0; return n >= 1 && n <= 31 ? n : 1; };
+      const song = () => { const ed = viewCtx.editor(); return ed ? ed.song : null; };
+      const current = () => { const s = song(); return s ? s.samples[slot() - 1] || null : null; };
+      const pcmOf = () => { const s = current(); return s && s.pcm ? s.pcm : new Int8Array(0); };
+      const canEdit = () => !!song() && !viewCtx.readonly() && !viewCtx.blocked() && !busy;
+      const hasSel = () => sel.b > sel.a;
+      const field = (name) => (box ? box.querySelector('[data-tk-smp-field="' + name + '"]') : null);
+      const sampleLabel = (s, n) => (s && s.name) || tr('tk_smp_slot', { slot: n });
+
+      // ---- writes -------------------------------------------------------------------------------
+      // Whole sample through op `sample`. Returns null when refused, else {truncated}.
+      function putSample(n, s) {
+          const sg = song();
+          if (!sg) { viewCtx.notice(tr('tk_smp_no_song')); return null; }
+          if (viewCtx.readonly()) { viewCtx.notice(tr('readonly')); return null; }
+          if (sg.st15 && n > 15) { viewCtx.notice(tr('tk_smp_st15')); return null; }
+          const old = sg.samples[n - 1];
+          const fit = C.fitSample(s.pcm, s.loopStart, s.loopLength);
+          const ok = viewCtx.apply({
+              type: 'sample', slot: n, name: C.latinName(s.name !== undefined ? s.name : old.name), pcm: fit.pcm,
+              volume: s.volume !== undefined ? s.volume : old.volume, finetune: s.finetune !== undefined ? s.finetune : old.finetune,
+              loopStart: fit.loopStart, loopLength: fit.loopLength
+          });
+          if (!ok) return null;
+          if (s.rate) rates.set(n, s.rate);
+          refresh();
+          return { truncated: fit.truncated };
+      }
+      function putProps(props) {
+          if (!canEdit() || !current()) return false;
+          const ok = viewCtx.apply(Object.assign({ type: 'sampleProps', slot: slot() }, props));
+          if (ok) refresh();
+          return ok;
+      }
+      function spliceSample(s, a, b, insert) {
+          const pcm = C.splice(s.pcm, a, b, insert);
+          return { pcm, loop: C.spliceLoop(s.loopStart, s.loopLength, a, b, insert.length, pcm.length), sel: { a, b: a + insert.length } };
+      }
+      function gainFactor() { const el = field('gain'); return clampInt(el ? el.value : 100, 0, 400, 100) / 100; }
+
+      function edit(action) {
+          const s = current();
+          if (!s || !canEdit()) return;
+          const pcm = s.pcm, n = slot(), whole = !hasSel();
+          const a = whole ? 0 : sel.a, b = whole ? pcm.length : sel.b;
+          let r = null;
+          if (action === 'crop' && !whole) r = { pcm: pcm.slice(a, b), loop: C.cropLoop(s.loopStart, s.loopLength, a, b), sel: { a: 0, b: b - a } };
+          else if (action === 'cut' && !whole) { clipboard = pcm.slice(a, b); r = spliceSample(s, a, b, new Int8Array(0)); }
+          else if (action === 'copy' && !whole) { clipboard = pcm.slice(a, b); syncButtons(); return; }
+          else if (action === 'paste' && clipboard) r = whole ? spliceSample(s, sel.a, sel.a, clipboard) : spliceSample(s, a, b, clipboard);
+          else if (action === 'silence' && !whole) r = { pcm: C.silence(pcm, a, b) };
+          else if (action === 'normalize') r = { pcm: C.normalize(pcm, a, b) };
+          else if (action === 'reverse') r = { pcm: C.reverse(pcm, a, b) };
+          else if (action === 'fade-in') r = { pcm: C.fade(pcm, a, b, true) };
+          else if (action === 'fade-out') r = { pcm: C.fade(pcm, a, b, false) };
+          else if (action === 'gain') r = { pcm: C.gain(pcm, a, b, gainFactor()) };
+          else if (action === 'halve') { const h = C.halveRate(s); r = { pcm: h.pcm, loop: h, sel: { a: 0, b: 0 }, rate: Math.round((rates.get(n) || C.C3_RATE) / 2) }; }
+          else if (action === 'tune') {
+              const range = s.loopLength > 2 ? [s.loopStart, s.loopStart + s.loopLength] : !whole ? [a, b] : [Math.floor(pcm.length / 10), pcm.length];
+              const t = C.tuneToC3(s, range[0], range[1]);
+              if (!t) { viewCtx.notice(tr('tk_smp_tune_failed')); return; }
+              r = { pcm: t.pcm, loop: t, sel: { a: 0, b: 0 }, rate: C.C3_RATE };
+          }
+          if (!r) return;
+          const loop = r.loop || { loopStart: s.loopStart, loopLength: s.loopLength };
+          const put = putSample(n, { pcm: r.pcm, loopStart: loop.loopStart, loopLength: loop.loopLength, rate: r.rate });
+          if (!put) return;
+          if (r.sel) sel = r.sel;
+          if (put.truncated) viewCtx.notice(tr('tk_smp_truncated', { file: sampleLabel(s, n) }));
+          refresh();
+      }
+
+      // ---- view, selection, loop markers ----------------------------------------------------------
+      function fitView() {
+          const len = pcmOf().length;
+          if (view.span <= 0 || view.span > len) view = { start: 0, span: Math.max(1, len) };
+          view.start = Math.max(0, Math.min(view.start, Math.max(0, len - view.span)));
+      }
+      function clampSel() { const len = pcmOf().length; sel.a = Math.max(0, Math.min(sel.a, len)); sel.b = Math.max(sel.a, Math.min(sel.b, len)); }
+      function zoom(factor, centre) {
+          const len = pcmOf().length;
+          if (!len) return;
+          fitView();
+          const c = centre === undefined ? view.start + view.span / 2 : centre;
+          const span = Math.max(Math.min(len, 32), Math.min(len, Math.round(view.span * factor)));
+          view = { start: Math.round(c - (c - view.start) * span / view.span), span };
+          fitView();
+          draw();
+      }
+      const xOf = (byte, w) => (byte - view.start) / view.span * w;
+      function byteAt(e) {
+          const r = els.canvas.getBoundingClientRect();
+          const x = Math.max(0, Math.min(r.width, e.clientX - r.left));
+          return Math.round(view.start + x / Math.max(1, r.width) * view.span);
+      }
+      function nearMarker(e, s) {
+          if (!s || s.loopLength <= 2 || !canEdit()) return '';
+          const w = els.canvas.clientWidth, x = e.clientX - els.canvas.getBoundingClientRect().left;
+          if (Math.abs(x - xOf(s.loopStart, w)) <= MARKER_PX) return 'start';
+          if (Math.abs(x - xOf(s.loopStart + s.loopLength, w)) <= MARKER_PX) return 'end';
+          return '';
+      }
+      function onDown(e) {
+          const s = current();
+          if (!s || !s.pcm.length || e.button !== 0) return;
+          fitView();
+          const marker = nearMarker(e, s);
+          if (marker) { drag = { kind: marker }; dragLoop = { loopStart: s.loopStart, loopLength: s.loopLength }; }
+          else { const at = byteAt(e); drag = { kind: 'sel', anchor: at }; sel = { a: at, b: at }; }
+          els.canvas.setPointerCapture(e.pointerId);
+          e.preventDefault();
+          draw();
+      }
+      function onMove(e) {
+          const s = current();
+          if (!drag) { els.canvas.style.cursor = nearMarker(e, s) ? 'ew-resize' : 'crosshair'; return; }
+          if (!s) return;
+          const at = byteAt(e), top = s.pcm.length & ~1, even = (v) => Math.max(0, Math.min(top, v & ~1));
+          if (drag.kind === 'sel') sel = { a: Math.min(drag.anchor, at), b: Math.max(drag.anchor, at) };
+          else if (drag.kind === 'start') {
+              const end = dragLoop.loopStart + dragLoop.loopLength, st = Math.min(even(at), end - 4);
+              dragLoop = { loopStart: st, loopLength: end - st };
+          } else dragLoop = { loopStart: dragLoop.loopStart, loopLength: Math.max(even(at), dragLoop.loopStart + 4) - dragLoop.loopStart };
+          draw();
+      }
+      function onUp() {
+          if (!drag) return;
+          const kind = drag.kind, l = dragLoop;
+          drag = null; dragLoop = null;
+          const s = current();
+          if (kind !== 'sel' && l && s && (l.loopStart !== s.loopStart || l.loopLength !== s.loopLength)) putProps({ loopStart: l.loopStart, loopLength: l.loopLength });
+          syncButtons();
+          draw();
+      }
+      function onWheel(e) {
+          if (!pcmOf().length) return;
+          e.preventDefault();
+          if (e.shiftKey) { fitView(); view.start += Math.round(Math.sign(e.deltaY || e.deltaX) * view.span / 8); fitView(); draw(); return; }
+          zoom(e.deltaY < 0 ? 0.8 : 1.25, byteAt(e));
+      }
+
+      // ---- drawing --------------------------------------------------------------------------------
+      function draw() {
+          if (!els || !shown) return;
+          const cv = els.canvas, w = Math.max(1, cv.clientWidth), h = Math.max(1, cv.clientHeight), dpr = root.devicePixelRatio || 1;
+          if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+          const g = cv.getContext('2d');
+          if (!g) return;
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          const css = getComputedStyle(cv), col = (name, dflt) => css.getPropertyValue(name).trim() || dflt;
+          g.fillStyle = col('--ss-tk-smp-bg', '#101317');
+          g.fillRect(0, 0, w, h);
+          g.fillStyle = col('--ss-tk-smp-grid', '#232a31');
+          g.fillRect(0, Math.floor(h / 2), w, 1);
+          const s = current(), pcm = s && s.pcm ? s.pcm : new Int8Array(0), len = pcm.length;
+          fitView();
+          if (len) {
+              if (hasSel()) { const x0 = xOf(sel.a, w); g.fillStyle = col('--ss-tk-smp-sel', 'rgba(89,227,143,0.18)'); g.fillRect(x0, 0, Math.max(1, xOf(sel.b, w) - x0), h); }
+              const loop = dragLoop || (s.loopLength > 2 ? s : null);
+              if (loop) {
+                  const x0 = xOf(loop.loopStart, w), x1 = xOf(loop.loopStart + loop.loopLength, w), lc = col('--ss-tk-smp-loop', '#f0b648');
+                  g.globalAlpha = 0.12; g.fillStyle = lc; g.fillRect(x0, 0, x1 - x0, h); g.globalAlpha = 1;
+                  for (const x of [x0, x1]) {
+                      g.fillRect(Math.round(x) - 1, 0, 2, h);
+                      g.beginPath(); g.moveTo(x - MARKER_PX, 0); g.lineTo(x + MARKER_PX, 0); g.lineTo(x, MARKER_PX + 2); g.fill();
+                  }
+              }
+              g.strokeStyle = col('--ss-tk-smp-wave', '#59e38f');
+              g.lineWidth = 1;
+              g.beginPath();
+              const mid = h / 2, scale = (h / 2 - 2) / 128;
+              for (let px = 0; px < w; px++) {
+                  const b0 = Math.floor(view.start + px / w * view.span);
+                  const b1 = Math.min(len, Math.max(b0 + 1, Math.floor(view.start + (px + 1) / w * view.span)));
+                  let lo = 127, hi = -128;
+                  for (let i = b0; i < b1; i++) { const v = pcm[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+                  if (lo > hi) continue;
+                  g.moveTo(px + 0.5, mid - hi * scale);
+                  g.lineTo(px + 0.5, mid - lo * scale + 1);
+              }
+              g.stroke();
+          }
+          els.scroll.max = String(Math.max(0, len - view.span));
+          els.scroll.value = String(view.start);
+          els.scroll.disabled = len <= view.span;
+          const parts = [tr('tk_smp_length', { bytes: len, max: C.MAX_BYTES })];
+          parts.push(s && s.loopLength > 2 ? tr('tk_smp_loop_info', { start: s.loopStart, length: s.loopLength }) : tr('tk_smp_loop_off'));
+          if (hasSel()) parts.push(tr('tk_smp_sel', { start: sel.a, end: sel.b }));
+          els.info.textContent = parts.join(' · ');
+      }
+
+      // ---- DOM ----------------------------------------------------------------------------------
+      function template() {
+          const btn = (act, key, extra) => '<button type="button" class="ss-tk-smp-btn" data-tk-smp="' + act + '"' + (extra || '') + '>' + esc(tr(key)) + '</button>';
+          let notes = '';
+          for (let p = 24; p <= 96; p++) notes += '<option value="' + p + '"' + (p === 60 ? ' selected' : '') + '>' + midiName(p) + '</option>';
+          return '<div class="ss-tk-smp">'
+              + '<div class="ss-tk-smp-head"><strong data-tk-smp-title></strong>'
+              + '<label>' + esc(tr('tk_smp_name')) + ' <input type="text" maxlength="22" spellcheck="false" data-tk-smp-field="name"></label>'
+              + '<label>' + esc(tr('tk_smp_volume')) + ' <input type="number" min="0" max="64" step="1" data-tk-smp-field="volume"></label>'
+              + '<label>' + esc(tr('tk_smp_finetune')) + ' <input type="number" min="-8" max="7" step="1" data-tk-smp-field="finetune"></label>'
+              + '<label><input type="checkbox" data-tk-smp-field="loop"> ' + esc(tr('tk_smp_loop')) + '</label>'
+              + '<span class="ss-tk-smp-info" data-tk-smp-info></span></div>'
+              + '<div class="ss-tk-smp-wave" data-tk-smp-wave title="' + esc(tr('tk_smp_drop')) + '"><canvas class="ss-tk-smp-canvas" data-tk-smp-canvas></canvas>'
+              + '<p class="ss-tk-smp-empty" data-tk-smp-empty hidden></p></div>'
+              + '<input type="range" class="ss-tk-smp-scroll" min="0" max="0" step="1" value="0" aria-label="' + esc(tr('tk_smp_scroll')) + '" data-tk-smp-field="scroll">'
+              + '<div class="ss-tk-smp-bar">' + btn('zoom-in', 'tk_smp_zoom_in') + btn('zoom-out', 'tk_smp_zoom_out') + btn('zoom-sel', 'tk_smp_zoom_sel') + btn('zoom-all', 'tk_smp_zoom_all')
+              + '<span class="ss-tk-smp-sep"></span>' + OPS.map(([a, k]) => btn(a, k)).join('')
+              + '<span class="ss-tk-smp-gain">' + btn('gain', 'tk_smp_gain') + '<input type="number" min="0" max="400" step="5" value="100" aria-label="' + esc(tr('tk_smp_gain_pct')) + '" data-tk-smp-field="gain">%</span></div>'
+              + '<div class="ss-tk-smp-bar">' + btn('preview', 'tk_smp_preview') + btn('stop', 'tk_smp_stop')
+              + '<span class="ss-tk-smp-sep"></span>' + btn('import', 'tk_smp_import') + btn('upload', 'tk_smp_upload') + btn('export-wav', 'tk_smp_export_wav') + btn('export-8svx', 'tk_smp_export_8svx')
+              + '<span class="ss-tk-smp-sep"></span>' + btn('record', 'tk_smp_record', ' aria-expanded="false"') + '</div>'
+              + '<div class="ss-tk-smp-rec" data-tk-smp-rec hidden>'
+              + '<label>' + esc(tr('tk_smp_rec_preset')) + ' <select data-tk-smp-field="preset"></select></label>'
+              + '<label>' + esc(tr('tk_smp_rec_note')) + ' <select data-tk-smp-field="note">' + notes + '</select></label>'
+              + '<label>' + esc(tr('tk_smp_rec_length')) + ' <input type="number" min="0.1" max="7.9" step="0.1" value="1" data-tk-smp-field="seconds"></label>'
+              + '<button type="button" class="ss-tk-smp-btn is-primary" data-tk-smp="rec-go"></button></div>'
+              + '</div>';
+      }
+      function fillPresets() {
+          const P = root.SynthStudioPresets, list = field('preset');
+          if (!P || !list) return;
+          const groups = [...P.categories.map((c) => ({ id: c.id, name: tr(c.id) })), { id: 'user', name: tr('user') }];
+          list.innerHTML = groups.map((g) => {
+              const items = P.presets.filter((p) => p.category === g.id);
+              return items.length ? '<optgroup label="' + esc(g.name) + '">' + items.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>').join('') + '</optgroup>' : '';
+          }).join('');
+          if (P.get('lead-square')) list.value = 'lead-square';
+      }
+      function render(container) {
+          if (renderLife) renderLife.abort();
+          renderLife = new AbortController();
+          const rs = { signal: renderLife.signal };
+          box = container;
+          box.innerHTML = template();
+          els = {
+              canvas: box.querySelector('[data-tk-smp-canvas]'), wave: box.querySelector('[data-tk-smp-wave]'), info: box.querySelector('[data-tk-smp-info]'),
+              scroll: field('scroll'), title: box.querySelector('[data-tk-smp-title]'), empty: box.querySelector('[data-tk-smp-empty]'),
+              rec: box.querySelector('[data-tk-smp-rec]'), recGo: box.querySelector('[data-tk-smp="rec-go"]')
+          };
+          box.addEventListener('click', onClick, rs);
+          box.addEventListener('change', onChange, rs);
+          els.scroll.addEventListener('input', () => { view.start = Number(els.scroll.value) | 0; fitView(); draw(); }, rs);
+          els.canvas.addEventListener('pointerdown', onDown, rs);
+          els.canvas.addEventListener('pointermove', onMove, rs);
+          els.canvas.addEventListener('pointerup', onUp, rs);
+          els.canvas.addEventListener('pointercancel', onUp, rs);
+          els.canvas.addEventListener('wheel', onWheel, { signal: renderLife.signal, passive: false });
+          const off = viewCtx.files.onDrop(els.wave, (list) => importFiles(list));
+          if (typeof off === 'function') renderLife.signal.addEventListener('abort', off, { once: true });
+          if (typeof ResizeObserver === 'function') {
+              const ro = new ResizeObserver(() => draw());
+              ro.observe(els.wave);
+              renderLife.signal.addEventListener('abort', () => ro.disconnect(), { once: true });
+          }
+          fillPresets();
+          shown = true;
+          lastSlot = 0;
+          refresh();
+      }
+      function refresh() {
+          if (!els) return;
+          const n = slot(), s = current();
+          if (n !== lastSlot) { lastSlot = n; sel = { a: 0, b: 0 }; view = { start: 0, span: 0 }; stopPreview(); }
+          clampSel();
+          els.title.textContent = tr('tk_smp_slot', { slot: n });
+          const put = (name, v) => {
+              const el = field(name);
+              if (!el || el === document.activeElement) return;
+              if (el.type === 'checkbox') el.checked = !!v; else el.value = String(v);
+          };
+          put('name', s ? s.name : '');
+          put('volume', s ? s.volume : 64);
+          put('finetune', s ? s.finetune : 0);
+          put('loop', !!(s && s.loopLength > 2));
+          const empty = !song() ? tr('tk_smp_no_song') : !s || !s.pcm || !s.pcm.length ? tr('tk_smp_empty') : '';
+          els.empty.textContent = empty;
+          els.empty.hidden = !empty;
+          if (!busy) els.recGo.textContent = tr('tk_smp_rec_go', { slot: n });
+          syncButtons();
+          draw();
+      }
+      function syncButtons() {
+          if (!box) return;
+          const s = current(), len = s && s.pcm ? s.pcm.length : 0, editable = canEdit(), selected = hasSel();
+          for (const b of box.querySelectorAll('[data-tk-smp]')) {
+              const a = b.dataset.tkSmp;
+              let off;
+              if (a === 'copy' || a === 'zoom-sel') off = !selected;
+              else if (a === 'stop') off = !previewing;
+              else if (a === 'paste') off = !editable || !clipboard;
+              else if (NEEDS_SEL.has(a)) off = !editable || !selected;
+              else if (NEEDS_DATA.has(a)) off = !editable || !len;
+              else if (VIEW_ONLY.has(a)) off = !len;
+              else off = !editable;   // import, upload, record, rec-go
+              b.disabled = off;
+          }
+          for (const name of ['name', 'volume', 'finetune']) { const el = field(name); if (el) el.disabled = !editable || !s; }
+          const loop = field('loop');
+          if (loop) loop.disabled = !editable || len < 4;
+      }
+      function onClick(e) {
+          const b = e.target.closest('[data-tk-smp]');
+          if (!b || b.disabled) return;
+          const a = b.dataset.tkSmp;
+          if (a === 'zoom-in') zoom(0.5);
+          else if (a === 'zoom-out') zoom(2);
+          else if (a === 'zoom-all') { view = { start: 0, span: 0 }; fitView(); draw(); }
+          else if (a === 'zoom-sel') { if (hasSel()) { view = { start: sel.a, span: Math.max(32, sel.b - sel.a) }; fitView(); draw(); } }
+          else if (a === 'select-all') { sel = { a: 0, b: pcmOf().length }; syncButtons(); draw(); }
+          else if (a === 'preview') preview();
+          else if (a === 'stop') stopPreview();
+          else if (a === 'import') pick(false);
+          else if (a === 'upload') pick(true);
+          else if (a === 'export-wav') exportAs('wav');
+          else if (a === 'export-8svx') exportAs('8svx');
+          else if (a === 'record') { recordOpen = !recordOpen; els.rec.hidden = !recordOpen; b.setAttribute('aria-expanded', String(recordOpen)); }
+          else if (a === 'rec-go') record();
+          else edit(a);
+      }
+      function onChange(e) {
+          const f = e.target.dataset && e.target.dataset.tkSmpField, s = current();
+          if (!f || f === 'scroll' || !s || !canEdit()) return;
+          if (f === 'name') putProps({ name: C.latinName(e.target.value) });
+          else if (f === 'volume') putProps({ volume: clampInt(e.target.value, 0, 64, s.volume) });
+          else if (f === 'finetune') putProps({ finetune: clampInt(e.target.value, -8, 7, s.finetune) });
+          else if (f === 'loop') {
+              const len = s.pcm.length & ~1;
+              putProps(e.target.checked ? (hasSel() ? C.fitLoop(sel.a, sel.b - sel.a, len) : C.fitLoop(0, len, len)) : { loopStart: 0, loopLength: 2 });
+          }
+      }
+
+      // ---- preview, import, export, record --------------------------------------------------------
+      async function preview() {
+          const s = current();
+          if (!s || !s.pcm.length) return;
+          try {
+              const live = viewCtx.live('editor') || await viewCtx.ensureLive('openmpt', { owner: 'editor' });
+              live.noteOn(PREVIEW_KEY, slot(), PREVIEW_NOTE, 1);
+              previewing = true;
+          } catch (_) { viewCtx.notice(tr('tk_smp_preview_failed')); }
+          syncButtons();
+      }
+      function stopPreview() {
+          if (previewing) { try { const live = viewCtx.live('editor'); if (live) live.noteOff(PREVIEW_KEY); } catch (_) { /* engine gone */ } }
+          previewing = false;
+          syncButtons();
+      }
+      async function pick(upload) {
+          if (!canEdit()) return;
+          let list = null;
+          try { list = upload ? await viewCtx.files.upload({ multiple: false, accept: IMPORT_ACCEPT }) : await viewCtx.files.pickOpen({ multiple: false }); }
+          catch (_) { viewCtx.notice(tr('tk_smp_err_open')); return; }
+          if (list && list.length) importFiles(list);
+      }
+      function importError(file, err) {
+          const code = err && err.code;
+          if (code === 'wav_encoding') return tr('tk_smp_err_encoding', { file, encoding: err.detail });
+          if (code === 'empty') return tr('tk_smp_err_empty', { file });
+          return tr('tk_smp_err_file', { file, reason: (err && (err.detail || err.message)) || '' });
+      }
+      // Spec 11: a failed import names the file and the cause; the slot stays unchanged.
+      function importFiles(list) {
+          const f = list && list[0];
+          if (!f || !canEdit()) return;
+          const file = baseName(f.name);
+          let r;
+          try { r = C.importSample(f.bytes); } catch (err) { viewCtx.notice(importError(file, err)); return; }
+          const n = slot();
+          const put = putSample(n, { name: r.name || file.replace(/\.[^.]+$/, ''), pcm: r.pcm, loopStart: r.loopStart, loopLength: r.loopLength, volume: r.volume, finetune: 0, rate: r.rate });
+          if (!put) return;
+          sel = { a: 0, b: 0 };
+          view = { start: 0, span: 0 };
+          const parts = [tr('tk_smp_imported', { file, slot: n })];
+          if (r.resampledFrom) parts.push(tr('tk_smp_resampled', { from: r.resampledFrom }));
+          if (r.truncated || put.truncated) parts.push(tr('tk_smp_truncated', { file }));
+          viewCtx.notice(parts.join(' '));
+          draw();
+      }
+      async function exportAs(kind) {
+          const s = current();
+          if (!s || !s.pcm.length) return;
+          const n = slot(), rate = rates.get(n) || C.C3_RATE, ext = kind === 'wav' ? 'wav' : '8svx';
+          const bytes = kind === 'wav' ? C.encodeWav(s.pcm, rate)
+              : C.encode8svx({ pcm: s.pcm, loopStart: s.loopStart, loopLength: s.loopLength, rate, volume: s.volume, name: s.name });
+          const base = (s.name || 'sample-' + n).replace(/[^\w.-]+/g, '_');
+          try {
+              const target = await viewCtx.files.pickSave({ defaultName: base + '.' + ext, extension: ext });
+              if (!target) return;
+              await viewCtx.files.write(target, bytes);
+              viewCtx.notice(tr('tk_smp_exported', { file: baseName(target) }));
+          } catch (_) { viewCtx.notice(tr('tk_smp_export_failed')); }
+      }
+      // Spec 5.7: one note of a Synth Studio preset, rendered offline at 16,574 Hz (C-3 plays it at the
+      // original pitch), release tail trimmed, normalised, dithered to 8 bit.
+      async function renderPreset(A, instrument, pitch, seconds) {
+          const ticks = Math.max(1, Math.round(seconds * 960));   // 120 BPM at 480 PPQ = 960 ticks per second
+          const project = { tempo: 120, ppq: 480, tracks: [{ id: 'tk-record', name: 'tk-record', instrument, volume: 1, pan: 0,
+              clips: [{ id: 'tk-record-clip', start: 0, length: ticks, notes: [{ pitch, start: 0, duration: ticks, velocity: 0.9 }] }] }] };
+          let blob;
+          try { blob = await A.renderWav(project, { sampleRate: C.C3_RATE }); }
+          catch (err) { if (err && err.code) throw err; blob = await A.renderWav(project); }   // no 16,574 Hz offline context: render at 44,100 Hz and resample
+          const wav = C.parseWav(new Uint8Array(await blob.arrayBuffer()));
+          return C.finishRecording(wav.rate === C.C3_RATE ? wav.samples : C.resample(wav.samples, wav.rate, C.C3_RATE));
+      }
+      async function record() {
+          if (!canEdit() || !box) return;
+          const A = root.SynthStudioAudio, P = root.SynthStudioPresets;
+          const id = field('preset').value, preset = P && P.get(id);
+          if (!A || !preset) return;
+          const pitch = clampInt(field('note').value, 24, 96, 60);
+          const seconds = Math.max(0.1, Math.min(7.9, Number(field('seconds').value) || 1));
+          const n = slot();
+          busy = true;
+          els.recGo.textContent = tr('tk_smp_rec_busy');
+          syncButtons();
+          try {
+              const pcm = await renderPreset(A, id, pitch, seconds);
+              if (disposed) return;
+              if (!pcm) { viewCtx.notice(tr('tk_smp_rec_silent')); return; }
+              const name = C.latinName(preset.name + ' ' + midiName(pitch));
+              if (putSample(n, { name, pcm, loopStart: 0, loopLength: 2, volume: 64, finetune: 0, rate: C.C3_RATE })) viewCtx.notice(tr('tk_smp_rec_done', { name, slot: n }));
+          } catch (err) {
+              if (!disposed) viewCtx.notice(tr('tk_smp_rec_failed', { error: (err && err.message) || String(err) }));
+          } finally {
+              busy = false;
+              if (!disposed) refresh();
+          }
+      }
+      // Called by the sample browser ("Use" and drag-and-drop).
+      function assign(s, n, name) {
+          const put = putSample(n, s);
+          if (!put) return false;
+          viewCtx.notice(tr('tk_smp_br_used', { name, slot: n }) + (put.truncated ? ' ' + tr('tk_smp_truncated', { file: name }) : ''));
+          return true;
+      }
+
+      function dispose() {
+          if (disposed) return;
+          stopPreview();
+          disposed = true;
+          if (renderLife) renderLife.abort();
+          for (const off of offs.splice(0)) { try { off(); } catch (_) { /* already removed */ } }
+          if (browser) browser.dispose();
+          box = null;
+          els = null;
+      }
+
+      viewCtx.drawer.addTab({
+          id: 'samples-editor', label: tr('tk_smp_tab_editor'), order: 10, render,
+          onShow: () => { shown = true; refresh(); },
+          onHide: () => { shown = false; stopPreview(); }
+      });
+      const browser = root.SynthStudioTrackerSampleBrowser ? root.SynthStudioTrackerSampleBrowser.create(viewCtx, { assign }) : null;
+      const keep = (off) => { if (typeof off === 'function') offs.push(off); };
+      keep(viewCtx.selection.on(() => { if (shown && slot() !== lastSlot) refresh(); }));
+      keep(viewCtx.on('song', () => { if (shown) refresh(); }));
+      keep(viewCtx.on('view', () => stopPreview()));
+      if (viewCtx.signal) viewCtx.signal.addEventListener('abort', dispose, { once: true });
+      return { dispose };
+  }
+
+  root.SynthStudioTrackerSamples = { create };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+;
 /* ui/js/desktop/apps/synth-studio-tracker.js */
 // Synth Studio Tracker panel (plan 0 contract g): toolbar, view switch, drawer, audio boot,
 // document and drafts, keyboard routing. View modules get a ViewContext.
