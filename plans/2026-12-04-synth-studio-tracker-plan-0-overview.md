@@ -800,7 +800,7 @@ Plans 2a-6 were written in parallel against sections 1-4. The names below were a
 - **Other additions:**
   - jam key `smp:preview` (plan 3);
   - `SynthStudioAudio.renderWav(project, {sampleRate})` gains an optional rate, 8000-96000 with default 44100 (plan 3, `synth-studio-audio.js`).
-- **Final tracker bundle order (10 parts):** `files`, `keys`, `lists`, `editor`, `sample-codecs`, `sample-browser`, `samples`, `player`, `content`, then the panel `synth-studio-tracker.js`.
+- **Final tracker bundle order (11 parts):** `files`, `keys`, `lists`, `editor`, `sample-codecs`, `sample-browser`, `samples`, `uade` (plan 5, only on go), `player`, `content`, then the panel `synth-studio-tracker.js`.
 
 ### 5.5 DOM, storage, i18n, tests
 - **DOM:**
@@ -835,3 +835,20 @@ Plans 2a-6 were written in parallel against sections 1-4. The names below were a
 - **Tests:**
   - `TestDesktopSynthStudioBrowser` uses a 300 s page deadline (plan 2b), raised from 180 s.
   - The docs tests are run by exact name from `internal/audit/desktop_features_docs_test.go` (plan 6), not with `-run Docs`.
+
+### 5.6 UADE (plan 5)
+- **Spike first.** Task 1 is the go/no-go spike (`tools/tracker-wasm/uade-spike.mjs`). Its verdict is recorded under `## UADE spike (plan 5)` in `tools/tracker-wasm/README.md`. On no-go, only that record is committed. `ASSETS.engines.uade` stays defined but is never fetched, and plan 6 leaves out its UADE paragraphs.
+- **`uade-players.bin`.** Format `TKUADEP1` (eagleplayers, score, `eagleplayer.conf`, `uaerc`), names at most 248 bytes, mounted at `/uade/<name>`. It is added with `tk_add_file(h, "uade-players.bin", …)`, and bad data returns `TK_E_FORMAT`.
+- **Worker and renderer.** The worker replies `discovered {id, missing: string[]}`: base names, at most 16, reported even when the load failed. `Renderer.discover({bytes, name, files}) → Promise<string[]>`.
+- **Companions module.** `SynthStudioTrackerUade` (`synth-studio-tracker-uade.js`, MIT): `companions(viewCtx, {bytes, name, path, files}) → Promise<{files, missing}>`, plus `MAX_PASSES` and `helpers {merge, pick}`. It is bundled directly before the player. Plan 4's `open()` gets one hook line before the Worker `info` check.
+- **Engine order.** `chooseEngines` returns `['openmpt','uade']` (probe 1 or probe failure), `['hvl']`, or `['uade']` (everything else).
+- **Build script.** New flags `--uade-src`/`--bencode-src`, `--out`, `--no-players`, `--reference-uade`/`--reference-bencode` and `--verify-sources`. `sources.json` entries gain `tree` and `patches`. `--check` then reports 15 files.
+- **`sources.zip`.** Layout `uade/`, `bencodetools/`, `aurago/`, `README-SOURCES.txt`. `--check` fails with `Stale sources.zip` when an `aurago/` input (build script, ABI module, sources.json, glue, patches, export lists, emsdk version) differs from the tree. **After plan 5, any change to those files needs a full vendor build.**
+- **UADE runtime behaviour.**
+  - One song per instance.
+  - LOOP=1 restarts the subsong when UADE reports an end.
+  - Order, row, speed and tempo are 0, pattern is -1 and duration is -1.
+  - The subsong index is `cur - min`.
+  - Filter: 0/4 none, 1/2 A500, 3 A1200.
+  - A core `exit()` surfaces as `TkError(EXIT)` and the instance must be dropped.
+- **Test helpers** reusable later: `p5Fresh()`, `p5Ahx(positions)`, `p5TfmxMdat()`.
