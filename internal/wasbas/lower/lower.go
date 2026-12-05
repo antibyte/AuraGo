@@ -1,0 +1,260 @@
+// Package lower translates a checked WasBas program into verified IR at level L0.
+package lower
+
+import (
+	"fmt"
+
+	"aurago/internal/wasbas/ast"
+	"aurago/internal/wasbas/diag"
+	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/rtlib"
+	"aurago/internal/wasbas/sema"
+	"aurago/internal/wasbas/types"
+)
+
+// internalError is the panic value for lowering bugs; Program turns it into WB9001.
+type internalError struct{ msg string }
+
+func internalf(format string, args ...any) internalError {
+	return internalError{fmt.Sprintf(format, args...)}
+}
+
+// Program lowers a checked program (res.HasErrors() must be false) to verified L0.
+// The rtlib functions it uses are included. Diagnostics are WB9001 only.
+func Program(res *sema.Result) (m *ir.Module, ds []diag.Diagnostic) {
+	defer func() {
+		if r := recover(); r != nil {
+			msg := fmt.Sprint(r)
+			if e, ok := r.(internalError); ok {
+				msg = e.msg
+			}
+			m, ds = nil, []diag.Diagnostic{wb9001(msg)}
+		}
+	}()
+	if res == nil || res.HasErrors() || len(res.Files) == 0 || res.Program == nil || res.Info == nil {
+		return nil, []diag.Diagnostic{wb9001("lower called on a program with errors")}
+	}
+	l := newLowerer(res)
+	l.run()
+	if err := ir.Verify(l.m); err != nil {
+		return nil, []diag.Diagnostic{wb9001("IR verification failed: " + err.Error())}
+	}
+	return l.m, nil
+}
+
+func wb9001(detail string) diag.Diagnostic {
+	return diag.New("WB9001", (&ast.BadExpr{}).Span(), "detail", detail)
+}
+
+type lowerer struct {
+	res     *sema.Result
+	info    *sema.Info
+	prog    *sema.Program
+	m       *ir.Module
+	str     *ir.HeapType
+	file    int
+	checked bool
+
+	stmtIDs  map[ast.Stmt]int
+	usesData bool
+	globals  map[*sema.Symbol]*ir.Global
+	funcs    map[*sema.Proc]*ir.Func
+	structs  map[*types.StructType]*ir.HeapType
+	gen      map[string]*ir.Func
+}
+
+func newLowerer(res *sema.Result) *lowerer {
+	return &lowerer{res: res, info: res.Info, prog: res.Program, checked: res.Program.Options.Checked, stmtIDs: map[ast.Stmt]int{}, globals: map[*sema.Symbol]*ir.Global{}, funcs: map[*sema.Proc]*ir.Func{}, structs: map[*types.StructType]*ir.HeapType{}, gen: map[string]*ir.Func{}}
+}
+
+func (l *lowerer) run() {
+	file := l.res.Files[0]
+	l.m = ir.NewModule(file.Source.Path)
+	l.str = l.m.StrType()
+	l.file = l.m.AddFile(file.Source.Path)
+	l.assignStmtIDs(file)
+	l.declareStructs()
+	for _, g := range l.prog.Globals {
+		l.globals[g] = l.m.AddGlobal("g_"+g.Name, l.irType(g.Type))
+	}
+	for _, s := range l.prog.Statics {
+		owner := ""
+		if s.Proc != nil {
+			owner = s.Proc.Name
+		}
+		l.globals[s] = l.m.AddGlobal("s_"+owner+"_"+s.Name, l.irType(s.Type))
+	}
+	main := l.m.NewFunc("$main", ir.FuncMain, nil, nil)
+	main.Src = l.src(file)
+	l.funcs[l.prog.Main] = main
+	for _, p := range l.prog.Procs {
+		f := l.m.NewFunc(p.Name, ir.FuncUser, l.paramTypes(p), l.resultTypes(p))
+		f.Src = l.src(p.Decl)
+		l.funcs[p] = f
+	}
+	l.lowerProc(l.prog.Main, main)
+	for _, p := range l.prog.Procs {
+		l.lowerProc(p, l.funcs[p])
+	}
+	l.seedRNG()
+}
+
+// assignStmtIDs numbers the executable statements densely in source order (P0-30).
+func (l *lowerer) assignStmtIDs(f *ast.File) {
+	ast.Inspect(f, func(n ast.Node) bool {
+		s, ok := n.(ast.Stmt)
+		if !ok {
+			return true
+		}
+		switch s.(type) {
+		case *ast.ProcDecl, *ast.TypeDecl, *ast.LabelStmt, *ast.DataStmt, *ast.OptionStmt, *ast.ConstStmt, *ast.BadStmt:
+			return true
+		case *ast.ReadStmt, *ast.RestoreStmt:
+			l.usesData = true
+		}
+		l.stmtIDs[s] = l.m.AddStmt(l.stmtInfo(s))
+		return true
+	})
+}
+
+func (l *lowerer) stmtInfo(n ast.Node) ir.StmtInfo {
+	s := n.Span()
+	return ir.StmtInfo{File: l.file, Line: s.Start.Line, Col: s.Start.Col, EndLine: s.End.Line, EndCol: s.End.Col}
+}
+
+func (l *lowerer) src(n ast.Node) *ir.StmtInfo {
+	si := l.stmtInfo(n)
+	return &si
+}
+
+// irType maps a BASIC type to its IR type.
+func (l *lowerer) irType(t types.Type) ir.Type {
+	if t == nil {
+		panic(internalf("missing type"))
+	}
+	switch t.Kind() {
+	case types.Integer, types.Boolean:
+		return ir.I32
+	case types.Long:
+		return ir.I64
+	case types.Single:
+		return ir.F32
+	case types.Double:
+		return ir.F64
+	case types.String:
+		return ir.Ref(l.str)
+	case types.Array:
+		a := t.(*types.ArrayType)
+		return ir.Ref(l.m.ArrayType(l.irType(a.Elem), a.Rank))
+	case types.Struct:
+		h := l.structs[t.(*types.StructType)]
+		if h == nil {
+			panic(internalf("TYPE %s is not declared", t))
+		}
+		return ir.Ref(h)
+	}
+	panic(internalf("type %s has no IR form", t))
+}
+
+// copyOut reports whether a parameter's final value is returned to the caller (P0-10).
+func copyOut(s *sema.Symbol) bool {
+	if s.Param == nil || !s.Param.ByRef || s.Param.Array {
+		return false
+	}
+	k := s.Type.Kind()
+	return k != types.Struct && k != types.Array
+}
+
+func (l *lowerer) paramTypes(p *sema.Proc) []ir.Type {
+	var ts []ir.Type
+	for _, s := range p.Params {
+		ts = append(ts, l.irType(s.Type))
+	}
+	return ts
+}
+
+func (l *lowerer) resultTypes(p *sema.Proc) []ir.Type {
+	var ts []ir.Type
+	if p.Result != nil {
+		ts = append(ts, l.irType(p.Result.Type))
+	}
+	for _, s := range p.Params {
+		if copyOut(s) {
+			ts = append(ts, l.irType(s.Type))
+		}
+	}
+	return ts
+}
+
+func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
+	fs := newFnState(l, p, f)
+	entry := f.Entry()
+	fs.sealed[entry] = true
+	fs.b = entry
+	for i, s := range p.Params {
+		fs.writeVar(s, entry.Params[i])
+	}
+	if f.Kind == ir.FuncMain {
+		fs.mainPrologue()
+	}
+	fs.copyInParams()
+	fs.exit = f.NewBlock()
+	fs.stmts(p.Body)
+	fs.finishLabels()
+	fs.jump(fs.exit)
+	fs.seal(fs.exit)
+	fs.b = fs.exit
+	fs.exit.SetReturn(fs.results()...)
+	f.RemoveUnreachable()
+}
+
+func (fs *fnState) results() []*ir.Value {
+	var out []*ir.Value
+	if fs.proc.Result != nil {
+		out = append(out, fs.readVar(fs.proc.Result))
+	}
+	for _, s := range fs.proc.Params {
+		if copyOut(s) {
+			out = append(out, fs.readVar(s))
+		}
+	}
+	return out
+}
+
+// mainPrologue initializes ref globals and statics at program start.
+func (fs *fnState) mainPrologue() {
+	l := fs.l
+	all := append(append([]*sema.Symbol(nil), l.prog.Globals...), l.prog.Statics...)
+	for _, s := range all {
+		g := l.globals[s]
+		var v *ir.Value
+		switch {
+		case s.Storage == sema.StorageStatic && s.Const != nil:
+			v = fs.convert(fs.constVal(*s.Const), s.Const.Type, s.Type)
+		case g.Type.Kind == ir.KRef:
+			v = fs.zero(s.Type)
+		default:
+			continue
+		}
+		fs.v(ir.OpGlobalSet, ir.Void, v).Global = g
+	}
+	fs.initData()
+}
+
+// seedRNG makes $main call rt_rnd_seed(0.0) first whenever an RNG function is present (P0-23).
+func (l *lowerer) seedRNG() {
+	for _, n := range []string{"$rt_rnd", "$rt_rnd_arg", "$rt_rnd_seed", "$rt_randomize_timer"} {
+		if l.m.FuncByName(n) == nil {
+			continue
+		}
+		entry := l.m.Entry.Entry()
+		z := entry.InsertValue(0, ir.OpConstF64, ir.F64)
+		z.AuxF = 0
+		entry.InsertValue(1, ir.OpCall, ir.Void, z).Func = rtlib.Require(l.m, "rt_rnd_seed")
+		return
+	}
+}
+
+func (fs *fnState) todo(n ast.Node) {
+	panic(internalf("%T is not lowered yet", n))
+}

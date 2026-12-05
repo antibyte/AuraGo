@@ -1,0 +1,440 @@
+package lower
+
+import (
+	"aurago/internal/wasbas/ast"
+	"aurago/internal/wasbas/builtins"
+	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/sema"
+	"aurago/internal/wasbas/types"
+)
+
+var cmpOps = map[ast.BinaryOp]ir.Op{ast.BinEq: ir.OpEq, ast.BinNe: ir.OpNe, ast.BinLt: ir.OpLt, ast.BinLe: ir.OpLe, ast.BinGt: ir.OpGt, ast.BinGe: ir.OpGe}
+
+// exprT lowers e, applies sema's implicit conversion and returns the value with its type.
+func (fs *fnState) exprT(e ast.Expr) (*ir.Value, types.Type) {
+	v, t := fs.natural(e)
+	if to, ok := fs.l.info.Convert[e]; ok && to != nil {
+		v, t = fs.convert(v, t, to), to
+	}
+	return v, t
+}
+
+func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
+	info := fs.l.info
+	if c, ok := info.Consts[e]; ok {
+		return fs.constVal(c), c.Type
+	}
+	switch e := e.(type) {
+	case *ast.ParenExpr:
+		return fs.exprT(e.X)
+	case *ast.Ident:
+		return fs.ident(e)
+	case *ast.UnaryExpr:
+		return fs.unary(e)
+	case *ast.BinaryExpr:
+		if e.Op == ast.BinAndAlso || e.Op == ast.BinOrElse {
+			return fs.shortCircuit(e), types.TBoolean
+		}
+		a, at := fs.exprT(e.X)
+		b, bt := fs.exprT(e.Y)
+		return fs.binary(e.Op, a, at, b, bt)
+	case *ast.CallExpr:
+		if _, ok := info.Indexes[e]; ok {
+			lv := fs.elemLval(e)
+			return lv.load(), lv.t
+		}
+		if c := info.Calls[e]; c != nil {
+			return fs.call(c)
+		}
+	case *ast.SelectorExpr:
+		lv := fs.fieldLval(e)
+		return lv.load(), lv.t
+	case *ast.IntLit:
+		if t := info.Types[e]; t != nil && t.Kind() == types.Long {
+			return fs.i64(int64(e.Value)), types.TLong
+		}
+		return fs.i32(int64(e.Value)), types.TInteger
+	case *ast.FloatLit:
+		if t := info.Types[e]; t != nil && t.Kind() == types.Single {
+			return fs.f32(e.Value), types.TSingle
+		}
+		return fs.f64(e.Value), types.TDouble
+	case *ast.StringLit:
+		return fs.strConst(e.Value), types.TString
+	case *ast.BoolLit:
+		if e.Value {
+			return fs.i32(-1), types.TBoolean
+		}
+		return fs.i32(0), types.TBoolean
+	}
+	panic(internalf("expression %T is not lowered", e))
+}
+
+func (fs *fnState) ident(e *ast.Ident) (*ir.Value, types.Type) {
+	info := fs.l.info
+	if p := info.Results[e]; p != nil && p.Result != nil {
+		return fs.load(p.Result), p.Result.Type
+	}
+	if c := info.Calls[e]; c != nil {
+		return fs.call(c)
+	}
+	sym := fs.symOf(e)
+	if sym.Kind == sema.SymConst && sym.Const != nil {
+		return fs.constVal(*sym.Const), sym.Const.Type
+	}
+	if sym.Kind == sema.SymBuiltin && sym.Builtin != nil && sym.Builtin.Const != nil {
+		return fs.constVal(*sym.Builtin.Const), sym.Builtin.Const.Type
+	}
+	return fs.load(sym), sym.Type
+}
+
+func (fs *fnState) unary(e *ast.UnaryExpr) (*ir.Value, types.Type) {
+	v, t := fs.exprT(e.X)
+	it := fs.l.irType(t)
+	switch e.Op {
+	case ast.UnaryPlus:
+		return v, t
+	case ast.UnaryNeg:
+		if it.IsInt() && fs.l.checked {
+			fs.check(ir.ArithNeg, v)
+		}
+		return fs.v(ir.OpNeg, it, v), t
+	}
+	return fs.v(ir.OpNot, it, v), t
+}
+
+// binary lowers a binary operator on evaluated operands (also used by compound assignment).
+func (fs *fnState) binary(op ast.BinaryOp, a *ir.Value, at types.Type, b *ir.Value, bt types.Type) (*ir.Value, types.Type) {
+	switch op {
+	case ast.BinConcat:
+		return fs.rt("rt_str_concat", fs.toStr(a, at), fs.toStr(b, bt)), types.TString
+	case ast.BinPow:
+		return fs.rt("rt_pow", fs.convert(a, at, types.TDouble), fs.convert(b, bt, types.TDouble)), types.TDouble
+	case ast.BinAdd, ast.BinSub, ast.BinMul:
+		if op == ast.BinAdd && at.Kind() == types.String {
+			return fs.rt("rt_str_concat", a, b), types.TString
+		}
+		t := types.Promote(at, bt)
+		it := fs.l.irType(t)
+		x, y := fs.convert(a, at, t), fs.convert(b, bt, t)
+		irop, kind := ir.OpAdd, ir.ArithAdd
+		if op == ast.BinSub {
+			irop, kind = ir.OpSub, ir.ArithSub
+		} else if op == ast.BinMul {
+			irop, kind = ir.OpMul, ir.ArithMul
+		}
+		if it.IsInt() && fs.l.checked {
+			fs.check(kind, x, y)
+		}
+		return fs.v(irop, it, x, y), t
+	case ast.BinDiv:
+		var t types.Type = types.TDouble
+		if at.Kind() == types.Single && bt.Kind() == types.Single {
+			t = types.TSingle
+		}
+		return fs.v(ir.OpDivF, fs.l.irType(t), fs.convert(a, at, t), fs.convert(b, bt, t)), t
+	case ast.BinIntDiv, ast.BinMod:
+		var t types.Type = types.TLong
+		if at.Kind() == types.Integer && bt.Kind() == types.Integer {
+			t = types.TInteger
+		}
+		it := fs.l.irType(t)
+		x, y := fs.convert(a, at, t), fs.convert(b, bt, t)
+		fs.v(ir.OpCheckDivZero, ir.Void, y, fs.stmtVal())
+		if op == ast.BinMod {
+			return fs.v(ir.OpRemS, it, x, y), t
+		}
+		if fs.l.checked {
+			fs.check(ir.ArithDivS, x, y)
+		}
+		return fs.v(ir.OpDivS, it, x, y), t
+	case ast.BinAnd, ast.BinOr, ast.BinXor, ast.BinEqv, ast.BinImp:
+		return fs.logic(op, a, at, b, bt)
+	}
+	if irop, ok := cmpOps[op]; ok {
+		return fs.compare(irop, a, at, b, bt), types.TBoolean
+	}
+	panic(internalf("binary operator %d is not lowered", op))
+}
+
+func intOf(t types.Type) types.Type {
+	if t.Kind() == types.Boolean {
+		return types.TInteger
+	}
+	return t
+}
+
+// compare returns a Boolean (-1/0); strings compare ordinally through rt_str_cmp.
+func (fs *fnState) compare(op ir.Op, a *ir.Value, at types.Type, b *ir.Value, bt types.Type) *ir.Value {
+	var c *ir.Value
+	if at.Kind() == types.String {
+		c = fs.v(op, ir.I32, fs.rt("rt_str_cmp", a, b), fs.i32(0))
+	} else {
+		t := types.Promote(intOf(at), intOf(bt))
+		c = fs.v(op, ir.I32, fs.convert(a, at, t), fs.convert(b, bt, t))
+	}
+	return fs.v(ir.OpNeg, ir.I32, c)
+}
+
+// logic lowers And/Or/Xor/Eqv/Imp: Boolean when both sides are Boolean, else on the promoted integer type.
+func (fs *fnState) logic(op ast.BinaryOp, a *ir.Value, at types.Type, b *ir.Value, bt types.Type) (*ir.Value, types.Type) {
+	var t types.Type = types.TBoolean
+	if at.Kind() != types.Boolean || bt.Kind() != types.Boolean {
+		t = types.Promote(intOf(at), intOf(bt))
+	}
+	it := fs.l.irType(t)
+	x, y := fs.convert(a, at, t), fs.convert(b, bt, t)
+	switch op {
+	case ast.BinAnd:
+		return fs.v(ir.OpAnd, it, x, y), t
+	case ast.BinOr:
+		return fs.v(ir.OpOr, it, x, y), t
+	case ast.BinXor:
+		return fs.v(ir.OpXor, it, x, y), t
+	case ast.BinEqv:
+		return fs.v(ir.OpNot, it, fs.v(ir.OpXor, it, x, y)), t
+	}
+	return fs.v(ir.OpOr, it, fs.v(ir.OpNot, it, x), y), t
+}
+
+// shortCircuit lowers AndAlso/OrElse to a Boolean through a temporary SSA variable.
+func (fs *fnState) shortCircuit(e *ast.BinaryExpr) *ir.Value {
+	tmp := &tempVar{t: types.TBoolean}
+	isAnd := e.Op == ast.BinAndAlso
+	c := fs.cond(e.X)
+	short := int64(0)
+	if !isAnd {
+		short = -1
+	}
+	fs.writeVar(tmp, fs.i32(short))
+	rhs, done := fs.f.NewBlock(), fs.f.NewBlock()
+	if isAnd {
+		fs.cur().SetIf(c, ir.Edge{To: rhs}, ir.Edge{To: done})
+	} else {
+		fs.cur().SetIf(c, ir.Edge{To: done}, ir.Edge{To: rhs})
+	}
+	fs.seal(rhs)
+	fs.b = rhs
+	fs.writeVar(tmp, fs.boolOf(e.Y))
+	fs.jump(done)
+	fs.seal(done)
+	fs.b = done
+	return fs.readVar(tmp)
+}
+
+// truth returns i32 1/0 for v != 0.
+func (fs *fnState) truth(v *ir.Value, t types.Type) *ir.Value {
+	return fs.v(ir.OpNe, ir.I32, v, fs.zeroIR(fs.l.irType(t)))
+}
+
+// cond lowers a condition to an i32 that is non-zero for true.
+func (fs *fnState) cond(e ast.Expr) *ir.Value {
+	v, t := fs.exprT(e)
+	if k := t.Kind(); k == types.Boolean || k == types.Integer {
+		return v
+	}
+	return fs.truth(v, t)
+}
+
+// boolOf lowers e to a Boolean -1/0.
+func (fs *fnState) boolOf(e ast.Expr) *ir.Value {
+	v, t := fs.exprT(e)
+	if t.Kind() == types.Boolean {
+		return v
+	}
+	return fs.v(ir.OpNeg, ir.I32, fs.truth(v, t))
+}
+
+// convert performs a numeric/Boolean conversion; identical types are a no-op.
+func (fs *fnState) convert(v *ir.Value, from, to types.Type) *ir.Value {
+	if to == nil || from == nil || types.Identical(from, to) {
+		return v
+	}
+	fk := from.Kind()
+	if fk == types.Boolean {
+		fk = types.Integer
+	}
+	switch to.Kind() {
+	case types.Integer:
+		switch fk {
+		case types.Integer:
+			return v
+		case types.Long:
+			fs.v(ir.OpCheckNarrow, ir.Void, v, fs.stmtVal())
+			return fs.v(ir.OpWrap, ir.I32, v)
+		case types.Single, types.Double:
+			return fs.f2i(v, ir.KI32)
+		}
+	case types.Long:
+		switch fk {
+		case types.Integer:
+			return fs.v(ir.OpExtendS, ir.I64, v)
+		case types.Single, types.Double:
+			return fs.f2i(v, ir.KI64)
+		}
+	case types.Single:
+		switch fk {
+		case types.Integer, types.Long:
+			return fs.v(ir.OpI2F, ir.F32, v)
+		case types.Double:
+			return fs.v(ir.OpF2F, ir.F32, v)
+		}
+	case types.Double:
+		switch fk {
+		case types.Integer, types.Long:
+			return fs.v(ir.OpI2F, ir.F64, v)
+		case types.Single:
+			return fs.v(ir.OpF2F, ir.F64, v)
+		}
+	case types.Boolean:
+		if types.IsNumeric(from) {
+			return fs.v(ir.OpNeg, ir.I32, fs.truth(v, from))
+		}
+	}
+	panic(internalf("cannot convert %s to %s", from, to))
+}
+
+// f2i rounds half to even with a range check (error 6).
+func (fs *fnState) f2i(v *ir.Value, k ir.Kind) *ir.Value {
+	c := fs.v(ir.OpCheckF2I, ir.Void, v, fs.stmtVal())
+	c.AuxInt = int64(k)
+	t := ir.I32
+	if k == ir.KI64 {
+		t = ir.I64
+	}
+	return fs.v(ir.OpF2I, t, v)
+}
+
+// toStr is the Str conversion used by & (P0-3).
+func (fs *fnState) toStr(v *ir.Value, t types.Type) *ir.Value {
+	switch t.Kind() {
+	case types.Integer:
+		return fs.rt("rt_str_i32", v)
+	case types.Long:
+		return fs.rt("rt_str_i64", v)
+	case types.Single:
+		return fs.host("wb.fmt_f32", v)
+	case types.Double:
+		return fs.host("wb.fmt_f64", v)
+	case types.Boolean:
+		return fs.rt("rt_str_bool", v)
+	case types.String:
+		return v
+	}
+	panic(internalf("cannot convert %s to String", t))
+}
+
+func (fs *fnState) call(c *sema.Call) (*ir.Value, types.Type) {
+	if c.Kind == sema.CallUser {
+		return fs.userCall(c)
+	}
+	return fs.builtinCall(c)
+}
+
+func (fs *fnState) builtinCall(c *sema.Call) (*ir.Value, types.Type) {
+	ov := c.Overload
+	if ov == nil || ov.Bind == builtins.BindConst {
+		if c.Builtin != nil && c.Builtin.Const != nil {
+			return fs.constVal(*c.Builtin.Const), c.Builtin.Const.Type
+		}
+		panic(internalf("builtin call without an overload"))
+	}
+	args, ts := fs.args(c, ov.Params)
+	switch ov.Bind {
+	case builtins.BindIntrinsic:
+		return fs.intrinsic(ov.Target, args, ts)
+	case builtins.BindRtlib:
+		if ov.Stmt {
+			args = append(args, fs.stmtVal())
+		}
+		return fs.rt(ov.Target, args...), ov.Result
+	case builtins.BindHost:
+		v := fs.host(ov.Target, args...)
+		if ov.ErrCode {
+			fs.raiseIfNonZero(v)
+			return nil, types.TVoid
+		}
+		return v, ov.Result
+	}
+	panic(internalf("builtin %s cannot be called here", c.Builtin.Name))
+}
+
+// args evaluates builtin arguments (or their defaults) and converts them to the parameter types.
+func (fs *fnState) args(c *sema.Call, params []builtins.Param) ([]*ir.Value, []types.Type) {
+	vals := make([]*ir.Value, len(params))
+	ts := make([]types.Type, len(params))
+	for i, p := range params {
+		var v *ir.Value
+		var t types.Type
+		switch {
+		case i < len(c.Args) && c.Args[i] != nil:
+			v, t = fs.exprT(c.Args[i])
+		case i < len(c.Defaults) && c.Defaults[i] != nil:
+			v, t = fs.constVal(*c.Defaults[i]), c.Defaults[i].Type
+		case p.Default != nil:
+			v, t = fs.constVal(*p.Default), p.Default.Type
+		default:
+			panic(internalf("missing argument %d", i+1))
+		}
+		if p.Type != nil {
+			v, t = fs.convert(v, t, p.Type), p.Type
+		}
+		vals[i], ts[i] = v, t
+	}
+	return vals, ts
+}
+
+// intrinsic lowers the BindIntrinsic builtins of Part 0 §4.6.
+func (fs *fnState) intrinsic(name string, args []*ir.Value, ts []types.Type) (*ir.Value, types.Type) {
+	if name == "lbound" || name == "ubound" {
+		return fs.bound(name, args, ts), types.TInteger
+	}
+	x, t := args[0], ts[0]
+	it := fs.l.irType(t)
+	isF := types.IsFloat(t)
+	switch name {
+	case "len":
+		v := fs.v(ir.OpDataLen, ir.I32, x)
+		v.Heap = fs.l.str
+		return v, types.TInteger
+	case "abs":
+		if isF {
+			return fs.v(ir.OpAbsF, it, x), t
+		}
+		if fs.l.checked {
+			fs.check(ir.ArithAbs, x)
+		}
+		neg := fs.v(ir.OpNeg, it, x)
+		return fs.v(ir.OpSelect, it, fs.v(ir.OpLt, ir.I32, x, fs.zeroIR(it)), neg, x), t
+	case "sgn":
+		z := fs.zeroIR(it)
+		gt := fs.v(ir.OpGt, ir.I32, x, z)
+		lt := fs.v(ir.OpLt, ir.I32, x, z)
+		return fs.v(ir.OpSub, ir.I32, gt, lt), types.TInteger
+	case "int", "fix":
+		if !isF {
+			return x, t
+		}
+		op := ir.OpFloor
+		if name == "fix" {
+			op = ir.OpTrunc
+		}
+		return fs.v(op, it, x), t
+	case "cint":
+		return fs.convert(x, t, types.TInteger), types.TInteger
+	case "clng":
+		return fs.convert(x, t, types.TLong), types.TLong
+	case "csng":
+		return fs.convert(x, t, types.TSingle), types.TSingle
+	case "cdbl":
+		return fs.convert(x, t, types.TDouble), types.TDouble
+	case "min", "max":
+		y := args[1]
+		op := ir.OpLt
+		if name == "max" {
+			op = ir.OpGt
+		}
+		return fs.v(ir.OpSelect, it, fs.v(op, ir.I32, y, x), y, x), t
+	}
+	panic(internalf("unknown intrinsic %s", name))
+}
