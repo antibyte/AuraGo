@@ -130,7 +130,12 @@
               },
               onEnded: () => { if (lives.get(owner) === rec) refresh(); },
               onCrash: () => { if (lives.get(owner) === rec) { closeLive(owner); fail('tk_err_crash'); } },
-              onError: err => { if (lives.get(owner) === rec) { console.warn('tracker engine error', err); say(fmt('tk_err_engine', { engine })); } }
+              onError: (code, info) => {
+                  if (lives.get(owner) !== rec) return;
+                  if (code === 10) { closeLive(owner); fail('tk_err_engine', { engine }); return; }
+                  console.warn('tracker engine error', code, info);
+                  say(fmt('tk_err_engine', { engine }));
+              }
           });
           lives.set(owner, rec);
           refresh();
@@ -209,7 +214,10 @@
           editRev++;
           const rec = lives.get('editor');
           if (rec && rec.ready && editorLoaded && !loadingSong) {
-              for (const s of syncs || []) { try { rec.live.applySync(s, editor); } catch (err) { console.error(err); } }
+              for (const s of syncs || []) {
+                  if (s && s.type === 'reload') { loadSong(); continue; }
+                  try { rec.live.applySync(s, editor); } catch (err) { console.error(err); }
+              }
           }
           clampSelection();
           scheduleDraft();
@@ -281,7 +289,10 @@
           try { if (!path) path = await files.pickSave({ defaultName: docName() + '.mod', extension: 'mod' }); } catch (err) { console.error(err); say(tr('tk_err_file')); return false; }
           if (!path || disposed) return false;
           const rev = editRev;
-          try { await files.write(path, bytes); } catch (err) { console.error(err); say(tr('tk_err_save')); return false; }
+          try { const res = await files.write(path, bytes); path = (res && res.path) || path; } catch (err) {
+              if (err && err.name === 'AbortError') return false;
+              console.error(err); say(tr('tk_err_save')); return false;
+          }
           doc.path = path; doc.name = baseName(path);
           if (rev === editRev) {
               editor.markSaved(); forcedDirty = false;
@@ -507,7 +518,7 @@
       // ---- view context and modules ----
       const viewCtx = {
           tr, esc, fmt, signal: sig, notice: say, confirm: ask, readonly, blocked, root: tk, host: Host, files,
-          ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1), beforePlay, docName,
+          active: () => active && !disposed, ensureLive, live, editor: () => editor, apply, undo: () => history(-1), redo: () => history(1), beforePlay, docName,
           selection, drawer: { addTab }, toolbar: { addAction }, view: () => prefs.view, setView, openBytes, on
       };
       if (window.SynthStudioTrackerEditor) modules.editor = window.SynthStudioTrackerEditor.create(viewCtx, q('[data-tk-viewhost="editor"]'));

@@ -318,6 +318,7 @@
       function midiNote(pitch, on) {
           const id = 'midi:' + pitch;
           if (!on) { release(id); return; }
+          if (!v.active()) return;
           const note = K.midiToNote(pitch);
           if (!note) return;
           jam(id, note);
