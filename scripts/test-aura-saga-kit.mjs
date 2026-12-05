@@ -2,13 +2,17 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT_DIR, APP_DIR, MODULES, loadCore, check, summary, scanCore, readJson } from './aura-saga-test-kit.mjs';
+import { ROOT_DIR, APP_DIR, MODULES, CORE_MODULES, DOM_MODULES, loadCore, check, summary, scanCore, scanDom, probeLang, readJson } from './aura-saga-test-kit.mjs';
 
 const SG = loadCore(['core', 'rng']);
 const j = (v) => JSON.parse(JSON.stringify(v));
 
 const EXPECTED_MODULES = ['core', 'rng', 'pack-schema', 'pack', 'rules', 'text', 'world', 'state', 'dialogue',
     'commands', 'engine', 'triggers', 'lexicon', 'parser', 'director', 'ai-validate', 'save-core'];
+const NEW_CORE = ['words', 'sentence', 'offers', 'scene', 'pacing', 'interlude', 'log-core', 'prefs'];
+const NEW_DOM = ['kit', 'net', 'i18n', 'save', 'art', 'stage-paint', 'stage-grade', 'stage-fx', 'stage-sprites', 'stage',
+    'audio-synth', 'audio-music', 'audio-ambience', 'audio', 'ui-log', 'ui-input', 'ui-actions', 'ui-hud', 'ui-panels',
+    'ui-page', 'ui-shelf', 'ui-menu', 'flow-queue', 'flow-play', 'flow', 'app'];
 
 await check('namespace constants', () => {
     assert.equal(SG.VERSION, 1);
@@ -109,19 +113,65 @@ await check('rng int range and pick', () => {
     assert.equal(s.pick([]), undefined);
 });
 
-await check('modules.json lists the 17 core modules in order', () => {
+await check('modules.json lists 51 rows: 25 core, then 26 dom with app last', () => {
     const manifest = readJson('assets/aura-saga/modules.json');
     assert.equal(manifest.version, 1);
     assert.equal(manifest.base, '/js/desktop/apps/aura-saga/');
-    assert.deepEqual(manifest.modules.map((m) => m.file), EXPECTED_MODULES.map((n) => n + '.js'));
-    assert.ok(manifest.modules.every((m) => m.kind === 'core'));
-    assert.deepEqual(MODULES, EXPECTED_MODULES);
+    assert.equal(manifest.modules.length, 51);
+    const names = EXPECTED_MODULES.concat(NEW_CORE, NEW_DOM);
+    assert.deepEqual(manifest.modules.map((m) => m.file), names.map((n) => n + '.js'));
+    assert.deepEqual(manifest.modules.map((m) => m.kind), names.map((n) => (NEW_DOM.includes(n) ? 'dom' : 'core')));
+    assert.deepEqual(MODULES, names);
+    assert.equal(CORE_MODULES.length, 25);
+    assert.equal(DOM_MODULES.length, 26);
+    assert.equal(DOM_MODULES[DOM_MODULES.length - 1], 'app');
 });
 
-await check('scanCore finds no violation in existing modules', () => {
-    const present = MODULES.filter((n) => fs.existsSync(path.join(ROOT_DIR, APP_DIR, n + '.js')));
-    assert.ok(present.includes('core') && present.includes('rng'));
-    for (const name of present) assert.deepEqual(scanCore(name), [], name);
+await check('scanCore finds no violation in the core modules', () => {
+    for (const name of CORE_MODULES) {
+        assert.ok(fs.existsSync(path.join(ROOT_DIR, APP_DIR, name + '.js')), name + ' is missing');
+        assert.deepEqual(scanCore(name), [], name);
+    }
+});
+
+await check('scanDom finds no violation in the dom modules', () => {
+    for (const name of DOM_MODULES) {
+        assert.ok(fs.existsSync(path.join(ROOT_DIR, APP_DIR, name + '.js')), name + ' is missing');
+        assert.deepEqual(scanDom(name), [], name);
+    }
+});
+
+await check('scanDom rules: header, loader line, seams, forbidden constructs', () => {
+    const LOADER = "})(typeof window !== 'undefined' ? window : globalThis);";
+    const mod = (name, body, tag = 'DOM.') => '/* AuraSaga ' + name + ': does a thing. ' + tag + ' */\n(function (root) {\n' + body + '\n' + LOADER + '\n';
+    assert.deepEqual(scanDom('net', mod('net', "    fetch('x');")), []);
+    assert.deepEqual(scanDom('net', mod('net', '    const i = new Image();')), []);
+    assert.equal(scanDom('stage', mod('stage', "    fetch('x');")).length, 1);
+    assert.equal(scanDom('stage', mod('stage', '    new Image();')).length, 1);
+    assert.deepEqual(scanDom('save', mod('save', '    localStorage.getItem(1);')), []);
+    assert.equal(scanDom('net', mod('net', '    localStorage.getItem(1);')).length, 1);
+    assert.deepEqual(scanDom('audio', mod('audio', '    new AudioContext();')), []);
+    assert.equal(scanDom('audio-music', mod('audio-music', '    new AudioContext();')).length, 1);
+    for (const code of ['document.createElement(1);', 'setTimeout(f, 1);', 'setInterval(f, 1);', 'requestAnimationFrame(f);',
+        'performance.now();', 'Date.now();', 'Math.random();', 'matchMedia(q);', 'new ResizeObserver(f);', 'Intl.DateTimeFormat();']) {
+        assert.deepEqual(scanDom('kit', mod('kit', '    ' + code)), [], 'kit ' + code);
+        assert.equal(scanDom('ui-log', mod('ui-log', '    ' + code)).length, 1, 'ui-log ' + code);
+    }
+    for (const code of ['x.innerHTML = 1;', 'x.outerHTML = 1;', 'x.insertAdjacentHTML(1);', 'document.write(1);', 'eval(1);',
+        'new Function(1);', 'import(1);', 'new XMLHttpRequest();', "const u = 'http://a';", "const u = 'https://a';"]) {
+        assert.ok(scanDom('kit', mod('kit', '    ' + code)).length >= 1, code);
+    }
+    assert.equal(scanDom('ui-log', mod('ui-log', '', 'DOM-free.')).length, 1);
+    assert.equal(scanDom('ui-log', mod('kit', '')).length, 1);
+    assert.equal(scanDom('ui-log', '/* AuraSaga ui-log: x. DOM. */\n(function (root) {\n})();\n').length, 1);
+    assert.equal(scanDom('ui-log', mod('ui-log', '    // x\n'.repeat(700))).length, 1);
+    assert.equal(scanCore('words', mod('words', '', 'DOM-free.')).length, 0);
+});
+
+await check('probeLang fails clearly while SG.words.lang does not exist', () => {
+    const lang = SG.words && SG.words.lang;
+    if (typeof lang === 'function') return;
+    assert.throws(() => probeLang(SG), /SG\.words\.lang is missing/);
 });
 
 await check('sandbox blocks Math.random and Date.now', () => {
