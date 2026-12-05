@@ -1,0 +1,13 @@
+{
+  "id": "life",
+  "order": 3,
+  "tags": ["simulation", "animation", "arrays"],
+  "title": {
+    "en": "Game of Life",
+    "de": "Spiel des Lebens"
+  },
+  "description": {
+    "en": "Conway's Game of Life on a field that wraps around at its edges: a Gosper glider gun fires gliders for 120 generations. Q quits.",
+    "de": "Conways Spiel des Lebens auf einem Feld, das an den Rändern umläuft: Eine Gosper-Gleiterkanone schießt 120 Generationen lang Gleiter. Q beendet."
+  }
+}

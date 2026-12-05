@@ -1,0 +1,13 @@
+{
+  "id": "hanoi",
+  "order": 4,
+  "tags": ["recursion", "animation"],
+  "title": {
+    "en": "Towers of Hanoi",
+    "de": "Türme von Hanoi"
+  },
+  "description": {
+    "en": "Six discs move from peg A to peg C in 63 moves, the minimum. Recursion finds the moves, and every move is animated.",
+    "de": "Sechs Scheiben wandern in 63 Zügen, dem Minimum, von Stab A nach Stab C. Die Rekursion findet die Züge, und jeder Zug ist animiert."
+  }
+}
