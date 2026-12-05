@@ -1066,6 +1066,8 @@ calls.length = 0;
 r = await api.companions(ctx({ confirm: false }), req(''));
 assert.deepEqual([r.files, r.missing], [[], ['smpl.tktest']], 'declined: the name stays missing');
 assert.ok(!calls.some((c) => c[0] === 'upload'), 'no upload after a decline');
+r = await api.companions(ctx({ siblings: [{ name: 'smpl.tktest', bytes: new Uint8Array(api.MAX_COMPANION_BYTES + 1) }] }), req('Documents/Synth Studio/mdat.tktest'));
+assert.deepEqual([r.files, r.missing], [[], ['smpl.tktest']], 'a found file over the byte budget is not merged');
 }
 
 function p5PlayerHook() {
@@ -1103,6 +1105,38 @@ async function p6Clips() {
   assert.equal(typeof Host.audioBufferOfWav, 'function');
   assert.equal(Host.clips.buffer(tk), null, 'an empty cache has no buffer');
   assert.equal(Host.clips.failed(tk), false);
+  // A second prepare() of a clip that is still rendering waits for that render.
+  let release;
+  const gate = new Promise((res) => { release = res; });
+  class SlowWorker {
+    postMessage(m) {
+      const reply = (d) => setImmediate(() => this.onmessage && this.onmessage({ data: d }));
+      if (m.type === 'init') reply({ type: 'ready' });
+      else if (m.type === 'engine') reply({ type: 'engineReady', engine: m.engine });
+      else if (m.type === 'render') gate.then(() => reply({ type: 'rendered', id: m.id, wav: new ArrayBuffer(44 + 16), frames: 4, rate: 44100 }));
+    }
+    terminate() {}
+  }
+  const restore = p2aSwap({
+    Worker: SlowWorker,
+    AudioBuffer: globalThis.AudioBuffer || class { constructor(o) { this.ch = [new Float32Array(o.length), new Float32Array(o.length)]; } getChannelData(i) { return this.ch[i]; } },
+    fetch: async () => ({ ok: true, arrayBuffer: async () => new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]).buffer })
+  });
+  try {
+    const proj = { tracks: [{ clips: [tk] }] };
+    const first = Host.clips.prepare(proj);
+    let secondDone = false;
+    const second = Host.clips.prepare(proj).then(() => { secondDone = true; });
+    await new Promise((res) => setTimeout(res, 30));
+    assert.equal(secondDone, false, 'the second prepare waits while the render is in flight');
+    release();
+    await second;
+    assert.ok(Host.clips.buffer(tk), 'the buffer is cached when the second prepare resolves');
+    await first;
+  } finally {
+    Host.clips.close();
+    restore();
+  }
 }
 
 function p5I18nKeys() {

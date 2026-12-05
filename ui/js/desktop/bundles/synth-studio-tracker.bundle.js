@@ -2206,7 +2206,11 @@ else root.SynthStudioTrackerUade = api;
 
 const MAX_PASSES = 3; // a companion may ask for further files
 
+const MAX_COMPANIONS = 64; // same budget as the player's caller-supplied companions
+const MAX_COMPANION_BYTES = 32 * 1024 * 1024;
+
 const lower = (s) => String(s || '').toLowerCase();
+const sizeOf = (list) => list.reduce((n, f) => n + ((f.bytes && (f.bytes.length || f.bytes.byteLength)) || 0), 0);
 
 // Adds files whose names are not in the list yet (case-insensitive).
 function merge(files, extra) {
@@ -2257,6 +2261,15 @@ async function companions(viewCtx, opts) {
                 found = pick(up, missing);
             }
         }
+        // Same budget as the player gives caller-supplied companions.
+        let room = MAX_COMPANION_BYTES - sizeOf(files);
+        let slots = MAX_COMPANIONS - files.length;
+        found = found.filter((f) => {
+            const n = sizeOf([f]);
+            if (slots <= 0 || n > room) return false;
+            slots--; room -= n;
+            return true;
+        });
         if (!found.length) break;
         files = merge(files, found);
         v.notice(v.tr('tk_uade_found', { files: found.map((f) => f.name).join(', ') }));
@@ -2265,7 +2278,7 @@ async function companions(viewCtx, opts) {
     return { files, missing };
 }
 
-return { companions, MAX_PASSES, helpers: { merge, pick } };
+return { companions, MAX_PASSES, MAX_COMPANIONS, MAX_COMPANION_BYTES, helpers: { merge, pick } };
 });
 
 ;

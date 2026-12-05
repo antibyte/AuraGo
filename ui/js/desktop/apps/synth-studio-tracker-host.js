@@ -564,15 +564,21 @@
           prepare(project, onReady) {
               const todo = [];
               const seen = new Set();
+              let inFlight = false;
               for (const track of (project && project.tracks) || []) {
                   for (const clip of track.clips || []) {
                       const k = clipKey(clip);
-                      if (!k || seen.has(k) || cache.has(k)) continue;
+                      if (!k || seen.has(k)) continue;
+                      if (cache.has(k)) {
+                          if (cache.get(k) === 'pending') inFlight = true;
+                          continue;
+                      }
                       seen.add(k);
                       todo.push([k, clip]);
                   }
               }
-              if (!todo.length) return Promise.resolve();
+              // Nothing new: wait for renders an earlier call still has in flight (queue chains all runs).
+              if (!todo.length) return inFlight ? queue : Promise.resolve();
               for (const [k] of todo) cache.set(k, 'pending');
               const mine = epoch;
               const run = queue.then(async () => {
