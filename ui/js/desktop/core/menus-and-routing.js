@@ -1730,6 +1730,11 @@ if (appId === 'system-info') {
             }
             return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
         }
+        if (appId === 'turboflash') {
+            return window.TurboFlashApp.render(contentEl(id), id, {
+                t, registerWindowCleanup, getBootstrap: () => state.bootstrap || {}
+            });
+        }
         if (appId === 'svg-magic') {
             if (!window.SVGMagicApp) {
                 window.AuraDesktopModules.loadAppScript('svg-magic').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

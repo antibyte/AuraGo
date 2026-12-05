@@ -19,6 +19,7 @@ type desktopLivePolicy struct {
 	KoofrVisible             bool `json:"koofr_visible"`
 	KoofrReadOnly            bool `json:"koofr_readonly"`
 	SerialBrowserEnabled     bool `json:"serial_browser_enabled"`
+	USBBrowserEnabled        bool `json:"usb_browser_enabled"`
 	SerialHostEnabled        bool `json:"serial_host_enabled"`
 	RetroNetEnabled          bool `json:"retronet_enabled"`
 	RemoteMaxSessionMinutes  int  `json:"remote_max_session_minutes"`
@@ -38,6 +39,7 @@ func (s *Server) desktopSerialPolicy(r *http.Request) desktopLivePolicy {
 		policy.KoofrVisible = cfg.Enabled && s.Cfg.Koofr.Enabled && s.Cfg.Koofr.ShowInFileManager
 		policy.WebDAVReadOnly, policy.KoofrReadOnly = s.Cfg.WebDAV.ReadOnly, s.Cfg.Koofr.ReadOnly
 		policy.SerialBrowserEnabled = cfg.Enabled && !cfg.ReadOnly && cfg.SerialBrowserEnabled
+		policy.USBBrowserEnabled = cfg.Enabled && !cfg.ReadOnly && cfg.USBBrowserEnabled
 		policy.SerialHostEnabled = cfg.Enabled && !cfg.ReadOnly && cfg.SerialHostEnabled
 		policy.RetroNetEnabled = cfg.Enabled && !cfg.ReadOnly && cfg.RetroNetEnabled
 		if cfg.RemoteMaxSessionMinutes > 0 {
@@ -51,6 +53,7 @@ func (s *Server) desktopSerialPolicy(r *http.Request) desktopLivePolicy {
 	if r != nil && !desktopRequestIsAdmin(s, r) {
 		policy.WebDAVVisible, policy.KoofrVisible = false, false
 		policy.SerialBrowserEnabled, policy.SerialHostEnabled = false, false
+		policy.USBBrowserEnabled = false
 		if token, _ := bearerCredential(r.Header.Get("Authorization")); !desktopTokenHasScope(s, token, desktopScopeWrite) {
 			policy.ReadOnly = true
 			policy.RetroNetEnabled = false

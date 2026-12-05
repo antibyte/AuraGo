@@ -301,7 +301,7 @@
 
         function onClose() {
             if (staleSocket()) return;
-            const policy = { serial_browser_enabled: false, serial_host_enabled: false };
+            const policy = { serial_browser_enabled: false, usb_browser_enabled: false, serial_host_enabled: false };
             Object.assign(state.bootstrap || (state.bootstrap = {}), policy);
             document.dispatchEvent(new CustomEvent('aurago:desktop-policy', { detail: policy }));
             if (wsReconnectAttempts >= MAX_WS_RETRIES) {

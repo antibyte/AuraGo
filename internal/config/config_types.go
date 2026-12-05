@@ -687,7 +687,8 @@ type VirtualDesktopConfig struct {
 	AllowAgentControl        bool             `yaml:"allow_agent_control" json:"allow_agent_control"`                 // expose the virtual_desktop tool to the agent
 	AllowGeneratedApps       bool             `yaml:"allow_generated_apps" json:"allow_generated_apps"`               // allow generated JS apps and widgets
 	AllowPythonJobs          bool             `yaml:"allow_python_jobs" json:"allow_python_jobs"`                     // allow desktop apps to request backend Python jobs via the agent
-	SerialBrowserEnabled     bool             `yaml:"serial_browser_enabled" json:"serial_browser_enabled"`           // allow browser-local serial terminals
+	SerialBrowserEnabled     bool             `yaml:"serial_browser_enabled" json:"serial_browser_enabled"`           // allow browser-local serial access
+	USBBrowserEnabled        bool             `yaml:"usb_browser_enabled" json:"usb_browser_enabled"`                 // allow TurboFlash access to browser-local USB programmers
 	SerialHostEnabled        bool             `yaml:"serial_host_enabled" json:"serial_host_enabled"`                 // allow administrator serial terminals on the AuraGo host
 	RetroNetEnabled          bool             `yaml:"retronet_enabled" json:"retronet_enabled"`                       // Terminal Retro-Net: dial public Telnet/SSH text services through this server
 	BookshelfEnabled         bool             `yaml:"bookshelf_enabled" json:"bookshelf_enabled"`                     // enable the local-first Bookshelf catalog and reader

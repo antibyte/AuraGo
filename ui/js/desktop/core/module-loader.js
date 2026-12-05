@@ -577,6 +577,7 @@
                 '/js/desktop/apps/cyd-creator-home.js',
                 // CYD Creator plan 5 inserts serial, flasher, monitor, devices, transfer here.
                 '/js/desktop/apps/cyd-creator-serial.js',
+                '/js/desktop/apps/firmware-md5.js',
                 '/js/desktop/apps/cyd-creator-flasher.js',
                 '/js/desktop/apps/cyd-creator-monitor.js',
                 '/js/desktop/apps/cyd-creator-devices.js',
@@ -765,6 +766,22 @@
         systemguard: {
             styles: appStyles('/css/desktop-app-systemguard.css'),
             scripts: ['/js/desktop/apps/systemguard.js']
+        },
+        turboflash: {
+            styles: appStyles('/css/desktop-app-turboflash.css'),
+            scripts: [
+                '/js/desktop/apps/turboflash/firmware.js',
+                '/js/desktop/apps/turboflash/profiles.js',
+                '/js/desktop/apps/turboflash/transports.js',
+                '/js/desktop/apps/turboflash/avr.js',
+                '/js/desktop/apps/turboflash/updi.js',
+                '/js/desktop/apps/turboflash/stm32-rom.js',
+                '/js/desktop/apps/turboflash/swd.js',
+                '/js/desktop/apps/firmware-md5.js',
+                '/js/desktop/apps/turboflash/esp.js',
+                '/js/desktop/apps/turboflash/session.js',
+                '/js/desktop/apps/turboflash/app.js'
+            ]
         },
         'svg-magic': {
             styles: appStyles('/css/desktop-app-svg-magic.css'),
@@ -1019,6 +1036,7 @@
         'chibi-sensei': ['chibi_sensei'],
         'svg-magic': ['svg_magic'],
         systemguard: ['systemguard'],
+        turboflash: ['turboflash'],
         'disk-management': ['disk_management'],
         files: ['disk_management'],
         'viewer': ['viewer'],

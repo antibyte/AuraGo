@@ -1,0 +1,249 @@
+.tf {
+    --tf-bg: #151c26;
+    --tf-panel: #202a38;
+    --tf-input: #141d29;
+    --tf-ink: #edf2fb;
+    --tf-muted: #b7c3d6;
+    --tf-line: #495b70;
+    --tf-accent: #ffd166;
+    --tf-accent-ink: #241700;
+    --tf-positive: #8de0ad;
+    --tf-negative: #ffb0ac;
+    box-sizing: border-box;
+    container: turboflash / inline-size;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) fit-content(45%);
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    color: var(--tf-ink);
+    background: var(--tf-bg);
+}
+
+.tf-body {
+    overflow: auto;
+    padding: clamp(14px, 3vw, 24px);
+}
+
+[data-scheme="light"] .tf {
+    --tf-bg: #eef2f6;
+    --tf-panel: #fff;
+    --tf-input: #f5f7fa;
+    --tf-ink: #142033;
+    --tf-muted: #47576d;
+    --tf-line: #a4b0bf;
+    --tf-accent: #ffce63;
+    --tf-accent-ink: #2f1e00;
+    --tf-positive: #17613c;
+    --tf-negative: #9c2520;
+}
+
+.tf [hidden] {
+    display: none !important;
+}
+
+.tf-header,
+.tf-fields,
+.tf-device-row,
+.tf-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.tf-header {
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.tf p {
+    color: var(--tf-muted);
+    margin: 0;
+    line-height: 1.45;
+}
+
+.tf-transport {
+    flex-shrink: 0;
+    border: 1px solid var(--tf-line);
+    border-radius: 6px;
+    color: var(--tf-muted);
+    font: 600 12px/1.2 ui-monospace, monospace;
+    padding: 6px 8px;
+}
+
+.tf-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+}
+
+.tf fieldset {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding: 12px 13px 15px;
+    border: 1px solid var(--tf-line);
+    border-radius: 10px;
+    background: var(--tf-panel);
+}
+
+.tf legend {
+    padding: 0 6px;
+    font-weight: 650;
+}
+
+.tf label,
+.tf-wiring,
+.tf-policy {
+    font-size: .88rem;
+}
+
+.tf label:not(.tf-erase) {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+}
+
+.tf input:not([type="checkbox"]),
+.tf select,
+.tf button {
+    min-width: 0;
+    min-height: 34px;
+    border: 1px solid var(--tf-line);
+    border-radius: 6px;
+    background: var(--tf-input);
+    color: var(--tf-ink);
+    font: inherit;
+}
+
+.tf input:not([type="checkbox"]),
+.tf select {
+    box-sizing: border-box;
+    padding: 6px;
+    width: 100%;
+}
+
+.tf button {
+    padding: 6px 11px;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.tf button:disabled,
+.tf input:disabled,
+.tf select:disabled {
+    cursor: default;
+    opacity: .63;
+}
+
+.tf :is(button, input, select):focus-visible {
+    outline: 2px solid var(--tf-accent);
+    outline-offset: 2px;
+}
+
+.tf .tf-wiring,
+.tf .tf-policy,
+.tf .tf-input-error {
+    margin-top: 9px;
+}
+
+.tf p:empty:not([role]),
+.tf ul:empty {
+    display: none;
+}
+
+.tf-device-row {
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.tf-device {
+    color: var(--tf-positive);
+    font-size: .85rem;
+}
+
+.tf-images,
+.tf-plan ul {
+    list-style: none;
+    margin: 9px 0 0;
+    padding: 0;
+}
+
+.tf-images li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(90px, 130px);
+    align-items: end;
+    gap: 8px;
+    padding: 5px 0;
+}
+
+.tf-images li span {
+    overflow-wrap: anywhere;
+}
+
+.tf-plan h3 {
+    font-size: .84rem;
+    font-weight: 650;
+    margin: 10px 0 0;
+}
+
+.tf-plan ul {
+    font: 12px/1.55 ui-monospace, monospace;
+    max-height: 112px;
+    overflow: auto;
+    color: var(--tf-muted);
+}
+
+.tf-run {
+    display: grid;
+    gap: 10px;
+    overflow: auto;
+    padding: 12px clamp(14px, 3vw, 24px);
+    border-top: 1px solid var(--tf-line);
+}
+
+.tf-erase {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.tf-erase input {
+    margin-top: 3px;
+}
+
+.tf .tf-start {
+    background: var(--tf-accent);
+    border-color: var(--tf-accent);
+    color: var(--tf-accent-ink);
+}
+
+.tf-actions {
+    flex-wrap: wrap;
+}
+
+.tf progress {
+    accent-color: var(--tf-accent);
+    width: 100%;
+    max-width: 380px;
+}
+
+.tf .tf-status[data-tone="success"] {
+    color: var(--tf-positive);
+}
+
+.tf .tf-status[data-tone="error"],
+.tf .tf-input-error {
+    color: var(--tf-negative);
+}
+
+@container turboflash (max-width: 580px) {
+    .tf-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tf-header {
+        flex-wrap: wrap;
+    }
+}

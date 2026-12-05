@@ -25,7 +25,7 @@ const sandbox = {
 };
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
-for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-serial.js', 'cyd-creator-flasher.js', 'cyd-creator-monitor.js', 'cyd-creator-devices.js', 'cyd-creator-transfer.js']) {
+for (const file of ['cyd-creator-core.js', 'cyd-creator-api.js', 'cyd-creator-serial.js', 'firmware-md5.js', 'cyd-creator-flasher.js', 'cyd-creator-monitor.js', 'cyd-creator-devices.js', 'cyd-creator-transfer.js']) {
     const full = path.join(apps, file);
     vm.runInContext(fs.readFileSync(full, 'utf8'), sandbox, { filename: full });
 }

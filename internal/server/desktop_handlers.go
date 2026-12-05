@@ -160,6 +160,7 @@ func (s *Server) enrichDesktopBootstrap(payload *desktop.BootstrapPayload) {
 	payload.Providers = s.desktopProviderOptions()
 	policy := s.desktopSerialPolicy(nil)
 	payload.SerialBrowserEnabled = policy.SerialBrowserEnabled
+	payload.USBBrowserEnabled = policy.USBBrowserEnabled
 	payload.SerialHostEnabled = policy.SerialHostEnabled
 	payload.RetroNetEnabled = policy.RetroNetEnabled
 	payload.RemoteMaxSessionMinutes = policy.RemoteMaxSessionMinutes

@@ -15,6 +15,7 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 - The built-in `disk-management` window manages volume assignments through the server and native host service. The File Manager opens published volumes through Desktop storage using typed mount IDs, outside workspace path resolution. See `../diskmanagement/AGENTS.md`.
 
 - SystemGuard is a built-in Start menu app in the developer tools category. Its app-owned icon goes through `logo_path`. The server enforces the admin scan and audit access contract.
+- TurboFlash is a built-in Development app with its own `logo_path`. The registry exposes the app with its catalog even when hardware grants are disabled. The bootstrap includes `usb_browser_enabled` for server policy projection.
 
 - Registry initialization publishes readiness only after migration and seeding complete. Failure closes the opening handle and allows retry. An older registry gets a private `.registry-v5.bak` before writes, and its version marker advances after the schema steps and seeds succeed. Looper backs up existing presets and run schema before changes, checks every column addition, and commits preset conversion with its v2 marker. Verify `TestDesktopInitRetriesAfterMigrationFailure`, `TestDesktopRegistryBacksUpBeforeChangingLegacySchema` and `TestLooperPresetStoreMigratesLegacyUserPreset`.
 

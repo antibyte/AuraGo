@@ -1,5 +1,9 @@
 # Desktop App Modules - Child DOX Contract
 
+## TurboFlash
+
+- The native `turboflash` window owns browser-local firmware flashing and its lifecycle. The profile, transport, write-plan and verification contracts live in `turboflash/AGENTS.md`.
+
 ## SystemGuard
 
 - `systemguard.js` mounts the overview, paginated Guardian decisions and check-level scan report. Use the existing Desktop admin HTTP session. The action follows live read-only policy and scan state. Stop remains available during read-only. Cancel polling and requests when the window closes.

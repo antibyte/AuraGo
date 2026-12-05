@@ -4145,6 +4145,7 @@
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
             systemguard: 'SystemGuardApp',
+            turboflash: 'TurboFlashApp',
             'disk-management': 'DiskManagementApp',
             'svg-magic': 'SVGMagicApp',
             noisemaker: 'NoisemakerApp',
@@ -25568,6 +25569,11 @@ if (appId === 'system-info') {
             }
             return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
         }
+        if (appId === 'turboflash') {
+            return window.TurboFlashApp.render(contentEl(id), id, {
+                t, registerWindowCleanup, getBootstrap: () => state.bootstrap || {}
+            });
+        }
         if (appId === 'svg-magic') {
             if (!window.SVGMagicApp) {
                 window.AuraDesktopModules.loadAppScript('svg-magic').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
@@ -30106,7 +30112,7 @@ if (appId === 'pixel') {
         if (options && options.allowTopNavigationByUserActivation) sandboxFlags.push('allow-top-navigation-by-user-activation');
         if (options && options.allowPointerLock) sandboxFlags.push('allow-pointer-lock');
         iframe.setAttribute('sandbox', sandboxFlags.join(' '));
-        const allowParts = ['clipboard-read', 'clipboard-write', "midi 'none'", "serial 'none'"];
+        const allowParts = ['clipboard-read', 'clipboard-write', "midi 'none'", "serial 'none'", "usb 'none'"];
         if (options && options.allowFullscreen) allowParts.push('fullscreen');
         if (options && options.allowGamepad) allowParts.push('gamepad');
         // Test compatibility marker: iframe.setAttribute('allow', 'clipboard-read; clipboard-write')
@@ -30643,7 +30649,7 @@ if (appId === 'pixel') {
 
         function onClose() {
             if (staleSocket()) return;
-            const policy = { serial_browser_enabled: false, serial_host_enabled: false };
+            const policy = { serial_browser_enabled: false, usb_browser_enabled: false, serial_host_enabled: false };
             Object.assign(state.bootstrap || (state.bootstrap = {}), policy);
             document.dispatchEvent(new CustomEvent('aurago:desktop-policy', { detail: policy }));
             if (wsReconnectAttempts >= MAX_WS_RETRIES) {

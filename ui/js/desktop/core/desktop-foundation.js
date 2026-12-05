@@ -689,6 +689,7 @@
             gallery: 'GalleryApp',
             'system-world': 'SysWorldApp',
             systemguard: 'SystemGuardApp',
+            turboflash: 'TurboFlashApp',
             'disk-management': 'DiskManagementApp',
             'svg-magic': 'SVGMagicApp',
             noisemaker: 'NoisemakerApp',

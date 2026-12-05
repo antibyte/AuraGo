@@ -498,6 +498,7 @@ func setDesktopFileResponseHeaders(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, private")
 	w.Header().Set("Pragma", "no-cache")
 	w.Header().Set("Content-Security-Policy", desktopWorkspaceCSPForRequest(r))
+	w.Header().Add("Permissions-Policy", "usb=()")
 	if !shouldServeDesktopFileInline(requestPath) {
 		filename := filepath.Base(strings.TrimPrefix(requestPath, "/files/desktop/"))
 		if filename == "." || filename == string(filepath.Separator) || strings.TrimSpace(filename) == "" {
@@ -542,6 +543,7 @@ func serveDesktopExactIndexFile(w http.ResponseWriter, r *http.Request, desktopD
 	w.Header().Set("Pragma", "no-cache")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("Content-Security-Policy", desktopAppWorkspaceCSPForRequest(r))
+	w.Header().Add("Permissions-Policy", "usb=()")
 	http.ServeContent(w, r, filepath.Base(relPath), info.ModTime(), bytes.NewReader(injectDesktopAppKeyBridgeHTML(content)))
 	return true
 }

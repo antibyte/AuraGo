@@ -275,6 +275,11 @@ Server-owned HTTP and cross-component integration contracts.
   Desktop policy events without recreating the Desktop service. Revalidate
   authorization and grants on every serial operation and cancel idle sessions
   on revocation, cookie expiry or server shutdown. RX never renews a session.
+- TurboFlash uses the same browser serial grant and the independent default-off
+  `virtual_desktop.usb_browser_enabled` grant. Project WebUSB only for an
+  administrator on a writable Desktop through bootstrap and live policy.
+  Workspace HTML and generic Desktop embeds deny WebUSB. Unkernel owns its
+  dedicated guest policy. Firmware and port I/O are browser-local.
 - Deny Web Serial through Permissions-Policy outside the trusted Desktop page
   and the exact `/config` document (CYD web flasher, which stays unframable and
   MIDI-denied); embedded apps deny it through their frame policy too. Never log
