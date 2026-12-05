@@ -8,6 +8,7 @@
     const WRITE_MS = 160;
     const BUFFER_MS = 600;
     const PULSE_MS = 600;
+    const BUSY_FLIP_MS = 1300;
     const KIND_RE = /^[a-z]{1,16}$/;
 
     function chars(text) {
@@ -32,7 +33,10 @@
         kit.attr(ghost, 'aria-hidden', 'true');
         wrap.appendChild(prompt);
         wrap.appendChild(field);
+        const live = kit.el('span', 'sg-sr');
+        kit.attr(live, 'aria-live', 'polite');
         wrap.appendChild(ghost);
+        wrap.appendChild(live);
         parent.appendChild(wrap);
 
         const history = [];
@@ -46,6 +50,8 @@
         let cancelBuffer = null;
         let cancelWrite = null;
         let cancelPulse = null;
+        let cancelBusy = null;
+        let busyOn = false;
         let writing = null;
         let disposed = false;
         const offs = [];
@@ -61,6 +67,21 @@
             const w = writing;
             writing = null;
             if (w) w.cancel();
+        }
+
+        // While busy the mark flips between two poses (data-sg-busy 1 and 2); the style sheet turns that into a slow motion.
+        function flipBusy() {
+            cancelBusy = kit.clock.after(BUSY_FLIP_MS, function () {
+                cancelBusy = null;
+                if (!busyOn || disposed) return;
+                kit.attr(wrap, 'data-sg-busy', wrap.getAttribute('data-sg-busy') === '1' ? '2' : '1');
+                flipBusy();
+            });
+        }
+
+        function stopBusy() {
+            if (cancelBusy) cancelBusy();
+            cancelBusy = null;
         }
 
         function showGhost() {
@@ -309,10 +330,22 @@
                     doSubmit();
                 }
             },
+            // The mark of a request that is out (free talk, intent): data-sg-busy and aria-busy on the line, announced once.
+            busy: function (on) {
+                const next = !!on;
+                if (disposed || next === busyOn) return;
+                busyOn = next;
+                stopBusy();
+                kit.attr(wrap, 'data-sg-busy', next ? '1' : null);
+                kit.attr(wrap, 'aria-busy', next ? 'true' : null);
+                live.textContent = next ? T.p('input.pending') : '';
+                if (next) flipBusy();
+            },
             history: function () { return history.slice(); },
             dispose: function () {
                 if (disposed) return;
                 disposed = true;
+                stopBusy();
                 stopWrite();
                 if (cancelBuffer) cancelBuffer();
                 if (cancelPulse) cancelPulse();

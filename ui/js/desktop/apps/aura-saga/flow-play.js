@@ -43,7 +43,14 @@
         let panels = null;
         let page = null;
         let autosaver = null;
-        const counters = Object.create(null);
+        const flowInput = SG.flowInput.create(session, {
+            alive: alive, mode: mode, ctx: ctx, cps: cps, sfx: sfx, offersById: offersById,
+            runCommand: runCommand, chooseOption: chooseOption, beginTurn: beginTurn, openMenu: function (p) { session.flow.openMenu(p); },
+            pack: function () { return pack; }, state: function () { return state; }, lang: function () { return lang; }, view: function () { return view; },
+            lastId: function () { return lastId; }, queue: function () { return queue; }, log: function () { return log; }, logCore: function () { return logCore; },
+            input: function () { return input; }, actions: function () { return actions; }, panels: function () { return panels; }
+        });
+        const flowAi = SG.flowAi.create(session, { pack: function () { return pack; }, state: function () { return state; }, locale: function () { return lang ? lang.locale : ''; }, mode: mode });
 
         function ctx() {
             return { pack: pack, state: state, lang: lang };
@@ -62,20 +69,6 @@
         function plainOf(key) {
             const segs = T.segments(key, state);
             return segs.length ? SG.text.plain(segs) : T.p(key);
-        }
-
-        // key, key_2, key_3 ... in turn; the log stores the key that was used.
-        function variantKey(base) {
-            const list = [base];
-            for (let n = 2; n <= 9 && SG.words.has(lang, pack, base + '_' + n); n += 1) list.push(base + '_' + n);
-            const n = own(counters, base) ? counters[base] : 0;
-            counters[base] = n + 1;
-            return list[n % list.length];
-        }
-
-        function uiLine(base, params, vary) {
-            const key = vary ? variantKey(base) : base;
-            return log.type(logCore.ui(key, params), { cps: cps(), state: state });
         }
 
         function phaseName() {
@@ -102,7 +95,7 @@
         function setMode() {
             const m = mode();
             kit.attr(session.root, 'data-sg-mode', m);
-            input.hint(T.p(HINTS[m]));
+            input.hint(T.p(m === 'talk' && flowInput.canTalk() ? 'input.hint_talk_free' : HINTS[m]));
             return m;
         }
 
@@ -177,7 +170,7 @@
 
         function refuseLine(step) {
             const isUi = typeof step.key === 'string' && step.key.indexOf('saga.ui.') === 0;
-            const key = !isUi && SG.words.has(lang, pack, step.key) ? step.key : variantKey('saga.ui.refuse.' + step.why);
+            const key = !isUi && SG.words.has(lang, pack, step.key) ? step.key : flowInput.variantKey('saga.ui.refuse.' + step.why);
             const entry = isUi || key !== step.key ? logCore.ui(key) : logCore.text(key, null, 'refuse');
             const h = log.type(entry, { cps: cps(), state: state });
             sfx('refuse');
@@ -188,6 +181,9 @@
         function showEnding(id, isNew) {
             const text = SG.pacing.ending(pack, lang, id);
             ended = true;
+            flowAi.cancel();
+            flowInput.cancel();
+            session.narrator.read(text.lineKeys.map(function (k) { return { key: k }; }), state);
             session.audio.music.play(SG.scene.musicOf(pack, { music: 'end' }));
             sfx('ending');
             page.ending({
@@ -205,17 +201,19 @@
             showEnding(step.id, noted.isNew);
         }
 
-        function windowStep(step) {
-            view = SG.interlude.open(pack, state, step.id, step.instance, null);
-            if (!view) {
-                applyOption(SG.interlude.empty(), step.id, null);
-                return;
-            }
-            winRef = { id: step.id, instance: step.instance };
-            const steps = view.lines.map(function (l) { return { s: 'say', wait: 'type', key: l.key, speaker: null, cls: 'window', words: 0 }; });
-            steps.push({ s: 'windowPage', wait: 'input' });
-            queue.push(steps);
-            setMode();
+        // The answer of the AI (or null: the hand-written fallback) opens the view; a handle is returned while the answer is awaited.
+        function windowStep(step, instant) {
+            return flowAi.take(step.id, step.instance, function (ai) {
+                if (disposed) return;
+                view = SG.interlude.open(pack, state, step.id, step.instance, ai);
+                if (!view) {
+                    applyOption(SG.interlude.empty(), step.id, null);
+                    return;
+                }
+                winRef = { id: step.id, instance: step.instance };
+                queue.push(flowAi.viewSteps(view).concat([{ s: 'windowPage', wait: 'input' }]));
+                setMode();
+            }, instant);
         }
 
         function markStep(step) {
@@ -246,8 +244,12 @@
         function exec(step, opts) {
             const instant = !!(opts && opts.instant);
             switch (step.s) {
-                case 'say':
-                    return log.type(logCore.text(step.key, step.speaker, step.cls), { cps: instant ? 0 : cps(), state: state });
+                case 'say': {
+                    const typed = typeof step.text === 'string';
+                    const entry = typed ? logCore.ai([step.text], step.speaker, step.cls) : logCore.text(step.key, step.speaker, step.cls);
+                    const h = log.type(entry, { cps: instant ? 0 : cps(), state: state });
+                    return instant ? h : session.narrator.wrap(h, typed ? { ai: step.ai, n: step.n } : { key: step.key }, state);
+                }
                 case 'refuse':
                     return refuseLine(step);
                 case 'heading': {
@@ -302,7 +304,7 @@
                     setMode();
                     return null;
                 }
-                case 'window': windowStep(step); return null;
+                case 'window': return windowStep(step, instant);
                 case 'windowPage':
                     if (view) {
                         if (view.continueOnly) {
@@ -338,11 +340,12 @@
             return out;
         }
 
-        function beginTurn(res, command, forced) {
+        // `lead` (optional) is a list of steps that play before the planned ones: the typed reply of a free-talk answer.
+        function beginTurn(res, command, forced, lead) {
             const before = state;
             const accepted = res.state !== before;
             state = res.state;
-            const steps = plan(res.events, command, SG.state.chapterId(pack, before));
+            const steps = (Array.isArray(lead) ? lead : []).concat(plan(res.events, command, SG.state.chapterId(pack, before)));
             if (accepted) {
                 const heading = steps.some(function (s) { return s.s === 'heading'; });
                 pendingSave = forced || heading ? 'forced' : 'delayed';
@@ -390,13 +393,15 @@
             page.hide();
             input.clear();
             actions.cancel();
-            log.add(logCore.command(echo), state);
+            session.narrator.stop();
+            if (echo !== null) log.add(logCore.command(echo), state);
             if (res.state !== state && command && command.verb !== 'choose') lastId = id;
             armIdle();
             beginTurn(res, command, command && command.verb === 'choose');
         }
 
         function runOffer(offer) {
+            flowInput.cancel();
             if (!canAct() || !offer || offer.enabled === false || input.writing() || !flushed(offer.id)) return;
             page.hide();
             input.write(offer.sentence).onDone(function () { if (!disposed) runCommand(offer.id, offer.sentence); });
@@ -416,7 +421,7 @@
         function chooseOption(optionId) {
             if (!view) return;
             const opt = view.options.filter(function (o) { return o.id === optionId; })[0] || null;
-            applyOption(SG.interlude.choice(view, optionId), view.window, opt ? T.p(opt.label.key) : null);
+            applyOption(SG.interlude.choice(view, optionId), view.window, opt ? (typeof opt.label.text === 'string' ? opt.label.text : T.p(opt.label.key)) : null);
         }
 
         function pick(index) {
@@ -434,68 +439,6 @@
             } else if (state.beat) {
                 runCommand(item.id, typeof item.label === 'string' ? item.label : T.p(item.label.key));
             }
-        }
-
-        function candidates(ids, byId) {
-            const list = ids.map(function (id) { return byId[id]; }).filter(Boolean);
-            if (list.length < 2) return false;
-            uiLine('saga.ui.parse.many', null, false);
-            log.candidates(list, function (offer) { runCommand(offer.id, offer.sentence); });
-            return true;
-        }
-
-        function meta(id) {
-            if (id === 'inventory') {
-                const names = state.items.map(function (i) { return T.name('item', i); });
-                if (names.length) uiLine('saga.ui.meta.carried', { items: names.join(', ') }, false);
-                else uiLine('saga.ui.chips.hands_empty', null, false);
-                actions.pulse('target');
-            } else if (id === 'journal') {
-                panels.show('journal');
-            } else if (id === 'again') {
-                const cmd = lastId ? SG.commands.find(SG.commands.list(pack, state), lastId) : null;
-                if (cmd && cmd.enabled) runCommand(cmd.id, SG.sentence.build({ pack: pack, state: state, lang: lang }, cmd));
-                else uiLine('saga.ui.parse.again_none', null, false);
-            } else {
-                session.flow.openMenu(id === 'menu' ? 'main' : id);
-            }
-        }
-
-        function noMatch(res) {
-            const m = mode();
-            if (res.why === 'long') uiLine('saga.ui.parse.too_long', null, false);
-            else if (m === 'talk') uiLine('saga.ui.parse.talk', { name: T.name('person', state.talk.person) }, true);
-            else if (m === 'beat' || m === 'window') uiLine('saga.ui.parse.choice', null, false);
-            else {
-                uiLine('saga.ui.parse.none', null, true);
-                uiLine('saga.ui.parse.hint', null, false);
-            }
-            sfx('unknown');
-            actions.pulse(m === 'explore' ? 'hint' : 'unknown');
-            input.pulse('unknown');
-        }
-
-        function submit(text) {
-            if (!alive() || typeof text !== 'string') return;
-            if (queue.busy()) queue.flush();
-            const m = mode();
-            const inWindow = m === 'window';
-            const commands = inWindow ? SG.interlude.commands(view) : SG.commands.list(pack, state);
-            const names = inWindow ? SG.interlude.names(view, lang, pack) : SG.commands.names(pack, state, lang.tables);
-            const res = SG.sentence.resolve(ctx(), text, commands, names);
-            if (res.kind === 'one' && inWindow) {
-                chooseOption(res.id.slice('choose:'.length));
-                return;
-            }
-            if (res.kind === 'one') {
-                runCommand(res.id, text);
-                return;
-            }
-            log.add(logCore.command(text), state);
-            input.clear();
-            if (res.kind === 'meta') meta(res.id);
-            else if (res.kind === 'many' && !inWindow && candidates(res.ids, offersById())) sfx('unknown');
-            else noMatch(res.kind === 'none' ? res : { why: 'parse' });
         }
 
         function skip() {
@@ -520,6 +463,7 @@
                 return true;
             }
             if (k === 'Escape') {
+                flowInput.cancel();
                 if (actions.pending()) actions.cancel();
                 else if (m === 'talk' && offerSet.leave && offerSet.leave.enabled !== false) runOffer(offerSet.leave);
                 else session.flow.openMenu('main');
@@ -577,7 +521,7 @@
                 pick: function () { sfx('pick'); },
                 blocked: function () { sfx('refuse'); }
             });
-            input = SG.uiInput.create(host.main, session, { submit: submit, key: function (ev) { return session.flow.inputKey(ev); }, canFocus: function () { return session.flow.canFocus(); } });
+            input = SG.uiInput.create(host.main, session, { submit: flowInput.submit, key: function (ev) { return session.flow.inputKey(ev); }, canFocus: function () { return session.flow.canFocus(); } });
             panels = SG.uiPanels.create(host.rail, session, { run: runOffer });
             page = SG.uiPage.create(stage.el, session, { pick: pick, type: function () { input.focus(); } });
             stage.onHit(onHit);
@@ -588,6 +532,7 @@
                 pendingSave = null;
                 if (!queue.busy() && mode() !== 'ending' && !(page.isOpen())) input.focus();
                 armIdle();
+                flowAi.idle();
             });
             autosaver = SG.save.autosaver(session.store, { onResult: onSaved });
         }
@@ -630,6 +575,8 @@
                 play.el = playEl;
                 buildWidgets(host, o.assets);
                 session.audio.music.setStory(pack);
+                flowAi.begin();
+                session.narrator.begin(pack, lang.locale, lang.tables);
                 hud.mark('nosave', !session.store.available);
                 sticky = SG.scene.emptySticky();
                 started = true;
@@ -647,7 +594,7 @@
                 if (!page.isOpen()) input.focus();
                 armIdle();
             },
-            submit: submit,
+            submit: flowInput.submit,
             run: runOffer,
             pick: pick,
             key: key,
@@ -658,6 +605,8 @@
             pause: function () {
                 if (!started || disposed) return;
                 queue.pause();
+                flowInput.cancel();
+                session.narrator.stop();
                 if (idleCancel) idleCancel();
                 idleCancel = null;
             },
@@ -679,6 +628,9 @@
                 if (disposed) return;
                 if (started && !ended) autosave('now');
                 disposed = true;
+                flowAi.dispose();
+                flowInput.dispose();
+                session.narrator.stop();
                 if (idleCancel) idleCancel();
                 if (started) {
                     autosaver.cancel();

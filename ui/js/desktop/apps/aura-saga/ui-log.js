@@ -64,9 +64,9 @@
         function classOf(e) {
             if (e.k === 'c') return 'echo';
             if (e.k === 'm') return 'mark';
-            if (e.k === 'u') return /(^|\.)(refuse|parse)\./.test(e.key) ? 'refuse' : 'sys';
-            if (e.k === 't' && typeof e.cls === 'string' && CLASSES.indexOf(e.cls) >= 0) return e.cls;
-            return e.k === 't' && e.sp ? 'speech' : 'line';
+            if (e.k === 'u') return /(^|\.)(refuse|parse)\./.test(e.key) && e.key !== 'saga.ui.parse.meant' ? 'refuse' : 'sys';
+            if ((e.k === 't' || e.k === 'ai') && typeof e.cls === 'string' && CLASSES.indexOf(e.cls) >= 0) return e.cls;
+            return (e.k === 't' || e.k === 'ai') && e.sp ? 'speech' : 'line';
         }
 
         // The form for the screen reader region: unknown words read as the generic unknown sign.
@@ -189,7 +189,7 @@
             } else if (!(e.k === 'm' && e.t === 'journal')) {
                 const items = itemsOf(e, state);
                 const p = kit.el('p', 'sg-line sg-line--' + classOf(e));
-                if (e.k === 't' && e.sp) p.appendChild(kit.el('span', 'sg-speaker', T.name('person', e.sp)));
+                if ((e.k === 't' || e.k === 'ai') && e.sp) p.appendChild(kit.el('span', 'sg-speaker', T.name('person', e.sp)));
                 row.body = kit.el('span', 'sg-text');
                 p.appendChild(row.body);
                 row.node = p;

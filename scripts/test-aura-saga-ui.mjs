@@ -704,4 +704,54 @@ await check('menu model page: read-only and non-administrator', async () => {
     user.menu.dispose();
 });
 
+await check('input busy mark: the attributes appear, flip on the fake clock, and go with the timer', () => {
+    const { env, SG, session, host } = setup();
+    const input = SG.uiInput.create(host, session, {});
+    const line = input.el;
+    assert.equal(line.hasAttribute('data-sg-busy'), false);
+    input.busy(true);
+    assert.equal(line.getAttribute('data-sg-busy'), '1');
+    assert.equal(line.getAttribute('aria-busy'), 'true');
+    assert.ok(env.text(line).includes(session.T.p('input.pending')), 'announced once');
+    input.busy(true);
+    assert.equal(env.pendingTimers(), 1, 'a second call starts no second timer');
+    env.advance(1299);
+    assert.equal(line.getAttribute('data-sg-busy'), '1');
+    env.advance(1);
+    assert.equal(line.getAttribute('data-sg-busy'), '2');
+    env.advance(1300);
+    assert.equal(line.getAttribute('data-sg-busy'), '1');
+    input.pending('a ghost');
+    assert.equal(line.getAttribute('data-sg-busy'), '1', 'the ghost of pending() is another thing');
+    input.busy(false);
+    assert.equal(line.hasAttribute('data-sg-busy'), false);
+    assert.equal(line.hasAttribute('aria-busy'), false);
+    assert.equal(env.pendingTimers(), 0, 'the timer is gone');
+    env.advance(5000);
+    assert.equal(line.hasAttribute('data-sg-busy'), false);
+    input.busy(true);
+    input.dispose();
+    assert.equal(env.pendingTimers(), 0, 'dispose stops the timer');
+});
+
+await check('log shows an ai entry: speaker, class, plain text', () => {
+    const { env, SG, session, host, state } = setup();
+    const log = SG.uiLog.create(host, session);
+    const bold = '<b>[[word:words.wasser]] {meter:watches}</b>';
+    log.add({ k: 'ai', p: [bold], sp: 'faehrmann', cls: 'speech' }, state);
+    log.add({ k: 'ai', p: ['Ohne Sprecher.'], cls: 'window' }, state);
+    log.add({ k: 'ai', p: ['Nur Text.'] }, state);
+    const rows = env.findAll(log.el, 'sg-line');
+    assert.equal(rows.length, 3);
+    assert.ok(rows[0].classList.contains('sg-line--speech'));
+    assert.equal(env.text(env.find(rows[0], 'sg-speaker')), session.T.name('person', 'faehrmann'));
+    assert.equal(env.text(env.find(rows[0], 'sg-text')), bold, 'no marker is read, no markup is made');
+    assert.ok(rows[1].classList.contains('sg-line--window') && !env.find(rows[1], 'sg-speaker'));
+    assert.ok(rows[2].classList.contains('sg-line--line'));
+    const typed = log.type({ k: 'ai', p: ['Getippt.'], sp: 'faehrmann' }, { cps: 45, state });
+    env.advance(30000);
+    assert.ok(typed.done());
+    assert.equal(env.findAll(log.el, 'sg-line--speech').length, 2, 'a speaker without a class is speech');
+});
+
 summary();

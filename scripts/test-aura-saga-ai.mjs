@@ -1,9 +1,9 @@
 // AuraSaga AI suite: ai-client, flow-input and flow-ai. Parts add their checks; the stubs of later parts only load.
 import assert from 'node:assert/strict';
-import { check, summary } from './aura-saga-test-kit.mjs';
+import { check, summary, readJson, readPackFiles } from './aura-saga-test-kit.mjs';
 import { loadApp } from './aura-saga-dom-kit.mjs';
 
-const NEED = ['ai-client', 'flow-input', 'flow-ai'];
+const NEED = ['ai-client', 'flow-input', 'flow-ai', 'flow-queue', 'flow-play', 'flow', 'app'];
 const API = '/api/desktop/aura-saga/';
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
@@ -382,6 +382,528 @@ await check('dispose aborts what is running; the app closing does too', async ()
     assert.equal(c.env.pendingTimers(), 1, 'the cool-down timer');
     c.client.dispose();
     assert.equal(c.env.pendingTimers(), 0, 'dispose cancels it');
+});
+
+// ---- flow-queue: a handle that is finished from outside may push steps ----------------------------------------------
+
+await check('queue: skip during a window wait plays the pushed lines once and in order; a flush plays them at once', async () => {
+    for (const how of ['skip', 'flush']) {
+        const { SG } = loadApp(NEED, { language: 'en' });
+        const log = [];
+        let q = null;
+        q = SG.flowQueue.create({}, {
+            exec(step, opts) {
+                if (step.s !== 'window') {
+                    log.push(step.key + (opts.instant ? '!' : ''));
+                    return null;
+                }
+                let done = false;
+                const subs = [];
+                const handle = {
+                    done: () => done,
+                    onDone: (fn) => { if (done) fn(); else subs.push(fn); },
+                    finish() {
+                        if (done) return;
+                        q.push([{ s: 'say', key: 'f1' }, { s: 'say', key: 'f2' }]);
+                        done = true;
+                        subs.splice(0).forEach((fn) => fn());
+                    }
+                };
+                if (opts.instant) { handle.finish(); return null; }
+                return handle;
+            }
+        });
+        let idled = 0;
+        q.onIdle(() => { idled += 1; });
+        q.push([{ s: 'say', key: 'a' }, { s: 'window' }]);
+        assert.equal(q.busy(), true, how + ': waiting for the window');
+        if (how === 'skip') assert.equal(q.skip(), true);
+        else q.flush();
+        assert.deepEqual(log, how === 'skip' ? ['a', 'f1', 'f2'] : ['a', 'f1!', 'f2!'], how);
+        assert.equal(q.busy(), false, how);
+        assert.equal(idled, 1, how + ': one idle');
+        q.dispose();
+    }
+});
+
+// ---- flow-ai with a fake client --------------------------------------------------------------------------------------
+
+const PROBE = 'ui/3d/aura-saga/v1/probe';
+const PACKFILES = readPackFiles(PROBE);
+const EN = readJson('ui/lang/aura-saga/en.json');
+const DE = readJson('ui/lang/aura-saga/de.json');
+const TABLE = readJson('ui/lang/aura-saga/probe/de.json');
+const SHELF = readJson('ui/3d/aura-saga/v1/shelf.json');
+const AIVAL = { id: 'w1', paragraphs: ['Der Nebel hebt sich ueber dem Steg.'], grade: 'nacht', options: [{ label: 'Mitgehen', bundle: 'mut' }, { label: 'Zusehen' }], fact: 'Der Fremde half mit.' };
+const TRAUM = { id: 'w2', paragraphs: ['Im Traum rauscht der Fluss.'] };
+
+function unit() {
+    const env = loadApp(NEED, { language: 'en' });
+    const SG = env.SG;
+    const files = plain(PACKFILES);
+    files.ai = { persons: { faehrmann: {} }, windows: { begegnung: {}, traum: {} } };
+    const pack = SG.pack.build(files);
+    const box = { state: SG.engine.apply(pack, SG.engine.start(pack, 'x').state, 'go:n').state, mode: 'explore' };
+    const asked = [];
+    const pending = [];
+    const client = {
+        usable: () => true, reset() {},
+        window(p, s, entry) { asked.push(entry); return new Promise((resolve) => { pending.push({ entry, resolve }); }); }
+    };
+    const session = { aiClient: client, settings: { ai: true } };
+    const flow = SG.flowAi.create(session, { pack: () => pack, state: () => box.state, locale: () => 'de', mode: () => box.mode });
+    const answer = async (i, value) => { pending[i].resolve(value ? { ok: true, value } : { ok: false, code: 'provider' }); await env.settle(); };
+    return { env, SG, pack, box, asked, pending, flow, answer, session };
+}
+
+await check('flow-ai: a fresh answer is taken once; a changed read drops it; nothing is left behind', async () => {
+    const u = unit();
+    assert.equal(u.box.state.place, 'haus');
+    u.flow.idle();
+    const ids = u.asked.map((e) => e.window);
+    assert.ok(ids.includes('begegnung'), 'the window next door is asked for: ' + ids);
+    assert.equal(u.asked.length, new Set(u.asked.map((e) => e.key)).size, 'every key once');
+    u.flow.idle();
+    assert.equal(u.asked.length, ids.length, 'the same plan is not asked twice');
+    await u.answer(ids.indexOf('begegnung'), AIVAL);
+    const got = [];
+    assert.equal(u.flow.take('begegnung', 1, (v) => got.push(v), false), null, 'a cached answer needs no handle');
+    assert.deepEqual(plain(got), [AIVAL]);
+    const again = [];
+    u.flow.take('begegnung', 1, (v) => again.push(v), false);
+    assert.deepEqual(again, [null], 'it was taken');
+    // another request, another read
+    const u2 = unit();
+    u2.flow.idle();
+    await u2.answer(u2.asked.map((e) => e.window).indexOf('begegnung'), AIVAL);
+    u2.box.state = plain(u2.box.state);
+    u2.box.state.meters.helfer = 1;
+    const miss = [];
+    assert.equal(u2.flow.take('begegnung', 1, (v) => miss.push(v), false), null);
+    assert.deepEqual(miss, [null], 'a changed read: the fallback plays');
+    // a failed answer is no cache entry
+    const u3 = unit();
+    u3.flow.idle();
+    await u3.answer(0, null);
+    const failed = [];
+    u3.flow.take(u3.asked[0].window, u3.asked[0].instance, (v) => failed.push(v), false);
+    assert.deepEqual(failed, [null]);
+});
+
+await check('flow-ai: an outstanding request is awaited for 450 ms, done runs once and before the handle is done', async () => {
+    const u = unit();
+    u.flow.idle();
+    const at = u.asked.map((e) => e.window).indexOf('begegnung');
+    const order = [];
+    const handle = u.flow.take('begegnung', 1, (v) => order.push(v ? 'value' : 'null'), false);
+    assert.ok(handle, 'a handle');
+    handle.onDone(() => order.push('handle'));
+    assert.equal(handle.done(), false);
+    u.env.advance(449);
+    assert.equal(handle.done(), false, 'still waiting at 449 ms');
+    u.env.advance(1);
+    assert.deepEqual(order, ['null', 'handle'], 'the fallback after 450 ms, done first');
+    await u.answer(at, AIVAL);
+    const late = [];
+    u.flow.take('begegnung', 1, (v) => late.push(v), false);
+    assert.deepEqual(late, [null], 'a late answer for a window that was played is dropped, not cached');
+    // in time
+    const t = unit();
+    t.flow.idle();
+    const seq = [];
+    const h = t.flow.take('begegnung', 1, (v) => seq.push(v ? v.id : 'null'), false);
+    h.onDone(() => seq.push('handle'));
+    t.env.advance(200);
+    await t.answer(t.asked.map((e) => e.window).indexOf('begegnung'), AIVAL);
+    assert.deepEqual(seq, ['w1', 'handle']);
+    t.env.advance(1000);
+    assert.deepEqual(seq, ['w1', 'handle'], 'once');
+    // instant, finish and cancel
+    const i = unit();
+    i.flow.idle();
+    const inst = [];
+    assert.equal(i.flow.take('begegnung', 1, (v) => inst.push(v), true), null, 'instant: no handle');
+    assert.deepEqual(inst, [null]);
+    const f = unit();
+    f.flow.idle();
+    const fin = [];
+    const fh = f.flow.take('begegnung', 1, (v) => fin.push(v), false);
+    fh.finish();
+    fh.finish();
+    assert.deepEqual(fin, [null], 'finish: done(null) once');
+    assert.equal(fh.done(), true);
+    assert.equal(f.env.pendingTimers(), 0, 'the wait timer is gone');
+    const c = unit();
+    c.flow.idle();
+    c.flow.cancel();
+    await c.answer(c.asked.map((e) => e.window).indexOf('begegnung'), AIVAL);
+    const dead = [];
+    c.flow.take('begegnung', 1, (v) => dead.push(v), false);
+    assert.deepEqual(dead, [null], 'an answer after a cancel is ignored');
+});
+
+await check('flow-ai: the setting "AI storyteller" off voids a cached and an outstanding answer', async () => {
+    // an answer fetched ahead and cached, then the switch goes off
+    const u = unit();
+    u.flow.idle();
+    await u.answer(u.asked.map((e) => e.window).indexOf('begegnung'), AIVAL);
+    u.session.settings = { ai: false };
+    const cached = [];
+    assert.equal(u.flow.take('begegnung', 1, (v) => cached.push(v), false), null, 'no handle');
+    assert.deepEqual(cached, [null], 'done(null) at once');
+    // a request is out, the switch goes off: no wait
+    const w = unit();
+    w.flow.idle();
+    w.session.settings = { ai: false };
+    const waited = [];
+    assert.equal(w.flow.take('begegnung', 1, (v) => waited.push(v), false), null, 'no handle');
+    assert.deepEqual(waited, [null], 'done(null) at once');
+    // the answer arrives after the switch went off: it is not cached
+    const l = unit();
+    l.flow.idle();
+    l.session.settings = { ai: false };
+    await l.answer(l.asked.map((e) => e.window).indexOf('begegnung'), AIVAL);
+    l.session.settings = { ai: true };
+    const later = [];
+    l.flow.take('begegnung', 1, (v) => later.push(v), false);
+    assert.deepEqual(later, [null], 'the old answer was not kept');
+});
+
+await check('flow-ai: the steps of a view, hand-written and generated', async () => {
+    const u = unit();
+    const fb = u.flow.viewSteps({ source: 'fallback', lines: [{ key: 'k1' }, { key: 'k2' }] });
+    assert.deepEqual(plain(fb), [
+        { s: 'say', wait: 'type', key: 'k1', speaker: null, cls: 'window', words: 0 },
+        { s: 'say', wait: 'type', key: 'k2', speaker: null, cls: 'window', words: 0 }
+    ]);
+    const ai = u.flow.viewSteps({ source: 'ai', aiId: 'x1', image: 'steg', grade: 'nacht', sprites: [{ sheet: 'reiher', clip: 'idle', slot: 1 }], lines: [{ text: 'Ein Wort davor.', n: 0 }, { text: 'Zwei.', n: 1 }] });
+    assert.deepEqual(plain(ai.map((s) => [s.s, s.kind || '', s.id || s.image || s.n])), [['stageImage', '', 'steg'], ['cue', 'grade', 'nacht'], ['cue', 'sprite', 'reiher'], ['say', '', 0], ['say', '', 1]]);
+    assert.deepEqual(plain(ai[3]), { s: 'say', wait: 'type', text: 'Ein Wort davor.', speaker: null, cls: 'window', ai: 'x1', n: 0, words: 3 });
+});
+
+// ---- the whole app: probe with the AI routes -----------------------------------------------------------------------------
+
+const PREFIX = 'aurago.desktop.aura-saga.';
+
+function appSetup(o) {
+    const opts = Object.assign({ meta: META, aiJson: true, settings: null }, o);
+    const env = loadApp(NEED, { language: 'en' });
+    env.json('/3d/aura-saga/v1/shelf.json', SHELF);
+    Object.keys(PACKFILES).forEach((name) => { if (name !== 'ai' || opts.aiJson) env.json('/3d/aura-saga/v1/probe/' + name + '.json', PACKFILES[name]); });
+    env.json('/lang/aura-saga/en.json', EN);
+    env.json('/lang/aura-saga/de.json', DE);
+    env.json('/lang/aura-saga/probe/de.json', TABLE);
+    if (opts.settings) env.storage.set(PREFIX + 'settings.v1', JSON.stringify(opts.settings));
+    const c = { env, SG: env.SG, host: env.mount(), app: env.sandbox.AuraSagaApp, windows: { begegnung: { json: AIVAL }, traum: { json: TRAUM } }, talks: [], intent: { json: { choice: 0 } } };
+    env.shell.setWindowBeforeClose = () => {};
+    if (opts.meta) env.route(API + 'meta', { json: opts.meta });
+    env.route(API + 'ai/window', (url, req) => c.windows[JSON.parse(req.body).window] || { status: 502, code: 'provider' });
+    env.route(API + 'ai/talk', () => (c.talks.length > 1 ? c.talks.shift() : c.talks[0]) || { status: 502, code: 'provider' });
+    env.route(API + 'ai/intent', (url, req) => (typeof c.intent === 'function' ? c.intent(JSON.parse(req.body)) : c.intent));
+    return c;
+}
+
+const snap = (c) => c.app.debug.snapshot('w1');
+const root = (c) => c.env.find(c.host, 'sg-app');
+const field = (c) => c.env.find(c.host, 'sg-cmd-input');
+const cmd = (c) => c.env.find(c.host, 'sg-cmd');
+const logEl = (c) => c.env.find(c.host, 'sg-log');
+const logText = (c) => c.env.text(logEl(c));
+const pageOf = (c) => c.env.find(c.host, 'sg-page');
+const lines = (c, cls) => c.env.findAll(logEl(c), 'sg-line--' + cls);
+const asks = (c, name) => c.env.requests(API + name);
+const helfer = (c) => c.env.findAll(c.env.byData(root(c), 'meter', 'helfer'), 'sg-pip--on').length;
+
+async function quiet(c, limitMs = 60000) {
+    for (let t = 0; t < limitMs; t += 100) {
+        c.env.advance(100);
+        await c.env.settle(3);
+        const s = snap(c);
+        if (s && !s.queueBusy && s.screen === 'play') {
+            c.env.advance(100);
+            await c.env.settle(3);
+            return;
+        }
+    }
+    throw new Error('the queue never went idle: ' + JSON.stringify(snap(c)));
+}
+
+async function start(c) {
+    c.app.render(c.host, 'w1', c.env.shell);
+    await c.env.settle();
+    c.env.click(c.env.find(c.host, 'sg-btn--primary'));
+    await c.env.settle();
+    await quiet(c);
+}
+
+async function say(c, text) {
+    c.env.typeText(field(c), text);
+    c.env.pressKey(field(c), 'Enter');
+    await quiet(c);
+}
+
+// Until the predicate holds (the fake clock runs in 100 ms slices).
+async function until(c, pred, limitMs = 20000) {
+    for (let t = 0; t < limitMs && !pred(); t += 100) {
+        c.env.advance(100);
+        await c.env.settle(3);
+    }
+    assert.ok(pred(), 'the condition came true: ' + JSON.stringify(snap(c)));
+}
+
+// A request is out until the busy mark is gone; then the turn it started plays.
+async function answered(c) {
+    await until(c, () => !cmd(c).hasAttribute('data-sg-busy'));
+    await quiet(c);
+}
+
+async function toTalk(c) {
+    await start(c);
+    await say(c, 'gehe zu Fährhaus');
+    await say(c, 'gehe zu Steg');
+    assert.equal(snap(c).mode, 'window');
+    await say(c, '1');
+    await say(c, 'sprich mit Fährmann');
+    assert.equal(snap(c).mode, 'talk');
+}
+
+await check('app: the answer fetched ahead plays with its text, options and effect; the walk of D12 hits both windows', async () => {
+    const c = appSetup();
+    await start(c);
+    assert.equal(asks(c, 'ai/window').filter((r) => r.json.window === 'traum').length, 1, 'the dream window is asked for at the start');
+    await say(c, 'gehe zu Fährhaus');
+    const early = asks(c, 'ai/window').filter((r) => r.json.window === 'begegnung');
+    assert.equal(early.length, 1, 'one request for the window next door');
+    assert.deepEqual(plain(early[0].json).window, 'begegnung');
+    await say(c, 'gehe zu Steg');
+    assert.equal(snap(c).mode, 'window');
+    assert.equal(lines(c, 'window').length, 1);
+    assert.equal(c.env.text(lines(c, 'window')[0]), AIVAL.paragraphs[0], 'the generated text, nothing from the fallback');
+    const labels = c.env.findAll(pageOf(c), 'sg-page-line').map((n) => c.env.text(n));
+    assert.equal(labels.length, 2);
+    assert.ok(labels[0].includes('Mitgehen') && labels[1].includes('Zusehen'), labels.join(' | '));
+    assert.equal(asks(c, 'ai/window').filter((r) => r.json.window === 'begegnung').length, 1, 'no second request: the prefetch hit');
+    c.env.pressKey(c.env.find(pageOf(c), 'sg-page-line'), '1');
+    await quiet(c);
+    assert.equal(helfer(c), 1, 'the bundle of the option');
+    assert.ok(c.env.findAll(logEl(c), 'sg-line--echo').some((n) => c.env.text(n) === 'Mitgehen'), 'the pick is echoed');
+    for (let i = 0; i < 8 && snap(c).mode !== 'window'; i += 1) await say(c, 'Warten');
+    assert.equal(snap(c).mode, 'window', 'the dream window opens');
+    assert.ok(logText(c).includes(TRAUM.paragraphs[0]), 'with the generated text');
+    assert.equal(c.env.findAll(pageOf(c), 'sg-page-line').length, 0, 'no options: continue only');
+    c.app.dispose('w1');
+});
+
+await check('app: a slow answer falls back after 450 ms; skip and flush during the wait play each line once', async () => {
+    for (const how of ['wait', 'Enter', 'Control']) {
+        const c = appSetup();
+        c.windows.begegnung = { json: AIVAL, delay: 45000 };
+        await start(c);
+        await say(c, 'gehe zu Fährhaus');
+        const before = lines(c, 'window').length;
+        c.env.typeText(field(c), 'gehe zu Steg');
+        c.env.pressKey(field(c), 'Enter');
+        for (let i = 0; i < 400 && snap(c).mode !== 'window'; i += 1) {
+            c.env.advance(50);
+            await c.env.settle(2);
+            if (how !== 'wait' && snap(c).mode !== 'window') c.env.pressKey(field(c), how);
+        }
+        assert.equal(snap(c).mode, 'window', how + ': the window opens without the answer');
+        await quiet(c);
+        const got = lines(c, 'window').map((n) => c.env.text(n));
+        assert.equal(got.length, before + 2, how + ': two fallback lines');
+        assert.ok(got.every((t) => t !== AIVAL.paragraphs[0]), how + ': nothing generated');
+        assert.equal(new Set(got).size, got.length, how + ': each line once');
+        c.env.advance(46000);
+        await c.env.settle(4);
+        assert.equal(lines(c, 'window').length, before + 2, how + ': the late answer adds nothing');
+        assert.equal(c.env.findAll(pageOf(c), 'sg-page-line').length, 2, how + ': the fallback options');
+        c.app.dispose('w1');
+    }
+});
+
+await check('app: free talk: the reply is a step in front of the effects, topic hand-over, bundle once, end, pause line, cancel by a chip', async () => {
+    const c = appSetup();
+    await toTalk(c);
+    assert.equal(helfer(c), 1);
+    assert.equal(field(c).getAttribute('placeholder'), DE['saga.ui.input.hint_talk_free'], 'the hint of free talk');
+    // 1: a reply with a bundle; the busy mark while the request is out
+    c.talks = [{ json: { id: 't1', reply: 'Die Fahrt kostet eine Muenze.', mood: 'warm', bundle: 'vertrauen' }, delay: 300 }];
+    const echoes = () => c.env.findAll(logEl(c), 'sg-line--echo').length;
+    const echoes0 = echoes();
+    c.env.typeText(field(c), 'Sag mal ehrlich');
+    c.env.pressKey(field(c), 'Enter');
+    await c.env.settle(3);
+    assert.equal(cmd(c).getAttribute('data-sg-busy'), '1', 'the busy mark');
+    assert.equal(cmd(c).getAttribute('aria-busy'), 'true');
+    assert.equal(echoes(), echoes0 + 1, 'the echo of the sentence');
+    assert.equal(asks(c, 'ai/talk').length, 1);
+    assert.deepEqual(plain(asks(c, 'ai/talk')[0].json).person, 'faehrmann');
+    await answered(c);
+    assert.equal(cmd(c).hasAttribute('data-sg-busy'), false, 'the mark is gone');
+    assert.equal(cmd(c).hasAttribute('aria-busy'), false);
+    const reply = lines(c, 'speech').filter((n) => c.env.text(n).includes('Die Fahrt kostet'));
+    assert.equal(reply.length, 1, 'the reply is a speech line');
+    assert.equal(c.env.text(c.env.find(reply[0], 'sg-speaker')), TABLE['saga.probe.person.faehrmann.name']);
+    assert.equal(helfer(c), 2, 'the bundle applied after the reply');
+    // 2: the same bundle again changes nothing; the turns of the talk travel
+    c.talks = [{ json: { id: 't2', reply: 'Noch eine Antwort.', bundle: 'vertrauen' } }];
+    c.env.typeText(field(c), 'Und dann');
+    c.env.pressKey(field(c), 'Enter');
+    await c.env.settle(3);
+    await answered(c);
+    assert.equal(helfer(c), 2, 'a bundle once per person');
+    assert.deepEqual(plain(asks(c, 'ai/talk')[1].json.history.map((t) => t.who)), ['you', 'them']);
+    // 3: a named topic hands over to the authored lines
+    c.talks = [{ json: { id: 't3', reply: 'Das bleibt ungesagt.', topic: 'wer' } }];
+    const e1 = echoes();
+    c.env.typeText(field(c), 'Erzaehl von dir');
+    c.env.pressKey(field(c), 'Enter');
+    await c.env.settle(3);
+    await answered(c);
+    assert.ok(!logText(c).includes('Das bleibt ungesagt.'), 'the generated reply is not shown');
+    assert.ok(logText(c).includes(TABLE['saga.probe.topic.faehrmann.wer.1'].slice(0, 20)), 'the authored lines play');
+    assert.equal(echoes(), e1 + 1, 'one echo only');
+    // 4: no answer in time: the pause line, the game goes on
+    c.talks = [{ hang: true }];
+    c.env.typeText(field(c), 'Hallo du da');
+    c.env.pressKey(field(c), 'Enter');
+    await c.env.settle(3);
+    assert.equal(cmd(c).getAttribute('data-sg-busy'), '1');
+    c.env.advance(14000);
+    await answered(c);
+    c.env.advance(4000);
+    await c.env.settle(2);
+    const name = TABLE['saga.probe.person.faehrmann.name'];
+    const pauses = [DE['saga.ui.talk.pause'], DE['saga.ui.talk.pause_2']].map((t) => t.replace('{name}', name));
+    assert.ok(pauses.some((t) => logText(c).includes(t)), 'the pause line');
+    assert.equal(cmd(c).hasAttribute('data-sg-busy'), false);
+    assert.equal(snap(c).mode, 'talk');
+    // 5: a chip while a request is out cancels it; the late answer shows nothing
+    c.talks = [{ json: { id: 't5', reply: 'Zu spaet gesprochen.' }, delay: 5000 }];
+    c.env.typeText(field(c), 'Wie spaet ist es');
+    c.env.pressKey(field(c), 'Enter');
+    await c.env.settle(3);
+    assert.equal(cmd(c).getAttribute('data-sg-busy'), '1');
+    const chip = c.env.allByData(c.host, 'id', 'topic:buch').find((n) => n.classList.contains('sg-chip'));
+    c.env.click(chip);
+    await c.env.settle(2);
+    assert.equal(cmd(c).hasAttribute('data-sg-busy'), false, 'the chip cancels the request');
+    await quiet(c);
+    c.env.advance(6000);
+    await c.env.settle(4);
+    assert.ok(!logText(c).includes('Zu spaet gesprochen.'), 'an answer after a cancel is ignored');
+    // 6: end
+    c.talks = [{ json: { id: 't6', reply: 'Geh jetzt.', end: true } }];
+    c.env.typeText(field(c), 'Danke dir');
+    c.env.pressKey(field(c), 'Enter');
+    await c.env.settle(3);
+    await answered(c);
+    assert.ok(logText(c).includes('Geh jetzt.'));
+    assert.equal(snap(c).mode, 'explore', 'the talk ended');
+    c.app.dispose('w1');
+});
+
+await check('app: intent: a command is run after "you mean"; none gives the P2 lines', async () => {
+    const c = appSetup();
+    await start(c);
+    c.intent = (body) => {
+        const at = body.commands.findIndex((t) => /Fluss/i.test(t));
+        return { json: { choice: at + 1 }, delay: 300 };
+    };
+    const turns = snap(c).turns;
+    c.env.typeText(field(c), 'zzz qqq');
+    c.env.pressKey(field(c), 'Enter');
+    await c.env.settle(3);
+    assert.equal(cmd(c).getAttribute('data-sg-busy'), '1', 'busy while the intent is asked');
+    await answered(c);
+    const sent = asks(c, 'ai/intent')[0].json;
+    assert.ok(sent.commands.length >= 3 && sent.commands.every((t) => typeof t === 'string'), 'only sentences travel');
+    const meant = DE['saga.ui.parse.meant'].replace('{command}', sent.commands.find((t) => /Fluss/i.test(t)));
+    assert.ok(logText(c).includes(meant), 'the "you mean" line');
+    assert.equal(snap(c).turns, turns + 1, 'the command ran');
+    assert.equal(cmd(c).hasAttribute('data-sg-busy'), false);
+    c.intent = { json: { choice: 0 } };
+    c.env.typeText(field(c), 'qqq zzz');
+    c.env.pressKey(field(c), 'Enter');
+    await c.env.settle(3);
+    await answered(c);
+    assert.equal(snap(c).turns, turns + 1, 'none: no turn');
+    c.env.advance(4000);
+    await c.env.settle(2);
+    assert.ok([DE['saga.ui.parse.none'], DE['saga.ui.parse.none_2'], DE['saga.ui.parse.none_3'], DE['saga.ui.parse.none_4']].some((t) => logText(c).includes(t)), 'the P2 line');
+    c.app.dispose('w1');
+});
+
+await check('app: a save made while an AI window is open reopens it with the hand-written fallback (D10)', async () => {
+    const c = appSetup();
+    await start(c);
+    await say(c, 'gehe zu Fährhaus');
+    await say(c, 'gehe zu Steg');
+    assert.equal(snap(c).mode, 'window');
+    assert.ok(logText(c).includes(AIVAL.paragraphs[0]));
+    c.env.pressKey(field(c), 'Escape');
+    c.env.click(c.env.findAll(c.env.find(c.host, 'sg-menu'), 'sg-menu-item')[1]);
+    c.env.click(c.env.byData(c.env.find(c.host, 'sg-menu'), 'slot', '1'));
+    c.app.dispose('w1');
+    c.host.replaceChildren();
+    c.app.render(c.host, 'w1', c.env.shell);
+    await c.env.settle();
+    c.env.click(c.env.find(c.host, 'sg-btn--primary'));
+    await c.env.settle();
+    await quiet(c);
+    assert.equal(snap(c).mode, 'window', 'the window is open again');
+    const labels = c.env.findAll(pageOf(c), 'sg-page-line').map((n) => c.env.text(n));
+    assert.equal(labels.length, 2);
+    assert.ok(labels.every((t) => !t.includes('Mitgehen') && !t.includes('Zusehen')), 'the hand-written options: ' + labels.join(' | '));
+    c.app.dispose('w1');
+});
+
+await check('app: without the AI the game plays as after phase 2: no request, no busy mark', async () => {
+    const off = [
+        { name: 'meta unreachable', meta: null },
+        { name: 'switched off by the player', meta: META, settings: { ai: false } },
+        { name: 'no ai.json', meta: META, aiJson: false }
+    ];
+    for (const o of off) {
+        const c = appSetup(o);
+        await toTalk(c);
+        assert.equal(field(c).getAttribute('placeholder'), DE['saga.ui.input.hint_talk'], o.name + ': the plain hint');
+        c.env.typeText(field(c), 'Sag mal ehrlich');
+        c.env.pressKey(field(c), 'Enter');
+        await c.env.settle(3);
+        assert.equal(cmd(c).hasAttribute('data-sg-busy'), false, o.name);
+        await quiet(c);
+        c.env.advance(4000);
+        await c.env.settle(2);
+        const name = TABLE['saga.probe.person.faehrmann.name'];
+        assert.ok([DE['saga.ui.parse.talk'], DE['saga.ui.parse.talk_2']].some((t) => logText(c).includes(t.replace('{name}', name))), o.name + ': the P2 line');
+        assert.equal(['ai/window', 'ai/talk', 'ai/intent'].map((n) => asks(c, n).length).reduce((a, b) => a + b, 0), 0, o.name + ': no request');
+        c.app.dispose('w1');
+    }
+});
+
+await check('app: the narrator speaks typed story lines, generated lines and the lines of the ending', async () => {
+    const c = appSetup({ settings: { narrator: true } });
+    c.env.route(API + 'narrate', { bytes: [1, 2, 3], headers: { 'Content-Type': 'audio/mpeg', 'X-Saga-Parts': '1' } });
+    await start(c);
+    await say(c, 'gehe zu Fährhaus');
+    const bodies = () => asks(c, 'narrate').map((r) => r.json);
+    assert.ok(bodies().some((b) => typeof b.key === 'string' && b.key.indexOf('saga.probe.') === 0 && b.part === 0), 'a story line asks for speech by its key');
+    assert.ok(bodies().every((b) => !('ai' in b) || typeof b.ai === 'string'));
+    await say(c, 'benutze Fährbuch');
+    await say(c, 'Es weicher schreiben');
+    await say(c, 'nimm Sturmlampe');
+    await say(c, 'stecke Sturmlampe in Tasche');
+    await say(c, 'gehe zu Steg');
+    assert.ok(bodies().some((b) => b.ai === 'w1' && b.n === 0), 'the generated paragraph asks by its id');
+    await say(c, '1');
+    await say(c, 'sprich mit Fährmann');
+    const before = bodies().length;
+    await say(c, TABLE['saga.probe.topic.faehrmann.fahrt.label']);
+    assert.equal(snap(c).mode, 'ending');
+    assert.ok(bodies().slice(before).some((b) => String(b.key).indexOf('saga.probe.ending.ueberfahrt') === 0), 'the ending lines are read');
+    c.app.dispose('w1');
 });
 
 summary();

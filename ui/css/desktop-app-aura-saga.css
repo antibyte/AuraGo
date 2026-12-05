@@ -720,6 +720,9 @@
         radial-gradient(circle 1.6px at 8% 92%, var(--sg-ink) 0 100%, transparent 100%) no-repeat;
     transform-origin: 8% 92%;
 }
+/* The quill rocks gently: ui-input flips data-sg-busy between 1 and 2 about every 1300 ms, the transition moves it between the two poses. */
+.sg-app[data-sg-motion=full] .sg-cmd[data-sg-busy]::after { transition: transform 1200ms ease-in-out; }
+.sg-app[data-sg-motion=full] .sg-cmd[data-sg-busy="2"]::after { transform: translateY(-1px) rotate(-6deg); }
 
 /* ---- motion: full only, never under reduced; the desktop switch is read by the flow into data-sg-motion --- */
 @media (prefers-reduced-motion: no-preference) {

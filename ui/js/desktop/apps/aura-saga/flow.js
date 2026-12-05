@@ -3,9 +3,6 @@
     'use strict';
     const SG = root.AuraSaga = root.AuraSaga || {};
 
-    // Seams for the AI phase: declared here, never called in this phase.
-    SG.ports = { ai: null, voice: null };
-
     const PACK_FILES = ['story', 'places', 'things', 'people', 'dialogue', 'beats', 'rules', 'windows'];
     const WIDE_MIN = 1100;
     const PALETTE = ['ink', 'paper', 'accent', 'shade', 'glow'];
@@ -31,6 +28,14 @@
         let seen = null;             // the key event the command line already passed to key()
         let disposed = false;
         let writer = null;
+        let locale = '';             // the language of the story that plays, else the desktop language
+        // Made once per window, next to session.audio; the play flow and the menu reach them through the session.
+        session.aiClient = SG.aiClient.create(session);
+        session.narrator = SG.narrator.create(session);
+
+        function refreshAi() {
+            return session.aiClient.refresh(locale || session.uiLocale);
+        }
 
         // ---- root attributes --------------------------------------------------------------------
 
@@ -112,6 +117,7 @@
                     return;
                 }
                 session.chrome = r[0].table;
+                refreshAi();
                 session.T = bootT = SG.i18n.make({ chrome: r[0].table, lang: SG.i18n.lang(r[0].locale, {}, []) });
                 entries = r[1].ok ? cleanEntries(r[1].value) : null;
                 if (entries === null) {
@@ -128,6 +134,7 @@
             disposePlay();
             applyLook(null, null);
             session.T = bootT;
+            locale = '';
             session.progress = SG.save.readProgress(session.store);
             if (shelf) shelf.dispose();
             shelf = SG.uiShelf.create(rootEl, session, { open: openStory, settings: function () { openMenu('settings'); } });
@@ -145,24 +152,41 @@
 
         function loadPack(entry) {
             if (own(packs, entry.id)) return Promise.resolve(packs[entry.id]);
-            return Promise.all(PACK_FILES.map(function (f) {
+            // ai.json is not one of the eight: it may be missing or broken, and the story then plays as without the AI.
+            const files = PACK_FILES.concat(['ai']);
+            return Promise.all(files.map(function (f) {
                 return SG.net.json(SG.net.paths.pack(entry.id, f), { signal: signal });
             })).then(function (res) {
-                if (res.some(function (r) { return !r.ok; })) return null;
-                const files = {};
-                PACK_FILES.forEach(function (f, i) { files[f] = res[i].value; });
-                const persons = {};
-                Object.keys(files.people || {}).forEach(function (id) {
-                    const ref = files.people[id] && files.people[id].ai;
-                    if (typeof ref === 'string') persons[ref] = {};
+                if (res.slice(0, PACK_FILES.length).some(function (r) { return !r.ok; })) return null;
+                const src = {};
+                PACK_FILES.forEach(function (f, i) { src[f] = res[i].value; });
+                const stub = {};
+                Object.keys(src.people || {}).forEach(function (id) {
+                    const ref = src.people[id] && src.people[id].ai;
+                    if (typeof ref === 'string') stub[ref] = {};
                 });
-                files.ai = { persons: persons };
-                try {
-                    packs[entry.id] = SG.pack.build(files);
-                } catch (err) {
-                    return null;
+                const extra = res[PACK_FILES.length];
+                const persons = {};
+                Object.keys(stub).forEach(function (ref) {
+                    const p = extra.ok && SG.util.isObj(extra.value) && SG.util.isObj(extra.value.persons) && own(extra.value.persons, ref) ? extra.value.persons[ref] : null;
+                    persons[ref] = SG.util.isObj(p) ? { topics: p.topics, talkBundles: p.talkBundles } : {};
+                });
+                // A damaged ai.json (the schema refuses it) leaves the stub: free talk is off, the story plays.
+                // The window ids of ai.json stay as empty entries: without them no window is asked for (flow-ai).
+                const windows = {};
+                if (extra.ok && SG.util.isObj(extra.value) && SG.util.isObj(extra.value.windows)) {
+                    Object.keys(extra.value.windows).forEach(function (id) { windows[id] = {}; });
                 }
-                return packs[entry.id];
+                const tries = [{ persons: persons, windows: windows }, { persons: stub }];
+                for (let i = 0; i < tries.length; i += 1) {
+                    try {
+                        packs[entry.id] = SG.pack.build(Object.assign({}, src, { ai: tries[i] }));
+                        return packs[entry.id];
+                    } catch (err) {
+                        // try the next form
+                    }
+                }
+                return null;
             });
         }
 
@@ -213,6 +237,8 @@
             const look = SG.scene.look(pack);
             applyLook(entry.id, look);
             applyMotion();
+            locale = lang.locale;
+            refreshAi();
             play = SG.flowPlay.create(session);
             show('play', null);
             play.start(pack, lang, { seed: newSeed(), resume: resume, assets: { art: Array.isArray(entry.art) ? entry.art : [], atlas: entry.atlas === true } });
@@ -253,6 +279,7 @@
             session.audio.setVolumes(session.settings);
             applyMotion();
             writer.set(patch);
+            if (patch && patch.narrator === false) session.narrator.stop();
         }
 
         function menuHandlers() {
@@ -280,7 +307,11 @@
                 },
                 settings: function () { return session.settings; },
                 setSetting: applySettings,
-                help: function () { return [1, 2, 3].map(function (n) { return session.T.p('help.' + n); }); }
+                help: function () { return (session.aiClient.usable() ? [1, 2, 3, 4] : [1, 2, 3]).map(function (n) { return session.T.p('help.' + n); }); },
+                ai: function () { return session.aiClient.state(); },
+                models: function () { return session.aiClient.models(); },
+                setModel: function (choice) { return session.aiClient.setModel(choice); },
+                refresh: refreshAi
             };
         }
 
@@ -297,6 +328,11 @@
                 if (session.audio) session.audio.sfx('menu_open');
             }
             menu.open(inPlay ? page : 'settings', { from: inPlay ? 'play' : 'shelf' });
+            // The answer may change what the settings page shows: the open page is built again when it settles.
+            const open = menu;
+            refreshAi().then(function () {
+                if (menu === open && !disposed) menu.rebuild();
+            });
         }
 
         function closeMenuNow() {
@@ -389,6 +425,8 @@
                 closeMenuNow();
                 if (shelf) shelf.dispose();
                 shelf = null;
+                session.narrator.dispose();
+                session.aiClient.dispose();
             }
         };
 

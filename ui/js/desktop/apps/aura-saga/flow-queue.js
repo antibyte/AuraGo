@@ -100,8 +100,11 @@
                 if (!current || disposed) return false;
                 const c = current;
                 current = null;
+                // Held across finish(): a handle finished from outside may push steps, which then only append.
+                running = true;
                 if (c.cancel) c.cancel();
                 if (c.handle && !c.handle.done()) c.handle.finish();
+                running = false;
                 next();
                 return true;
             },
@@ -110,9 +113,9 @@
                 if (disposed) return;
                 const c = current;
                 current = null;
+                running = true;
                 if (c && c.cancel) c.cancel();
                 if (c && c.handle && !c.handle.done()) c.handle.finish();
-                running = true;
                 while (steps.length) {
                     const step = steps.shift();
                     if (step.s === 'pause') continue;
