@@ -1,0 +1,8 @@
+' str_case: UCase and LCase map ASCII and Latin-1 letters only (not U+00F7, U+00D7, U+00DF, U+00FF)
+Print UCase("Hello, World 123")
+Print LCase("Hello, World 123")
+Print UCase("äöüéñ")
+Print LCase("ÄÖÜÉÑ")
+Print UCase("straße")
+Print LCase$("ABC"); UCase$("def")
+Print UCase("÷×ÿ"); LCase("×")

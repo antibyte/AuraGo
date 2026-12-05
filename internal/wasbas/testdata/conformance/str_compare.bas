@@ -1,0 +1,10 @@
+' str_compare: string comparison is ordinal by UTF-16 code unit
+Print "a" < "b"
+Print "B" < "a"
+Print "abc" < "abd"
+Print "ab" < "abc"
+Print "" < "a"
+Print "abc" = "abc"
+Print "abc" = "ABC"
+Print "Z" > "ä"
+Print "x" <> "y"
