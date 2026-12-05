@@ -256,6 +256,10 @@ func a2aDesktopWrite(tc ToolCall) bool {
 		// search, describe, calculate, table, pinout, decode and encode are pure computation on the embedded catalog; open
 		// puts a window on the owner's desktop. An empty or unknown operation fails closed like the desktop tools.
 		return !oneOf(tc.Operation, "search", "describe", "calculate", "table", "pinout", "decode", "encode")
+	case "wasbas":
+		// check, run and docs compute on the peer's inline code (headless, bounded) or read below WasBas/; save writes to
+		// the owner's workspace and open puts a window on the owner's desktop. An empty or unknown operation fails closed.
+		return !oneOf(tc.Operation, "check", "run", "docs")
 	case "storymaker":
 		// status and list only read. create, revise, render and open change the owner's desktop or start
 		// paid jobs. An empty or unknown operation fails closed like the desktop tools.
