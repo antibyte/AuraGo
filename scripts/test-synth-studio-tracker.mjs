@@ -55,8 +55,125 @@ function abiUnit() {
     assert.ok(!Abi.isHvlBytes(Uint8Array.of(77, 46, 75, 46)));
 }
 
+const engines = new Map();
+async function loadEngine(name) {
+    if (!engines.has(name)) engines.set(name, await Abi.instantiate(fs.readFileSync(VENDOR + name + '.wasm')));
+    return engines.get(name);
+}
+
+function renderSeconds(eng, h, seconds, rate) {
+    const total = Math.round(seconds * rate);
+    const out = new Float32Array(total * 2);
+    for (let done = 0; done < total;) {
+        const n = Math.min(4096, total - done);
+        out.set(eng.render(h, n).data, done * 2);
+        done += n;
+    }
+    return out;
+}
+
+function latin1Into(b, off, text, max) { for (let i = 0; i < Math.min(text.length, max); i++) b[off + i] = text.charCodeAt(i) & 255; }
+function putCell(b, off, word) { b[off] = word >>> 24; b[off + 1] = (word >>> 16) & 255; b[off + 2] = (word >>> 8) & 255; b[off + 3] = word & 255; }
+function cellWord(period, sample, effect, param) {
+    return (((sample & 0xf0) | ((period >> 8) & 0x0f)) * 0x1000000 + (period & 0xff) * 0x10000
+        + (((sample & 0x0f) << 4) | (effect & 0x0f)) * 0x100 + (param & 0xff)) >>> 0;
+}
+
+// 4-channel M.K. module: one pattern, a looped 32-byte square in sample 1, C-2 (period 428) on rows 0/16/32/48 of channel 0.
+function buildTestMod() {
+    const PAT = 1084, SMP = PAT + 64 * 4 * 4;
+    const b = new Uint8Array(SMP + 32);
+    latin1Into(b, 0, 'tk smoke', 20);
+    latin1Into(b, 20, 'square', 22);
+    b[20 + 23] = 16;  // length 16 words
+    b[20 + 25] = 64;  // volume
+    b[20 + 29] = 16;  // loop length 16 words from 0
+    for (let s = 2; s <= 31; s++) b[20 + (s - 1) * 30 + 29] = 1;
+    b[950] = 1;       // song length
+    b[951] = 0x7f;    // restart byte as written by ProTracker
+    latin1Into(b, 1080, 'M.K.', 4);
+    for (const row of [0, 16, 32, 48]) putCell(b, PAT + row * 16, cellWord(428, 1, 0, 0));
+    for (let i = 0; i < 32; i++) b[SMP + i] = i < 16 ? 127 : 0x80;
+    return b;
+}
+
+const NOT_A_MODULE = new Uint8Array(Buffer.from('this is not a module. '.repeat(100)));
+
+async function openmptSmoke() {
+    const eng = await loadEngine('openmpt');
+    assert.equal(eng.name, 'openmpt');
+    const mod = buildTestMod();
+    assert.equal(eng.probe(mod), 1);
+    assert.equal(eng.probe(NOT_A_MODULE), 0);
+    const h = eng.create(48000);
+    eng.load(h, mod, Abi.LOAD.PLAYER);
+    const info = Abi.readInfo(eng, h);
+    assert.equal(info.type, 'mod');
+    assert.equal(info.title, 'tk smoke');
+    assert.equal(info.channels, 4);
+    assert.equal(info.orders[0], 0);
+    assert.equal(info.patternRows[0], 64);
+    assert.ok(info.seekable && info.editable);
+    assert.ok(info.duration > 7 && info.duration < 8.5, 'duration ' + info.duration);
+    eng.setPlaying(h, true);
+    const pcm = renderSeconds(eng, h, 5, 48000);
+    assert.ok(rms(pcm) > 0.01, 'rms ' + rms(pcm));
+    assert.ok(eng.vu(h, 4).some((v) => v > 0), 'vu');
+    const rows = eng.patternText(h, 0);
+    assert.equal(rows.length, 64);
+    assert.equal(rows[0].length, 4);
+    assert.match(rows[0][0], /^C-5/);
+    eng.seekSeconds(h, 2);
+    assert.ok(Math.abs(eng.state(h).seconds - 2) < 0.2, 'seek');
+    eng.setCtl(h, Abi.CTL.LOOP, 0);
+    eng.setPosition(h, 0, 0);
+    eng.setPlaying(h, true);
+    let total = 0, frames;
+    do { frames = eng.render(h, 4096).frames; total += frames; } while (frames === 4096 && total < 48000 * 12);
+    assert.ok(eng.isEnded(h), 'ended');
+    assert.ok(total > 48000 * 7 && total < 48000 * 8.5, 'once frames ' + total);
+    const ext = eng.string(0, Abi.STR.EXTENSIONS).split(';');
+    assert.ok(ext.includes('mod') && ext.includes('xm'));
+    assert.throws(() => eng.load(h, NOT_A_MODULE, 0), (e) => e.code === Abi.ERR.FORMAT);
+    eng.destroy(h);
+}
+
+async function openmptEdit() {
+    const eng = await loadEngine('openmpt');
+    const mod = buildTestMod();
+    const h = eng.create(44100);
+    const take = (edit) => {
+        eng.load(h, mod, Abi.LOAD.EDITOR);
+        if (edit) edit();
+        eng.setPlaying(h, true);
+        return sha256(renderSeconds(eng, h, 2, 44100));
+    };
+    const a = take();
+    assert.equal(take(), a, 'deterministic render');
+    assert.notEqual(take(() => eng.setCell(h, 0, 8, 1, cellWord(214, 1, 0, 0))), a, 'set cell changes the output');
+    eng.load(h, mod, Abi.LOAD.EDITOR);
+    assert.throws(() => eng.setOrders(h, Uint8Array.of(5), 1, 0), (e) => e.code === Abi.ERR.RANGE);
+    eng.setPlaying(h, true);
+    renderSeconds(eng, h, 0.5, 44100);
+    eng.setSample(h, 1, new Int8Array(32), 0, 32, 64, 0, 'square');
+    renderSeconds(eng, h, 0.05, 44100);
+    assert.ok(rms(renderSeconds(eng, h, 1, 44100)) < 1e-4, 'silenced sample');
+    eng.load(h, mod, Abi.LOAD.EDITOR);
+    const voice = eng.playNote(h, 1, 13, 1.0);
+    assert.ok(voice >= 4, 'jam voice ' + voice);
+    assert.ok(rms(renderSeconds(eng, h, 0.5, 44100)) > 0.01, 'jam audible while stopped');
+    eng.stopNote(h, voice);
+    renderSeconds(eng, h, 0.1, 44100);
+    assert.ok(rms(renderSeconds(eng, h, 0.5, 44100)) < 1e-4, 'jam stopped');
+    eng.load(h, mod, Abi.LOAD.PLAYER);
+    assert.throws(() => eng.setCell(h, 0, 0, 0, 0), (e) => e.code === Abi.ERR.STATE);
+    eng.destroy(h);
+}
+
 async function main() {
     abiUnit();
+    await openmptSmoke();
+    await openmptEdit();
     console.log('synth-studio-tracker: all checks passed');
 }
 
