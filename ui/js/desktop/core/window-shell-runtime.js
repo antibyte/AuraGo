@@ -26,6 +26,8 @@
             renderPrinterWidget(container);
         } else if (widget.id === 'builtin-fritzbox') {
             renderFritzBoxWidget(container);
+        } else if (widget.id === 'builtin-network-cameras') {
+            renderNetworkCamerasWidget(container, widget);
         } else {
             container.innerHTML = `<div class="vd-widget-body">${esc(widgetDisplayTitle(widget))}</div>`;
         }
@@ -550,6 +552,9 @@
         }
         if (widgetID === 'builtin-meshcore') {
             return { x: right, y: top + 2 * (220 + gap), w: width, h: 220 };
+        }
+        if (widgetID === 'builtin-network-cameras') {
+            return { x: right, y: top + 3 * (220 + gap), w: width, h: 260 };
         }
         const height = 56;
         return { x: right, y: top + index * (height + gap), w: width, h: height };

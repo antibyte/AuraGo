@@ -68,6 +68,7 @@ const desktopMainParts = [
   'ui/js/desktop/core/widget-printer-runtime.js',
   'ui/js/desktop/core/widget-fritzbox-charts.js',
   'ui/js/desktop/core/widget-fritzbox-runtime.js',
+  'ui/js/desktop/core/widget-network-cameras-runtime.js',
   'ui/js/desktop/core/sticky-notes-runtime.js',
   'ui/js/desktop/core/widget-leafy-runtime.js',
   'ui/js/desktop/core/media-keys-runtime.js',
@@ -217,6 +218,7 @@ const jsBundles = [
       'ui/js/desktop/theme-fx/orbit-shaders.js',
       'ui/js/desktop/theme-fx/orbit-textures.js',
       'ui/js/desktop/theme-fx/orbit-models.js',
+      'ui/js/desktop/theme-fx/orbit-recovery.js',
       'ui/js/desktop/theme-fx/orbit-scene.js',
       'ui/js/desktop/theme-fx/orbit-windows.js',
       'ui/js/desktop/theme-fx/orbit.js'
@@ -296,6 +298,7 @@ const cssBundles = [
       'ui/css/desktop-icons.css',
       'ui/css/desktop-widgets.css',
       'ui/css/desktop-widget-fritzbox.css',
+      'ui/css/desktop-widget-cameras.css',
       'ui/css/desktop-modals.css',
       'ui/css/desktop-shell-overrides.css',
       'ui/css/desktop-pet.css',

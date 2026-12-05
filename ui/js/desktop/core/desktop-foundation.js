@@ -1742,6 +1742,7 @@
         if (id === 'builtin-meshcore') return t('desktop.widget_meshcore_title');
         if (id === 'builtin-printer') return t('desktop.widget_printer_title');
         if (id === 'builtin-fritzbox') return t('desktop.widget_fritzbox_title');
+        if (id === 'builtin-network-cameras') return t('desktop.widget_cameras_title');
         return widget.title || widget.id || '';
     }
 

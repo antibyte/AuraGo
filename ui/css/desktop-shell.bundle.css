@@ -8665,6 +8665,224 @@
     }
 }
 
+/* ui/css/desktop-widget-cameras.css */
+/* desktop-widget-cameras.css — Network cameras widget (builtin-network-cameras)
+   Rotates through the cameras configured in the Network Cameras app, one picture
+   at a time, with a hold toggle that keeps the current camera on screen and
+   previous/next buttons for the camera list. Token-based so both desktop themes
+   render it; the frame fades in with the theme animations setting only. */
+
+.vd-cam,
+.vd-cam *,
+.vd-cam *::before,
+.vd-cam *::after {
+    box-sizing: border-box;
+}
+
+.vd-cam {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    padding: 2px 2px 0;
+    color: var(--vd-text);
+}
+
+/* ---- header ------------------------------------------------------------ */
+.vd-cam-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 18px;
+}
+
+.vd-cam-head-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    color: var(--vd-accent);
+}
+
+.vd-cam-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.vd-cam-counter {
+    flex-shrink: 0;
+    color: var(--ds-color-fg-muted);
+    font-size: 0.62rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---- hold toggle ------------------------------------------------------- */
+.vd-cam-hold {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-color-control-bg);
+    color: var(--ds-color-fg-muted);
+    cursor: pointer;
+    transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.vd-cam-hold::before {
+    content: "";
+    width: 9px;
+    height: 9px;
+    border: 2px solid currentColor;
+    border-radius: 2px;
+    transform: rotate(45deg);
+    transform-origin: center;
+}
+
+.vd-cam-hold:hover {
+    background: var(--ds-color-control-hover);
+    color: var(--vd-text);
+}
+
+.vd-cam-hold.is-active {
+    background: var(--vd-accent);
+    border-color: var(--vd-accent);
+    color: var(--vd-surface-strong, #fff);
+}
+
+.vd-cam-hold:focus-visible,
+.vd-cam-nav:focus-visible,
+.vd-cam-open:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--vd-accent);
+}
+
+/* ---- picture ----------------------------------------------------------- */
+.vd-cam-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 96px;
+    overflow: hidden;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-color-control-bg);
+}
+
+.vd-cam-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: transparent;
+}
+
+.desktop-body:not([data-animations="false"]) .vd-cam-image {
+    animation: vd-cam-fade-in 260ms ease-out both;
+}
+
+@keyframes vd-cam-fade-in {
+    from { opacity: 0.4; }
+    to { opacity: 1; }
+}
+
+.vd-cam-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    text-align: center;
+    color: var(--ds-color-fg-muted);
+    font-size: 0.68rem;
+    line-height: 1.4;
+}
+
+.vd-cam-placeholder[hidden] {
+    display: none;
+}
+
+/* ---- controls ---------------------------------------------------------- */
+.vd-cam-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.vd-cam-nav {
+    flex-shrink: 0;
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-color-control-bg);
+    color: inherit;
+    cursor: pointer;
+    transition: background 160ms ease;
+}
+
+.vd-cam-nav:hover {
+    background: var(--ds-color-control-hover);
+}
+
+.vd-cam-nav:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.vd-cam-open {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 24px;
+    padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid var(--vd-border);
+    border-radius: var(--ds-radius-sm);
+    background: transparent;
+    color: var(--ds-color-fg-secondary);
+    font: inherit;
+    font-size: 0.62rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: background 160ms ease, color 160ms ease;
+}
+
+.vd-cam-open:hover {
+    background: var(--ds-color-control-hover);
+    color: var(--vd-text);
+}
+
+.vd-cam-open-glyph {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--vd-accent);
+}
+
 /* ui/css/desktop-modals.css */
 /* desktop-modals.css — context menus, modals, dialogs, overlays, lightbox */
 

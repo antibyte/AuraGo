@@ -2639,6 +2639,13 @@ func TestServiceBootstrapSeedsBuiltinWidgets(t *testing.T) {
 	if !fritz.Builtin || fritz.Visible || fritz.Icon != "network" || fritz.W != weather.W {
 		t.Fatalf("fritzbox default = builtin:%v visible:%v icon:%q width:%d, want builtin, hidden (opt-in), network icon, %dpx wide", fritz.Builtin, fritz.Visible, fritz.Icon, fritz.W, weather.W)
 	}
+	cameras, ok := widgetMap["builtin-network-cameras"]
+	if !ok {
+		t.Fatal("builtin-network-cameras widget not seeded")
+	}
+	if !cameras.Builtin || cameras.Visible || cameras.AppID != "network-cameras" || cameras.Icon != "camera" || cameras.W != weather.W {
+		t.Fatalf("network cameras default = builtin:%v visible:%v app:%q icon:%q width:%d, want builtin, hidden (opt-in), network-cameras app, camera icon, %dpx wide", cameras.Builtin, cameras.Visible, cameras.AppID, cameras.Icon, cameras.W, weather.W)
+	}
 	if got := bootstrap.Settings["pet.scale"]; got != "0.5" {
 		t.Fatalf("pet.scale default = %q, want smallest picker scale 0.5", got)
 	}
