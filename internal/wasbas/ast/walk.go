@@ -25,7 +25,10 @@ func Inspect(n Node, f func(Node) bool) {
 		Inspect(n.X, f)
 		Inspect(n.Sel, f)
 	case *TypeRef:
+		Inspect(n.Qual, f)
 		Inspect(n.Name, f)
+	case *ImportStmt:
+		each(n.Path, f)
 	case *Bound:
 		Inspect(n.Lower, f)
 		Inspect(n.Upper, f)
@@ -77,6 +80,7 @@ func inspectStmt(n Node, f func(Node) bool) {
 		Inspect(n.Target, f)
 		Inspect(n.Value, f)
 	case *CallStmt:
+		Inspect(n.Qual, f)
 		Inspect(n.Name, f)
 		each(n.Args, f)
 	case *PrintStmt:

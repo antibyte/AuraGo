@@ -9,9 +9,14 @@ import (
 )
 
 // needsExpect reports the catalog codes that testdata/sema must cover: WB1xxx
-// to WB4xxx. WB5xxx and WB6xxx are tested in parser_test.go, sema_test.go and
-// project_test.go; WB9xxx cannot be provoked.
+// to WB4xxx, except the codes that need several files (WB2119-WB2121, WB4002,
+// WB4003; tested in modules_test.go). WB5xxx and WB6xxx are tested in
+// parser_test.go, sema_test.go and project_test.go; WB9xxx cannot be provoked.
 func needsExpect(code diag.Code) bool {
+	switch code {
+	case "WB2119", "WB2120", "WB2121", "WB4002", "WB4003":
+		return false
+	}
 	switch string(code)[:3] {
 	case "WB1", "WB2", "WB3", "WB4":
 		return true

@@ -23,7 +23,13 @@ func (p *parser) parseTypeRef() *ast.TypeRef {
 		return nil
 	}
 	name := p.ident()
-	return &ast.TypeRef{Base: ast.Base{S: name.S}, Name: name}
+	tr := &ast.TypeRef{Base: ast.Base{S: name.S}, Name: name}
+	if p.kind() == lexer.DOT && p.peekKind(1) == lexer.IDENT {
+		p.next()
+		tr.Qual, tr.Name = name, p.ident()
+		tr.S.End = tr.Name.S.End
+	}
+	return tr
 }
 
 func (p *parser) parseBound() *ast.Bound {

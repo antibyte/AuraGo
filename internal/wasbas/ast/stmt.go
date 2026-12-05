@@ -5,7 +5,14 @@ import "aurago/internal/wasbas/source"
 // TypeRef is "As <Name>".
 type TypeRef struct {
 	Base
+	Qual *Ident // module qualifier of "Mod.Type"; nil otherwise
 	Name *Ident
+}
+
+// ImportStmt is "Import A" or "Import Engine.Physics"; Path holds the segments.
+type ImportStmt struct {
+	Base
+	Path []*Ident
 }
 
 // Bound is one array dimension "Lower To Upper"; Lower nil means 0.
@@ -20,6 +27,7 @@ type DimStmt struct {
 	Base
 	Static bool
 	Shared bool
+	Public bool // "Public" modifier (module export)
 	Vars   []*DimVar
 }
 
@@ -43,7 +51,8 @@ type DimVar struct {
 // ConstStmt is Const with one or more items.
 type ConstStmt struct {
 	Base
-	Items []*ConstItem
+	Public bool
+	Items  []*ConstItem
 }
 
 // ConstItem is "Name [As T] = Value".
@@ -85,6 +94,7 @@ type OptionStmt struct {
 // TypeDecl is Type ... End Type.
 type TypeDecl struct {
 	Base
+	Public bool
 	Name   *Ident
 	Fields []*FieldDecl
 }
@@ -101,6 +111,7 @@ type FieldDecl struct {
 // WB2009 for the function name).
 type ProcDecl struct {
 	Base
+	Public     bool
 	Function   bool
 	Name       *Ident
 	Params     []*Param
@@ -134,6 +145,7 @@ type AssignStmt struct {
 // Explicit marks "Call Foo(...)".
 type CallStmt struct {
 	Base
+	Qual     *Ident // module qualifier of "Mod.Sub"; nil otherwise
 	Name     *Ident
 	Args     []Expr
 	Explicit bool
@@ -303,6 +315,8 @@ type RestoreStmt struct {
 
 // BadStmt marks a statement that failed to parse.
 type BadStmt struct{ Base }
+
+func (*ImportStmt) stmtNode() {}
 
 func (*DimStmt) stmtNode() {}
 

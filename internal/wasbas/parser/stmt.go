@@ -25,7 +25,7 @@ func init() {
 	stmtParsers[lexer.OPTION] = parseOption
 	stmtParsers[lexer.LET] = parseLet
 	stmtParsers[lexer.CALL] = parseCall
-	for _, k := range []lexer.Kind{lexer.GOSUB, lexer.ON, lexer.TRY, lexer.CLASS, lexer.ENUM, lexer.IMPORT} {
+	for _, k := range []lexer.Kind{lexer.GOSUB, lexer.ON, lexer.TRY, lexer.CLASS, lexer.ENUM} {
 		stmtParsers[k] = parseUnsupported
 	}
 }
@@ -152,6 +152,9 @@ func assignOp(k lexer.Kind) (ast.AssignOp, bool) {
 // parseSimple parses an assignment or a call statement that starts with a name.
 func (p *parser) parseSimple() ast.Stmt {
 	t := p.cur()
+	if s, ok := p.parseModifier(); ok {
+		return s
+	}
 	_, isAssign := assignOp(p.peekKind(1))
 	if isAssign || p.peekKind(1) == lexer.LPAREN || p.peekKind(1) == lexer.DOT {
 		target := p.parsePostfixName()
@@ -164,6 +167,9 @@ func (p *parser) parseSimple() ast.Stmt {
 			if id, ok := call.Fun.(*ast.Ident); ok {
 				return &ast.CallStmt{Base: ast.Base{S: call.S}, Name: id, Args: call.Args}
 			}
+		}
+		if cs, ok := p.qualifiedCall(target, t.Span.Start); ok {
+			return cs
 		}
 		p.errorAt(p.cur().Span, "WB1010", "expected", "'='", "found", describe(p.cur()))
 		p.skipToEOS()
@@ -222,6 +228,10 @@ func parseCall(p *parser) ast.Stmt {
 		return p.bad(t)
 	}
 	s := &ast.CallStmt{Name: p.ident(), Explicit: true}
+	if p.kind() == lexer.DOT && p.peekKind(1) == lexer.IDENT {
+		p.next()
+		s.Qual, s.Name = s.Name, p.ident()
+	}
 	if p.got(lexer.LPAREN) {
 		s.Args = p.parseArgList()
 	} else {
@@ -513,8 +523,6 @@ func parseUnsupported(p *parser) ast.Stmt {
 		feature = "Class"
 	case lexer.ENUM:
 		feature = "Enum"
-	case lexer.IMPORT:
-		feature = "Import"
 	}
 	p.errorAt(t.Span, "WB4001", "feature", feature)
 	p.skipToEOS()
