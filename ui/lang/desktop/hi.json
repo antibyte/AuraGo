@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "भेजने के लिए कोई मॉड्यूल नहीं है।",
   "synthStudio.tk_arr_tempo_match": "प्रोजेक्ट का टेम्पो {tempo} BPM करें?",
   "synthStudio.tk_arr_sent": "Arrange को भेज दिया गया।",
-  "synthStudio.tk_arr_edit": "Tracker में संपादित करें"
+  "synthStudio.tk_arr_edit": "Tracker में संपादित करें",
+  "synthStudio.tk_uade_upload_title": "सहायक फ़ाइलें चाहिए",
+  "synthStudio.tk_uade_upload_text": "इस गाने को {files} चाहिए। क्या अभी अपलोड करें?",
+  "synthStudio.tk_uade_found": "सहायक फ़ाइलें लोड हुईं: {files}"
 }

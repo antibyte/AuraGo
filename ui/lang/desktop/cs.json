@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "Není k dispozici žádný modul k odeslání.",
   "synthStudio.tk_arr_tempo_match": "Nastavit tempo projektu na {tempo} BPM?",
   "synthStudio.tk_arr_sent": "Odesláno do Arrange.",
-  "synthStudio.tk_arr_edit": "Upravit v Trackeru"
+  "synthStudio.tk_arr_edit": "Upravit v Trackeru",
+  "synthStudio.tk_uade_upload_title": "Jsou potřeba doprovodné soubory",
+  "synthStudio.tk_uade_upload_text": "Tato skladba potřebuje {files}. Nahrát je teď?",
+  "synthStudio.tk_uade_found": "Načtené doprovodné soubory: {files}"
 }

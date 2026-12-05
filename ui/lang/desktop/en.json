@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "There is no module to send.",
   "synthStudio.tk_arr_tempo_match": "Set the project tempo to {tempo} BPM?",
   "synthStudio.tk_arr_sent": "Sent to Arrange.",
-  "synthStudio.tk_arr_edit": "Edit in Tracker"
+  "synthStudio.tk_arr_edit": "Edit in Tracker",
+  "synthStudio.tk_uade_upload_title": "Companion files needed",
+  "synthStudio.tk_uade_upload_text": "This song needs {files}. Upload them now?",
+  "synthStudio.tk_uade_found": "Loaded companion files: {files}"
 }

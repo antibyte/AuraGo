@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "没有可发送的模块。",
   "synthStudio.tk_arr_tempo_match": "将项目速度设置为 {tempo} BPM？",
   "synthStudio.tk_arr_sent": "已发送到 Arrange。",
-  "synthStudio.tk_arr_edit": "在 Tracker 中编辑"
+  "synthStudio.tk_arr_edit": "在 Tracker 中编辑",
+  "synthStudio.tk_uade_upload_title": "需要配套文件",
+  "synthStudio.tk_uade_upload_text": "这首曲子需要 {files}。现在上传吗？",
+  "synthStudio.tk_uade_found": "已加载配套文件：{files}"
 }

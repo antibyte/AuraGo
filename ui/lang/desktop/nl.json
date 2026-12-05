@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "Er is geen module om te sturen.",
   "synthStudio.tk_arr_tempo_match": "Projecttempo instellen op {tempo} BPM?",
   "synthStudio.tk_arr_sent": "Naar Arrange gestuurd.",
-  "synthStudio.tk_arr_edit": "Bewerken in Tracker"
+  "synthStudio.tk_arr_edit": "Bewerken in Tracker",
+  "synthStudio.tk_uade_upload_title": "Begeleidende bestanden nodig",
+  "synthStudio.tk_uade_upload_text": "Dit nummer heeft {files} nodig. Nu uploaden?",
+  "synthStudio.tk_uade_found": "Begeleidende bestanden geladen: {files}"
 }

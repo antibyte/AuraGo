@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "送信するモジュールがありません。",
   "synthStudio.tk_arr_tempo_match": "プロジェクトのテンポを{tempo} BPMに設定しますか？",
   "synthStudio.tk_arr_sent": "Arrangeに送信しました。",
-  "synthStudio.tk_arr_edit": "Trackerで編集"
+  "synthStudio.tk_arr_edit": "Trackerで編集",
+  "synthStudio.tk_uade_upload_title": "付属ファイルが必要です",
+  "synthStudio.tk_uade_upload_text": "この曲には {files} が必要です。今すぐアップロードしますか？",
+  "synthStudio.tk_uade_found": "付属ファイルを読み込みました: {files}"
 }

@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "Δεν υπάρχει μονάδα για αποστολή.",
   "synthStudio.tk_arr_tempo_match": "Ορισμός ρυθμού του έργου σε {tempo} BPM;",
   "synthStudio.tk_arr_sent": "Στάλθηκε στο Arrange.",
-  "synthStudio.tk_arr_edit": "Επεξεργασία στο Tracker"
+  "synthStudio.tk_arr_edit": "Επεξεργασία στο Tracker",
+  "synthStudio.tk_uade_upload_title": "Απαιτούνται συνοδευτικά αρχεία",
+  "synthStudio.tk_uade_upload_text": "Αυτό το τραγούδι χρειάζεται τα {files}. Να μεταφορτωθούν τώρα;",
+  "synthStudio.tk_uade_found": "Φορτώθηκαν συνοδευτικά αρχεία: {files}"
 }

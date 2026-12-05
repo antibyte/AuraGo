@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "Brak modułu do wysłania.",
   "synthStudio.tk_arr_tempo_match": "Ustawić tempo projektu na {tempo} BPM?",
   "synthStudio.tk_arr_sent": "Wysłano do Arrange.",
-  "synthStudio.tk_arr_edit": "Edytuj w Trackerze"
+  "synthStudio.tk_arr_edit": "Edytuj w Trackerze",
+  "synthStudio.tk_uade_upload_title": "Potrzebne pliki towarzyszące",
+  "synthStudio.tk_uade_upload_text": "Ten utwór potrzebuje plików {files}. Przesłać je teraz?",
+  "synthStudio.tk_uade_found": "Wczytano pliki towarzyszące: {files}"
 }

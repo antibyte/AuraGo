@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "Non c'è nessun modulo da inviare.",
   "synthStudio.tk_arr_tempo_match": "Impostare il tempo del progetto su {tempo} BPM?",
   "synthStudio.tk_arr_sent": "Inviato ad Arrange.",
-  "synthStudio.tk_arr_edit": "Modifica in Tracker"
+  "synthStudio.tk_arr_edit": "Modifica in Tracker",
+  "synthStudio.tk_uade_upload_title": "File complementari necessari",
+  "synthStudio.tk_uade_upload_text": "Questo brano richiede {files}. Caricarli ora?",
+  "synthStudio.tk_uade_found": "File complementari caricati: {files}"
 }

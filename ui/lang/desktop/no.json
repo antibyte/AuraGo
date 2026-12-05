@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "Det finnes ingen modul å sende.",
   "synthStudio.tk_arr_tempo_match": "Sette prosjekttempoet til {tempo} BPM?",
   "synthStudio.tk_arr_sent": "Sendt til Arrange.",
-  "synthStudio.tk_arr_edit": "Rediger i Tracker"
+  "synthStudio.tk_arr_edit": "Rediger i Tracker",
+  "synthStudio.tk_uade_upload_title": "Følgefiler trengs",
+  "synthStudio.tk_uade_upload_text": "Denne sangen trenger {files}. Vil du laste dem opp nå?",
+  "synthStudio.tk_uade_found": "Følgefiler lastet inn: {files}"
 }

@@ -14011,5 +14011,8 @@
   "synthStudio.tk_arr_no_song": "Es gibt kein Modul zum Senden.",
   "synthStudio.tk_arr_tempo_match": "Projekttempo auf {tempo} BPM setzen?",
   "synthStudio.tk_arr_sent": "An Arrange gesendet.",
-  "synthStudio.tk_arr_edit": "Im Tracker bearbeiten"
+  "synthStudio.tk_arr_edit": "Im Tracker bearbeiten",
+  "synthStudio.tk_uade_upload_title": "Begleitdateien benötigt",
+  "synthStudio.tk_uade_upload_text": "Dieser Song braucht {files}. Jetzt hochladen?",
+  "synthStudio.tk_uade_found": "Begleitdateien geladen: {files}"
 }

@@ -1105,6 +1105,20 @@ async function p6Clips() {
   assert.equal(Host.clips.failed(tk), false);
 }
 
+function p5I18nKeys() {
+const src = fs.readFileSync('ui/js/desktop/apps/synth-studio-tracker-uade.js', 'utf8');
+const keys = [...new Set([...src.matchAll(/'(tk_uade_[a-z0-9_]+)'/g)].map((m) => m[1]))].sort();
+assert.deepEqual(keys, ['tk_uade_found', 'tk_uade_upload_text', 'tk_uade_upload_title']);
+for (const lang of ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']) {
+    const words = JSON.parse(fs.readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8'));
+    for (const k of keys) {
+        const text = String(words['synthStudio.' + k] || '');
+        assert.ok(text.trim(), lang + ' lacks synthStudio.' + k);
+        if (k !== 'tk_uade_upload_title') assert.ok(text.includes('{files}'), lang + ' synthStudio.' + k + ' keeps {files}');
+    }
+}
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -1136,6 +1150,7 @@ async function main() {
     await p5Companions();
     await p5PlayerHook();
     await p6Clips();
+    await p5I18nKeys();
     console.log('synth-studio-tracker: all checks passed');
 }
 
