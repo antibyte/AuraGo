@@ -1,0 +1,156 @@
+package wasm
+
+import (
+	"bytes"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+// sampleModule is valid at module level. Types: 0 $frame (open), 1 frame subtype,
+// 2 $str, 3 func (i32, i32) -> (), 4 func () -> i32.
+func sampleModule() *Module {
+	m := &Module{}
+	frame := Struct(false, nil, MutField(I32))
+	frameF := Struct(true, []uint32{0}, MutField(I32), MutField(RefNull(2)))
+	str := Array(true, nil, MutField(I16))
+	m.Types = []RecGroup{
+		{Explicit: true, Types: []SubType{frame, frameF, str}},
+		{Types: []SubType{Func([]ValType{I32, I32}, nil)}},
+		{Types: []SubType{Func(nil, []ValType{I32})}},
+	}
+	m.Imports = []Import{{Module: "wb", Name: "rt_error", Kind: ExternFunc, Type: 3}}
+	m.Funcs = []uint32{4}
+	m.Memories = []Limits{{Min: 1, Max: 1024, HasMax: true}}
+	m.Globals = []Global{{Type: GlobalType{Type: RefNull(2), Mutable: true}, Init: []byte{OpRefNull, 0x02, OpEnd}}}
+	m.Exports = []Export{{Name: "memory", Kind: ExternMemory, Index: 0}, {Name: "wb_abi_version", Kind: ExternFunc, Index: 1}}
+	m.HasDataCount = true
+	m.Code = []FuncBody{{Locals: []LocalDecl{{Count: 2, Type: RefNull(2)}}, Body: []byte{OpI32Const, 0x01, OpEnd}}}
+	m.Data = []Data{{Passive: true, Bytes: []byte{0x48, 0x00, 0x69, 0x00}}}
+	names := &Names{Funcs: []NameAssoc{{Index: 1, Name: "wb_abi_version"}}}
+	m.Customs = []Custom{names.Custom()}
+	return m
+}
+
+func TestDecodeRoundTrip(t *testing.T) {
+	m := sampleModule()
+	bin, _ := m.Encode()
+	got, err := Decode(bin)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if !reflect.DeepEqual(got, m) {
+		t.Fatalf("decoded module differs:\n got %+v\nwant %+v", got, m)
+	}
+	again, _ := got.Encode()
+	if !bytes.Equal(again, bin) {
+		t.Fatal("re-encoding the decoded module changed the bytes")
+	}
+}
+
+func TestDecodeRejectsMalformed(t *testing.T) {
+	head := "0061736d01000000"
+	cases := []struct {
+		name string
+		hex  string
+		want string
+	}{
+		{"magic", "0061736e01000000", "magic"},
+		{"version", "0061736d02000000", "version"},
+		{"order", head + "03020100" + "010401600000", "order"},
+		{"duplicate", head + "010401600000" + "010401600000", "order"},
+		{"overrun", head + "0105016000", "exceeds"},
+		{"table", head + "040100", "P1 feature set"},
+		{"counts", head + "010401600000" + "03020100", "counts differ"},
+		{"datacount", head + "0c0101", "data count"},
+		{"v128", head + "01050160017b00", "v128"},
+		{"trailing", head + "010501600000ff", "trailing"},
+		{"exnref", head + "0106016001636900", "exception"},
+	}
+	for _, c := range cases {
+		_, err := Decode(mustHex(t, c.hex))
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want it to contain %q", c.name, err, c.want)
+		}
+	}
+}
+
+func TestValidateModuleLevel(t *testing.T) {
+	if _, err := validateModule(sampleModule()); err != nil {
+		t.Fatalf("sample module rejected: %v", err)
+	}
+	cases := []struct {
+		name   string
+		mutate func(m *Module)
+		want   string
+	}{
+		{"duplicate export", func(m *Module) { m.Exports[1].Name = "memory" }, "duplicate export"},
+		{"func type kind", func(m *Module) { m.Funcs[0] = 2 }, "not a function type"},
+		{"final super", func(m *Module) { m.Types[0].Types[0].Final = true }, "is final"},
+		{"field mismatch", func(m *Module) { m.Types[0].Types[1].Comp.Fields[0] = MutField(I64) }, "does not match"},
+		{"super index", func(m *Module) { m.Types[0].Types[1].Supers = []uint32{1} }, "smaller index"},
+		{"forward group ref", func(m *Module) { m.Types[1].Types[0].Comp.Params[0] = RefNull(4) }, "later rec group"},
+		{"two memories", func(m *Module) { m.Memories = append(m.Memories, Limits{Min: 1}) }, "one memory"},
+		{"start type", func(m *Module) {
+			s := uint32(0)
+			m.Start = &s
+		}, "start function"},
+		{"export range", func(m *Module) { m.Exports[1].Index = 9 }, "out of range"},
+		{"local type", func(m *Module) { m.Code[0].Locals[0].Type = Ref(2) }, "defaultable"},
+		{"limits", func(m *Module) { m.Memories[0].Max = 70000 }, "limits"},
+		{"active data", func(m *Module) {
+			m.Memories = nil
+			m.Exports = m.Exports[1:]
+			m.Data[0].Passive = false
+			m.Data[0].Offset = []byte{OpI32Const, 0x00, OpEnd}
+		}, "without a memory"},
+	}
+	for _, c := range cases {
+		m := sampleModule()
+		c.mutate(m)
+		_, err := validateModule(m)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want it to contain %q", c.name, err, c.want)
+		}
+	}
+}
+
+func TestSubtyping(t *testing.T) {
+	m := &Module{}
+	m.Types = []RecGroup{
+		{Types: []SubType{Struct(true, nil, MutField(I32))}},
+		{Types: []SubType{Struct(true, nil, MutField(I32))}},
+		{Explicit: true, Types: []SubType{Struct(false, nil, MutField(I32)), Struct(true, []uint32{2}, MutField(I32), MutField(F64))}},
+		{Types: []SubType{Array(true, nil, MutField(I16))}},
+	}
+	c, err := validateModule(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	heaps := []struct {
+		a, b HeapType
+		want bool
+	}{
+		{0, 1, true}, {1, 0, true}, {3, 2, true}, {2, 3, false}, {0, 2, false},
+		{3, HeapStruct, true}, {3, HeapEq, true}, {3, HeapAny, true}, {3, HeapArray, false},
+		{4, HeapArray, true}, {4, HeapStruct, false}, {HeapNone, 3, true}, {HeapNone, HeapI31, true},
+		{HeapI31, HeapStruct, false}, {HeapStruct, HeapAny, true}, {HeapFunc, HeapAny, false},
+	}
+	for _, h := range heaps {
+		if got := c.subHeap(h.a, h.b); got != h.want {
+			t.Errorf("subHeap(%s, %s) = %v, want %v", h.a, h.b, got, h.want)
+		}
+	}
+	vals := []struct {
+		a, b ValType
+		want bool
+	}{
+		{Ref(3), RefNull(2), true}, {RefNull(3), Ref(2), false}, {I32, I64, false},
+		{ValType{}, Ref(2), true}, {F64, F64, true},
+	}
+	for _, v := range vals {
+		if got := c.subVal(v.a, v.b); got != v.want {
+			t.Errorf("subVal(%s, %s) = %v, want %v", v.a, v.b, got, v.want)
+		}
+	}
+}
