@@ -670,7 +670,8 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	}
 	// Plan 5: the GPL assets are served, UADE renders a self-built AHX song (plan 1's 72-byte tune,
 	// position repeated 128 times) in the render Worker, and discover names the companion file a
-	// TFMX song asks for. Everything goes through SynthStudioTrackerHost (spec 9.2).
+	// TFMX song asks for (its mdat carries the two Check2 offsets, like p5TfmxMdat). Everything goes
+	// through SynthStudioTrackerHost (spec 9.2).
 	{
 		for _, asset := range []string{"/js/vendor/tracker/uade.wasm", "/js/vendor/tracker/uade-players.bin", "/js/vendor/tracker/sources.zip"} {
 			res, err := http.Get(srv.URL + asset)
@@ -692,7 +693,7 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 			const r=await rend.render({engine:'uade',bytes:ahx,name:'AHX.tktest',files:[],maxSeconds:2});
 			const dv=new DataView(r.wav);let peak=0;
 			for(let o=44;o+1<dv.byteLength;o+=2)peak=Math.max(peak,Math.abs(dv.getInt16(o,true)));
-			const mdat=new Uint8Array(2048);[...'TFMX-SONG by'].forEach((c,i)=>{mdat[i]=c.charCodeAt(0)});
+			const mdat=new Uint8Array(2048);[...'TFMX-SONG by'].forEach((c,i)=>{mdat[i]=c.charCodeAt(0)});mdat[1538]=6;mdat[1539]=8;mdat[2046]=6;mdat[2047]=16;
 			const missing=await rend.discover({bytes:mdat,name:'mdat.tktest',files:[]});
 			window.__p5={frames:r.frames,peak,engine:r.info.engine,missing:missing.join(',')};
 		}`)
