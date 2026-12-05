@@ -467,6 +467,7 @@
           if (frame) cancelAnimationFrame(frame);
           clearTimeout(draftTimer);
           for (const m of [modules.editor, modules.player, samplesModule]) { if (m && typeof m.dispose === 'function') { try { m.dispose(); } catch (err) { console.error(err); } } }
+          if (content) content.dispose();
           for (const owner of [...lives.keys()]) closeLive(owner);
           if (context) { try { context.close(); } catch (_) { /* closed */ } }
           ac.abort();
@@ -525,6 +526,7 @@
       };
       if (window.SynthStudioTrackerEditor) modules.editor = window.SynthStudioTrackerEditor.create(viewCtx, q('[data-tk-viewhost="editor"]'));
       if (hasPlayer) modules.player = window.SynthStudioTrackerPlayer.create(viewCtx, q('[data-tk-viewhost="player"]'));
+      const content = globalThis.SynthStudioTrackerContent ? globalThis.SynthStudioTrackerContent.create(viewCtx, { sendToArrange: o.sendToArrange }) : null;
       if (window.SynthStudioTrackerSamples) samplesModule = window.SynthStudioTrackerSamples.create(viewCtx);
       files.onDrop(tk, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); });
       showDrawer(prefs.drawer);

@@ -160,6 +160,7 @@ const jsBundles = [
       'ui/js/desktop/apps/synth-studio-tracker-samples.js',
       'ui/js/desktop/apps/synth-studio-tracker-uade.js',
       'ui/js/desktop/apps/synth-studio-tracker-player.js',
+      'ui/js/desktop/apps/synth-studio-tracker-content.js',
       'ui/js/desktop/apps/synth-studio-tracker.js'
     ]
   },

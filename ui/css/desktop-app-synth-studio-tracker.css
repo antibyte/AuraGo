@@ -215,3 +215,21 @@ cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 .ss-tk-pl-row.is-current .ss-tk-pl-rn { color: inherit; }
 .ss-tk-pl-empty { margin: 8px; white-space: normal; color: var(--ss-ink-faint); }
 @media (prefers-reduced-motion: reduce) { .ss-tk-pl-vu > i { transition: none; } }
+/* ---- plan 6: demos and arrange ---- */
+.ss-tk .ss-tk-menu-anchor { position: relative; }
+.ss-tk .ss-tk-menu {
+  position: absolute; z-index: 30; top: calc(100% + 4px); min-width: 232px; max-height: min(60vh, 420px); overflow: auto;
+  display: flex; flex-direction: column; gap: 2px; padding: 4px;
+  background: var(--ss-panel); border: 1px solid var(--ss-border); border-radius: 6px;
+  box-shadow: 0 10px 26px color-mix(in srgb, var(--ss-bg) 70%, transparent);
+}
+.ss-tk .ss-tk-menu[hidden] { display: none; }
+.ss-tk .ss-tk-menu > button {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 10px; text-align: left; cursor: pointer;
+  color: var(--ss-text); background: transparent; border: 0; border-radius: 4px; font: inherit;
+}
+.ss-tk .ss-tk-menu > button b { font-weight: 600; font-size: 12px; letter-spacing: .04em; }
+.ss-tk .ss-tk-menu > button small { font-size: 11px; color: var(--ss-muted); }
+.ss-tk .ss-tk-menu > button:hover,
+.ss-tk .ss-tk-menu > button:focus-visible { background: var(--ss-hover); outline: 1px solid var(--ss-accent); outline-offset: -1px; }
+.ss-tk [data-tk-action="send-arrange"][aria-busy="true"] { opacity: .6; cursor: progress; }
