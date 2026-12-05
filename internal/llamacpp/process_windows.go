@@ -1,6 +1,6 @@
 //go:build windows
 
-package chatrt
+package llamacpp
 
 import (
 	"os/exec"
@@ -10,9 +10,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// startProcess starts the command inside a job object with KILL_ON_JOB_CLOSE, so Windows ends the server when
+// StartChild starts the command inside a job object with KILL_ON_JOB_CLOSE, so Windows ends the server when
 // AuraGo exits or crashes. It keeps the SysProcAttr that onnxrt.ConfigureWorkerCommand set (hidden window).
-func startProcess(cmd *exec.Cmd) (*procHandle, error) {
+func StartChild(cmd *exec.Cmd) (*Child, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return nil, err
@@ -44,7 +44,7 @@ func startProcess(cmd *exec.Cmd) (*procHandle, error) {
 		once.Do(func() { closeErr = windows.CloseHandle(job) })
 		return closeErr
 	}
-	h := &procHandle{done: make(chan struct{}), kill: kill, pid: cmd.Process.Pid}
+	h := &Child{done: make(chan struct{}), kill: kill, pid: cmd.Process.Pid}
 	go func() { h.err = cmd.Wait(); _ = kill(); close(h.done) }()
 	return h, nil
 }

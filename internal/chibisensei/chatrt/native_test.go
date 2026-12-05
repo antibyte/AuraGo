@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"aurago/internal/llamacpp"
 	"aurago/internal/security"
 )
 
@@ -111,7 +112,7 @@ func TestWaitHealthy(t *testing.T) {
 }
 
 func TestLogBufferBounded(t *testing.T) {
-	b := newLogBuffer(10)
+	b := llamacpp.NewLogBuffer(10)
 	for i := 0; i < 5; i++ {
 		if n, err := b.Write([]byte("abcdef")); n != 6 || err != nil {
 			t.Fatal(n, err)
@@ -121,7 +122,7 @@ func TestLogBufferBounded(t *testing.T) {
 	if len(got) > 10 || !strings.HasSuffix(got, "abcdef") {
 		t.Fatalf("buffer %q", got)
 	}
-	if newLogBuffer(5).String() != "" {
+	if llamacpp.NewLogBuffer(5).String() != "" {
 		t.Fatal("empty buffer not empty")
 	}
 }

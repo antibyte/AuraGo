@@ -1,0 +1,5 @@
+{
+  "config.section.svg_generator.desc": "在服务器上将图像转换成可编辑的 SVG。",
+  "config.svg_generator.enable": "启用 SVG 生成器",
+  "config.svg_generator.vram": "AuraGo 服务器需要至少 6 GB 显存。"
+}

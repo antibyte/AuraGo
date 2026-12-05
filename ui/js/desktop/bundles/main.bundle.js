@@ -1537,6 +1537,7 @@
             add('gallery', 'desktop.app_gallery');
             add('viewer', 'desktop.app_viewer');
             add('code-studio', 'desktop.app_code_studio');
+            if (['png', 'jpg', 'jpeg'].includes(extension)) add('svg-magic', '', 'SVG Magic');
         } else if (isMedia) {
             if (AUDIO_EXTENSIONS.has(extension) || mediaKind === 'audio') {
                 add('audio-player', 'desktop.app_audio_player');
@@ -4143,6 +4144,7 @@
             'system-world': 'SysWorldApp',
             systemguard: 'SystemGuardApp',
             'disk-management': 'DiskManagementApp',
+            'svg-magic': 'SVGMagicApp',
             noisemaker: 'NoisemakerApp',
             'log-viewer': 'LogViewerApp'
         }[appId] || '';
@@ -11174,6 +11176,7 @@
             'log-viewer': { width: 920, height: 640 },
             systemguard: { width: 880, height: 650 },
             'disk-management': { width: 850, height: 620 },
+            'svg-magic': { width: 860, height: 600 },
             'agent-chat': { width: 800, height: 620 },
             'looper': { width: 1120, height: 720 },
             'easydrag': { width: 1320, height: 840 },
@@ -25558,6 +25561,13 @@ if (appId === 'system-info') {
                 return;
             }
             return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
+        }
+        if (appId === 'svg-magic') {
+            if (!window.SVGMagicApp) {
+                window.AuraDesktopModules.loadAppScript('svg-magic').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.SVGMagicApp.render(contentEl(id), id, withDesktopFileDialogs(context, { api, t, readonly: desktopReadonly() }));
         }
         if (appId === 'disk-management') {
             if (!window.DiskManagementApp) {

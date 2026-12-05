@@ -80,6 +80,7 @@ import (
 	"aurago/internal/sqlconnections"
 	"aurago/internal/storymaker"
 	"aurago/internal/storymaker/render"
+	"aurago/internal/svggen"
 	"aurago/internal/telegram"
 	"aurago/internal/tools"
 	"aurago/internal/tsnetnode"
@@ -401,6 +402,8 @@ type Server struct {
 	storymakerFrameObserver func(n int, transport string, data []byte)
 	// storymakerMusicOverride replaces the provider call of a generated music job in tests.
 	storymakerMusicOverride *storymakerMusicSeam
+
+	svgGenerator svggen.Manager
 
 	// Chibi Sensei: the lazily opened dataset store (chibi_sensei.db).
 	chibiSenseiMu     sync.Mutex
