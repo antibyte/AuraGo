@@ -158,6 +158,7 @@ const jsBundles = [
       'ui/js/desktop/apps/synth-studio-tracker-sample-codecs.js',
       'ui/js/desktop/apps/synth-studio-tracker-sample-browser.js',
       'ui/js/desktop/apps/synth-studio-tracker-samples.js',
+      'ui/js/desktop/apps/synth-studio-tracker-player.js',
       'ui/js/desktop/apps/synth-studio-tracker.js'
     ]
   },

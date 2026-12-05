@@ -809,6 +809,17 @@ function p4PlayerHelpers() {
   assert.equal(H.exportName('mdat.tune', 2, 5), 'mdat-3.wav');
 }
 
+function p4PanelWiring() {
+  const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+  const panel = read('ui/js/desktop/apps/synth-studio-tracker.js');
+  assert.match(panel, /SynthStudioTrackerPlayer/, 'the panel creates the player when its global exists');
+  assert.match(panel, /beforePlay\s*[:,]/, 'the ViewContext exposes beforePlay');
+  const bundles = read('scripts/build-ui-bundles.js');
+  const player = bundles.indexOf("'ui/js/desktop/apps/synth-studio-tracker-player.js'");
+  const panelAt = bundles.indexOf("'ui/js/desktop/apps/synth-studio-tracker.js'");
+  assert.ok(player > 0 && panelAt > player, 'the player sits directly before the panel in the tracker bundle');
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -827,6 +838,7 @@ async function main() {
   await p3SamplesWiring();
     await p4DetectEngines();
     await p4PlayerHelpers();
+    await p4PanelWiring();
     console.log('synth-studio-tracker: all checks passed');
 }
 
