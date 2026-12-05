@@ -1,0 +1,13 @@
+{
+  "id": "mandelbrot",
+  "order": 1,
+  "tags": ["math", "color", "loops"],
+  "title": {
+    "en": "Mandelbrot in colour",
+    "de": "Mandelbrot in Farbe"
+  },
+  "description": {
+    "en": "The Mandelbrot set as 80 x 24 coloured characters: Double arithmetic, nested loops, a DATA table of 12 colour bands and the elapsed time.",
+    "de": "Die Mandelbrot-Menge aus 80 x 24 farbigen Zeichen: Double-Arithmetik, verschachtelte Schleifen, eine DATA-Tabelle mit 12 Farbstufen und die Rechenzeit."
+  }
+}

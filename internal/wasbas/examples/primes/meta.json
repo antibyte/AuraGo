@@ -1,0 +1,13 @@
+{
+  "id": "primes",
+  "order": 2,
+  "tags": ["math", "arrays", "speed"],
+  "title": {
+    "en": "Prime sieve to two million",
+    "de": "Primzahlsieb bis zwei Millionen"
+  },
+  "description": {
+    "en": "The sieve of Eratosthenes on a 2-3 wheel finds all 148,933 primes below two million, counts them per power of ten and shows how they thin out.",
+    "de": "Das Sieb des Eratosthenes auf einem 2-3-Rad findet alle 148.933 Primzahlen unter zwei Millionen, zählt sie je Zehnerpotenz und zeigt, wie sie seltener werden."
+  }
+}
