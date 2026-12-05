@@ -1,0 +1,160 @@
+# WasBas
+
+WasBas compiles a BASIC dialect to WebAssembly with garbage-collected types (WasmGC) inside AuraGo. This page is the technical reference. P1 provides only this § Internals; the user guide follows with the IDE.
+
+## Internals
+
+### Pipeline
+
+`source → lexer → parser → sema → lower (L0) → opt (L1) → resume (L2) → codegen → wasm`
+
+- The Go packages live under `internal/wasbas/` and use the standard library only.
+- The facade `internal/wasbas/compiler` is the only code that knows the stage order:
+  - `Check` runs the frontend and returns the diagnostics and the symbol index.
+  - `IR(level, profile)` stops at L0 (lowered SSA), L1 (optimized) or L2 (resumable).
+  - `Build(profile)` runs L2, emits the module, validates it with `internal/wasbas/wasm` and checks its size.
+- Limits and internal errors:
+  - every call is bounded by `compiler.Deadline` (5 s, WB5006);
+  - a module larger than `compiler.MaxWasmBytes` (32 MiB) is WB5007;
+  - a panic in any stage is WB9001, an IR verifier failure WB9002, a module the validator rejects WB9003. Callers never see a panic.
+- `internal/wasbas/interp` is the Go reference interpreter. It runs every IR level with the semantics of the wasm module and is the oracle of the tests.
+
+### Developer CLI
+
+Run `go run ./cmd/wasbas-dev <command>`. `PATH` is a `.bas` file or a project directory; a profile is `debug`, `ide` or `release`.
+
+| Command | Purpose |
+|---|---|
+| `check [--json] PATH` | Diagnostics; `--json` adds the symbol index |
+| `build --profile P -o OUT.wasm [--map OUT.map.json] PATH` | Writes the module and its debug map |
+| `run [--level 0\|1\|2] [--profile P] [--stdin FILE] [--keys TEXT] [--chaos SEED] [--fuel N] [--max-steps N] [--timeout-ms N] [--json] PATH` | Runs the interpreter at the given IR level |
+| `ir [--level 0\|1\|2] [--profile P] [--func NAME] PATH` | Prints the IR text |
+| `dump [--tokens \| --ast] PATH` | Prints the tokens or the syntax tree |
+| `build-suite --out DIR [--suite DIR] [--profiles LIST] [--filter REGEX]` | Builds the conformance corpus and the interpreter reference for the Node harness |
+| `numcorpus --out FILE [--seed N]` | Writes the number formatting corpus |
+
+Exit codes:
+- 0: success.
+- 1: compile errors.
+- 2: usage or I/O error.
+- 3: internal compiler error.
+- 4: runtime error (`run` only).
+- 5: any other stop (`run` only).
+
+### Profiles
+
+| | Debug | IDE-Run | Release |
+|---|---|---|---|
+| IR | L0, then resume | L1, then resume | L1, then resume |
+| Fuel checks | yes | yes | no |
+| Name section | yes | yes | no |
+| Debug map | full P1 map | full P1 map | full P1 map |
+| Semantics | identical | identical | identical |
+
+### Runtime ABI v1 (P1)
+
+Exports (identical in every profile):
+
+| Export | Signature | Meaning |
+|---|---|---|
+| `memory` | 1 page initial, 1024 maximum | String transfer only |
+| `wb_abi_version` | `() → i32` | Returns 1 |
+| `wb_main` | `() → i32` | Runs the program; 1 = suspended with a pending host request, 0 = finished |
+| `wb_resume` | `() → i32` | Continues after the host stored the result; returns like `wb_main` |
+| `wb_set_fuel` | `(i32) → ()` | Sets the fuel counter |
+| `wb_stop` | `() → ()` | Sets fuel to 0, so the next fuel check calls `wb.slice` |
+| `wb_str_out` | `(ref null $str) → i32` | Writes a string at the scratch area and returns its length |
+| `wb_str_in` | `(i32 ptr, i32 len) → ref $str` | Reads a string from linear memory |
+
+Imports: 26 functions in module `wb`. Only those still used after dead-code elimination are imported, plus `wb.rt_error`, which every module imports because the runtime helper `$wb_ensure` raises error 7 when `memory.grow` fails.
+- `console.js` (8): `print_str`, `print_zone`, `cls`, `locate`, `color`, `width`, `input_line` (suspends; its result comes from `res_str`), `inkey`.
+- `core.js` (18): `sleep` (suspends), `timer`, `slice` (suspends), `rt_error` and `end` (never return), `math_sin`, `math_cos`, `math_tan`, `math_atan`, `math_exp`, `math_log`, `math_pow`, `fmt_f64`, `fmt_f32`, `parse_f64`, `res_i32`, `res_f64`, `res_str`.
+- `locate`, `color` and `width` return 0, or 5 for an invalid argument.
+
+Strings and memory:
+- Host imports never receive GC references. A string argument crosses as `(ptr, len)` in UTF-16 code units, copied by the module into the scratch area at byte 16 (bytes 0..15 are reserved).
+- A string result is a length; the host has written the UTF-16LE units at byte 16.
+- Both sides grow memory by whole pages before writing; a failed grow is runtime error 7.
+
+Suspend protocol:
+1. A suspending import returns status 1 and records the request.
+2. Every resumable function on the stack saves its frame and returns; `wb_main` (or `wb_resume`) returns 1.
+3. The host performs the request: it advances the virtual clock, delivers an input line, or only refills fuel. It stores the result, calls `wb_set_fuel` and then `wb_resume`.
+4. On status 0 the module fetches the result at once. `wb.slice` has no result; before returning 0 the host has already refilled fuel.
+
+Errors, exit and stop:
+- A runtime error calls `wb.rt_error(number, stmt)`; the JS host throws `WasBasRuntimeError`.
+- `End code` calls `wb.end(code)`; the JS host throws `WasBasExit`.
+- A stack overflow (`RangeError`) is error 28.
+- Running out of input lines throws `WasBasInputExhausted`.
+- After `wb_stop`, the next `wb.slice` throws `WasBasStop`.
+- P1 emits no wasm exception handling at all.
+
+Fuel: the default refill is 1,000,000; the Node harness and the conformance runner use 10,000. Release builds have no fuel checks.
+
+Debug map v1 (JSON, every profile) has the keys `version`, `profile`, `files`, `stmts`, `funcs` and `offsets`:
+- `stmts[id]` is `[file, line, col, endLine, endCol]` of statement `id`; the line of an error is `stmts[stmt][1]`.
+- `offsets` maps byte offsets in the module binary to statements.
+
+### JS runtime and Node harness
+
+- `ui/js/wasbas/runtime/core.js` and `ui/js/wasbas/runtime/console.js` are classic scripts on `globalThis.WasBasRuntime`.
+  - They are DOM-free: no timers, no network, no randomness.
+  - `core.js` holds the error classes, `formatDouble`, `formatSingle`, `parseVal`, `runtimeMessage`, `createHost` (which returns the host with its import object `host.wb`) and the core imports.
+  - `console.js` holds the screen model (80×25, pending wrap at column 81, tabs to multiples of 8, print zones of 14) and the console imports. It is identical to Go `internal/wasbas/host/screen.go`.
+- `scripts/wasbas/node-host.mjs` loads both scripts with `vm.runInThisContext`. `runModule(bytes, opts)` drives `wb_main`/`wb_resume` with a fake scheduler:
+  - `input_line` and `sleep` always suspend;
+  - `slice` suspends on every 4th call, or with probability 1/2 under a chaos seed (mulberry32).
+- `npm run test:wasbas` (`scripts/test-wasbas.mjs`), which needs no V8 flags:
+  1. asserts WasmGC;
+  2. runs `scripts/wasbas/test-runtime-unit.mjs`;
+  3. builds `wasbas-dev`;
+  4. cross-checks the number corpus;
+  5. runs every conformance case for every build. IDE-Run builds also run under chaos seeds 1, 2 and 3. Endless cases must yield three times. Each run is compared with the expected output and with the interpreter.
+  6. checks the line budget (< 1100 lines) of the runtime and harness files.
+- CI runs the harness in the `go-security` job of `.github/workflows/security-gates.yml` on Node 22.
+
+### Number formatting
+
+`Str`, `Val`, `Print` of numbers and numeric `Input` fields use one algorithm (Part 0 §6.6). It is implemented twice: in Go `internal/wasbas/numfmt` for the interpreter and in `core.js` for wasm.
+- Double: shortest round-trip digits (`strconv.FormatFloat(a, 'e', -1, 64)` in Go, `toExponential()` in JS). Fixed form for decimal exponents −5..15, otherwise `d.dddE±x`.
+- Single: the first `toPrecision(p)`, p = 1..9, that converts back to the same float32. Fixed form for exponents −5..7.
+- `Val`:
+  - skips leading spaces and tabs;
+  - reads `&H`, `&O` and `&B` literals, a sign, digits, a fraction and an `e`/`E`/`d`/`D` exponent;
+  - ignores everything after the number. More than six exponent digits saturate to 999999.
+- Cross-check: `wasbas-dev numcorpus` writes 10,500 doubles, 8,400 singles and 2,100 `Val` inputs (fixed edge cases plus seeded random values, seed 1). `npm run test:wasbas` compares every entry with the JS functions bit for bit, at least 21,000 values per run.
+
+### Feature probes
+
+`scripts/wasbas/feature-probes.json` holds one minimal module per feature. Two tools run it:
+- `node scripts/wasbas/feature-probe.mjs` validates them in Node (`--json`, `--markdown`, `--require`, `--forbid`, `--check-html`, `--check-doc FILE`, `--chrome EXE`);
+- `scripts/wasbas/feature-probe.html` runs the same list in any browser from `file://`.
+
+P1 needs every probe up to `typed_funcref`. It uses neither `exnref` nor `legacy_eh`, `simd128` or `tail_call`.
+
+| Engine | mvp | multi_value | bulk_memory | sign_ext | nontrapping_f2i | gc_struct | gc_array_new_data | gc_cast | typed_funcref | exnref | legacy_eh | simd128 | tail_call |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Node 24.11.1 (V8 13.6, development machine) | yes | yes | yes | yes | yes | yes | yes | yes | yes | no (only with `--experimental-wasm-exnref`) | yes | yes | yes |
+| Node 22 (V8 12.4, CI; expected) | yes | yes | yes | yes | yes | yes | yes | yes | yes | no | yes | yes | yes |
+| Chrome 158.0.0.0 | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
+
+- Node 24.11.1, measured 2026-12-05 by the coordinator and by `feature-probe.mjs`:
+  - WasmGC structs validate without flags;
+  - `try_table` (exnref) is rejected unless `--experimental-wasm-exnref` is given;
+  - legacy `try` is accepted without flags.
+  - `node scripts/wasbas/feature-probe.mjs --check-doc documentation/wasbas.md` keeps this row honest on any Node 24.
+- Node 22 is the CI version (`.github/workflows/security-gates.yml`). Its row is the expectation from V8 12.4 defaults: WasmGC and tail calls are on by default, exnref is not. Every CI run of `npm run test:wasbas` prints the actual result as the line `wasbas: node v22.… probes yes: …; no: …`.
+- Firefox and Safari: not tested here. Per upstream documentation (checked 2026-12-05), WasmGC is supported since Firefox 120 and Safari 18.2. To record a row, open `scripts/wasbas/feature-probe.html` in the browser and copy its Markdown row into the table.
+- P1 emits no exception-handling instructions, so the harness passes no V8 flags.
+
+### wazero
+
+Checked 2026-12-05, **per upstream documentation, not tested here**:
+- wazero (`github.com/tetratelabs/wazero`) implements the WebAssembly Core specification 1.0 and 2.0.
+- The garbage-collection proposal (WasmGC) is not in its list of supported features, so wazero cannot load WasBas modules.
+- P1 adds no wazero dependency (Part 0 P0-36). Server-side execution uses the Go interpreter `internal/wasbas/interp`.
+
+### Interpreter throughput
+
+The target from the design spec is at least 30M IR ops/s. Measured 2026-12-05 on the development machine (Go 1.27.4): 185.3M IR ops/s (BenchmarkInterpLoop, 11th Gen Intel(R) Core(TM) i7-11700B @ 3.20GHz). Re-measure with `go test ./internal/wasbas/interp/ -run '^$' -bench '^BenchmarkInterpLoop$' -benchtime 2s -count 1` (Part B, B14).
