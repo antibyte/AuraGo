@@ -77,6 +77,7 @@ var Catalog = []Entry{
 	entry("WB5005", Error, "The project has more than {limit} files"),
 	entry("WB5006", Error, "Compilation took longer than {limit} ms"),
 	entry("WB5007", Error, "The compiled program is larger than {limit} bytes"),
+	entry("WB5008", Error, "The compiler is busy; try again in a moment"),
 	entry("WB6002", Error, "wasbas.json is invalid: {detail}"),
 	entry("WB6003", Warning, "wasbas.json: unknown field '{field}'"),
 	entry("WB6004", Error, "Entry file '{path}' was not found"),

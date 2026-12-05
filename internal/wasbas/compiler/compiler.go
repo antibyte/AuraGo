@@ -1,15 +1,17 @@
 // Package compiler is the WasBas facade (Part 0 §4.11). It runs the frontend, the IR
 // pipeline and the wasm backend under the compile deadline and the module size limit,
 // and reports every failure as a diagnostic: verifier failures as WB9002, panics as
-// WB9001, an expired deadline as WB5006, a rejected module as WB9003 and an oversized
-// module as WB5007.
+// WB9001, an expired deadline as WB5006, a rejected module as WB9003, an oversized
+// module as WB5007 and a compile slot that does not free up in time as WB5008.
 package compiler
 
 import (
 	"context"
 	"fmt"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"aurago/internal/wasbas/codegen"
@@ -35,6 +37,55 @@ const (
 // wasmLimit is the module size limit Build enforces; tests lower it to reach WB5007.
 var wasmLimit = MaxWasmBytes
 
+// deadline is the budget of one Check, IR or Build call; tests lower it.
+var deadline = Deadline
+
+// Slots bounds concurrently running compile goroutines (Check, IR, Build) process-wide.
+// A slot is released only when the work function returns, not when the caller gives up.
+// acquireSlot reads it under slotMu on every acquire; tests change it under slotMu.
+var Slots = max(1, runtime.NumCPU()/2)
+
+var (
+	slotMu   sync.Mutex
+	inFlight int
+	slotFree = make(chan struct{}) // closed and replaced by every release
+)
+
+// InFlight reports how many compile goroutines are running now (for tests and metrics).
+func InFlight() int {
+	slotMu.Lock()
+	defer slotMu.Unlock()
+	return inFlight
+}
+
+// acquireSlot waits for a free compile slot. It returns false when ctx ends first.
+func acquireSlot(ctx context.Context) bool {
+	for {
+		slotMu.Lock()
+		if inFlight < max(1, Slots) {
+			inFlight++
+			slotMu.Unlock()
+			return true
+		}
+		wait := slotFree
+		slotMu.Unlock()
+		select {
+		case <-wait:
+		case <-ctx.Done():
+			return false
+		}
+	}
+}
+
+// releaseSlot frees a slot and wakes every waiter.
+func releaseSlot() {
+	slotMu.Lock()
+	inFlight--
+	close(slotFree)
+	slotFree = make(chan struct{})
+	slotMu.Unlock()
+}
+
 // CheckResult is the outcome of Check. FileSet is never nil. Sema is nil only when the
 // deadline expired or the checker panicked.
 type CheckResult struct {
@@ -45,7 +96,7 @@ type CheckResult struct {
 
 // Check runs sema.CheckProject under the deadline.
 func Check(ctx context.Context, p *project.Project) *CheckResult {
-	ctx, cancel := context.WithTimeout(ctx, Deadline)
+	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
 	res, ds := guarded(ctx, func() *sema.Result { return sema.CheckProject(p) })
 	out := &CheckResult{FileSet: source.NewFileSet(), Diagnostics: ds}
@@ -71,7 +122,7 @@ type IRResult struct {
 // profile is ignored below L2; ProfileNone at L2 means ProfileIDERun.
 // Verifier errors → WB9002; panics → WB9001; deadline → WB5006.
 func IR(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile) *IRResult {
-	ctx, cancel := context.WithTimeout(ctx, Deadline)
+	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
 	st, ds := guarded(ctx, func() *stages { return runStages(ctx, p, level, profile) })
 	out := &IRResult{FileSet: source.NewFileSet(), Diagnostics: ds}
@@ -104,7 +155,7 @@ func Build(ctx context.Context, p *project.Project, profile ir.Profile) *BuildRe
 	if profile == ir.ProfileNone {
 		profile = ir.ProfileIDERun
 	}
-	ctx, cancel := context.WithTimeout(ctx, Deadline)
+	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
 	b, ds := guarded(ctx, func() *BuildResult { return runBuild(ctx, p, profile) })
 	if b == nil {
@@ -240,12 +291,21 @@ type outcome[T any] struct {
 	detail   string
 }
 
-// guarded runs fn in its own goroutine. A panic becomes WB9001. An expired or cancelled
-// ctx becomes WB5006 at once, even while fn is still running. Its result is then
-// discarded; fn works only on data it owns.
+// guarded runs fn in its own goroutine once a compile slot is free. A panic becomes
+// WB9001. If ctx ends while it waits for a slot, it returns WB5008 and never starts
+// fn. An expired or cancelled ctx becomes WB5006 at once, even while fn is still
+// running. Its result is then discarded; fn works only on data it owns, checks ctx
+// itself and keeps its slot until it returns.
 func guarded[T any](ctx context.Context, fn func() T) (T, []diag.Diagnostic) {
 	var zero T
 	if ctx.Err() != nil {
+		return zero, []diag.Diagnostic{deadlineDiag()}
+	}
+	if !acquireSlot(ctx) {
+		return zero, []diag.Diagnostic{busyDiag()}
+	}
+	if ctx.Err() != nil {
+		releaseSlot()
 		return zero, []diag.Diagnostic{deadlineDiag()}
 	}
 	ch := make(chan outcome[T], 1)
@@ -255,6 +315,7 @@ func guarded[T any](ctx context.Context, fn func() T) (T, []diag.Diagnostic) {
 			if r := recover(); r != nil {
 				o = outcome[T]{panicked: true, detail: fmt.Sprint(r)}
 			}
+			releaseSlot()
 			ch <- o
 		}()
 		o.val = fn()
@@ -271,7 +332,11 @@ func guarded[T any](ctx context.Context, fn func() T) (T, []diag.Diagnostic) {
 }
 
 func deadlineDiag() diag.Diagnostic {
-	return diag.New("WB5006", source.Span{}, "limit", strconv.FormatInt(Deadline.Milliseconds(), 10))
+	return diag.New("WB5006", source.Span{}, "limit", strconv.FormatInt(deadline.Milliseconds(), 10))
+}
+
+func busyDiag() diag.Diagnostic {
+	return diag.New("WB5008", source.Span{})
 }
 
 func internalDiag(detail string) diag.Diagnostic {
