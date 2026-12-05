@@ -221,7 +221,7 @@
                   if (kind === 'directory' || kind === 'folder' || entry.is_dir) continue;
                   const name = String(entry.name || baseName(entry.path));
                   if (!want.has(name.toLowerCase())) continue;
-                  found.push({ name: want.get(name.toLowerCase()), bytes: await read(joinPath(dir, name)) });
+                  try { found.push({ name: want.get(name.toLowerCase()), bytes: await read(joinPath(dir, name)) }); } catch (_err) { /* unreadable: skip */ }
               }
               return found;
           }
@@ -978,7 +978,7 @@
           try {
               const inputs = await midi.connect();
               if (!inputs || !inputs.length) { v.notice(tr('tk_midi_none')); return; }
-              midi.select(inputs[0].id);
+              await midi.select(inputs[0].id);
               midiOn = true;
               v.notice(fmt('tk_midi_connected', { name: inputs[0].name || inputs[0].id }));
           } catch (err) {

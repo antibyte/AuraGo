@@ -211,7 +211,7 @@
       boot.catch((err) => {
           if (closed) return;
           const e = err instanceof Error ? err : new Error(String(err));
-          if (e.code == null) e.code = 10;
+          e.code = 10;
           markFailed(e);
           if (o.onError) o.onError(10, { engineCode: 0, op: 'boot' });
       });
@@ -356,9 +356,8 @@
                   const q = engineWait.get(d.engine);
                   engineWait.delete(d.engine);
                   q.reject(err);
-              } else if (upWait) {
-                  upWait.reject(err);
-                  upWait = null;
+              } else {
+                  teardown(err);
               }
               return;
           }

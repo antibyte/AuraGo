@@ -420,6 +420,27 @@ async function p2aWorker() {
   }
 }
 
+// A worker that fails its boot without an engine: the renderer must drop it and start a fresh one.
+async function p2aWorkerBootFail() {
+  const Host = p2aLoad('host');
+  let made = 0;
+  class FailWorker {
+      constructor() { made++; this.onmessage = null; this.onerror = null; }
+      postMessage(msg) { if (msg.type === 'init') setImmediate(() => this.onmessage && this.onmessage({ data: { type: 'failed', code: 10, engineCode: 0 } })); }
+      terminate() {}
+  }
+  const restore = p2aSwap({ fetch: async (url) => new Response(fs.readFileSync('ui' + String(url).split('?')[0])), Worker: FailWorker });
+  const rend = Host.renderer();
+  try {
+      await assert.rejects(rend.probe(Uint8Array.of(1)), (e) => e.code === 10);
+      await assert.rejects(rend.probe(Uint8Array.of(1)), (e) => e.code === 10);
+      assert.equal(made, 2, 'a boot failure drops the worker; the next call starts a fresh one');
+  } finally {
+      rend.close();
+      restore();
+  }
+}
+
 async function p2aWorklet() {
   const M = p2aLoad('model');
   const posted = [];
@@ -518,6 +539,13 @@ async function p2aFiles() {
       assert.ok(JSON.parse(store.get(Files.RECENT_KEY)).every((e) => !('bytes' in e)), 'paths only');
       files.recent.clear();
       assert.deepEqual(files.recent.list(), []);
+      const listing = async () => ({ files: [{ name: 'a.mod', type: 'file' }, { name: 'a.txt', type: 'file' }] });
+      const f2 = Files.create({ ctx: { readonly: false, api: listing } });
+      const real = globalThis.fetch;
+      globalThis.fetch = async (url) => (String(url).includes('a.mod') ? new Response('', { status: 500 }) : real(url));
+      try {
+          assert.deepEqual((await f2.siblings('Documents/a.mod', ['a.mod', 'a.txt'])).map((x) => x.name), ['a.txt'], 'an unreadable companion is skipped');
+      } finally { globalThis.fetch = real; }
   } finally {
       restore();
   }
@@ -580,6 +608,7 @@ async function main() {
     await p2aModel();
     await p2aEditor();
     await p2aWorker();
+    await p2aWorkerBootFail();
     await p2aWorklet();
     await p2aFiles();
     await p2bKeys();

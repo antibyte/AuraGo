@@ -745,7 +745,7 @@ Plans 2a-6 were written in parallel against sections 1-4. The names below were a
 - `applySync` returns `Promise<TrackerInfo>` for `reload` and `undefined` otherwise. It copies a `sample` sync's `pcm` before transfer.
 - `LiveEngine.close()` does not close the AudioContext; the panel owns it.
 - The host exports `RATE` (44100).
-- `renderer()` returns one shared object. `close()` terminates the worker immediately, and the renderer stays usable. Renderer errors carry `.code`, `.engineCode` and `.op`; code 10 means the engine could not load the file.
+- `renderer()` returns one shared object. `close()` terminates the worker immediately, and the renderer stays usable. Renderer errors carry `.code`, `.engineCode` and `.op`; code 10 means the engine (wasm) could not be loaded; a file the engine refuses is code 30.
 - Worker:
   - failure codes: `failed{code:20}` means the engine was never sent; `failed{code:21, message}` means the engine trapped; an engine failure is `failed{id:null, code:10, engine}`;
   - every `render` and `info` uses a fresh engine instance (determinism);

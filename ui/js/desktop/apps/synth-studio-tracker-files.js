@@ -216,7 +216,7 @@
                   if (kind === 'directory' || kind === 'folder' || entry.is_dir) continue;
                   const name = String(entry.name || baseName(entry.path));
                   if (!want.has(name.toLowerCase())) continue;
-                  found.push({ name: want.get(name.toLowerCase()), bytes: await read(joinPath(dir, name)) });
+                  try { found.push({ name: want.get(name.toLowerCase()), bytes: await read(joinPath(dir, name)) }); } catch (_err) { /* unreadable: skip */ }
               }
               return found;
           }

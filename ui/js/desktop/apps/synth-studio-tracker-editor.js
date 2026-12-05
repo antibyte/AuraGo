@@ -335,7 +335,7 @@
           try {
               const inputs = await midi.connect();
               if (!inputs || !inputs.length) { v.notice(tr('tk_midi_none')); return; }
-              midi.select(inputs[0].id);
+              await midi.select(inputs[0].id);
               midiOn = true;
               v.notice(fmt('tk_midi_connected', { name: inputs[0].name || inputs[0].id }));
           } catch (err) {
