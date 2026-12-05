@@ -1,7 +1,8 @@
 // Package examples is the WasBas demo gallery (Part 0 sections 4.5 and 9):
 // console and graphics programs that show what WasBas can do, one folder <id>/ each with
-// main.bas and meta.json. The test files next to them (expect.out,
-// expect.screen, expect.json) are not embedded.
+// main.bas, optional module files <name>.bas (Import, spec section 3.9) and
+// meta.json. The test files next to them (expect.out, expect.screen,
+// expect.json) are not embedded.
 package examples
 
 import (
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path"
+	"regexp"
 	"sort"
 	"strings"
 	"sync"
@@ -19,8 +21,11 @@ import (
 	"aurago/internal/wasbas/project"
 )
 
-//go:embed */main.bas */meta.json
+//go:embed */*.bas */meta.json
 var demoFS embed.FS
+
+// modulePattern matches the file name of a demo module.
+var modulePattern = regexp.MustCompile(`^[a-z][a-z0-9]*\.bas$`)
 
 // entryPath is where main.bas lives in the project a demo opens as.
 const entryPath = "src/main.bas"
@@ -40,7 +45,7 @@ type Summary struct {
 // Detail is one demo with its project files.
 type Detail struct {
 	Summary
-	Files []project.File `json:"-"` // wasbas.json + src/main.bas, in this order
+	Files []project.File `json:"-"` // wasbas.json, src/main.bas, then src/<module>.bas sorted
 }
 
 // meta is the decoded meta.json of a demo.
@@ -54,8 +59,9 @@ type meta struct {
 
 // demo is one loaded demo.
 type demo struct {
-	meta   meta
-	source string
+	meta    meta
+	source  string
+	modules []project.File // module files with their src/ path, sorted by name
 }
 
 var (
@@ -84,6 +90,7 @@ func Get(id, lang string) (Detail, bool) {
 			{Path: project.ManifestName, Text: manifestText},
 			{Path: entryPath, Text: d.source},
 		}
+		files = append(files, d.modules...)
 		return Detail{Summary: d.summary(lang), Files: files}, true
 	}
 	return Detail{}, false
@@ -161,7 +168,24 @@ func loadDemo(fsys fs.FS, dir string) (demo, error) {
 	if err != nil {
 		return demo{}, err
 	}
-	return demo{meta: m, source: strings.ReplaceAll(string(src), "\r\n", "\n")}, nil
+	d := demo{meta: m, source: strings.ReplaceAll(string(src), "\r\n", "\n")}
+	entries, err := fs.ReadDir(fsys, dir)
+	if err != nil {
+		return demo{}, err
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if e.IsDir() || name == "main.bas" || !modulePattern.MatchString(name) {
+			continue
+		}
+		text, err := fs.ReadFile(fsys, path.Join(dir, name))
+		if err != nil {
+			return demo{}, err
+		}
+		d.modules = append(d.modules, project.File{Path: "src/" + name, Text: strings.ReplaceAll(string(text), "\r\n", "\n")})
+	}
+	sort.Slice(d.modules, func(i, j int) bool { return d.modules[i].Path < d.modules[j].Path })
+	return d, nil
 }
 
 // decodeMeta parses meta.json strictly: unknown fields are an error.

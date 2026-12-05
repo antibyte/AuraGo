@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"aurago/internal/wasbas/compiler"
@@ -53,7 +54,7 @@ const runFuel = 10_000
 // runTimeout keeps a slow or busy machine from failing a demo on wall time.
 const runTimeout = time.Minute
 
-// maxLines is the size limit of a demo's main.bas (Part 0 section 9.2).
+// maxLines is the size limit of every .bas file of a demo (Part 0 section 9.2).
 const maxLines = 300
 
 // forbiddenFuncs are the RNG helpers; demos use their own LCG (Part 0 section 9.2).
@@ -472,23 +473,26 @@ func TestDemoMeta(t *testing.T) {
 				t.Errorf("%s/meta.json: tag %q is not one lowercase word", id, tag)
 			}
 		}
-		src, ok := readOptional(t, id, "main.bas")
-		if !ok {
+		if _, ok := readOptional(t, id, "main.bas"); !ok {
 			t.Fatalf("%s/main.bas is missing", id)
-		}
-		if n := len(strings.Split(strings.TrimSuffix(src, "\n"), "\n")); n > maxLines {
-			t.Errorf("%s/main.bas: %d lines, the limit is %d", id, n, maxLines)
-		}
-		if !strings.HasPrefix(src, "' ") {
-			t.Errorf("%s/main.bas does not start with its header comment", id)
 		}
 		files, err := os.ReadDir(id)
 		if err != nil {
 			t.Fatal(err)
 		}
 		for _, f := range files {
-			if f.IsDir() || !demoFiles[f.Name()] {
+			if f.IsDir() || !(demoFiles[f.Name()] || modulePattern.MatchString(f.Name())) {
 				t.Errorf("%s: unexpected entry %q", id, f.Name())
+			}
+			if !strings.HasSuffix(f.Name(), ".bas") {
+				continue
+			}
+			src, _ := readOptional(t, id, f.Name())
+			if n := len(strings.Split(strings.TrimSuffix(src, "\n"), "\n")); n > maxLines {
+				t.Errorf("%s/%s: %d lines, the limit is %d", id, f.Name(), n, maxLines)
+			}
+			if !strings.HasPrefix(src, "' ") {
+				t.Errorf("%s/%s does not start with its header comment", id, f.Name())
 			}
 		}
 		if _, ok := readOptional(t, id, "expect.out"); !ok {
@@ -500,6 +504,29 @@ func TestDemoMeta(t *testing.T) {
 // TestExamplesAPI checks List, Get and IDs: German titles for "de" with the
 // English fallback, the two project files in order, and ok == false for an
 // unknown id (Part 0 section 9.3).
+// TestLoadDemoModules checks that module files next to main.bas are loaded,
+// sorted, normalized to LF, and that other names are ignored.
+func TestLoadDemoModules(t *testing.T) {
+	fsys := fstest.MapFS{
+		"multi/meta.json":    {Data: []byte(`{"id":"multi","order":1,"tags":["x"],"title":{"en":"T"},"description":{"en":"D"}}`)},
+		"multi/main.bas":     {Data: []byte("' main.bas\nImport zeta\n")},
+		"multi/zeta.bas":     {Data: []byte("' zeta.bas\r\n")},
+		"multi/alpha.bas":    {Data: []byte("' alpha.bas\n")},
+		"multi/Bad-Name.bas": {Data: []byte("' ignored\n")},
+	}
+	ds, bad := loadAll(fsys)
+	if len(bad) != 0 || len(ds) != 1 {
+		t.Fatalf("loadAll = %d demos, problems %v", len(ds), bad)
+	}
+	got := []string{}
+	for _, f := range ds[0].modules {
+		got = append(got, f.Path+"="+f.Text)
+	}
+	if want := []string{"src/alpha.bas=' alpha.bas\n", "src/zeta.bas=' zeta.bas\n"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("modules = %q, want %q", got, want)
+	}
+}
+
 func TestExamplesAPI(t *testing.T) {
 	ids := IDs()
 	if want, _ := shippedDemos(); len(ids) != len(want) {
@@ -528,8 +555,18 @@ func TestExamplesAPI(t *testing.T) {
 			{Path: "wasbas.json", Text: "{\n  \"entry\": \"src/main.bas\"\n}\n"},
 			{Path: "src/main.bas", Text: src},
 		}
+		dir, err := os.ReadDir(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range dir {
+			if modulePattern.MatchString(f.Name()) && f.Name() != "main.bas" {
+				text, _ := readOptional(t, id, f.Name())
+				wantFiles = append(wantFiles, project.File{Path: "src/" + f.Name(), Text: text})
+			}
+		}
 		if !reflect.DeepEqual(got.Files, wantFiles) {
-			t.Errorf("Get(%q).Files is not wasbas.json + src/main.bas with the demo source", id)
+			t.Errorf("Get(%q).Files is not wasbas.json + src/main.bas + sorted modules with the demo sources", id)
 		}
 		if p := project.FromFiles(got.Files); p.Entry != "src/main.bas" {
 			t.Errorf("Get(%q): project entry %q, want src/main.bas", id, p.Entry)
