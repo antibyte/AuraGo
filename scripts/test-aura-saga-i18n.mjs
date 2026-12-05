@@ -8,8 +8,8 @@ import { loadCore, check, summary, readJson, ROOT_DIR } from './aura-saga-test-k
 import { syntheticScene, localeLang } from './aura-saga-sentence-scene.mjs';
 import { LOCALES, MAX_BYTES, checkLocale, generate, mergedTable, mergedText, outPath } from './aura-saga-i18n.mjs';
 
-// Part A covers de and en; Part A2 raises this list to all 16 locales.
-const EXPECTED = ['de', 'en'];
+// All 16 locales (Part A2).
+const EXPECTED = LOCALES.slice();
 const GENERATOR = path.join(ROOT_DIR, 'scripts', 'aura-saga-i18n.mjs');
 const DIRS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw', 'up', 'down', 'in', 'out'];
 const SG = loadCore(['core', 'pack', 'rules', 'text', 'world', 'state', 'dialogue', 'commands', 'lexicon', 'parser', 'words', 'sentence']);

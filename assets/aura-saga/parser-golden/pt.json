@@ -1,0 +1,89 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": { "watches": 1 }, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["casa", "casa da balsa"] },
+      { "kind": "exit", "id": "down", "names": ["margem", "escada|cais"] },
+      { "kind": "exit", "id": "boat", "names": ["barco", "bote"] },
+      { "kind": "thing", "id": "glocke", "names": ["sino", "sino grande"] },
+      { "kind": "thing", "id": "glocke_klein", "names": ["sino pequeno", "campainha|sininho", "sino"] },
+      { "kind": "thing", "id": "kiste", "names": ["arca", "caixa|baú"] },
+      { "kind": "person", "id": "faehrmann", "names": ["barqueiro", "balseiro"] },
+      { "kind": "item", "id": "schluessel", "names": ["chave", "chave de ferro"] },
+      { "kind": "verb", "id": "pfeifen", "names": ["assobiar", "assobio"] },
+      { "kind": "thing", "id": "mond", "names": ["lua"] }
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": { "watches": 1 }, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["O tempo"] },
+      { "kind": "topic", "id": "fahrt", "names": ["A travessia"] },
+      { "kind": "topic", "id": "preis", "names": ["O preço"] }
+    ]
+  },
+  "phrases": [
+    { "in": "n", "one": "go:n" },
+    { "in": "norte", "one": "go:n" },
+    { "in": "vai para norte", "one": "go:n" },
+    { "in": "Caminha para NORTE.", "one": "go:n" },
+    { "in": "vai para baixo", "one": "go:down" },
+    { "in": "desce a escada", "one": "go:down" },
+    { "in": "vai para casa", "one": "go:n" },
+    { "in": "entra na casa da balsa", "one": "go:n" },
+    { "in": "vai para o barco", "one": "go:boat" },
+    { "in": "bote", "one": "go:boat" },
+    { "in": "olha à volta", "one": "look" },
+    { "in": "onde estou", "one": "look" },
+    { "in": "olha", "one": "look" },
+    { "in": "examina a arca", "one": "look:kiste" },
+    { "in": "olha para a caixa", "one": "look:kiste" },
+    { "in": "examina o barqueiro", "one": "look:faehrmann" },
+    { "in": "examina a chave", "one": "look:schluessel" },
+    { "in": "apanha o sino pequeno", "one": "take:glocke_klein" },
+    { "in": "pega na campainha", "one": "take:glocke_klein" },
+    { "in": "toca o sino grande", "one": "use:glocke" },
+    { "in": "usa a chave na arca", "one": "use:kiste>schluessel" },
+    { "in": "abre a caixa com a chave de ferro", "one": "use:kiste>schluessel" },
+    { "in": "fala com o balseiro", "one": "talk:faehrmann" },
+    { "in": "entrega a chave ao barqueiro", "one": "give:faehrmann>schluessel" },
+    { "in": "mostra a chave ao barqueiro", "one": "give:faehrmann>schluessel" },
+    { "in": "dá a chave ao barqueiro", "one": "give:faehrmann>schluessel" },
+    { "in": "barqueiro", "one": "talk:faehrmann" },
+    { "in": "chaves", "one": "look:schluessel" },
+    { "in": "assobiar", "one": "pfeifen" },
+    { "in": "sino", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "examina sinos", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "dançar", "none": true },
+    { "in": "pega na lua", "none": true },
+    { "in": "vai para leste", "none": true },
+    { "scene": "talk", "in": "tempo", "one": "topic:wetter" },
+    { "scene": "talk", "in": "fala-me da travessia", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "adeus", "one": "leave" },
+    { "scene": "talk", "in": "tchau", "one": "leave" },
+    { "scene": "talk", "in": "tempo e preço", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "cantar", "none": true }
+  ]
+}

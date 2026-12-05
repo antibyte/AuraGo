@@ -1,0 +1,93 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": { "watches": 1 }, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true },
+      { "id": "klopfen:kiste", "verb": "klopfen", "target": "kiste", "kind": "thing", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["घर", "घाट का घर"]},
+      { "kind": "exit", "id": "down", "names": ["किनारा|किनारे", "सीढ़ी|तट"]},
+      { "kind": "exit", "id": "boat", "names": ["नाव", "डोंगी"]},
+      { "kind": "thing", "id": "glocke", "names": ["घंटी", "बड़ी घंटी"]},
+      { "kind": "thing", "id": "glocke_klein", "names": ["छोटी घंटी", "घंटिका|हाथ की घंटी", "घंटी"]},
+      { "kind": "thing", "id": "kiste", "names": ["संदूक", "पेटी|बक्सा"]},
+      { "kind": "person", "id": "faehrmann", "names": ["मल्लाह", "माँझी|नाविक"]},
+      { "kind": "item", "id": "schluessel", "names": ["चाबी", "लोहे की चाबी"]},
+      { "kind": "verb", "id": "pfeifen", "names": ["सीटी बजाओ|सीटी"]},
+      { "kind": "verb", "id": "klopfen", "names": ["खटखटाओ"]},
+      { "kind": "thing", "id": "mond", "names": ["चाँद"]}
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": { "watches": 1 }, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["मौसम"]},
+      { "kind": "topic", "id": "fahrt", "names": ["नदी पार"]},
+      { "kind": "topic", "id": "preis", "names": ["किराया"]}
+    ]
+  },
+  "phrases": [
+    { "in": "n", "one": "go:n" },
+    { "in": "उत्तर", "one": "go:n" },
+    { "in": "उत्तर की ओर जाओ", "one": "go:n" },
+    { "in": "उत्तर जाओ!", "one": "go:n" },
+    { "in": "नीचे", "one": "go:down" },
+    { "in": "नीचे उतरो", "one": "go:down" },
+    { "in": "सीढ़ी से नीचे जाओ", "one": "go:down" },
+    { "in": "घर जाओ", "one": "go:n" },
+    { "in": "घाट का घर को जाओ", "one": "go:n" },
+    { "in": "किनारे जाओ", "one": "go:down" },
+    { "in": "नाव में चढ़ो", "one": "go:boat" },
+    { "in": "डोंगी", "one": "go:boat" },
+    { "in": "चारों ओर देखो", "one": "look" },
+    { "in": "मैं कहाँ हूँ", "one": "look" },
+    { "in": "देखो", "one": "look" },
+    { "in": "संदूक को देखो", "one": "look:kiste" },
+    { "in": "x बक्सा", "one": "look:kiste" },
+    { "in": "मल्लाह को देखो", "one": "look:faehrmann" },
+    { "in": "चाबी जाँचो", "one": "look:schluessel" },
+    { "in": "छोटी घंटी उठाओ", "one": "take:glocke_klein" },
+    { "in": "हाथ की घंटी उठा लो", "one": "take:glocke_klein" },
+    { "in": "बड़ी घंटी बजाओ", "one": "use:glocke" },
+    { "in": "चाबी को संदूक पर इस्तेमाल करो", "one": "use:kiste>schluessel" },
+    { "in": "लोहे की चाबी से पेटी खोलो", "one": "use:kiste>schluessel" },
+    { "in": "माँझी से बात करो", "one": "talk:faehrmann" },
+    { "in": "मल्लाह को चाबी दो", "one": "give:faehrmann>schluessel" },
+    { "in": "चाबी मल्लाह को दे दो", "one": "give:faehrmann>schluessel" },
+    { "in": "मल्लाह", "one": "talk:faehrmann" },
+    { "in": "चाबी", "one": "look:schluessel" },
+    { "in": "सीटी बजाओ", "one": "pfeifen" },
+    { "in": "संदूक खटखटाओ", "one": "klopfen:kiste" },
+    { "in": "घंटी", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "घंटी देखो", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "नाचो", "none": true },
+    { "in": "चाँद उठाओ", "none": true },
+    { "in": "पूर्व जाओ", "none": true },
+    { "scene": "talk", "in": "मौसम", "one": "topic:wetter" },
+    { "scene": "talk", "in": "नदी पार के बारे में बताओ", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "अलविदा", "one": "leave" },
+    { "scene": "talk", "in": "विदा लो", "one": "leave" },
+    { "scene": "talk", "in": "मौसम और किराया", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "गाओ", "none": true }
+  ]
+}

@@ -1,11 +1,12 @@
-// AuraSaga parser suite: lexicon build, normalisation and the golden phrases of de, en and ja.
+// AuraSaga parser suite: lexicon build, normalisation and the golden phrases of the 16 locales.
 import assert from 'node:assert/strict';
 import { loadCore, check, summary, readJson } from './aura-saga-test-kit.mjs';
 
 const SG = loadCore(['lexicon', 'parser']);
 const plain = (v) => JSON.parse(JSON.stringify(v));
-const LOCALES = ['de', 'en', 'ja'];
+const LOCALES = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
 const MIN = { de: 40, en: 25, ja: 25 };
+const MIN_NEW = 24;
 const lexOf = (locale) => SG.lexicon.build(locale, readJson(`assets/aura-saga/lexicon/${locale}.json`));
 const goldenOf = (locale) => readJson(`assets/aura-saga/parser-golden/${locale}.json`);
 
@@ -19,7 +20,7 @@ for (const locale of LOCALES) {
     await check(`golden phrases ${locale}`, () => {
         const lex = lexOf(locale);
         const golden = goldenOf(locale);
-        assert.ok(golden.phrases.length >= MIN[locale], `${locale}: only ${golden.phrases.length} phrases`);
+        assert.ok(golden.phrases.length >= (MIN[locale] || MIN_NEW), `${locale}: only ${golden.phrases.length} phrases`);
         for (const p of golden.phrases) {
             const sceneName = p.scene || 'scene';
             const scene = golden[sceneName];

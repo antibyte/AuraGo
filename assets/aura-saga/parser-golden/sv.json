@@ -1,0 +1,89 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": { "watches": 1 }, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["hus", "färjstuga"] },
+      { "kind": "exit", "id": "down", "names": ["strand", "stege"] },
+      { "kind": "exit", "id": "boat", "names": ["båt", "eka"] },
+      { "kind": "thing", "id": "glocke", "names": ["klocka", "stor klocka|stora klocka"] },
+      { "kind": "thing", "id": "glocke_klein", "names": ["liten klocka|lilla klocka", "ringklocka|bjällra", "klocka"] },
+      { "kind": "thing", "id": "kiste", "names": ["kista", "låda"] },
+      { "kind": "person", "id": "faehrmann", "names": ["färjkarl", "båtsman|båtsmannen"] },
+      { "kind": "item", "id": "schluessel", "names": ["nyckel", "järnnyckel"] },
+      { "kind": "verb", "id": "pfeifen", "names": ["vissla"] },
+      { "kind": "thing", "id": "mond", "names": ["måne"] }
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": { "watches": 1 }, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["Vädret"] },
+      { "kind": "topic", "id": "fahrt", "names": ["Överfarten"] },
+      { "kind": "topic", "id": "preis", "names": ["Priset"] }
+    ]
+  },
+  "phrases": [
+    { "in": "n", "one": "go:n" },
+    { "in": "norrut", "one": "go:n" },
+    { "in": "gå norrut", "one": "go:n" },
+    { "in": "Spring NORRUT.", "one": "go:n" },
+    { "in": "gå nedåt", "one": "go:down" },
+    { "in": "klättra ner stegen", "one": "go:down" },
+    { "in": "gå till huset", "one": "go:n" },
+    { "in": "gå in i färjstugan", "one": "go:n" },
+    { "in": "gå till båten", "one": "go:boat" },
+    { "in": "eka", "one": "go:boat" },
+    { "in": "titta runt", "one": "look" },
+    { "in": "var är jag", "one": "look" },
+    { "in": "titta", "one": "look" },
+    { "in": "undersök kistan", "one": "look:kiste" },
+    { "in": "titta på lådan", "one": "look:kiste" },
+    { "in": "titta på färjkarlen", "one": "look:faehrmann" },
+    { "in": "undersök nyckeln", "one": "look:schluessel" },
+    { "in": "ta lilla klockan", "one": "take:glocke_klein" },
+    { "in": "plocka bjällran", "one": "take:glocke_klein" },
+    { "in": "ring i stora klockan", "one": "use:glocke" },
+    { "in": "använd nyckeln på kistan", "one": "use:kiste>schluessel" },
+    { "in": "öppna lådan med järnnyckeln", "one": "use:kiste>schluessel" },
+    { "in": "tala med färjkarlen", "one": "talk:faehrmann" },
+    { "in": "ge nyckeln till färjkarlen", "one": "give:faehrmann>schluessel" },
+    { "in": "visa nyckeln för färjkarlen", "one": "give:faehrmann>schluessel" },
+    { "in": "räck färjkarlen nyckeln", "one": "give:faehrmann>schluessel" },
+    { "in": "färjkarlen", "one": "talk:faehrmann" },
+    { "in": "nyckeln", "one": "look:schluessel" },
+    { "in": "vissla", "one": "pfeifen" },
+    { "in": "klocka", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "undersök klockan", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "dansa", "none": true },
+    { "in": "ta månen", "none": true },
+    { "in": "gå österut", "none": true },
+    { "scene": "talk", "in": "vädret", "one": "topic:wetter" },
+    { "scene": "talk", "in": "berätta om överfarten", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "adjö", "one": "leave" },
+    { "scene": "talk", "in": "hej då", "one": "leave" },
+    { "scene": "talk", "in": "vädret och priset", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "sjung", "none": true }
+  ]
+}

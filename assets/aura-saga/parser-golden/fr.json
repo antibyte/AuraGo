@@ -1,0 +1,119 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": {"watches": 1}, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "look:kiste>schluessel", "verb": "look", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "take:glocke_klein>schluessel", "verb": "take", "target": "glocke_klein", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "talk:faehrmann>schluessel", "verb": "talk", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true },
+      { "id": "polieren:kiste", "verb": "polieren", "target": "kiste", "kind": "thing", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["maison", "maison du passeur"] },
+      { "kind": "exit", "id": "down", "names": ["rive", "échelle|berge"] },
+      { "kind": "exit", "id": "boat", "names": ["barque", "bateau"] },
+      { "kind": "thing", "id": "glocke", "names": ["cloche", "grande cloche"] },
+      { "kind": "thing", "id": "glocke_klein", "names": ["petite cloche", "clochette|sonnette", "cloche"] },
+      { "kind": "thing", "id": "kiste", "names": ["coffre", "caisse|malle"] },
+      { "kind": "person", "id": "faehrmann", "names": ["passeur", "batelier|nocher"] },
+      { "kind": "item", "id": "schluessel", "names": ["clé", "clé de fer|clef"] },
+      { "kind": "verb", "id": "pfeifen", "names": ["siffler", "siffle|sifflote"] },
+      { "kind": "verb", "id": "polieren", "names": ["astiquer", "astique"] },
+      { "kind": "thing", "id": "mond", "names": ["lune"] }
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": {"watches": 1}, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["la météo"] },
+      { "kind": "topic", "id": "fahrt", "names": ["la traversée"] },
+      { "kind": "topic", "id": "preis", "names": ["le prix du passage"] }
+    ]
+  },
+  "beat": {
+    "commands": [
+      { "id": "choose:accept", "verb": "choose", "enabled": true },
+      { "id": "choose:refuse", "verb": "choose", "enabled": true }
+    ],
+    "names": [
+      { "kind": "choice", "id": "accept", "names": ["Accepter l'offre"] },
+      { "kind": "choice", "id": "refuse", "names": ["Refuser l'offre"] }
+    ]
+  },
+  "phrases": [
+    { "in": "n", "one": "go:n" },
+    { "in": "nord", "one": "go:n" },
+    { "in": "Va au NORD.", "one": "go:n" },
+    { "in": "marche vers le nord", "one": "go:n" },
+    { "in": "en bas", "one": "go:down" },
+    { "in": "descends l'échelle", "one": "go:down" },
+    { "in": "va à la maison", "one": "go:n" },
+    { "in": "entre dans la maison du passeur", "one": "go:n" },
+    { "in": "va à la rive", "one": "go:down" },
+    { "in": "va à la barque", "one": "go:boat" },
+    { "in": "bateau", "one": "go:boat" },
+    { "in": "regarde autour de toi", "one": "look" },
+    { "in": "où suis-je", "one": "look" },
+    { "in": "regarde", "one": "look" },
+    { "in": "examine le coffre", "one": "look:kiste" },
+    { "in": "regarde la malle", "one": "look:kiste" },
+    { "in": "regarde le passeur", "one": "look:faehrmann" },
+    { "in": "examine la clé de fer", "one": "look:schluessel" },
+    { "in": "examine le coffre avec la clé", "one": "look:kiste>schluessel" },
+    { "in": "prends la clochette", "one": "take:glocke_klein" },
+    { "in": "ramasse la petite cloche", "one": "take:glocke_klein" },
+    { "in": "prends la clochette avec la clé", "one": "take:glocke_klein>schluessel" },
+    { "in": "sonne la grande cloche", "one": "use:glocke" },
+    { "in": "fais sonner la grande cloche", "one": "use:glocke" },
+    { "in": "utilise la clé sur le coffre", "one": "use:kiste>schluessel" },
+    { "in": "ouvre la caisse avec la clé de fer", "one": "use:kiste>schluessel" },
+    { "in": "parle au passeur", "one": "talk:faehrmann" },
+    { "in": "demande au passeur", "one": "talk:faehrmann" },
+    { "in": "parle au passeur de la clé", "one": "talk:faehrmann>schluessel" },
+    { "in": "donne la clé au passeur", "one": "give:faehrmann>schluessel" },
+    { "in": "remets au passeur la clé", "one": "give:faehrmann>schluessel" },
+    { "in": "montre la clé de fer au passeur", "one": "give:faehrmann>schluessel" },
+    { "in": "passeur", "one": "talk:faehrmann" },
+    { "in": "du passeur", "one": "talk:faehrmann" },
+    { "in": "malle", "one": "look:kiste" },
+    { "in": "clés", "one": "look:schluessel" },
+    { "in": "siffle", "one": "pfeifen" },
+    { "in": "astique le coffre", "one": "polieren:kiste" },
+    { "in": "cloche", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "examine les cloches", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "danse", "none": true },
+    { "in": "prends la lune", "none": true },
+    { "in": "va à l'est", "none": true },
+    { "scene": "talk", "in": "la météo", "one": "topic:wetter" },
+    { "scene": "talk", "in": "traversée", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "parle-moi de la météo", "one": "topic:wetter" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "au revoir", "one": "leave" },
+    { "scene": "talk", "in": "à bientôt", "one": "leave" },
+    { "scene": "talk", "in": "la météo et le prix du passage", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "prix", "one": "topic:preis" },
+    { "scene": "talk", "in": "danse", "none": true },
+    { "scene": "beat", "in": "accepter l'offre", "one": "choose:accept" },
+    { "scene": "beat", "in": "refuser", "one": "choose:refuse" },
+    { "scene": "beat", "in": "1", "one": "choose:accept" },
+    { "scene": "beat", "in": "l'offre", "many": ["choose:accept", "choose:refuse"] }
+  ]
+}

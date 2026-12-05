@@ -1,0 +1,119 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": {"watches": 1}, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "look:kiste>schluessel", "verb": "look", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "take:glocke_klein>schluessel", "verb": "take", "target": "glocke_klein", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "talk:faehrmann>schluessel", "verb": "talk", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true },
+      { "id": "polieren:kiste", "verb": "polieren", "target": "kiste", "kind": "thing", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["hus", "færgehus"] },
+      { "kind": "exit", "id": "down", "names": ["bred", "stige|strand"] },
+      { "kind": "exit", "id": "boat", "names": ["båd", "jolle"] },
+      { "kind": "thing", "id": "glocke", "names": ["klokke", "stor klokke"] },
+      { "kind": "thing", "id": "glocke_klein", "names": ["lille klokke", "bjælde|håndklokke", "klokke"] },
+      { "kind": "thing", "id": "kiste", "names": ["kiste", "kasse|trækiste"] },
+      { "kind": "person", "id": "faehrmann", "names": ["færgemand", "færgekarl|overfarer"] },
+      { "kind": "item", "id": "schluessel", "names": ["nøgle", "jernnøgle"] },
+      { "kind": "verb", "id": "pfeifen", "names": ["fløjte", "fløjt"] },
+      { "kind": "verb", "id": "polieren", "names": ["polere", "poler"] },
+      { "kind": "thing", "id": "mond", "names": ["måne"] }
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": {"watches": 1}, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["vejret"] },
+      { "kind": "topic", "id": "fahrt", "names": ["overfarten"] },
+      { "kind": "topic", "id": "preis", "names": ["prisen for turen"] }
+    ]
+  },
+  "beat": {
+    "commands": [
+      { "id": "choose:accept", "verb": "choose", "enabled": true },
+      { "id": "choose:refuse", "verb": "choose", "enabled": true }
+    ],
+    "names": [
+      { "kind": "choice", "id": "accept", "names": ["Tag imod tilbuddet"] },
+      { "kind": "choice", "id": "refuse", "names": ["Afslå tilbuddet"] }
+    ]
+  },
+  "phrases": [
+    { "in": "n", "one": "go:n" },
+    { "in": "nord", "one": "go:n" },
+    { "in": "Gå mod NORD.", "one": "go:n" },
+    { "in": "løb mod nord", "one": "go:n" },
+    { "in": "ned", "one": "go:down" },
+    { "in": "gå ned ad stigen", "one": "go:down" },
+    { "in": "gå til huset", "one": "go:n" },
+    { "in": "gå til færgehuset", "one": "go:n" },
+    { "in": "gå til stranden", "one": "go:down" },
+    { "in": "gå til båden", "one": "go:boat" },
+    { "in": "jolle", "one": "go:boat" },
+    { "in": "se dig omkring", "one": "look" },
+    { "in": "hvor er jeg", "one": "look" },
+    { "in": "se", "one": "look" },
+    { "in": "undersøg kassen", "one": "look:kiste" },
+    { "in": "kig på kisten", "one": "look:kiste" },
+    { "in": "se på færgemanden", "one": "look:faehrmann" },
+    { "in": "undersøg jernnøglen", "one": "look:schluessel" },
+    { "in": "undersøg kisten med nøglen", "one": "look:kiste>schluessel" },
+    { "in": "tag bjælden", "one": "take:glocke_klein" },
+    { "in": "saml den lille klokke", "one": "take:glocke_klein" },
+    { "in": "tag bjælden med nøglen", "one": "take:glocke_klein>schluessel" },
+    { "in": "ring med den store klokke", "one": "use:glocke" },
+    { "in": "slå på den store klokke", "one": "use:glocke" },
+    { "in": "brug nøglen på kisten", "one": "use:kiste>schluessel" },
+    { "in": "åbn kassen med jernnøglen", "one": "use:kiste>schluessel" },
+    { "in": "tal med færgemanden", "one": "talk:faehrmann" },
+    { "in": "spørg færgemanden", "one": "talk:faehrmann" },
+    { "in": "tal med færgemanden om nøglen", "one": "talk:faehrmann>schluessel" },
+    { "in": "giv nøglen til færgemanden", "one": "give:faehrmann>schluessel" },
+    { "in": "giv færgemanden jernnøglen", "one": "give:faehrmann>schluessel" },
+    { "in": "vis færgemanden nøglen", "one": "give:faehrmann>schluessel" },
+    { "in": "færgemanden", "one": "talk:faehrmann" },
+    { "in": "færgemand", "one": "talk:faehrmann" },
+    { "in": "kassen", "one": "look:kiste" },
+    { "in": "nøgler", "one": "look:schluessel" },
+    { "in": "fløjt", "one": "pfeifen" },
+    { "in": "poler kisten", "one": "polieren:kiste" },
+    { "in": "klokke", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "undersøg klokkerne", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "dans", "none": true },
+    { "in": "tag månen", "none": true },
+    { "in": "gå mod øst", "none": true },
+    { "scene": "talk", "in": "vejret", "one": "topic:wetter" },
+    { "scene": "talk", "in": "overfarten", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "fortæl mig om vejret", "one": "topic:wetter" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "farvel", "one": "leave" },
+    { "scene": "talk", "in": "på gensyn", "one": "leave" },
+    { "scene": "talk", "in": "vejret og prisen for turen", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "prisen", "one": "topic:preis" },
+    { "scene": "talk", "in": "dans", "none": true },
+    { "scene": "beat", "in": "tag imod tilbuddet", "one": "choose:accept" },
+    { "scene": "beat", "in": "afslå", "one": "choose:refuse" },
+    { "scene": "beat", "in": "1", "one": "choose:accept" },
+    { "scene": "beat", "in": "tilbuddet", "many": ["choose:accept", "choose:refuse"] }
+  ]
+}

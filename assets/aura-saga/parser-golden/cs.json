@@ -1,0 +1,121 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": {"watches": 1}, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "look:kiste>schluessel", "verb": "look", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "take:glocke_klein>schluessel", "verb": "take", "target": "glocke_klein", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "talk:faehrmann>schluessel", "verb": "talk", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true },
+      { "id": "polieren:kiste", "verb": "polieren", "target": "kiste", "kind": "thing", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["dům|domu", "převozníkův dům"] },
+      { "kind": "exit", "id": "down", "names": ["břeh", "žebřík|nábřeží"] },
+      { "kind": "exit", "id": "boat", "names": ["loďka|loďky|loďku", "člun"] },
+      { "kind": "thing", "id": "glocke", "names": ["zvon", "velký zvon"] },
+      { "kind": "thing", "id": "glocke_klein", "names": ["malý zvonek", "zvoneček|zvonek|zvonku", "zvon"] },
+      { "kind": "thing", "id": "kiste", "names": ["truhla|truhlu|truhly|truhle", "bedna|bednu|bedny"] },
+      { "kind": "person", "id": "faehrmann", "names": ["převozník", "lodník"] },
+      { "kind": "item", "id": "schluessel", "names": ["klíč", "železný klíč"] },
+      { "kind": "verb", "id": "pfeifen", "names": ["pískat", "pískej|hvízdej"] },
+      { "kind": "verb", "id": "polieren", "names": ["leštit", "lešti"] },
+      { "kind": "thing", "id": "mond", "names": ["měsíc"] }
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": {"watches": 1}, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["počasí"] },
+      { "kind": "topic", "id": "fahrt", "names": ["přeplavba"] },
+      { "kind": "topic", "id": "preis", "names": ["cena přeplavby"] }
+    ]
+  },
+  "beat": {
+    "commands": [
+      { "id": "choose:accept", "verb": "choose", "enabled": true },
+      { "id": "choose:refuse", "verb": "choose", "enabled": true }
+    ],
+    "names": [
+      { "kind": "choice", "id": "accept", "names": ["Přijmout nabídku"] },
+      { "kind": "choice", "id": "refuse", "names": ["Odmítnout nabídku"] }
+    ]
+  },
+  "phrases": [
+    { "in": "sever", "one": "go:n" },
+    { "in": "Jdi na SEVER.", "one": "go:n" },
+    { "in": "běž na sever", "one": "go:n" },
+    { "in": "sz", "none": true },
+    { "in": "dolů", "one": "go:down" },
+    { "in": "slez po žebříku", "one": "go:down" },
+    { "in": "jdi do domu", "one": "go:n" },
+    { "in": "jdi na místo dům", "one": "go:n" },
+    { "in": "vstup do domu", "one": "go:n" },
+    { "in": "jdi na břeh", "one": "go:down" },
+    { "in": "nastup do loďky", "one": "go:boat" },
+    { "in": "člun", "one": "go:boat" },
+    { "in": "rozhlédni se", "one": "look" },
+    { "in": "kde jsem", "one": "look" },
+    { "in": "podívej se", "one": "look" },
+    { "in": "prohlédni truhlu", "one": "look:kiste" },
+    { "in": "zkontroluj bednu", "one": "look:kiste" },
+    { "in": "podívej se na převozníka", "one": "look:faehrmann" },
+    { "in": "prohlédni si klíč", "one": "look:schluessel" },
+    { "in": "prozkoumej železný klíč", "one": "look:schluessel" },
+    { "in": "prohlédni truhlu s klíčem", "one": "look:kiste>schluessel" },
+    { "in": "vezmi zvoneček", "one": "take:glocke_klein" },
+    { "in": "seber malý zvonek", "one": "take:glocke_klein" },
+    { "in": "vezmi zvoneček s klíčem", "one": "take:glocke_klein>schluessel" },
+    { "in": "zazvoň na velký zvon", "one": "use:glocke" },
+    { "in": "zvoň na velký zvon", "one": "use:glocke" },
+    { "in": "použij klíč na truhlu", "one": "use:kiste>schluessel" },
+    { "in": "otevři bednu klíčem", "one": "use:kiste>schluessel" },
+    { "in": "mluv s převozníkem", "one": "talk:faehrmann" },
+    { "in": "zeptej se převozníka", "one": "talk:faehrmann" },
+    { "in": "mluv s převozníkem o klíči", "one": "talk:faehrmann>schluessel" },
+    { "in": "dej klíč převozníkovi", "one": "give:faehrmann>schluessel" },
+    { "in": "podej převozníkovi železný klíč", "one": "give:faehrmann>schluessel" },
+    { "in": "ukaž klíč pro převozníka", "one": "give:faehrmann>schluessel" },
+    { "in": "převozník", "one": "talk:faehrmann" },
+    { "in": "převozníkovi", "one": "talk:faehrmann" },
+    { "in": "bedna", "one": "look:kiste" },
+    { "in": "klíče", "one": "look:schluessel" },
+    { "in": "pískej", "one": "pfeifen" },
+    { "in": "lešti truhlu", "one": "polieren:kiste" },
+    { "in": "zvon", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "prohlédni zvony", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "tancuj", "none": true },
+    { "in": "vezmi měsíc", "none": true },
+    { "in": "jdi na východ", "none": true },
+    { "scene": "talk", "in": "počasí", "one": "topic:wetter" },
+    { "scene": "talk", "in": "přeplavba", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "řekni mi o počasí", "one": "topic:wetter" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "na shledanou", "one": "leave" },
+    { "scene": "talk", "in": "sbohem", "one": "leave" },
+    { "scene": "talk", "in": "počasí a cena přeplavby", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "cena", "one": "topic:preis" },
+    { "scene": "talk", "in": "tancuj", "none": true },
+    { "scene": "beat", "in": "přijmout nabídku", "one": "choose:accept" },
+    { "scene": "beat", "in": "odmítnout", "one": "choose:refuse" },
+    { "scene": "beat", "in": "1", "one": "choose:accept" },
+    { "scene": "beat", "in": "nabídku", "many": ["choose:accept", "choose:refuse"] }
+  ]
+}

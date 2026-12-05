@@ -1,0 +1,93 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": { "watches": 1 }, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true },
+      { "id": "klopfen:kiste", "verb": "klopfen", "target": "kiste", "kind": "thing", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["huis", "veerhuis"]},
+      { "kind": "exit", "id": "down", "names": ["oever", "ladder|kade"]},
+      { "kind": "exit", "id": "boat", "names": ["boot", "schuit"]},
+      { "kind": "thing", "id": "glocke", "names": ["klok", "grote klok"]},
+      { "kind": "thing", "id": "glocke_klein", "names": ["kleine klok", "klokje|handbel", "klok"]},
+      { "kind": "thing", "id": "kiste", "names": ["kist", "koffer|krat"]},
+      { "kind": "person", "id": "faehrmann", "names": ["veerman", "schipper|bootsman"]},
+      { "kind": "item", "id": "schluessel", "names": ["sleutel", "ijzeren sleutel"]},
+      { "kind": "verb", "id": "pfeifen", "names": ["fluit"]},
+      { "kind": "verb", "id": "klopfen", "names": ["klop"]},
+      { "kind": "thing", "id": "mond", "names": ["maan"]}
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": { "watches": 1 }, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["het weer"]},
+      { "kind": "topic", "id": "fahrt", "names": ["de overtocht"]},
+      { "kind": "topic", "id": "preis", "names": ["de prijs"]}
+    ]
+  },
+  "phrases": [
+    { "in": "n", "one": "go:n" },
+    { "in": "noord", "one": "go:n" },
+    { "in": "Ga NAAR het NOORDEN!", "one": "go:n" },
+    { "in": "loop noordwaarts", "one": "go:n" },
+    { "in": "omlaag", "one": "go:down" },
+    { "in": "klim omlaag", "one": "go:down" },
+    { "in": "ga de ladder af", "one": "go:down" },
+    { "in": "ga naar het huis", "one": "go:n" },
+    { "in": "ga naar het veerhuis", "one": "go:n" },
+    { "in": "ga naar de oever", "one": "go:down" },
+    { "in": "stap in de boot", "one": "go:boat" },
+    { "in": "schuit", "one": "go:boat" },
+    { "in": "kijk rond", "one": "look" },
+    { "in": "waar ben ik", "one": "look" },
+    { "in": "kijk", "one": "look" },
+    { "in": "bekijk de kist", "one": "look:kiste" },
+    { "in": "x krat", "one": "look:kiste" },
+    { "in": "kijk naar de veerman", "one": "look:faehrmann" },
+    { "in": "bekijk de sleutel", "one": "look:schluessel" },
+    { "in": "pak de kleine klok", "one": "take:glocke_klein" },
+    { "in": "raap het klokje op", "one": "take:glocke_klein" },
+    { "in": "luid de grote klok", "one": "use:glocke" },
+    { "in": "gebruik de sleutel op de kist", "one": "use:kiste>schluessel" },
+    { "in": "open de koffer met de ijzeren sleutel", "one": "use:kiste>schluessel" },
+    { "in": "praat met de schipper", "one": "talk:faehrmann" },
+    { "in": "geef de sleutel aan de veerman", "one": "give:faehrmann>schluessel" },
+    { "in": "overhandig de veerman de sleutel", "one": "give:faehrmann>schluessel" },
+    { "in": "veerman", "one": "talk:faehrmann" },
+    { "in": "sleutels", "one": "look:schluessel" },
+    { "in": "fluit", "one": "pfeifen" },
+    { "in": "klop op de kist", "one": "klopfen:kiste" },
+    { "in": "klok", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "bekijk klokken", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "dans", "none": true },
+    { "in": "pak de maan", "none": true },
+    { "in": "ga oost", "none": true },
+    { "scene": "talk", "in": "weer", "one": "topic:wetter" },
+    { "scene": "talk", "in": "vertel me over de overtocht", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "doei", "one": "leave" },
+    { "scene": "talk", "in": "tot ziens", "one": "leave" },
+    { "scene": "talk", "in": "het weer en de prijs", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "zing", "none": true }
+  ]
+}

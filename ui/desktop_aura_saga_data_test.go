@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strings"
 	"testing"
 )
 
@@ -89,6 +91,79 @@ func TestAuraSagaShelf(t *testing.T) {
 		if story.Atlas {
 			if _, err := os.Stat(filepath.Join(dir, "art", "atlas.json")); err != nil {
 				t.Errorf("story %s: atlas is true but art/atlas.json is missing", story.ID)
+			}
+		}
+	}
+}
+
+var auraSagaDataLocales = []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}
+var auraSagaDataPlaceholderRE = regexp.MustCompile(`\{([a-z0-9_]+)\}`)
+
+const auraSagaDataLocaleDir = "lang/aura-saga"
+const auraSagaDataLocaleCap = 65536
+
+func auraSagaDataPlaceholders(text string) string {
+	set := map[string]bool{}
+	for _, m := range auraSagaDataPlaceholderRE.FindAllStringSubmatch(text, -1) {
+		set[m[1]] = true
+	}
+	names := make([]string, 0, len(set))
+	for name := range set {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return strings.Join(names, ",")
+}
+
+func TestAuraSagaUiLocales(t *testing.T) {
+	tables := map[string]map[string]string{}
+	for _, locale := range auraSagaDataLocales {
+		file := filepath.Join(auraSagaDataLocaleDir, locale+".json")
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			t.Errorf("read %s: %v", file, err)
+			continue
+		}
+		if len(raw) > auraSagaDataLocaleCap {
+			t.Errorf("%s is %d bytes, the cap is %d", file, len(raw), auraSagaDataLocaleCap)
+		}
+		var table map[string]string
+		if err := json.Unmarshal(raw, &table); err != nil {
+			t.Errorf("%s is not a flat object of strings: %v", file, err)
+			continue
+		}
+		for key, value := range table {
+			if !strings.HasPrefix(key, "saga.ui.") && !strings.HasPrefix(key, "saga.lex.") {
+				t.Errorf("%s: key %q has no saga.ui. or saga.lex. prefix", file, key)
+			}
+			if strings.TrimSpace(value) == "" {
+				t.Errorf("%s: key %q is empty", file, key)
+			}
+		}
+		tables[locale] = table
+	}
+	en := tables["en"]
+	if en == nil {
+		t.Fatal("en table is missing")
+	}
+	for _, locale := range auraSagaDataLocales {
+		table := tables[locale]
+		if table == nil || locale == "en" {
+			continue
+		}
+		for key, value := range en {
+			other, ok := table[key]
+			if !ok {
+				t.Errorf("%s: key %q is missing", locale, key)
+				continue
+			}
+			if want, got := auraSagaDataPlaceholders(value), auraSagaDataPlaceholders(other); want != got {
+				t.Errorf("%s: key %q has placeholders {%s}, en has {%s}", locale, key, got, want)
+			}
+		}
+		for key := range table {
+			if _, ok := en[key]; !ok {
+				t.Errorf("%s: key %q is not in en", locale, key)
 			}
 		}
 	}

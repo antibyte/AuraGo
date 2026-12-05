@@ -1,0 +1,120 @@
+{
+  "scene": {
+    "commands": [
+      { "id": "go:n", "verb": "go", "dir": "n", "to": "haus", "enabled": true },
+      { "id": "go:down", "verb": "go", "dir": "down", "to": "ufer", "enabled": true },
+      { "id": "go:boat", "verb": "go", "dir": "boat", "to": "kahn", "cost": {"watches": 1}, "enabled": false },
+      { "id": "look", "verb": "look", "enabled": true },
+      { "id": "look:glocke", "verb": "look", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "look:glocke_klein", "verb": "look", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "look:kiste", "verb": "look", "target": "kiste", "kind": "thing", "enabled": true },
+      { "id": "look:faehrmann", "verb": "look", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "look:schluessel", "verb": "look", "target": "schluessel", "kind": "item", "enabled": true },
+      { "id": "look:kiste>schluessel", "verb": "look", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "take:glocke_klein", "verb": "take", "target": "glocke_klein", "kind": "thing", "enabled": true },
+      { "id": "take:glocke_klein>schluessel", "verb": "take", "target": "glocke_klein", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "use:glocke", "verb": "use", "target": "glocke", "kind": "thing", "enabled": true },
+      { "id": "use:kiste>schluessel", "verb": "use", "target": "kiste", "kind": "thing", "with": "schluessel", "enabled": true },
+      { "id": "talk:faehrmann", "verb": "talk", "target": "faehrmann", "kind": "person", "enabled": true },
+      { "id": "talk:faehrmann>schluessel", "verb": "talk", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "give:faehrmann>schluessel", "verb": "give", "target": "faehrmann", "kind": "person", "with": "schluessel", "enabled": true },
+      { "id": "pfeifen", "verb": "pfeifen", "enabled": true },
+      { "id": "polieren:kiste", "verb": "polieren", "target": "kiste", "kind": "thing", "enabled": true }
+    ],
+    "names": [
+      { "kind": "exit", "id": "n", "names": ["σπίτι", "σπίτι του βαρκάρη"] },
+      { "kind": "exit", "id": "down", "names": ["όχθη", "σκάλα|ακτή"] },
+      { "kind": "exit", "id": "boat", "names": ["βάρκα", "σκάφος|λέμβος"] },
+      { "kind": "thing", "id": "glocke", "names": ["καμπάνα|καμπάνες", "μεγάλη καμπάνα"] },
+      { "kind": "thing", "id": "glocke_klein", "names": ["μικρή καμπάνα", "κουδούνι|κουδουνάκι", "καμπάνα|καμπάνες"] },
+      { "kind": "thing", "id": "kiste", "names": ["σεντούκι", "κιβώτιο|μπαούλο"] },
+      { "kind": "person", "id": "faehrmann", "names": ["βαρκάρης|βαρκάρη", "πορθμέας"] },
+      { "kind": "item", "id": "schluessel", "names": ["κλειδί|κλειδιού|κλειδιά", "σιδερένιο κλειδί"] },
+      { "kind": "verb", "id": "pfeifen", "names": ["σφυρίζω", "σφύριξε"] },
+      { "kind": "verb", "id": "polieren", "names": ["γυαλίζω", "γυάλισε"] },
+      { "kind": "thing", "id": "mond", "names": ["φεγγάρι"] }
+    ]
+  },
+  "talk": {
+    "commands": [
+      { "id": "topic:wetter", "verb": "topic", "topic": "wetter", "enabled": true },
+      { "id": "topic:fahrt", "verb": "topic", "topic": "fahrt", "cost": {"watches": 1}, "enabled": true },
+      { "id": "topic:preis", "verb": "topic", "topic": "preis", "enabled": true },
+      { "id": "leave", "verb": "leave", "enabled": true }
+    ],
+    "names": [
+      { "kind": "topic", "id": "wetter", "names": ["ο καιρός|τον καιρό"] },
+      { "kind": "topic", "id": "fahrt", "names": ["η διάβαση"] },
+      { "kind": "topic", "id": "preis", "names": ["η τιμή του ναύλου"] }
+    ]
+  },
+  "beat": {
+    "commands": [
+      { "id": "choose:accept", "verb": "choose", "enabled": true },
+      { "id": "choose:refuse", "verb": "choose", "enabled": true }
+    ],
+    "names": [
+      { "kind": "choice", "id": "accept", "names": ["Δέξου την προσφορά"] },
+      { "kind": "choice", "id": "refuse", "names": ["Απόρριψε την προσφορά"] }
+    ]
+  },
+  "phrases": [
+    { "in": "β", "one": "go:n" },
+    { "in": "βόρεια", "one": "go:n" },
+    { "in": "Πήγαινε ΒΟΡΕΙΑ.", "one": "go:n" },
+    { "in": "περπάτα βόρεια", "one": "go:n" },
+    { "in": "κάτω", "one": "go:down" },
+    { "in": "κατέβα τη σκάλα", "one": "go:down" },
+    { "in": "πήγαινε στο σπίτι", "one": "go:n" },
+    { "in": "μπες στο σπίτι του βαρκάρη", "one": "go:n" },
+    { "in": "πήγαινε στην όχθη", "one": "go:down" },
+    { "in": "πήγαινε στη βάρκα", "one": "go:boat" },
+    { "in": "σκάφος", "one": "go:boat" },
+    { "in": "κοίτα γύρω", "one": "look" },
+    { "in": "κοιτα γυρω σου", "one": "look" },
+    { "in": "πού είμαι", "one": "look" },
+    { "in": "κοίτα", "one": "look" },
+    { "in": "εξέτασε το σεντούκι", "one": "look:kiste" },
+    { "in": "κοίτα το μπαούλο", "one": "look:kiste" },
+    { "in": "κοίτα τον βαρκάρη", "one": "look:faehrmann" },
+    { "in": "εξέτασε το σιδερένιο κλειδί", "one": "look:schluessel" },
+    { "in": "εξέτασε το σεντούκι με το κλειδί", "one": "look:kiste>schluessel" },
+    { "in": "πάρε το κουδούνι", "one": "take:glocke_klein" },
+    { "in": "μάζεψε τη μικρή καμπάνα", "one": "take:glocke_klein" },
+    { "in": "πάρε το κουδούνι με το κλειδί", "one": "take:glocke_klein>schluessel" },
+    { "in": "χτύπησε τη μεγάλη καμπάνα", "one": "use:glocke" },
+    { "in": "κουδούνισε τη μεγάλη καμπάνα", "one": "use:glocke" },
+    { "in": "χρησιμοποίησε το κλειδί στο σεντούκι", "one": "use:kiste>schluessel" },
+    { "in": "άνοιξε το κιβώτιο με το σιδερένιο κλειδί", "one": "use:kiste>schluessel" },
+    { "in": "μίλα με τον βαρκάρη", "one": "talk:faehrmann" },
+    { "in": "ρώτα τον βαρκάρη", "one": "talk:faehrmann" },
+    { "in": "μίλα με τον βαρκάρη για το κλειδί", "one": "talk:faehrmann>schluessel" },
+    { "in": "δώσε το κλειδί στον βαρκάρη", "one": "give:faehrmann>schluessel" },
+    { "in": "δώσε στον βαρκάρη το σιδερένιο κλειδί", "one": "give:faehrmann>schluessel" },
+    { "in": "δείξε το κλειδί στον βαρκάρη", "one": "give:faehrmann>schluessel" },
+    { "in": "βαρκάρη", "one": "talk:faehrmann" },
+    { "in": "του βαρκάρη", "one": "talk:faehrmann" },
+    { "in": "μπαούλο", "one": "look:kiste" },
+    { "in": "κλειδιά", "one": "look:schluessel" },
+    { "in": "σφύριξε", "one": "pfeifen" },
+    { "in": "γυάλισε το σεντούκι", "one": "polieren:kiste" },
+    { "in": "καμπάνα", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "εξέτασε τις καμπάνες", "many": ["look:glocke", "look:glocke_klein"] },
+    { "in": "χόρεψε", "none": true },
+    { "in": "πάρε το φεγγάρι", "none": true },
+    { "in": "πήγαινε ανατολικά", "none": true },
+    { "scene": "talk", "in": "ο καιρός", "one": "topic:wetter" },
+    { "scene": "talk", "in": "διάβαση", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "πες μου για τον καιρό", "one": "topic:wetter" },
+    { "scene": "talk", "in": "2", "one": "topic:fahrt" },
+    { "scene": "talk", "in": "αντίο", "one": "leave" },
+    { "scene": "talk", "in": "τα λέμε", "one": "leave" },
+    { "scene": "talk", "in": "ο καιρός και η τιμή του ναύλου", "many": ["topic:wetter", "topic:preis"] },
+    { "scene": "talk", "in": "τιμή", "one": "topic:preis" },
+    { "scene": "talk", "in": "χόρεψε", "none": true },
+    { "scene": "beat", "in": "δέξου την προσφορά", "one": "choose:accept" },
+    { "scene": "beat", "in": "απόρριψε", "one": "choose:refuse" },
+    { "scene": "beat", "in": "1", "one": "choose:accept" },
+    { "scene": "beat", "in": "προσφορά", "many": ["choose:accept", "choose:refuse"] }
+  ]
+}
