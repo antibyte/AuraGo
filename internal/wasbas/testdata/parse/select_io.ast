@@ -1,0 +1,30 @@
+File @1:1-7:1
+  Body:
+    SelectStmt @1:1-5:11
+      Subject:
+        Ident @1:13-1:14 name="k"
+      Cases:
+        CaseClause @2:1-3:15
+          Items:
+            CaseItem @2:6-2:7 kind=value
+              X:
+                IntLit @2:6-2:7 value=1 text="1"
+            CaseItem @2:9-2:15 kind=range
+              X:
+                IntLit @2:9-2:10 value=2 text="2"
+              Y:
+                IntLit @2:14-2:15 value=3 text="3"
+            CaseItem @2:17-2:23 kind=is op=gt
+              X:
+                IntLit @2:22-2:23 value=4 text="4"
+          Body:
+            InputStmt @3:3-3:15 promptSep=;
+              Prompt:
+                StringLit @3:9-3:12 value="n"
+              Targets:
+                Ident @3:14-3:15 name="v"
+        CaseClause @4:1-4:10 else=true
+    DataStmt @6:1-6:13
+      Items:
+        DataItem @6:6-6:8 text="-1"
+        DataItem @6:10-6:13 string=true text="a"
