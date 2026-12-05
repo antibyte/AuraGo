@@ -48,6 +48,28 @@ recrypted standard mod, SHA-256 6355b5f14fc2ebfe7ed9e6e42208f97817f96c5e30ed42fd
 It is shipped by the project owner's decision of 2026-11-20, with provenance as
 documented in OpenRB-338 `assets/README.md`. The panel images are not displayed.
 
+## Synth Studio — Tracker engines (libopenmpt, HivelyTracker)
+
+The Tracker mode plays and edits modules with two WebAssembly engines that
+`scripts/build-tracker-vendor.mjs` builds from pinned sources:
+
+- `ui/js/vendor/tracker/openmpt.wasm`: libopenmpt 0.8.10 (BSD-3-Clause, Copyright
+  (c) 2004-2026 OpenMPT Project Developers and Contributors, Copyright (c)
+  1997-2003 Olivier Lapicque; https://lib.openmpt.org/, source archive SHA-256
+  95073a10d33d0ed4352f41b68edccb9636002d2626f9fd2e00b191fcaabdd876) with its
+  bundled miniz (MIT), minimp3 (CC0-1.0) and stb_vorbis (MIT or Unlicense).
+  AuraGo patches one export macro (`tools/tracker-wasm/patches/`) and adds an MIT
+  edit glue.
+- `ui/js/vendor/tracker/hvl.wasm`: the HivelyTracker replayer `hvl2wav/replay.c`
+  (BSD-3-Clause, Copyright (c) 2006-2018 Pete Gordon;
+  https://github.com/pete-gordon/hivelytracker at commit
+  f393ca7c6416f00bcb574b334a7e8b57dcb19eb2), unchanged, with an MIT glue.
+
+AuraGo's tracker glue (`tools/tracker-wasm/glue/`), the JavaScript ABI module and
+the build script are MIT. The licence texts, the component table and the
+version and hash records ship in `ui/js/vendor/tracker/LICENSES.md`, `licenses/`
+and `manifest.json`. Nothing of it is linked into the Go binaries.
+
 ## Browser Linux (unkernel)
 
 The Linux (unkernel) desktop app ships unkernel `v0.3.0-261130-3ef745b` (commit
