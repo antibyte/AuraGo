@@ -29,7 +29,7 @@
   "svg_magic.state.timed_out": "Konverteringen tog for lang tid.",
   "svg_magic.state.invalid_image": "Vælg en gyldig PNG- eller JPEG-fil på højst 16 MiB og 24 megapixel.",
   "svg_magic.state.invalid_svg": "Modellen lavede ikke en komplet, sikker SVG.",
-  "svg_magic.state.vram_low": "Der kræves mindst 6 GB VRAM. Frigør GPU-hukommelse, og prøv igen.",
+  "svg_magic.state.vram_low": "Der kræves mindst 5 GB VRAM. Frigør GPU-hukommelse, og prøv igen.",
   "svg_magic.state.gpu_unavailable": "Der er ingen kompatibel CUDA- eller Vulkan-GPU.",
   "svg_magic.state.runtime_failed": "SVG-miljøet svarede ikke. Tjek status, og prøv igen.",
   "svg_magic.state.output_limit": "SVG-filen overskred outputgrænsen. Prøv et enklere billede.",

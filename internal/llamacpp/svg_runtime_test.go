@@ -106,6 +106,10 @@ func TestSVGCUDASelectsCompatibleDevice(t *testing.T) {
 	if uuid != "GPU-selected" || family != "ampere" {
 		t.Fatalf("selected %q, %q", uuid, family)
 	}
+	uuid, family = pickSVGCUDADevice("GPU-small, 8.6, 4999, 4900\nGPU-busy, 8.6, 5120, 4499\nGPU-five, 7.5, 5120, 4500")
+	if uuid != "GPU-five" || family != "turing" {
+		t.Fatalf("5 GB admission selected %q, %q", uuid, family)
+	}
 	for family := range svgCUDAEngines {
 		if err := onnxrt.ValidateAssetSpec(svgCUDAEngine(family)); err != nil {
 			t.Error(err)

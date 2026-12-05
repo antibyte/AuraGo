@@ -57,8 +57,8 @@ func TestSVGSetupDistinguishesGPUFailure(t *testing.T) {
 	}{
 		{ErrRuntime, Device{}, "gpu_probe_failed"},
 		{context.DeadlineExceeded, Device{}, "gpu_probe_timed_out"},
-		{ErrVRAM, Device{TotalMiB: 4096}, "vram_low"},
-		{ErrVRAM, Device{TotalMiB: 6144, FreeMiB: 2048}, "vram_busy"},
+		{ErrVRAM, Device{TotalMiB: 4999, FreeMiB: 4500}, "vram_low"},
+		{ErrVRAM, Device{TotalMiB: 5000, FreeMiB: 4499}, "vram_busy"},
 	} {
 		if got := setupErrorCode(tt.err, setupGPU, tt.device); got != tt.want {
 			t.Errorf("%v on %+v: %s, want %s", tt.err, tt.device, got, tt.want)

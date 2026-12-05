@@ -85,15 +85,15 @@ func TestSafeSVG(t *testing.T) {
 
 func TestSVGDeviceAdmission(t *testing.T) {
 	devices := "ggml_vulkan: 0 = integrated | uma: 1 |\nggml_vulkan: 1 = discrete | uma: 0 |\nggml_vulkan: 2 = busy | uma: 0 |\n" +
-		"  Vulkan0: integrated (32551 MiB, 32551 MiB free)\n  Vulkan1: discrete (6144 MiB, 5500 MiB free)\n  Vulkan2: busy (12288 MiB, 3000 MiB free)"
+		"  Vulkan0: integrated (32551 MiB, 32551 MiB free)\n  Vulkan1: discrete (5120 MiB, 4500 MiB free)\n  Vulkan2: busy (12288 MiB, 3000 MiB free)"
 	device, err := availableDevice(devices, "vulkan", "")
-	if err != nil || device.id != "Vulkan1" || device.FreeMiB != 5500 {
+	if err != nil || device.id != "Vulkan1" || device.FreeMiB != 4500 {
 		t.Fatalf("device=%+v err=%v", device, err)
 	}
 	if _, err := availableDevice(devices, "cuda", ""); !errors.Is(err, ErrNoGPU) {
 		t.Errorf("CUDA error=%v", err)
 	}
-	if _, err := availableDevice(strings.ReplaceAll(devices, "5500", "3500"), "vulkan", ""); !errors.Is(err, ErrVRAM) {
+	if _, err := availableDevice(strings.ReplaceAll(devices, "4500", "4499"), "vulkan", ""); !errors.Is(err, ErrVRAM) {
 		t.Errorf("busy device error=%v", err)
 	}
 	log := "offloaded 13/13 layers to GPU\nmtmd: using Vulkan1 backend"

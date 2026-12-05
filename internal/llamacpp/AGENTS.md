@@ -25,6 +25,7 @@ The pinned llama.cpp build (`Build`, b9994) that local embeddings and the Chibi 
 - `FindServer` returns the first `llama-server` (`llama-server.exe` on Windows, matched case-insensitively) below a root.
 - `RandomAPIKey` returns 32 random bytes, URL-safe and unpadded (43 characters). The package does not register the key; the caller does (`security.RegisterSensitive`, as `chatrt` does).
 - `DockerImage` covers cpu, cuda and vulkan only; `metal` has no image.
+- SVG Generator admits CUDA and Vulkan devices with at least 5000 MiB total and 4500 MiB free VRAM. Keep the 5 GB requirement in the SVG Generator settings, SVG Magic messages and operator guide aligned with these constants.
 - Keep both SVG Vulkan prerelease archives available at their exact tag, size and digest while any build references them. Update the source pin, archive receipts and prerelease pins together when the compatible SVG runtime changes.
 
 ## Work Guidance

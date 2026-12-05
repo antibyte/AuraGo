@@ -4,7 +4,7 @@ SVG Magic converts PNG and JPEG images to editable vector drawings on the AuraGo
 server. The integration uses Baidu's [Unlimited-SVG](https://huggingface.co/baidu/Unlimited-SVG)
 through the prepared [Q4 GGUF and vision projector](https://huggingface.co/Nairod785/Unlimited-SVG-GGUF).
 The model download takes about 2.8 GB of disk space. The server GPU needs at least
-6 GB of VRAM with at least 4500 MiB free for the vision encoder and the model.
+5 GB of VRAM with at least 4500 MiB free for the vision encoder and the model.
 On Linux, AuraGo can use reserved VRAM on an integrated AMD GPU when it can match
 the RADV device to a single AMD render node. Setup displays the available VRAM
 and retries automatically when the current allocation leaves too little free.

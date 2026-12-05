@@ -29,7 +29,7 @@
   "svg_magic.state.timed_out": "De omzetting duurde te lang.",
   "svg_magic.state.invalid_image": "Kies één geldige PNG of JPEG van maximaal 16 MiB en 24 megapixel.",
   "svg_magic.state.invalid_svg": "Het model heeft geen volledige, veilige SVG gemaakt.",
-  "svg_magic.state.vram_low": "Er is minstens 6 GB VRAM nodig. Maak GPU-geheugen vrij en probeer opnieuw.",
+  "svg_magic.state.vram_low": "Er is minstens 5 GB VRAM nodig. Maak GPU-geheugen vrij en probeer opnieuw.",
   "svg_magic.state.gpu_unavailable": "Er is geen compatibele CUDA- of Vulkan-GPU beschikbaar.",
   "svg_magic.state.runtime_failed": "De SVG-runtime reageerde niet. Controleer de status en probeer opnieuw.",
   "svg_magic.state.output_limit": "De SVG overschreed de uitvoerlimiet. Probeer een eenvoudigere afbeelding.",

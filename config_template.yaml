@@ -2437,7 +2437,7 @@ storymaker:
         max_daily_chars: 100000     # cloud TTS characters per local day (1000-100000000); local providers are exempt
         max_job_chars: 20000        # cloud TTS characters per narrate job (100-10000000); local providers are exempt
 
-# SVG Magic converts PNG/JPEG to SVG locally. Requires a GPU with at least 6 GB VRAM.
+# SVG Magic converts PNG/JPEG to SVG locally. Requires 5 GB of VRAM with at least 4500 MiB free.
 svg_generator:
     # Enabling downloads the local runtime and Unlimited-SVG model as needed.
     enabled: false

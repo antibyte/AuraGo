@@ -45,7 +45,7 @@ func (e *SVGPackageError) Error() string { return e.Err.Error() }
 func (e *SVGPackageError) Unwrap() error { return e.Err }
 
 const (
-	SVGMinimumVRAMMiB = 6000 // The driver can reserve part of a 6144 MiB card.
+	SVGMinimumVRAMMiB = 5000 // The driver can reserve part of a 5120 MiB card.
 	SVGMinimumFreeMiB = 4500
 )
 

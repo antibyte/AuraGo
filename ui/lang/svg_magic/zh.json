@@ -29,7 +29,7 @@
   "svg_magic.state.timed_out": "转换超时。",
   "svg_magic.state.invalid_image": "请选择一张不超过 16 MiB 和 2400 万像素的有效 PNG 或 JPEG 图像。",
   "svg_magic.state.invalid_svg": "模型未生成完整且安全的 SVG。",
-  "svg_magic.state.vram_low": "至少需要 6 GB 显存。请释放显存后重试。",
+  "svg_magic.state.vram_low": "至少需要 5 GB 显存。请释放显存后重试。",
   "svg_magic.state.gpu_unavailable": "没有可用的兼容 CUDA 或 Vulkan 的 GPU。",
   "svg_magic.state.runtime_failed": "SVG 运行时未响应。请检查状态后重试。",
   "svg_magic.state.output_limit": "SVG 超出输出上限。请尝试较简单的图像。",

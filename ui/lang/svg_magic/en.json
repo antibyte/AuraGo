@@ -29,7 +29,7 @@
   "svg_magic.state.timed_out": "The conversion took too long.",
   "svg_magic.state.invalid_image": "Choose one valid PNG or JPEG up to 16 MiB and 24 megapixels.",
   "svg_magic.state.invalid_svg": "The model did not produce a complete, safe SVG.",
-  "svg_magic.state.vram_low": "At least 6 GB of VRAM is required. Free GPU memory and try again.",
+  "svg_magic.state.vram_low": "At least 5 GB of VRAM is required. Free GPU memory and try again.",
   "svg_magic.state.gpu_unavailable": "No compatible CUDA or Vulkan GPU is available.",
   "svg_magic.state.runtime_failed": "The SVG runtime did not respond. Check its status and try again.",
   "svg_magic.state.output_limit": "The SVG exceeded the output limit. Try a simpler image.",

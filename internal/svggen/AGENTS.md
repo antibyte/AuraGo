@@ -45,7 +45,7 @@ The maintained deployment matrix and operator instructions live in
 Run the SVG package and Desktop route tests. `TestSVGDeviceAdmissionUsesAMDReservedVRAM`
 covers available and occupied AMD reservations and ambiguous device matches.
 The opt-in GPU smoke uses `AURAGO_SVG_SMOKE_DATA` with the prepared runtime and
-model pair. A software fixture cannot qualify GPU memory on a 6 GB card.
+model pair. A software fixture cannot qualify GPU memory on a 5 GB card.
 
 ## Child DOX Index
 

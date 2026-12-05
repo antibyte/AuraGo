@@ -1,5 +1,5 @@
 {
   "config.section.svg_generator.desc": "Transformez vos images en SVG modifiables sur le serveur. À l’activation, AuraGo télécharge automatiquement le moteur et le modèle.",
   "config.svg_generator.enable": "Activer le générateur SVG",
-  "config.svg_generator.vram": "Le serveur AuraGo doit disposer d’au moins 6 Go de VRAM."
+  "config.svg_generator.vram": "Le serveur AuraGo doit disposer d’au moins 5 Go de VRAM."
 }
