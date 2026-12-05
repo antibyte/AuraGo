@@ -26,7 +26,7 @@
 | 3 | `plan-3-samples.md` | 2 | <ul><li>sample editor tab</li><li>WAV, IFF 8SVX and RAW import; WAV and 8SVX export</li><li>record instrument</li><li>`scripts/build-tracker-samples.mjs` (pure-JS LHA lh5/lh6 decoder and 8SVX parser)</li><li>ST-01..ST-10 pack</li><li>sample browser tab</li><li>`THIRD_PARTY_NOTICES` entry for the ST disks</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/build-tracker-samples.mjs --check`</li><li>`npm run check:ui`</li></ul> |
 | 4 | `plan-4-player.md` | 2 | <ul><li>player view and `detectEngines`</li><li>info panel and subsongs</li><li>read-only pattern view, per-channel VU and oscilloscope</li><li>filter and stereo settings, loop</li><li>WAV export of a subsong</li><li>Open in Editor and recent files</li><li>browser-test extension</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`npm run check:ui`</li><li>browser test</li></ul> |
 | 5 | `plan-5-uade.md` | 4 | <ul><li>Task 1 is a go/no-go spike.</li><li>On "go":<ul><li>`uade.wasm`, `uade-players.bin` and `sources.zip`</li><li>companion files</li><li>`--verify-sources`</li><li>UADE notices</li><li>Node UADE smoke</li></ul></li></ul> | <ul><li>`node scripts/build-tracker-vendor.mjs --check`</li><li>`node scripts/build-tracker-vendor.mjs --verify-sources`</li><li>`npm run test:synth-studio`</li><li>browser test</li></ul> |
-| 6 | `plan-6-content-arrange.md` | 2, 3 (5 optional) | <ul><li>five demo modules and `demos.json`</li><li>Demos menu</li><li>Send to Arrange (`clip.audio.kind:'tracker'`)</li><li>kind-aware clip code in `synth-studio.js` and the model</li><li>documentation and manuals</li><li>AGENTS.md entries</li><li>final browser-test extension</li><li>acceptance</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/build-tracker-demos.mjs --check`</li><li>`npm run check:ui`</li><li>browser test</li><li>`go test ./internal/audit/ -run Docs -count=1`</li></ul> |
+| 6 | `plan-6-content-arrange.md` | 2, 3 (5 optional) | <ul><li>five demo modules and `demos.json`</li><li>Demos menu</li><li>Send to Arrange (`clip.audio.kind:'tracker'`)</li><li>kind-aware clip code in `synth-studio.js` and the model</li><li>documentation and manuals</li><li>AGENTS.md entries</li><li>final browser-test extension</li><li>acceptance</li></ul> | <ul><li>`npm run test:synth-studio`</li><li>`node scripts/build-tracker-demos.mjs --check`</li><li>`npm run check:ui`</li><li>browser test</li><li>the desktop docs tests in `internal/audit/desktop_features_docs_test.go`, run by exact name (plan 6)</li></ul> |
 
 Plans run in the order 1 → 2 → 3 → 4 → 5 → 6, all in one worktree. Plans 3 and 4 do not depend on each other's code. If the plan 5 spike says no-go, plans 1-4 and 6 ship without UADE and the user decides what happens next.
 
@@ -706,7 +706,7 @@ The loudness gate is -16 LUFS ±1 with true peak ≤ -1 dBTP. `sha256Render` is 
 - Guards that must stay green:
   - `go test ./ui -run '^TestShippedWebAssetsLoadNothingExternal$' -count=1`
   - the desktop i18n key tests (find them with `Select-String -Path ui\*_test.go -Pattern 'lang/desktop'`)
-  - the docs test in `internal/audit/`
+  - the desktop docs tests in `internal/audit/desktop_features_docs_test.go` (run by exact name)
 
 **Code rules**
 - Static tests that read text files normalise CRLF with `.replace(/\r\n/g, '\n')`, because the checkout uses `core.autocrlf=true`.
@@ -723,3 +723,115 @@ The loudness gate is -16 LUFS ±1 with true peak ≤ -1 dBTP. `sha256Render` is 
 - Build caches live in `AURAGO_TRACKER_CACHE` (default `~/.cache/aurago-tracker-wasm`), never in the repository.
 - The first libopenmpt build takes 10-30 minutes. `AURAGO_TRACKER_JOBS` caps parallelism.
 
+## 5. Amendments from plans 2a-6 (binding)
+
+Plans 2a-6 were written in parallel against sections 1-4. The names below were added or sharpened there and reconciled afterwards. They are binding, and where they differ from sections 1-4 they win.
+
+### 5.1 Files (`synth-studio-tracker-files.js`, plan 2a)
+- Binary I/O: `read` uses `GET /api/desktop/download`, `write` uses multipart `POST /api/desktop/upload`. The Files instance keeps the file versions it read or wrote.
+- `read(path, {maxBytes}?)`: the default `maxBytes` is `READ_MAX` (64 MiB). Error codes are `read_failed` and `file_too_large`.
+- `write(path, bytes) → Promise<{path, version}>`. `path` differs from the argument when the user picks "Copy" in the desktop conflict dialog. It rejects with `err.code` `readonly`, `unavailable` or `bad_path`, with an `AbortError` when the conflict dialog is cancelled, or with the desktop `api()` error.
+- `pickOpen({multiple, extensions?, title?, filterLabel?})`. Extensions are given without a dot. Without `extensions` the filter is ProTracker MOD.
+- `pickSave({defaultName, extension, title?})`. `extension` may be given with or without a dot.
+- `upload({multiple, accept})`: `accept: ''` means any file. It rejects with `file_too_large`.
+- `onDrop(element, handler) → off()`. While files hover over the element it carries `data-tk-drop="1"`. Style it with `.ss-tk[data-tk-drop]`; no class is added.
+- `drafts.save(windowId, bytes, name) → Promise<boolean>` returns false and stores nothing above 4 MiB. Drafts are keyed by the panel's `windowId`, or `'current'` when there is none.
+- Module constants: `FOLDER`, `DB_NAME`, `STORE`, `DRAFT_MAX`, `RECENT_KEY`, `RECENT_MAX`, `READ_MAX`.
+
+### 5.2 Host, LiveEngine, Renderer, Worker, Worklet (plans 2a, 4, 6)
+- `live()` callbacks: `onSnapshot(snap)`, `onEnded()`, `onCrash(message)`, `onError(code, {engineCode, op})`.
+- Code 10 also covers boot failures: wasm fetch or compile, and `addModule`. After `crash` or code 10 the LiveEngine is dead: close it and create a new one.
+- `LiveEngine.load` rejects with an `Error` carrying `.code`, `.engineCode` and `.op`.
+- `applySync` returns `Promise<TrackerInfo>` for `reload` and `undefined` otherwise. It copies a `sample` sync's `pcm` before transfer.
+- `LiveEngine.close()` does not close the AudioContext; the panel owns it.
+- The host exports `RATE` (44100).
+- `renderer()` returns one shared object. `close()` terminates the worker immediately, and the renderer stays usable. Renderer errors carry `.code`, `.engineCode` and `.op`; code 10 means the engine could not load the file.
+- Worker:
+  - failure codes: `failed{code:20}` means the engine was never sent; `failed{code:21, message}` means the engine trapped; an engine failure is `failed{id:null, code:10, engine}`;
+  - every `render` and `info` uses a fresh engine instance (determinism);
+  - `self.SynthStudioTrackerWorker = {RATE, handlers, renderRequest}`. Plan 5 adds `handlers.discover`. Node code that must match the Worker byte for byte uses the same call order as `renderRequest`: set the controls, load, `selectSubsong`, optional `setInitialTempo`, play, render in 4096-frame blocks.
+- Worklet: `stop` on an openmpt *player* load uses `selectSubsong(current)`, because `tk_mod_play_pattern` is editor-only. `stop`, `pause` and `noteOff` before any load do nothing.
+- Plan 4: `chooseEngines(probeResult, bytes, name) → string[]` is the pure try order and the one place where plan 5 adds `'uade'`. `detectEngines(bytes, name, {probe}?)` is its async wrapper; `probe` replaces the Worker probe in Node tests.
+- Plan 6:
+  - `clips`;
+  - `arrangeRequest(bytes, mode, start)` → the one render request used by both Send to Arrange and clip re-renders;
+  - `audioBufferOfWav(wav)` → `AudioBuffer` without an AudioContext.
+  - Clips render with engine defaults: Amiga filter auto, stereo separation 100.
+
+### 5.3 Model (plan 2a)
+- Ops carry `type` like syncs (`{type:'cells', …}`). Sample slots are 1-based (1..31) in ops, syncs, the selection and the DOM.
+- Any op that changes `initialTempo(song)` also emits `{type:'tempo', speed, bpm}`.
+- `replace()` clears the history and marks the editor saved.
+- Size limits:
+  - `parse` and `serialize` throw `file_too_large` above 4 MiB;
+  - `addPattern` and `clonePattern` throw `unreferenced_pattern` when `length === 128`;
+  - `removePattern` refuses to remove the last pattern (`bad_value`).
+
+### 5.4 Panel and ViewContext (plans 2b, 3, 4, 6)
+- **One LiveEngine per view owner.**
+  - `ensureLive(engine, {owner}?)`: `owner` is `'editor'` or `'player'` and defaults to the current view.
+  - `live(owner?)` returns that owner's engine once it is ready; without an argument, the current view's.
+  - Calling `ensureLive` with a different engine for the same owner closes the old engine.
+  - The editor always uses `owner:'editor'`. Plan 3 previews use it too. The Player uses `owner:'player'` and never reloads the editor song.
+- **ViewContext additions:**
+  - `fmt(key, vars)`, `undo() → boolean`, `redo() → boolean`, `docName() → string`;
+  - `beforePlay()`: the panel's `opts.beforePlay` plus stopping the other owner's engine.
+- **Events:**
+  - `snapshot` listeners receive `(snap, owner)`;
+  - `live` fires with `({owner, engine})` when an engine becomes ready and after each editor song load;
+  - `selection` listeners (`selection.on(fn)`) receive `(selection, changedKeys[])`.
+- **Selection:** it gains `digit` (0 or 1, the nibble inside two-digit fields). `block` is `{row0, ch0, row1, ch1}`, unordered (anchor plus extent).
+- **Drawer and toolbar:**
+  - `drawer.addTab({…, order?})`: tabs sort by `order`, default 50. Orders: `samples-editor` 10, `samples-browser` 20, `fx-reference` 30.
+  - `toolbar.addAction({…}).run(button)` receives the toolbar button.
+- **View modules** may expose `keydown(e) → boolean` and `keyup(e)`.
+- **Panel methods:** `live()`, and `openBytes(bytes, name, {view, path, files}?) → Promise<boolean>`.
+- **New globals and modules:**
+
+  | Name | File | Plan |
+  |---|---|---|
+  | `SynthStudioTrackerKeys` (UMD) | `synth-studio-tracker-keys.js` | 2b |
+  | `SynthStudioTrackerLists` | `synth-studio-tracker-lists.js` | 2b |
+  | `SynthStudioTrackerSampleCodecs` (UMD) | `synth-studio-tracker-sample-codecs.js` | 3 |
+  | `SynthStudioTrackerSampleBrowser.create(viewCtx, {assign(sample, slot, name) → boolean}) → {dispose()}` (created by `SynthStudioTrackerSamples`) | `synth-studio-tracker-sample-browser.js` | 3 |
+  | `SynthStudioTrackerPlayer.helpers`, `SynthStudioTrackerPlayer.MAX_SECONDS = 900` | `synth-studio-tracker-player.js` | 4 |
+  | `SynthStudioTrackerContent.create(viewCtx, {sendToArrange}) → {dispose()}` (the `demos` and `send-arrange` toolbar actions) | `synth-studio-tracker-content.js` | 6 |
+
+- **Other additions:**
+  - jam key `smp:preview` (plan 3);
+  - `SynthStudioAudio.renderWav(project, {sampleRate})` gains an optional rate, 8000-96000 with default 44100 (plan 3, `synth-studio-audio.js`).
+- **Final tracker bundle order (10 parts):** `files`, `keys`, `lists`, `editor`, `sample-codecs`, `sample-browser`, `samples`, `player`, `content`, then the panel `synth-studio-tracker.js`.
+
+### 5.5 DOM, storage, i18n, tests
+- **DOM:**
+  - plan 2b:
+    - `[data-tk-popover]` (closes on Esc);
+    - `[data-tk-export=song|pattern]`;
+    - `[data-tk-mute=<ch>]`, `[data-tk-solo=<ch>]`, `[data-tk-vu=<ch>]`;
+    - `[data-tk-dirty]`, `[data-tk-docstate]`;
+    - `[data-tk-viewhost=editor|player]`;
+    - `[data-tk-drawer]`, `[data-tk-drawertabs]`, `[data-tk-tab-btn]`, `[data-tk-drawerbody]`, `[data-tk-tabpanel]`;
+    - `[data-tk-banner]`, `[data-tk-retry]`, `[data-tk-actions]`;
+    - actions `download`, `follow`, `midi`;
+    - workspace section class `ss-tk-workbench`;
+  - plan 3:
+    - `data-tk-smp*` and `data-tk-smpb*`;
+    - class `ss-tk-smp-drop-target`;
+  - plan 4:
+    - `.ss-tk-player[data-tk-pl-state][data-tk-pl-engine][data-tk-peak]`;
+    - `[data-tk-pl=…]`, `[data-tk-pl-info=…]`;
+    - action `pl-upload`;
+  - plan 6:
+    - `[data-tk-demomenu]` with `[data-tk-demo="<i>"]`;
+    - `[data-tk-arrmenu]` with `[data-tk-arr="song"|"pattern"]`;
+    - class `ss-tk-menu`.
+- **localStorage:** `aurago:synth-studio:tracker-ui:1` (view, drawer, tab) and `aurago:synth-studio:tracker-editor:1` (octave, step, follow, Amiga filter, separation, volume).
+- **i18n:** `tk_err_file` (plan 2b). Key parity across the 16 languages is enforced by `scripts/test-synth-studio-registration.mjs`.
+- **Files and repository changes:**
+  - `tools/tracker-samples/sources.json` (plan 3). It is not under `tools/tracker-wasm/`, because the vendor manifest embeds that folder's `sources.json` verbatim.
+  - `scripts/tracker-demos/lib.mjs` and `scripts/tracker-demos/picks.json` (plan 6).
+  - `demos.json` entries gain `style`.
+  - `assets/web-assets.json` gains `.mod` (plan 6).
+- **Tests:**
+  - `TestDesktopSynthStudioBrowser` uses a 300 s page deadline (plan 2b), raised from 180 s.
+  - The docs tests are run by exact name from `internal/audit/desktop_features_docs_test.go` (plan 6), not with `-run Docs`.
