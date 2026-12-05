@@ -1,13 +1,13 @@
 {
   "id": "mandelbrot",
   "order": 1,
-  "tags": ["math", "color", "loops"],
+  "tags": ["math", "color", "animation"],
   "title": {
-    "en": "Mandelbrot in colour",
-    "de": "Mandelbrot in Farbe"
+    "en": "Flight into the Mandelbrot set",
+    "de": "Flug in die Mandelbrot-Menge"
   },
   "description": {
-    "en": "The Mandelbrot set as 80 x 24 coloured characters: Double arithmetic, nested loops, a DATA table of 12 colour bands and the elapsed time.",
-    "de": "Die Mandelbrot-Menge aus 80 x 24 farbigen Zeichen: Double-Arithmetik, verschachtelte Schleifen, eine DATA-Tabelle mit 12 Farbstufen und die Rechenzeit."
+    "en": "An endless flight into the Mandelbrot set in 80 x 24 coloured characters: Double arithmetic, a histogram that spreads 12 colour bands over every frame, and four destinations. N flies on, Q quits.",
+    "de": "Ein endloser Flug in die Mandelbrot-Menge aus 80 x 24 farbigen Zeichen: Double-Arithmetik, ein Histogramm, das 12 Farbstufen über jedes Bild verteilt, und vier Ziele. N fliegt weiter, Q beendet."
   }
 }
