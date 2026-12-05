@@ -473,6 +473,11 @@ a new filename in the regular picker.
 Autosave stays suspended until that copy succeeds, protecting the original file.
 Draft recovery and conditional writes continue to apply.
 
+RB-338 songs and Tracker modules are kept as drafts in this browser for each window
+and come back after a page reload. Closing a window with unsaved RB-338 or Tracker
+edits asks first; confirming discards those edits and their draft. WAV and stems
+exports wait until every RB-338 and Tracker clip of the arrangement has rendered.
+
 The export menu offers WAV, MIDI and stems. Stems render one post-fader,
 pre-master WAV per track with notes, then package them as a store-only ZIP with
 UTF-8 names. Tracks without notes are skipped; the master level, EQ, compression
