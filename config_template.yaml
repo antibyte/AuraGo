@@ -2438,6 +2438,7 @@ storymaker:
 
 # SVG Magic converts PNG/JPEG to SVG locally. Requires a GPU with at least 6 GB VRAM.
 svg_generator:
+    # Enabling downloads the local runtime and Unlimited-SVG model as needed.
     enabled: false
 
 # Chibi Sensei: train a small AI model on your own examples, guided step by step (desktop app).

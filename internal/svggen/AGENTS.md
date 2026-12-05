@@ -17,8 +17,9 @@ supervision and prepared-runtime receipts belong to the shared llama.cpp package
 - PNG and JPEG are bounded to 16 MiB and 24 megapixels. Correct JPEG orientation,
   flatten transparency onto white and pad to a single 2048-square view on gray.
   Crop the resulting SVG viewBox to the unpadded image area.
-- An explicit admin operation fetches the two fixed files. Verify their hashes
-  before inference. Image and output bytes belong to the request.
+- The server starts setup when SVG Generator is enabled and writable. Select and
+  probe a compatible GPU runtime before fetching the two fixed model files.
+  Verify their hashes before inference. Image and output bytes belong to the request.
 - CUDA precedes Vulkan when both have usable memory. Vulkan admission uses the pinned runtime’s UMA evidence to exclude shared system memory. Admit one job per server.
   A verified GPU backend must host all decoder layers and the vision projector.
   Request termination on completion or cancellation. Wait up to ten seconds in

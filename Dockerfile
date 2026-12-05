@@ -49,6 +49,23 @@ RUN mkdir -p /deploy && \
             -o "/deploy/aurago-remote_${os}_${arch}${ext}" ./cmd/remote/; \
     done
 
+# The optional SVG integration can start on any exposed Vulkan GPU
+# without a separate image or toolchain in the running container.
+FROM python:3.12-slim-bookworm AS svg-llama-builder
+ARG TARGETARCH
+WORKDIR /build
+COPY scripts/build-llama-runtime.py .
+RUN mkdir -p /svg/runtime/llama.cpp /svg-packages \
+    && if [ "$TARGETARCH" = "amd64" ]; then \
+        apt-get update && apt-get install -y --no-install-recommends \
+            build-essential cmake glslc libvulkan-dev spirv-headers && rm -rf /var/lib/apt/lists/* \
+        && python build-llama-runtime.py --backend vulkan --data-dir /svg \
+            --archive /svg-packages/svg-runtime-linux-amd64.zip; \
+    fi
+
+FROM scratch AS svg-runtime-export
+COPY --from=svg-llama-builder /svg-packages/ /
+
 # ============================================================
 # Stage 2: Runtime
 # ============================================================
@@ -60,11 +77,16 @@ FROM python:3.12-slim-bookworm AS runtime
 # VA drivers for Video Studio hardware encoding: Mesa covers AMD; the Intel
 # drivers (iHD for Broadwell and newer, i965 for older GPUs) exist only for amd64.
 RUN intel_va=""; \
-    if [ "$(dpkg --print-architecture)" = "amd64" ]; then intel_va="intel-media-va-driver i965-va-driver"; fi; \
+    svg_gpu=""; \
+    if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
+        intel_va="intel-media-va-driver i965-va-driver"; \
+        svg_gpu="libvulkan1 mesa-vulkan-drivers"; \
+    fi; \
     apt-get update && apt-get install -y --no-install-recommends \
         ffmpeg \
         mesa-va-drivers \
         $intel_va \
+        $svg_gpu \
         imagemagick \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -75,6 +97,7 @@ WORKDIR /app
 # Binaries from builder stage
 COPY --from=builder /aurago /app/aurago
 COPY --from=builder /phonon-release/phonon /opt/aurago/phonon
+COPY --from=svg-llama-builder /svg/runtime/llama.cpp/ /opt/aurago/runtime/llama.cpp/
 ENV AURAGO_PHONON_DIR=/opt/aurago/phonon
 COPY --from=builder /web-assets /opt/aurago/web-assets
 # Installation staging is private; the image's non-root user needs read access.
@@ -124,6 +147,7 @@ RUN mkdir -p \
 # the host.  Setting this env var lets config.Load() override server.host
 # without any YAML manipulation in the entrypoint script.
 ENV AURAGO_SERVER_HOST=0.0.0.0
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
 
 COPY deploy/docker/docker-entrypoint.sh /app/docker-entrypoint.sh
 COPY config_template.yaml /app/config.yaml.default

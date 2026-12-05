@@ -1,5 +1,5 @@
 {
-  "config.section.svg_generator.desc": "サーバー上で画像を編集可能な SVG に変換します。",
+  "config.section.svg_generator.desc": "サーバー上で画像を編集可能な SVG に変換します。有効にすると、AuraGo がランタイムとモデルを自動でダウンロードします。",
   "config.svg_generator.enable": "SVG ジェネレーターを有効にする",
   "config.svg_generator.vram": "AuraGo サーバーには 6 GB 以上の VRAM が必要です。"
 }

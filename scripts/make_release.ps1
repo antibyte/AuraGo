@@ -100,6 +100,29 @@ $hostGoArch = (go env GOHOSTARCH).Trim()
 $env:GOOS = $hostGoOS
 $env:GOARCH = $hostGoArch
 
+function Get-Sha256Hex {
+    param([string]$Path)
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $bytes = $sha.ComputeHash($stream)
+        return -join ($bytes | ForEach-Object { $_.ToString("x2") })
+    } finally {
+        $stream.Dispose()
+        $sha.Dispose()
+    }
+}
+
+$svgRuntimeInputs = @('windows-amd64', 'linux-amd64') | ForEach-Object {
+    $name = "svg-runtime-$_.zip"
+    $path = Join-Path $scriptDir "disposable/_svg-runtime-release/$name"
+    if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Missing $name. Build the Vulkan packages with the native release workflow before publishing."
+    }
+    Get-Item -LiteralPath $path
+}
+$svgRuntimeAssets = @($svgRuntimeInputs | ForEach-Object { "deploy\$($_.Name)" })
+
 # A GPL-3.0-incompatible module linked into the binary blocks the release (licences/AGENTS.md).
 go test ./internal/audit -run 'TestLinkedGoModulesHaveGPL3CompatibleLicenses' -count=1
 if ($LASTEXITCODE -ne 0) { throw 'A module linked into cmd/aurago, cmd/remote or cmd/config-merger has no reviewed GPL-3.0-compatible licence; nothing was built.' }
@@ -110,6 +133,13 @@ if (Test-Path "deploy") {
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
 }
 New-Item -ItemType Directory -Force -Path "deploy" | Out-Null
+foreach ($package in $svgRuntimeInputs) {
+    Copy-Item -LiteralPath $package.FullName -Destination 'deploy'
+    $platform = if ($package.Name -eq 'svg-runtime-windows-amd64.zip') { 'Windows' } else { 'Linux' }
+    $checksum = Get-Sha256Hex $package.FullName
+    $mainLdFlags += " -X aurago/internal/llamacpp.svgRuntime${platform}Vulkan=$($package.Length):$checksum"
+}
+$mainLdFlags += " -X aurago/internal/llamacpp.svgRuntimeRelease=$Version"
 if (-not (Test-Path "bin")) {
     New-Item -ItemType Directory -Force -Path "bin" | Out-Null
 }
@@ -348,19 +378,6 @@ foreach ($file in $requiredPortableAssets) {
 }
 
 Write-Host "  Generating SHA256SUMS..." -ForegroundColor Cyan
-function Get-Sha256Hex {
-    param([string]$Path)
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    $stream = [IO.File]::OpenRead($Path)
-    try {
-        $bytes = $sha.ComputeHash($stream)
-        return -join ($bytes | ForEach-Object { $_.ToString("x2") })
-    } finally {
-        $stream.Dispose()
-        $sha.Dispose()
-    }
-}
-
 $checksumFiles = @(
     "deploy\resources.dat",
     "deploy\install.sh",
@@ -382,6 +399,7 @@ $checksumFiles = @(
 )
 $checksumFiles += @($gogPackages | ForEach-Object { 'deploy\gog\' + $_.Name })
 $checksumFiles += $phononPackages
+$checksumFiles += $svgRuntimeAssets
 $checksumFiles += 'deploy\repair-update.sh'
 $checksumFiles += @($verifierPackages | ForEach-Object { 'deploy\release-verifier\' + $_.Name })
 $rotationAssets = @('deploy\release-keyring.json', 'deploy\release-keyring.json.sig') | Where-Object { Test-Path -LiteralPath $_ }
@@ -455,6 +473,7 @@ $assetPaths = @(
 
 $assetPaths += @($gogPackages | ForEach-Object { 'deploy\gog\' + $_.Name })
 $assetPaths += $phononPackages
+$assetPaths += $svgRuntimeAssets
 $assetPaths += 'deploy\repair-update.sh'
 $assetPaths += @($verifierPackages | ForEach-Object { 'deploy\release-verifier\' + $_.Name })
 $assetPaths += $rotationAssets
