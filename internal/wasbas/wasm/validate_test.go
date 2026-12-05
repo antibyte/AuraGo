@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// sampleModule is valid at module level. Types: 0 $frame (open), 1 frame subtype,
+// sampleModule is valid. Types: 0 $frame (open), 1 frame subtype,
 // 2 $str, 3 func (i32, i32) -> (), 4 func () -> i32.
 func sampleModule() *Module {
 	m := &Module{}
@@ -29,6 +29,13 @@ func sampleModule() *Module {
 	m.Data = []Data{{Passive: true, Bytes: []byte{0x48, 0x00, 0x69, 0x00}}}
 	names := &Names{Funcs: []NameAssoc{{Index: 1, Name: "wb_abi_version"}}}
 	m.Customs = []Custom{names.Custom()}
+	return m
+}
+
+// bodyTestModule is sampleModule with locals 0, 1 of type (ref null $str) and local 2 of type i32.
+func bodyTestModule() *Module {
+	m := sampleModule()
+	m.Code[0].Locals = []LocalDecl{{Count: 2, Type: RefNull(2)}, {Count: 1, Type: I32}}
 	return m
 }
 
@@ -152,5 +159,238 @@ func TestSubtyping(t *testing.T) {
 		if got := c.subVal(v.a, v.b); got != v.want {
 			t.Errorf("subVal(%s, %s) = %v, want %v", v.a, v.b, got, v.want)
 		}
+	}
+}
+
+func TestValidateAcceptsP1Body(t *testing.T) {
+	bin, _ := sampleModule().Encode()
+	if err := Validate(bin); err != nil {
+		t.Fatalf("sample module: %v", err)
+	}
+	m := bodyTestModule()
+	var a Asm
+	a.I32Const(0)
+	a.I32Const(2)
+	a.ArrayNewData(2, 0)
+	a.LocalSet(0)
+	a.I32Const(4)
+	a.ArrayNewDefault(2)
+	a.LocalSet(1)
+	a.LocalGet(1)
+	a.I32Const(0)
+	a.LocalGet(0)
+	a.I32Const(0)
+	a.I32Const(2)
+	a.ArrayCopy(2, 2)
+	a.LocalGet(1)
+	a.I32Const(2)
+	a.I32Const(65)
+	a.I32Const(2)
+	a.ArrayFill(2)
+	a.LocalGet(1)
+	a.I32Const(3)
+	a.I32Const(66)
+	a.ArraySet(2)
+	a.I32Const(7)
+	a.LocalGet(0)
+	a.StructNew(1)
+	a.RefCast(RefNull(0))
+	a.RefCast(RefNull(1))
+	a.StructGet(1, 1)
+	a.GlobalSet(0)
+	a.Block(BlockOf(RefNull(1)))
+	a.StructNewDefault(0)
+	a.BrOnCast(0, RefNull(0), RefNull(1))
+	a.Drop()
+	a.RefNull(1)
+	a.End()
+	a.Drop()
+	a.Loop(BlockEmpty)
+	a.LocalGet(2)
+	a.I32Const(1)
+	a.Op(OpI32Add)
+	a.LocalTee(2)
+	a.I32Const(10)
+	a.Op(OpI32LtS)
+	a.BrIf(0)
+	a.End()
+	a.Block(BlockEmpty)
+	a.Block(BlockEmpty)
+	a.LocalGet(2)
+	a.BrTable([]uint32{0, 1}, 1)
+	a.End()
+	a.End()
+	a.LocalGet(2)
+	a.If(BlockOf(I32))
+	a.I32Const(1)
+	a.Else()
+	a.I32Const(2)
+	a.End()
+	a.Drop()
+	a.LocalGet(0)
+	a.LocalGet(1)
+	a.I32Const(1)
+	a.SelectT(RefNull(2))
+	a.ArrayLen()
+	a.Drop()
+	a.I32Const(16)
+	a.I32Const(65)
+	a.Mem(OpI32Store16, 1, 0)
+	a.I32Const(16)
+	a.Mem(OpI32Load16U, 1, 0)
+	a.Drop()
+	a.I32Const(1)
+	a.MemoryGrow()
+	a.Drop()
+	a.I32Const(16)
+	a.I32Const(0)
+	a.I32Const(4)
+	a.MemoryFill()
+	a.F64Const(2.5)
+	a.Op(OpF64Nearest)
+	a.TruncSat(MiscI32TruncSatF64S)
+	a.Drop()
+	a.I32Const(9)
+	a.I32Const(-1)
+	a.Call(0)
+	a.LocalGet(1)
+	a.I32Const(3)
+	a.ArrayGetU(2)
+	a.End()
+	m.Code[0].Body = a.Buf
+	bin, _ = m.Encode()
+	if err := Validate(bin); err != nil {
+		t.Fatalf("P1 body rejected: %v", err)
+	}
+}
+
+func TestValidateRejectsBodies(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(m *Module)
+		emit   func(a *Asm)
+		want   string
+	}{
+		{"mismatch", nil, func(a *Asm) {
+			a.I64Const(1)
+			a.I32Const(1)
+			a.Op(OpI32Add)
+			a.End()
+		}, "type mismatch"},
+		{"underflow", nil, func(a *Asm) {
+			a.Op(OpI32Add)
+			a.End()
+		}, "underflow"},
+		{"extra values", nil, func(a *Asm) {
+			a.I32Const(1)
+			a.I32Const(2)
+			a.End()
+		}, "extra values"},
+		{"label", nil, func(a *Asm) {
+			a.I32Const(0)
+			a.Br(3)
+			a.End()
+		}, "label"},
+		{"local", nil, func(a *Asm) {
+			a.LocalGet(9)
+			a.End()
+		}, "local index"},
+		{"immutable global", func(m *Module) { m.Globals[0].Type.Mutable = false }, func(a *Asm) {
+			a.RefNull(2)
+			a.GlobalSet(0)
+			a.I32Const(0)
+			a.End()
+		}, "immutable"},
+		{"data count", func(m *Module) { m.HasDataCount = false }, func(a *Asm) {
+			a.I32Const(0)
+			a.I32Const(0)
+			a.ArrayNewData(2, 0)
+			a.Drop()
+			a.I32Const(0)
+			a.End()
+		}, "data count"},
+		{"call_ref", nil, func(a *Asm) {
+			a.Op(0x14)
+			a.End()
+		}, "outside the P1 feature set"},
+		{"ref.as_non_null", nil, func(a *Asm) {
+			a.RefNull(2)
+			a.Op(0xD4)
+			a.End()
+		}, "outside the P1 feature set"},
+		{"after end", nil, func(a *Asm) {
+			a.I32Const(0)
+			a.End()
+			a.End()
+		}, "after the final end"},
+		{"if without else", nil, func(a *Asm) {
+			a.I32Const(1)
+			a.If(BlockOf(I32))
+			a.I32Const(2)
+			a.End()
+			a.End()
+		}, "if without else"},
+		{"untyped select", nil, func(a *Asm) {
+			a.LocalGet(0)
+			a.LocalGet(1)
+			a.I32Const(1)
+			a.Select()
+			a.Drop()
+			a.I32Const(0)
+			a.End()
+		}, "select without a type"},
+		{"no memory", func(m *Module) {
+			m.Memories = nil
+			m.Exports = m.Exports[1:]
+		}, func(a *Asm) {
+			a.I32Const(0)
+			a.Mem(OpI32Load, 2, 0)
+			a.End()
+		}, "without a memory"},
+		{"alignment", nil, func(a *Asm) {
+			a.I32Const(0)
+			a.Mem(OpI32Load, 3, 0)
+			a.End()
+		}, "alignment"},
+		{"br_on_cast label", nil, func(a *Asm) {
+			a.Block(BlockOf(RefNull(2)))
+			a.StructNewDefault(0)
+			a.BrOnCast(0, RefNull(0), RefNull(1))
+			a.Drop()
+			a.RefNull(2)
+			a.End()
+			a.Drop()
+			a.I32Const(0)
+			a.End()
+		}, "br_on_cast"},
+	}
+	for _, c := range cases {
+		m := bodyTestModule()
+		if c.mutate != nil {
+			c.mutate(m)
+		}
+		var a Asm
+		c.emit(&a)
+		m.Code[0].Body = a.Buf
+		bin, _ := m.Encode()
+		err := Validate(bin)
+		if err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want it to contain %q", c.name, err, c.want)
+		}
+	}
+}
+
+func TestValidateConstExpr(t *testing.T) {
+	m := sampleModule()
+	m.Globals[0].Init = []byte{OpLocalGet, 0x00, OpEnd}
+	err := ValidateModule(m)
+	if err == nil || !strings.Contains(err.Error(), "not a constant instruction") {
+		t.Fatalf("err = %v", err)
+	}
+	m = sampleModule()
+	m.Globals[0].Init = []byte{OpI32Const, 0x00, OpEnd}
+	err = ValidateModule(m)
+	if err == nil || !strings.Contains(err.Error(), "type mismatch") {
+		t.Fatalf("err = %v", err)
 	}
 }
