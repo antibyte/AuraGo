@@ -839,6 +839,128 @@ async function p3FitLoopBig() {
   assert.ok(r2.loopStart >= 0 && r2.loopStart + r2.loopLength <= 2 ** 31 + 100, 'fitLoop bounds a huge loop inside the sample');
 }
 
+// ---- plan 6: loudness meter, demo modules, Arrange clip helpers -----------------------------
+async function p6Loudness() {
+  const { integratedLoudness, truePeakDb } = await import('./tracker-demos/lib.mjs');
+  const rate = 44100;
+  const amp = Math.pow(10, -23 / 20);
+  const tone = new Float64Array(rate * 10);
+  for (let i = 0; i < tone.length; i++) tone[i] = amp * Math.sin(2 * Math.PI * 1000 * i / rate);
+  const lufs = integratedLoudness([tone, tone], rate);
+  assert.ok(Math.abs(lufs + 23) < 0.1, 'stereo 1 kHz sine at -23 dBFS reads ' + lufs.toFixed(3) + ' LUFS');
+  const tp = truePeakDb([tone, tone]);
+  assert.ok(Math.abs(tp + 23) < 0.1, 'true peak ' + tp.toFixed(3) + ' dBTP');
+}
+
+// ---- plan 5: uade ----
+let p5Module = null;
+// A fresh UADE instance with the eagleplayer bundle (one instance holds one libuade state).
+function p5Fresh() {
+  if (!p5Module) p5Module = new WebAssembly.Module(fs.readFileSync(VENDOR + 'uade.wasm'));
+  const eng = Abi.instantiateSync(p5Module);
+  const h = eng.create(44100);
+  eng.addFile(h, 'uade-players.bin', fs.readFileSync(VENDOR + 'uade-players.bin'));
+  return { eng, h };
+}
+
+// Plan 1's buildTestAhx with `positions` copies of its one position (about 0.5 s each).
+function p5Ahx(positions) {
+  const b = buildTestAhx();
+  const head = Array.from(b.subarray(0, 14));
+  const off = 52 + 8 * positions;
+  head[4] = off >> 8; head[5] = off & 255; head[6] = 0x80 | (positions >> 8); head[7] = positions & 255;
+  const pos = [];
+  for (let i = 0; i < positions; i++) pos.push(...b.subarray(14, 22));
+  return Uint8Array.from([...head, ...pos, ...b.subarray(22)]);
+}
+
+// TFMX song data (mdat.*) that UADE's magic detects as TFMX 1.5; the TFMX player then asks for smpl.*.
+function p5TfmxMdat() {
+  const b = new Uint8Array(2048);
+  const head = 'TFMX-SONG by';
+  for (let i = 0; i < head.length; i++) b[i] = head.charCodeAt(i);
+  return b;
+}
+
+async function p5UadeSmoke() {
+  const { eng, h } = p5Fresh();
+  assert.equal(eng.name, 'uade');
+  const ext = eng.string(0, Abi.STR.EXTENSIONS).split(';');
+  assert.ok(ext.includes('ahx') && ext.includes('mdat') && ext.includes('cust'), 'eagleplayer.conf prefixes: ' + ext.length);
+  const song = p5Ahx(128);
+  eng.setFilename(h, 'AHX.tktest');
+  eng.load(h, song, 0);
+  const info = Abi.readInfo(eng, h);
+  assert.deepEqual([info.engine, info.channels, info.duration, info.seekable, info.editable], ['uade', 4, -1, false, false]);
+  assert.ok(info.tracker && info.type, 'player ' + info.tracker + ', type ' + info.type);
+  assert.deepEqual(info.missing, []);
+  eng.setPlaying(h, true);
+  const a = renderSeconds(eng, h, 2, 44100);
+  assert.ok(rms(a) > 0.005, 'uade rms ' + rms(a));
+  assert.ok(eng.vu(h, 4).some((v) => v > 0), 'uade vu');
+  eng.load(h, song, 0);
+  eng.setPlaying(h, true);
+  assert.equal(sha256(renderSeconds(eng, h, 2, 44100)), sha256(a), 'reloading the same song renders the same samples');
+  assert.throws(() => eng.seekSeconds(h, 1), (e) => e.code === Abi.ERR.UNSUPPORTED);
+  assert.throws(() => eng.load(h, song, Abi.LOAD.EDITOR), (e) => e.code === Abi.ERR.NOT_EDITABLE);
+  eng.setCtl(h, Abi.CTL.LOOP, 0);
+  eng.setCtl(h, Abi.CTL.MAX_SECONDS, 3);
+  eng.load(h, song, 0);
+  eng.setPlaying(h, true);
+  let total = 0, frames;
+  do { frames = eng.render(h, 4096).frames; total += frames; } while (frames === 4096 && total < 44100 * 10);
+  assert.ok(eng.isEnded(h) && total === 3 * 44100, 'LOOP=0 stops at MAX_SECONDS, frames ' + total);
+  eng.setFilename(h, 'junk.bin');
+  assert.throws(() => eng.load(h, NOT_A_MODULE, 0), (e) => e.code === Abi.ERR.FORMAT);
+  eng.destroy(h);
+}
+
+async function p5CompanionFiles() {
+  const { eng, h } = p5Fresh();
+  const mdat = p5TfmxMdat();
+  const missing = () => eng.string(h, Abi.STR.MISSING_FILES).split('\n');
+  eng.setFilename(h, 'mdat.tktest');
+  try { eng.load(h, mdat, 0); } catch (err) { assert.equal(err.code, Abi.ERR.FORMAT); }
+  assert.ok(missing().includes('smpl.tktest'), 'the TFMX player asks for smpl.tktest: ' + missing().join(','));
+  eng.clearFiles(h);
+  eng.addFile(h, 'SMPL.TKTEST', new Uint8Array(1024));
+  eng.setFilename(h, 'mdat.tktest');
+  try { eng.load(h, mdat, 0); } catch (err) { assert.equal(err.code, Abi.ERR.FORMAT); }
+  assert.ok(!missing().includes('smpl.tktest'), 'a companion added by name is found case-insensitively');
+  eng.clearFiles(h);
+  eng.setFilename(h, 'AHX.tktest');
+  eng.load(h, p5Ahx(128), 0);
+  assert.equal(Abi.readInfo(eng, h).engine, 'uade', 'clearFiles keeps the eagleplayer bundle');
+  eng.destroy(h);
+}
+
+function p5Unzip(buf) {
+  const out = new Map();
+  const eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  assert.ok(eocd > 0, 'zip end record');
+  let p = buf.readUInt32LE(eocd + 16);
+  for (let i = buf.readUInt16LE(eocd + 10); i > 0; i--) {
+    const nl = buf.readUInt16LE(p + 28), size = buf.readUInt32LE(p + 20), lo = buf.readUInt32LE(p + 42);
+    assert.equal(buf.readUInt16LE(p + 10), 0, 'stored entries only');
+    const data = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28);
+    out.set(buf.toString('utf8', p + 46, p + 46 + nl), buf.subarray(data, data + size));
+    p += 46 + nl + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
+  }
+  return out;
+}
+
+function p5SourcesZip() {
+  const manifest = JSON.parse(fs.readFileSync(VENDOR + 'manifest.json', 'utf8'));
+  assert.ok(manifest.engines.uade && manifest.files['uade-players.bin'] && manifest.files['sources.zip'], 'manifest lists the UADE artefacts');
+  const zip = p5Unzip(fs.readFileSync(VENDOR + 'sources.zip'));
+  for (const name of ['README-SOURCES.txt', 'uade/COPYING.GPL', 'uade/src/newcpu.c', 'uade/amigasrc/score/score', 'bencodetools/bencode.c',
+    'aurago/scripts/build-tracker-vendor.mjs', 'aurago/tools/tracker-wasm/patches/uade-3.05.json', 'aurago/tools/tracker-wasm/glue/uade_glue.c']) {
+    assert.ok(zip.has(name), 'sources.zip has ' + name);
+  }
+  assert.ok(!zip.get('uade/src/uade.c').toString('latin1').includes('tk_uade_request_file'), 'UADE ships unpatched; the patch file applies it');
+  assert.ok(![...zip.keys()].some((k) => k.startsWith('uade/players/')), 'eagleplayer binaries ship once, in uade-players.bin');
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -860,6 +982,10 @@ async function main() {
     await p4PanelWiring();
     await p4I18nKeys();
     await p3FitLoopBig();
+    await p6Loudness();
+    await p5UadeSmoke();
+    await p5CompanionFiles();
+    await p5SourcesZip();
     console.log('synth-studio-tracker: all checks passed');
 }
 
