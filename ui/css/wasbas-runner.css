@@ -1,0 +1,139 @@
+/* WasBas runner page: the only stylesheet of the sandboxed runner iframe, named in its CSP (P2 Part 0 §6.1,
+   §11). It sits outside the desktop shell, so the 16 console colours are the CGA palette as literals
+   (--wb-c0 to --wb-c15). screen-view.js gives every attribute run exactly one class, wb-a-<fg>-<bg>: the text
+   colour is selected by the class prefix and the background by the class suffix (32 rules instead of 256).
+   Runs are inline blocks of the full row height, so backgrounds leave no gaps between rows. The block cursor
+   is the inverted cell marked data-cursor; it blinks unless the user prefers reduced motion. */
+:root {
+    --wb-c0: #000000;
+    --wb-c1: #0000aa;
+    --wb-c2: #00aa00;
+    --wb-c3: #00aaaa;
+    --wb-c4: #aa0000;
+    --wb-c5: #aa00aa;
+    --wb-c6: #aa5500;
+    --wb-c7: #aaaaaa;
+    --wb-c8: #555555;
+    --wb-c9: #5555ff;
+    --wb-c10: #55ff55;
+    --wb-c11: #55ffff;
+    --wb-c12: #ff5555;
+    --wb-c13: #ff55ff;
+    --wb-c14: #ffff55;
+    --wb-c15: #ffffff;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--wb-c0);
+}
+
+.wb-screen {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    background: var(--wb-c0);
+    color: var(--wb-c7);
+    outline: none;
+    cursor: default;
+}
+
+.wb-grid,
+.wb-probe {
+    font-family: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;
+    font-size: 16px;
+    line-height: 1.2;
+    font-kerning: none;
+    font-variant-ligatures: none;
+}
+
+.wb-grid {
+    flex: none;
+    background: var(--wb-c0);
+}
+
+.wb-screen:focus-visible .wb-grid {
+    box-shadow: 0 0 0 1px var(--wb-c8);
+}
+
+.wb-row {
+    height: 1.2em;
+    overflow: hidden;
+    white-space: pre;
+}
+
+.wb-row > span {
+    display: inline-block;
+    height: 100%;
+    vertical-align: top;
+}
+
+.wb-probe {
+    position: absolute;
+    top: 0;
+    left: -10000px;
+    display: inline-block;
+    visibility: hidden;
+    white-space: pre;
+}
+
+/* Text colour: the class starts with wb-a-<fg>-. */
+.wb-row > [class^="wb-a-0-"] { color: var(--wb-c0); }
+.wb-row > [class^="wb-a-1-"] { color: var(--wb-c1); }
+.wb-row > [class^="wb-a-2-"] { color: var(--wb-c2); }
+.wb-row > [class^="wb-a-3-"] { color: var(--wb-c3); }
+.wb-row > [class^="wb-a-4-"] { color: var(--wb-c4); }
+.wb-row > [class^="wb-a-5-"] { color: var(--wb-c5); }
+.wb-row > [class^="wb-a-6-"] { color: var(--wb-c6); }
+.wb-row > [class^="wb-a-7-"] { color: var(--wb-c7); }
+.wb-row > [class^="wb-a-8-"] { color: var(--wb-c8); }
+.wb-row > [class^="wb-a-9-"] { color: var(--wb-c9); }
+.wb-row > [class^="wb-a-10-"] { color: var(--wb-c10); }
+.wb-row > [class^="wb-a-11-"] { color: var(--wb-c11); }
+.wb-row > [class^="wb-a-12-"] { color: var(--wb-c12); }
+.wb-row > [class^="wb-a-13-"] { color: var(--wb-c13); }
+.wb-row > [class^="wb-a-14-"] { color: var(--wb-c14); }
+.wb-row > [class^="wb-a-15-"] { color: var(--wb-c15); }
+
+/* Background: the class ends with -<bg>. */
+.wb-row > [class$="-0"] { background-color: var(--wb-c0); }
+.wb-row > [class$="-1"] { background-color: var(--wb-c1); }
+.wb-row > [class$="-2"] { background-color: var(--wb-c2); }
+.wb-row > [class$="-3"] { background-color: var(--wb-c3); }
+.wb-row > [class$="-4"] { background-color: var(--wb-c4); }
+.wb-row > [class$="-5"] { background-color: var(--wb-c5); }
+.wb-row > [class$="-6"] { background-color: var(--wb-c6); }
+.wb-row > [class$="-7"] { background-color: var(--wb-c7); }
+.wb-row > [class$="-8"] { background-color: var(--wb-c8); }
+.wb-row > [class$="-9"] { background-color: var(--wb-c9); }
+.wb-row > [class$="-10"] { background-color: var(--wb-c10); }
+.wb-row > [class$="-11"] { background-color: var(--wb-c11); }
+.wb-row > [class$="-12"] { background-color: var(--wb-c12); }
+.wb-row > [class$="-13"] { background-color: var(--wb-c13); }
+.wb-row > [class$="-14"] { background-color: var(--wb-c14); }
+.wb-row > [class$="-15"] { background-color: var(--wb-c15); }
+
+.wb-row > [data-cursor] {
+    animation: wb-cursor-blink 1.06s step-end infinite;
+}
+
+@keyframes wb-cursor-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wb-row > [data-cursor] {
+        animation: none;
+    }
+}

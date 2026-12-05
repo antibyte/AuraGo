@@ -400,6 +400,28 @@ check('a session says wb:ready, ignores junk and reports a module that does not 
   assert.deepEqual(Object.keys(R.modules).sort(), ['console', 'core'], 'browser files register no host module');
 });
 
+// --- wasbas-runner.css (Task C4) ---
+
+check('wasbas-runner.css holds the CGA palette, 32 unambiguous colour rules, the cursor and reduced motion', () => {
+  const css = readFileSync(path.join(REPO_ROOT, 'ui', 'css', 'wasbas-runner.css'), 'utf8');
+  const cga = ['000000', '0000aa', '00aa00', '00aaaa', 'aa0000', 'aa00aa', 'aa5500', 'aaaaaa', '555555', '5555ff', '55ff55', '55ffff', 'ff5555', 'ff55ff', 'ffff55', 'ffffff'];
+  cga.forEach((hex, i) => {
+    assert.ok(css.includes(`${R.screenPalette[i]}: #${hex};`), `palette ${i}`);
+    assert.ok(css.includes(`.wb-row > [class^="wb-a-${i}-"] { color: var(--wb-c${i}); }`), `text colour ${i}`);
+    assert.ok(css.includes(`.wb-row > [class$="-${i}"] { background-color: var(--wb-c${i}); }`), `background ${i}`);
+  });
+  // Every class attrClass produces matches exactly one text-colour prefix and one background suffix.
+  const indexes = cga.map((_, i) => i);
+  for (let a = 0; a < 256; a++) {
+    const cls = R.attrClass(a);
+    assert.deepEqual(indexes.filter((i) => cls.startsWith(`wb-a-${i}-`)), [a & 15], `${cls} text colour`);
+    assert.deepEqual(indexes.filter((i) => cls.endsWith(`-${i}`)), [a >> 4], `${cls} background`);
+  }
+  assert.ok(css.includes('.wb-row > [data-cursor] {'));
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.wb-row > \[data-cursor\]\s*\{\s*animation: none;/);
+  assert.ok(!/url\(|@import/i.test(css), 'no url() and no @import');
+});
+
 check('browser runtime files and this script stay below the line budget', () => {
   const files = [...BROWSER_FILES.map((name) => path.join(RUNTIME_DIR, name)), path.join(REPO_ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')];
   for (const file of files) {
