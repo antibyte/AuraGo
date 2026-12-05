@@ -394,3 +394,45 @@ func TestDesktopWasBasRegistration(t *testing.T) {
 		t.Errorf("found %d desktop locale files, want 16", count)
 	}
 }
+
+// The app root (Part 0 section 8.5) publishes exactly window.WasBasApp = { render, dispose, open }. It reads the five
+// IDE factories without publishing anything on window.WasBasIDE and always sends entry "" (section 8.6). It stores the
+// open project as the window context path (P2-12) and exposes the run state that the browser smoke test reads.
+func TestWasBasAppRootContract(t *testing.T) {
+	src := wasbasRegRead(t, "js/desktop/apps/wasbas/wasbas.js")
+	if n := strings.Count(src, "window.WasBasApp = "); n != 1 {
+		t.Errorf("wasbas.js assigns window.WasBasApp %d times, want exactly once", n)
+	}
+	for _, marker := range []string{
+		"const IDE = window.WasBasIDE = window.WasBasIDE || {};",
+		"window.WasBasApp = { render, dispose, open };",
+		"const PROFILE_KEY = 'aurago.wasbas.profile.v1';",
+		"const LAST_PROJECT_KEY = 'aurago.wasbas.lastProject.v1';",
+		"IDE.createProjects({ api, t, readonly })",
+		"IDE.createConsole(nodes['console-host'], { t, onJump: jumpTo })",
+		"IDE.createExamples(nodes['examples-host'], {",
+		"IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild })",
+		"IDE.createEditor(host, {",
+		"getFiles: projectFiles,",
+		"return { files: state.buffers.map(buf => ({ path: buf.path, text: buf.text })), entry: '' };",
+		"await runner.run({ files: request.files, entry: '', profile });",
+		"ctx.updateWindowContext(windowId, { path: location });",
+		"ctx.setWindowBeforeClose(windowId, confirmClose);",
+		"root.dataset.runState = value;",
+		"root.dataset.lastExit = String(info.status || '');",
+		"root.dataset.runReplaced = info.replaced ? 'true' : 'false';",
+		"root.dataset.exitSeq = String(state.exitSeq);",
+		"root.dataset.project = projectLocation(state.project);",
+		"host.dataset.editor !== 'failed'",
+	} {
+		if !strings.Contains(src, marker) {
+			t.Errorf("wasbas.js lacks %q", marker)
+		}
+	}
+	if m := regexp.MustCompile(`\bIDE\.[A-Za-z]+\s*=[^=]`).FindString(src); m != "" {
+		t.Errorf("wasbas.js publishes %q on window.WasBasIDE; the app root only reads the factories", m)
+	}
+	if lines := strings.Count(src, "\n"); lines >= 1100 {
+		t.Errorf("wasbas.js has %d lines, want < 1100", lines)
+	}
+}

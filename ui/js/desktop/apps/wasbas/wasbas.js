@@ -1,0 +1,833 @@
+// WasBas IDE app root (P2 Part 0 section 8.5). window.WasBasApp ({ render, dispose, open }) builds one IDE per
+// desktop window: the toolbar, the projects and examples panel, the editor with file tabs, the runner pane and the
+// bottom panel (Console, Problems, Output). The root only reads the factories that the other WasBas scripts publish
+// on window.WasBasIDE (createProjects, createConsole, createExamples, createRunner, createEditor). It owns the open
+// project, the unsaved-changes guard and the window context path that session restore reopens (P2-12). Check and
+// build always send every project file with entry "" (section 8.6), so the P1 entry rule picks the entry file.
+// Classic script; publishes window.WasBasApp only.
+(function () {
+    'use strict';
+
+    const IDE = window.WasBasIDE = window.WasBasIDE || {};
+
+    const PROFILE_KEY = 'aurago.wasbas.profile.v1';
+    const LAST_PROJECT_KEY = 'aurago.wasbas.lastProject.v1';
+    const PROFILES = ['debug', 'ide', 'release'];
+    const MANIFEST = 'wasbas.json';
+    const FLASH_MS = 4000;
+    const BAS_RE = /\.bas$/i;
+    // The fixed nodes of the markup, looked up once before the panels render their own data-wb hooks.
+    const NODE_NAMES = [
+        'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'project-name', 'message', 'cursor', 'status',
+        'projects', 'projects-empty', 'new-project', 'examples-host', 'tabs', 'new-file', 'editor', 'editor-empty', 'runner',
+        'console-host'
+    ];
+    const instances = new Map();
+    let uidCounter = 0;
+
+    // 16 x 16 glyphs, drawn with currentColor (.wb-glyph).
+    const ICONS = {
+        run: '<path d="M4.5 2.75v10.5L13 8z"/>',
+        stop: '<rect x="3.5" y="3.5" width="9" height="9" rx="1.5"/>',
+        restart: '<path d="M8 2.5a5.5 5.5 0 1 0 5.45 6.25h-1.52A4 4 0 1 1 8 4v2l3-2.75L8 .5z"/>',
+        format: '<path d="M2 2.5h12V4H2zm3 3.5h9v1.5H5zm0 3.5h9V11H5zM2 13h12v1.5H2z"/>',
+        save: '<path fill-rule="evenodd" d="M2.5 2h8.8L14 4.7v8.8a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5zm2 1.5V6h6V3.5zM8 8.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
+        fullscreen: '<path d="M2 2h4.5v1.5h-3v3H2zm7.5 0H14v4.5h-1.5v-3h-3zM2 9.5h1.5v3h3V14H2zm10.5 0H14V14H9.5v-1.5h3z"/>',
+        plus: '<path d="M7.25 2.5h1.5v4.75h4.75v1.5H8.75v4.75h-1.5V8.75H2.5v-1.5h4.75z"/>'
+    };
+
+    // fill replaces {name} and {{name}} placeholders; the desktop t() returns the key itself for a missing key.
+    function fill(text, vars) {
+        let out = String(text == null ? '' : text);
+        if (!vars) return out;
+        Object.keys(vars).forEach(name => {
+            const value = String(vars[name] == null ? '' : vars[name]);
+            out = out.split('{{' + name + '}}').join(value).split('{' + name + '}').join(value);
+        });
+        return out;
+    }
+
+    function escapeHTML(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function glyph(name) {
+        return '<svg class="wb-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false">' + ICONS[name] + '</svg>';
+    }
+
+    function readStore(key) {
+        try {
+            return window.localStorage.getItem(key) || '';
+        } catch (err) {
+            return '';
+        }
+    }
+
+    function writeStore(key, value) {
+        try {
+            if (value) window.localStorage.setItem(key, value);
+            else window.localStorage.removeItem(key);
+        } catch (err) {
+            // Storage may be unavailable (private mode, quota); the IDE works without it.
+        }
+    }
+
+    function basename(path) {
+        const text = String(path || '');
+        return text.slice(text.lastIndexOf('/') + 1);
+    }
+
+    function joinPath(dir, rel) {
+        return dir ? dir + '/' + rel : String(rel || '');
+    }
+
+    function isBas(path) {
+        return BAS_RE.test(String(path || ''));
+    }
+
+    function isAbort(err) {
+        return !!err && err.name === 'AbortError';
+    }
+
+    function errorText(err) {
+        if (!err) return '';
+        const body = err.body && typeof err.body === 'object' ? err.body : null;
+        return String((body && (body.message || body.error)) || err.message || err);
+    }
+
+    function createApp(container, windowId, context) {
+        const ctx = context || {};
+        const api = ctx.api;
+        const esc = typeof ctx.esc === 'function' ? ctx.esc : escapeHTML;
+        const t = (key, vars) => fill(typeof ctx.t === 'function' ? ctx.t(key, vars) : key, vars);
+        const readonly = !!ctx.readonly;
+        const lang = typeof ctx.lang === 'string' && ctx.lang ? ctx.lang : 'en';
+        const util = IDE.projectUtil || {};
+        const uid = 'wb-app-' + (++uidCounter);
+        const state = {
+            project: null, // {root, single, preview, entry, title}
+            buffers: [], // [{path, text, saved, version}]; a buffer is dirty while text !== saved
+            current: '',
+            token: 0, // bumped by every open, so the answer of an older open is dropped
+            lastRunKey: '',
+            exitSeq: 0,
+            projectList: [],
+            editorReady: false,
+            editorFailed: false,
+            flashTimer: 0,
+            disposed: false
+        };
+        let editor = null;
+
+        const root = document.createElement('div');
+        root.className = 'wb-app';
+        root.dataset.wb = 'app';
+        root.dataset.runState = 'idle';
+        root.dataset.lastExit = '';
+        root.dataset.exitSeq = '0';
+        root.dataset.runReplaced = 'false';
+        root.dataset.project = '';
+        root.innerHTML = markup();
+        container.innerHTML = '';
+        container.appendChild(root);
+        const nodes = {};
+        NODE_NAMES.forEach(name => {
+            nodes[name] = root.querySelector('[data-wb="' + name + '"]');
+        });
+
+        const projects = IDE.createProjects({ api, t, readonly });
+        const consolePanel = IDE.createConsole(nodes['console-host'], { t, onJump: jumpTo });
+        const examples = IDE.createExamples(nodes['examples-host'], {
+            api, t, lang, readonly,
+            onOpen: detail => act(() => openExample(detail))
+        });
+        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild });
+
+        // ---- Markup ----
+
+        function toolButton(name, label, title, icon, variant) {
+            return '<button type="button" class="wb-btn" data-wb="' + name + '"' + (variant ? ' data-variant="' + variant + '"' : '') +
+                ' title="' + esc(title) + '">' + glyph(icon) + '<span>' + esc(label) + '</span></button>';
+        }
+
+        function iconButton(name, label) {
+            return '<button type="button" class="wb-icon-btn" data-wb="' + name + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' +
+                glyph('plus') + '</button>';
+        }
+
+        function markup() {
+            const options = PROFILES.map(p => '<option value="' + p + '">' + esc(t('wasbas.toolbar.profile_' + p)) + '</option>').join('');
+            return '<div class="wb-toolbar" role="toolbar" aria-label="' + esc(t('wasbas.app.title')) + '">' +
+                toolButton('run', t('wasbas.toolbar.run'), t('wasbas.toolbar.run_title'), 'run', 'primary') +
+                toolButton('stop', t('wasbas.toolbar.stop'), t('wasbas.toolbar.stop_title'), 'stop') +
+                toolButton('restart', t('wasbas.toolbar.restart'), t('wasbas.toolbar.restart_title'), 'restart') +
+                '<label class="wb-field"><span class="wb-sr">' + esc(t('wasbas.toolbar.profile')) + '</span>' +
+                '<select class="wb-select" data-wb="profile" title="' + esc(t('wasbas.toolbar.profile')) + '">' + options + '</select></label>' +
+                '<span class="wb-sep" aria-hidden="true"></span>' +
+                toolButton('format', t('wasbas.toolbar.format'), t('wasbas.toolbar.format_title'), 'format') +
+                toolButton('save', t('wasbas.toolbar.save'), t('wasbas.toolbar.save_title'), 'save') +
+                toolButton('fullscreen', t('wasbas.toolbar.fullscreen'), t('wasbas.toolbar.fullscreen_title'), 'fullscreen') +
+                '<span class="wb-fill"></span>' +
+                '<span class="wb-project-name" data-wb="project-name"></span>' +
+                '<span class="wb-flash" data-wb="message" role="status" aria-live="polite"></span>' +
+                '<span class="wb-cursor" data-wb="cursor"></span>' +
+                '<span class="wb-run-status" data-wb="status" data-state="idle">' + esc(t('wasbas.run.idle')) + '</span>' +
+                '</div>' +
+                '<p class="wb-readonly" role="note"' + (readonly ? '' : ' hidden') + '>' + esc(t('wasbas.app.readonly')) + '</p>' +
+                '<div class="wb-body">' +
+                '<aside class="wb-side">' +
+                '<section class="wb-side-section" aria-labelledby="' + uid + '-projects">' +
+                '<div class="wb-side-head"><h2 class="wb-side-title" id="' + uid + '-projects">' + esc(t('wasbas.project.heading')) + '</h2>' +
+                iconButton('new-project', t('wasbas.project.new')) + '</div>' +
+                '<ul class="wb-list" data-wb="projects" aria-labelledby="' + uid + '-projects"></ul>' +
+                '<p class="wb-side-note" data-wb="projects-empty">' + esc(t('wasbas.project.empty')) + '</p>' +
+                '</section>' +
+                '<section class="wb-side-section" data-wb="examples-host"></section>' +
+                '</aside>' +
+                '<div class="wb-main">' +
+                '<div class="wb-tabs-row"><div class="wb-tabs" role="tablist" data-wb="tabs" aria-label="' + esc(t('wasbas.app.title')) + '"></div>' +
+                iconButton('new-file', t('wasbas.project.new_file')) + '</div>' +
+                '<div class="wb-editor-host" data-wb="editor" hidden></div>' +
+                '<div class="wb-empty" data-wb="editor-empty">' + esc(t('wasbas.app.loading')) + '</div>' +
+                '</div>' +
+                '<div class="wb-runner-pane" data-wb="runner"></div>' +
+                '</div>' +
+                '<div data-wb="console-host"></div>';
+        }
+
+        // ---- Buffers, tabs and the editor ----
+
+        function findBuffer(path) {
+            return state.buffers.find(buf => buf.path === path) || null;
+        }
+
+        function dirtyBuffers() {
+            return state.buffers.filter(buf => buf.text !== buf.saved);
+        }
+
+        // syncCurrent copies the editor text into the current buffer. onChange keeps it current; this is the safety net.
+        function syncCurrent() {
+            if (!editor || !state.current || editor.getPath() !== state.current) return;
+            const buf = findBuffer(state.current);
+            if (buf) buf.text = editor.getText();
+        }
+
+        // projectFiles is the editor's getFiles and the run request: every file of the project, entry always ''.
+        function projectFiles() {
+            syncCurrent();
+            return { files: state.buffers.map(buf => ({ path: buf.path, text: buf.text })), entry: '' };
+        }
+
+        function startEditor() {
+            const host = nodes.editor;
+            let pending;
+            try {
+                if (typeof IDE.createEditor !== 'function') throw new Error('WasBasIDE.createEditor is missing');
+                pending = IDE.createEditor(host, {
+                    t, api, readonly: false, lang,
+                    getFiles: projectFiles,
+                    onChange,
+                    onDiagnostics: list => {
+                        if (!state.disposed) consolePanel.showProblems(Array.isArray(list) ? list : []);
+                    },
+                    onCursor,
+                    onRequestRun: () => act(runProgram)
+                });
+            } catch (err) {
+                pending = Promise.reject(err);
+            }
+            Promise.resolve(pending).then(onEditorReady, onEditorFailed);
+        }
+
+        function onEditorReady(handle) {
+            if (state.disposed) {
+                if (handle && typeof handle.destroy === 'function') handle.destroy();
+                return;
+            }
+            editor = handle;
+            state.editorReady = true;
+            if (state.current) showBuffer(state.current);
+            updateEmpty();
+            syncButtons();
+        }
+
+        // A failed editor leaves the rest of the IDE usable: projects, examples and Run work on the loaded files.
+        function onEditorFailed(err) {
+            if (state.disposed) return;
+            state.editorFailed = true;
+            const host = nodes.editor;
+            if (host.dataset.editor !== 'failed') {
+                host.innerHTML = '<p class="wb-editor-error" role="alert">' + esc(t('wasbas.editor.load_failed')) + '</p>';
+                host.dataset.editor = 'failed';
+            }
+            console.warn('WasBas: the editor could not be loaded', err);
+            updateEmpty();
+            syncButtons();
+        }
+
+        function onChange(text) {
+            if (state.disposed || !editor) return;
+            const buf = findBuffer(state.current);
+            if (!buf || editor.getPath() !== buf.path) return;
+            buf.text = String(text == null ? '' : text);
+            updateTabDirty(buf);
+            syncButtons();
+        }
+
+        function onCursor(pos) {
+            if (state.disposed || !pos) return;
+            nodes.cursor.textContent = t('wasbas.app.cursor', { line: pos.line, col: pos.col });
+        }
+
+        function showBuffer(path) {
+            if (state.disposed) return;
+            syncCurrent();
+            const buf = findBuffer(path);
+            if (!buf) return;
+            state.current = buf.path;
+            if (editor) {
+                editor.setText(buf.text, buf.path);
+                Promise.resolve(editor.check()).catch(() => {});
+            }
+            renderTabs();
+            updateEmpty();
+            syncButtons();
+        }
+
+        function renderTabs() {
+            nodes.tabs.innerHTML = state.buffers.filter(buf => isBas(buf.path)).map(buf => {
+                const dirty = buf.text !== buf.saved;
+                const selected = buf.path === state.current;
+                return '<button type="button" class="wb-tab" role="tab" data-wb="tab" data-path="' + esc(buf.path) + '" data-dirty="' + dirty +
+                    '" aria-selected="' + selected + '" tabindex="' + (selected ? '0' : '-1') + '" title="' +
+                    esc(dirty ? t('wasbas.app.unsaved_tab', { path: buf.path }) : buf.path) + '"><span class="wb-tab-label">' +
+                    esc(basename(buf.path)) + '</span></button>';
+            }).join('');
+        }
+
+        function updateTabDirty(buf) {
+            const tab = Array.from(nodes.tabs.querySelectorAll('[data-wb="tab"]')).find(el => el.dataset.path === buf.path);
+            const dirty = String(buf.text !== buf.saved);
+            if (!tab || tab.dataset.dirty === dirty) return;
+            tab.dataset.dirty = dirty;
+            tab.title = dirty === 'true' ? t('wasbas.app.unsaved_tab', { path: buf.path }) : buf.path;
+        }
+
+        // moveTab answers ArrowLeft and ArrowRight on a focused tab (roving tabindex).
+        function moveTab(path, step) {
+            const paths = state.buffers.filter(buf => isBas(buf.path)).map(buf => buf.path);
+            if (!paths.length) return;
+            const next = paths[(paths.indexOf(path) + step + paths.length) % paths.length];
+            showBuffer(next);
+            const tab = Array.from(nodes.tabs.querySelectorAll('[data-wb="tab"]')).find(el => el.dataset.path === next);
+            if (tab) tab.focus();
+        }
+
+        function updateEmpty() {
+            const showEditor = state.editorFailed || (state.editorReady && !!state.current);
+            nodes.editor.hidden = !showEditor;
+            nodes['editor-empty'].hidden = showEditor;
+            nodes['editor-empty'].textContent = state.editorReady || state.editorFailed ? t('wasbas.app.no_project') : t('wasbas.app.loading');
+        }
+
+        function syncButtons() {
+            if (state.disposed) return;
+            const p = state.project;
+            const running = runner.isRunning() || root.dataset.runState !== 'idle';
+            const hasBas = state.buffers.some(buf => isBas(buf.path));
+            nodes.run.disabled = !hasBas;
+            nodes.restart.disabled = !hasBas;
+            nodes.stop.disabled = !running;
+            nodes.format.disabled = !editor || !state.current;
+            nodes.save.disabled = readonly || !p || !!p.preview || !dirtyBuffers().length;
+            nodes['new-file'].disabled = readonly || !p || !!p.single || !!p.preview;
+            nodes['new-project'].disabled = readonly;
+        }
+
+        // ---- Runner ----
+
+        function onStdout(text) {
+            if (!state.disposed) consolePanel.appendStdout(text);
+        }
+
+        function onStatus(next) {
+            if (state.disposed) return;
+            const value = typeof next === 'string' && next ? next : 'idle';
+            root.dataset.runState = value;
+            consolePanel.setStatus(value);
+            nodes.status.dataset.state = value;
+            nodes.status.textContent = t('wasbas.run.' + value);
+            syncButtons();
+        }
+
+        // onExit runs after the runner's own onStatus('idle'). lastExit and runReplaced are set before exitSeq moves,
+        // so a reader that waits for exitSeq sees the matching exit.
+        function onExit(exit) {
+            if (state.disposed) return;
+            const info = exit || {};
+            consolePanel.showExit(info);
+            root.dataset.lastExit = String(info.status || '');
+            root.dataset.runReplaced = info.replaced ? 'true' : 'false';
+            state.exitSeq += 1;
+            root.dataset.exitSeq = String(state.exitSeq);
+            onStatus('idle');
+        }
+
+        function onBuild(info) {
+            if (state.disposed || !info) return;
+            consolePanel.showBuild(info);
+            if (info.ok === false) consolePanel.showProblems(Array.isArray(info.diagnostics) ? info.diagnostics : []);
+        }
+
+        // F5 and Shift+F5 pressed inside the runner frame.
+        function onShortcut(key) {
+            act(key === 'Shift+F5' ? stopRun : runProgram);
+        }
+
+        function currentProfile() {
+            const value = nodes.profile.value;
+            return PROFILES.indexOf(value) >= 0 ? value : 'ide';
+        }
+
+        function runKey(files, profile) {
+            return profile + '\n' + JSON.stringify(files);
+        }
+
+        async function runProgram() {
+            if (state.disposed || !state.project) return;
+            const request = projectFiles();
+            if (!request.files.some(file => isBas(file.path))) return;
+            const profile = currentProfile();
+            consolePanel.clear();
+            consolePanel.selectTab('console');
+            state.lastRunKey = runKey(request.files, profile);
+            try {
+                await runner.run({ files: request.files, entry: '', profile });
+            } catch (err) {
+                if (!state.disposed) notifyError(t('wasbas.app.run_failed', { error: errorText(err) }));
+            }
+            syncButtons();
+        }
+
+        // Restart reruns the last request when nothing changed since; otherwise it is a fresh Run.
+        async function restartProgram() {
+            if (state.disposed || !state.project) return;
+            const request = projectFiles();
+            if (!state.lastRunKey || state.lastRunKey !== runKey(request.files, currentProfile())) return runProgram();
+            consolePanel.clear();
+            consolePanel.selectTab('console');
+            try {
+                await runner.restart();
+            } catch (err) {
+                if (!state.disposed) notifyError(t('wasbas.app.run_failed', { error: errorText(err) }));
+            }
+        }
+
+        async function stopRun() {
+            if (!state.disposed) await runner.stop();
+        }
+
+        // ---- Projects ----
+
+        function projectLocation(p) {
+            if (!p || p.preview) return '';
+            return p.single ? joinPath(p.root, p.entry) : p.root;
+        }
+
+        // pickEntry chooses the file the editor shows first: the store's entry, the manifest entry, src/main.bas,
+        // main.bas, then the first .bas file. The build does not use it (entry is always '').
+        function pickEntry(entry) {
+            const bas = state.buffers.filter(buf => isBas(buf.path)).map(buf => buf.path);
+            if (entry && bas.indexOf(entry) >= 0) return entry;
+            const manifest = findBuffer(MANIFEST);
+            if (manifest) {
+                try {
+                    const named = JSON.parse(manifest.text).entry;
+                    if (typeof named === 'string' && bas.indexOf(named) >= 0) return named;
+                } catch (err) {
+                    // A broken manifest is reported by the live check.
+                }
+            }
+            if (bas.indexOf('src/main.bas') >= 0) return 'src/main.bas';
+            if (bas.indexOf('main.bas') >= 0) return 'main.bas';
+            return bas.length ? bas[0] : '';
+        }
+
+        function loadProject(project, files) {
+            state.project = project;
+            state.buffers = (Array.isArray(files) ? files : []).map(file => ({
+                path: String(file.path || ''),
+                text: String(file.text == null ? '' : file.text),
+                saved: String(file.text == null ? '' : file.text),
+                version: file.version == null ? '' : file.version
+            })).filter(buf => buf.path);
+            state.current = '';
+            state.lastRunKey = '';
+            project.entry = pickEntry(project.entry);
+            if (editor) editor.setText('', ''); // park the old file, so the new project starts with fresh editor states
+            consolePanel.showProblems([]);
+            setProjectLabel();
+            markCurrentProject();
+            if (project.entry) {
+                showBuffer(project.entry);
+            } else {
+                renderTabs();
+                updateEmpty();
+                syncButtons();
+            }
+        }
+
+        function setProjectLabel() {
+            const p = state.project;
+            let text = '';
+            if (p && p.preview) text = t('wasbas.app.preview', { name: p.title });
+            else if (p && p.single) text = t('wasbas.app.single_file', { name: p.title });
+            else if (p) text = p.title;
+            nodes['project-name'].textContent = text;
+            nodes['project-name'].title = projectLocation(p) || text;
+            root.dataset.project = projectLocation(state.project);
+        }
+
+        async function refreshProjects() {
+            let list = [];
+            try {
+                list = await projects.list();
+            } catch (err) {
+                list = [];
+            }
+            if (state.disposed) return;
+            state.projectList = Array.isArray(list) ? list : [];
+            nodes.projects.innerHTML = state.projectList.map(item => '<li><button type="button" class="wb-item" data-wb="project" data-root="' +
+                esc(item.path) + '" title="' + esc(item.path) + '"><span class="wb-item-title">' + esc(item.name) + '</span></button></li>').join('');
+            nodes['projects-empty'].hidden = state.projectList.length > 0;
+            markCurrentProject();
+        }
+
+        function markCurrentProject() {
+            const p = state.project;
+            const current = p && !p.single && !p.preview ? p.root : '';
+            nodes.projects.querySelectorAll('[data-wb="project"]').forEach(item => {
+                if (current && item.dataset.root === current) item.setAttribute('aria-current', 'true');
+                else item.removeAttribute('aria-current');
+            });
+        }
+
+        // openPath opens a WasBas/<name> folder, its wasbas.json, or any .bas file (a one-file project, P2-14).
+        async function openPath(target, options) {
+            const o = options || {};
+            const path = typeof target === 'string' ? target.trim() : '';
+            if (state.disposed || !path) return false;
+            if (o.ask !== false && !(await confirmDiscard('wasbas.app.switch_unsaved'))) return false;
+            const token = ++state.token;
+            let opened;
+            try {
+                opened = await projects.open(path);
+            } catch (err) {
+                if (state.disposed || token !== state.token) return false;
+                if (o.quiet) writeStore(LAST_PROJECT_KEY, '');
+                else notifyError(t('wasbas.app.open_failed', { path, error: projectErrorText(err) }));
+                return false;
+            }
+            if (state.disposed || token !== state.token) return false;
+            const single = !!opened.single;
+            loadProject({
+                root: String(opened.root || ''),
+                single,
+                preview: false,
+                entry: String(opened.entry || ''),
+                title: basename(single ? opened.entry : opened.root)
+            }, opened.files);
+            if (opened.truncated) notify(t('wasbas.project.too_many', { limit: util.MAX_BAS || 200 }));
+            const location = projectLocation(state.project);
+            if (typeof ctx.updateWindowContext === 'function') ctx.updateWindowContext(windowId, { path: location });
+            writeStore(LAST_PROJECT_KEY, location);
+            return true;
+        }
+
+        async function newProject() {
+            if (state.disposed || readonly || typeof ctx.promptDialog !== 'function') return;
+            if (!(await confirmDiscard('wasbas.app.switch_unsaved'))) return;
+            const base = t('wasbas.project.default_name');
+            const suggestion = util.freeName(base, state.projectList.map(item => item.name)) || base;
+            const answer = await ctx.promptDialog(t('wasbas.project.new_prompt'), suggestion);
+            if (answer == null || state.disposed) return;
+            try {
+                const created = await projects.create(answer);
+                if (state.disposed) return;
+                await refreshProjects();
+                if (await openPath(created.root, { ask: false })) flash(t('wasbas.project.created', { name: basename(created.root) }));
+            } catch (err) {
+                if (!state.disposed && !isAbort(err)) notifyError(projectErrorText(err));
+            }
+        }
+
+        async function newFile() {
+            const p = state.project;
+            if (state.disposed || readonly || !p || p.single || p.preview || typeof ctx.promptDialog !== 'function') return;
+            const taken = new Set(state.buffers.map(buf => buf.path.toLowerCase()));
+            let suggestion = 'src/util.bas';
+            for (let n = 2; taken.has(suggestion) && n < 100; n++) suggestion = 'src/util' + n + '.bas';
+            const answer = await ctx.promptDialog(t('wasbas.project.new_file_prompt'), suggestion);
+            if (answer == null || state.disposed || state.project !== p) return;
+            const path = util.normalize(String(answer).trim());
+            if (!util.validNewFile(path)) {
+                notifyError(t('wasbas.project.bad_file'));
+                return;
+            }
+            if (taken.has(path.toLowerCase())) {
+                notifyError(t('wasbas.project.file_exists', { path }));
+                return;
+            }
+            const text = "' " + basename(path) + '\n';
+            try {
+                const result = await projects.createFile(p.root, path, text);
+                if (state.disposed || state.project !== p) return;
+                const finalPath = result && result.path ? result.path : path;
+                state.buffers.push({ path: finalPath, text, saved: text, version: result && result.version != null ? result.version : '' });
+                showBuffer(finalPath);
+                flash(t('wasbas.project.file_created', { path: finalPath }));
+            } catch (err) {
+                if (!state.disposed && !isAbort(err)) notifyError(projectErrorText(err));
+            }
+        }
+
+        // An example is copied into a new project; a read-only workspace opens it as a preview that runs but cannot save.
+        async function openExample(detail) {
+            if (state.disposed || !detail || !Array.isArray(detail.files)) return;
+            if (!(await confirmDiscard('wasbas.app.switch_unsaved'))) return;
+            if (readonly) {
+                state.token += 1;
+                loadProject({ root: null, single: false, preview: true, entry: '', title: String(detail.title || detail.id || '') },
+                    detail.files.map(file => ({ path: String(file.path || ''), text: String(file.text == null ? '' : file.text), version: '' })));
+                return;
+            }
+            try {
+                const copied = await projects.copyExample(detail);
+                if (state.disposed) return;
+                await refreshProjects();
+                if (await openPath(copied.root, { ask: false })) notify(t('wasbas.examples.copied', { path: copied.root }));
+            } catch (err) {
+                if (!state.disposed && !isAbort(err)) notifyError(projectErrorText(err));
+            }
+        }
+
+        // saveAll writes every dirty buffer with If-Match. A conflict answered with "keep both" saves under another
+        // path; the buffer then stays dirty against its own file. A cancelled conflict also leaves the buffer dirty.
+        async function saveAll() {
+            const p = state.project;
+            if (state.disposed || readonly || !p || p.preview) return;
+            syncCurrent();
+            const token = state.token;
+            let complete = true;
+            for (const buf of dirtyBuffers()) {
+                const text = buf.text;
+                try {
+                    const result = await projects.save(p.root, buf.path, text, buf.version);
+                    if (state.disposed || token !== state.token) return;
+                    if (result && result.path && result.path !== buf.path) {
+                        complete = false;
+                        notify(t('wasbas.app.saved_copy', { path: joinPath(p.root, result.path) }));
+                        continue;
+                    }
+                    buf.saved = text;
+                    if (result && result.version != null) buf.version = result.version;
+                } catch (err) {
+                    if (state.disposed || token !== state.token) return;
+                    complete = false;
+                    if (isAbort(err)) continue;
+                    notifyError(t('wasbas.app.save_failed', { error: projectErrorText(err) }));
+                    break;
+                }
+            }
+            if (complete) flash(t('wasbas.app.saved'));
+            renderTabs();
+            syncButtons();
+        }
+
+        // The editor shows its own notice (formatted, or fix the syntax errors first).
+        async function formatCurrent() {
+            if (state.disposed || !editor || !state.current) return;
+            await editor.format();
+            if (!state.disposed && editor) editor.focus();
+        }
+
+        function jumpTo(target) {
+            if (state.disposed || !target || !editor) return;
+            const file = String(target.file || '') || state.current;
+            if (!findBuffer(file)) return;
+            if (file !== state.current) showBuffer(file);
+            editor.revealLine(target.line, target.col);
+        }
+
+        // ---- Messages and guards ----
+
+        function projectErrorText(err) {
+            const code = err && err.code;
+            const vars = (err && err.vars) || {};
+            if (code === 'readonly') return t('wasbas.app.readonly');
+            if (code === 'bad_name') return t('wasbas.project.bad_name');
+            if (code === 'exists') return t('wasbas.project.exists', { name: vars.name || '' });
+            if (code === 'bad_path') return t('wasbas.project.bad_file');
+            if (code === 'file_exists') return t('wasbas.project.file_exists', { path: vars.path || '' });
+            return errorText(err);
+        }
+
+        function flash(text, kind) {
+            const el = nodes.message;
+            clearTimeout(state.flashTimer);
+            el.textContent = String(text || '');
+            el.title = el.textContent;
+            if (kind) el.dataset.kind = kind;
+            else delete el.dataset.kind;
+            state.flashTimer = setTimeout(() => {
+                el.textContent = '';
+                el.title = '';
+                delete el.dataset.kind;
+            }, FLASH_MS);
+        }
+
+        function notify(message) {
+            if (typeof ctx.notify === 'function') ctx.notify({ title: t('wasbas.app.title'), message });
+        }
+
+        function notifyError(message) {
+            flash(message, 'error');
+            notify(message);
+        }
+
+        async function confirmDiscard(key) {
+            syncCurrent();
+            if (!dirtyBuffers().length) return true;
+            if (typeof ctx.confirmDialog !== 'function') return false;
+            return !!(await ctx.confirmDialog(t('wasbas.app.unsaved_title'), t(key)));
+        }
+
+        // The window's beforeClose: a truthy answer lets the desktop close the window.
+        async function confirmClose() {
+            if (state.disposed) return true;
+            syncCurrent();
+            if (!dirtyBuffers().length || typeof ctx.confirmDialog !== 'function') return true;
+            return !!(await ctx.confirmDialog(t('wasbas.app.unsaved_title'), t('wasbas.app.unsaved_message')));
+        }
+
+        // act runs one user action; an unexpected failure becomes a notice instead of an unhandled rejection.
+        function act(fn) {
+            return Promise.resolve().then(fn).catch(err => {
+                if (state.disposed || isAbort(err)) return;
+                notifyError(errorText(err));
+            });
+        }
+
+        // ---- Events ----
+
+        function onClick(event) {
+            const target = event.target && event.target.closest ? event.target.closest('[data-wb]') : null;
+            if (!target || target.disabled || state.disposed) return;
+            if (target === nodes.run) act(runProgram);
+            else if (target === nodes.stop) act(stopRun);
+            else if (target === nodes.restart) act(restartProgram);
+            else if (target === nodes.format) act(formatCurrent);
+            else if (target === nodes.save) act(saveAll);
+            else if (target === nodes.fullscreen) runner.fullscreen();
+            else if (target === nodes['new-project']) act(newProject);
+            else if (target === nodes['new-file']) act(newFile);
+            else if (target.dataset.wb === 'project' && nodes.projects.contains(target)) act(() => openPath(target.dataset.root, { ask: true }));
+            else if (target.dataset.wb === 'tab' && nodes.tabs.contains(target) && target.dataset.path !== state.current) showBuffer(target.dataset.path);
+        }
+
+        // The editor handles F5, F12 and Shift+Alt+F itself and marks them defaultPrevented; the root covers the rest of
+        // the window.
+        function onKeydown(event) {
+            if (event.defaultPrevented || state.disposed) return;
+            const mod = event.ctrlKey || event.metaKey;
+            if (event.key === 'F5' && !mod && !event.altKey) {
+                event.preventDefault();
+                act(event.shiftKey ? stopRun : runProgram);
+            } else if (mod && !event.altKey && !event.shiftKey && (event.key === 's' || event.key === 'S')) {
+                event.preventDefault();
+                act(saveAll);
+            } else if (event.shiftKey && event.altKey && !mod && event.code === 'KeyF') {
+                event.preventDefault();
+                act(formatCurrent);
+            } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && event.target && event.target.dataset &&
+                event.target.dataset.wb === 'tab' && nodes.tabs.contains(event.target)) {
+                event.preventDefault();
+                moveTab(event.target.dataset.path, event.key === 'ArrowRight' ? 1 : -1);
+            }
+        }
+
+        // start opens the launch path (file manager, agent, restored session), else the last project of this browser.
+        async function start() {
+            await refreshProjects();
+            if (state.disposed) return;
+            const launch = typeof ctx.path === 'string' ? ctx.path.trim() : '';
+            const last = readStore(LAST_PROJECT_KEY);
+            if (launch) await openPath(launch, { ask: false });
+            else if (last) await openPath(last, { ask: false, quiet: true });
+            if (state.disposed) return;
+            updateEmpty();
+            syncButtons();
+        }
+
+        function disposeApp() {
+            if (state.disposed) return;
+            state.disposed = true;
+            state.token += 1;
+            clearTimeout(state.flashTimer);
+            if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, null);
+            [runner, consolePanel, examples].forEach(part => {
+                try {
+                    if (part && typeof part.dispose === 'function') part.dispose();
+                } catch (err) {
+                    console.warn('WasBas: a panel failed to dispose', err);
+                }
+            });
+            if (editor && typeof editor.destroy === 'function') {
+                try {
+                    editor.destroy();
+                } catch (err) {
+                    console.warn('WasBas: the editor failed to dispose', err);
+                }
+            }
+            editor = null;
+            root.remove();
+        }
+
+        const storedProfile = readStore(PROFILE_KEY);
+        nodes.profile.value = PROFILES.indexOf(storedProfile) >= 0 ? storedProfile : 'ide';
+        nodes.profile.addEventListener('change', () => writeStore(PROFILE_KEY, currentProfile()));
+        root.addEventListener('click', onClick);
+        root.addEventListener('keydown', onKeydown);
+        if (typeof ctx.setWindowBeforeClose === 'function') ctx.setWindowBeforeClose(windowId, confirmClose);
+        syncButtons();
+        startEditor();
+        act(() => examples.refresh());
+        act(start);
+
+        return {
+            openPath: target => act(() => openPath(target, { ask: true })),
+            dispose: disposeApp
+        };
+    }
+
+    function render(container, windowId, ctx) {
+        dispose(windowId);
+        if (!container) return;
+        instances.set(windowId, createApp(container, windowId, ctx));
+    }
+
+    function dispose(windowId) {
+        const app = instances.get(windowId);
+        if (!app) return;
+        instances.delete(windowId);
+        app.dispose();
+    }
+
+    // open answers the desktop's reuse branch: an already open WasBas window gets a new launch path.
+    function open(windowId, launch) {
+        const app = instances.get(windowId);
+        if (app && launch && typeof launch.path === 'string' && launch.path) app.openPath(launch.path);
+    }
+
+    window.WasBasApp = { render, dispose, open };
+})();
