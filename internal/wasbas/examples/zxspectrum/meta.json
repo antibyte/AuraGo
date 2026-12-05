@@ -1,0 +1,13 @@
+{
+  "id": "zxspectrum",
+  "order": 16,
+  "tags": ["emulator", "retro", "performance"],
+  "title": {
+    "en": "ZX Spectrum 48K",
+    "de": "ZX Spectrum 48K"
+  },
+  "description": {
+    "en": "A complete ZX Spectrum 48K emulator with a Z80 CPU, ULA video and keyboard that boots the original 48K ROM (© Amstrad, distributed with their permission for emulator use) and runs real BASIC; F1 types and runs a demo program, F2 resets, F3 toggles turbo.",
+    "de": "Ein vollständiger ZX-Spectrum-48K-Emulator mit Z80-Prozessor, ULA-Video und Tastatur, der das Original-48K-ROM bootet (© Amstrad, mit deren Erlaubnis für Emulatoren verbreitet) und echtes BASIC ausführt; F1 tippt und startet ein Demoprogramm, F2 setzt zurück, F3 schaltet Turbo um."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "raytracer",
+  "order": 15,
+  "tags": ["graphics", "math", "performance"],
+  "title": {
+    "en": "Raytracer",
+    "de": "Raytracer"
+  },
+  "description": {
+    "en": "A realtime raytracer in plain BASIC: chrome and coloured spheres, a checkered floor, a moving light with hard shadows and reflections of reflections; keys 1, 2 and 3 pick 160x90, 320x180 or 640x360, the arrows orbit and zoom, space pauses.",
+    "de": "Ein Echtzeit-Raytracer in reinem BASIC: Chrom- und Farbkugeln, ein Schachbrettboden, ein bewegtes Licht mit harten Schatten und Spiegelungen von Spiegelungen; die Tasten 1, 2 und 3 wählen 160x90, 320x180 oder 640x360, die Pfeiltasten drehen und zoomen, die Leertaste pausiert."
+  }
+}

@@ -30,10 +30,10 @@ import (
 var update = flag.Bool("update", false, "rewrite expect.out, expect.screen and expect.log from the L1 interpreter run")
 
 // galleryIDs is the order of the demo gallery (Part 0 section 9.1).
-var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm"}
+var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight"}
 
 // wantDemos is the size of the gallery (Part 0 section 9.3).
-const wantDemos = 14
+const wantDemos = 17
 
 // pendingDemos are gallery demos whose folders a later task of the P3 Part E
 // plan adds; the gallery checks skip them. E3 leaves this map empty.

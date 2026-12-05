@@ -1,0 +1,13 @@
+{
+  "id": "voxelflight",
+  "order": 17,
+  "tags": ["graphics", "terrain", "performance"],
+  "title": {
+    "en": "Voxel Flight",
+    "de": "Voxel-Flug"
+  },
+  "description": {
+    "en": "Glide over a generated landscape of islands, forests and snowy peaks, drawn column by column with fog and shimmering water; left and right turn, up and down climb or descend, W and S change the speed, 1 and 2 pick 320x200 or 640x400.",
+    "de": "Gleite über eine erzeugte Landschaft aus Inseln, Wäldern und verschneiten Gipfeln, spaltenweise mit Nebel und glitzerndem Wasser gezeichnet; links und rechts lenken, hoch und runter steigen oder sinken, W und S ändern das Tempo, 1 und 2 wählen 320x200 oder 640x400."
+  }
+}
