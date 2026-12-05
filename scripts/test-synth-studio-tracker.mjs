@@ -1037,6 +1037,46 @@ try {
 }
 }
 
+async function p5Companions() {
+const U = loadUmd('ui/js/desktop/apps/synth-studio-tracker-uade.js');
+const api = Object.keys(U).length ? U : globalThis.SynthStudioTrackerUade;
+const calls = [];
+const smpl = { name: 'smpl.tktest', bytes: new Uint8Array(4) };
+const ctx = (o) => ({
+    tr: (k, p) => k + (p ? ':' + JSON.stringify(p) : ''),
+    notice: (t) => calls.push(['notice', t]),
+    confirm: async (title, text) => { calls.push(['confirm', title, text]); return o.confirm; },
+    files: {
+        siblings: async (path, names) => { calls.push(['siblings', path, names]); return o.siblings || []; },
+        upload: async (q) => { calls.push(['upload', q]); return o.upload || null; }
+    },
+    host: { renderer: () => ({ discover: async (r) => (r.files.some((f) => f.name.toLowerCase() === 'smpl.tktest') ? [] : ['smpl.tktest']) }) }
+});
+const req = (path) => ({ bytes: new Uint8Array(8), name: 'mdat.tktest', path, files: [] });
+let r = await api.companions(ctx({ siblings: [smpl] }), req('Documents/Synth Studio/mdat.tktest'));
+assert.deepEqual([r.files.map((f) => f.name), r.missing], [['smpl.tktest'], []], 'dialog open: the sibling file is used');
+assert.deepEqual(calls.find((c) => c[0] === 'siblings').slice(1), ['Documents/Synth Studio/mdat.tktest', ['smpl.tktest']]);
+assert.ok(!calls.some((c) => c[0] === 'confirm'), 'no upload prompt when the folder has the file');
+assert.ok(calls.some((c) => c[0] === 'notice' && c[1] === 'tk_uade_found:{"files":"smpl.tktest"}'));
+calls.length = 0;
+r = await api.companions(ctx({ confirm: true, upload: [{ name: 'SMPL.TKTEST', bytes: new Uint8Array(4) }, { name: 'notes.txt', bytes: new Uint8Array(1) }] }), req(''));
+assert.deepEqual([r.files.map((f) => f.name), r.missing], [['smpl.tktest'], []], 'upload: the requested file is taken under its requested name');
+assert.deepEqual(calls.find((c) => c[0] === 'confirm').slice(1), ['tk_uade_upload_title', 'tk_uade_upload_text:{"files":"smpl.tktest"}']);
+calls.length = 0;
+r = await api.companions(ctx({ confirm: false }), req(''));
+assert.deepEqual([r.files, r.missing], [[], ['smpl.tktest']], 'declined: the name stays missing');
+assert.ok(!calls.some((c) => c[0] === 'upload'), 'no upload after a decline');
+}
+
+function p5PlayerHook() {
+const player = fs.readFileSync('ui/js/desktop/apps/synth-studio-tracker-player.js', 'utf8');
+assert.ok(player.includes("if (e === 'uade' && root.SynthStudioTrackerUade) companions = (await root.SynthStudioTrackerUade.companions(v, {"), 'the player collects UADE companions before the Worker check');
+const bundles = fs.readFileSync('scripts/build-ui-bundles.js', 'utf8');
+const uade = bundles.indexOf("'ui/js/desktop/apps/synth-studio-tracker-uade.js'");
+const playerAt = bundles.indexOf("'ui/js/desktop/apps/synth-studio-tracker-player.js'");
+assert.ok(uade > 0 && playerAt > uade, 'the companion module sits before the player in the tracker bundle');
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -1065,6 +1105,8 @@ async function main() {
     await p6Demos();
     await p5WorkerDiscover();
     await p5Worklet();
+    await p5Companions();
+    await p5PlayerHook();
     console.log('synth-studio-tracker: all checks passed');
 }
 

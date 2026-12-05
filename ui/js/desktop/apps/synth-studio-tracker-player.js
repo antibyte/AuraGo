@@ -244,7 +244,7 @@
           const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
           const label = String(name || 'module');
           if (data.length > MAX_FILE_BYTES) { say(tr('tk_pl_err_too_large', { name: label }), 'error'); return false; }
-          const companions = Array.isArray(o.files) ? o.files.filter((f) => f && f.name && f.bytes) : [];
+          let companions = Array.isArray(o.files) ? o.files.filter((f) => f && f.name && f.bytes) : [];
           busy = true;
           sync();
           if (v.view() !== 'player') v.setView('player');
@@ -258,6 +258,7 @@
               // says nothing else changes when a file cannot be opened.
               for (const e of engines) {
                   try {
+                      if (e === 'uade' && root.SynthStudioTrackerUade) companions = (await root.SynthStudioTrackerUade.companions(v, { bytes: data, name: label, path: String(o.path || ''), files: companions })).files;
                       await rend.info({ engine: e, bytes: copy(data), flags: 0, files: companions, name: label });
                       engine = e;
                       break;
