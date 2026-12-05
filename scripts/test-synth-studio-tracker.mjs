@@ -170,10 +170,51 @@ async function openmptEdit() {
     eng.destroy(h);
 }
 
+// 72-byte AHX (THX v0) tune: 1 position, track 1 = four sawtooth notes on channel 0, 1 instrument.
+function buildTestAhx() {
+    const head = [84, 72, 88, 0, 0, 60, 0x80, 1, 0, 0, 4, 1, 1, 0];
+    const positions = [1, 0, 0, 0, 0, 0, 0, 0];
+    const track = [100, 0x10, 0, 100, 0x10, 0, 100, 0x10, 0, 100, 0x10, 0];
+    const instrument = [64, 0x03, 1, 64, 1, 64, 200, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0x20, 0x20, 0, 0, 1, 1, 0x01, 0x00, 0, 0];
+    const text = (s) => [...s].map((c) => c.charCodeAt(0)).concat([0]);
+    return Uint8Array.from([...head, ...positions, ...track, ...instrument, ...text('TK test'), ...text('saw')]);
+}
+
+async function hvlSmoke() {
+    const eng = await loadEngine('hvl');
+    assert.equal(eng.name, 'hvl');
+    const ahx = buildTestAhx();
+    assert.equal(ahx.length, 72);
+    assert.ok(Abi.isHvlBytes(ahx));
+    const h = eng.create(44100);
+    eng.load(h, ahx, Abi.LOAD.PLAYER);
+    const info = Abi.readInfo(eng, h);
+    assert.equal(info.type, 'ahx');
+    assert.equal(info.title, 'TK test');
+    assert.equal(info.channels, 4);
+    assert.equal(info.subsongs, 1);
+    assert.deepEqual(info.instrumentNames, ['saw']);
+    assert.equal(info.seekable, false);
+    assert.equal(info.duration, -1);
+    eng.setPlaying(h, true);
+    assert.ok(rms(renderSeconds(eng, h, 1, 44100)) > 0.01, 'hvl audible');
+    assert.throws(() => eng.seekSeconds(h, 1), (e) => e.code === Abi.ERR.UNSUPPORTED);
+    eng.setCtl(h, Abi.CTL.LOOP, 0);
+    eng.selectSubsong(h, 0);
+    eng.setPlaying(h, true);
+    let total = 0, frames;
+    do { frames = eng.render(h, 4096).frames; total += frames; } while (frames === 4096 && total < 44100 * 3);
+    assert.ok(eng.isEnded(h) && total < 44100 * 3, 'hvl once mode ends, frames ' + total);
+    assert.equal(eng.string(0, Abi.STR.EXTENSIONS), 'ahx;hvl;thx');
+    assert.throws(() => eng.load(h, new Uint8Array(72), 0), (e) => e.code === Abi.ERR.FORMAT);
+    eng.destroy(h);
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
     await openmptEdit();
+    await hvlSmoke();
     console.log('synth-studio-tracker: all checks passed');
 }
 

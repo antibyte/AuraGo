@@ -255,7 +255,7 @@
             channels(h) { return check(ex.tk_get_num_channels(h), 'channels'); },
             duration(h) {
                 const d = ex.tk_get_duration_seconds(h);
-                if (d === ERR.STATE || d === ERR.ARG || d === ERR.INTERNAL) throw new TkError(d, 'duration');
+                if (d === ERR.STATE || d === ERR.INTERNAL) throw new TkError(d, 'duration');
                 return d < 0 ? -1 : d;
             },
             subsongs(h) { return check(ex.tk_get_num_subsongs(h), 'subsongs'); },
