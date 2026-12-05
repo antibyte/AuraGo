@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/types"
 )
 
@@ -28,15 +29,35 @@ var rtlibStmt = map[string]bool{
 var hostNames = "print_str print_zone cls locate color width input_line inkey sleep timer slice rt_error end " +
 	"math_sin math_cos math_tan math_atan math_exp math_log math_pow fmt_f64 fmt_f32 parse_f64 res_i32 res_f64 res_str"
 
-var intrinsics = "len abs sgn int fix cint clng csng cdbl min max lbound ubound"
+var intrinsics = "len abs sgn int fix cint clng csng cdbl min max lbound ubound rgb"
+
+// p3Graphics, p3Input and p3Sound are the P3 builtins in table order (P3 Part 0 section 4.2).
+const p3Graphics = "Screen ScreenWidth ScreenHeight PSet Line Rect Circle Ellipse Triangle LineWidth SetAlpha SetBlend TextSize DrawText " +
+	"Camera CameraOff LoadImage CreateImage FreeImage ImageWidth ImageHeight SetFrames DrawImage DrawSprite SetPixel GetPixel " +
+	"Flip SetFPS DeltaTime FixedStep Millisecs RGB"
+
+const p3Input = "KeyDown KeyHit MouseX MouseY MouseZ MouseDown MouseHit JoyCount JoyDown JoyAxis TouchCount TouchX TouchY"
+
+const p3Sound = "LoadSound PlaySound StopSound FreeSound Sound Beep"
+
+// p3Order is the P3 part of the table order: graphics, input with one KEY_
+// constant per host.Keys row, then sound.
+func p3Order() string {
+	keys := make([]string, len(host.Keys))
+	for i, k := range host.Keys {
+		keys[i] = "KEY_" + k.Name
+	}
+	return p3Graphics + " " + p3Input + " " + strings.Join(keys, " ") + " " + p3Sound
+}
 
 func TestTableOrder(t *testing.T) {
 	names := make([]string, len(All))
 	for i, b := range All {
 		names[i] = b.Name
 	}
-	if got := strings.Join(names, " "); got != tableOrder {
-		t.Fatalf("All =\n%s\nwant\n%s", got, tableOrder)
+	want := tableOrder + " " + p3Order()
+	if got := strings.Join(names, " "); got != want {
+		t.Fatalf("All =\n%s\nwant\n%s", got, want)
 	}
 }
 
@@ -56,17 +77,22 @@ func TestLookup(t *testing.T) {
 }
 
 func TestRegistryInvariants(t *testing.T) {
-	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true}
-	host := map[string]bool{}
+	cats := map[string]bool{"string": true, "math": true, "console": true, "array": true, "data": true, "control": true, "constant": true, "graphics": true, "input": true, "sound": true}
+	known := map[string]bool{}
 	for _, n := range strings.Fields(hostNames) {
-		host["wb."+n] = true
+		known["wb."+n] = true
+	}
+	for _, imp := range host.Registry {
+		if imp.Phase == 3 {
+			known[imp.Module+"."+imp.Name] = true
+		}
 	}
 	intr := map[string]bool{}
 	for _, n := range strings.Fields(intrinsics) {
 		intr[n] = true
 	}
 	for _, b := range All {
-		if b.DocEN == "" || b.Phase != 1 || !cats[b.Category] || len(b.Overloads) == 0 {
+		if b.DocEN == "" || (b.Phase != 1 && b.Phase != 3) || !cats[b.Category] || len(b.Overloads) == 0 {
 			t.Errorf("%s: doc %q phase %d category %q overloads %d", b.Name, b.DocEN, b.Phase, b.Category, len(b.Overloads))
 		}
 		if (b.Kind == ConstKind) != (b.Const != nil) {
@@ -88,7 +114,7 @@ func TestRegistryInvariants(t *testing.T) {
 					t.Errorf("%s: rtlib target %q (stmt %v) is not frozen", b.Name, o.Target, o.Stmt)
 				}
 			case BindHost:
-				if !host[o.Target] {
+				if !known[o.Target] {
 					t.Errorf("%s: unknown host import %q", b.Name, o.Target)
 				}
 			case BindIntrinsic:
@@ -184,5 +210,55 @@ func TestDollarAliases(t *testing.T) {
 	want := []string{"Chr$", "InKey$", "LCase$", "LTrim$", "Left$", "Mid$", "RTrim$", "Right$", "Space$", "Str$", "String$", "Trim$", "UCase$"}
 	if strings.Join(got, " ") != strings.Join(want, " ") {
 		t.Errorf("$ aliases = %v, want %v", got, want)
+	}
+}
+
+// TestP3Bindings checks every Phase 3 builtin against the host registry: the
+// target exists and is Phase 3, and Stmt/ErrCode/params/Suspends agree (P3-12).
+func TestP3Bindings(t *testing.T) {
+	n := 0
+	bound := map[string]bool{}
+	for _, b := range All {
+		if b.Phase != 3 {
+			continue
+		}
+		n++
+		for _, o := range b.Overloads {
+			if o.Bind != BindHost {
+				continue
+			}
+			imp, ok := host.Lookup(o.Target)
+			if !ok || imp.Phase != 3 {
+				t.Errorf("%s: target %q is not a Phase 3 import", b.Name, o.Target)
+				continue
+			}
+			bound[o.Target] = true
+			want := len(o.Params)
+			if imp.Stmt {
+				want++
+			}
+			if o.ErrCode != imp.ErrCode || (o.Stmt && !o.ErrCode) != imp.Stmt || len(imp.Params) != want || b.Suspends != imp.Suspends {
+				t.Errorf("%s: overload %+v does not fit %+v", b.Name, o, imp)
+			}
+		}
+	}
+	if n != 131 {
+		t.Errorf("%d Phase 3 builtins, want 131 (51 + 80 key constants)", n)
+	}
+	cls := Lookup("Cls")
+	if len(cls.Overloads) != 2 || cls.Overloads[1].Target != "wb_gfx.clear" || len(cls.Overloads[1].Params) != 1 || cls.Overloads[1].Stmt || cls.DocEN != "Clears the text screen; with a colour it clears the graphics screen." {
+		t.Errorf("Cls = %+v", cls)
+	}
+	bound["wb_gfx.clear"] = true
+	for _, imp := range host.Registry {
+		if imp.Phase == 3 && !bound[imp.Module+"."+imp.Name] {
+			t.Errorf("import %s.%s has no builtin", imp.Module, imp.Name)
+		}
+	}
+	if k := Lookup("KEY_RIGHT"); k == nil || k.Kind != ConstKind || k.Const.I != 205 || k.Const.Type != types.TInteger || k.Category != "input" {
+		t.Errorf("KEY_RIGHT = %+v", k)
+	}
+	if r := Lookup("Rect").Overloads[0]; len(r.Params) != 6 || r.Params[5].Type != types.TBoolean || r.Params[5].Default.I != -1 {
+		t.Errorf("Rect = %+v", r)
 	}
 }

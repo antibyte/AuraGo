@@ -48,7 +48,7 @@ func TestStatementErrors(t *testing.T) {
 		{"Print 1 )", "WB1012@1:9"},
 		{"GoSub 10", "WB4001@1:1"},
 		{"'$DIALECT: QB", "WB4001@1:1"},
-		{"Line (1, 2)", "WB4001@1:1"},
+		{"Line 1, 2, 3, 4, 5", ""},
 		{"Option Strict", "WB1025@1:8"},
 		{"x = 1\nOption Explicit Off", "WB1026@2:1"},
 		{"End If", "WB1014@1:1"},

@@ -50,7 +50,8 @@ type Overload struct {
 	ErrCode bool
 }
 
-// Builtin is one registry entry. Phase is 1 in P1; DocEN is required.
+// Builtin is one registry entry. Phase is 1 for the P1 builtins and 3 for the P3
+// media builtins; DocEN is required.
 type Builtin struct {
 	Name      string
 	Aliases   []string
@@ -74,6 +75,9 @@ func collect() []*Builtin {
 	all = append(all, mathBuiltins()...)
 	all = append(all, consoleBuiltins()...)
 	all = append(all, arrayBuiltins()...)
+	all = append(all, gfxBuiltins()...)
+	all = append(all, inputBuiltins()...)
+	all = append(all, soundBuiltins()...)
 	return all
 }
 
@@ -110,6 +114,11 @@ func optArg(name string, t types.Type, def int64) Param {
 	return Param{Name: name, Type: t, Optional: true, Default: &types.ConstValue{Type: t, I: def}}
 }
 
+// optArgF is optArg for a floating-point default.
+func optArgF(name string, t types.Type, def float64) Param {
+	return Param{Name: name, Type: t, Optional: true, Default: &types.ConstValue{Type: t, F: def}}
+}
+
 func ov(bind BindKind, target string, result types.Type, params ...Param) Overload {
 	return Overload{Params: params, Result: result, Bind: bind, Target: target}
 }
@@ -139,5 +148,13 @@ func constant(name, value, doc string) *Builtin {
 	b := fn(name, "constant", doc, nil, ov(BindConst, name, tStr))
 	b.Kind = ConstKind
 	b.Const = &types.ConstValue{Type: types.TString, S: value}
+	return b
+}
+
+// intConstant is an Integer constant builtin of the given category.
+func intConstant(name string, value int64, category, doc string) *Builtin {
+	b := fn(name, category, doc, nil, ov(BindConst, name, tI))
+	b.Kind = ConstKind
+	b.Const = &types.ConstValue{Type: types.TInteger, I: value}
 	return b
 }

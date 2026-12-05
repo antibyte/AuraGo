@@ -349,6 +349,9 @@ func (fs *fnState) builtinCall(c *sema.Call) (*ir.Value, types.Type) {
 		}
 		return fs.rt(ov.Target, args...), ov.Result
 	case builtins.BindHost:
+		if ov.Stmt && !ov.ErrCode {
+			args = append(args, fs.stmtVal()) // P3-12: the host raises the error itself
+		}
 		v := fs.host(ov.Target, args...)
 		if ov.ErrCode {
 			fs.raiseIfNonZero(v)
@@ -428,6 +431,11 @@ func (fs *fnState) intrinsic(name string, args []*ir.Value, ts []types.Type) (*i
 		return fs.convert(x, t, types.TSingle), types.TSingle
 	case "cdbl":
 		return fs.convert(x, t, types.TDouble), types.TDouble
+	case "rgb":
+		mask := func(v *ir.Value) *ir.Value { return fs.v(ir.OpAnd, ir.I32, v, fs.i32(255)) }
+		r := fs.v(ir.OpShl, ir.I32, mask(x), fs.i32(16))
+		g := fs.v(ir.OpShl, ir.I32, mask(args[1]), fs.i32(8))
+		return fs.v(ir.OpOr, ir.I32, fs.v(ir.OpOr, ir.I32, r, g), mask(args[2])), types.TInteger
 	case "min", "max":
 		y := args[1]
 		op := ir.OpLt

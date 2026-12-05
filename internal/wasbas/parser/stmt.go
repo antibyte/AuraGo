@@ -296,9 +296,10 @@ func parseLine(p *parser) ast.Stmt {
 	t := p.next()
 	if t.Kind == lexer.LINE {
 		if p.kind() != lexer.INPUT {
-			p.errorAt(t.Span, "WB4001", "feature", "Line graphics")
-			p.skipToEOS()
-			return p.bad(t)
+			// Line graphics (P3): a call of the builtin Sub Line, the AST "Foo a, b" gets.
+			name := &ast.Ident{Base: ast.Base{S: t.Span}, Name: t.Text}
+			args := p.parseBareArgs()
+			return &ast.CallStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Name: name, Args: args}
 		}
 		p.next()
 	}

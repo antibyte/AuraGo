@@ -11,7 +11,7 @@ import (
 	"aurago/internal/wasbas/types"
 )
 
-var intrinsics = map[string]bool{"len": true, "abs": true, "sgn": true, "int": true, "fix": true, "cint": true, "clng": true, "csng": true, "cdbl": true, "min": true, "max": true, "lbound": true, "ubound": true}
+var intrinsics = map[string]bool{"len": true, "abs": true, "sgn": true, "int": true, "fix": true, "cint": true, "clng": true, "csng": true, "cdbl": true, "min": true, "max": true, "lbound": true, "ubound": true, "rgb": true}
 
 func hostVal(t types.Type) host.ValType {
 	if t == nil {
@@ -80,7 +80,11 @@ func TestBuiltinBindings(t *testing.T) {
 					t.Errorf("%s: not a host import", where)
 					continue
 				}
-				if len(imp.Params) != len(ov.Params) || imp.ErrCode != ov.ErrCode || imp.Suspends != b.Suspends {
+				want := len(ov.Params)
+				if imp.Stmt {
+					want++
+				}
+				if len(imp.Params) != want || imp.ErrCode != ov.ErrCode || imp.Stmt != (ov.Stmt && !ov.ErrCode) || imp.Suspends != b.Suspends {
 					t.Errorf("%s: import %+v does not match the overload", where, imp)
 					continue
 				}

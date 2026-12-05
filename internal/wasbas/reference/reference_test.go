@@ -100,7 +100,7 @@ func TestBuiltinSignatures(t *testing.T) {
 		{"Mid", []string{"Mid(s As String, start As Integer) As String", "Mid(s As String, start As Integer, length As Integer) As String"}},
 		{"Rnd", []string{"Rnd As Double", "Rnd(x As Double) As Double"}},
 		{"Sleep", []string{"Sleep ms As Integer = -1"}},
-		{"Cls", []string{"Cls"}},
+		{"Cls", []string{"Cls", "Cls color As Integer"}},
 		{"Locate", []string{"Locate row As Integer = -1, col As Integer = -1"}},
 		{"LBound", []string{"LBound(a(), dimension As Integer = 1) As Integer"}},
 		{"CRLF", []string{"CRLF As String"}},

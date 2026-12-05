@@ -245,6 +245,55 @@ func TestEndToEndPrograms(t *testing.T) {
 	}
 }
 
+// TestP3StatementsCompile builds two programs at L2 (IDE-Run), P3 Part 0 sections 4.1 and 4.3:
+//   - Line 1, 2, 3, 4, 5 next to Line Input compiles with no diagnostic and emits wb_gfx.line;
+//   - LoadImage at L2 fetches its result through wb.res_i32.
+func TestP3StatementsCompile(t *testing.T) {
+	cases := []struct {
+		src     string
+		imports []string
+		modules []string
+	}{
+		{"Dim s As String\nLine Input s\nLine 1, 2, 3, 4, 5\nPrint s\n", []string{"wb.input_line", "wb_gfx.line"}, []string{"core", "console", "gfx2d"}},
+		{"Dim img As Integer = LoadImage(\"assets/a.png\")\nIf KeyDown(KEY_SPACE) Then Flip\nPrint ImageWidth(img)\n", []string{"wb_gfx.load_image", "wb.res_i32", "wb_in.key_down", "wb_gfx.flip"}, []string{"core", "console", "gfx2d", "input"}},
+	}
+	for _, c := range cases {
+		res := sema.CheckSource("main.bas", c.src, sema.DefaultOptions())
+		if len(res.Diags) != 0 {
+			t.Fatalf("%q: diagnostics %+v", c.src, res.Diags)
+		}
+		m, diags := lower.Program(res)
+		if len(diags) > 0 || m == nil {
+			t.Fatalf("%q: lower: %+v", c.src, diags)
+		}
+		if err := opt.Run(m, opt.DefaultOptions()); err != nil {
+			t.Fatalf("%q: opt: %v", c.src, err)
+		}
+		if err := resume.Lower(m, resume.Options{Profile: ir.ProfileIDERun}); err != nil {
+			t.Fatalf("%q: resume.Lower: %v", c.src, err)
+		}
+		out, err := Emit(m, Options{Profile: ir.ProfileIDERun})
+		if err != nil {
+			t.Fatalf("%q: Emit: %v", c.src, err)
+		}
+		if err := wasm.Validate(out.Wasm); err != nil {
+			t.Fatalf("%q: Validate: %v", c.src, err)
+		}
+		have := map[string]bool{}
+		for _, imp := range out.Imports {
+			have[imp] = true
+		}
+		for _, want := range c.imports {
+			if !have[want] {
+				t.Errorf("%q: imports %v lack %s", c.src, out.Imports, want)
+			}
+		}
+		if !reflect.DeepEqual(out.Modules, c.modules) {
+			t.Errorf("%q: modules %v, want %v", c.src, out.Modules, c.modules)
+		}
+	}
+}
+
 // TestModulesFollowJSFiles checks the fixed module order of P3 Part 0 section 4.4:
 // Flip and KeyDown imports give core, gfx2d, input.
 func TestModulesFollowJSFiles(t *testing.T) {
