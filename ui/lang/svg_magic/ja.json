@@ -29,7 +29,7 @@
   "svg_magic.state.timed_out": "変換がタイムアウトしました。",
   "svg_magic.state.invalid_image": "16 MiB 以下、2400 万画素以下の有効な PNG または JPEG を 1 枚選んでください。",
   "svg_magic.state.invalid_svg": "モデルが完全で安全な SVG を生成できませんでした。",
-  "svg_magic.state.vram_low": "5 GB 以上の VRAM が必要です。GPU メモリを確保して再試行してください。",
+  "svg_magic.state.vram_low": "5 GB 以上の VRAM が必要です。",
   "svg_magic.state.gpu_unavailable": "対応する CUDA または Vulkan GPU がありません。",
   "svg_magic.state.runtime_failed": "SVG 実行環境が応答しません。状態を確認して再試行してください。",
   "svg_magic.state.output_limit": "SVG が出力上限を超えました。より単純な画像を試してください。",

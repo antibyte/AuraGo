@@ -29,7 +29,7 @@
   "svg_magic.state.timed_out": "Převod trval příliš dlouho.",
   "svg_magic.state.invalid_image": "Vyberte jeden platný PNG nebo JPEG do 16 MiB a 24 megapixelů.",
   "svg_magic.state.invalid_svg": "Model nevytvořil úplné a bezpečné SVG.",
-  "svg_magic.state.vram_low": "Je potřeba alespoň 5 GB VRAM. Uvolněte grafickou paměť a zkuste to znovu.",
+  "svg_magic.state.vram_low": "Je potřeba alespoň 5 GB VRAM.",
   "svg_magic.state.gpu_unavailable": "Není k dispozici kompatibilní GPU s CUDA nebo Vulkanem.",
   "svg_magic.state.runtime_failed": "Běhové prostředí SVG neodpovědělo. Zkontrolujte stav a zkuste to znovu.",
   "svg_magic.state.output_limit": "SVG překročilo limit výstupu. Zkuste jednodušší obrázek.",

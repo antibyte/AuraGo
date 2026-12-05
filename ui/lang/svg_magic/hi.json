@@ -29,7 +29,7 @@
   "svg_magic.state.timed_out": "बदलाव में बहुत समय लगा।",
   "svg_magic.state.invalid_image": "16 MiB और 24 मेगापिक्सेल तक की एक मान्य PNG या JPEG चुनें।",
   "svg_magic.state.invalid_svg": "मॉडल ने पूरी और सुरक्षित SVG नहीं बनाई।",
-  "svg_magic.state.vram_low": "कम से कम 5 GB VRAM चाहिए। GPU मेमोरी खाली करके फिर कोशिश करें।",
+  "svg_magic.state.vram_low": "कम से कम 5 GB VRAM चाहिए।",
   "svg_magic.state.gpu_unavailable": "संगत CUDA या Vulkan GPU उपलब्ध नहीं है।",
   "svg_magic.state.runtime_failed": "SVG रनटाइम ने जवाब नहीं दिया। स्थिति जाँचकर फिर कोशिश करें।",
   "svg_magic.state.output_limit": "SVG ने आउटपुट सीमा पार की। कोई सरल छवि आज़माएँ।",

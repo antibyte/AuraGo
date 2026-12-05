@@ -51,17 +51,49 @@ func TestSVGSetupReportsFailingPhaseAndRetry(t *testing.T) {
 
 func TestSVGSetupDistinguishesGPUFailure(t *testing.T) {
 	for _, tt := range []struct {
-		err    error
-		device Device
-		want   string
+		err  error
+		want string
 	}{
-		{ErrRuntime, Device{}, "gpu_probe_failed"},
-		{context.DeadlineExceeded, Device{}, "gpu_probe_timed_out"},
-		{ErrVRAM, Device{TotalMiB: 4999, FreeMiB: 4500}, "vram_low"},
-		{ErrVRAM, Device{TotalMiB: 5000, FreeMiB: 4499}, "vram_busy"},
+		{ErrRuntime, "gpu_probe_failed"},
+		{context.DeadlineExceeded, "gpu_probe_timed_out"},
+		{ErrVRAM, "vram_low"},
+		{ErrVRAMBusy, "vram_busy"},
+		{runtimeError(t.Context(), "vulkan", "error: out of memory", ErrRuntime), "vram_busy"},
 	} {
-		if got := setupErrorCode(tt.err, setupGPU, tt.device); got != tt.want {
-			t.Errorf("%v on %+v: %s, want %s", tt.err, tt.device, got, tt.want)
+		if got := setupErrorCode(tt.err, setupGPU); got != tt.want {
+			t.Errorf("%v: %s, want %s", tt.err, got, tt.want)
 		}
+	}
+}
+
+func TestSVGConversionVRAMFailureReopensSetup(t *testing.T) {
+	var manager Manager
+	dir := t.TempDir()
+	if !manager.begin(dir, "installing") {
+		t.Fatal("setup was not admitted")
+	}
+	manager.finishSetup(nil)
+	if !manager.begin(dir, "preparing") {
+		t.Fatal("conversion was not admitted")
+	}
+	manager.status.Device = Device{Backend: "vulkan", Name: "AMD Radeon Graphics", TotalMiB: 8192, FreeMiB: 7}
+	err := &runtimeSetupFailure{setupGPU, "vulkan", ErrVRAMBusy}
+	manager.finishConversion(err)
+	failed := manager.Status(dir)
+	if manager.prepared || !manager.NeedsSetup(dir) || failed.State != "setup_failed" ||
+		failed.Setup.Phase != setupGPU || failed.Setup.Backend != "vulkan" ||
+		failed.Setup.Error != "vram_busy" || Code(err) != "vram_busy" || failed.Device.FreeMiB != 7 {
+		t.Fatalf("conversion retained stale readiness: %+v", failed)
+	}
+	if !manager.begin(dir, "installing") {
+		t.Fatal("setup could not retry")
+	}
+	manager.finishSetup(nil)
+	if !manager.begin(dir, "preparing") {
+		t.Fatal("conversion could not start after recovery")
+	}
+	manager.finishConversion(&runtimeSetupFailure{setupGPU, "vulkan", context.Canceled})
+	if setup := manager.Status(dir).Setup; !manager.prepared || setup.Phase != setupReady || setup.Error != "" {
+		t.Fatalf("user cancellation revoked readiness: %+v", setup)
 	}
 }

@@ -50,6 +50,7 @@ func (m *Manager) finishSetup(err error) {
 	if errors.As(err, &runtimeFailure) {
 		m.setup.Phase = runtimeFailure.phase
 		m.setup.Backend = runtimeFailure.backend
+		m.setup.Asset = ""
 	}
 	var assetError *llamacpp.SVGPackageError
 	if errors.As(err, &assetError) {
@@ -62,7 +63,7 @@ func (m *Manager) finishSetup(err error) {
 	case errors.Is(err, context.Canceled):
 		m.setup = SetupStatus{Phase: setupWaiting}
 	default:
-		m.setup.Error = setupErrorCode(err, m.setup.Phase, m.status.Device)
+		m.setup.Error = setupErrorCode(err, m.setup.Phase)
 	}
 	m.mu.Unlock()
 	m.finish(err)
@@ -73,7 +74,7 @@ func SetupRetryable(err error) bool {
 	return err != nil && !errors.Is(err, llamacpp.ErrSVGPlatform) && !errors.Is(err, llamacpp.ErrSVGPackageMissing)
 }
 
-func setupErrorCode(err error, phase string, device Device) string {
+func setupErrorCode(err error, phase string) string {
 	var assetErr *llamacpp.SVGPackageError
 	switch {
 	case errors.Is(err, llamacpp.ErrSVGPlatform):
@@ -88,8 +89,6 @@ func setupErrorCode(err error, phase string, device Device) string {
 		return "setup_timed_out"
 	case phase == setupGPU && errors.Is(err, ErrRuntime):
 		return "gpu_probe_failed"
-	case errors.Is(err, ErrVRAM) && device.TotalMiB >= llamacpp.SVGMinimumVRAMMiB:
-		return "vram_busy"
 	case !errors.Is(err, context.Canceled) && errors.As(err, &assetErr):
 		return "runtime_package_failed"
 	default:

@@ -269,8 +269,10 @@
                 if (active === job) active = null;
                 if (!life.signal.aborted) {
                     if (completion) feedback(completion);
+                    const memoryBlocked = completion === 'vram_busy' || completion === 'vram_low';
+                    if (memoryBlocked) runtime = null;
                     controls();
-                    refreshStatus(false);
+                    refreshStatus(memoryBlocked);
                 }
             }
         }

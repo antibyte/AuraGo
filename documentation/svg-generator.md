@@ -8,6 +8,8 @@ The model download takes about 2.8 GB of disk space. The server GPU needs at lea
 On Linux, AuraGo can use reserved VRAM on an integrated AMD GPU when it can match
 the RADV device to a single AMD render node. Setup displays the available VRAM
 and retries automatically when the current allocation leaves too little free.
+If free VRAM drops before a conversion, Config and SVG Magic show the shortage
+and SVG Magic waits for the GPU check to pass again.
 
 ## Use SVG Magic
 

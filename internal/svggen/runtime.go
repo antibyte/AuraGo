@@ -27,6 +27,7 @@ import (
 var (
 	ErrNoGPU       = errors.New("gpu_unavailable")
 	ErrVRAM        = errors.New("vram_low")
+	ErrVRAMBusy    = errors.New("vram_busy")
 	ErrRuntime     = errors.New("runtime_failed")
 	ErrOutputLimit = errors.New("output_limit")
 	ErrModel       = errors.New("model_missing")
@@ -94,8 +95,11 @@ func availableDevice(output, backend, drmRoot string) (Device, error) {
 	if best.id == "" {
 		return best, ErrNoGPU
 	}
-	if best.TotalMiB < llamacpp.SVGMinimumVRAMMiB || best.FreeMiB < llamacpp.SVGMinimumFreeMiB {
+	if best.TotalMiB < llamacpp.SVGMinimumVRAMMiB {
 		return best, ErrVRAM
+	}
+	if best.FreeMiB < llamacpp.SVGMinimumFreeMiB {
+		return best, ErrVRAMBusy
 	}
 	return best, nil
 }
@@ -325,7 +329,7 @@ func runLocal(ctx context.Context, dataDir string, png []byte, update func(strin
 	}
 	baseURL := "http://127.0.0.1:" + portText
 	if err := waitReady(ctx, client, baseURL, child.Done()); err != nil {
-		return "", runtimeError(ctx, log.String(), err)
+		return "", runtimeError(ctx, device.Backend, log.String(), err)
 	}
 	if !gpuOffloaded(log.String(), device.id) {
 		return "", ErrNoGPU
@@ -333,19 +337,19 @@ func runLocal(ctx context.Context, dataDir string, png []byte, update func(strin
 	update("generating", device)
 	raw, err = complete(ctx, client, baseURL, key, png, outputTokens)
 	if err != nil {
-		return "", runtimeError(ctx, log.String(), err)
+		return "", runtimeError(ctx, device.Backend, log.String(), err)
 	}
 	return raw, nil
 }
 
-func runtimeError(ctx context.Context, log string, err error) error {
+func runtimeError(ctx context.Context, backend, log string, err error) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	lower := strings.ToLower(log)
 	if strings.Contains(lower, "out of memory") || strings.Contains(lower, "failed to allocate") ||
 		strings.Contains(lower, "erroroutofdevicememory") {
-		return ErrVRAM
+		return &runtimeSetupFailure{setupGPU, backend, ErrVRAMBusy}
 	}
 	return err
 }

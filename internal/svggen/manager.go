@@ -177,6 +177,21 @@ func (m *Manager) Convert(ctx context.Context, dataDir string, source []byte, pr
 	return m.convert(ctx, dataDir, source, progress, runLocal)
 }
 
+func (m *Manager) finishConversion(err error) {
+	var failure *runtimeSetupFailure
+	if !errors.Is(err, context.Canceled) && errors.As(err, &failure) {
+		m.finishSetup(err)
+		return
+	}
+	if errors.Is(err, ErrModel) || errors.Is(err, llamacpp.ErrPreparedRuntime) || errors.Is(err, llamacpp.ErrSVGPackageInvalid) {
+		m.mu.Lock()
+		m.prepared = false
+		m.setup = SetupStatus{Phase: setupWaiting}
+		m.mu.Unlock()
+	}
+	m.finish(err)
+}
+
 func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, progress func(string), run runner) (out string, err error) {
 	if !runtimeAvailable(dataDir) {
 		return "", llamacpp.ErrPreparedRuntime
@@ -187,15 +202,7 @@ func (m *Manager) convert(ctx context.Context, dataDir string, source []byte, pr
 	if !m.begin(dataDir, "preparing") {
 		return "", ErrBusy
 	}
-	defer func() {
-		if errors.Is(err, ErrModel) || errors.Is(err, llamacpp.ErrPreparedRuntime) || errors.Is(err, llamacpp.ErrSVGPackageInvalid) {
-			m.mu.Lock()
-			m.prepared = false
-			m.setup = SetupStatus{Phase: setupWaiting}
-			m.mu.Unlock()
-		}
-		m.finish(err)
-	}()
+	defer func() { m.finishConversion(err) }()
 	progress("preparing")
 	png, area, err := prepareImage(source)
 	if err != nil {
@@ -233,7 +240,7 @@ func Code(err error) string {
 	case errors.Is(err, context.DeadlineExceeded):
 		return "timed_out"
 	}
-	for _, known := range []error{ErrBusy, ErrImage, ErrSVG, ErrNoGPU, ErrVRAM, ErrOutputLimit, ErrModel, errDownload, llamacpp.ErrPreparedRuntime} {
+	for _, known := range []error{ErrBusy, ErrImage, ErrSVG, ErrNoGPU, ErrVRAM, ErrVRAMBusy, ErrOutputLimit, ErrModel, errDownload, llamacpp.ErrPreparedRuntime} {
 		if errors.Is(err, known) {
 			return known.Error()
 		}

@@ -93,8 +93,8 @@ func TestSVGDeviceAdmission(t *testing.T) {
 	if _, err := availableDevice(devices, "cuda", ""); !errors.Is(err, ErrNoGPU) {
 		t.Errorf("CUDA error=%v", err)
 	}
-	if _, err := availableDevice(strings.ReplaceAll(devices, "4500", "4499"), "vulkan", ""); !errors.Is(err, ErrVRAM) {
-		t.Errorf("busy device error=%v", err)
+	if _, err := availableDevice(strings.ReplaceAll(devices, "4500", "4499"), "vulkan", ""); Code(err) != "vram_busy" {
+		t.Errorf("busy device error=%v, code=%s", err, Code(err))
 	}
 	log := "offloaded 13/13 layers to GPU\nmtmd: using Vulkan1 backend"
 	if !gpuOffloaded(log, "Vulkan1") || gpuOffloaded(strings.ReplaceAll(log, "13/13", "12/13"), "Vulkan1") ||
@@ -122,7 +122,7 @@ func TestSVGDeviceAdmissionUsesAMDReservedVRAM(t *testing.T) {
 		free int
 		err  error
 	}{
-		{"busy reservation", "8581971968", 7, ErrVRAM},
+		{"busy reservation", "8581971968", 7, ErrVRAMBusy},
 		{"available reservation", "3221225472", 5120, nil},
 		{"Vulkan budget is smaller", "0", 5874, nil},
 	} {
@@ -134,7 +134,7 @@ func TestSVGDeviceAdmissionUsesAMDReservedVRAM(t *testing.T) {
 			if !errors.Is(err, tc.err) || device.id != "Vulkan0" || device.TotalMiB != 8192 || device.FreeMiB != tc.free {
 				t.Fatalf("device=%+v err=%v", device, err)
 			}
-			if tc.err == ErrVRAM && setupErrorCode(err, setupGPU, device) != "vram_busy" {
+			if tc.err == ErrVRAMBusy && setupErrorCode(err, setupGPU) != "vram_busy" {
 				t.Fatal("an occupied reservation must report a busy GPU")
 			}
 		})

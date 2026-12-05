@@ -73,6 +73,13 @@ window.setup = plainFetch('/lang/svg_magic/en.json').then(r => r.json()).then(me
                 reject(new DOMException('Aborted', 'AbortError'));
             }, { once: true }));
         }
+        if (window.blockNextConversion) {
+            window.blockNextConversion = false;
+            window.vramBusy = true;
+            return new Response('event: failed\ndata: {"error":"vram_busy"}\n\n', {
+                headers: {'Content-Type': 'text/event-stream'}
+            });
+        }
         const result = JSON.stringify({svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4"/></svg>'});
         return new Response('event: phase\ndata: {"state":"generating"}\n\nevent: result\ndata: '+result+'\n\n', {
             headers: {'Content-Type': 'text/event-stream'}
@@ -80,13 +87,23 @@ window.setup = plainFetch('/lang/svg_magic/en.json').then(r => r.json()).then(me
     };
     SVGMagicApp.render(document.querySelector('#host'), 'svg-window', {
         t: key => messages[key] || key,
-        api: async () => ({
-            enabled: true, desktop_enabled: true,
-            state: window.modelReady ? 'ready' : 'setup_failed',
-            setup: window.modelReady ? {phase: 'ready'} : {
-                phase: 'runtime', backend: 'vulkan', error: 'runtime_package_missing'
+        api: async () => {
+            if (window.vramBusy) {
+                window.busyStatusReads = (window.busyStatusReads || 0) + 1;
+                return {
+                    enabled: true, desktop_enabled: true, state: 'setup_failed',
+                    setup: {phase: 'gpu', backend: 'vulkan', error: 'vram_busy'},
+                    device: {name: 'AMD Radeon Graphics', backend: 'vulkan', total_mib: 8192, free_mib: 7}
+                };
             }
-        }),
+            return {
+                enabled: true, desktop_enabled: true,
+                state: window.modelReady ? 'ready' : 'setup_failed',
+                setup: window.modelReady ? {phase: 'ready'} : {
+                    phase: 'runtime', backend: 'vulkan', error: 'runtime_package_missing'
+                }
+            };
+        },
         saveFileDialog: async options => {
             window.saved = options;
             return {path:'Documents/example.svg'};
@@ -113,6 +130,16 @@ const svgMagicBrowserChecks = `async () => {
     document.querySelector('.svg-magic').dispatchEvent(new DragEvent('drop',{dataTransfer:transfer,bubbles:true,cancelable:true}));
     if (!convert.disabled) throw new Error('Conversion enabled while the runtime is preparing');
     window.modelReady = true;
+    await until(() => !convert.disabled);
+    window.blockNextConversion = true;
+    convert.click();
+    await until(() => window.busyStatusReads === 1 && convert.disabled);
+    const diagnostics = document.querySelector('.svg-magic-diagnostics');
+    if (diagnostics.hidden || !diagnostics.textContent.includes('too little free VRAM') ||
+        !diagnostics.textContent.includes('AMD Radeon Graphics') || !diagnostics.textContent.includes('7 of')) {
+        throw new Error('The first status refresh did not show the current VRAM shortage');
+    }
+    window.vramBusy = false;
     await until(() => !convert.disabled);
     convert.click();
     const save = find('Save to desktop');
@@ -190,6 +217,21 @@ const svgGeneratorSettingsChecks = `async () => {
     await until(() => get('[data-svg-retry]').textContent.includes('Nächster Versuch'));
     if (!get('progress').hidden || !get('[data-svg-detail]').textContent.includes('Bildencoder')) {
         throw new Error('Failed download did not identify the affected file');
+    }
+    window.svgStatus = {
+        enabled: true, desktop_enabled: true, state: 'ready',
+        setup: {phase: 'ready'},
+        device: {name: 'AMD Radeon Graphics', backend: 'vulkan', total_mib: 8192, free_mib: 6000}
+    };
+    await until(() => get('[role=status]').textContent === 'Bereit');
+    window.svgStatus = {
+        enabled: true, desktop_enabled: true, state: 'setup_failed',
+        setup: {phase: 'gpu', backend: 'vulkan', error: 'vram_busy'},
+        device: {name: 'AMD Radeon Graphics', backend: 'vulkan', total_mib: 8192, free_mib: 7}
+    };
+    await until(() => get('[data-svg-error]').textContent.includes('zu wenig freien Grafikspeicher'));
+    if (get('[role=status]').textContent === 'Bereit' || !get('[data-svg-gpu]').textContent.includes('7 von')) {
+        throw new Error('VRAM shortage left stale readiness or lost the GPU data');
     }
     window.svgHTTP = 503;
     await until(() => get('[role=status]').textContent.includes('HTTP 503'));

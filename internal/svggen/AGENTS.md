@@ -23,6 +23,8 @@ supervision and prepared-runtime receipts belong to the shared llama.cpp package
 - Setup status reports the phase, backend, current asset, transferred bytes,
   failure code and scheduled retry. Mark setup ready after the GPU and model
   have been verified. Keep raw process and download errors out of the status API.
+  Distinguish insufficient total VRAM from insufficient free VRAM. A GPU probe
+  or allocation failure during conversion invalidates readiness and triggers setup again.
 - CUDA precedes Vulkan when both have usable memory. Vulkan admission excludes
   shared system memory. On Linux, a single identifiable RADV device with UMA
   can use the reserved VRAM reported by its AMD render node. Cap its total and
@@ -44,6 +46,8 @@ The maintained deployment matrix and operator instructions live in
 
 Run the SVG package and Desktop route tests. `TestSVGDeviceAdmissionUsesAMDReservedVRAM`
 covers available and occupied AMD reservations and ambiguous device matches.
+`TestSVGConversionVRAMFailureReopensSetup` verifies that a conversion memory
+failure revokes readiness and can be retried.
 The opt-in GPU smoke uses `AURAGO_SVG_SMOKE_DATA` with the prepared runtime and
 model pair. A software fixture cannot qualify GPU memory on a 5 GB card.
 
