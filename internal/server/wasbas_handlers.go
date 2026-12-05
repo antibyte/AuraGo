@@ -1,0 +1,237 @@
+package server
+
+// The WasBas HTTP API (Part 0 section 5). check, build and format compute on the request body
+// and store nothing; reference and examples serve data embedded in the binary; the runner page
+// is the document of the sandboxed iframe (wasbas_runner.go). Every route is gated like the other
+// desktop app routes (a session, or a token with desktop:read) and uses the read operation, so a
+// read-only desktop can still check, build and run programs. The handlers pass the request
+// context on, so a client that goes away cancels the compile.
+
+import (
+	"encoding/json"
+	"errors"
+	"io"
+	"net/http"
+	"strings"
+	"unicode/utf8"
+
+	"aurago/internal/wasbas/service"
+)
+
+const (
+	wasbasCheckPath     = "/api/wasbas/check"
+	wasbasBuildPath     = "/api/wasbas/build"
+	wasbasFormatPath    = "/api/wasbas/format"
+	wasbasReferencePath = "/api/wasbas/reference"
+	wasbasExamplesPath  = "/api/wasbas/examples"
+	wasbasRunnerPath    = "/api/desktop/wasbas/runner"
+)
+
+// Request limits (P2-18).
+const (
+	// wasbasProjectBodyLimit bounds a check or build body.
+	wasbasProjectBodyLimit = 4 << 20
+
+	// wasbasFormatBodyLimit bounds a format body: one source of up to 2 MiB plus the JSON around it.
+	wasbasFormatBodyLimit = 2<<20 + 64<<10
+
+	// wasbasMaxRequestFiles is project.MaxFiles .bas files plus wasbas.json. The service applies
+	// the .bas limit itself; this cap bounds the entries a request can carry at all.
+	wasbasMaxRequestFiles = 201
+
+	// wasbasMaxPathBytes is the longest path project.ValidatePath accepts.
+	wasbasMaxPathBytes = 240
+)
+
+type wasbasCheckRequest struct {
+	Files []service.File `json:"files"`
+	Entry string         `json:"entry"`
+}
+
+type wasbasBuildRequest struct {
+	Files   []service.File `json:"files"`
+	Entry   string         `json:"entry"`
+	Profile string         `json:"profile"`
+}
+
+type wasbasFormatRequest struct {
+	Path string `json:"path"`
+	Text string `json:"text"`
+}
+
+// wasbasErrorBody is the body of every WasBas error answer: {"error":"<code>"}, plus a message
+// for request errors.
+type wasbasErrorBody struct {
+	Error   string `json:"error"`
+	Message string `json:"message,omitempty"`
+}
+
+func registerWasBasRoutes(mux *http.ServeMux, s *Server) {
+	mux.HandleFunc(wasbasCheckPath, handleWasBasCheck(s))
+	mux.HandleFunc(wasbasBuildPath, handleWasBasBuild(s))
+	mux.HandleFunc(wasbasFormatPath, handleWasBasFormat(s))
+}
+
+// handleWasBasCheck serves POST /api/wasbas/check. The body is {"files":[{"path","text"}],
+// "entry":"main.bas"} (entry optional); the answer is service.CheckResponse: the diagnostics and
+// the symbol index of the project.
+func handleWasBasCheck(s *Server) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !wasbasAllow(s, w, r, http.MethodPost) {
+			return
+		}
+		var req wasbasCheckRequest
+		if !decodeWasBasJSON(w, r, &req, wasbasProjectBodyLimit) || !wasbasFileCountOK(w, req.Files) {
+			return
+		}
+		p, err := service.Project(req.Files, req.Entry)
+		if err != nil {
+			writeWasBasRequestError(w, err)
+			return
+		}
+		writeWasBasJSON(w, http.StatusOK, service.Check(r.Context(), p))
+	}
+}
+
+// handleWasBasBuild serves POST /api/wasbas/build. The body is the check body plus an optional
+// "profile" (debug, ide or release; empty means ide); the answer is service.BuildResponse. A
+// program with errors is a 200 answer with ok false and its diagnostics.
+func handleWasBasBuild(s *Server) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !wasbasAllow(s, w, r, http.MethodPost) {
+			return
+		}
+		var req wasbasBuildRequest
+		if !decodeWasBasJSON(w, r, &req, wasbasProjectBodyLimit) || !wasbasFileCountOK(w, req.Files) {
+			return
+		}
+		profile, err := service.ParseProfile(req.Profile)
+		if err != nil {
+			writeWasBasRequestError(w, err)
+			return
+		}
+		p, err := service.Project(req.Files, req.Entry)
+		if err != nil {
+			writeWasBasRequestError(w, err)
+			return
+		}
+		writeWasBasJSON(w, http.StatusOK, service.Build(r.Context(), p, profile))
+	}
+}
+
+// handleWasBasFormat serves POST /api/wasbas/format. The body is {"path":"main.bas","text":"..."}
+// (path optional, it only names the file in diagnostics); the answer is service.FormatResponse.
+func handleWasBasFormat(s *Server) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !wasbasAllow(s, w, r, http.MethodPost) {
+			return
+		}
+		var req wasbasFormatRequest
+		if !decodeWasBasJSON(w, r, &req, wasbasFormatBodyLimit) {
+			return
+		}
+		if req.Path == "" {
+			req.Path = "main.bas"
+		}
+		if !validWasBasFormatPath(req.Path) {
+			writeWasBasError(w, http.StatusBadRequest, "bad_path", "The path must be valid UTF-8 without NUL and at most 240 bytes long.")
+			return
+		}
+		writeWasBasJSON(w, http.StatusOK, service.Format(req.Path, req.Text))
+	}
+}
+
+// wasbasAllow gates a WasBas route: a session or a desktop:read token with the read operation
+// (P2-19), then the method. A wrong method answers 405 with Allow listing the accepted methods.
+func wasbasAllow(s *Server, w http.ResponseWriter, r *http.Request, methods ...string) bool {
+	if !requireDesktopOperation(s, w, r, desktopScopeRead, desktopRead) {
+		return false
+	}
+	for _, m := range methods {
+		if r.Method == m {
+			return true
+		}
+	}
+	w.Header().Set("Allow", strings.Join(methods, ", "))
+	writeWasBasError(w, http.StatusMethodNotAllowed, "method_not_allowed", "")
+	return false
+}
+
+// decodeWasBasJSON reads exactly one JSON value of at most limit bytes into dst and rejects
+// unknown fields. On failure it has answered already: 413 too_large when the body passed the
+// limit, 400 invalid_json otherwise.
+func decodeWasBasJSON(w http.ResponseWriter, r *http.Request, dst any, limit int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	err := dec.Decode(dst)
+	if err == nil {
+		// Only white space may follow the value.
+		if extra := dec.Decode(&struct{}{}); !errors.Is(extra, io.EOF) {
+			err = extra
+			if err == nil {
+				err = errors.New("wasbas: more than one JSON value")
+			}
+		}
+	}
+	if err == nil {
+		return true
+	}
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		writeWasBasError(w, http.StatusRequestEntityTooLarge, "too_large", "")
+	} else {
+		writeWasBasError(w, http.StatusBadRequest, "invalid_json", "")
+	}
+	return false
+}
+
+// wasbasFileCountOK answers 400 too_many_files when a request carries more entries than a
+// project can hold (P2-18).
+func wasbasFileCountOK(w http.ResponseWriter, files []service.File) bool {
+	if len(files) <= wasbasMaxRequestFiles {
+		return true
+	}
+	writeWasBasError(w, http.StatusBadRequest, "too_many_files", "A project sends at most 200 .bas files plus wasbas.json.")
+	return false
+}
+
+// writeWasBasRequestError answers a service error: a RequestError is the client's fault (400 with
+// its code); anything else breaks the service contract and answers 500.
+func writeWasBasRequestError(w http.ResponseWriter, err error) {
+	var reqErr *service.RequestError
+	if errors.As(err, &reqErr) {
+		writeWasBasError(w, http.StatusBadRequest, reqErr.Code, reqErr.Message)
+		return
+	}
+	writeWasBasError(w, http.StatusInternalServerError, "internal", "The request could not be processed.")
+}
+
+// writeWasBasJSON answers value as JSON with Cache-Control: no-store.
+func writeWasBasJSON(w http.ResponseWriter, status int, value any) {
+	body, err := json.Marshal(value)
+	if err != nil {
+		writeWasBasError(w, http.StatusInternalServerError, "internal", "")
+		return
+	}
+	writeWasBasBody(w, status, body)
+}
+
+func writeWasBasError(w http.ResponseWriter, status int, code, message string) {
+	body, _ := json.Marshal(wasbasErrorBody{Error: code, Message: message})
+	writeWasBasBody(w, status, body)
+}
+
+func writeWasBasBody(w http.ResponseWriter, status int, body []byte) {
+	h := w.Header()
+	h.Set("Content-Type", "application/json; charset=utf-8")
+	h.Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_, _ = w.Write(body)
+}
+
+// validWasBasFormatPath reports whether a format path is short, valid UTF-8 and free of NUL. The
+// path is echoed into every diagnostic, so it must stay small.
+func validWasBasFormatPath(p string) bool {
+	return len(p) <= wasbasMaxPathBytes && utf8.ValidString(p) && !strings.ContainsRune(p, 0)
+}
