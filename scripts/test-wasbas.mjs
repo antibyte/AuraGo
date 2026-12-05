@@ -3,7 +3,7 @@
 // chaos seeds for IDE-Run), and the JS line budget. No V8 flags.
 // Run: npm run test:wasbas
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,7 @@ const BUDGET_FILES = [
   path.join(ROOT, 'scripts', 'test-wasbas.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'node-host.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'test-runtime-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs'),
   path.join(ROOT, 'scripts', 'wasbas', 'feature-probe.mjs'),
 ];
 
@@ -147,6 +148,58 @@ async function runSuite(suiteDir, failures) {
   return { cases: manifest.cases.length, runs };
 }
 
+const DEMO_DIR = path.join(ROOT, 'internal', 'wasbas', 'examples');
+const DEMO_PROFILES = ['debug', 'ide', 'release'];
+
+// readGoldenText reads a golden file with CRLF normalized to LF (Windows checkouts).
+function readGoldenText(file) {
+  return readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+}
+
+// runDemos builds every gallery demo for each profile with wasbas-dev and checks
+// the wasm run against the Go goldens (Part 0 section 9.4).
+async function runDemos(exe, tmp, failures) {
+  const ids = readdirSync(DEMO_DIR, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && existsSync(path.join(DEMO_DIR, d.name, 'main.bas')))
+    .map((d) => d.name)
+    .sort();
+  if (ids.length === 0) failures.push(`no demos in ${path.relative(ROOT, DEMO_DIR)}`);
+  let runs = 0;
+  for (const id of ids) {
+    const dir = path.join(DEMO_DIR, id);
+    if (!existsSync(path.join(dir, 'expect.out'))) {
+      failures.push(`demo ${id}: expect.out is missing`);
+      continue;
+    }
+    const wantOut = readGoldenText(path.join(dir, 'expect.out'));
+    const screenFile = path.join(dir, 'expect.screen');
+    const wantScreen = existsSync(screenFile) ? readGoldenText(screenFile) : null;
+    const inputFile = path.join(dir, 'expect.json');
+    const input = existsSync(inputFile) ? JSON.parse(readFileSync(inputFile, 'utf8')) : {};
+    for (const profile of DEMO_PROFILES) {
+      const label = `demo ${id} (${profile})`;
+      const wasmFile = path.join(tmp, `${id}-${profile}.wasm`);
+      const mapFile = path.join(tmp, `${id}-${profile}.map.json`);
+      const built = runTool(exe, ['build', '--profile', profile, '-o', wasmFile, '--map', mapFile, path.join('internal', 'wasbas', 'examples', id)]);
+      if (built.status !== 0) {
+        failures.push(`${label}: wasbas-dev build exited ${built.status}:\n${built.stderr}`);
+        continue;
+      }
+      const debugMap = JSON.parse(readFileSync(mapFile, 'utf8'));
+      const r = await runModule(readFileSync(wasmFile), { stdin: input.stdin || [], keys: input.keys || '', debugMap });
+      runs++;
+      const problems = [];
+      if (r.detail) problems.push(`${r.stop}: ${r.detail}`);
+      if (r.stop !== 'done') problems.push(`stop: want done, got ${r.stop}`);
+      if (r.exitCode !== 0) problems.push(`exit code: want 0, got ${r.exitCode}`);
+      if (r.stdout !== wantOut) problems.push('stdout differs from expect.out:\n' + lineDiff(wantOut, r.stdout));
+      if (wantScreen !== null && r.screen !== wantScreen) problems.push('screen differs from expect.screen:\n' + lineDiff(wantScreen, r.screen));
+      if (problems.length > 0) failures.push(`${label}:\n  ${problems.join('\n  ')}`);
+    }
+  }
+  return { demos: ids.length, runs };
+}
+
 async function runAll(tmp, failures) {
   const exe = path.join(tmp, process.platform === 'win32' ? 'wasbas-dev.exe' : 'wasbas-dev');
   const build = runTool('go', ['build', '-o', exe, './cmd/wasbas-dev'], { stdio: 'inherit' });
@@ -161,10 +214,11 @@ async function runAll(tmp, failures) {
   process.stdout.write(suiteRun.stdout);
   if (suiteRun.status !== 0) {
     failures.push(`wasbas-dev build-suite exited ${suiteRun.status}:\n${suiteRun.stderr}`);
-    if (suiteRun.status !== 3) return { values, cases: 0, runs: 0 };
+    if (suiteRun.status !== 3) return { values, cases: 0, runs: 0, demos: 0 };
   }
   const { cases, runs } = await runSuite(suiteDir, failures);
-  return { values, cases, runs };
+  const demo = await runDemos(exe, tmp, failures);
+  return { values, cases, runs: runs + demo.runs, demos: demo.demos };
 }
 
 function checkLineBudget(failures) {
@@ -187,9 +241,14 @@ async function main() {
     process.exit(1);
   }
   if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: runner unit tests failed'); process.exit(1); }
+  const editorUnit = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-editor-unit.mjs')], { cwd: ROOT, stdio: 'inherit' });
+  if (editorUnit.status !== 0) {
+    console.error('wasbas: editor unit tests failed');
+    process.exit(1);
+  }
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'wasbas-'));
   const failures = [];
-  let summary = { values: 0, cases: 0, runs: 0 };
+  let summary = { values: 0, cases: 0, runs: 0, demos: 0 };
   try {
     summary = await runAll(tmp, failures);
   } catch (err) {
@@ -203,7 +262,7 @@ async function main() {
   }
   rmSync(tmp, { recursive: true, force: true });
   console.log(`wasbas: number cross-check ${summary.values} values OK`);
-  console.log(`wasbas: ${summary.cases} cases, ${summary.runs} runs OK`);
+  console.log(`wasbas: ${summary.cases} cases, ${summary.runs} runs, ${summary.demos} demos OK`);
 }
 
 await main();
