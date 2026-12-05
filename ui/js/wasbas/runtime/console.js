@@ -1,6 +1,7 @@
 // WasBas console (Part 0 §6.5). Classic script loaded after core.js: the screen model
 // (identical to Go internal/wasbas/host/screen.go) and the 8 console imports of module
-// "wb". DOM-free; a later IDE renders host.console itself.
+// "wb". DOM-free. For the browser view (screen-view.js, P2 Part 0 §7.1) it also keeps a per-cell
+// attribute grid and a version counter; the text model, the stream and render() are unchanged.
 (function () {
   'use strict';
 
@@ -17,8 +18,15 @@
     return new Uint16Array(width).fill(SPACE);
   }
 
+  // blankAttrs is one attribute row with attr = (bg << 4) | fg in every cell.
+  function blankAttrs(width, attr) {
+    return new Uint8Array(width).fill(attr);
+  }
+
   // createScreen returns a W×H grid of UTF-16 code units with a 1-based cursor, the
-  // colours, the touched flag and the stdout stream (every text passed to print).
+  // colours, the touched flag and the stdout stream (every text passed to print). For the
+  // browser view it also keeps attrs, one Uint8Array row of (bg << 4) | fg per text row, in
+  // step with rows, and version, a counter that every mutation increments.
   function createScreen() {
     const screen = {
       width: DEFAULT_WIDTH,
@@ -28,15 +36,28 @@
       fg: 7,
       bg: 0,
       rows: [],
+      attrs: [],
+      version: 0,
       touched: false,
       stream: [],
     };
 
+    // currentAttr is what put, cls, width and scrolling store: (bg << 4) | fg.
+    function currentAttr() {
+      return (screen.bg << 4) | screen.fg;
+    }
+
     screen.clear = function () {
+      const fill = currentAttr();
       screen.rows = [];
-      for (let r = 0; r < screen.height; r++) screen.rows.push(blankRow(screen.width));
+      screen.attrs = [];
+      for (let r = 0; r < screen.height; r++) {
+        screen.rows.push(blankRow(screen.width));
+        screen.attrs.push(blankAttrs(screen.width, fill));
+      }
       screen.row = 1;
       screen.col = 1;
+      screen.version++;
     };
 
     screen.newline = function () {
@@ -45,20 +66,26 @@
       if (screen.row > screen.height) {
         screen.rows.shift();
         screen.rows.push(blankRow(screen.width));
+        screen.attrs.shift();
+        screen.attrs.push(blankAttrs(screen.width, currentAttr()));
         screen.row = screen.height;
       }
+      screen.version++;
     };
 
     // put stores one printable unit; a cursor at W+1 (pending wrap) moves to the next row first.
     screen.put = function (c) {
       if (screen.col > screen.width) screen.newline();
       screen.rows[screen.row - 1][screen.col - 1] = c < 32 ? SPACE : c;
+      screen.attrs[screen.row - 1][screen.col - 1] = currentAttr();
       screen.col++;
+      screen.version++;
     };
 
     screen.print = function (value) {
       const text = String(value);
       screen.stream.push(text);
+      screen.version++;
       for (let i = 0; i < text.length; i++) {
         const c = text.charCodeAt(i);
         if (c === 10) {
@@ -92,6 +119,7 @@
       if ((row !== -1 && (row < 1 || row > screen.height)) || (col !== -1 && (col < 1 || col > screen.width))) return 5;
       if (row !== -1) screen.row = row;
       if (col !== -1) screen.col = col;
+      screen.version++;
       return 0;
     };
 
@@ -100,6 +128,7 @@
       if ((fg !== -1 && (fg < 0 || fg > 15)) || (bg !== -1 && (bg < 0 || bg > 15))) return 5;
       if (fg !== -1) screen.fg = fg;
       if (bg !== -1) screen.bg = bg;
+      screen.version++;
       return 0;
     };
 

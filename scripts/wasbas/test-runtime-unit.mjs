@@ -322,6 +322,57 @@ check('inkey returns the next key code unit, then the empty string', () => {
   assert.equal(host.wb.inkey(), 0);
 });
 
+check('attrs follow Color and print; version counts every mutation', () => {
+  const host = newHost();
+  const s = host.console;
+  assert.equal(s.attrs.length, 25);
+  assert.ok(s.attrs.every((row) => row instanceof Uint8Array && row.length === 80 && row.every((a) => a === 0x07)));
+  const before = s.version;
+  assert.equal(host.wb.color(14, 1), 0);
+  show(host, 'x\n');
+  assert.equal(s.attrs[0][0], (1 << 4) | 14);
+  assert.equal(s.attrs[0][1], 0x07);
+  assert.equal(s.attrs[1][0], 0x07);
+  assert.ok(s.version > before);
+  assert.equal(s.render(), 'x\n');
+  assert.equal(s.stdout(), 'x\n');
+});
+
+check('attrs scroll with the rows; the new bottom row takes the current colours', () => {
+  const host = newHost();
+  const s = host.console;
+  show(host, 'a\n');
+  host.wb.color(12, -1);
+  show(host, 'b\n');
+  host.wb.color(7, 4);
+  show(host, '\n'.repeat(23));
+  assert.equal(s.row, 25);
+  assert.equal(s.rows[0][0], 98);
+  assert.equal(s.attrs[0][0], 0x0c);
+  assert.equal(s.attrs.length, 25);
+  assert.equal(s.attrs[23][0], 0x07);
+  assert.ok(s.attrs[24].every((a) => a === 0x47));
+  assert.equal(s.render(), 'b\n');
+});
+
+check('cls and width fill attrs with the current colours', () => {
+  const host = newHost();
+  const s = host.console;
+  host.wb.color(15, 1);
+  show(host, 'abc');
+  host.wb.cls();
+  assert.equal(s.attrs.length, 25);
+  assert.ok(s.attrs.every((row) => row.length === 80 && row.every((a) => a === 0x1f)));
+  assert.equal(s.render(), '');
+  assert.equal(host.wb.width(40, 43), 0);
+  assert.equal(s.attrs.length, 43);
+  assert.ok(s.attrs.every((row) => row.length === 40 && row.every((a) => a === 0x1f)));
+  show(host, 'Q');
+  assert.equal(s.attrs[0][0], 0x1f);
+  assert.equal(s.render(), 'Q\n');
+  assert.equal(s.stdout(), 'abcQ');
+});
+
 check('runModule: print, one sleep yield, then a runtime error mapped to its line', async () => {
   const r = await runModule(hexBytes(TEST_MODULE), { debugMap: TEST_MAP });
   assert.equal(r.stop, 'error');
