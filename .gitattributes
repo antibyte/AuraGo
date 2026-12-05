@@ -129,3 +129,5 @@ ui/img/storymaker/icons/*.txt text eol=lf
 ui/unkernel/** -text -whitespace
 # The unkernel page patches must apply byte-exact to the pinned upstream source from Windows checkouts.
 scripts/unkernel/patches/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
+# WasBas test data is compared byte for byte.
+internal/wasbas/testdata/** text eol=lf
