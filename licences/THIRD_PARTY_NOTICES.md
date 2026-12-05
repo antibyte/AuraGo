@@ -70,6 +70,17 @@ the build script are MIT. The licence texts, the component table and the
 version and hash records ship in `ui/js/vendor/tracker/LICENSES.md`, `licenses/`
 and `manifest.json`. Nothing of it is linked into the Go binaries.
 
+## Synth Studio Tracker — ST sample disks
+
+`ui/js/vendor/tracker/st/` holds the samples of the ST-01 to ST-10 sample disks from Aminet
+(`mods/inst/st-01.lha` to `st-10.lha`, readme https://aminet.net/mods/inst/st-01.readme). The readme
+states no licence. It says that the first five disks of the ST-xx series were originally taken from
+the Soundtracker by Unknown of DOC. The disks are shipped by the project owner's decision of
+2026-12-04, the same as RB-338's `Standard.rbm`. `scripts/build-tracker-samples.mjs` decodes the LHA
+archives, reads the IFF 8SVX sample data, loop points and rates, keeps RAW files as signed 8-bit, and
+writes the PCM to `st-NN.bin` with the original file names in `index.json`; the sample data itself is
+not altered. The archive URLs, sizes and SHA-256 hashes are pinned in `tools/tracker-samples/sources.json`.
+
 ## Browser Linux (unkernel)
 
 The Linux (unkernel) desktop app ships unkernel `v0.3.0-261130-3ef745b` (commit
