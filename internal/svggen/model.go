@@ -34,10 +34,11 @@ func modelsPresent(dataDir string) bool {
 	return true
 }
 
-func installModels(ctx context.Context, dataDir string, progress func(onnxrt.DownloadStatus)) error {
+func installModels(ctx context.Context, dataDir string, progress func(onnxrt.DownloadStatus), current func(string)) error {
 	root := modelRoot(dataDir)
 	cache := onnxrt.NewAssetCache(root, "AuraGo/svg-generator", progress)
 	for _, asset := range modelAssets {
+		current(asset.ID)
 		if err := cache.EnsureFile(ctx, asset, filepath.Join(root, asset.FileName)); err != nil {
 			return err
 		}

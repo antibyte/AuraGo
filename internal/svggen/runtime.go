@@ -104,26 +104,33 @@ func runtimeCommand(ctx context.Context, runtime llamacpp.SVGRuntime, args ...st
 	return cmd
 }
 
-func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.DownloadStatus)) (llamacpp.SVGRuntime, Device, error) {
+func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.DownloadStatus), step func(string, string)) (llamacpp.SVGRuntime, Device, error) {
 	var seen Device
-	reason := llamacpp.ErrPreparedRuntime
+	reason := runtimeSetupFailure{phase: setupRuntime, err: llamacpp.ErrPreparedRuntime}
 	for _, backend := range []string{"cuda", "vulkan"} {
+		if step != nil {
+			step(setupRuntime, backend)
+		}
 		exe, err := llamacpp.SVGServer(ctx, dataDir, backend, download)
 		if ctx.Err() != nil {
-			return llamacpp.SVGRuntime{}, seen, ctx.Err()
+			return llamacpp.SVGRuntime{}, seen, &runtimeSetupFailure{setupRuntime, backend, ctx.Err()}
 		}
 		if err != nil {
-			if !errors.Is(err, llamacpp.ErrPreparedRuntime) && seen.id == "" {
-				reason = errDownload
+			if reason.phase == setupRuntime && !errors.Is(err, llamacpp.ErrPreparedRuntime) &&
+				(errors.Is(reason.err, llamacpp.ErrPreparedRuntime) || !errors.Is(err, llamacpp.ErrSVGPackageMissing)) {
+				reason = runtimeSetupFailure{setupRuntime, backend, err}
 			}
 			continue
+		}
+		if step != nil {
+			step(setupGPU, backend)
 		}
 		probe, cancel := context.WithTimeout(ctx, 10*time.Second)
 		log := llamacpp.NewLogBuffer(32 << 10)
 		cmd := runtimeCommand(probe, exe, "--verbose", "--list-devices")
 		cmd.Stdout, cmd.Stderr = log, log
 		if child, launchErr := llamacpp.StartChild(cmd); launchErr != nil {
-			err = launchErr
+			err = fmt.Errorf("%w: %w", ErrRuntime, launchErr)
 		} else {
 			select {
 			case <-child.Done():
@@ -134,17 +141,20 @@ func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.Down
 				err = stopRuntime(child.Done(), child.Kill, probe.Err())
 			}
 		}
-		cancel()
 		var stopping *runtimeStopping
+		if !errors.As(err, &stopping) && probe.Err() != nil {
+			err = probe.Err()
+		}
+		cancel()
 		if errors.As(err, &stopping) {
-			return llamacpp.SVGRuntime{}, seen, err
+			return llamacpp.SVGRuntime{}, seen, &runtimeSetupFailure{setupGPU, backend, err}
 		}
 		if ctx.Err() != nil {
-			return llamacpp.SVGRuntime{}, seen, ctx.Err()
+			return llamacpp.SVGRuntime{}, seen, &runtimeSetupFailure{setupGPU, backend, ctx.Err()}
 		}
 		if err != nil {
 			if seen.id == "" {
-				reason = ErrRuntime
+				reason = runtimeSetupFailure{setupGPU, backend, err}
 			}
 			continue
 		}
@@ -153,10 +163,11 @@ func probeRuntime(ctx context.Context, dataDir string, download func(onnxrt.Down
 			return exe, device, nil
 		}
 		if seen.id == "" || device.TotalMiB > seen.TotalMiB {
-			seen, reason = device, err
+			seen = device
+			reason = runtimeSetupFailure{setupGPU, backend, err}
 		}
 	}
-	return llamacpp.SVGRuntime{}, seen, reason
+	return llamacpp.SVGRuntime{}, seen, &reason
 }
 
 type runner func(ctx context.Context, dataDir string, png []byte, update func(string, Device)) (string, error)
@@ -190,7 +201,7 @@ func generationLimits(freeMiB int) (contextSize, outputTokens int) {
 }
 
 func runLocal(ctx context.Context, dataDir string, png []byte, update func(string, Device)) (raw string, err error) {
-	exe, device, err := probeRuntime(ctx, dataDir, nil)
+	exe, device, err := probeRuntime(ctx, dataDir, nil, nil)
 	update("starting", device)
 	if err != nil {
 		return "", err

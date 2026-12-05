@@ -25,6 +25,11 @@
     font-size: .88rem;
 }
 .svg-magic-info a { color: var(--vd-accent, var(--accent)); }
+.svg-magic-diagnostics {
+    flex-basis: 100%;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
 .svg-magic-previews {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));

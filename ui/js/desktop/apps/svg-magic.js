@@ -109,6 +109,9 @@
         info.className = 'svg-magic-info';
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
+        const diagnostics = document.createElement('p');
+        diagnostics.className = 'svg-magic-diagnostics';
+        diagnostics.hidden = true;
         const config = document.createElement('a');
         config.href = '/config?section=svg_generator';
         config.target = '_blank';
@@ -116,6 +119,7 @@
         config.textContent = t('configure');
         const refresh = button('refresh', () => refreshStatus(), info);
         info.prepend(status, config);
+        info.append(diagnostics);
         root.append(info);
 
         const previews = document.createElement('div');
@@ -144,6 +148,14 @@
             const key = 'state.' + (code || 'runtime_failed');
             const label = t(key);
             status.textContent = label === 'svg_magic.' + key ? t('state.runtime_failed') : label;
+            diagnostics.hidden = true;
+        }
+
+        function showStatus(view) {
+            if (status.textContent !== view.title) status.textContent = view.title;
+            diagnostics.textContent = [view.detail, view.error, view.progress?.label, view.retry,
+                runtime?.state !== 'ready' ? view.gpu : ''].filter(Boolean).join(' · ');
+            diagnostics.hidden = !diagnostics.textContent;
         }
 
         function controls() {
@@ -156,7 +168,7 @@
             cancel.hidden = !busy;
             save.disabled = !svg || readonly || busy || saving;
             download.disabled = !svg || busy;
-            config.hidden = runtime?.enabled && runtime?.desktop_enabled;
+            config.hidden = runtime?.enabled && runtime?.desktop_enabled && runtime?.state !== 'setup_failed';
             refresh.hidden = busy;
         }
 
@@ -184,7 +196,7 @@
             original.placeholder.hidden = true;
             source = { file, path, type, name };
             resetResult();
-            if (runtime) feedback(runtime.state);
+            if (runtime) showStatus(window.AuraSVGMagicStatus.describe(runtime, t));
             controls();
         }
 
@@ -206,22 +218,25 @@
             clearTimeout(pollTimer);
             const request = ++statusRequest;
             try {
-                const response = await context.api(base + 'status', { signal: life.signal });
+                const signal = AbortSignal.any([life.signal, AbortSignal.timeout(6000)]);
+                const response = await context.api(base + 'status', { signal });
                 if (life.signal.aborted || request !== statusRequest) return;
+                if (typeof response?.enabled !== 'boolean') throw new Error('Invalid SVG status response');
                 runtime = response;
-                const state = !runtime.enabled ? 'disabled' : !runtime.desktop_enabled ? 'desktop_disabled' :
-                    runtime.readonly ? 'desktop_readonly' : runtime.error || runtime.state;
                 if (updateText && !active && !svg) {
-                    feedback(state);
-                    if (state === 'installing' && runtime.download?.total > 0) {
-                        status.textContent += ' · ' + Math.floor(runtime.download.percent) + '%';
-                    }
+                    showStatus(window.AuraSVGMagicStatus.describe(runtime, t));
                 }
                 if (runtime.enabled && runtime.desktop_enabled && !runtime.readonly && runtime.state !== 'ready') {
                     pollTimer = setTimeout(refreshStatus, 1500);
                 }
-            } catch (_) {
-                if (!life.signal.aborted && request === statusRequest && updateText) feedback('runtime_failed');
+            } catch (error) {
+                if (!life.signal.aborted && request === statusRequest) {
+                    runtime = null;
+                    if (updateText && !active && !svg) {
+                        showStatus({ title: window.AuraSVGMagicStatus.requestError(t, error.status, error.body?.error) });
+                    }
+                    pollTimer = setTimeout(refreshStatus, 3000);
+                }
             } finally { controls(); }
         }
 

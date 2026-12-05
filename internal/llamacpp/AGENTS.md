@@ -10,6 +10,9 @@ The pinned llama.cpp build (`Build`, b9994) that local embeddings and the Chibi 
 - Consumers: `internal/embeddings` (native and Docker llama.cpp; its wrappers, the Docker sidecar and `selectDockerModelMount` stay there) and `internal/chibisensei/chatrt` (the Chibi Sensei test chat runtime, its own install and process supervision).
 - `process*.go` and `logbuf.go` own native child lifetime and bounded logs for Chibi Sensei and SVG Generator. The Windows implementation uses `x/sys/windows` job objects.
 - `prepared.go` owns the receipt and cache path for a compatible 2048-pixel build. `svg_runtime*.go` selects that build or installs a checksum-pinned native package through `onnxrt.AssetCache`. Release binaries bind their Vulkan archives with linker flags. Windows CUDA selects the published package from the GPU's compute capability and respects explicit driver device masks. The default x86-64 Docker image carries the compatible Vulkan build.
+- SVG setup distinguishes unsupported platforms, missing release-bound
+  packages, invalid receipts and failures preparing a named asset. The status
+  adapter exposes fixed codes and pinned asset identifiers.
 - Not here: the chat runtime's install, process and HTTP code (`internal/chibisensei/chatrt`), the embeddings sidecar, and the trainer's llama.cpp converter pin (`internal/chibisensei/trainer/requirements.lock`, checked against `Build` by a test).
 
 ## Local Contracts

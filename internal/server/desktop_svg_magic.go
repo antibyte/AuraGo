@@ -105,6 +105,7 @@ func (s *Server) runSVGMagicSetup(ctx context.Context, prepare func(context.Cont
 	defer tick.Stop()
 	var observedDir string
 	var retryAt time.Time
+	var waitingForBuild bool
 	for ctx.Err() == nil {
 		dir := ""
 		if cfg := s.ConfigSnapshot(); cfg != nil && s.svgMagicAllowed(cfg.Directories.DataDir) {
@@ -112,14 +113,18 @@ func (s *Server) runSVGMagicSetup(ctx context.Context, prepare func(context.Cont
 		}
 		if dir != observedDir {
 			observedDir, retryAt = dir, time.Time{}
+			waitingForBuild = false
 		}
-		if dir != "" && !time.Now().Before(retryAt) && s.svgGenerator.NeedsSetup(dir) {
+		if dir != "" && !waitingForBuild && !time.Now().Before(retryAt) && s.svgGenerator.NeedsSetup(dir) {
 			setupCtx, cancel := context.WithTimeout(ctx, time.Hour)
 			go s.watchSVGMagic(setupCtx, dir, cancel)
 			err := prepare(setupCtx, dir)
 			cancel()
 			if err != nil && !errors.Is(err, context.Canceled) {
-				retryAt = time.Now().Add(30 * time.Second)
+				if waitingForBuild = !svggen.SetupRetryable(err); !waitingForBuild {
+					retryAt = time.Now().Add(30 * time.Second)
+					s.svgGenerator.SetSetupRetry(dir, retryAt)
+				}
 			}
 		}
 		select {
@@ -175,8 +180,8 @@ func (s *Server) handleSVGMagicConvert(w http.ResponseWriter, r *http.Request) {
 	status := s.svgGenerator.Status(dir)
 	if status.State != "ready" {
 		code := status.State
-		if status.ModelPresent && status.RuntimeAvailable {
-			code = "busy"
+		if status.Setup.Error != "" {
+			code = status.Setup.Error
 		}
 		svgMagicJSON(w, http.StatusConflict, map[string]string{"error": code})
 		return
