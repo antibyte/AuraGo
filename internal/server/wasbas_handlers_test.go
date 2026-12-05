@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	"aurago/internal/config"
+	"aurago/internal/wasbas/examples"
+	"aurago/internal/wasbas/reference"
 	"aurago/internal/wasbas/service"
 )
 
@@ -281,5 +283,164 @@ func TestWasBasComputeRoutesNeedDesktopRead(t *testing.T) {
 	s.Cfg.VirtualDesktop.ReadOnly = true
 	if ro := serveWasBas(s, http.MethodPost, wasbasCheckPath, routes[0].body, wasbasBearer(readToken)); ro.Code != http.StatusOK {
 		t.Fatalf("a read-only desktop must still check programs: %d %s", ro.Code, ro.Body.String())
+	}
+}
+
+func TestWasBasReferenceServesETagAnd304(t *testing.T) {
+	s := newWasBasTestServer(false)
+	wantBody, wantETag := reference.JSON("de")
+	rr := serveWasBas(s, http.MethodGet, wasbasReferencePath+"?lang=de", "", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %.300s", rr.Code, rr.Body.String())
+	}
+	if got := rr.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
+		t.Fatalf("Content-Type = %q", got)
+	}
+	if got := rr.Header().Get("Cache-Control"); got != "private, no-cache" {
+		t.Fatalf("Cache-Control = %q, want private, no-cache", got)
+	}
+	etag := rr.Header().Get("ETag")
+	if etag != wantETag || !strings.HasPrefix(etag, `"wbref-`) || !strings.HasSuffix(etag, `"`) {
+		t.Fatalf("ETag = %q, want %q (a quoted wbref- tag)", etag, wantETag)
+	}
+	if !bytes.Equal(rr.Body.Bytes(), wantBody) {
+		t.Fatal("the body differs from reference.JSON(\"de\")")
+	}
+	var doc struct {
+		Lang string `json:"lang"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &doc); err != nil || doc.Lang != "de" {
+		t.Fatalf("reference lang = %q (%v), want de", doc.Lang, err)
+	}
+	for _, match := range []string{etag, "W/" + etag, `"other", ` + etag} {
+		nm := serveWasBas(s, http.MethodGet, wasbasReferencePath+"?lang=de", "", map[string]string{"If-None-Match": match})
+		if nm.Code != http.StatusNotModified || nm.Body.Len() != 0 || nm.Header().Get("ETag") != etag {
+			t.Fatalf("If-None-Match %q: status %d, %d bytes, ETag %q", match, nm.Code, nm.Body.Len(), nm.Header().Get("ETag"))
+		}
+	}
+	stale := serveWasBas(s, http.MethodGet, wasbasReferencePath+"?lang=de", "", map[string]string{"If-None-Match": `"wbref-0000000000000000"`})
+	if stale.Code != http.StatusOK || stale.Body.Len() == 0 {
+		t.Fatalf("a stale If-None-Match must get the document, got %d with %d bytes", stale.Code, stale.Body.Len())
+	}
+	head := serveWasBas(s, http.MethodHead, wasbasReferencePath+"?lang=de", "", nil)
+	if head.Code != http.StatusOK || head.Body.Len() != 0 || head.Header().Get("ETag") != etag {
+		t.Fatalf("HEAD: status %d, %d bytes, ETag %q", head.Code, head.Body.Len(), head.Header().Get("ETag"))
+	}
+	_, enETag := reference.JSON("en")
+	if got := serveWasBas(s, http.MethodGet, wasbasReferencePath+"?lang=xx", "", nil).Header().Get("ETag"); got != enETag {
+		t.Fatalf("lang=xx ETag = %q, want the English %q", got, enETag)
+	}
+}
+
+func TestWasBasExamplesListIsLocalized(t *testing.T) {
+	s := newWasBasTestServer(false)
+	rr := serveWasBas(s, http.MethodGet, wasbasExamplesPath+"?lang=de", "", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %.300s", rr.Code, rr.Body.String())
+	}
+	if got := rr.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("Cache-Control = %q, want no-store", got)
+	}
+	var got wasbasExampleList
+	decodeWasBasBody(t, rr, &got)
+	want := examples.List("de")
+	english := examples.List("en")
+	ids := examples.IDs()
+	if len(got.Examples) != 10 || len(want) != 10 || len(english) != 10 || len(ids) != 10 {
+		t.Fatalf("examples = %d (package: %d de, %d en, %d ids), want 10", len(got.Examples), len(want), len(english), len(ids))
+	}
+	german := 0
+	for i, ex := range got.Examples {
+		if ex.ID != ids[i] || ex.Order != i+1 {
+			t.Fatalf("example %d = %s order %d, want %s order %d", i, ex.ID, ex.Order, ids[i], i+1)
+		}
+		if ex.Title == "" || ex.Title != want[i].Title {
+			t.Fatalf("%s title = %q, want the German %q", ex.ID, ex.Title, want[i].Title)
+		}
+		if ex.Title != english[i].Title {
+			german++
+		}
+	}
+	if german == 0 {
+		t.Fatal("lang=de answered no German title")
+	}
+	var fallback wasbasExampleList
+	decodeWasBasBody(t, serveWasBas(s, http.MethodGet, wasbasExamplesPath+"?lang=xx", "", nil), &fallback)
+	if len(fallback.Examples) != 10 {
+		t.Fatalf("lang=xx: %d examples, want 10", len(fallback.Examples))
+	}
+	for i, ex := range fallback.Examples {
+		if ex.Title != english[i].Title {
+			t.Fatalf("lang=xx: %s title = %q, want the English %q", ex.ID, ex.Title, english[i].Title)
+		}
+	}
+}
+
+func TestWasBasExampleDetailCarriesTheProjectFiles(t *testing.T) {
+	s := newWasBasTestServer(false)
+	id := examples.IDs()[0]
+	want, ok := examples.Get(id, "de")
+	if !ok || len(want.Files) != 2 {
+		t.Fatalf("examples.Get(%q) = ok %v with %d files", id, ok, len(want.Files))
+	}
+	rr := serveWasBas(s, http.MethodGet, wasbasExamplesPath+"/"+id+"?lang=de", "", nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %.300s", rr.Code, rr.Body.String())
+	}
+	var keys map[string]json.RawMessage
+	decodeWasBasBody(t, rr, &keys)
+	for _, k := range []string{"id", "title", "description", "tags", "order", "files"} {
+		if _, ok := keys[k]; !ok {
+			t.Fatalf("detail lacks %q: %.300s", k, rr.Body.String())
+		}
+	}
+	if len(keys) != 6 {
+		t.Fatalf("detail has %d keys, want 6: %.300s", len(keys), rr.Body.String())
+	}
+	var got wasbasExampleDetail
+	decodeWasBasBody(t, rr, &got)
+	if got.ID != id || got.Title != want.Title || got.Order != want.Order {
+		t.Fatalf("detail = %s %q order %d, want %s %q order %d", got.ID, got.Title, got.Order, id, want.Title, want.Order)
+	}
+	if len(got.Files) != 2 {
+		t.Fatalf("files = %d, want 2", len(got.Files))
+	}
+	manifest := service.File{Path: "wasbas.json", Text: "{\n  \"entry\": \"src/main.bas\"\n}\n"}
+	if got.Files[0] != manifest {
+		t.Fatalf("files[0] = %+v, want %+v", got.Files[0], manifest)
+	}
+	if got.Files[1].Path != "src/main.bas" || got.Files[1].Text == "" || got.Files[1].Text != want.Files[1].Text {
+		t.Fatalf("files[1] = %s with %d bytes, want src/main.bas with the demo source", got.Files[1].Path, len(got.Files[1].Text))
+	}
+}
+
+func TestWasBasUnknownExampleIs404(t *testing.T) {
+	s := newWasBasTestServer(false)
+	for _, target := range []string{wasbasExamplesPath + "/no-such-demo", wasbasExamplesPath + "/", wasbasExamplesPath + "/mandelbrot/extra"} {
+		rr := serveWasBas(s, http.MethodGet, target, "", nil)
+		wantWasBasError(t, rr, http.StatusNotFound, "not_found")
+		if rr.Body.String() != `{"error":"not_found"}` {
+			t.Fatalf("GET %s body = %s, want {\"error\":\"not_found\"}", target, rr.Body.String())
+		}
+	}
+}
+
+func TestWasBasReadRoutesCheckMethodAndSession(t *testing.T) {
+	s := newWasBasTestServer(false)
+	for _, tc := range []struct{ method, target, allow string }{
+		{http.MethodPost, wasbasReferencePath, "GET, HEAD"},
+		{http.MethodPost, wasbasExamplesPath, http.MethodGet},
+		{http.MethodDelete, wasbasExamplesPath + "/mandelbrot", http.MethodGet},
+	} {
+		rr := serveWasBas(s, tc.method, tc.target, "", nil)
+		if rr.Code != http.StatusMethodNotAllowed || rr.Header().Get("Allow") != tc.allow {
+			t.Fatalf("%s %s = %d Allow %q, want 405 Allow %q", tc.method, tc.target, rr.Code, rr.Header().Get("Allow"), tc.allow)
+		}
+	}
+	anon := newWasBasTestServer(true)
+	for _, target := range []string{wasbasReferencePath, wasbasExamplesPath, wasbasExamplesPath + "/mandelbrot"} {
+		if rr := serveWasBas(anon, http.MethodGet, target, "", nil); rr.Code != http.StatusUnauthorized {
+			t.Fatalf("anonymous GET %s = %d, want 401", target, rr.Code)
+		}
 	}
 }

@@ -15,6 +15,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"aurago/internal/wasbas/examples"
+	"aurago/internal/wasbas/reference"
 	"aurago/internal/wasbas/service"
 )
 
@@ -70,6 +72,9 @@ func registerWasBasRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc(wasbasCheckPath, handleWasBasCheck(s))
 	mux.HandleFunc(wasbasBuildPath, handleWasBasBuild(s))
 	mux.HandleFunc(wasbasFormatPath, handleWasBasFormat(s))
+	mux.HandleFunc(wasbasReferencePath, handleWasBasReference(s))
+	mux.HandleFunc(wasbasExamplesPath, handleWasBasExamples(s))
+	mux.HandleFunc(wasbasExamplesPath+"/", handleWasBasExample(s))
 }
 
 // handleWasBasCheck serves POST /api/wasbas/check. The body is {"files":[{"path","text"}],
@@ -234,4 +239,80 @@ func writeWasBasBody(w http.ResponseWriter, status int, body []byte) {
 // path is echoed into every diagnostic, so it must stay small.
 func validWasBasFormatPath(p string) bool {
 	return len(p) <= wasbasMaxPathBytes && utf8.ValidString(p) && !strings.ContainsRune(p, 0)
+}
+
+// wasbasExampleList is the answer of GET /api/wasbas/examples.
+type wasbasExampleList struct {
+	Examples []examples.Summary `json:"examples"`
+}
+
+// wasbasExampleDetail is the answer of GET /api/wasbas/examples/<id>: the summary fields, then
+// the project files (wasbas.json, src/main.bas).
+type wasbasExampleDetail struct {
+	examples.Summary
+	Files []service.File `json:"files"`
+}
+
+// handleWasBasReference serves GET|HEAD /api/wasbas/reference?lang=en|de: the language reference
+// the editor uses for completion and hover (any other lang is English). The ETag comes from
+// reference.JSON; a matching If-None-Match answers 304 without a body.
+func handleWasBasReference(s *Server) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !wasbasAllow(s, w, r, http.MethodGet, http.MethodHead) {
+			return
+		}
+		body, etag := reference.JSON(r.URL.Query().Get("lang"))
+		h := w.Header()
+		h.Set("ETag", etag)
+		h.Set("Cache-Control", "private, no-cache")
+		if ecalcETagMatches(r.Header.Get("If-None-Match"), etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		h.Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(http.StatusOK)
+		if r.Method == http.MethodGet {
+			_, _ = w.Write(body)
+		}
+	}
+}
+
+// handleWasBasExamples serves GET /api/wasbas/examples?lang=: the demo gallery in Order, with
+// German texts for lang=de and English otherwise.
+func handleWasBasExamples(s *Server) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !wasbasAllow(s, w, r, http.MethodGet) {
+			return
+		}
+		list := examples.List(r.URL.Query().Get("lang"))
+		if list == nil {
+			list = []examples.Summary{}
+		}
+		writeWasBasJSON(w, http.StatusOK, wasbasExampleList{Examples: list})
+	}
+}
+
+// handleWasBasExample serves GET /api/wasbas/examples/<id>?lang=: one demo with its project
+// files. An unknown id answers 404 not_found.
+func handleWasBasExample(s *Server) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !wasbasAllow(s, w, r, http.MethodGet) {
+			return
+		}
+		id := strings.TrimPrefix(r.URL.Path, wasbasExamplesPath+"/")
+		if id == "" || strings.Contains(id, "/") {
+			writeWasBasError(w, http.StatusNotFound, "not_found", "")
+			return
+		}
+		detail, ok := examples.Get(id, r.URL.Query().Get("lang"))
+		if !ok {
+			writeWasBasError(w, http.StatusNotFound, "not_found", "")
+			return
+		}
+		files := make([]service.File, 0, len(detail.Files))
+		for _, f := range detail.Files {
+			files = append(files, service.File{Path: f.Path, Text: f.Text})
+		}
+		writeWasBasJSON(w, http.StatusOK, wasbasExampleDetail{Summary: detail.Summary, Files: files})
+	}
 }
