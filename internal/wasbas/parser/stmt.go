@@ -1,0 +1,521 @@
+package parser
+
+import (
+	"strings"
+
+	"aurago/internal/wasbas/ast"
+	"aurago/internal/wasbas/lexer"
+	"aurago/internal/wasbas/source"
+)
+
+func init() {
+	stmtParsers[lexer.PRINT] = parsePrint
+	stmtParsers[lexer.INPUT] = parseInput
+	stmtParsers[lexer.LINE] = parseLine
+	stmtParsers[lexer.LINEINPUT] = parseLine
+	stmtParsers[lexer.GOTO] = parseGoTo
+	stmtParsers[lexer.END] = parseEnd
+	stmtParsers[lexer.STOP] = parseStop
+	stmtParsers[lexer.EXIT] = parseExit
+	stmtParsers[lexer.CONTINUE] = parseContinue
+	stmtParsers[lexer.RETURN] = parseReturn
+	stmtParsers[lexer.DATA] = parseData
+	stmtParsers[lexer.READ] = parseRead
+	stmtParsers[lexer.RESTORE] = parseRestore
+	stmtParsers[lexer.OPTION] = parseOption
+	stmtParsers[lexer.LET] = parseLet
+	stmtParsers[lexer.CALL] = parseCall
+	for _, k := range []lexer.Kind{lexer.GOSUB, lexer.ON, lexer.TRY, lexer.CLASS, lexer.ENUM, lexer.IMPORT} {
+		stmtParsers[k] = parseUnsupported
+	}
+}
+
+// parseStmt parses one statement at the current token. It returns nil for
+// metacommands and for discarded declarations.
+func (p *parser) parseStmt() ast.Stmt {
+	t := p.cur()
+	if p.atLineStart() {
+		if t.Kind == lexer.INT {
+			p.next()
+			return &ast.LabelStmt{Base: ast.Base{S: t.Span}, Name: t.Text, Number: true}
+		}
+		if t.Kind == lexer.IDENT && t.Suffix == 0 && p.peekKind(1) == lexer.COLON &&
+			(p.peekKind(2) == lexer.NEWLINE || p.peekKind(2) == lexer.EOF) {
+			p.next()
+			colon := p.next()
+			return &ast.LabelStmt{Base: ast.Base{S: source.Span{Start: t.Span.Start, End: colon.Span.End}}, Name: t.Text}
+		}
+	}
+	if p.singleLine > 0 {
+		if name := singleLineForbidden(t.Kind); name != "" {
+			p.errorAt(t.Span, "WB1027", "kind", name)
+			p.skipToEOS()
+			return p.bad(t)
+		}
+	}
+	if t.Kind != lexer.OPTION && t.Kind != lexer.METACMD {
+		p.seenCode = true
+	}
+	if name := p.closer(); name != "" {
+		return p.strayCloser(name)
+	}
+	if t.Kind == lexer.METACMD {
+		p.metacommand()
+		return nil
+	}
+	if fn, ok := stmtParsers[t.Kind]; ok {
+		return fn(p)
+	}
+	if t.Kind == lexer.IDENT {
+		return p.parseSimple()
+	}
+	p.errorAt(t.Span, "WB1011", "found", describe(t))
+	p.skipToEOS()
+	return p.bad(t)
+}
+
+func singleLineForbidden(k lexer.Kind) string {
+	switch k {
+	case lexer.FOR:
+		return "For"
+	case lexer.DO:
+		return "Do"
+	case lexer.WHILE:
+		return "While"
+	case lexer.SELECT:
+		return "Select"
+	case lexer.SUB:
+		return "Sub"
+	case lexer.FUNCTION:
+		return "Function"
+	case lexer.TYPE:
+		return "Type"
+	}
+	return ""
+}
+
+func (p *parser) strayCloser(name string) ast.Stmt {
+	t := p.cur()
+	switch t.Kind {
+	case lexer.CASE:
+		p.errorAt(t.Span, "WB1028")
+	case lexer.ELSE:
+		p.errorAt(t.Span, "WB1014", "closer", "Else", "opener", name)
+	case lexer.ELSEIF:
+		p.errorAt(t.Span, "WB1014", "closer", "ElseIf", "opener", name)
+	default:
+		p.errorAt(t.Span, "WB1014", "closer", closerText(name), "opener", name)
+	}
+	p.next()
+	p.skipToEOS()
+	return p.bad(t)
+}
+
+func (p *parser) metacommand() {
+	t := p.next()
+	upper := strings.ToUpper(t.Text)
+	if !strings.HasPrefix(upper, "$DIALECT") {
+		return
+	}
+	value := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(upper[len("$DIALECT"):]), ":"))
+	switch value {
+	case "QB":
+		p.errorAt(t.Span, "WB4001", "feature", "QB dialect")
+	case "", "DEFAULT":
+	default:
+		p.errorAt(t.Span, "WB1006", "name", t.Text)
+	}
+}
+
+func assignOp(k lexer.Kind) (ast.AssignOp, bool) {
+	switch k {
+	case lexer.EQ:
+		return ast.Assign, true
+	case lexer.ADDASSIGN:
+		return ast.AssignAdd, true
+	case lexer.SUBASSIGN:
+		return ast.AssignSub, true
+	case lexer.MULASSIGN:
+		return ast.AssignMul, true
+	case lexer.DIVASSIGN:
+		return ast.AssignDiv, true
+	case lexer.INTDIVASSIGN:
+		return ast.AssignIntDiv, true
+	case lexer.POWASSIGN:
+		return ast.AssignPow, true
+	case lexer.CATASSIGN:
+		return ast.AssignConcat, true
+	}
+	return 0, false
+}
+
+// parseSimple parses an assignment or a call statement that starts with a name.
+func (p *parser) parseSimple() ast.Stmt {
+	t := p.cur()
+	_, isAssign := assignOp(p.peekKind(1))
+	if isAssign || p.peekKind(1) == lexer.LPAREN || p.peekKind(1) == lexer.DOT {
+		target := p.parsePostfixName()
+		if op, ok := assignOp(p.kind()); ok {
+			p.next()
+			value := p.parseExpr()
+			return &ast.AssignStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Target: target, Op: op, Value: value}
+		}
+		if call, ok := target.(*ast.CallExpr); ok && p.isEOS() {
+			if id, ok := call.Fun.(*ast.Ident); ok {
+				return &ast.CallStmt{Base: ast.Base{S: call.S}, Name: id, Args: call.Args}
+			}
+		}
+		p.errorAt(p.cur().Span, "WB1010", "expected", "'='", "found", describe(p.cur()))
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	name := p.ident()
+	args := p.parseBareArgs()
+	return &ast.CallStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Name: name, Args: args}
+}
+
+// parseBareArgs parses call arguments without parentheses ("Locate , 5").
+func (p *parser) parseBareArgs() []ast.Expr {
+	if p.isEOS() {
+		return nil
+	}
+	var args []ast.Expr
+	for {
+		switch {
+		case p.kind() == lexer.COMMA:
+			args = append(args, nil)
+		case p.isEOS():
+			return append(args, nil)
+		default:
+			args = append(args, p.parseExpr())
+		}
+		if !p.got(lexer.COMMA) {
+			return args
+		}
+	}
+}
+
+func parseLet(p *parser) ast.Stmt {
+	t := p.next()
+	if p.kind() != lexer.IDENT {
+		p.expect(lexer.IDENT, "variable")
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	target := p.parsePostfixName()
+	op, ok := assignOp(p.kind())
+	if !ok {
+		p.expect(lexer.EQ, "'='")
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	p.next()
+	value := p.parseExpr()
+	return &ast.AssignStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Target: target, Op: op, Value: value}
+}
+
+func parseCall(p *parser) ast.Stmt {
+	t := p.next()
+	if p.kind() != lexer.IDENT {
+		p.expect(lexer.IDENT, "procedure name")
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	s := &ast.CallStmt{Name: p.ident(), Explicit: true}
+	if p.got(lexer.LPAREN) {
+		s.Args = p.parseArgList()
+	} else {
+		s.Args = p.parseBareArgs()
+	}
+	s.S = p.span(t.Span.Start)
+	return s
+}
+
+func parsePrint(p *parser) ast.Stmt {
+	t := p.next()
+	s := &ast.PrintStmt{}
+	for !p.isEOS() {
+		start := p.cur().Span.Start
+		item := &ast.PrintItem{}
+		if k := p.kind(); k != lexer.SEMI && k != lexer.COMMA {
+			item.Value = p.parseExpr()
+		}
+		switch p.kind() {
+		case lexer.SEMI:
+			item.Sep = ';'
+			p.next()
+		case lexer.COMMA:
+			item.Sep = ','
+			p.next()
+		}
+		item.S = p.span(start)
+		s.Items = append(s.Items, item)
+		if item.Sep == 0 {
+			break
+		}
+	}
+	s.S = p.span(t.Span.Start)
+	return s
+}
+
+// parsePrompt parses an optional string-literal prompt followed by ';' or ','.
+func (p *parser) parsePrompt() (ast.Expr, byte) {
+	if p.kind() != lexer.STRING || (p.peekKind(1) != lexer.SEMI && p.peekKind(1) != lexer.COMMA) {
+		return nil, 0
+	}
+	t := p.next()
+	sep := byte(';')
+	if p.next().Kind == lexer.COMMA {
+		sep = ','
+	}
+	return &ast.StringLit{Base: ast.Base{S: t.Span}, Value: t.Text}, sep
+}
+
+func (p *parser) parseTarget() ast.Expr {
+	if p.isEOS() {
+		t := p.cur()
+		p.errorAt(t.Span, "WB1010", "expected", "variable", "found", describe(t))
+		return &ast.BadExpr{Base: ast.Base{S: source.Span{Start: t.Span.Start, End: t.Span.Start}}}
+	}
+	return p.parseExpr()
+}
+
+func parseInput(p *parser) ast.Stmt {
+	t := p.next()
+	s := &ast.InputStmt{}
+	s.Prompt, s.PromptSep = p.parsePrompt()
+	s.Targets = append(s.Targets, p.parseTarget())
+	for p.got(lexer.COMMA) {
+		s.Targets = append(s.Targets, p.parseTarget())
+	}
+	s.S = p.span(t.Span.Start)
+	return s
+}
+
+func parseLine(p *parser) ast.Stmt {
+	t := p.next()
+	if t.Kind == lexer.LINE {
+		if p.kind() != lexer.INPUT {
+			p.errorAt(t.Span, "WB4001", "feature", "Line graphics")
+			p.skipToEOS()
+			return p.bad(t)
+		}
+		p.next()
+	}
+	s := &ast.LineInputStmt{}
+	s.Prompt, s.PromptSep = p.parsePrompt()
+	s.Target = p.parseTarget()
+	s.S = p.span(t.Span.Start)
+	return s
+}
+
+// labelRef parses a label reference (name or line number); nil after an error.
+func (p *parser) labelRef() *ast.Ident {
+	t := p.cur()
+	if t.Kind != lexer.IDENT && t.Kind != lexer.INT {
+		p.errorAt(t.Span, "WB1010", "expected", "label", "found", describe(t))
+		return nil
+	}
+	p.next()
+	return &ast.Ident{Base: ast.Base{S: t.Span}, Name: t.Text}
+}
+
+func parseGoTo(p *parser) ast.Stmt {
+	t := p.next()
+	label := p.labelRef()
+	if label == nil {
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	return &ast.GoToStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Label: label}
+}
+
+func parseRestore(p *parser) ast.Stmt {
+	t := p.next()
+	s := &ast.RestoreStmt{}
+	if !p.isEOS() {
+		s.Label = p.labelRef()
+	}
+	s.S = p.span(t.Span.Start)
+	return s
+}
+
+func parseEnd(p *parser) ast.Stmt {
+	t := p.next()
+	s := &ast.EndStmt{}
+	if !p.isEOS() {
+		s.Code = p.parseExpr()
+	}
+	s.S = p.span(t.Span.Start)
+	return s
+}
+
+func parseStop(p *parser) ast.Stmt {
+	t := p.next()
+	return &ast.StopStmt{Base: ast.Base{S: t.Span}}
+}
+
+func exitKind(k lexer.Kind) (ast.BlockKind, bool) {
+	switch k {
+	case lexer.FOR:
+		return ast.BlockFor, true
+	case lexer.DO:
+		return ast.BlockDo, true
+	case lexer.WHILE:
+		return ast.BlockWhile, true
+	case lexer.SUB:
+		return ast.BlockSub, true
+	case lexer.FUNCTION:
+		return ast.BlockFunction, true
+	case lexer.SELECT:
+		return ast.BlockSelect, true
+	}
+	return 0, false
+}
+
+func parseExit(p *parser) ast.Stmt {
+	t := p.next()
+	kind, ok := exitKind(p.kind())
+	if !ok {
+		p.errorAt(p.cur().Span, "WB1010", "expected", "For, Do, While, Sub, Function or Select", "found", describe(p.cur()))
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	p.next()
+	s := &ast.ExitStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Kind: kind}
+	if !p.inside(kind) {
+		p.errorAt(s.S, "WB1020", "kind", kind.Title())
+	}
+	return s
+}
+
+func parseContinue(p *parser) ast.Stmt {
+	t := p.next()
+	kind, ok := exitKind(p.kind())
+	if !ok || (kind != ast.BlockFor && kind != ast.BlockDo && kind != ast.BlockWhile) {
+		p.errorAt(p.cur().Span, "WB1010", "expected", "For, Do or While", "found", describe(p.cur()))
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	p.next()
+	s := &ast.ContinueStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Kind: kind}
+	if !p.inside(kind) {
+		p.errorAt(s.S, "WB1021", "kind", kind.Title())
+	}
+	return s
+}
+
+func parseReturn(p *parser) ast.Stmt {
+	t := p.next()
+	s := &ast.ReturnStmt{}
+	if !p.isEOS() {
+		s.Value = p.parseExpr()
+	}
+	s.S = p.span(t.Span.Start)
+	switch {
+	case p.proc == nil:
+		p.errorAt(s.S, "WB1024")
+	case !p.proc.Function && s.Value != nil:
+		p.errorAt(s.S, "WB1022")
+	case p.proc.Function && s.Value == nil:
+		p.errorAt(s.S, "WB1023")
+	}
+	return s
+}
+
+func parseData(p *parser) ast.Stmt {
+	t := p.next()
+	s := &ast.DataStmt{}
+	for {
+		start := p.cur()
+		item := &ast.DataItem{}
+		sign := ""
+		if k := p.kind(); k == lexer.MINUS || k == lexer.PLUS {
+			sign = p.next().Text
+		}
+		v := p.cur()
+		switch {
+		case v.Kind == lexer.INT || v.Kind == lexer.FLOAT:
+			p.next()
+			item.Text = sign + v.Text
+		case v.Kind == lexer.STRING && sign == "":
+			p.next()
+			item.String = true
+			item.Text = v.Text
+		default:
+			p.errorAt(v.Span, "WB1010", "expected", "number or string", "found", describe(v))
+			p.skipToEOS()
+			s.S = p.span(t.Span.Start)
+			return s
+		}
+		item.S = p.span(start.Span.Start)
+		s.Items = append(s.Items, item)
+		if !p.got(lexer.COMMA) {
+			break
+		}
+	}
+	s.S = p.span(t.Span.Start)
+	return s
+}
+
+func parseRead(p *parser) ast.Stmt {
+	t := p.next()
+	s := &ast.ReadStmt{}
+	s.Targets = append(s.Targets, p.parseTarget())
+	for p.got(lexer.COMMA) {
+		s.Targets = append(s.Targets, p.parseTarget())
+	}
+	s.S = p.span(t.Span.Start)
+	return s
+}
+
+func parseOption(p *parser) ast.Stmt {
+	t := p.next()
+	if p.seenCode || p.proc != nil {
+		p.errorAt(t.Span, "WB1026")
+	}
+	nameTok := p.cur()
+	if nameTok.Kind != lexer.IDENT {
+		p.expect(lexer.IDENT, "option name")
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	p.next()
+	lower := strings.ToLower(nameTok.Text)
+	if lower != "explicit" && lower != "checked" {
+		p.errorAt(nameTok.Span, "WB1025", "name", nameTok.Text)
+		p.skipToEOS()
+		return p.bad(t)
+	}
+	on := true
+	switch {
+	case p.kind() == lexer.ON:
+		p.next()
+	case p.kind() == lexer.IDENT && strings.EqualFold(p.cur().Text, "off"):
+		p.next()
+		on = false
+	}
+	return &ast.OptionStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Name: lower, On: on}
+}
+
+func parseUnsupported(p *parser) ast.Stmt {
+	t := p.next()
+	feature := t.Text
+	switch t.Kind {
+	case lexer.GOSUB:
+		feature = "GoSub"
+	case lexer.ON:
+		feature = "On ... GoTo"
+	case lexer.TRY:
+		feature = "Try"
+	case lexer.CLASS:
+		feature = "Class"
+	case lexer.ENUM:
+		feature = "Enum"
+	case lexer.IMPORT:
+		feature = "Import"
+	}
+	p.errorAt(t.Span, "WB4001", "feature", feature)
+	p.skipToEOS()
+	return p.bad(t)
+}
