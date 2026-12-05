@@ -1,0 +1,143 @@
+// Package builtins is the single source of truth for WasBas builtins (Part 0
+// section 4.6): names, aliases, overloads and their lowering bindings.
+package builtins
+
+import (
+	"strings"
+
+	"aurago/internal/wasbas/types"
+)
+
+// Kind classifies a builtin.
+type Kind uint8
+
+const (
+	FuncKind Kind = iota + 1
+	SubKind
+	ConstKind
+	SpecialKind
+)
+
+// BindKind says how lowering implements an overload.
+type BindKind uint8
+
+const (
+	BindIntrinsic BindKind = iota + 1
+	BindRtlib
+	BindHost
+	BindSpecial
+	BindConst
+)
+
+// Param is one builtin parameter; Type is nil when AnyArray.
+type Param struct {
+	Name     string
+	Type     types.Type
+	Optional bool
+	Default  *types.ConstValue
+	AnyArray bool
+}
+
+// Overload is one signature with its binding. Result is TVoid for Subs. Stmt:
+// lowering appends the current stmt id (i32) as a trailing argument. ErrCode: the
+// host returns an i32 error code; non-zero raises that error.
+type Overload struct {
+	Params  []Param
+	Result  types.Type
+	Bind    BindKind
+	Target  string
+	Stmt    bool
+	ErrCode bool
+}
+
+// Builtin is one registry entry. Phase is 1 in P1; DocEN is required.
+type Builtin struct {
+	Name      string
+	Aliases   []string
+	Kind      Kind
+	Overloads []Overload
+	Const     *types.ConstValue
+	Suspends  bool
+	Phase     int
+	Category  string
+	DocEN     string
+	DocDE     string
+	Example   string
+}
+
+// All lists every builtin in Part 0 table order.
+var All = collect()
+
+func collect() []*Builtin {
+	var all []*Builtin
+	all = append(all, stringBuiltins()...)
+	all = append(all, mathBuiltins()...)
+	all = append(all, consoleBuiltins()...)
+	all = append(all, arrayBuiltins()...)
+	return all
+}
+
+var index = buildIndex()
+
+func buildIndex() map[string]*Builtin {
+	m := make(map[string]*Builtin, 2*len(All))
+	for _, b := range All {
+		m[strings.ToLower(b.Name)] = b
+		for _, a := range b.Aliases {
+			m[strings.ToLower(a)] = b
+		}
+	}
+	return m
+}
+
+// Lookup is case-insensitive and includes aliases.
+func Lookup(name string) *Builtin { return index[strings.ToLower(name)] }
+
+// Shorthands for the registry tables.
+var (
+	tI   = types.TInteger
+	tL   = types.TLong
+	tS   = types.TSingle
+	tD   = types.TDouble
+	tB   = types.TBoolean
+	tStr = types.TString
+	tV   = types.TVoid
+)
+
+func arg(name string, t types.Type) Param { return Param{Name: name, Type: t} }
+
+func optArg(name string, t types.Type, def int64) Param {
+	return Param{Name: name, Type: t, Optional: true, Default: &types.ConstValue{Type: t, I: def}}
+}
+
+func ov(bind BindKind, target string, result types.Type, params ...Param) Overload {
+	return Overload{Params: params, Result: result, Bind: bind, Target: target}
+}
+
+func withStmt(o Overload) Overload {
+	o.Stmt = true
+	return o
+}
+
+func fn(name, category, doc string, aliases []string, overloads ...Overload) *Builtin {
+	return &Builtin{Name: name, Aliases: aliases, Kind: FuncKind, Overloads: overloads, Phase: 1, Category: category, DocEN: doc}
+}
+
+func sub(name, category, doc string, aliases []string, overloads ...Overload) *Builtin {
+	b := fn(name, category, doc, aliases, overloads...)
+	b.Kind = SubKind
+	return b
+}
+
+func special(name, category, doc string, aliases []string) *Builtin {
+	b := fn(name, category, doc, aliases, ov(BindSpecial, name, tV))
+	b.Kind = SpecialKind
+	return b
+}
+
+func constant(name, value, doc string) *Builtin {
+	b := fn(name, "constant", doc, nil, ov(BindConst, name, tStr))
+	b.Kind = ConstKind
+	b.Const = &types.ConstValue{Type: types.TString, S: value}
+	return b
+}
