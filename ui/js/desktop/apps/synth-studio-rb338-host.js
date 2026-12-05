@@ -402,11 +402,23 @@
     }
 
     function createClips() {
-        const cache = new Map(); // key -> AudioBuffer | 'pending' | 'failed'
+        const KEEP_UNUSED = 4; // settled buffers no owner references, kept for undo; older ones are dropped
+        const cache = new Map(); // key -> AudioBuffer | 'pending' | 'failed'; Map order = least recently used first
+        const owners = new Map(); // owner (window id) -> Set of keys its last prepare() or put() referenced
         let rend = null;
         let queue = Promise.resolve();
         let epoch = 0; // bumped by close(); stale queue runs stop touching the cache
         let holders = 0;
+
+        const touch = (k) => { const v = cache.get(k); cache.delete(k); cache.set(k, v); };
+        // Drops settled entries no owner references, except the KEEP_UNUSED most recently used.
+        const prune = () => {
+            const used = new Set();
+            for (const keys of owners.values()) for (const k of keys) used.add(k);
+            const unused = [];
+            for (const [k, v] of cache) if (v !== 'pending' && !used.has(k)) unused.push(k);
+            for (let i = 0; i < unused.length - KEEP_UNUSED; i++) cache.delete(unused[i]);
+        };
 
         const renderClip = async (clip) => {
             const a = clip.audio;
@@ -424,12 +436,19 @@
                 const v = cache.get(clipKey(clip));
                 return v && typeof v === 'object' ? v : null;
             },
-            // Seeds the cache with a buffer already rendered by Send to Arrange.
-            put(clip, audioBuffer) {
+            // Seeds the cache with a buffer already rendered by Send to Arrange; `owner` now references it.
+            put(clip, audioBuffer, owner) {
                 const k = clipKey(clip);
-                if (k && audioBuffer) cache.set(k, audioBuffer);
+                if (!k || !audioBuffer) return;
+                cache.delete(k);
+                cache.set(k, audioBuffer);
+                const id = owner || '';
+                if (!owners.has(id)) owners.set(id, new Set());
+                owners.get(id).add(k);
             },
-            prepare(project, onReady) {
+            // Renders the project's clips that are not cached yet. The project's clips become everything
+            // `owner` references; entries nobody references any more are pruned.
+            prepare(project, onReady, owner) {
                 const todo = [];
                 const seen = new Set();
                 let inFlight = false;
@@ -437,17 +456,20 @@
                     for (const clip of track.clips || []) {
                         const k = clipKey(clip);
                         if (!k || seen.has(k)) continue;
+                        seen.add(k);
                         if (cache.has(k)) {
+                            touch(k);
                             if (cache.get(k) === 'pending') inFlight = true;
                             continue;
                         }
-                        seen.add(k);
                         todo.push([k, clip]);
                     }
                 }
+                owners.set(owner || '', seen);
+                for (const [k] of todo) cache.set(k, 'pending');
+                prune();
                 // Nothing new: wait for renders an earlier call still has in flight (queue chains all runs).
                 if (!todo.length) return inFlight ? queue : Promise.resolve();
-                for (const [k] of todo) cache.set(k, 'pending');
                 const mine = epoch;
                 const run = queue.then(async () => {
                     for (const [k, clip] of todo) {
@@ -469,18 +491,22 @@
             failed(clip) {
                 return cache.get(clipKey(clip)) === 'failed';
             },
-            // Counts users of the clip renderer; the last release() frees worker and cache.
-            retain() {
+            // Counts users of the clip renderer; the last release() frees worker and cache. Releasing an
+            // owner forgets the clips it referenced.
+            retain(owner) {
                 holders++;
                 let released = false;
                 return () => {
                     if (released) return;
                     released = true;
                     holders--;
+                    if (owner) owners.delete(owner);
                     if (holders <= 0) {
                         holders = 0;
                         api.close();
                         stopCheckRenderer();
+                    } else {
+                        prune();
                     }
                 };
             },
@@ -490,7 +516,9 @@
                 rend = null;
                 queue = Promise.resolve();
                 cache.clear();
-            }
+                owners.clear();
+            },
+            KEEP_UNUSED
         };
         return api;
     }

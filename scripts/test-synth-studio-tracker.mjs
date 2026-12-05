@@ -1137,6 +1137,30 @@ async function p6Clips() {
     Host.clips.close();
     restore();
   }
+  // Deleted clips are pruned: same checks as scripts/test-synth-studio-rb338.mjs.
+  await p6PruneChecks(Host.clips, (i) => clip({ kind: 'tracker', song: b64, mode: 'pattern', start: i, end: i + 1, frames: 10 }));
+}
+
+// Clip cache pruning; `mk(i)` makes a distinct clip, any object stands in for an AudioBuffer.
+async function p6PruneChecks(clips, mk) {
+  assert.equal(clips.KEEP_UNUSED, 4);
+  const has = (x) => !!clips.buffer(x);
+  const c = Array.from({ length: 7 }, (_, i) => mk(i));
+  const e = [mk(20), mk(21)];
+  const releaseA = clips.retain('a');
+  const releaseB = clips.retain('b');
+  c.forEach((x, i) => clips.put(x, { n: i }, 'a'));
+  await clips.prepare({ tracks: [{ clips: [c[6]] }] }, null, 'a');
+  assert.deepEqual(c.map(has), [false, false, true, true, true, true, true], 'deleted clips beyond the four most recently used are dropped');
+  clips.put(c[2], { n: 2 }, 'b');
+  await clips.prepare({ tracks: [] }, null, 'a');
+  e.forEach((x, i) => clips.put(x, { n: 20 + i }, 'a'));
+  await clips.prepare({ tracks: [] }, null, 'a');
+  assert.deepEqual([...c, ...e].map(has), [false, false, true, false, false, true, true, true, true], 'a clip another window uses stays; the oldest unused ones go');
+  releaseB();
+  assert.deepEqual([...c, ...e].map(has), [false, false, true, false, false, false, true, true, true], 'closing a window forgets its clips');
+  releaseA();
+  assert.ok(![...c, ...e].some(has), 'the last release clears the cache');
 }
 
 function p5I18nKeys() {

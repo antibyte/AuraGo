@@ -379,13 +379,15 @@
         const clipMissing = new Set(), clipRetained = new Set();
         function retainClips(kind) {
             if (clipRetained.has(kind)) return;
-            const release = clipKind(kind)?.host()?.clips?.retain?.() || null;
+            const release = clipKind(kind)?.host()?.clips?.retain?.(id) || null;
             clipRetained.add(kind);
             if (kind === 'tracker') tkRelease = release; else rbRelease = release;
         }
         function clipBuffer(clip) { return clipKind(clip?.audio?.kind)?.host()?.clips.buffer(clip) || null; }
+        // Renders missing clips of `p` and tells each host which clips this window uses, so the hosts
+        // can drop deleted ones; kinds retained earlier are asked too, even when no clip of theirs is left.
         function prepareClips(p) {
-            const kinds = new Set();
+            const kinds = new Set(clipRetained);
             for (const t of p.tracks) for (const c of t.clips) if (c.audio) kinds.add(c.audio.kind);
             if (!kinds.size) return Promise.resolve();
             const runs = [];
@@ -393,7 +395,7 @@
                 const k = clipKind(kind), H = k?.host();
                 if (!H) { if (k && !clipMissing.has(kind)) { clipMissing.add(kind); notice(tr(k.failed)); } continue; }
                 retainClips(kind);
-                runs.push(H.clips.prepare(p, () => { if (!disposed) refresh(); }));
+                runs.push(H.clips.prepare(p, () => { if (!disposed) refresh(); }, id));
             }
             return Promise.all(runs).then(() => { if (!disposed) refresh(); }, () => {});
         }
@@ -426,7 +428,7 @@
             });
             if (!ok) return false;
             const committed = project().tracks.find(t => t.id === trackId)?.clips.find(c => c.id === clipId);
-            if (committed) H.clips.put(committed, payload.buffer);
+            if (committed) H.clips.put(committed, payload.buffer, id);
             notice(tr(k.sent));
             root.querySelector('[data-work-tab="notes"]')?.click();
             editor.select(trackId, clipId);
@@ -482,7 +484,8 @@
             } catch (error) { fail(error); return false; }
         }
 
-        function updatedHistory(direction) { if (blocked()) return; stop(); history[direction](); currentProject = history.current(); storage.changed(); refresh(); }
+        // Undo/redo can bring back a deleted audio clip whose buffer was pruned: prepare renders it again.
+        function updatedHistory(direction) { if (blocked()) return; stop(); history[direction](); currentProject = history.current(); storage.changed(); refresh(); prepareClips(currentProject); }
 
         function insert(data, tid, tick) {
             if (blocked()) return;

@@ -273,13 +273,36 @@ function swapGlobals(values) {
     return () => { for (const [k, d] of saved) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } };
 }
 
-// Arrange clip cache of the host: an export waits for clips still rendering.
+// Clip cache pruning; the Tracker test runs the same checks on its host. `mk(i)` makes a distinct
+// clip of the host's kind. Any object stands in for an AudioBuffer.
+async function pruneChecks(clips, mk) {
+    assert.equal(clips.KEEP_UNUSED, 4);
+    const has = (x) => !!clips.buffer(x);
+    const c = Array.from({ length: 7 }, (_, i) => mk(i));
+    const e = [mk(20), mk(21)];
+    const releaseA = clips.retain('a');
+    const releaseB = clips.retain('b');
+    c.forEach((x, i) => clips.put(x, { n: i }, 'a'));
+    await clips.prepare({ tracks: [{ clips: [c[6]] }] }, null, 'a');
+    assert.deepEqual(c.map(has), [false, false, true, true, true, true, true], 'deleted clips beyond the four most recently used are dropped');
+    clips.put(c[2], { n: 2 }, 'b');
+    await clips.prepare({ tracks: [] }, null, 'a');
+    e.forEach((x, i) => clips.put(x, { n: 20 + i }, 'a'));
+    await clips.prepare({ tracks: [] }, null, 'a');
+    assert.deepEqual([...c, ...e].map(has), [false, false, true, false, false, true, true, true, true], 'a clip another window uses stays; the oldest unused ones go');
+    releaseB();
+    assert.deepEqual([...c, ...e].map(has), [false, false, true, false, false, false, true, true, true], 'closing a window forgets its clips');
+    releaseA();
+    assert.ok(![...c, ...e].some(has), 'the last release clears the cache');
+}
+
+// Arrange clip cache of the host: an export waits for clips still rendering; deleted clips are pruned.
 async function clipsSection() {
     const Host = loadUmd('ui/js/desktop/apps/synth-studio-rb338-host.js');
     const song = Buffer.from('rb338-song').toString('base64');
     const clip = (start) => ({ id: 'c' + start, audio: { kind: 'rb338', song, mode: 'song', start, end: start + 768, frames: 10 } });
     let open;
-    const gate = new Promise((res) => { open = res; });
+    let gate = new Promise((res) => { open = res; });
     let renders = 0;
     class SlowWorker {
         postMessage(m) {
@@ -308,10 +331,38 @@ async function clipsSection() {
         assert.ok(Host.clips.buffer(a), 'the clip is in the cache when the export goes on');
         assert.equal(renders, 1, 'the clip renders once');
         await first;
+        Host.clips.close();
+
+        await pruneChecks(Host.clips, (i) => clip(i * 768));
+
+        const release = Host.clips.retain('w');
+        try {
+            gate = new Promise((res) => { open = res; });
+            const slow = clip(9000);
+            const rendering = Host.clips.prepare({ tracks: [{ clips: [slow] }] }, null, 'w');
+            for (let i = 0; i < 6; i++) Host.clips.put(clip(100 + i * 768), { n: i }, 'w');
+            await Host.clips.prepare({ tracks: [] }, null, 'w');
+            open();
+            await rendering;
+            assert.ok(Host.clips.buffer(slow), 'a clip deleted while it renders is not pruned');
+            const gone = clip(100);
+            assert.equal(Host.clips.buffer(gone), null, 'the oldest deleted clip was pruned');
+            await Host.clips.prepare({ tracks: [{ clips: [gone] }] }, null, 'w');
+            assert.ok(Host.clips.buffer(gone), 'undo brings the clip back: prepare renders it again');
+        } finally {
+            release();
+        }
     } finally {
         Host.clips.close();
         restore();
     }
+    // the app names each window as the owner of its clips and re-prepares after undo/redo
+    const app = fs.readFileSync('ui/js/desktop/apps/synth-studio.js', 'utf8');
+    assert.ok(app.includes('clips?.retain?.(id)'), 'a window retains the clip cache as owner');
+    assert.ok(app.includes('H.clips.prepare(p, () => { if (!disposed) refresh(); }, id)'), 'prepare names the window');
+    assert.ok(app.includes('H.clips.put(committed, payload.buffer, id)'), 'Send to Arrange names the window');
+    assert.ok(app.includes('const kinds = new Set(clipRetained);'), 'kinds without clips left still prune');
+    assert.ok(/function updatedHistory\(direction\) \{[^\n]*prepareClips\(currentProject\); \}/.test(app), 'undo/redo prepares again');
     console.log('rb338 clips: ok');
 }
 
