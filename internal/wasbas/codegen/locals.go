@@ -1,0 +1,220 @@
+package codegen
+
+import (
+	"fmt"
+
+	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/wasm"
+)
+
+// maxLocals is the V8 limit on locals per function (params included).
+const maxLocals = 50000
+
+// fctx is the code generation state of one function.
+type fctx struct {
+	g       *gen
+	f       *ir.Func
+	a       wasm.Asm
+	nParams uint32
+	decls   []wasm.ValType
+	local   map[*ir.Value]uint32
+	tuple   map[*ir.Value][]uint32
+	uses    map[*ir.Value]int
+	temps   map[string][]uint32
+	marks   [][2]int
+	err     error
+}
+
+// newFctx assigns locals: entry params are the wasm params, other block
+// params and escaping values get their own local, block-local values share
+// per-type pools, tuples get one local per element, unused values none.
+func newFctx(g *gen, f *ir.Func) *fctx {
+	fc := &fctx{g: g, f: f, local: map[*ir.Value]uint32{}, tuple: map[*ir.Value][]uint32{}, uses: map[*ir.Value]int{}, temps: map[string][]uint32{}}
+	fc.nParams = uint32(len(f.Params))
+	for i, p := range f.Blocks[0].Params {
+		fc.local[p] = uint32(i)
+	}
+	escapes := map[*ir.Value]bool{}
+	last := map[*ir.Value]int{}
+	note := func(x *ir.Value, b *ir.Block, pos int) {
+		fc.uses[x]++
+		if x.Block != b || x.Op == ir.OpParam {
+			escapes[x] = true
+		}
+		if pos > last[x] {
+			last[x] = pos
+		}
+	}
+	for _, b := range f.Blocks {
+		for j, v := range b.Values {
+			for _, x := range v.Args {
+				note(x, b, j)
+			}
+		}
+		end := len(b.Values)
+		if b.Term.Cond != nil {
+			note(b.Term.Cond, b, end)
+		}
+		for _, x := range b.Term.Args {
+			note(x, b, end)
+		}
+		for _, e := range b.Term.Succs {
+			for _, x := range e.Args {
+				note(x, b, end)
+			}
+		}
+	}
+	for i, b := range f.Blocks {
+		if i == 0 {
+			continue
+		}
+		for _, p := range b.Params {
+			fc.local[p] = fc.newLocal(g.valType(p.Type))
+		}
+	}
+	free := map[string][]uint32{}
+	for _, b := range f.Blocks {
+		held := map[*ir.Value]bool{}
+		var order []*ir.Value
+		release := func(x *ir.Value) {
+			if held[x] {
+				key := g.valType(x.Type).String()
+				free[key] = append(free[key], fc.local[x])
+				held[x] = false
+			}
+		}
+		for j, v := range b.Values {
+			for _, x := range v.Args {
+				if last[x] == j {
+					release(x)
+				}
+			}
+			switch {
+			case v.Type.Kind == ir.KVoid:
+			case v.Type.Kind == ir.KTuple:
+				if fc.uses[v] > 0 {
+					for _, t := range v.Type.Elems {
+						fc.tuple[v] = append(fc.tuple[v], fc.newLocal(g.valType(t)))
+					}
+				}
+			case fc.uses[v] == 0:
+			case !escapes[v]:
+				t := g.valType(v.Type)
+				key := t.String()
+				if n := len(free[key]); n > 0 {
+					fc.local[v] = free[key][n-1]
+					free[key] = free[key][:n-1]
+				} else {
+					fc.local[v] = fc.newLocal(t)
+				}
+				held[v] = true
+				order = append(order, v)
+			default:
+				fc.local[v] = fc.newLocal(g.valType(v.Type))
+			}
+		}
+		for _, x := range order {
+			release(x)
+		}
+	}
+	return fc
+}
+
+func (fc *fctx) newLocal(t wasm.ValType) uint32 {
+	fc.decls = append(fc.decls, t)
+	return fc.nParams + uint32(len(fc.decls)-1)
+}
+
+// temp returns scratch local n of type t; temps live within one value's code.
+func (fc *fctx) temp(t wasm.ValType, n int) uint32 {
+	key := t.String()
+	for len(fc.temps[key]) <= n {
+		fc.temps[key] = append(fc.temps[key], fc.newLocal(t))
+	}
+	return fc.temps[key][n]
+}
+
+func (fc *fctx) fail(format string, args ...any) {
+	if fc.err == nil {
+		fc.err = fmt.Errorf(format, args...)
+	}
+}
+
+func (fc *fctx) get(v *ir.Value) {
+	l, ok := fc.local[v]
+	if !ok {
+		fc.fail("v%d (%s) has no local", v.ID, v.Op)
+		return
+	}
+	fc.a.LocalGet(l)
+}
+
+// set stores the result of v (on the stack) or drops it when unused.
+func (fc *fctx) set(v *ir.Value) {
+	switch {
+	case v.Type.Kind == ir.KVoid:
+	case v.Type.Kind == ir.KTuple:
+		ls := fc.tuple[v]
+		for i := len(v.Type.Elems) - 1; i >= 0; i-- {
+			if ls == nil {
+				fc.a.Drop()
+			} else {
+				fc.a.LocalSet(ls[i])
+			}
+		}
+	default:
+		if l, ok := fc.local[v]; ok {
+			fc.a.LocalSet(l)
+		} else {
+			fc.a.Drop()
+		}
+	}
+}
+
+// edge moves the edge arguments into the target block's params (parallel copy).
+func (fc *fctx) edge(e ir.Edge) {
+	for _, x := range e.Args {
+		fc.get(x)
+	}
+	for i := len(e.Args) - 1; i >= 0; i-- {
+		fc.a.LocalSet(fc.local[e.To.Params[i]])
+	}
+}
+
+func (fc *fctx) ret(args []*ir.Value) {
+	for _, x := range args {
+		fc.get(x)
+	}
+	fc.a.Return()
+}
+
+// values emits every value of b in order (not the terminator).
+func (fc *fctx) values(b *ir.Block) error {
+	for _, v := range b.Values {
+		fc.value(v)
+		if fc.err != nil {
+			return fmt.Errorf("b%d: %v", b.ID, fc.err)
+		}
+	}
+	return nil
+}
+
+// body returns the function body: run-length local declarations, the code and the final end.
+func (fc *fctx) body() (wasm.FuncBody, error) {
+	if fc.err != nil {
+		return wasm.FuncBody{}, fc.err
+	}
+	if n := int(fc.nParams) + len(fc.decls); n > maxLocals {
+		return wasm.FuncBody{}, fmt.Errorf("needs %d locals, the limit is %d", n, maxLocals)
+	}
+	var decls []wasm.LocalDecl
+	for _, t := range fc.decls {
+		if n := len(decls); n > 0 && decls[n-1].Type == t {
+			decls[n-1].Count++
+			continue
+		}
+		decls = append(decls, wasm.LocalDecl{Count: 1, Type: t})
+	}
+	code := append(append([]byte(nil), fc.a.Buf...), wasm.OpEnd)
+	return wasm.FuncBody{Locals: decls, Body: code}, nil
+}
