@@ -1,0 +1,109 @@
+/* Synth Studio Tracker. Each plan appends one section at the end; classes are ss-tk-* only. */
+
+/* ---- plan 2b: editor ---- */
+.ss-tk { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; padding: 8px 10px 10px; color: var(--ss-ink); font-family: var(--ss-label-font); }
+.ss-tk [hidden] { display: none !important; }
+.ss-tk[data-tk-drop] { outline: 2px dashed var(--ss-phosphor); outline-offset: -4px; }
+.ss-tk-plate, .ss-tk-toolbar, .ss-tk-transport, .ss-tk-drawer { border-radius: 9px; background: var(--ss-screws), var(--ss-card); border: 1px solid var(--ss-card-border); box-shadow: var(--ss-edge); }
+.ss-tk-toolbar, .ss-tk-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; }
+.ss-tk-banner { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 7px; font-size: 12px; border: 1px solid color-mix(in srgb, var(--ss-amber) 45%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--ss-amber) 22%, transparent), color-mix(in srgb, var(--ss-amber) 7%, transparent)); }
+.ss-tk-banner[data-tk-tone="error"] { border-color: color-mix(in srgb, var(--ss-red) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--ss-red) 24%, transparent), color-mix(in srgb, var(--ss-red) 7%, transparent)); }
+.ss-tk-banner[data-tk-tone="loading"] > span::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--ss-amber); animation: ss-blink 1s steps(2) infinite; }
+
+:is(.ss-tk-btn, .ss-tk-key, .ss-tk-mini, .ss-tk-seg > button, .ss-tk-drawer-tabs > button, .ss-tk-popover > button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 0 10px;
+  font: 600 11px/1 var(--ss-label-font); letter-spacing: .06em; text-transform: uppercase; color: var(--ss-ink);
+  border: 1px solid var(--ss-rim); border-radius: var(--ss-key-radius); background: var(--ss-key); box-shadow: var(--ss-key-shadow); cursor: pointer;
+}
+:is(.ss-tk-btn, .ss-tk-key, .ss-tk-mini, .ss-tk-seg > button, .ss-tk-drawer-tabs > button, .ss-tk-popover > button):hover:not(:disabled) { background: var(--ss-key-hover); }
+:is(.ss-tk-btn, .ss-tk-key, .ss-tk-mini, .ss-tk-seg > button, .ss-tk-drawer-tabs > button, .ss-tk-popover > button):active:not(:disabled) { background: var(--ss-key-pressed); box-shadow: none; }
+:is(.ss-tk-key, .ss-tk-mini, .ss-tk-seg > button)[aria-pressed="true"], .ss-tk-drawer-tabs > [aria-selected="true"] { background: var(--ss-key-sel); color: var(--ss-phosphor); }
+:is(.ss-tk-btn, .ss-tk-key, .ss-tk-mini, .ss-tk-item):disabled { opacity: .45; cursor: default; }
+.ss-tk :is(button, input, select, [tabindex]):focus-visible { outline: 2px solid var(--ss-phosphor); outline-offset: 2px; }
+.ss-tk-key.is-primary { background: var(--ss-primary-grad); box-shadow: var(--ss-primary-shadow); color: #04110e; }
+.ss-tk-mini { min-height: 22px; padding: 0 7px; font-size: 10px; }
+.ss-tk-led { width: 8px; height: 8px; border-radius: 50%; background: #3a1512; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
+.ss-tk-rec[aria-pressed="true"] > .ss-tk-led { background: var(--ss-red); box-shadow: 0 0 8px var(--ss-red); }
+.ss-tk-toggle > .ss-tk-led { background: #13301d; }
+.ss-tk-toggle[aria-pressed="true"] > .ss-tk-led { background: var(--ss-green); box-shadow: 0 0 8px var(--ss-green); }
+
+.ss-tk-actions { display: inline-flex; gap: 6px; }
+.ss-tk-doc { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; max-width: 30ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 12px var(--ss-mono-font); color: var(--ss-ink-soft); }
+.ss-tk-dirty { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ss-amber); box-shadow: 0 0 6px var(--ss-amber); }
+.ss-tk-seg { display: inline-flex; }
+.ss-tk-seg > button { border-radius: 0; }
+.ss-tk-seg > button:first-child { border-radius: var(--ss-key-radius) 0 0 var(--ss-key-radius); }
+.ss-tk-seg > button:last-child { border-radius: 0 var(--ss-key-radius) var(--ss-key-radius) 0; }
+.ss-tk-popover { position: absolute; z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 8px; border: 1px solid var(--ss-card-border); background: var(--ss-card); box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
+.ss-tk-popover > button { justify-content: flex-start; padding: 7px 12px; }
+
+.ss-tk-views { display: flex; flex: 1; min-height: 0; }
+.ss-tk-view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.ss-tk-editor { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.ss-tk-group { display: inline-flex; align-items: center; gap: 6px; }
+.ss-tk-field { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ss-tk-knob { flex-direction: column; gap: 2px; }
+.ss-tk-sil { font: 600 10px/1 var(--ss-label-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ss-ink-soft); }
+.ss-tk-field :is(input[type=number], input[type=text], select) { min-width: 0; height: 26px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--ss-cut); background: var(--ss-well-bg); color: var(--ss-phosphor); font: 13px var(--ss-mono-font); }
+.ss-tk-transport input[type=number] { width: 5.5ch; }
+.ss-tk-out { min-width: 2ch; text-align: center; font: 16px var(--ss-mono-font); color: var(--ss-phosphor); text-shadow: 0 0 6px var(--ss-phosphor-glow); }
+.ss-tk-lcd { display: inline-flex; gap: 12px; padding: 4px 10px; border-radius: 6px; background: var(--ss-screen); border: 1px solid var(--ss-cut); font: 11px/1.4 var(--ss-mono-font); color: var(--ss-phosphor-dim); text-transform: uppercase; }
+.ss-tk-lcd b { font-weight: 400; font-size: 17px; color: var(--ss-phosphor); text-shadow: 0 0 6px var(--ss-phosphor-glow); }
+
+.ss-tk-body { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr) minmax(170px, 220px); gap: 8px; flex: 1; min-height: 260px; }
+.ss-tk-side { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.ss-tk-plate { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; padding: 10px 12px 12px; }
+.ss-tk-title { margin: 0; font: 600 11px/1 var(--ss-label-font); letter-spacing: .14em; text-transform: uppercase; color: var(--ss-phosphor); }
+.ss-tk-song, .ss-tk-inspector { display: grid; gap: 6px; }
+:is(.ss-tk-song, .ss-tk-inspector) .ss-tk-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+.ss-tk-inspector output { font: 13px var(--ss-mono-font); color: var(--ss-ink-soft); }
+.ss-tk-order-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.ss-tk-list { display: flex; flex-direction: column; gap: 1px; flex: 1; min-height: 80px; margin: 0; padding: 2px; overflow: auto; list-style: none; border-radius: 6px; border: 1px solid var(--ss-cut); background: var(--ss-well-bg); }
+.ss-tk-item { display: flex; gap: 8px; width: 100%; padding: 3px 6px; border: 0; border-radius: 4px; background: transparent; color: var(--ss-ink-soft); font: 12px/1.3 var(--ss-mono-font); text-align: left; cursor: pointer; }
+.ss-tk-item:hover:not(:disabled) { background: rgba(255, 255, 255, .05); }
+.ss-tk-item.is-current { background: color-mix(in srgb, var(--ss-phosphor) 18%, transparent); color: var(--ss-phosphor); }
+.ss-tk-item.is-empty .ss-tk-sname { color: var(--ss-ink-faint); }
+.ss-tk-num { color: var(--ss-amber); }
+.ss-tk-sname { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.ss-tk-gridwrap { position: relative; min-width: 0; min-height: 0; overflow: auto; border-radius: 9px; border: 1px solid var(--ss-cut); background: var(--ss-well-bg); box-shadow: var(--ss-well-in); }
+.ss-tk-gridhead, .ss-tk-row { display: grid; grid-template-columns: 3.2ch repeat(var(--ss-tk-ch, 4), minmax(13ch, 1fr)); column-gap: 1px; min-width: max-content; }
+.ss-tk-gridhead { position: sticky; top: 0; z-index: 2; padding: 4px 6px; border-bottom: 1px solid var(--ss-cut); background: color-mix(in srgb, var(--ss-well-bg) 70%, #000); }
+.ss-tk-chead { display: flex; align-items: center; gap: 4px; padding: 0 4px; font: 11px var(--ss-mono-font); color: var(--ss-ink-soft); }
+.ss-tk-chead.is-muted { opacity: .5; }
+.ss-tk-vu { flex: 1; height: 6px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, .06); }
+.ss-tk-vu > i { display: block; height: 100%; width: calc(var(--ss-tk-vu, 0) * 100%); background: linear-gradient(90deg, var(--ss-green), var(--ss-amber) 75%, var(--ss-red)); transition: width 60ms linear; }
+.ss-tk-grid { padding: 2px 6px 6px; font: 13px/1.35 var(--ss-mono-font); color: var(--ss-ink); }
+.ss-tk .ss-tk-grid:focus-visible { outline: 2px solid var(--ss-phosphor-dim); outline-offset: -2px; }
+.ss-tk-row.is-beat { background: rgba(255, 255, 255, .03); }
+.ss-tk-row.is-bar { background: color-mix(in srgb, var(--ss-phosphor) 6%, transparent); }
+.ss-tk-row.is-cursor-row { background: rgba(255, 255, 255, .08); }
+.ss-tk-row.is-play { background: color-mix(in srgb, var(--ss-amber) 22%, transparent); box-shadow: inset 2px 0 0 var(--ss-amber); }
+.ss-tk-rownum { color: var(--ss-amber); opacity: .75; }
+.ss-tk-row.is-bar .ss-tk-rownum { opacity: 1; }
+.ss-tk-cell { display: flex; gap: .6ch; padding: 0 .5ch; border-left: 1px solid var(--ss-cut); white-space: pre; cursor: cell; }
+.ss-tk-cell.is-sel { background: color-mix(in srgb, var(--ss-phosphor) 20%, transparent); }
+.ss-tk-f-sample { color: var(--ss-amber); }
+.ss-tk-f-effect, .ss-tk-f-param { color: var(--ss-phosphor); }
+.ss-tk-f.is-dim { color: var(--ss-ink-faint); }
+.ss-tk-f.is-cursor { --ss-tk-cur: rgba(255, 255, 255, .22); border-radius: 2px; background: var(--ss-tk-cur); }
+.ss-tk-editor.is-edit .ss-tk-f.is-cursor { --ss-tk-cur: color-mix(in srgb, var(--ss-red) 60%, transparent); }
+:is(.ss-tk-f-sample, .ss-tk-f-param).is-cursor[data-digit="0"] { background: linear-gradient(90deg, var(--ss-tk-cur) 50%, transparent 50%); }
+:is(.ss-tk-f-sample, .ss-tk-f-param).is-cursor[data-digit="1"] { background: linear-gradient(90deg, transparent 50%, var(--ss-tk-cur) 50%); }
+.ss-tk-editor.is-edit .ss-tk-gridwrap { border-color: color-mix(in srgb, var(--ss-red) 50%, var(--ss-cut)); }
+
+.ss-tk-drawer-tabs { display: flex; align-items: center; gap: 4px; padding: 5px 6px; }
+.ss-tk-drawer-toggle { margin-left: auto; }
+.ss-tk-drawer-body { min-height: 120px; max-height: 38vh; overflow: auto; padding: 8px 10px 10px; border-top: 1px solid var(--ss-cut); }
+.ss-tk-fxref { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; font-size: 12px; }
+.ss-tk-fxref dt { font: 13px var(--ss-mono-font); color: var(--ss-phosphor); }
+.ss-tk-fxref dd { margin: 0; color: var(--ss-ink-soft); }
+
+@media (max-width: 980px) {
+  .ss-tk-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(240px, 1fr) auto; overflow: auto; }
+  .ss-tk-side { max-height: 220px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-tk-vu > i { transition: none; }
+  .ss-tk-banner[data-tk-tone="loading"] > span::after { animation: none; }
+}
