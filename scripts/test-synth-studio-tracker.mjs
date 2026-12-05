@@ -210,11 +210,105 @@ async function hvlSmoke() {
     eng.destroy(h);
 }
 
+// ---- plan 2a: model, editor, worker, worklet, files ----------------------------------------
+const P2A_DIR = 'ui/js/desktop/apps/synth-studio-tracker-';
+const p2aLoad = (name) => loadUmd(P2A_DIR + name + '.js');
+
+// Replaces globals for one section; the returned function restores them.
+function p2aSwap(values) {
+  const saved = Object.keys(values).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  for (const [k, v] of Object.entries(values)) Object.defineProperty(globalThis, k, { value: v, configurable: true, writable: true });
+  return () => { for (const [k, d] of saved) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; } };
+}
+
+// Canonical MOD bytes built straight from a spec, independent of the model under test.
+function p2aModBytes(o) {
+  const ns = o.st15 ? 15 : 31, head = o.st15 ? 600 : 1084, fch = o.fileChannels || 4;
+  const patBytes = 64 * fch * 4;
+  const smp = o.samples || [];
+  const b = new Uint8Array(head + o.filePatterns * patBytes + smp.reduce((n, s) => n + s.words * 2, 0));
+  latin1Into(b, 0, o.title || '', 20);
+  for (let s = 0; s < ns; s++) b[20 + s * 30 + 29] = 1;
+  for (const s of smp) {
+      const h = 20 + (s.slot - 1) * 30;
+      latin1Into(b, h, s.name, 22);
+      b[h + 22] = s.words >> 8; b[h + 23] = s.words & 255;
+      b[h + 24] = s.finetune & 15; b[h + 25] = s.volume;
+      b[h + 27] = s.loopStart; b[h + 29] = s.loopLength;
+  }
+  const oo = 20 + ns * 30;
+  b[oo] = o.length; b[oo + 1] = o.restart;
+  (o.orders || []).forEach((p, i) => { b[oo + 2 + i] = p; });
+  if (!o.st15) latin1Into(b, 1080, o.tag, 4);
+  for (const [fp, row, ch, word] of o.cells || []) putCell(b, head + fp * patBytes + (row * fch + ch) * 4, word);
+  let off = head + o.filePatterns * patBytes;
+  for (const s of smp) { for (let i = 0; i < s.words * 2; i++) b[off + i] = (i * 37 + s.slot) & 255; off += s.words * 2; }
+  return b;
+}
+
+function p2aRichMod() {
+  const orders = [0, 2, 1, 2];
+  orders[100] = 1;
+  return p2aModBytes({
+      tag: 'M.K.', title: 'Tracker ' + String.fromCodePoint(0xe9) + 't', length: 4, restart: 0x7f, orders, filePatterns: 3,
+      cells: [[0, 0, 0, cellWord(428, 1, 0xf, 0x03)], [2, 63, 3, cellWord(113, 2, 0xc, 0x20)], [1, 5, 2, cellWord(0, 0, 0xa, 0x0f)]],
+      samples: [{ slot: 1, name: 'square', words: 16, finetune: -3, volume: 64, loopStart: 0, loopLength: 16 },
+          { slot: 2, name: 'noise', words: 8, finetune: 0, volume: 40, loopStart: 0, loopLength: 1 }]
+  });
+}
+
+async function p2aModel() {
+  const M = p2aLoad('model');
+  assert.deepEqual([M.PERIODS.length, M.PERIODS[12], M.LIMITS.fileBytes], [36, 428, 4194304]);
+  const rich = p2aRichMod();
+  const song = M.parse(rich);
+  assert.equal(song.name, 'Tracker ' + String.fromCodePoint(0xe9) + 't');
+  assert.deepEqual([song.channels, song.st15, song.length, song.restart, song.patterns.length, song.orders[100]], [4, false, 4, 0x7f, 3, 1]);
+  assert.deepEqual([song.samples[0].finetune, song.samples[0].loopLength, song.samples[1].volume, song.samples[2].loopLength, song.samples[0].pcm.length], [-3, 32, 40, 2, 32]);
+  assert.deepEqual(M.decodeCell(song.patterns[2][63 * 4 + 3]), { note: 36, period: 113, sample: 2, effect: 0xc, param: 0x20 });
+  assert.deepEqual([M.signature(song), M.initialTempo(song).speed], ['M.K.', 3]);
+  const st15 = p2aModBytes({ st15: true, title: 'st song', length: 1, restart: 0x78, orders: [0], filePatterns: 1, cells: [[0, 0, 0, cellWord(214, 1, 0, 0)]], samples: [{ slot: 1, name: 'st-01:bass', words: 8, finetune: 0, volume: 64, loopStart: 0, loopLength: 1 }] });
+  const ch8 = p2aModBytes({ tag: '8CHN', fileChannels: 8, length: 2, restart: 0, orders: [0, 1], filePatterns: 2, cells: [[1, 10, 7, cellWord(214, 1, 0, 0)]] });
+  const mk65 = p2aModBytes({ tag: 'M!K!', length: 65, restart: 0x7f, orders: Array.from({ length: 65 }, (_, i) => i), filePatterns: 65 });
+  for (const [label, bytes] of [['M.K.', rich], ['buildTestMod', buildTestMod()], ['st15', st15], ['8CHN', ch8], ['M!K!', mk65]]) {
+      assert.equal(Buffer.compare(Buffer.from(M.serialize(M.parse(bytes))), Buffer.from(bytes)), 0, label + ' round trip');
+  }
+  const s15 = M.parse(st15);
+  assert.deepEqual([s15.st15, s15.channels, s15.samples[15].pcm.length, M.signature(s15)], [true, 4, 0, '']);
+  const s8 = M.parse(ch8);
+  assert.deepEqual([s8.channels, M.decodeCell(s8.patterns[1][10 * 8 + 7]).note, M.signature(s8)], [8, 25, '8CHN']);
+  assert.equal(M.signature(M.parse(mk65)), 'M!K!');
+  const fw = cellWord(320, 3, 0xc, 0x30);
+  const flt = M.parse(p2aModBytes({ tag: 'FLT8', length: 2, restart: 0, orders: [0, 2], filePatterns: 4, cells: [[3, 4, 1, fw]] }));
+  assert.deepEqual([flt.channels, flt.patterns.length, flt.orders[1], flt.patterns[1][4 * 8 + 5], M.signature(flt)], [8, 2, 1, fw, '8CHN']);
+  assert.throws(() => M.parse(NOT_A_MODULE), (e) => e instanceof M.ModError && e.code === 'unsupported_format');
+  const wide = rich.slice();
+  latin1Into(wide, 1080, '12CH', 4);
+  assert.throws(() => M.parse(wide), (e) => e.code === 'too_many_channels');
+  assert.throws(() => M.parse(rich.subarray(0, 2000)), (e) => e.code === 'truncated');
+  assert.equal(M.encodeCell({ note: 13, sample: 17, effect: 0xc, param: 0x40 }), cellWord(428, 17, 0xc, 0x40));
+  assert.deepEqual(M.decodeCell(M.encodeCell({ note: -1, period: 1000, sample: 0, effect: 0, param: 0 })), { note: -1, period: 1000, sample: 0, effect: 0, param: 0 });
+  assert.deepEqual([1, 13, 36, 0, -1].map(M.noteName), ['C-1', 'C-2', 'B-3', '---', '???']);
+  const empty = M.emptySong();
+  assert.deepEqual([empty.restart, empty.patterns.length, M.signature(empty), M.emptySong({ channels: 6 }).restart], [0x7f, 1, 'M.K.', 0]);
+  assert.deepEqual(M.initialTempo(empty), { speed: 6, bpm: 125 });
+  const tc = M.setInitialTempo(empty, 3, 140);
+  assert.deepEqual(tc.map((c) => [c.pattern, c.row, c.channel, M.decodeCell(c.word).effect, M.decodeCell(c.word).param]), [[0, 0, 0, 15, 3], [0, 0, 1, 15, 140]]);
+  assert.deepEqual(M.setInitialTempo(song, 4, 125).map((c) => [c.channel, M.decodeCell(c.word).param, M.decodeCell(c.word).period]), [[0, 4, 428]]);
+  const busy = M.emptySong();
+  for (let c = 0; c < 4; c++) busy.patterns[0][c] = cellWord(0, 0, 0xc, 0x10);
+  assert.throws(() => M.setInitialTempo(busy, 3, 140), (e) => e.code === 'no_free_effect');
+  const ps = M.patternSong(song, 2);
+  assert.deepEqual([ps.song.orders[0], ps.song.length, ps.song.restart, ps.speed, ps.bpm], [2, 1, 0, 3, 125]);
+  assert.equal(M.parse(M.serialize(ps.song)).patterns.length, 3);
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
     await openmptEdit();
     await hvlSmoke();
+    await p2aModel();
     console.log('synth-studio-tracker: all checks passed');
 }
 
