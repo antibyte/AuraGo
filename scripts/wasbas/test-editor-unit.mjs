@@ -269,6 +269,229 @@ check('createEditor shows the load error when the CodeMirror bundle cannot load'
   assert.equal(children[0].attrs.role, 'alert');
 });
 
+// ---- wasbas-check.js helpers ----------------------------------------------------------------------------------------
+
+const CHECK = loadIDE(['wasbas-lang.js', 'wasbas-check.js']);
+const C = CHECK.checkInternal;
+const rng = (l1, c1, l2, c2) => ({ start: { line: l1, col: c1 }, end: { line: l2, col: c2 } });
+const GLOBAL = rng(1, 1, 1, 1);
+const SHAPE_BODY = rng(10, 1, 18, 8);
+
+function decl(id, name, kind, type, range, container, extra) {
+  return Object.assign({ id, name, kind, type, file: 'main.bas', range, scope: GLOBAL, container, doc: '' }, extra || {});
+}
+
+// The program the synthetic index below describes (1-based line numbers in the comments of INDEX).
+const PROC_LINES = [
+  'Type Vec',
+  '    x As Double',
+  '    y As Double',
+  'End Type',
+  'Type Body',
+  '    pos As Vec',
+  '    mass As Double',
+  'End Type',
+  'Dim total As Integer',
+  'Sub Shape(n As Integer)',
+  '    Dim b As Body',
+  '    total = n',
+  '    If n > 0 Then',
+  '        Dim tmp As Integer',
+  '    End If',
+  'Again:',
+  '    b.pos.x = 1',
+  'End Sub',
+  'Function Area(r As Double) As Body',
+  '    Print r',
+  'End Function',
+];
+
+const INDEX = {
+  decls: [
+    decl(0, 'Vec', 'type', 'Vec', rng(1, 6, 1, 9), -1),
+    decl(1, 'x', 'field', 'Double', rng(2, 5, 2, 6), 0),
+    decl(2, 'y', 'field', 'Double', rng(3, 5, 3, 6), 0),
+    decl(3, 'Body', 'type', 'Body', rng(5, 6, 5, 10), -1, { doc: 'A moving thing.' }),
+    decl(4, 'pos', 'field', 'Vec', rng(6, 5, 6, 8), 3),
+    decl(5, 'mass', 'field', 'Double', rng(7, 5, 7, 9), 3),
+    decl(6, 'total', 'variable', 'Integer', rng(9, 5, 9, 10), -1),
+    decl(7, 'Shape', 'sub', 'Sub(Integer)', rng(10, 5, 10, 10), -1, { doc: 'Draws a shape.' }),
+    decl(8, 'n', 'parameter', 'Integer', rng(10, 11, 10, 12), 7, { scope: SHAPE_BODY }),
+    decl(9, 'b', 'variable', 'Body', rng(11, 9, 11, 10), 7, { scope: SHAPE_BODY }),
+    decl(10, 'tmp', 'variable', 'Integer', rng(14, 13, 14, 16), 7, { scope: rng(13, 5, 15, 11) }),
+    decl(11, 'Again', 'label', '', rng(16, 1, 16, 6), 7),
+    decl(12, 'Area', 'function', 'Function(Double) As Body', rng(19, 10, 19, 14), -1),
+    decl(13, 'r', 'parameter', 'Double', rng(19, 15, 19, 16), 12, { scope: rng(19, 1, 21, 13) }),
+  ],
+  refs: [
+    { decl: 6, file: 'main.bas', range: rng(12, 5, 12, 10) },
+    { decl: 8, file: 'main.bas', range: rng(12, 13, 12, 14) },
+    { decl: 9, file: 'main.bas', range: rng(17, 5, 17, 6) },
+  ],
+};
+
+// fakeDoc mirrors the CodeMirror Text members the helpers use.
+function fakeDoc(text) {
+  const lines = text.split('\n');
+  const starts = [];
+  let at = 0;
+  for (const line of lines) {
+    starts.push(at);
+    at += line.length + 1;
+  }
+  const line = (n) => ({ number: n, from: starts[n - 1], to: starts[n - 1] + lines[n - 1].length, text: lines[n - 1] });
+  return {
+    lines: lines.length,
+    length: text.length,
+    line,
+    lineAt(pos) {
+      let n = 1;
+      while (n < lines.length && starts[n] <= pos) n++;
+      return line(n);
+    },
+    toString: () => text,
+  };
+}
+
+function names(list) {
+  return Array.from(list, (d) => d.name);
+}
+
+check('check: line and UTF-16 column map to offsets and back', () => {
+  const E = String.fromCodePoint(0x1F600);
+  const first = 'Print "' + E + '" + x';
+  const doc = fakeDoc(first + '\ny = 2');
+  const x = first.indexOf(' x') + 1;
+  assert.equal(C.toOffset(doc, 1, x + 1), x);
+  assert.deepEqual(plain(C.toLineCol(doc, x)), { line: 1, col: x + 1 });
+  assert.equal(C.toOffset(doc, 1, 999), first.length);
+  assert.equal(C.toOffset(doc, 0, 0), 0);
+  assert.equal(C.toOffset(doc, 2, 1), first.length + 1);
+  assert.equal(C.toOffset(doc, 99, 3), first.length + 3);
+  assert.deepEqual(plain(C.toLineCol(doc, first.length + 3)), { line: 2, col: 3 });
+});
+
+check('check: lint items keep the current file, localize messages and widen empty ranges', () => {
+  const doc = fakeDoc('Print x\nGoTo Nowhere\n');
+  const diags = [
+    { code: 'WB2001', severity: 'error', file: 'main.bas', range: rng(2, 6, 2, 13), message: 'unknown label', args: { name: 'Nowhere' } },
+    { code: 'WB3001', severity: 'warning', file: 'main.bas', range: rng(1, 7, 1, 7), message: 'unused', args: {} },
+    { code: 'WB9', severity: 'weird', file: 'main.bas', range: rng(3, 1, 3, 1), message: 'at end', args: {} },
+    { code: 'WB2001', severity: 'error', file: 'lib.bas', range: rng(1, 1, 1, 2), message: 'other file', args: {} },
+  ];
+  const t = (key, vars) => (key === 'wasbas.diag.WB2001' ? `Label ${vars.name} is missing` : key);
+  assert.deepEqual(plain(C.lintItems(doc, diags, 'main.bas', (d) => C.diagMessage(t, d))), [
+    { from: 6, to: 7, severity: 'warning', message: 'unused', source: 'WB3001' },
+    { from: 13, to: 20, severity: 'error', message: 'Label Nowhere is missing', source: 'WB2001' },
+    { from: 21, to: 21, severity: 'info', message: 'at end', source: 'WB9' },
+  ]);
+});
+
+check('check: declarations visible at the cursor follow container and block scope', () => {
+  assert.deepEqual(names(C.visibleDecls(INDEX, { container: 7, path: 'main.bas', line: 12, col: 5, fresh: true })), ['n', 'b', 'Vec', 'Body', 'total', 'Shape', 'Area']);
+  assert.deepEqual(names(C.visibleDecls(INDEX, { container: 7, path: 'main.bas', line: 14, col: 9, fresh: true })), ['n', 'b', 'tmp', 'Vec', 'Body', 'total', 'Shape', 'Area']);
+  assert.deepEqual(names(C.visibleDecls(INDEX, { container: 7, path: 'main.bas', line: 12, col: 5, fresh: false })), ['n', 'b', 'tmp', 'Vec', 'Body', 'total', 'Shape', 'Area']);
+  assert.deepEqual(names(C.visibleDecls(INDEX, { container: -1, path: 'main.bas', line: 9, col: 1, fresh: true })), ['Vec', 'Body', 'total', 'Shape', 'Area']);
+});
+
+check('check: the enclosing procedure comes from the text, its container from the index', () => {
+  const get = (n) => PROC_LINES[n - 1];
+  assert.equal(C.enclosingProc(get, 12), 'Shape');
+  assert.equal(C.enclosingProc(get, 10), 'Shape');
+  assert.equal(C.enclosingProc(get, 9), '');
+  assert.equal(C.enclosingProc(get, 18), '');
+  assert.equal(C.enclosingProc(get, 20), 'Area');
+  const commented = ['Sub A', "    ' End Sub", '    x = 1'];
+  assert.equal(C.enclosingProc((n) => commented[n - 1], 3), 'A');
+  assert.equal(C.containerOf(INDEX, 'shape', 'main.bas'), 7);
+  assert.equal(C.containerOf(INDEX, 'Area', 'main.bas'), 12);
+  assert.equal(C.containerOf(INDEX, 'Nope', 'main.bas'), -1);
+  assert.equal(C.containerOf(INDEX, '', 'main.bas'), -1);
+});
+
+check('check: member chains resolve through declared types', () => {
+  assert.deepEqual(plain(C.memberChain('    b.pos.x')), { names: ['b', 'pos'], partial: 'x', from: 10 });
+  assert.deepEqual(plain(C.memberChain('x = b.')), { names: ['b'], partial: '', from: 6 });
+  assert.deepEqual(plain(C.memberChain('arr(i + 1).po')), { names: ['arr'], partial: 'po', from: 11 });
+  assert.equal(C.memberChain('x = 1.5'), null);
+  assert.equal(C.memberChain('total'), null);
+  assert.equal(C.typeNameOf('Body'), 'Body');
+  assert.equal(C.typeNameOf('Vec()'), 'Vec');
+  assert.equal(C.typeNameOf('Function(Double) As Body'), 'Body');
+  assert.equal(C.typeNameOf('Sub(Integer)'), '');
+  assert.equal(C.typeNameOf(''), '');
+  const visible = C.visibleDecls(INDEX, { container: 7, path: 'main.bas', line: 17, col: 5, fresh: true });
+  assert.deepEqual(names(C.chainFields(INDEX, ['b'], visible)), ['pos', 'mass']);
+  assert.deepEqual(names(C.chainFields(INDEX, ['B', 'Pos'], visible)), ['x', 'y']);
+  assert.deepEqual(names(C.chainFields(INDEX, ['Area'], visible)), ['pos', 'mass']);
+  assert.deepEqual(names(C.chainFields(INDEX, ['total'], visible)), []);
+  assert.deepEqual(names(C.fieldsOf(INDEX, 'vec')), ['x', 'y']);
+});
+
+check('check: snippets for builtins and declared procedures', () => {
+  const [mid, locate, cls, timer, print, crlf] = REF.builtins;
+  assert.equal(C.snippetFor(mid), 'Mid(${s}, ${start})');
+  assert.equal(C.snippetFor(locate), 'Locate ${row}, ${col}');
+  for (const b of [cls, timer, print, crlf]) assert.equal(C.snippetFor(b), '');
+  assert.equal(C.procSnippet(INDEX, INDEX.decls[7]), 'Shape ${n}');
+  assert.equal(C.procSnippet(INDEX, INDEX.decls[12]), 'Area(${r})');
+});
+
+check('check: the declaration under the cursor comes from refs, decls and names', () => {
+  const at = (line, col, inclusive) => {
+    const d = C.declAt(INDEX, 'main.bas', line, col, inclusive);
+    return d ? d.id : null;
+  };
+  assert.equal(at(12, 7, false), 6);
+  assert.equal(at(12, 10, false), null);
+  assert.equal(at(12, 10, true), 6);
+  assert.equal(at(12, 13, false), 8);
+  assert.equal(at(10, 6, false), 7);
+  assert.equal(C.declAt(INDEX, 'lib.bas', 12, 7, false), null);
+  const text = '    total = n + Mid$(s, 1)';
+  assert.deepEqual(plain(C.wordAt(text, 6)), { from: 4, to: 9, text: 'total' });
+  assert.deepEqual(plain(C.wordAt(text, 9)), { from: 4, to: 9, text: 'total' });
+  assert.equal(C.wordAt(text, text.indexOf('Mid$') + 2).text, 'Mid$');
+  assert.equal(C.wordAt('x = 12', 5), null);
+  const scope = { container: 7, path: 'main.bas', line: 12, col: 1, fresh: true };
+  assert.equal(C.declByName(INDEX, 'TOTAL', scope).id, 6);
+  assert.equal(C.declByName(INDEX, 'again', scope).id, 11);
+  assert.equal(C.declByName(INDEX, 'r', scope), null);
+});
+
+check('check: kind labels, declaration texts and parameter texts', () => {
+  const t = (key) => `<${key}>`;
+  assert.equal(C.kindLabel(t, 'sub'), '<wasbas.editor.kind_sub>');
+  assert.equal(C.kindLabel(t, 'label'), '<wasbas.editor.kind_label>');
+  assert.equal(C.kindLabel(t, 'bogus'), '<wasbas.editor.kind_variable>');
+  assert.equal(C.declText(INDEX.decls[7]), 'Sub Shape(Integer)');
+  assert.equal(C.declText(INDEX.decls[12]), 'Function Area(Double) As Body');
+  assert.equal(C.declText(INDEX.decls[6]), 'total As Integer');
+  assert.equal(C.declText(INDEX.decls[11]), 'Again:');
+  assert.equal(C.declText(INDEX.decls[0]), 'Type Vec');
+  const params = REF.builtins[0].signatures[0].params;
+  assert.equal(C.paramText(params[0]), 's As String');
+  assert.equal(C.paramText(params[2]), '[length As Long = -1]');
+});
+
+check('check: the reference is fetched once per language and retried after a failure', async () => {
+  const IDE = loadIDE(['wasbas-check.js']);
+  const calls = [];
+  const api = async (url) => {
+    calls.push(url);
+    if (calls.length === 1) throw new Error('offline');
+    return { version: 1, lang: url.slice(-2) };
+  };
+  await assert.rejects(IDE.reference(api, 'de'));
+  const first = await IDE.reference(api, 'de-DE');
+  const again = await IDE.reference(api, 'DE');
+  const english = await IDE.reference(api, 'fr');
+  assert.equal(first, again);
+  assert.equal(first.lang, 'de');
+  assert.equal(english.lang, 'en');
+  assert.deepEqual(calls, ['/api/wasbas/reference?lang=de', '/api/wasbas/reference?lang=de', '/api/wasbas/reference?lang=en']);
+});
+
 let failed = 0;
 for (const c of checks) {
   try {
