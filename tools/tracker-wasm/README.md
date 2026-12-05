@@ -35,3 +35,20 @@ The script finds emsdk via `EMSDK` (default `C:/dev/emsdk`). It runs `emcc.py` w
     node scripts/build-tracker-vendor.mjs --rebuild-check   # clean rebuild and byte compare
 
 Measured artefact sizes are recorded in `ui/js/vendor/tracker/manifest.json` (`files.*.bytes`).
+
+## UADE spike (plan 5)
+
+Run 2026-12-05 with Node v24.11.1, emsdk 7.0.1.
+
+| Criterion | Limit | Measured | Met |
+|---|---|---|---|
+| Non-silent (RMS of 10 s) | > 0.001 | 0.1983 | yes |
+| Deterministic (2 fresh instances) | equal SHA-256 | equal | yes |
+| Render speed in Node | >= 5x realtime | 92.8x | yes |
+| uade.wasm | <= 2097152 bytes (spec: about 1.5 MB) | 1052045 | yes |
+| uade-players.bin | <= 4194304 bytes (spec: about 3 MB) | 1658118 | yes |
+| Imports outside KNOWN_IMPORTS | none | none | yes |
+
+Player: AHX v2; format: AHX v2; first load 64 ms.
+
+**Verdict: GO.**

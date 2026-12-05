@@ -35,8 +35,9 @@ const EMSDK = process.env.EMSDK || (process.platform === 'win32' ? 'C:/dev/emsdk
 const OPT = '-O3';
 
 const ENGINES = {
-    openmpt: { id: 1, file: 'openmpt.wasm', exports: ['exports-common.txt', 'exports-openmpt.txt'], maxBytes: 4 * 1024 * 1024, initialMemory: 33554432, exceptions: true },
-    hvl: { id: 2, file: 'hvl.wasm', exports: ['exports-common.txt'], maxBytes: 256 * 1024, initialMemory: 16777216, exceptions: false }
+  openmpt: { id: 1, file: 'openmpt.wasm', exports: ['exports-common.txt', 'exports-openmpt.txt'], maxBytes: 4 * 1024 * 1024, initialMemory: 33554432, exceptions: true },
+  hvl: { id: 2, file: 'hvl.wasm', exports: ['exports-common.txt'], maxBytes: 256 * 1024, initialMemory: 16777216, exceptions: false },
+  uade: { id: 3, file: 'uade.wasm', exports: ['exports-common.txt', 'exports-uade.txt'], maxBytes: 2 * 1024 * 1024, initialMemory: 33554432, exceptions: false }
 };
 
 const lf = (s) => s.replace(/\r\n/g, '\n');
@@ -56,20 +57,29 @@ const SOURCES = JSON.parse(readText(SOURCES_FILE));
 const EMSDK_VERSION = readText(path.join(TOOLS, 'emsdk-version.txt')).trim();
 
 function parseArgs(argv) {
-    const o = { mode: 'build', engine: null, referenceHvl: null };
-    for (let i = 0; i < argv.length; i++) {
-        const a = argv[i];
-        if (a === '--check') o.mode = 'check';
-        else if (a === '--rebuild-check') o.mode = 'rebuild-check';
-        else if (a === '--prepare') o.mode = 'prepare';
-        else if (a === '--toolchain') o.mode = 'toolchain';
-        else if (a === '--pin') o.mode = 'pin';
-        else if (a === '--engine') o.engine = argv[++i];
-        else if (a === '--reference-hvl') o.referenceHvl = argv[++i];
-        else throw new Error('unknown argument: ' + a);
-    }
-    if (o.engine && !ENGINES[o.engine]) throw new Error('unknown engine: ' + o.engine);
-    return o;
+  const o = { mode: 'build', engine: null, referenceHvl: null, referenceUade: null, referenceBencode: null, uadeSrc: null, bencodeSrc: null, out: null, players: true };
+  const abs = (v) => { if (!v) throw new Error('missing value after ' + argv[argv.indexOf(v) - 1]); return path.resolve(v); };
+  for (let i = 0; i < argv.length; i++) {
+      const a = argv[i];
+      if (a === '--check') o.mode = 'check';
+      else if (a === '--rebuild-check') o.mode = 'rebuild-check';
+      else if (a === '--prepare') o.mode = 'prepare';
+      else if (a === '--toolchain') o.mode = 'toolchain';
+      else if (a === '--pin') o.mode = 'pin';
+      else if (a === '--verify-sources') o.mode = 'verify-sources';
+      else if (a === '--engine') o.engine = argv[++i];
+      else if (a === '--reference-hvl') o.referenceHvl = argv[++i];
+      else if (a === '--reference-uade') o.referenceUade = abs(argv[++i]);
+      else if (a === '--reference-bencode') o.referenceBencode = abs(argv[++i]);
+      else if (a === '--uade-src') o.uadeSrc = abs(argv[++i]);
+      else if (a === '--bencode-src') o.bencodeSrc = abs(argv[++i]);
+      else if (a === '--out') o.out = abs(argv[++i]);
+      else if (a === '--no-players') o.players = false;
+      else throw new Error('unknown argument: ' + a);
+  }
+  if (o.engine && !ENGINES[o.engine]) throw new Error('unknown engine: ' + o.engine);
+  if (!!o.uadeSrc !== !!o.bencodeSrc) throw new Error('--uade-src and --bencode-src must be given together');
+  return o;
 }
 
 // ---- toolchain ---------------------------------------------------------------------------------
@@ -112,7 +122,10 @@ function runEmcc(args, cwd) {
         child.on('error', reject);
         child.on('close', (code) => {
             if (code === 0) resolve(log);
-            else reject(new Error('emcc exited ' + code + ' (cwd ' + cwd + '): ' + args.join(' ') + '\n' + log.slice(-6000)));
+            else {
+                const errs = log.split('\n').filter((l) => /error|undefined symbol|duplicate symbol|unsupported/i.test(l) && l.length < 600).slice(0, 40).join('\n');
+                reject(new Error('emcc exited ' + code + ' (cwd ' + cwd + '): ' + args.join(' ') + '\n' + (errs ? errs + '\n' : '') + log.slice(-6000)));
+            }
         });
     });
 }
@@ -306,15 +319,16 @@ function hvlUnits(src) {
     return [{ file: path.join(GLUE, 'hvl_glue.c'), key: 'glue/hvl_glue.c', flags }];
 }
 
-function salt(srcDir, ehMode) {
-    const h = createHash('sha256');
-    h.update(readText(SOURCES_FILE));
-    h.update(EMSDK_VERSION);
-    h.update(fwd(srcDir));
-    h.update(ehMode);
-    h.update(readText(path.join(TOOLS, SOURCES.libopenmpt.patches)));
-    for (const f of fs.readdirSync(GLUE).filter((n) => n.endsWith('.h') || n.endsWith('.hpp')).sort()) h.update(f + '\n' + readText(path.join(GLUE, f)));
-    return h.digest('hex');
+function salt(srcDir, ehMode, extraTexts) {
+  const h = createHash('sha256');
+  h.update(readText(SOURCES_FILE));
+  h.update(EMSDK_VERSION);
+  h.update(fwd(srcDir));
+  h.update(ehMode);
+  h.update(readText(path.join(TOOLS, SOURCES.libopenmpt.patches)));
+  for (const f of fs.readdirSync(GLUE).filter((n) => n.endsWith('.h') || n.endsWith('.hpp')).sort()) h.update(f + '\n' + readText(path.join(GLUE, f)));
+  for (const t of extraTexts || []) h.update(t);
+  return h.digest('hex');
 }
 
 async function compileAll(units, objDir, saltHex) {
@@ -385,18 +399,420 @@ function checkWasm(engine, bytes) {
 }
 
 async function buildEngine(engine, outDir, objRoot) {
-    const e = ENGINES[engine];
-    const eh = e.exceptions ? await exceptionFlags() : { mode: 'none', flags: [] };
-    const src = engine === 'openmpt' ? await prepareOpenmpt() : await prepareHvl();
-    const units = engine === 'openmpt' ? openmptUnits(src, eh) : hvlUnits(src);
-    console.log('building ' + engine + ' (' + units.length + ' units)');
-    const objs = await compileAll(units, path.join(objRoot, engine), salt(src, eh.mode));
-    const outFile = path.join(outDir, e.file);
-    await linkEngine(engine, objs, outFile, eh);
-    const bytes = fs.readFileSync(outFile);
-    const info = checkWasm(engine, bytes);
-    console.log('  ' + e.file + ': ' + bytes.length + ' bytes, imports: ' + info.imports.join(' '));
-    return { src, info, eh };
+  const e = ENGINES[engine];
+  const eh = e.exceptions ? await exceptionFlags() : { mode: 'none', flags: [] };
+  let src, units, saltHex, uade = null;
+  if (engine === 'openmpt') {
+      src = await prepareOpenmpt();
+      units = openmptUnits(src, eh);
+      saltHex = salt(src, eh.mode);
+  } else if (engine === 'hvl') {
+      src = await prepareHvl();
+      units = hvlUnits(src);
+      saltHex = salt(src, eh.mode);
+  } else {
+      uade = await prepareUade();
+      src = uade.root;
+      units = uadeUnits(uade);
+      saltHex = salt(src, eh.mode, uadeSaltTexts(uade));
+  }
+  console.log('building ' + engine + ' (' + units.length + ' units)');
+  const objs = await compileAll(units, path.join(objRoot, engine), saltHex);
+  const outFile = path.join(outDir, e.file);
+  await linkEngine(engine, objs, outFile, eh);
+  const bytes = fs.readFileSync(outFile);
+  const info = checkWasm(engine, bytes);
+  console.log('  ' + e.file + ': ' + bytes.length + ' bytes, imports: ' + info.imports.join(' '));
+  if (uade && (!ARGS || ARGS.players)) {
+      const bundle = uadePlayersBundle(uade);
+      fs.writeFileSync(path.join(outDir, UADE_PLAYERS_FILE), bundle);
+      console.log('  ' + UADE_PLAYERS_FILE + ': ' + bundle.length + ' bytes');
+  }
+  return { src, info, eh, uade };
+}
+
+// ---- uade (plan 5) -----------------------------------------------------------------------------
+// UADE 3.05 runs in-process: libuade and uadecore share one wasm and talk over in-memory pipes
+// (tools/tracker-wasm/glue/uade_*.c). Inputs come from the pinned GitLab archives, or from local
+// checkouts (--uade-src/--bencode-src; used by the spike and by --verify-sources). Text files are
+// normalised to LF, so both origins give the same tree and the same build.
+
+const UADE_VERSION = '3.05';
+const UADE_PATCH = 'patches/uade-3.05.json';
+const UADE_GLUE_INC = path.join(GLUE, 'uade-include');
+const UADE_PLAYERS_FILE = 'uade-players.bin';
+const UADE_PLAYERS_MAX = 4 * 1024 * 1024;
+const UADE_NAME_MAX = 248;
+const SOURCES_ZIP = 'sources.zip';
+const UADE_GLUE_C = ['uade_pipe.c', 'uade_os.c', 'uade_vfs.c', 'uade_core.c', 'uade_stubs.c', 'uade_glue.c'];
+const UADE_CORE_C = ['newcpu.c', 'memory.c', 'custom.c', 'cia.c', 'audio.c', 'compiler.c', 'missing.c', 'sd-sound-generic.c',
+  'md-support.c', 'cfgfile.c', 'fpp.c', 'debug.c', 'readcpu.c', 'uade.c', 'uademain.c', 'sinctable.c', 'text_scope.c', 'write_audio.c'];
+const UADE_LIB_C = ['uadeipc.c', 'amifilemagic.c', 'eagleplayer.c', 'effects.c', 'uadecontrol.c', 'uadeconf.c', 'uadestate.c',
+  'uadeutils.c', 'md5.c', 'rmc.c', 'songdb.c', 'songinfo.c', 'vparray.c', 'support.c', 'fifo.c'];
+const UADE_ROOT_FILES = ['COPYING', 'COPYING.GPL', 'COPYING.LGPL', 'version', 'eagleplayer.conf', 'uaerc'];
+
+let ARGS = null; // set by main(); read by prepareUade() and buildEngine()
+
+const uadeWanted = (rel) => UADE_ROOT_FILES.includes(rel) || /^src\/[^/]+$/.test(rel)
+  || /^(src\/include|src\/machdep|src\/frontends\/common|src\/frontends\/include|amigasrc\/score|players)\//.test(rel);
+const bencodeWanted = (rel) => ['bencode.c', 'include/bencodetools/bencode.h', 'LICENSE'].includes(rel);
+const byName = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+const isText = (buf) => !buf.subarray(0, 8000).includes(0);
+const normalise = (buf) => (isText(buf) && buf.includes(13) ? Buffer.from(buf.toString('latin1').replace(/\r\n/g, '\n'), 'latin1') : buf);
+
+function listFiles(dir, base) {
+  const out = [];
+  const at = base ? path.join(dir, ...base.split('/')) : dir;
+  for (const ent of fs.readdirSync(at, { withFileTypes: true })) {
+      if (ent.name === '.git') continue;
+      const rel = base ? base + '/' + ent.name : ent.name;
+      if (ent.isDirectory()) out.push(...listFiles(dir, rel));
+      else if (ent.isFile()) out.push(rel);
+  }
+  return out.sort();
+}
+
+// Tracked files of a git checkout (untracked build leftovers must not change the tree), else all files.
+function trackedFiles(dir) {
+  if (fs.existsSync(path.join(dir, '.git'))) {
+      const res = spawnSync('git', ['-C', dir, 'ls-files', '-z'], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 });
+      if (res.status === 0) return res.stdout.split('\0').filter(Boolean).sort();
+  }
+  return listFiles(dir);
+}
+
+function treeMap(dir, wanted) {
+  const map = new Map();
+  for (const rel of trackedFiles(dir)) {
+      if (!wanted(rel)) continue;
+      const file = path.join(dir, ...rel.split('/'));
+      if (fs.existsSync(file) && fs.statSync(file).isFile()) map.set(rel, normalise(fs.readFileSync(file)));
+  }
+  return map;
+}
+
+function treeDigest(map) {
+  const h = createHash('sha256');
+  for (const rel of [...map.keys()].sort()) h.update(rel + '\0' + sha256(map.get(rel)) + '\n');
+  return h.digest('hex');
+}
+
+function treeDiff(a, b) {
+  const out = [];
+  for (const rel of new Set([...a.keys(), ...b.keys()])) {
+      const x = a.get(rel), y = b.get(rel);
+      if (!x || !y || !x.equals(y)) out.push(rel);
+  }
+  return out.sort();
+}
+
+function writeTree(map, dir) {
+  for (const [rel, buf] of map) {
+      const f = path.join(dir, ...rel.split('/'));
+      mkdirp(path.dirname(f));
+      fs.writeFileSync(f, buf);
+  }
+}
+
+function extractArchive(key, s, buf) {
+  const dir = path.join(CACHE, 'src', key + '-' + s.commit.slice(0, 12) + '-archive');
+  const marker = path.join(dir, '.complete');
+  if (!fs.existsSync(marker) || fs.readFileSync(marker, 'utf8').trim() !== sha256(buf)) {
+      fs.rmSync(dir, { recursive: true, force: true });
+      mkdirp(dir);
+      untar(zlib.gunzipSync(buf), dir);
+      fs.writeFileSync(marker, sha256(buf) + '\n');
+  }
+  const tops = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory());
+  if (tops.length !== 1) throw new Error(key + ' archive: expected one top directory, found ' + tops.length);
+  return path.join(dir, tops[0].name);
+}
+
+async function uadeInputs() {
+  if (ARGS && ARGS.uadeSrc) {
+      return { uade: treeMap(ARGS.uadeSrc, uadeWanted), bencode: treeMap(ARGS.bencodeSrc, bencodeWanted), origin: 'local' };
+  }
+  const out = {};
+  for (const [key, wanted] of [['uade', uadeWanted], ['bencodetools', bencodeWanted]]) {
+      const s = SOURCES[key];
+      if (!s || !s.sha256 || !s.tree) throw new Error('sources.json: ' + key + ' is not pinned; run --pin --reference-uade <checkout> --reference-bencode <checkout>, or pass --uade-src and --bencode-src');
+      const buf = await fetchVerified(s.url, s.sha256, path.join(CACHE, 'dl', key + '-' + s.commit + '.tar.gz'));
+      const map = treeMap(extractArchive(key, s, buf), wanted);
+      if (treeDigest(map) !== s.tree) throw new Error(key + ': extracted tree ' + treeDigest(map) + ' differs from the pinned tree ' + s.tree);
+      out[key] = map;
+  }
+  return { uade: out.uade, bencode: out.bencodetools, origin: 'pinned' };
+}
+
+async function pinUade(refUade, refBencode) {
+  if (!refUade || !refBencode || !fs.existsSync(refUade) || !fs.existsSync(refBencode)) {
+      throw new Error('--pin needs --reference-uade <checkout of ' + (SOURCES.uade || {}).commit + '> and --reference-bencode <checkout of ' + (SOURCES.bencodetools || {}).commit + '>');
+  }
+  for (const [key, ref, wanted] of [['uade', refUade, uadeWanted], ['bencodetools', refBencode, bencodeWanted]]) {
+      const s = SOURCES[key];
+      if (!s) throw new Error('sources.json has no ' + key + ' entry');
+      const buf = await fetchVerified(s.url, null, path.join(CACHE, 'dl', key + '-' + s.commit + '.tar.gz'));
+      const got = treeMap(extractArchive(key, s, buf), wanted);
+      const diff = treeDiff(got, treeMap(ref, wanted));
+      if (diff.length) throw new Error(key + ': the archive differs from the reference checkout in ' + diff.length + ' file(s): ' + diff.slice(0, 10).join(', '));
+      s.sha256 = sha256(buf);
+      s.tree = treeDigest(got);
+  }
+  fs.writeFileSync(SOURCES_FILE, JSON.stringify(SOURCES, null, 2) + '\n');
+  console.log('pinned uade ' + SOURCES.uade.sha256 + ' and bencodetools ' + SOURCES.bencodetools.sha256 + ' in tools/tracker-wasm/sources.json');
+}
+
+// build68k and gencpu run as emscripten node programs (NODERAWFS: real files relative to src/).
+async function generateCpu(p) {
+  const src = path.join(p.root, 'src');
+  const toolDir = path.join(p.dir, 'tools');
+  mkdirp(toolDir);
+  const flags = ['-O1', '-std=gnu11', '-w', '-D_GNU_SOURCE', '-I' + UADE_GLUE_INC, '-I' + src, '-I' + path.join(src, 'include'),
+      '-I' + path.join(src, 'frontends', 'include'), '-sNODERAWFS=1', '-sEXIT_RUNTIME=1', '-sSINGLE_FILE=1', '-sALLOW_MEMORY_GROWTH=1'];
+  const run = (js) => {
+      const res = spawnSync(process.execPath, [js], { cwd: src, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, windowsHide: true });
+      if (res.status !== 0) throw new Error(path.basename(js) + ' exited ' + res.status + ': ' + String(res.stderr || res.error).slice(-4000));
+      return lf(res.stdout);
+  };
+  await runEmcc([...flags, 'build68k.c', '-o', path.join(toolDir, 'build68k.js')], src);
+  fs.writeFileSync(path.join(src, 'cpudefs.c'), run(path.join(toolDir, 'build68k.js')));
+  await runEmcc([...flags, 'gencpu.c', 'readcpu.c', 'missing.c', 'cpudefs.c', '-o', path.join(toolDir, 'gencpu.js')], src);
+  fs.writeFileSync(path.join(src, 'cpuemu.c'), run(path.join(toolDir, 'gencpu.js')));
+  for (const f of ['cpudefs.c', 'cpuemu.c', 'cpustbl.c', 'cputbl.h']) {
+      const file = path.join(src, f);
+      if (!fs.existsSync(file) || fs.statSync(file).size === 0) throw new Error('UADE CPU generator did not write ' + f);
+  }
+}
+
+// TK_STR_EXTENSIONS: every eagleplayer.conf prefix, lower case, sorted, ';'-joined.
+function uadeExtensionsHeader(conf) {
+  const set = new Set();
+  for (const line of conf.split('\n')) {
+      if (/^\s*(#|comment:)/i.test(line)) continue;
+      const m = /(?:^|\s)prefixes=(\S+)/.exec(line);
+      if (!m) continue;
+      for (const part of m[1].split(',')) {
+          const e = part.trim().toLowerCase();
+          if (/^[a-z0-9_.+-]+$/.test(e)) set.add(e);
+      }
+  }
+  if (!set.size) throw new Error('eagleplayer.conf lists no prefixes');
+  return '/* Generated by scripts/build-tracker-vendor.mjs from UADE eagleplayer.conf; do not edit. */\n'
+      + '#define TK_UADE_EXTENSIONS "' + [...set].sort().join(';') + '"\n';
+}
+
+async function prepareUade() {
+  const inputs = await uadeInputs();
+  const patchText = readText(path.join(TOOLS, UADE_PATCH));
+  const key = sha256(Buffer.from([treeDigest(inputs.uade), treeDigest(inputs.bencode), patchText, EMSDK_VERSION].join('\n'))).slice(0, 12);
+  const dir = path.join(CACHE, 'src', 'uade-' + UADE_VERSION + '-' + key);
+  const p = { dir, root: path.join(dir, 'work', 'uade'), bencode: path.join(dir, 'work', 'bencodetools'), gen: path.join(dir, 'gen'), inputs };
+  if (fs.existsSync(path.join(dir, '.complete'))) return p;
+  fs.rmSync(dir, { recursive: true, force: true });
+  writeTree(inputs.uade, p.root);
+  writeTree(inputs.bencode, p.bencode);
+  applyPatches(p.root, JSON.parse(patchText));
+  await generateCpu(p);
+  mkdirp(p.gen);
+  fs.writeFileSync(path.join(p.gen, 'uade_extensions.h'), uadeExtensionsHeader(readText(path.join(p.root, 'eagleplayer.conf'))));
+  fs.writeFileSync(path.join(dir, '.complete'), inputs.origin + '\n');
+  return p;
+}
+
+function uadeUnits(p) {
+  const src = path.join(p.root, 'src');
+  const incs = [UADE_GLUE_INC, src, path.join(src, 'include'), path.join(src, 'frontends', 'include'), path.join(src, 'frontends', 'common'),
+      path.join(p.bencode, 'include'), p.gen, GLUE].map((d) => '-I' + d);
+  const flags = [OPT, '-std=gnu11', '-fno-strict-aliasing', '-w', '-DNDEBUG', '-D_GNU_SOURCE', '-DAURAGO_TRACKER_WASM', '-Dfopen=tk_uade_fopen',
+      '-Wno-error=implicit-function-declaration', '-Wno-error=int-conversion', '-Wno-error=incompatible-pointer-types',
+      '-Wno-error=implicit-int', '-Wno-error=return-type', '-Wno-error=incompatible-function-pointer-types', ...incs,
+      ...prefixMaps([[p.root, '/src/uade'], [p.bencode, '/src/bencodetools'], [p.gen, '/src/gen'], [GLUE, '/src/glue']])];
+  const units = [];
+  const add = (file, key, extra) => units.push({ file, key, flags: extra ? [...flags, ...extra] : flags });
+  for (const f of UADE_CORE_C) add(path.join(src, f), 'uade/src/' + f);
+  add(path.join(src, 'cpudefs.c'), 'uade/gen/cpudefs.c');
+  add(path.join(src, 'cpustbl.c'), 'uade/gen/cpustbl.c');
+  for (let n = 1; n <= 8; n++) add(path.join(src, 'cpuemu.c'), 'uade/gen/cpuemu.c#' + n, ['-DPART_' + n]);
+  for (const f of UADE_LIB_C) add(path.join(src, 'frontends', 'common', f), 'uade/common/' + f);
+  add(path.join(p.bencode, 'bencode.c'), 'bencodetools/bencode.c');
+  for (const f of UADE_GLUE_C) add(path.join(GLUE, f), 'glue/' + f);
+  return units;
+}
+
+function uadeSaltTexts(p) {
+  return [
+      readText(path.join(TOOLS, UADE_PATCH)),
+      ...listFiles(UADE_GLUE_INC).map((r) => r + '\n' + readText(path.join(UADE_GLUE_INC, ...r.split('/')))),
+      readText(path.join(p.gen, 'uade_extensions.h'))
+  ];
+}
+
+// TKUADEP1: magic, u32 LE count, per entry (u16 LE name length, UTF-8 name, u32 LE offset, u32 LE length), data.
+function uadePlayersBundle(p) {
+  const take = (rel) => { const b = p.inputs.uade.get(rel); if (!b) throw new Error('UADE tree lacks ' + rel); return b; };
+  const entries = [];
+  for (const [rel, buf] of p.inputs.uade) if (rel.startsWith('players/')) entries.push([rel, buf]);
+  entries.push(['score', take('amigasrc/score/score')], ['eagleplayer.conf', take('eagleplayer.conf')], ['uaerc', take('uaerc')]);
+  entries.sort(byName);
+  let headerLen = 12;
+  for (const [name] of entries) {
+      const n = Buffer.byteLength(name, 'utf8');
+      if (n > UADE_NAME_MAX) throw new Error('bundle name too long: ' + name);
+      headerLen += 2 + n + 8;
+  }
+  const total = headerLen + entries.reduce((s, e) => s + e[1].length, 0);
+  if (total > UADE_PLAYERS_MAX) throw new Error(UADE_PLAYERS_FILE + ' would be ' + total + ' bytes, limit ' + UADE_PLAYERS_MAX);
+  const out = Buffer.alloc(total);
+  out.write('TKUADEP1', 0, 'latin1');
+  out.writeUInt32LE(entries.length, 8);
+  let h = 12, d = headerLen;
+  for (const [name, buf] of entries) {
+      const nb = Buffer.from(name, 'utf8');
+      out.writeUInt16LE(nb.length, h); h += 2;
+      nb.copy(out, h); h += nb.length;
+      out.writeUInt32LE(d, h); out.writeUInt32LE(buf.length, h + 4); h += 8;
+      buf.copy(out, d); d += buf.length;
+  }
+  return out;
+}
+
+// ---- uade: GPL corresponding source ------------------------------------------------------------
+
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      t[n] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+// Deterministic STORE zip: sorted entries, fixed date 2000-01-01, UTF-8 flag.
+function zipStore(files) {
+  const DOS_DATE = ((2000 - 1980) << 9) | (1 << 5) | 1;
+  const parts = [], central = [];
+  let off = 0;
+  for (const [name, data] of files) {
+      const nb = Buffer.from(name, 'utf8');
+      const crc = crc32(data);
+      const lh = Buffer.alloc(30);
+      lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(20, 4); lh.writeUInt16LE(0x0800, 6); lh.writeUInt16LE(0, 8);
+      lh.writeUInt16LE(0, 10); lh.writeUInt16LE(DOS_DATE, 12); lh.writeUInt32LE(crc, 14);
+      lh.writeUInt32LE(data.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(nb.length, 26); lh.writeUInt16LE(0, 28);
+      parts.push(lh, nb, data);
+      const ch = Buffer.alloc(46);
+      ch.writeUInt32LE(0x02014b50, 0); ch.writeUInt16LE(20, 4); ch.writeUInt16LE(20, 6); ch.writeUInt16LE(0x0800, 8); ch.writeUInt16LE(0, 10);
+      ch.writeUInt16LE(0, 12); ch.writeUInt16LE(DOS_DATE, 14); ch.writeUInt32LE(crc, 16);
+      ch.writeUInt32LE(data.length, 20); ch.writeUInt32LE(data.length, 24); ch.writeUInt16LE(nb.length, 28);
+      ch.writeUInt32LE(off, 42);
+      central.push(ch, nb);
+      off += 30 + nb.length + data.length;
+  }
+  const cd = Buffer.concat(central);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8); end.writeUInt16LE(files.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  return Buffer.concat([...parts, cd, end]);
+}
+
+function unzipStore(buf) {
+  const eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (eocd < 0) throw new Error('sources.zip has no end record');
+  const out = new Map();
+  let p = buf.readUInt32LE(eocd + 16);
+  for (let i = buf.readUInt16LE(eocd + 10); i > 0; i--) {
+      if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error('sources.zip: bad central header');
+      const nl = buf.readUInt16LE(p + 28), size = buf.readUInt32LE(p + 20), lo = buf.readUInt32LE(p + 42);
+      const name = buf.toString('utf8', p + 46, p + 46 + nl);
+      if (buf.readUInt16LE(p + 10) !== 0) throw new Error('sources.zip: ' + name + ' is not stored');
+      const data = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28);
+      out.set(safeRel(name), buf.subarray(data, data + size));
+      p += 46 + nl + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
+  }
+  return out;
+}
+
+// The AuraGo files a rebuild of uade.wasm needs (repo-relative, LF in the zip).
+function auragoSourceFiles() {
+  return [...new Set([
+      ...listFiles(path.join(TOOLS, 'patches')).map((r) => 'tools/tracker-wasm/patches/' + r),
+      ...fs.readdirSync(GLUE).filter((n) => /\.(h|hpp)$/.test(n) || /^uade_[a-z_]+\.c$/.test(n)).map((n) => 'tools/tracker-wasm/glue/' + n),
+      ...listFiles(UADE_GLUE_INC).map((r) => 'tools/tracker-wasm/glue/uade-include/' + r),
+      'tools/tracker-wasm/exports-common.txt', 'tools/tracker-wasm/exports-uade.txt', 'tools/tracker-wasm/sources.json',
+      'tools/tracker-wasm/emsdk-version.txt', 'scripts/build-tracker-vendor.mjs', 'ui/js/desktop/apps/synth-studio-tracker-abi.js'
+  ])].sort();
+}
+
+function sourcesReadme() {
+  const u = SOURCES.uade || {}, b = SOURCES.bencodetools || {};
+  return [
+      'Corresponding source of ui/js/vendor/tracker/uade.wasm (AuraGo Synth Studio Tracker).',
+      '',
+      'uade.wasm is UADE ' + UADE_VERSION + ' (' + (u.repo || 'local') + ', commit ' + (u.commit || 'local') + ') with bencodetools',
+      '(' + (b.repo || 'local') + ', commit ' + (b.commit || 'local') + ') and the AuraGo glue, built as standalone WebAssembly.',
+      'uade.wasm and the glue (aurago/tools/tracker-wasm/glue/uade_*.c, glue/uade-include/) are GPL-2.0-or-later.',
+      'bencodetools is BSD-2-Clause. The UADE score is LGPL-2.1-or-later. The eagleplayer binaries ship in',
+      'uade-players.bin exactly as the UADE source tree ships them; see uade/COPYING.',
+      '',
+      'Layout:',
+      '  uade/          UADE sources as pinned, unpatched (players/ is in uade-players.bin)',
+      '  bencodetools/  bencodetools sources',
+      '  aurago/        build script, patches, glue, ABI header, export lists, sources.json, emsdk version',
+      '',
+      'Rebuild with Node 22 or newer and emsdk ' + EMSDK_VERSION + ' (EMSDK points to it), from this folder:',
+      '  node aurago/scripts/build-tracker-vendor.mjs --engine uade --out out --uade-src uade --bencode-src bencodetools --no-players',
+      'out/uade.wasm then equals the shipped uade.wasm byte for byte.',
+      ''
+  ].join('\n');
+}
+
+function sourcesZip(p) {
+  const files = [];
+  for (const [rel, buf] of p.inputs.uade) if (!rel.startsWith('players/')) files.push(['uade/' + rel, buf]);
+  for (const [rel, buf] of p.inputs.bencode) files.push(['bencodetools/' + rel, buf]);
+  for (const rel of auragoSourceFiles()) files.push(['aurago/' + rel, Buffer.from(readText(path.join(ROOT, ...rel.split('/'))), 'utf8')]);
+  files.push(['README-SOURCES.txt', Buffer.from(sourcesReadme(), 'utf8')]);
+  return zipStore(files.sort(byName));
+}
+
+function checkSourcesZip(outDir) {
+  const zip = unzipStore(fs.readFileSync(path.join(outDir, SOURCES_ZIP)));
+  for (const rel of auragoSourceFiles()) {
+      const have = zip.get('aurago/' + rel);
+      const want = Buffer.from(readText(path.join(ROOT, ...rel.split('/'))), 'utf8');
+      if (!have || !have.equals(want)) throw new Error('Stale sources.zip: aurago/' + rel + ' differs from the working tree; run node scripts/build-tracker-vendor.mjs');
+  }
+}
+
+async function verifySources() {
+  const manifest = JSON.parse(fs.readFileSync(path.join(OUT, 'manifest.json'), 'utf8'));
+  const want = manifest.files && manifest.files['uade.wasm'];
+  if (!want) throw new Error('manifest.json lists no uade.wasm; build the vendor first');
+  const zip = unzipStore(fs.readFileSync(path.join(OUT, SOURCES_ZIP)));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'aurago-tracker-src-'));
+  try {
+      for (const [rel, buf] of zip) {
+          const f = path.join(tmp, ...rel.split('/'));
+          mkdirp(path.dirname(f));
+          fs.writeFileSync(f, buf);
+      }
+      const res = spawnSync(process.execPath, [path.join(tmp, 'aurago', 'scripts', 'build-tracker-vendor.mjs'), '--engine', 'uade',
+          '--out', path.join(tmp, 'out'), '--uade-src', path.join(tmp, 'uade'), '--bencode-src', path.join(tmp, 'bencodetools'), '--no-players'],
+          { cwd: tmp, env: { ...process.env, AURAGO_TRACKER_CACHE: path.join(tmp, 'cache') }, stdio: 'inherit', windowsHide: true });
+      if (res.status !== 0) throw new Error('rebuild from sources.zip failed with exit code ' + res.status);
+      const got = fs.readFileSync(path.join(tmp, 'out', 'uade.wasm'));
+      if (sha256(got) !== want.sha256) throw new Error('uade.wasm rebuilt from sources.zip differs: ' + sha256(got) + ' != ' + want.sha256);
+      console.log('tracker sources check ok: uade.wasm rebuilt from sources.zip is byte-identical (' + got.length + ' bytes)');
+  } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // ---- licences and manifest ---------------------------------------------------------------------
@@ -522,25 +938,28 @@ async function rebuildCheck() {
 }
 
 async function main() {
-    const opt = parseArgs(process.argv.slice(2));
-    if (opt.mode === 'check') return check(OUT);
-    if (opt.mode === 'toolchain') {
-        const tc = toolchain();
-        const eh = await exceptionFlags();
-        console.log('emsdk ' + tc.version + ' ok; exceptions: ' + eh.mode + ' (' + eh.flags.join(' ') + ')');
-        return;
-    }
-    if (opt.mode === 'pin') return pin(opt.referenceHvl);
-    if (opt.mode === 'prepare') {
-        const a = await prepareOpenmpt();
-        const b = await prepareHvl();
-        console.log('sources ready:\n  ' + a + '\n  ' + b);
-        return;
-    }
-    if (opt.mode === 'rebuild-check') return rebuildCheck();
-    if (opt.engine) { await buildEngine(opt.engine, OUT, path.join(CACHE, 'obj')); return; }
-    const manifest = await buildAll(OUT, path.join(CACHE, 'obj'));
-    console.log('tracker vendor written: ' + Object.keys(manifest.files).length + ' files to ui/js/vendor/tracker');
+  const opt = parseArgs(process.argv.slice(2));
+  ARGS = opt;
+  const outDir = opt.out || OUT;
+  if (opt.mode === 'check') return check(outDir);
+  if (opt.mode === 'toolchain') {
+      const tc = toolchain();
+      const eh = await exceptionFlags();
+      console.log('emsdk ' + tc.version + ' ok; exceptions: ' + eh.mode + ' (' + eh.flags.join(' ') + ')');
+      return;
+  }
+  if (opt.mode === 'pin') return opt.referenceUade || opt.referenceBencode ? pinUade(opt.referenceUade, opt.referenceBencode) : pin(opt.referenceHvl);
+  if (opt.mode === 'prepare') {
+      const a = await prepareOpenmpt();
+      const b = await prepareHvl();
+      const c = await prepareUade();
+      console.log('sources ready:\n  ' + a + '\n  ' + b + '\n  ' + c.root);
+      return;
+  }
+  if (opt.mode === 'rebuild-check') return rebuildCheck();
+  if (opt.mode === 'verify-sources') return verifySources();
+  if (opt.engine) { await buildEngine(opt.engine, outDir, path.join(CACHE, 'obj')); return; }
+  const manifest = await buildAll(outDir, path.join(CACHE, 'obj'));
+  console.log('tracker vendor written: ' + Object.keys(manifest.files).length + ' files to ' + (fwd(path.relative(ROOT, outDir)) || '.'));
 }
-
 main().catch((err) => { console.error(err && err.stack ? err.stack : err); process.exit(1); });
