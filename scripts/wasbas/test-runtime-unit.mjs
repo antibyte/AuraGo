@@ -545,6 +545,19 @@ check('mulberry32 is deterministic per seed and stays in [0, 1)', () => {
   for (const v of seqA) assert.ok(v >= 0 && v < 1);
 });
 
+check('imageHeaderSize reads PNG, GIF and JPEG sizes from the header and refuses unknown bytes', () => {
+  const png = new Uint8Array(33);
+  png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+  png.set([0, 0, 0x3e, 0x80, 0, 0, 0x3e, 0x80], 16);
+  assert.deepEqual(R.imageHeaderSize(png), { width: 16000, height: 16000 });
+  const gif = Uint8Array.from([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 2, 0, 3, 0, 0, 0]);
+  assert.deepEqual(R.imageHeaderSize(gif), { width: 2, height: 3 });
+  const jpeg = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0, 7, 0, 5, 3, 1, 0x22, 0]);
+  assert.deepEqual(R.imageHeaderSize(jpeg), { width: 5, height: 7 });
+  assert.equal(R.imageHeaderSize(Uint8Array.from([7, 200, 13, 99, 1, 250, 66, 3, 141, 77, 9, 180])), null);
+  assert.equal(R.imageHeaderSize(png.subarray(0, 20)), null);
+});
+
 check('loadRuntime loads the runtime files once; each registers its module in load order', () => {
   assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js', 'gfx2d.js', 'input.js', 'audio.js']);
   assert.equal(loadRuntime(), R);

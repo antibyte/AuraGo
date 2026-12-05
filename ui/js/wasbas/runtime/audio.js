@@ -13,10 +13,43 @@
   const TONE_GAIN = 0.15;
   const RAMP_S = 0.005;
   const BLOCKED_AFTER_MS = 250;
+  const SOUND_SECONDS_MAX = 120;
+  const SOUND_PROBE_TIMEOUT_MS = 10000;
   const WAVES = ['square', 'triangle', 'sine', 'sawtooth'];
 
   function clampOr(v, lo, hi, fallback) {
     return v !== v ? fallback : v < lo ? lo : v > hi ? hi : v;
+  }
+
+  // soundDuration reads the length from the container only, through an <audio> element, so a highly compressed
+  // long sound is refused before decodeAudioData expands it into memory. It rejects on an unreadable file.
+  function soundDuration(bytes) {
+    return new Promise(function (resolve, reject) {
+      const el = document.createElement('audio');
+      el.preload = 'metadata';
+      const url = URL.createObjectURL(new Blob([bytes]));
+      let timer = 0;
+      const done = function (duration, err) {
+        clearTimeout(timer);
+        el.onloadedmetadata = null;
+        el.onerror = null;
+        el.removeAttribute('src');
+        el.load();
+        URL.revokeObjectURL(url);
+        if (err) reject(err);
+        else resolve(duration);
+      };
+      el.onloadedmetadata = function () {
+        done(el.duration, null);
+      };
+      el.onerror = function () {
+        done(0, new Error('sound metadata failed'));
+      };
+      timer = setTimeout(function () {
+        done(0, new Error('sound metadata timeout'));
+      }, SOUND_PROBE_TIMEOUT_MS);
+      el.src = url;
+    });
   }
 
   function installAudio(host, options) {
@@ -136,7 +169,10 @@
       resume: resumeContext,
       decodeSound: function (bytes) {
         ensure();
-        return ctx.decodeAudioData(bytes);
+        return soundDuration(bytes).then(function (seconds) {
+          if (!isFinite(seconds) || seconds <= 0 || seconds > SOUND_SECONDS_MAX) throw new Error('sound length out of range');
+          return ctx.decodeAudioData(bytes);
+        });
       },
       play: function (buffer, volume, pan, pitch, owner) {
         if (!buffer) return;

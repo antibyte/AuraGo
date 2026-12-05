@@ -509,8 +509,11 @@
         view.drawImage(back, 0, 0);
       },
       // decodeImage turns asset bytes into {width, height, data} with data as getImageData returns it, or data
-      // null for a side over 2048 (P3-10). A failed decode rejects.
+      // null for a side over 2048 (P3-10), judged from the header before any decode. A failed decode rejects.
       decodeImage: function (bytes) {
+        const size = imageHeaderSize(bytes);
+        if (!size) return Promise.reject(new Error('unknown image header'));
+        if (size.width < 1 || size.height < 1 || size.width > SIDE_MAX || size.height > SIDE_MAX) return Promise.resolve({ width: size.width, height: size.height, data: null });
         return createImageBitmap(new Blob([bytes]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).then(function (bitmap) {
           const iw = bitmap.width;
           const ih = bitmap.height;
@@ -533,6 +536,78 @@
     };
   }
 
+  // imageHeaderSize reads the pixel size from the header bytes only (PNG, GIF, JPEG, WebP, BMP), so the browser
+  // never decodes a file before its size is known. It returns {width, height}, or null for an unknown or truncated header.
+  function imageHeaderSize(input) {
+    const b = input instanceof Uint8Array ? input : new Uint8Array(input);
+    const n = b.length;
+    const be16 = function (i) {
+      return (b[i] << 8) | b[i + 1];
+    };
+    const le16 = function (i) {
+      return b[i] | (b[i + 1] << 8);
+    };
+    const le24 = function (i) {
+      return b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+    };
+    const le32 = function (i) {
+      return (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0;
+    };
+    const tag = function (i, s) {
+      for (let k = 0; k < s.length; k++) if (b[i + k] !== s.charCodeAt(k)) return false;
+      return true;
+    };
+    if (n >= 24 && b[0] === 0x89 && tag(1, 'PNG') && b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a && tag(12, 'IHDR')) {
+      return { width: ((b[16] << 24) | (b[17] << 16) | (b[18] << 8) | b[19]) >>> 0, height: ((b[20] << 24) | (b[21] << 16) | (b[22] << 8) | b[23]) >>> 0 };
+    }
+    if (n >= 10 && (tag(0, 'GIF87a') || tag(0, 'GIF89a'))) return { width: le16(6), height: le16(8) };
+    if (n >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i + 4 <= n) {
+        if (b[i] !== 0xff) return null;
+        const m = b[i + 1];
+        if (m === 0xff) {
+          i++;
+          continue;
+        }
+        if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
+          i += 2;
+          continue;
+        }
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+          if (i + 9 > n) return null;
+          return { width: be16(i + 7), height: be16(i + 5) };
+        }
+        if (m === 0xd9 || m === 0xda) return null;
+        i += 2 + be16(i + 2);
+      }
+      return null;
+    }
+    if (n >= 16 && tag(0, 'RIFF') && tag(8, 'WEBP')) {
+      if (tag(12, 'VP8 ')) {
+        if (n < 30 || b[23] !== 0x9d || b[24] !== 0x01 || b[25] !== 0x2a) return null;
+        return { width: le16(26) & 0x3fff, height: le16(28) & 0x3fff };
+      }
+      if (tag(12, 'VP8L')) {
+        if (n < 25 || b[20] !== 0x2f) return null;
+        const bits = le32(21);
+        return { width: (bits & 0x3fff) + 1, height: ((bits >>> 14) & 0x3fff) + 1 };
+      }
+      if (tag(12, 'VP8X')) {
+        if (n < 30) return null;
+        return { width: le24(24) + 1, height: le24(27) + 1 };
+      }
+      return null;
+    }
+    if (n >= 26 && b[0] === 0x42 && b[1] === 0x4d) {
+      const w = le32(18) | 0;
+      const h = le32(22) | 0;
+      return { width: Math.abs(w), height: Math.abs(h) };
+    }
+    return null;
+  }
+
+  R.imageHeaderSize = imageHeaderSize;
   R.createCanvasDevice = createCanvasDevice;
   R.modules.gfx2d = installGfx;
 })();
