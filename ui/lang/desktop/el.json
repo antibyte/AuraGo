@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Δεν υπάρχει αρκετή μνήμη για τη φόρτωση αυτού του τραγουδιού.",
   "synthStudio.rb_err_export": "Η εξαγωγή WAV απέτυχε.",
   "synthStudio.rb_replace_confirm": "Αντικατάσταση του τρέχοντος τραγουδιού; Οι μη αποθηκευμένες αλλαγές θα χαθούν.",
+  "synthStudio.rb_close_confirm": "Κλείσιμο του Synth Studio; Οι μη αποθηκευμένες αλλαγές στο RB-338 θα χαθούν.",
   "synthStudio.rb_unsaved": "Μη αποθηκευμένες αλλαγές",
   "synthStudio.rb_autosaved": "Αυτόματη αποθήκευση",
   "synthStudio.rb_mod_missing": "Το {mod} δεν είναι διαθέσιμο· χρησιμοποιείται το τυπικό σετ.",

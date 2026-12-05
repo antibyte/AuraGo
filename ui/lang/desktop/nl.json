@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Te weinig geheugen om dit nummer te laden.",
   "synthStudio.rb_err_export": "De WAV-export is mislukt.",
   "synthStudio.rb_replace_confirm": "Huidig nummer vervangen? Niet-opgeslagen wijzigingen gaan verloren.",
+  "synthStudio.rb_close_confirm": "Synth Studio sluiten? Niet-opgeslagen wijzigingen in de RB-338 gaan verloren.",
   "synthStudio.rb_unsaved": "Niet-opgeslagen wijzigingen",
   "synthStudio.rb_autosaved": "Automatisch opgeslagen",
   "synthStudio.rb_mod_missing": "{mod} is niet beschikbaar; de standaardkit wordt gebruikt.",

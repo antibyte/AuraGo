@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Not enough memory to load this song.",
   "synthStudio.rb_err_export": "The WAV export failed.",
   "synthStudio.rb_replace_confirm": "Replace the current song? Unsaved changes will be lost.",
+  "synthStudio.rb_close_confirm": "Close Synth Studio? Unsaved changes in the RB-338 are lost.",
   "synthStudio.rb_unsaved": "Unsaved changes",
   "synthStudio.rb_autosaved": "Autosaved",
   "synthStudio.rb_mod_missing": "{mod} is not available; the standard kit is used instead.",

@@ -1148,12 +1148,29 @@
             if (!ready() || typeof host.save !== 'function') throw new Error('not ready');
             return bytesOf(await host.save());
         }
-        async function confirmReplace(titleKey) {
-            if (!modified) return true;
-            const text = tr('rb_replace_confirm');
+        async function ask(titleKey, textKey) {
+            const text = tr(textKey);
             const r = typeof o.confirm === 'function' ? o.confirm(tr(titleKey), text) : undefined;
             if (r === undefined) return typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(text) : true;
             return !!(await r);
+        }
+        async function confirmReplace(titleKey) {
+            if (!modified) return true;
+            return ask(titleKey, 'rb_replace_confirm');
+        }
+        // Window close: unsaved edits need a yes. A yes discards them, so the draft goes and dispose()
+        // writes no last draft, unless something was edited after the yes (the close was then cancelled).
+        let discardedAt = -1;
+        async function guardClose() {
+            discardedAt = -1;
+            if (!modified || disposed) return true;
+            if (!(await ask('mode_rb338', 'rb_close_confirm'))) return false;
+            if (autoInflight) { try { await autoInflight; } catch (_) { /* reported by autosave */ } }
+            if (autoTimer) { clearTimeout(autoTimer); autoTimer = 0; }
+            discardedAt = editSeq;
+            const api = draftApi();
+            if (api) { try { Promise.resolve(api.draft('delete', draftKey(), undefined, NAMESPACE)).catch(() => {}); } catch (_) { /* kept */ } }
+            return true;
         }
         function dropPending() { outbox.length = 0; flushToken++; held.clear(); }
         const LOAD_ERR = { 1: 'rb_err_not_song', 2: 'rb_err_convert', 3: 'rb_err_memory', 21: 'rb_err_convert' };
@@ -1587,7 +1604,8 @@
         function dispose() {
             if (disposed) return;
             const h = host;
-            const last = h && ready() && draftApi() && (draftDirty || autoInflight) ? flushDraft(h) : null;
+            const discarded = discardedAt === editSeq;
+            const last = !discarded && h && ready() && draftApi() && (draftDirty || autoInflight) ? flushDraft(h) : null;
             disposed = true;
             if (hooks.leave) hooks.leave();
             stopLoop();
@@ -1600,7 +1618,7 @@
             // the engine must stay up until its last autosave answered
             if (last) { let done = false; const once = () => { if (!done) { done = true; closeHost(); } }; last.then(once, once); setTimeout(once, 1500); } else closeHost();
         }
-        const api = { activate, stop, openSong, isModified: () => modified, isPlaying: () => !!(transport.playing || (snap && snap.playing)), dispose };
+        const api = { activate, stop, openSong, isModified: () => modified, guardClose, isPlaying: () => !!(transport.playing || (snap && snap.playing)), dispose };
         // Internals for the later tasks (T8 behaviours/keys, T9 documents, T11 arrange): same file, no public contract.
         api.internals = { M, tr, E, section, rows, vals, mirror: () => mirror, setMirror, getVal, setControl, press, bump, toggle, emit, emitMany, flush, curPattern,
             transport: () => transport, snapshot: () => snap, host: () => host, state: () => hostState, info: () => info, setInfo, behaviours, actions, setAction, hooks,

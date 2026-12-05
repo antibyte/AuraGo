@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "このソングを読み込むためのメモリが足りません。",
   "synthStudio.rb_err_export": "WAV の書き出しに失敗しました。",
   "synthStudio.rb_replace_confirm": "現在のソングを置き換えますか? 保存していない変更は失われます。",
+  "synthStudio.rb_close_confirm": "Synth Studio を閉じますか？RB-338 の未保存の変更は失われます。",
   "synthStudio.rb_unsaved": "未保存の変更",
   "synthStudio.rb_autosaved": "自動保存しました",
   "synthStudio.rb_mod_missing": "{mod} は利用できないため、標準キットを使用します。",

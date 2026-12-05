@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Mémoire insuffisante pour charger ce morceau.",
   "synthStudio.rb_err_export": "L'export WAV a échoué.",
   "synthStudio.rb_replace_confirm": "Remplacer le morceau actuel ? Les modifications non enregistrées seront perdues.",
+  "synthStudio.rb_close_confirm": "Fermer Synth Studio ? Les modifications non enregistrées du RB-338 seront perdues.",
   "synthStudio.rb_unsaved": "Modifications non enregistrées",
   "synthStudio.rb_autosaved": "Enregistré automatiquement",
   "synthStudio.rb_mod_missing": "{mod} n'est pas disponible ; le kit standard est utilisé à la place.",

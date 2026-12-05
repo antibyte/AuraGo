@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Det finns inte tillräckligt med minne för att läsa in låten.",
   "synthStudio.rb_err_export": "WAV-exporten misslyckades.",
   "synthStudio.rb_replace_confirm": "Ersätta den aktuella låten? Osparade ändringar går förlorade.",
+  "synthStudio.rb_close_confirm": "Stänga Synth Studio? Osparade ändringar i RB-338 går förlorade.",
   "synthStudio.rb_unsaved": "Osparade ändringar",
   "synthStudio.rb_autosaved": "Sparades automatiskt",
   "synthStudio.rb_mod_missing": "{mod} är inte tillgänglig; standardkitet används i stället.",

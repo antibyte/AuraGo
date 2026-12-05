@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "इस गाने को लोड करने के लिए पर्याप्त मेमोरी नहीं है।",
   "synthStudio.rb_err_export": "WAV निर्यात विफल रहा।",
   "synthStudio.rb_replace_confirm": "मौजूदा गाना बदलें? बिना सहेजे बदलाव खो जाएँगे।",
+  "synthStudio.rb_close_confirm": "Synth Studio बंद करें? RB-338 में सहेजे न गए बदलाव खो जाएँगे।",
   "synthStudio.rb_unsaved": "बिना सहेजे बदलाव",
   "synthStudio.rb_autosaved": "अपने-आप सहेजा गया",
   "synthStudio.rb_mod_missing": "{mod} उपलब्ध नहीं है; इसके बजाय मानक किट इस्तेमाल हो रहा है।",

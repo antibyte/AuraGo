@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Za mało pamięci, aby wczytać ten utwór.",
   "synthStudio.rb_err_export": "Eksport WAV się nie powiódł.",
   "synthStudio.rb_replace_confirm": "Zastąpić bieżący utwór? Niezapisane zmiany zostaną utracone.",
+  "synthStudio.rb_close_confirm": "Zamknąć Synth Studio? Niezapisane zmiany w RB-338 zostaną utracone.",
   "synthStudio.rb_unsaved": "Niezapisane zmiany",
   "synthStudio.rb_autosaved": "Zapisano automatycznie",
   "synthStudio.rb_mod_missing": "{mod} jest niedostępny; używany jest zestaw standardowy.",

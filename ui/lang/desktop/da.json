@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Der er ikke nok hukommelse til at indlæse sangen.",
   "synthStudio.rb_err_export": "WAV-eksporten mislykkedes.",
   "synthStudio.rb_replace_confirm": "Erstat den aktuelle sang? Ugemte ændringer går tabt.",
+  "synthStudio.rb_close_confirm": "Luk Synth Studio? Ikke-gemte ændringer i RB-338 går tabt.",
   "synthStudio.rb_unsaved": "Ugemte ændringer",
   "synthStudio.rb_autosaved": "Gemt automatisk",
   "synthStudio.rb_mod_missing": "{mod} er ikke tilgængelig; standardkittet bruges i stedet.",

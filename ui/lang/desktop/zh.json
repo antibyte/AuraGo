@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "内存不足,无法加载此歌曲。",
   "synthStudio.rb_err_export": "WAV 导出失败。",
   "synthStudio.rb_replace_confirm": "要替换当前歌曲吗?未保存的更改将丢失。",
+  "synthStudio.rb_close_confirm": "关闭 Synth Studio？RB-338 中未保存的更改将会丢失。",
   "synthStudio.rb_unsaved": "未保存的更改",
   "synthStudio.rb_autosaved": "已自动保存",
   "synthStudio.rb_mod_missing": "{mod} 不可用,改用标准音色组。",

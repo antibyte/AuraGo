@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Není dost paměti pro načtení této skladby.",
   "synthStudio.rb_err_export": "Export WAV se nezdařil.",
   "synthStudio.rb_replace_confirm": "Nahradit aktuální skladbu? Neuložené změny budou ztraceny.",
+  "synthStudio.rb_close_confirm": "Zavřít Synth Studio? Neuložené změny v RB-338 budou ztraceny.",
   "synthStudio.rb_unsaved": "Neuložené změny",
   "synthStudio.rb_autosaved": "Automaticky uloženo",
   "synthStudio.rb_mod_missing": "{mod} není k dispozici, místo něj se použije standardní sada.",

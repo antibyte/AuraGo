@@ -266,6 +266,9 @@ async function demosSection() {
     console.log('rb338 demos: ok (' + manifest.length + ' songs)');
 }
 
+// Source text with LF line ends (Windows checkouts may hold CRLF).
+const readLf = (file) => fs.readFileSync(file, 'utf8').split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
+
 // Replaces globals for one section; the returned function restores them.
 function swapGlobals(values) {
     const saved = Object.keys(values).map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
@@ -357,7 +360,7 @@ async function clipsSection() {
         restore();
     }
     // the app names each window as the owner of its clips and re-prepares after undo/redo
-    const app = fs.readFileSync('ui/js/desktop/apps/synth-studio.js', 'utf8');
+    const app = readLf('ui/js/desktop/apps/synth-studio.js');
     assert.ok(app.includes('clips?.retain?.(id)'), 'a window retains the clip cache as owner');
     assert.ok(app.includes('H.clips.prepare(p, () => { if (!disposed) refresh(); }, id)'), 'prepare names the window');
     assert.ok(app.includes('H.clips.put(committed, payload.buffer, id)'), 'Send to Arrange names the window');
@@ -366,11 +369,72 @@ async function clipsSection() {
     console.log('rb338 clips: ok');
 }
 
+// Window close: RB-338 asks before unsaved edits are lost, drafts are keyed by the window's session.
+async function closeGuardSection() {
+    const seq = readLf('ui/js/desktop/apps/synth-studio-rb338-sequencer.js');
+    // guardClose() runs against stubs of the closure it lives in
+    const start = seq.indexOf('        let discardedAt = -1;');
+    const end = seq.indexOf('\n        }\n', seq.indexOf('async function guardClose()', start));
+    assert.ok(start > 0 && end > start, 'guardClose is found in the sequencer');
+    const make = new Function('env', 'with (env) {\n' + seq.slice(start, end) + '\n        }\nreturn { guardClose, discarded: () => discardedAt }; }');
+    const setup = (o) => {
+        const log = [];
+        const env = {
+            modified: true, disposed: false, autoInflight: null, autoTimer: 0, editSeq: 7, NAMESPACE: 'synth-studio',
+            ask: async (title, text) => { log.push(['ask', title, text]); return o.answer; },
+            draftApi: () => ({ draft: (op, key, value, ns) => { log.push([op, key, ns]); return Promise.resolve(); } }),
+            draftKey: () => 'draft-key',
+            clearTimeout: (t) => log.push(['clearTimeout', t]),
+            ...o.env
+        };
+        return { env, log, g: make(env) };
+    };
+    let t = setup({ answer: true, env: { modified: false } });
+    assert.equal(await t.g.guardClose(), true, 'no unsaved edits: the window closes');
+    assert.deepEqual(t.log, [], 'no unsaved edits: nothing is asked');
+    t = setup({ answer: false });
+    assert.equal(await t.g.guardClose(), false, 'a no keeps the window open');
+    assert.deepEqual(t.log, [['ask', 'mode_rb338', 'rb_close_confirm']], 'the confirm is asked, the draft stays');
+    assert.equal(t.g.discarded(), -1);
+    let finish;
+    t = setup({ answer: true, env: { autoTimer: 5, autoInflight: new Promise((res) => { finish = res; }) } });
+    const closing = t.g.guardClose();
+    await new Promise((res) => setTimeout(res, 10));
+    assert.ok(!t.log.some((l) => l[0] === 'delete'), 'the draft is deleted only after the autosave in flight');
+    t.log.push(['autosaved']);
+    finish();
+    assert.equal(await closing, true, 'a yes closes the window');
+    assert.deepEqual(t.log, [['ask', 'mode_rb338', 'rb_close_confirm'], ['autosaved'], ['clearTimeout', 5], ['delete', 'draft-key', 'synth-studio']]);
+    assert.equal(t.env.autoTimer, 0, 'the pending autosave is cancelled');
+    assert.equal(t.g.discarded(), 7, 'the edits up to now are discarded');
+    t.env.modified = false;
+    await t.g.guardClose();
+    assert.equal(t.g.discarded(), -1, 'a later close decides again');
+    assert.ok(seq.includes('const discarded = discardedAt === editSeq;') && seq.includes('const last = !discarded && h && ready()'), 'dispose writes no last draft after a discard');
+    assert.ok(/const api = \{[^\n]*guardClose[^\n]*dispose \};/.test(seq), 'the panel exposes guardClose');
+
+    const app = readLf('ui/js/desktop/apps/synth-studio.js');
+    assert.ok(app.includes('const sessionKey = () => ctx.sessionKey || ctx.state?.windows?.get(id)?.sessionKey || id;'), 'drafts use the session key');
+    assert.ok(/SynthStudioRB338\.create\(workspace\.rb338, \{\n[^\n]*windowId: sessionKey\(\)/.test(app), 'RB-338 gets the session key as windowId');
+    const guard = app.slice(app.indexOf('const guard = async () =>'), app.indexOf('ctx.setWindowBeforeClose?.(id, guard);'));
+    assert.ok(guard.includes('if (rb338?.guardClose && !(await rb338.guardClose())) return false;'), 'the close guard consults RB-338');
+    assert.ok(guard.indexOf('rb338.guardClose()') < guard.indexOf('storage.guard()'), 'RB-338 is asked before the project');
+
+    const en = JSON.parse(fs.readFileSync('ui/lang/desktop/en.json', 'utf8'))['synthStudio.rb_close_confirm'];
+    assert.ok(en, 'the close confirm has an English text');
+    for (const lang of ['cs', 'da', 'de', 'el', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']) {
+        const text = JSON.parse(fs.readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8'))['synthStudio.rb_close_confirm'];
+        assert.ok(text && text !== en && text.includes('RB-338'), lang + ' translates rb_close_confirm');
+    }
+    console.log('rb338 close guard: ok');
+}
+
 async function main() {
     await modelSection();
     await wasmSection();
     await demosSection();
     await clipsSection();
+    await closeGuardSection();
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

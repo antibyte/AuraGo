@@ -242,6 +242,7 @@
   "synthStudio.rb_err_memory": "Ikke nok minne til å laste denne låten.",
   "synthStudio.rb_err_export": "WAV-eksporten mislyktes.",
   "synthStudio.rb_replace_confirm": "Erstatte gjeldende låt? Ulagrede endringer går tapt.",
+  "synthStudio.rb_close_confirm": "Lukke Synth Studio? Ulagrede endringer i RB-338 går tapt.",
   "synthStudio.rb_unsaved": "Ulagrede endringer",
   "synthStudio.rb_autosaved": "Lagret automatisk",
   "synthStudio.rb_mod_missing": "{mod} er ikke tilgjengelig; standardkittet brukes i stedet.",
