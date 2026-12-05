@@ -383,6 +383,8 @@
       function setView(next) {
           const view = next === 'player' && hasPlayer ? 'player' : 'editor';
           if (view === prefs.view) return;
+          const left = lives.get(prefs.view);
+          if (left) { try { left.live.stop(); } catch (_) { /* closed */ } }
           prefs.view = view;
           lastSnap = lives.get(view) ? lives.get(view).snap : null;
           savePrefs();

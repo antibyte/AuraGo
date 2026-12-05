@@ -188,6 +188,7 @@
 
       function sync() {
           if (disposed) return;
+          if (playing && !(owns && v.live('player'))) playing = false;
           const has = !!current;
           el.dataset.tkPlState = busy ? 'loading' : !has ? 'empty' : playing ? 'playing' : 'ready';
           act('pl-open').disabled = busy;
@@ -245,6 +246,8 @@
           const label = String(name || 'module');
           if (data.length > MAX_FILE_BYTES) { say(tr('tk_pl_err_too_large', { name: label }), 'error'); return false; }
           let companions = Array.isArray(o.files) ? o.files.filter((f) => f && f.name && f.bytes) : [];
+          const companionBytes = companions.reduce((n, f) => n + (f.bytes.length || f.bytes.byteLength || 0), 0);
+          if (companions.length > 64 || companionBytes > MAX_FILE_BYTES) { say(tr('tk_pl_err_too_large', { name: label }), 'error'); return false; }
           busy = true;
           sync();
           if (v.view() !== 'player') v.setView('player');
@@ -493,6 +496,7 @@
               const now = root.performance.now();
               if (live && live.analyser) drawScope(live.analyser, now);
               const loud = now - lastLoud <= PEAK_HOLD_MS;
+              if (playing && !(owns && v.live('player'))) { playing = false; sync(); }
               el.dataset.tkPeak = loud ? '1' : '0';
               if (playing || loud) raf = root.requestAnimationFrame(tick);
           };
