@@ -222,7 +222,7 @@
       "upstreamLicense": "MIT"
     },
     "dompurify": {
-      "version": "3.4.17",
+      "version": "3.5.1",
       "license": "Apache-2.0",
       "upstreamLicense": "(MPL-2.0 OR Apache-2.0)"
     },
@@ -624,16 +624,16 @@
   },
   "files": {
     "engine.js": {
-      "bytes": 1033761,
-      "sha256": "4f0a3a94bbe30189eff47e582952f16c2f46c000da6dec351d493aff66d6a94d"
+      "bytes": 1035331,
+      "sha256": "4a9188bdb3c2e1d24c0fbf4a62cc030710990516f078d34d5319455ac892f9fe"
     },
     "engine.css": {
       "bytes": 1512288,
       "sha256": "076eaabfab587983dd397c7987838154c427ad0fd077ce0e39d9c565c9ff8056"
     },
     "LICENSES.md": {
-      "bytes": 168926,
-      "sha256": "b9b1e69fe1bfea8df66d34afddff30487f869ab19974f78537e23abaf8c922b3"
+      "bytes": 168925,
+      "sha256": "c9a6031248b0390b43c10f3ba3300c33e43e5915cd8c9d097a276f562efcf64b"
     }
   }
 }

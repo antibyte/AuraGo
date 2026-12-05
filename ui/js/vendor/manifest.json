@@ -265,7 +265,7 @@
       "license": "ISC"
     },
     "dompurify": {
-      "version": "3.4.17",
+      "version": "3.5.1",
       "license": "(MPL-2.0 OR Apache-2.0)"
     },
     "elkjs": {
@@ -450,8 +450,8 @@
       "sha256": "9f208d022102b1d0c7aebfecd8e42ca7997d5de636649d2b31ea63093d809019"
     },
     "ui/js/vendor/purify.min.js": {
-      "bytes": 29828,
-      "sha256": "cd37898f9782adf54820c413191b5691803f0f137c799d6edcfd38523b4c2c31"
+      "bytes": 31296,
+      "sha256": "a13be6d8a4a810f42894a3112b219d642e403146100afee22d923a0ae9476d64"
     },
     "ui/js/vendor/hls.min.js": {
       "bytes": 619692,
@@ -1454,8 +1454,8 @@
       "sha256": "d00be1c8159276a45489d6fb55d19a197e1a20c5ac052941d99e82746d4dd3a8"
     },
     "ui/js/vendor/mermaid.min.js": {
-      "bytes": 5255615,
-      "sha256": "93b01152b8d5565a8e5c028e8a40429d1d032e65ccb502860e4399348bf9a476"
+      "bytes": 5257394,
+      "sha256": "d2d49a5998ecc009fdab2b0253433c67d5e0103ea814bd77a539c78e5472616f"
     },
     "ui/js/vendor/novnc.min.js": {
       "bytes": 188679,
@@ -1510,8 +1510,8 @@
       "sha256": "bd9a843a7f83a857b52d0c1221770e27d9e890c6649b690b3b2e587dbdacb531"
     },
     "ui/js/vendor/LICENSES.md": {
-      "bytes": 239425,
-      "sha256": "79032561f380c24c516366a4af6a941edf2d1fdbc0875d41e6c8ede28e8180f4"
+      "bytes": 239424,
+      "sha256": "e0549771b58395e9d3e2e8fdad1c29c0ea2ae3a87dd8100f275ee241d7319aa1"
     }
   }
 }

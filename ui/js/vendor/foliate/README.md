@@ -5,7 +5,7 @@ Upstream: https://github.com/johnfactotum/foliate-js
 Pinned revision: `78914aef4466eb960965702401634c2cb348e9b1` (MIT).
 The selected upstream sources are retained in `source/`. The vendored ZIP reader
 is `@zip.js/zip.js` 2.8.22 (BSD-3-Clause); fflate is 0.8.2 (MIT).
-The bundle includes the repository-pinned DOMPurify 3.4.17 (Apache-2.0 or MPL-2.0).
+The bundle includes the repository-pinned DOMPurify 3.5.1 (Apache-2.0 or MPL-2.0).
 See the adjacent license files. The existing PDF.js 6.4.299 is loaded separately.
 
 Build with `node scripts/build-bookshelf-reader.mjs`; verify with `--check`.

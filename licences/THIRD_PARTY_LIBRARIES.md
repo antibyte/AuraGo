@@ -194,7 +194,7 @@ Browser packages and SHA-256 checksums are recorded in `ui/js/vendor/manifest.js
 | marked | `ui/js/vendor/marked.min.js` | MIT | https://github.com/markedjs/marked |
 | highlight.js | `ui/js/vendor/highlight.min.js` | BSD-3-Clause | https://github.com/highlightjs/highlight.js |
 | highlight.js GitHub themes | `ui/css/hljs-github.min.css`, `ui/css/hljs-github-dark.min.css` | BSD-3-Clause (theme lineage) | https://github.com/highlightjs/highlight.js |
-| DOMPurify 3.4.17 | `ui/js/vendor/purify.min.js` | Apache-2.0 **or** MPL-2.0 | https://github.com/cure53/DOMPurify |
+| DOMPurify 3.5.1 | `ui/js/vendor/purify.min.js` | Apache-2.0 **or** MPL-2.0 | https://github.com/cure53/DOMPurify |
 | Mermaid | `ui/js/vendor/mermaid.min.js` | MIT | https://github.com/mermaid-js/mermaid |
 | CodeMirror 6 (bundled) | `ui/js/vendor/codemirror-bundle.esm.js` | MIT | https://codemirror.net / https://github.com/codemirror/dev |
 | xterm.js | `ui/js/vendor/xterm.min.js`, `ui/css/xterm.css` | MIT | https://github.com/xtermjs/xterm.js |

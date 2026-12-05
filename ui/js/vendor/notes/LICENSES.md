@@ -1090,7 +1090,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-## dompurify 3.4.17 — (MPL-2.0 OR Apache-2.0)
+## dompurify 3.5.1 — (MPL-2.0 OR Apache-2.0)
 
 
                                  Apache License

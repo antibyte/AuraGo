@@ -25,7 +25,7 @@ await hashes('source/');
 files['reader.bundle.js'] = digest(data);
 const manifest = JSON.stringify({ source: 'https://github.com/johnfactotum/foliate-js',
     revision: '78914aef4466eb960965702401634c2cb348e9b1', license: 'MIT',
-    dependencies: { '@zip.js/zip.js': '2.8.22', fflate: '0.8.2', dompurify: '3.4.17' }, files }, null, 2) + '\n';
+    dependencies: { '@zip.js/zip.js': '2.8.22', fflate: '0.8.2', dompurify: '3.5.1' }, files }, null, 2) + '\n';
 if (check) {
     if (!(await readFile(target)).equals(data) || await readFile(root + 'manifest.json', 'utf8') !== manifest) {
         throw new Error('Bookshelf reader assets are stale; run node scripts/build-bookshelf-reader.mjs');

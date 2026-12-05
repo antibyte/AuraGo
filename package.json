@@ -126,7 +126,7 @@
     "chart.js": "4.5.1",
     "chess.js": "1.4.0",
     "cm-chessboard": "8.15.3",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "esbuild": "0.28.2",
     "esp-web-tools": "10.4.0",
     "esptool-js": "0.7.0",

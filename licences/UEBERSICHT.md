@@ -139,7 +139,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | Tabellen | Univer OSS 1.0.4 | Apache-2.0 |
 | Notizen | Milkdown Crepe/Kit 7.22.3, ProseMirror | MIT |
 | Code Studio, OpenSCAD, Cheater | CodeMirror 6 | MIT |
-| Cheater, Viewer, Notizen, Autor, Code Studio | marked 18, markdown-it 15, DOMPurify 3.4.17, highlight.js 11.12 | MIT, MIT, Apache-2.0 OR MPL-2.0, BSD-3-Clause |
+| Cheater, Viewer, Notizen, Autor, Code Studio | marked 18, markdown-it 15, DOMPurify 3.5.1, highlight.js 11.12 | MIT, MIT, Apache-2.0 OR MPL-2.0, BSD-3-Clause |
 | System World, Tiefsee, Galaxy, Wissensgraph | three.js 0.186.1; RuView zusätzlich three 0.160.0 | MIT |
 | Wissensgraph | 3d-force-graph 1.80.1, force-graph 1.52.0 | MIT |
 | Game Maker | Phaser 4.2.1 | MIT |
