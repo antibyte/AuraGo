@@ -178,6 +178,7 @@ export function readLha(buf) {
       } else if (level === 2) {
           if (off + 26 > b.length) throw new Error('truncated LHA header at ' + off);
           const hsize = u16(b, off);
+          if (hsize < 26 || off + hsize > b.length) throw new Error('bad LHA level-2 header size ' + hsize + ' at ' + off);
           crc = u16(b, off + 21);
           let p = off + 26;
           for (let next = u16(b, off + 24); next > 0; next = u16(b, p - 2)) { ext(p, next); p += next; }

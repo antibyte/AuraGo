@@ -238,6 +238,7 @@
           element.addEventListener('drop', (e) => {
               if (!hasFiles(e)) return;
               e.preventDefault();
+              e.stopPropagation();
               clear();
               const files = Array.from(e.dataTransfer.files || []).filter((f) => f.size <= READ_MAX);
               if (!files.length) return;

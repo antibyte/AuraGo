@@ -830,6 +830,15 @@ function p4I18nKeys() {
   }
 }
 
+async function p3FitLoopBig() {
+  const C = loadUmd('ui/js/desktop/apps/synth-studio-tracker-sample-codecs.js');
+  const len = 2 ** 32;
+  const r = C.fitLoop(2 ** 31 + 10, 20, len);
+  assert.ok(r.loopStart >= 0 && r.loopStart <= len && r.loopStart % 2 === 0, 'fitLoop keeps a >= 2^31 loop start non-negative: ' + r.loopStart);
+  const r2 = C.fitLoop(2 ** 31, 2 ** 31 + 4, 2 ** 31 + 100);
+  assert.ok(r2.loopStart >= 0 && r2.loopStart + r2.loopLength <= 2 ** 31 + 100, 'fitLoop bounds a huge loop inside the sample');
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -850,6 +859,7 @@ async function main() {
     await p4PlayerHelpers();
     await p4PanelWiring();
     await p4I18nKeys();
+    await p3FitLoopBig();
     console.log('synth-studio-tracker: all checks passed');
 }
 

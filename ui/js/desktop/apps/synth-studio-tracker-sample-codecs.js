@@ -53,10 +53,13 @@
 
   // Even loop inside `len`; anything of 2 bytes or less is "no loop" (start 0, length 2, as ProTracker writes it).
   function fitLoop(start, length, len) {
-      const s = Math.max(0, Math.floor(start || 0)) & ~1;
-      let l = Math.max(0, Math.floor(length || 0)) & ~1;
+      // Plain-number arithmetic: bitwise ops would wrap at 2^31 and turn a hostile value negative.
+      let s = Math.max(0, Math.floor(start || 0));
+      let l = Math.max(0, Math.floor(length || 0));
       if (s >= len) return { loopStart: 0, loopLength: 2 };
-      if (s + l > len) l = (len - s) & ~1;
+      if (s + l > len) l = len - s;
+      s -= s % 2;
+      l -= l % 2;
       return l > 2 ? { loopStart: s, loopLength: l } : { loopStart: 0, loopLength: 2 };
   }
   function fitSample(pcm, loopStart, loopLength) {
