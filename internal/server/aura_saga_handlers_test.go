@@ -170,7 +170,7 @@ func TestAuraSagaGatesMethodsAndBodyLimits(t *testing.T) {
 	}
 	e.want(t, e.do(e.write, http.MethodGet, "/ai/window", ""), http.StatusMethodNotAllowed, "method_not_allowed")
 	e.want(t, e.do(e.write, http.MethodGet, "/nowhere", ""), http.StatusNotFound, "not_found")
-	e.want(t, e.do(e.write, http.MethodPost, "/narrate", `{}`), http.StatusNotFound, "not_found")
+	e.want(t, e.do(e.write, http.MethodPost, "/narrate", `{}`), http.StatusBadRequest, "invalid_request")
 	// Body cap and strictness.
 	e.want(t, e.do(e.write, http.MethodPost, "/ai/window", auraSagaWindowBody2(`,"pad":"`+strings.Repeat("x", 70<<10)+`"`)), http.StatusRequestEntityTooLarge, "too_large")
 	e.want(t, e.do(e.write, http.MethodPost, "/ai/window", auraSagaWindowBody2(`,"extra":1`)), http.StatusBadRequest, "invalid_request")

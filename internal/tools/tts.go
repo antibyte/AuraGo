@@ -266,6 +266,14 @@ func ttsCacheKey(cfg TTSConfig, text string) string {
 	}
 }
 
+// TTSCacheKey returns the key of the speech cache for text under cfg, and the provider that will speak it. It
+// resolves the config as the synthesis path does before it caches (Phonon hands a language it does not speak, or
+// a voice that is not installed, to sanoTTS), so the key names the voice that really speaks.
+func TTSCacheKey(cfg TTSConfig, text string) (key, provider string) {
+	resolved := resolvePhononTTSConfig(cfg)
+	return ttsCacheKey(resolved, text), strings.ToLower(strings.TrimSpace(resolved.Provider))
+}
+
 func ttsAudioExtension(cfg TTSConfig) string {
 	switch strings.ToLower(strings.TrimSpace(cfg.Provider)) {
 	case "piper", "sanotts", "phonon":

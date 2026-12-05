@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"aurago/internal/aurasaga"
 )
@@ -30,6 +31,27 @@ type auraSagaRuntime struct {
 
 	windowSlots chan struct{} // ai/window
 	talkSlots   chan struct{} // ai/talk and ai/intent share these
+
+	narratorSlots chan struct{} // narrate: syntheses running at the same time
+
+	narrationMu  sync.Mutex
+	narration    *aurasaga.Cache // <data dir>/aura-saga/narration, rebuilt when the cap in the config changes
+	narrationCap int64
+}
+
+// narrationCache returns the disk cache of narration clips for the cap in bytes (the config can change at run
+// time, so the cache follows it). A cap of 0 or less returns nil: nothing is kept.
+func (rt *auraSagaRuntime) narrationCache(capBytes int64) *aurasaga.Cache {
+	if capBytes <= 0 {
+		return nil
+	}
+	rt.narrationMu.Lock()
+	defer rt.narrationMu.Unlock()
+	if rt.narration == nil || rt.narrationCap != capBytes {
+		rt.narration = aurasaga.NewCache(filepath.Join(rt.dataDir, auraSagaDir, "narration"), capBytes)
+		rt.narrationCap = capBytes
+	}
+	return rt.narration
 }
 
 func newAuraSagaRuntime(dataDir string, ui fs.FS) *auraSagaRuntime {
@@ -40,6 +62,8 @@ func newAuraSagaRuntime(dataDir string, ui fs.FS) *auraSagaRuntime {
 		texts:       aurasaga.NewTextStore(nil),
 		windowSlots: make(chan struct{}, auraSagaSlots),
 		talkSlots:   make(chan struct{}, auraSagaSlots),
+
+		narratorSlots: make(chan struct{}, auraSagaSlots),
 	}
 }
 

@@ -9,7 +9,6 @@ import (
 
 	"aurago/internal/aurasaga"
 	"aurago/internal/config"
-	"aurago/internal/storymaker"
 	"aurago/internal/tools"
 )
 
@@ -35,8 +34,7 @@ func handleAuraSaga(s *Server) http.HandlerFunc {
 		case len(parts) == 2 && parts[0] == "ai" && parts[1] == "intent":
 			handleAuraSagaIntent(s, w, r)
 		case len(parts) == 1 && parts[0] == "narrate":
-			// PART S5 REPLACES THIS LINE with the narrate handler.
-			auraSagaNotFound(w)
+			handleAuraSagaNarrate(s, w, r)
 		default:
 			auraSagaNotFound(w)
 		}
@@ -240,9 +238,9 @@ func (s *Server) auraSagaMetaAI(cfg *config.Config, rt *auraSagaRuntime) auraSag
 	return out
 }
 
-// auraSagaMetaNarrator judges the narrator for locale ("" when the query had none).
-// PART S5: the language check (narratorSupport) and the cloud-characters check ("language", "daily_limit")
-// belong here; this version answers disabled, not_configured and the local flag.
+// auraSagaMetaNarrator judges the narrator for locale ("" when the query had none). It asks the same functions
+// as the narrate endpoint (narratorSupport, tools.TTSReady, the daily characters), so the menu never offers a
+// voice the endpoint would refuse. Reasons: disabled, not_configured, language, daily_limit.
 func (s *Server) auraSagaMetaNarrator(cfg *config.Config, rt *auraSagaRuntime, locale string) auraSagaMetaNarrator {
 	out := auraSagaMetaNarrator{Enabled: cfg.AuraSaga.Narrator.Enabled}
 	if !out.Enabled {
@@ -254,7 +252,15 @@ func (s *Server) auraSagaMetaNarrator(cfg *config.Config, rt *auraSagaRuntime, l
 		return out
 	}
 	provider := tools.BuildTTSConfig(cfg, tools.TTSRouteTool, locale).Provider
-	out.Local = storymaker.LocalVoiceProvider(provider)
-	out.Available = true
+	ok, local := narratorSupport(provider, cfg.TTS.Language, locale)
+	out.Local = local
+	switch {
+	case locale != "" && !ok:
+		out.Reason = "language"
+	case !local && rt.usage.Left(aurasaga.UsageChars, cfg.AuraSaga.Narrator.MaxDailyCloudChars) <= 0:
+		out.Reason = "daily_limit"
+	default:
+		out.Available = true
+	}
 	return out
 }
