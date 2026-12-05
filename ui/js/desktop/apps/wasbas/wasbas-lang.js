@@ -1,0 +1,517 @@
+// WasBas IDE language mode (Part 0 §8.1). WasBasIDE.lang.support(cm, reference) returns the CodeMirror extensions of
+// the WasBas mode:
+// - a StreamLanguage tokenizer that follows the P1 lexer (internal/wasbas/lexer): "'" and Rem comments, "'''" doc
+//   comments, '$ metacommands at the start of a line, /' ... '/ block comments, strings with "" escapes, &H/&O/&B and
+//   decimal numbers with their suffixes, labels; keyword, type and builtin names come from the reference document
+//   (§4.4) and match without regard to case;
+// - an indentation service and a fold service that follow the formatter's block rules (§4.3);
+// - the language data for toggleComment ("'"), closeBrackets and indentOnInput.
+// The tokenizer and the line scanner are plain functions over strings (WasBasIDE.lang.internal), so
+// scripts/wasbas/test-editor-unit.mjs runs them without CodeMirror. Classic script.
+(function () {
+    'use strict';
+
+    const IDE = window.WasBasIDE = window.WasBasIDE || {};
+
+    // ---- tokenizer ---------------------------------------------------------------------------------------------------
+
+    const IDENT_RE = /^(?:\p{L}|_(?=[\p{L}\p{Nd}_]))[\p{L}\p{Nd}_]*/u;
+    const BASED_RE = /^&[hHoObB][0-9A-Za-z_]+/;
+    const DECIMAL_RE = /^(?:\d[\d_]*(?:\.(?![\p{L}_])[\d_]*)?|\.\d[\d_]*)(?:[eEdD][+-]?\d[\d_]*)?/u;
+    const OPERATOR_RE = /^(?:<>|<=|>=|[-+*\/\\^&]=|[-+*\/\\^&=<>])/;
+    const AMP_OPERAND_RE = /[\p{L}\p{Nd}_"(&.]/u;
+    const LABEL_TAIL_RE = /^\s*:\s*(?:'.*)?$/;
+    const BLANK_TAIL_RE = /^[ \t]*$/;
+    const BUILTIN_NAME_RE = /^[\p{L}_][\p{L}\p{Nd}_]*[$%!#]?$/u;
+    const BUILTIN_STYLE = 'variableName.special variableName.standard';
+    const DEFINING = new Set(['sub', 'function', 'type']);
+    const NOT_DEFINING_AFTER = new Set(['end', 'exit', 'continue']);
+    const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|select|sub|function|type)|next|loop|wend|else|elseif|case)$/i;
+
+    function list(value) {
+        return Array.isArray(value) ? value : [];
+    }
+
+    // wordSets(reference) -> {keywords, types, builtins}: lower-case Sets. Builtin names and aliases that are not
+    // identifiers ("?", "Line Input") are left out; the tokenizer handles "?" itself.
+    function wordSets(reference) {
+        const ref = reference && typeof reference === 'object' ? reference : {};
+        const keywords = new Set();
+        const types = new Set();
+        const builtins = new Set();
+        list(ref.keywords).forEach(word => keywords.add(String(word).toLowerCase()));
+        list(ref.types).forEach(word => types.add(String(word).toLowerCase()));
+        list(ref.builtins).forEach(b => {
+            if (!b) return;
+            [b.name].concat(list(b.aliases)).forEach(name => {
+                const key = String(name == null ? '' : name).toLowerCase();
+                if (BUILTIN_NAME_RE.test(key)) builtins.add(key);
+            });
+        });
+        return { keywords, types, builtins };
+    }
+
+    // settle ends a token that is not a word: the line has started, a member access or a definition name is over.
+    function settle(state) {
+        state.lineStart = false;
+        state.afterDot = false;
+        state.defNext = false;
+        state.prev = '';
+    }
+
+    function blockComment(stream, state) {
+        const end = stream.string.indexOf("'/", stream.pos);
+        if (end < 0) {
+            stream.skipToEnd();
+        } else {
+            stream.pos = end + 2;
+            state.inBlock = false;
+        }
+        state.lineStart = false;
+        return 'blockComment';
+    }
+
+    function readString(stream) {
+        stream.next();
+        while (!stream.eol()) {
+            const ch = stream.next();
+            if (ch === '"') {
+                if (stream.peek() !== '"') return;
+                stream.next();
+            }
+        }
+    }
+
+    // numberSuffix consumes %, !, # or the Long suffix &; & is the concatenation operator when an operand follows.
+    function numberSuffix(stream) {
+        const ch = stream.peek();
+        if (ch === '%' || ch === '!' || ch === '#') {
+            stream.next();
+            return;
+        }
+        if (ch === '&') {
+            const after = stream.string.charAt(stream.pos + 1);
+            if (!after || !AMP_OPERAND_RE.test(after)) stream.next();
+        }
+    }
+
+    function identifier(stream, state, words, text, atStart) {
+        const lower = text.toLowerCase();
+        if (lower === 'rem') {
+            stream.skipToEnd();
+            settle(state);
+            return 'lineComment';
+        }
+        if (words.keywords.has(lower)) {
+            const defines = DEFINING.has(lower) && !NOT_DEFINING_AFTER.has(state.prev);
+            settle(state);
+            state.prev = lower;
+            state.defNext = defines;
+            return lower === 'true' || lower === 'false' ? 'bool' : 'keyword';
+        }
+        let suffixed = '';
+        const next = stream.peek();
+        if (next === '$' || next === '%' || next === '!' || next === '#') suffixed = lower + stream.next();
+        let style = 'variableName';
+        if (state.afterDot) style = 'propertyName';
+        else if (state.defNext) style = 'variableName.definition';
+        else if (atStart && !suffixed && stream.match(LABEL_TAIL_RE, false)) style = 'labelName';
+        else if (!suffixed && words.types.has(lower)) style = 'typeName';
+        else if (words.builtins.has(suffixed || lower)) style = BUILTIN_STYLE;
+        settle(state);
+        state.prev = lower;
+        return style;
+    }
+
+    function readToken(stream, state, words) {
+        if (stream.sol()) {
+            state.lineStart = !state.cont && state.paren === 0;
+            state.cont = false;
+            state.afterDot = false;
+            state.defNext = false;
+            state.prev = '';
+        }
+        if (state.inBlock) return blockComment(stream, state);
+        if (stream.eatSpace()) return null;
+        const atStart = state.lineStart;
+        const ch = stream.peek();
+        if (ch === "'") {
+            const meta = atStart && stream.string.charAt(stream.pos + 1) === '$';
+            const doc = stream.string.startsWith("'''", stream.pos);
+            stream.skipToEnd();
+            settle(state);
+            return meta ? 'meta' : doc ? 'docComment' : 'lineComment';
+        }
+        if (ch === '/' && stream.string.charAt(stream.pos + 1) === "'") {
+            stream.pos += 2;
+            state.inBlock = true;
+            return blockComment(stream, state);
+        }
+        if (ch === '"') {
+            readString(stream);
+            settle(state);
+            return 'string';
+        }
+        if (stream.match(BASED_RE) || stream.match(DECIMAL_RE)) {
+            numberSuffix(stream);
+            settle(state);
+            return atStart ? 'labelName' : 'number';
+        }
+        const word = stream.match(IDENT_RE);
+        if (word) return identifier(stream, state, words, word[0], atStart);
+        if (stream.match(OPERATOR_RE)) {
+            settle(state);
+            return 'operator';
+        }
+        stream.next();
+        settle(state);
+        switch (ch) {
+            case '(':
+                state.paren++;
+                return 'paren';
+            case ')':
+                if (state.paren > 0) state.paren--;
+                return 'paren';
+            case '.':
+                state.afterDot = true;
+                return 'punctuation';
+            case ',':
+            case ';':
+            case ':':
+                return 'punctuation';
+            case '?':
+                return 'keyword';
+            case '_':
+                if (stream.match(BLANK_TAIL_RE, false)) {
+                    state.cont = true;
+                    return 'meta';
+                }
+                return 'invalid';
+            default:
+                return 'invalid';
+        }
+    }
+
+    // createParser(reference) -> a CodeMirror StreamParser for StreamLanguage.define.
+    function createParser(reference) {
+        const words = wordSets(reference);
+        return {
+            name: 'wasbas',
+            startState: () => ({ inBlock: false, lineStart: true, cont: false, paren: 0, afterDot: false, defNext: false, prev: '' }),
+            token: (stream, state) => readToken(stream, state, words),
+            languageData: {
+                commentTokens: { line: "'" },
+                closeBrackets: { brackets: ['(', '"'] },
+                indentOnInput: INDENT_ON_INPUT
+            }
+        };
+    }
+
+    // ---- line scanner (indentation and folding, Part 0 §4.3) ---------------------------------------------------------
+
+    const LEAD_RE = /^\s*([\p{L}_][\p{L}\p{Nd}_]*)[$%!#]?(?:\s+([\p{L}_][\p{L}\p{Nd}_]*))?/u;
+    const NAME_LABEL_RE = /^\s*([\p{L}_][\p{L}\p{Nd}_]*)\s*:\s*$/u;
+    const NUMBER_LABEL_RE = /^\s*\d[\d_]*(?=[\s:]|$)/;
+    const THEN_END_RE = /(?:^|[^\p{L}\p{Nd}_])then\s*$/iu;
+    const CONT_RE = /(?:^|[^\p{L}\p{Nd}_])_\s*$/u;
+    const CONT_TAIL_RE = /_\s*$/;
+    const IDENT_CHAR_RE = /[\p{L}\p{Nd}_]/u;
+    const REM_RE = /^rem(?![\p{L}\p{Nd}_])/iu;
+    const CLOSERS = new Set(['if', 'select', 'sub', 'function', 'type']);
+    const NOT_LABELS = new Set(['else', 'end', 'loop', 'next', 'wend', 'do', 'case', 'return', 'stop', 'print', 'input', 'exit', 'continue', 'restore', 'read', 'data']);
+    const FOLD_SCAN_LIMIT = 20000;
+    const INITIAL_SCAN = Object.freeze({ stack: Object.freeze([]), inBlock: false, paren: 0, pending: null });
+
+    // stripLine(text, inBlock) -> {code, inBlock}: the line without comments; strings become "" so that their
+    // content cannot look like code.
+    function stripLine(text, inBlock) {
+        const source = String(text == null ? '' : text);
+        let out = '';
+        let block = !!inBlock;
+        let i = 0;
+        while (i < source.length) {
+            if (block) {
+                const end = source.indexOf("'/", i);
+                if (end < 0) break;
+                i = end + 2;
+                block = false;
+                out += ' ';
+                continue;
+            }
+            const ch = source[i];
+            if (ch === '"') {
+                let j = i + 1;
+                while (j < source.length) {
+                    if (source[j] === '"') {
+                        if (source[j + 1] === '"') {
+                            j += 2;
+                            continue;
+                        }
+                        j++;
+                        break;
+                    }
+                    j++;
+                }
+                out += '""';
+                i = j;
+                continue;
+            }
+            if (ch === '/' && source[i + 1] === "'") {
+                block = true;
+                i += 2;
+                out += ' ';
+                continue;
+            }
+            if (ch === "'") break;
+            if ((ch === 'r' || ch === 'R') && !(i > 0 && IDENT_CHAR_RE.test(source[i - 1])) && REM_RE.test(source.slice(i, i + 4))) break;
+            out += ch;
+            i++;
+        }
+        return { code: out, inBlock: block };
+    }
+
+    function parenDelta(code) {
+        let delta = 0;
+        for (let i = 0; i < code.length; i++) {
+            if (code[i] === '(') delta++;
+            else if (code[i] === ')') delta--;
+        }
+        return delta;
+    }
+
+    function close(stack, kind) {
+        const at = stack.lastIndexOf(kind);
+        if (at >= 0) stack.length = at;
+    }
+
+    // analyze(code, stack) -> {indent, stack, min}: the indentation level of a logical line (from its first
+    // statement), the block stack after it and the smallest stack depth reached while it closed blocks.
+    function analyze(code, stackIn) {
+        const stack = stackIn.slice();
+        let min = stack.length;
+        let indent = -1;
+        const parts = code.split(':');
+        for (let k = 0; k < parts.length; k++) {
+            const part = parts[k];
+            if (!part.trim()) continue;
+            const m = LEAD_RE.exec(part);
+            let lead = stack.length;
+            if (m) {
+                const w1 = m[1].toLowerCase();
+                const w2 = (m[2] || '').toLowerCase();
+                if (w1 === 'if') {
+                    // A block If ends its line with Then; a single-line If owns the rest of the line.
+                    if (THEN_END_RE.test(parts.slice(k).join(':'))) stack.push('if');
+                    if (indent < 0) indent = lead;
+                    break;
+                }
+                switch (w1) {
+                    case 'elseif':
+                    case 'else':
+                        if (stack[stack.length - 1] === 'if') lead = stack.length - 1;
+                        break;
+                    case 'select':
+                        if (w2 === 'case') stack.push('select');
+                        break;
+                    case 'case':
+                        if (stack[stack.length - 1] === 'case') stack.pop();
+                        min = Math.min(min, stack.length);
+                        if (stack[stack.length - 1] === 'select') {
+                            lead = stack.length;
+                            stack.push('case');
+                        }
+                        break;
+                    case 'end':
+                        if (CLOSERS.has(w2)) {
+                            close(stack, w2);
+                            lead = stack.length;
+                        }
+                        break;
+                    case 'for':
+                        if (w2 !== 'each') stack.push('for');
+                        break;
+                    case 'next':
+                        close(stack, 'for');
+                        lead = stack.length;
+                        break;
+                    case 'do':
+                        stack.push('do');
+                        break;
+                    case 'loop':
+                        close(stack, 'do');
+                        lead = stack.length;
+                        break;
+                    case 'while':
+                        stack.push('while');
+                        break;
+                    case 'wend':
+                        close(stack, 'while');
+                        lead = stack.length;
+                        break;
+                    case 'sub':
+                    case 'function':
+                    case 'type':
+                        stack.push(w1);
+                        break;
+                    default:
+                        break;
+                }
+                min = Math.min(min, lead, stack.length);
+            }
+            if (indent < 0) indent = lead;
+        }
+        return { indent: indent < 0 ? stackIn.length : indent, stack, min };
+    }
+
+    // stepLine(state, text) -> {indent, label, blank, min, opens, next}. state is the scanner state before the line
+    // ({stack, inBlock, paren, pending}); next is the state after it. A statement continued with " _" or open
+    // parentheses is analyzed once its last line is read; its continuation lines are indented one level deeper.
+    function stepLine(state, text) {
+        const stripped = stripLine(text, state.inBlock);
+        let code = stripped.code;
+        const parenAfter = Math.max(0, state.paren + parenDelta(code));
+        const continues = CONT_RE.test(code) || parenAfter > 0;
+        if (CONT_RE.test(code)) code = code.replace(CONT_TAIL_RE, ' ');
+        const next = { stack: state.stack, inBlock: stripped.inBlock, paren: continues ? parenAfter : 0, pending: null };
+        if (state.pending !== null) {
+            const joined = state.pending + ' ' + code;
+            const result = { indent: state.stack.length + 1, label: false, blank: false, min: state.stack.length, opens: false, next };
+            if (continues) {
+                next.pending = joined;
+            } else {
+                const a = analyze(joined, state.stack);
+                next.stack = a.stack;
+                result.min = a.min;
+                result.opens = a.stack.length > a.min;
+            }
+            return result;
+        }
+        if (!code.trim()) {
+            return { indent: state.stack.length, label: false, blank: true, min: state.stack.length, opens: false, next };
+        }
+        let label = false;
+        let body = code;
+        const named = NAME_LABEL_RE.exec(code);
+        if (named && !NOT_LABELS.has(named[1].toLowerCase())) {
+            label = true;
+            body = '';
+        } else {
+            const numbered = NUMBER_LABEL_RE.exec(code);
+            if (numbered) {
+                label = true;
+                body = code.slice(numbered[0].length);
+            }
+        }
+        const a = analyze(body, state.stack);
+        if (continues) {
+            next.pending = body;
+            return { indent: a.indent, label, blank: false, min: state.stack.length, opens: false, next };
+        }
+        next.stack = a.stack;
+        return { indent: a.indent, label, blank: false, min: a.min, opens: a.stack.length > a.min, next };
+    }
+
+    // A line source is {count, text(i)} with 0-based line indexes; a cache is {states: []} (states[i] = the scanner
+    // state before line i) plus the fold results of foldEnd.
+    function arraySource(lines) {
+        return { count: lines.length, text: i => lines[i] };
+    }
+
+    function scanBefore(source, cache, index) {
+        const states = cache.states;
+        if (!states.length) states.push(INITIAL_SCAN);
+        while (states.length <= index && states.length <= source.count) {
+            const i = states.length - 1;
+            states.push(stepLine(states[i], source.text(i)).next);
+        }
+        return states[Math.min(index, states.length - 1)];
+    }
+
+    // lineIndent(source, index, cache) -> indentation level of line index; 0 for labels; null inside a block comment.
+    function lineIndent(source, index, cache) {
+        const before = scanBefore(source, cache || { states: [] }, index);
+        if (before.inBlock) return null;
+        const result = stepLine(before, source.text(index));
+        return result.label ? 0 : result.indent;
+    }
+
+    // foldEnd(source, index, cache) -> index of the line that closes the block opened on line index, or -1. One
+    // forward pass resolves every block opened on the way, so later requests for nested lines come from the cache.
+    function foldEnd(source, index, cache) {
+        const c = cache || { states: [] };
+        const folds = c.folds || (c.folds = new Map());
+        if (folds.has(index)) return folds.get(index);
+        const first = stepLine(scanBefore(source, c, index), source.text(index));
+        if (!first.opens) {
+            folds.set(index, -1);
+            return -1;
+        }
+        const open = [{ line: index, depth: first.next.stack.length }];
+        let state = first.next;
+        const last = Math.min(source.count, index + 1 + FOLD_SCAN_LIMIT);
+        for (let i = index + 1; i < last && open.length; i++) {
+            if (c.states.length === i) c.states.push(state);
+            const r = stepLine(state, source.text(i));
+            while (open.length && r.min < open[open.length - 1].depth) folds.set(open.pop().line, i);
+            if (r.opens && !folds.has(i)) open.push({ line: i, depth: r.next.stack.length });
+            else if (!folds.has(i)) folds.set(i, -1);
+            state = r.next;
+        }
+        open.forEach(o => folds.set(o.line, -1));
+        return folds.get(index);
+    }
+
+    // ---- CodeMirror adapters -----------------------------------------------------------------------------------------
+
+    const docCaches = new WeakMap();
+
+    function docSource(doc) {
+        return { count: doc.lines, text: i => doc.line(i + 1).text };
+    }
+
+    function docCache(doc) {
+        let cache = docCaches.get(doc);
+        if (!cache) {
+            cache = { states: [] };
+            docCaches.set(doc, cache);
+        }
+        return cache;
+    }
+
+    // indentAt is the indentService: columns for the line at pos. With a simulated line break (Enter) the part of
+    // the line before the break counts as the previous line.
+    function indentAt(cx, pos) {
+        const doc = cx.state.doc;
+        const line = doc.lineAt(pos);
+        let before = scanBefore(docSource(doc), docCache(doc), line.number - 1);
+        let text = line.text;
+        const here = cx.lineAt(pos, 1);
+        if (here.from > line.from) {
+            before = stepLine(before, line.text.slice(0, here.from - line.from)).next;
+            text = here.text;
+        }
+        if (before.inBlock) return null;
+        const result = stepLine(before, text);
+        return result.label ? 0 : result.indent * cx.unit;
+    }
+
+    // foldAt is the foldService: from the end of an opener line to the end of the line before its closer.
+    function foldAt(state, lineStart, lineEnd) {
+        const doc = state.doc;
+        const line = doc.lineAt(lineStart);
+        const end = foldEnd(docSource(doc), line.number - 1, docCache(doc));
+        if (end < 0) return null;
+        const to = doc.line(end + 1).from - 1;
+        return to > lineEnd ? { from: lineEnd, to } : null;
+    }
+
+    function support(cm, reference) {
+        const language = cm.StreamLanguage.define(createParser(reference));
+        return [new cm.LanguageSupport(language, [cm.indentService.of(indentAt), cm.foldService.of(foldAt)])];
+    }
+
+    IDE.lang = {
+        support,
+        internal: { createParser, wordSets, stripLine, stepLine, lineIndent, foldEnd, arraySource, initialScan: () => INITIAL_SCAN }
+    };
+})();
