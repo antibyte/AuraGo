@@ -1,9 +1,9 @@
 // AuraSaga ui suite: ui-log, ui-input, ui-actions, ui-hud, ui-panels and ui-page against the fake browser.
 import assert from 'node:assert/strict';
-import { check, summary, readPackFiles, probeLang } from './aura-saga-test-kit.mjs';
+import { check, summary, readPackFiles, readJson, probeLang } from './aura-saga-test-kit.mjs';
 import { loadApp } from './aura-saga-dom-kit.mjs';
 
-const NEED = ['kit', 'stage-paint', 'ui-log', 'ui-input', 'ui-actions', 'ui-hud', 'ui-panels', 'ui-page'];
+const NEED = ['kit', 'stage-paint', 'ui-log', 'ui-input', 'ui-actions', 'ui-hud', 'ui-panels', 'ui-page', 'ui-menu'];
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const DIR = 'ui/3d/aura-saga/v1/probe';
 
@@ -522,6 +522,186 @@ await check('page numbers and keys pick', () => {
     env.pressKey(null, 'ArrowLeft');
     assert.equal(env.document.activeElement, ends[0]);
     page.dispose();
+});
+
+// ---- menu: the AI rows of the settings page and the model page (part C5) ----------------------------------------
+const EN = readJson('ui/lang/aura-saga/en.json');
+const SETTINGS = { music: 0.6, ambience: 0.7, sfx: 0.8, voice: 0.8, muted: false, textSpeed: 'normal', motion: 'system', ai: true, narrator: false };
+const DOC = {
+    choice: { provider: '', model: '' }, default: { provider: 'openrouter', model: 'main-model' }, fallback: false,
+    providers: [{ id: 'openrouter', name: 'OpenRouter', model: 'x', models: ['x', 'y'] }]
+};
+const aiState = (over) => Object.assign({
+    ai: { available: true, reason: '', model: 'main-model', fallback: false },
+    narrator: { available: true, reason: '', local: true }, admin: true, readonly: false
+}, over || {});
+
+function menuSetup(stateOver, handlers) {
+    const ctx = setup();
+    const chrome = {};
+    Object.keys(EN).forEach((k) => { chrome[k] = EN[k]; });
+    const T = ctx.SG.i18n.make({ chrome, lang: ctx.lang, pack: ctx.pack });
+    const session = Object.assign({}, ctx.session, { T });
+    const calls = { patches: [], models: 0, set: [], refresh: 0 };
+    const cb = Object.assign({
+        close() {}, settings: () => SETTINGS, setSetting: (patch) => { calls.patches.push(patch); },
+        ai: () => (stateOver === null ? null : aiState(stateOver))
+    }, handlers || {});
+    if (stateOver === null) delete cb.ai;
+    const menu = ctx.SG.uiMenu.create(ctx.host, session, cb);
+    return Object.assign(ctx, { menu, calls, cb, T });
+}
+const rowOf = (c, key) => c.env.byData(c.menu.el, 'set', key);
+const entries = (c) => c.env.findAll(c.menu.el, 'sg-model-entry');
+const msgOf = (c) => c.env.text(c.env.find(c.menu.el, 'sg-menu-msg'));
+const deferred = () => { let resolve; const promise = new Promise((r) => { resolve = r; }); return { promise, resolve }; };
+
+await check('menu settings: voice and AI rows, reasons, model row', () => {
+    const c = menuSetup({ ai: { available: false, reason: 'budget', model: 'main-model', fallback: false } });
+    c.menu.open('settings', { from: 'play' });
+    const keys = c.env.findAll(c.menu.el, 'sg-set-row').map((n) => n.getAttribute('data-sg-set'));
+    assert.deepEqual(keys, ['music', 'ambience', 'sfx', 'voice', 'muted', 'textSpeed', 'motion', 'ai', 'narrator', 'model']);
+    assert.equal(c.env.text(c.env.find(rowOf(c, 'voice'), 'sg-set-label')), EN['saga.ui.set.voice']);
+    const ai = rowOf(c, 'ai');
+    assert.ok(ai.classList.contains('sg-set-row--off'));
+    assert.equal(ai.getAttribute('aria-disabled'), 'true');
+    assert.equal(c.env.text(c.env.find(ai, 'sg-set-why')), EN['saga.ui.set.why.budget']);
+    assert.equal(c.env.text(c.env.find(ai, 'sg-set-value')), EN['saga.ui.set.off']);
+    assert.ok(c.env.find(ai, 'sg-set-inc').hasAttribute('disabled') && c.env.find(ai, 'sg-set-dec').hasAttribute('disabled'));
+    c.env.click(c.env.find(ai, 'sg-set-inc'));
+    for (let i = 0; i < 7; i += 1) c.menu.move(1);
+    c.menu.adjust(1);
+    c.menu.activate();
+    assert.deepEqual(plain(c.calls.patches), [], 'a row with a reason never changes the setting');
+    const narrator = rowOf(c, 'narrator');
+    assert.ok(!narrator.classList.contains('sg-set-row--off') && !narrator.getAttribute('aria-disabled'));
+    c.env.click(c.env.find(narrator, 'sg-set-inc'));
+    assert.deepEqual(plain(c.calls.patches), [{ narrator: true }]);
+    // the row that acts on Enter: no buttons, the name of the model, and it opens the model page
+    const model = rowOf(c, 'model');
+    assert.ok(model.classList.contains('sg-set-row--enter'));
+    assert.equal(c.env.findAll(model, 'sg-set-inc').length + c.env.findAll(model, 'sg-set-dec').length, 0);
+    assert.equal(c.env.text(c.env.find(model, 'sg-set-value')), 'main-model');
+    assert.equal(c.env.findAll(model, 'sg-set-why').length, 0);
+    c.menu.open('settings', { from: 'play', at: 9 });
+    c.menu.activate();
+    assert.equal(c.menu.page(), 'model', 'Enter on the model row opens the model page');
+    c.menu.back();
+    assert.equal(c.menu.page(), 'settings', 'Back returns to the settings');
+    c.menu.dispose();
+});
+
+await check('menu settings: fallback line, main model, reasons by state, no AI client', () => {
+    const c = menuSetup({
+        ai: { available: true, reason: '', model: 'gone', fallback: true },
+        narrator: { available: false, reason: 'language', local: false }
+    });
+    c.menu.open('settings', { from: 'play' });
+    const model = rowOf(c, 'model');
+    assert.equal(c.env.text(c.env.find(model, 'sg-set-value')), EN['saga.ui.set.model_main']);
+    assert.equal(c.env.text(c.env.find(model, 'sg-set-why')), EN['saga.ui.model.fallback']);
+    assert.ok(!model.classList.contains('sg-set-row--off'), 'the model row is never off');
+    assert.equal(c.env.text(c.env.find(rowOf(c, 'narrator'), 'sg-set-why')), EN['saga.ui.set.why.language']);
+    assert.ok(!rowOf(c, 'ai').classList.contains('sg-set-row--off'));
+    c.menu.dispose();
+    const old = menuSetup(null);
+    old.menu.open('settings', { from: 'play' });
+    ['ai', 'narrator'].forEach((k) => {
+        assert.ok(rowOf(old, k).classList.contains('sg-set-row--off'));
+        assert.equal(old.env.text(old.env.find(rowOf(old, k), 'sg-set-why')), EN['saga.ui.set.why.offline']);
+    });
+    old.menu.dispose();
+});
+
+await check('menu model page: list, current mark, save, failure, stale answers', async () => {
+    const list = deferred();
+    const saved = deferred();
+    const seen = { models: 0, set: [], refresh: 0 };
+    let doc = DOC;
+    const c = menuSetup({}, {
+        models: () => { seen.models += 1; return list.promise; },
+        setModel: (choice) => { seen.set.push(choice); return saved.promise; },
+        refresh: () => { seen.refresh += 1; return Promise.resolve(aiState()); }
+    });
+    c.menu.open('model', { from: 'play' });
+    assert.equal(c.env.text(c.env.find(c.menu.el, 'sg-menu-title')), EN['saga.ui.menu.model']);
+    assert.equal(c.env.text(c.env.find(c.menu.el, 'sg-model-now')), 'main-model', 'the name from the state shows at once');
+    assert.equal(entries(c).length, 0);
+    assert.equal(seen.models, 1);
+    list.resolve({ ok: true, value: doc });
+    await c.env.settle();
+    assert.equal(seen.models, 1, 'the list is asked once');
+    assert.equal(entries(c).length, 3, 'the main model and two models of one provider');
+    const main = c.env.byData(c.menu.el, 'choice', 'main');
+    assert.ok(main.classList.contains('sg-model-entry--current') && main.getAttribute('aria-current') === 'true');
+    assert.equal(c.env.text(c.env.find(main, 'sg-model-name')), EN['saga.ui.set.model_main']);
+    const x = entries(c)[1];
+    assert.equal(x.getAttribute('data-sg-provider'), 'openrouter');
+    assert.equal(x.getAttribute('data-sg-model'), 'x');
+    assert.equal(c.env.text(c.env.find(x, 'sg-model-name')), 'x');
+    assert.equal(c.env.text(c.env.find(x, 'sg-model-provider')), 'OpenRouter');
+    c.menu.move(1);
+    c.menu.activate();
+    assert.deepEqual(JSON.parse(JSON.stringify(seen.set)), [{ provider: 'openrouter', model: 'x' }]);
+    doc = Object.assign({}, DOC, { choice: { provider: 'openrouter', model: 'x' } });
+    saved.resolve({ ok: true, value: doc });
+    await c.env.settle();
+    assert.equal(msgOf(c), EN['saga.ui.model.saved']);
+    assert.equal(seen.refresh, 1, 'the state is refreshed after saving');
+    assert.ok(entries(c)[1].classList.contains('sg-model-entry--current'), 'the saved model is marked');
+    assert.equal(c.env.text(c.env.find(c.menu.el, 'sg-model-now')), 'x');
+    // a failed save shows the failed line and keeps the mark
+    const bad = menuSetup({}, { models: () => Promise.resolve({ ok: true, value: DOC }), setModel: () => Promise.resolve({ ok: false, code: 'model_unavailable' }) });
+    bad.menu.open('model', { from: 'play' });
+    await bad.env.settle();
+    bad.menu.move(2);
+    bad.menu.activate();
+    await bad.env.settle();
+    assert.equal(msgOf(bad), EN['saga.ui.model.failed']);
+    assert.ok(bad.env.byData(bad.menu.el, 'choice', 'main').classList.contains('sg-model-entry--current'));
+    // an answer that arrives after the page was left does nothing
+    const late = deferred();
+    const gone = menuSetup({}, { models: () => late.promise });
+    gone.menu.open('model', { from: 'play' });
+    gone.menu.back();
+    late.resolve({ ok: true, value: DOC });
+    await gone.env.settle();
+    assert.equal(gone.menu.page(), 'settings');
+    assert.equal(entries(gone).length, 0);
+    const closed = deferred();
+    const shut = menuSetup({}, { models: () => closed.promise });
+    shut.menu.open('model', { from: 'play' });
+    shut.menu.dispose();
+    closed.resolve({ ok: true, value: DOC });
+    await shut.env.settle();
+    assert.equal(shut.menu.isOpen(), false);
+    [c, bad, gone, shut].forEach((m) => m.menu.dispose());
+});
+
+await check('menu model page: read-only and non-administrator', async () => {
+    let asked = 0;
+    const ro = menuSetup({ readonly: true }, {
+        models: () => Promise.resolve({ ok: true, value: DOC }),
+        setModel: () => { asked += 1; return Promise.resolve({ ok: true, value: DOC }); }
+    });
+    ro.menu.open('model', { from: 'play' });
+    await ro.env.settle();
+    assert.equal(entries(ro).length, 3);
+    assert.ok(entries(ro).every((e) => e.getAttribute('aria-disabled') === 'true' && e.classList.contains('sg-model-entry--off')));
+    assert.ok(ro.env.findAll(ro.menu.el, 'sg-model-note').some((n) => ro.env.text(n) === EN['saga.ui.model.readonly']));
+    ro.menu.move(1);
+    ro.menu.activate();
+    await ro.env.settle();
+    assert.equal(asked, 0, 'read-only never saves');
+    let listed = 0;
+    const user = menuSetup({ admin: false }, { models: () => { listed += 1; return Promise.resolve({ ok: true, value: DOC }); } });
+    user.menu.open('model', { from: 'play' });
+    await user.env.settle();
+    assert.equal(listed, 0, 'no list is asked for without administrator rights');
+    assert.equal(entries(user).length, 0);
+    assert.ok(user.env.findAll(user.menu.el, 'sg-model-note').some((n) => user.env.text(n) === EN['saga.ui.model.admin']));
+    ro.menu.dispose();
+    user.menu.dispose();
 });
 
 summary();

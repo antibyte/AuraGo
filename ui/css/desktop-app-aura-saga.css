@@ -687,6 +687,40 @@
 .sg-app .sg-set-dec[aria-disabled=true], .sg-app .sg-set-inc[aria-disabled=true] { opacity: .4; border-style: dashed; cursor: not-allowed; }
 .sg-app .sg-set-dec:hover:not([aria-disabled=true]), .sg-app .sg-set-inc:hover:not([aria-disabled=true]) { background: var(--sg-tint); border-color: var(--sg-accent-ink); }
 
+/* ---- settings rows that are off or act on Enter, the model page, the busy quill ----------------- */
+.sg-app .sg-set-why { grid-column: 1 / -1; margin-top: -2px; font-size: .84em; font-style: italic; letter-spacing: 0; color: var(--sg-ink-soft); }
+.sg-app .sg-set-row--off { cursor: not-allowed; }
+.sg-app .sg-set-row--off .sg-set-label, .sg-app .sg-set-row--off .sg-set-value { color: var(--sg-ink-soft); }
+.sg-app .sg-set-row--enter { grid-template-columns: minmax(0, 1fr) auto; border-left: 3px solid transparent; cursor: pointer; }
+.sg-app .sg-set-row--enter .sg-set-value::after { content: " \203a"; font-style: normal; color: var(--sg-accent-ink); }
+.sg-app .sg-set-row--enter:hover, .sg-app .sg-set-row--enter:focus-visible { background: var(--sg-tint); border-left-color: var(--sg-accent-ink); }
+.sg-app .sg-set-row--off:focus-visible { outline: 1px dotted var(--sg-focus); outline-offset: -2px; }
+.sg-app .sg-model-now { margin: 0 0 8px; text-align: center; font-size: 1.1em; font-style: italic; overflow-wrap: anywhere; }
+.sg-app .sg-model-note { margin: 0 0 8px; text-align: center; font-size: .88em; font-style: italic; color: var(--sg-ink-soft); }
+.sg-app .sg-models { display: flex; flex-direction: column; margin-top: 6px; }
+.sg-app .sg-model-entry {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 12px; width: 100%; min-height: 44px; padding: 7px 10px;
+    text-align: left; background: transparent; border: 0; border-bottom: 1px dotted var(--sg-ink-soft); border-left: 3px solid transparent; border-radius: 0; color: var(--sg-ink);
+}
+.sg-app .sg-model-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sg-app .sg-model-provider { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--sg-ink-soft); font-size: .86em; font-style: italic; }
+.sg-app .sg-model-entry:hover:not([aria-disabled=true]), .sg-app .sg-model-entry:focus-visible { background: var(--sg-tint); border-left-color: var(--sg-accent-ink); }
+.sg-app .sg-model-entry:active:not([aria-disabled=true]) { background: color-mix(in srgb, var(--sg-accent) 22%, var(--sg-paper)); }
+.sg-app .sg-model-entry--current { border-left-color: var(--sg-accent); font-weight: 600; }
+.sg-app .sg-model-entry--current .sg-model-name::before { content: "\2022  "; color: var(--sg-accent-ink); }
+.sg-app .sg-model-entry--off { color: var(--sg-ink-soft); cursor: not-allowed; }
+
+/* Busy mark: a small quill in the command line while a model answers (data-sg-busy is set by ui-input). Drawn with gradients only. Still: the sheet guard refuses @keyframes. */
+.sg-app .sg-cmd[data-sg-busy] { position: relative; }
+.sg-app .sg-cmd[data-sg-busy]::after {
+    content: ""; position: absolute; top: 50%; right: max(18px, calc((100% - 72ch) / 2)); width: 22px; height: 22px; margin-top: -11px; pointer-events: none;
+    background:
+        radial-gradient(ellipse 4px 8px at 66% 34%, var(--sg-accent-ink) 0 92%, transparent 100%) no-repeat,
+        linear-gradient(135deg, transparent calc(50% - 1px), var(--sg-ink-soft) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) no-repeat,
+        radial-gradient(circle 1.6px at 8% 92%, var(--sg-ink) 0 100%, transparent 100%) no-repeat;
+    transform-origin: 8% 92%;
+}
+
 /* ---- motion: full only, never under reduced; the desktop switch is read by the flow into data-sg-motion --- */
 @media (prefers-reduced-motion: no-preference) {
     .sg-app[data-sg-motion=full] .sg-page { transition: transform 220ms ease-out, opacity 220ms ease-out; }
