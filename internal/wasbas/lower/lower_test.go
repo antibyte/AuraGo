@@ -109,6 +109,32 @@ func TestControlFlowAndCalls(t *testing.T) {
 	})
 }
 
+func TestArraysTypesAndIO(t *testing.T) {
+	runCases(t, []runCase{
+		{name: "array", src: lines("Dim a(1 To 3) As Integer", "Dim i As Integer", "For i = 1 To 3", "  a(i) = i * i", "Next", "Print a(1); a(2); a(3); LBound(a); UBound(a)"), out: " 1 4 9 1 3\n"},
+		{name: "2d", src: lines("Dim m(2, 3) As Double", "m(2, 3) = 1.5", "Print m(2, 3); UBound(m, 2); LBound(m, 1)"), out: " 1.5 3 0\n"},
+		{name: "subscript error", src: lines("Dim m(2, 3) As Double", "Print m(3, 0)"), stop: interp.StopError, err: 9, line: 2},
+		{name: "dimension error", src: lines("Dim m(2) As Integer", "Print UBound(m, 2)"), stop: interp.StopError, err: 9, line: 2},
+		{name: "redim preserve", src: lines("Dim d() As String", "Print UBound(d);", "ReDim d(2)", "d(0) = \"a\"", "d(1) = \"b\"", "d(2) = \"c\"", "ReDim Preserve d(1 To 3)", "Print d(1); d(2); d(3) = \"\"; UBound(d)"), out: "-1bcTrue 3\n"},
+		{name: "preserve 2d", src: lines("Dim g(,) As Integer", "ReDim g(1, 1)", "g(0, 0) = 1", "g(0, 1) = 2", "g(1, 0) = 3", "g(1, 1) = 4", "ReDim Preserve g(2, 2)", "Print g(0, 0); g(0, 1); g(1, 0); g(1, 1); g(2, 2)"), out: " 1 2 3 4 0\n"},
+		{name: "erase", src: lines("Dim e() As Integer", "ReDim e(3)", "e(3) = 7", "Erase e", "Print UBound(e)"), out: "-1\n"},
+		{name: "array param", src: lines("Sub Fill(arr() As Integer, n As Integer)", "  ReDim arr(n)", "  Dim i As Integer", "  For i = 0 To n", "    arr(i) = i * 10", "  Next", "End Sub", "Dim v() As Integer", "Fill v, 2", "Print UBound(v); v(2)"), out: " 2 20\n"},
+		{name: "types", src: lines("Type Point", "  X As Double", "  Y As Double", "End Type", "Type Seg", "  A As Point", "  B As Point", "  Tag As String", "  Pts(1 To 2) As Integer", "End Type", "Dim s As Seg", "s.A.X = 1", "s.B.Y = 2.5", "s.Tag = \"t\"", "s.Pts(2) = 9", "Dim c As Seg", "c = s", "s.A.X = 7", "Print c.A.X; c.B.Y; c.Tag; c.Pts(2); s.A.X"), out: " 1 2.5t 9 7\n"},
+		{name: "type params", src: lines("Type Box", "  N As Integer", "End Type", "Sub ByV(q As Box)", "  q.N = 99", "End Sub", "Sub ByR(ByRef q As Box)", "  q.N = 42", "End Sub", "Dim bx As Box", "bx.N = 1", "ByV bx", "Print bx.N;", "ByR bx", "Print bx.N"), out: " 1 42\n"},
+		{name: "type array", src: lines("Type Box", "  N As Integer", "End Type", "Dim bs(2) As Box", "bs(1).N = 5", "Dim q As Box", "q = bs(1)", "q.N = 6", "Print bs(0).N; bs(1).N; q.N"), out: " 0 5 6\n"},
+		{name: "data", src: lines("Data 1, -2.5, \"x\"", "Data 7", "Dim a As Integer, b As Double, s As String, t As String", "Read a, b, s", "Print a; b; s", "Restore", "Read t", "Print t"), out: " 1-2.5x\n1\n"},
+		{name: "restore label", src: lines("Data 1, 2", "more:", "Data 3", "Dim x As Integer", "Restore more", "Read x", "Print x"), out: " 3\n"},
+		{name: "out of data", src: lines("Data 1", "Dim x As Integer", "Read x", "Read x"), stop: interp.StopError, err: 4, line: 4},
+		{name: "data mismatch", src: lines("Data \"s\"", "Dim x As Integer", "Read x"), stop: interp.StopError, err: 13, line: 3},
+		{name: "input", src: lines("Dim n As Integer, s As String", "Input \"Name\"; s", "Input n", "Print s; n * 2"), stdin: []string{"Bob", "21"}, out: "Name? Bob\n? 21\nBob 42\n"},
+		{name: "input fields", src: lines("Dim x As Integer, y As Integer, t As String", "Input x, y", "Line Input \"> \"; t", "Print x + y; t"), stdin: []string{"3, 4", "a, b"}, out: "? 3, 4\n> a, b\n 7a, b\n"},
+		{name: "input exhausted", src: lines("Dim s As String", "Input s"), out: "? ", stop: interp.StopInputExhausted},
+		{name: "rnd", src: lines("Randomize 1", "Print Rnd() < 1; Rnd(0) = Rnd(0)"), out: "TrueTrue\n"},
+		{name: "locate error", src: lines("Print \"a\"", "Locate 30, 1"), stop: interp.StopError, err: 5, line: 2},
+		{name: "sleep timer", src: lines("Sleep 100", "Print Timer"), out: " 0.1\n"},
+	})
+}
+
 func TestStmtIDsAndShape(t *testing.T) {
 	m := compile(t, "Dim a As Integer\nPrint a\n\nPrint 2\n")
 	if m.Level != ir.L0 || m.Entry == nil || m.Entry.Name != "$main" || len(m.Stmts) != 3 || m.Stmts[2].Line != 4 || len(m.Files) != 1 || m.Files[0] != "main.bas" {
@@ -131,5 +157,20 @@ func TestStmtIDsAndShape(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("wb.print_str is not imported")
+	}
+}
+
+func TestRNGSeededFirstAndGeneratedFuncs(t *testing.T) {
+	m := compile(t, "Print Rnd()\n")
+	vals := m.Entry.Entry().Values
+	if len(vals) < 2 || vals[0].Op != ir.OpConstF64 || vals[1].Op != ir.OpCall || vals[1].Func.Name != "$rt_rnd_seed" {
+		t.Fatal("$main must start with call $rt_rnd_seed(0.0)")
+	}
+	m = compile(t, lines("Type Box", "  N As Integer", "End Type", "Dim a As Box, b As Box", "a = b"))
+	for _, name := range []string{"$new_Box", "$copy_Box"} {
+		f := m.FuncByName(name)
+		if f == nil || f.Kind != ir.FuncGen {
+			t.Errorf("%s missing or not FuncGen", name)
+		}
 	}
 }

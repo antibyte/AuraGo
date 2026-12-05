@@ -254,7 +254,3 @@ func (l *lowerer) seedRNG() {
 		return
 	}
 }
-
-func (fs *fnState) todo(n ast.Node) {
-	panic(internalf("%T is not lowered yet", n))
-}
