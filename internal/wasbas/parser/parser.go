@@ -41,6 +41,7 @@ type parser struct {
 	exprDepth  int
 	limitHit   bool
 	seenCode   bool
+	codeSeen   bool // a statement other than Option/Import has started (labels count)
 }
 
 // ParseFile parses one file. It always returns a non-nil *ast.File (with BadStmt/BadExpr

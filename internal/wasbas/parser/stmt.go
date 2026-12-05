@@ -34,6 +34,11 @@ func init() {
 // metacommands and for discarded declarations.
 func (p *parser) parseStmt() ast.Stmt {
 	t := p.cur()
+	switch t.Kind {
+	case lexer.OPTION, lexer.IMPORT, lexer.METACMD, lexer.NEWLINE, lexer.COLON, lexer.EOF:
+	default:
+		p.codeSeen = true
+	}
 	if p.atLineStart() {
 		if t.Kind == lexer.INT {
 			p.next()

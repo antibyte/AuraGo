@@ -15,7 +15,7 @@ func init() { stmtParsers[lexer.IMPORT] = parseImport }
 // (WB1030); a misplaced one is dropped after the diagnostic.
 func parseImport(p *parser) ast.Stmt {
 	t := p.next()
-	misplaced := p.proc != nil || len(p.open) > 0 || p.codeBefore(p.pos-1)
+	misplaced := p.proc != nil || len(p.open) > 0 || p.codeSeen
 	if misplaced {
 		p.errorAt(t.Span, "WB1030")
 	}
@@ -36,28 +36,6 @@ func parseImport(p *parser) ast.Stmt {
 		return p.bad(t)
 	}
 	return s
-}
-
-// codeBefore reports whether any token before index end belongs to a statement
-// other than Option or Import (comments are not tokens).
-func (p *parser) codeBefore(end int) bool {
-	for i := 0; i < end; {
-		switch p.toks[i].Kind {
-		case lexer.NEWLINE, lexer.COLON, lexer.METACMD:
-			i++
-		case lexer.OPTION, lexer.IMPORT:
-			for i < end {
-				k := p.toks[i].Kind
-				if k == lexer.NEWLINE || k == lexer.COLON || k == lexer.EOF {
-					break
-				}
-				i++
-			}
-		default:
-			return true
-		}
-	}
-	return false
 }
 
 // parseModifier parses "Public"/"Private" in front of Dim, Const, Sub, Function,
