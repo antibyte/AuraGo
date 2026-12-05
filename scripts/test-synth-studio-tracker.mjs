@@ -766,11 +766,11 @@ async function p4DetectEngines() {
   const probe = (b) => eng.probe(b);
   const mod = buildTestMod();
   const ahx = buildTestAhx();
-  assert.deepEqual(await Host.detectEngines(mod, 'smoke.mod', { probe }), ['openmpt'], 'MOD goes to libopenmpt');
+  assert.deepEqual(await Host.detectEngines(mod, 'smoke.mod', { probe }), ['openmpt', 'uade'], 'MOD goes to libopenmpt, UADE as the fallback');
   assert.deepEqual(await Host.detectEngines(ahx, 'tk.ahx', { probe }), ['hvl'], 'AHX goes to HivelyTracker');
-  assert.deepEqual(await Host.detectEngines(NOT_A_MODULE, 'junk.bin', { probe }), [], 'junk has no engine');
+  assert.deepEqual(await Host.detectEngines(NOT_A_MODULE, 'junk.bin', { probe }), ['uade'], 'everything else goes to UADE');
   const down = () => { throw new Error('renderer down'); };
-  assert.deepEqual(await Host.detectEngines(mod, 'smoke.mod', { probe: down }), ['openmpt'], 'a probe failure still tries libopenmpt');
+  assert.deepEqual(await Host.detectEngines(mod, 'smoke.mod', { probe: down }), ['openmpt', 'uade'], 'a probe failure still tries libopenmpt, then UADE');
   assert.deepEqual(await Host.detectEngines(ahx, 'tk.ahx', { probe: down }), ['hvl'], 'a probe failure keeps the HVL magic');
   assert.deepEqual(Host.chooseEngines(-1, ahx, 'tk.ahx'), ['hvl'], 'want-more-data counts as no libopenmpt match');
   await Host.detectEngines(mod, 'smoke.mod', { probe: (b) => { b.fill(0); return 1; } });
@@ -987,6 +987,56 @@ async function p6Demos() {
   }
 }
 
+async function p5WorkerDiscover() {
+const Host = p2aLoad('host');
+const restore = p2aSwap({
+    fetch: async (url) => new Response(fs.readFileSync('ui' + String(url).split('?')[0])),
+    Worker: P2aFakeWorker
+});
+const rend = Host.renderer();
+try {
+    assert.deepEqual(await rend.discover({ bytes: p5TfmxMdat(), name: 'mdat.tktest', files: [] }), ['smpl.tktest', 'SMPL.set'], 'TFMX names its alternatives too');
+    assert.deepEqual(await rend.discover({ bytes: p5TfmxMdat(), name: 'mdat.tktest', files: [{ name: 'Smpl.TkTest', bytes: new Uint8Array(1024) }] }), []);
+    const r = await rend.render({ engine: 'uade', bytes: p5Ahx(128), name: 'AHX.tktest', files: [], maxSeconds: 2 });
+    assert.deepEqual([r.frames, r.rate, r.info.engine], [2 * 44100, 44100, 'uade']);
+    assert.ok(Buffer.from(r.wav).subarray(44).some((x) => x !== 0), 'the UADE WAV is not silent');
+} finally {
+    rend.close();
+    restore();
+}
+}
+
+async function p5Worklet() {
+const posted = [];
+const registered = {};
+const restore = p2aSwap({
+    AudioWorkletProcessor: class { constructor() { this.port = { onmessage: null, postMessage: (m) => posted.push(m) }; } },
+    registerProcessor: (name, cls) => { registered[name] = cls; },
+    sampleRate: 44100,
+    SynthStudioTrackerAbi: Abi
+});
+try {
+    new Function(fs.readFileSync(P2A_DIR + 'worklet.js', 'utf8'))();
+    const p = new registered['aurago-tracker']({});
+    const send = (d) => p.port.onmessage({ data: d });
+    send({ type: 'init', bytes: fs.readFileSync(VENDOR + 'uade.wasm'), engine: 'uade', extra: fs.readFileSync(VENDOR + 'uade-players.bin') });
+    assert.equal((posted.find((m) => m.type === 'ready') || {}).engine, 'uade', 'worklet init with the eagleplayer bundle');
+    send({ type: 'load', id: 1, bytes: p5Ahx(128).buffer, flags: 0, name: 'AHX.tktest', files: [], play: true });
+    const loaded = posted.find((m) => m.type === 'loaded' && m.id === 1);
+    assert.ok(loaded && loaded.ok && loaded.info.engine === 'uade', 'UADE loads in the worklet');
+    const L = new Float32Array(128), R = new Float32Array(128);
+    let s = 0;
+    for (let q = 0; q < 400; q++) {
+        L.fill(0); R.fill(0);
+        p.process([], [[L, R]]);
+        for (let i = 0; i < 128; i++) s += L[i] * L[i] + R[i] * R[i];
+    }
+    assert.ok(Math.sqrt(s / (400 * 256)) > 0.005, 'the worklet plays the UADE song');
+} finally {
+    restore();
+}
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -1013,6 +1063,8 @@ async function main() {
     await p5CompanionFiles();
     await p5SourcesZip();
     await p6Demos();
+    await p5WorkerDiscover();
+    await p5Worklet();
     console.log('synth-studio-tracker: all checks passed');
 }
 

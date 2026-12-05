@@ -444,6 +444,12 @@
               const msg = Object.assign({ type: 'info' }, loadFields(req || {}, transfer));
               return call(msg.engine, msg, transfer);
           },
+          // Plan 5: the companion file names a UADE song asks for (base names, possibly empty).
+          discover(req) {
+              const transfer = [];
+              const msg = Object.assign(loadFields(Object.assign({}, req || {}, { engine: 'uade' }), transfer), { type: 'discover' });
+              return call('uade', msg, transfer).then((d) => (Array.isArray(d && d.missing) ? d.missing.map(String) : []));
+          },
           close() { teardown(new Error('tracker renderer closed')); }
       };
   }
@@ -473,13 +479,13 @@
   // ---- engine detection (plan 4) --------------------------------------------------------------
   // Try order for a file: the libopenmpt probe first, then the HVL/AHX magic (spec 6). probeResult is
   // 1/0/-1 from tk_probe, or null when the probe itself failed (worker down): then libopenmpt is still
-  // tried live. Plan 5 adds 'uade' here (after 'openmpt' as a fallback, and instead of the empty list).
+  // tried live. Plan 5: 'uade' follows 'openmpt' as a fallback and takes everything else (spec 6).
   function chooseEngines(probeResult, bytes, name) {
       const TkAbi = globalThis.SynthStudioTrackerAbi;
-      if (probeResult === 1) return ['openmpt'];
+      if (probeResult === 1) return ['openmpt', 'uade'];
       if (TkAbi && TkAbi.isHvlBytes(bytes)) return ['hvl'];
-      if (probeResult === null) return ['openmpt'];
-      return [];
+      if (probeResult === null) return ['openmpt', 'uade'];
+      return ['uade'];
   }
 
   // detectEngines(bytes, name, {probe}?) -> Promise<string[]>. opts.probe replaces the Worker probe

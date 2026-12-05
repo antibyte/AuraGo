@@ -5,7 +5,7 @@
 //                   render{id, engine, bytes, flags, subsong, speed?, bpm?, maxSeconds, ctl, files, name}
 //                   probe{id, bytes} info{id, engine, bytes, flags, files, name} close
 //   worker -> main: ready{} engineReady{engine} rendered{id, wav, frames, rate, info} probed{id, result}
-//                   info{id, info} failed{id, code, engineCode, engine?, message?}
+//                   info{id, info} discovered{id, missing} failed{id, code, engineCode, engine?, message?}
 // Codes: 10 engine/ABI, 20 engine not sent, 21 trap, 30 load failed, 31 operation failed.
 // Plan 5 adds handlers.discover. Only `self` is referenced, so Node tests load the file with a shim.
 (function (self) {
@@ -148,6 +148,19 @@
           try {
               loadInto(eng, h, d);
               post({ type: 'info', id: d.id, info: Abi.readInfo(eng, h) });
+          } finally {
+              try { eng.destroy(h); } catch (_err) { /* the instance is dropped anyway */ }
+          }
+      },
+      // Plan 5: load into a fresh UADE instance and report the companion files the player asked
+      // for. A failed load still reports them (a TFMX song without smpl.* usually fails).
+      discover(d) {
+          const { eng, h } = open('uade');
+          try {
+              try { loadInto(eng, h, d); } catch (err) { if (!(err instanceof Failure)) throw err; }
+              let text = '';
+              try { text = eng.string(h, Abi.STR.MISSING_FILES); } catch (_err) { text = ''; }
+              post({ type: 'discovered', id: d.id, missing: text ? text.split('\n') : [] });
           } finally {
               try { eng.destroy(h); } catch (_err) { /* the instance is dropped anyway */ }
           }
