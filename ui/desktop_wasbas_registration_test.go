@@ -411,7 +411,7 @@ func TestWasBasAppRootContract(t *testing.T) {
 		"IDE.createProjects({ api, t, readonly })",
 		"IDE.createConsole(nodes['console-host'], { t, onJump: jumpTo })",
 		"IDE.createExamples(nodes['examples-host'], {",
-		"IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild })",
+		"IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked })",
 		"IDE.createEditor(host, {",
 		"getFiles: projectFiles,",
 		"return { files: state.buffers.map(buf => ({ path: buf.path, text: buf.text })), entry: '' };",

@@ -115,6 +115,7 @@
             editorReady: false,
             editorFailed: false,
             flashTimer: 0,
+            stdoutOpen: false, // the last stdout text in the console did not end with a newline
             disposed: false
         };
         let editor = null;
@@ -141,7 +142,7 @@
             api, t, lang, readonly,
             onOpen: detail => act(() => openExample(detail))
         });
-        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild });
+        const runner = IDE.createRunner({ host: nodes.runner, api, t, onStdout, onStatus, onExit, onShortcut, onBuild, assetRoot, onAudioBlocked });
 
         // ---- Markup ----
 
@@ -347,12 +348,33 @@
         // ---- Runner ----
 
         function onStdout(text) {
-            if (!state.disposed) consolePanel.appendStdout(text);
+            if (state.disposed) return;
+            consolePanel.appendStdout(text);
+            state.stdoutOpen = !String(text).endsWith('\n');
+        }
+
+        // onAudioBlocked prints the sound hint as a line of its own (P3 Part 0 §6.2). The runner reports blocked sound
+        // at most once per run.
+        function onAudioBlocked() {
+            if (state.disposed) return;
+            consolePanel.appendStdout((state.stdoutOpen ? '\n' : '') + t('wasbas.run.audio_blocked') + '\n');
+            state.stdoutOpen = false;
+        }
+
+        // assetRoot is the project folder WasBas/<name> that the runner's asset requests read from (P3 Part 0 §6.2,
+        // §8). A file below a project uses that project's assets. An example preview or a file directly in WasBas/
+        // has none.
+        function assetRoot() {
+            const p = state.project;
+            if (!p || p.preview || !p.root) return null;
+            const parts = String(p.root).split('/');
+            return parts.length >= 2 && parts[0] === 'WasBas' && parts[1] ? parts[0] + '/' + parts[1] : null;
         }
 
         function onStatus(next) {
             if (state.disposed) return;
             const value = typeof next === 'string' && next ? next : 'idle';
+            if (value === 'building') state.stdoutOpen = false; // runProgram and restartProgram cleared the console
             root.dataset.runState = value;
             consolePanel.setStatus(value);
             nodes.status.dataset.state = value;

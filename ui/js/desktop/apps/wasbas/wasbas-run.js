@@ -18,7 +18,14 @@
     const MAX_STDOUT = 1 << 20;
     const MAX_TEXT = 2000;
     const PROFILES = ['debug', 'ide', 'release'];
-    const STATES = ['running', 'input', 'sleeping', 'waiting_key'];
+    const STATES = ['running', 'input', 'sleeping', 'waiting_key', 'loading'];
+    // Assets (P3 Part 0 §6.1, §6.2): the route, the largest asset, the reqId range, the longest asset path and the
+    // reply code of each failing HTTP status (any other status is "network").
+    const ASSET_URL = '/api/wasbas/asset?path=';
+    const ASSET_MAX_BYTES = 16 * 1024 * 1024;
+    const REQ_ID_MAX = 2147483647;
+    const ASSET_PATH_MAX = 240;
+    const ASSET_ERRORS = { 400: 'bad_path', 404: 'not_found', 413: 'too_large' };
     const EXIT_STATUSES = ['done', 'error', 'stopped', 'trap'];
     const SHORTCUTS = ['F5', 'Shift+F5'];
 
@@ -78,6 +85,11 @@
                 return Object.assign(base, { status: msg.status, exitCode: isInt(msg.exitCode) ? msg.exitCode : 0, error: cleanError(msg.error), detail: clip(msg.detail, MAX_TEXT) });
             case 'wb:key-shortcut':
                 return SHORTCUTS.indexOf(msg.key) >= 0 ? Object.assign(base, { key: msg.key }) : null;
+            case 'wb:asset-request':
+                if (!isInt(msg.reqId) || msg.reqId < 1 || msg.reqId > REQ_ID_MAX || typeof msg.path !== 'string') return null;
+                return Object.assign(base, { reqId: msg.reqId, path: msg.path.slice(0, ASSET_PATH_MAX + 1) });
+            case 'wb:audio-blocked':
+                return base;
             default:
                 return null;
         }
@@ -101,9 +113,11 @@
         };
     }
 
-    // createRunner({host, api, t, onStdout, onStatus, onExit, onShortcut?, onBuild?}) → {run, stop, restart,
-    // focus, fullscreen, isRunning, dispose} (Part 0 §6.4). The iframe is created at once, so it loads while the
-    // user edits; run() waits at most READY_TIMEOUT_MS for its wb:ready.
+    // createRunner({host, api, t, onStdout, onStatus, onExit, onShortcut?, onBuild?, assetRoot?, onAudioBlocked?}) →
+    // {run, stop, restart, focus, fullscreen, isRunning, dispose} (Part 0 §6.4). The iframe is created at once, so it
+    // loads while the user edits; run() waits at most READY_TIMEOUT_MS for its wb:ready. assetRoot() names the project
+    // folder (WasBas/<name>) that asset requests read from, or null. onAudioBlocked() fires once per run when the
+    // runner reports blocked sound (P3 Part 0 §6.2).
     function createRunner(options) {
         const o = options || {};
         const host = o.host;
@@ -121,6 +135,7 @@
         let building = false;
         let lastRequest = null;
         let stopping = null;
+        let audioBlockedRunId = '';
 
         function emit(name, value) {
             const fn = o[name];
@@ -218,6 +233,50 @@
                 if (msg.text) emit('onStdout', msg.text);
             } else if (msg.type === 'wb:status') emit('onStatus', msg.state);
             else if (msg.type === 'wb:exit') endRun({ status: msg.status, exitCode: msg.exitCode, error: msg.error, detail: msg.detail });
+            else if (msg.type === 'wb:asset-request') answerAsset(msg.runId, msg.reqId, msg.path).catch((err) => console.error('wasbas runner: asset reply failed', err));
+            else if (msg.type === 'wb:audio-blocked' && audioBlockedRunId !== msg.runId) {
+                audioBlockedRunId = msg.runId;
+                emit('onAudioBlocked');
+            }
+        }
+
+        // assetRootNow asks the app for the project folder of asset requests. A missing or failing option means none.
+        function assetRootNow() {
+            if (typeof o.assetRoot !== 'function') return null;
+            try {
+                const root = o.assetRoot();
+                return typeof root === 'string' && root ? root : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // answerAsset reads one asset of the current run through GET /api/wasbas/asset. It replies wb:asset with the
+        // bytes in the transfer list (P3 Part 0 §6.1, §6.2): ok is true exactly when bytes is an ArrayBuffer. Nothing
+        // is posted once the run has ended or another run has started.
+        async function answerAsset(runId, reqId, path) {
+            const reply = (bytes, error) => {
+                if (!running || currentRunId !== runId) return;
+                post({ type: 'wb:asset', runId: runId, reqId: reqId, ok: !!bytes, bytes: bytes, error: error }, bytes ? [bytes] : []);
+            };
+            const root = assetRootNow();
+            if (!root) return reply(null, 'no_project');
+            if (!path || path.length > ASSET_PATH_MAX || path.indexOf('assets/') !== 0) return reply(null, 'bad_path');
+            let res;
+            try {
+                res = await fetch(ASSET_URL + encodeURIComponent(root + '/' + path), { credentials: 'same-origin', cache: 'no-store' });
+            } catch (err) {
+                return reply(null, 'network');
+            }
+            if (res.status !== 200) return reply(null, ASSET_ERRORS[res.status] || 'network');
+            let bytes;
+            try {
+                bytes = await res.arrayBuffer();
+            } catch (err) {
+                return reply(null, 'network');
+            }
+            if (bytes.byteLength > ASSET_MAX_BYTES) return reply(null, 'too_large');
+            reply(bytes, null);
         }
 
         // run builds request.files and posts the module to the runner. It resolves once the program is posted

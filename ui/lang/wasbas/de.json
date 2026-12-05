@@ -82,6 +82,8 @@
   "wasbas.run.build_failed": "Übersetzung mit {count} Fehlern gescheitert",
   "wasbas.run.ready_timeout": "Der Runner ist nicht gestartet",
   "wasbas.run.network_error": "Der Server ist nicht erreichbar",
+  "wasbas.run.loading": "Lade Dateien…",
+  "wasbas.run.audio_blocked": "Programm anklicken, um den Ton einzuschalten",
   "wasbas.editor.checking": "Prüfe…",
   "wasbas.editor.problems": "{count} Probleme",
   "wasbas.editor.no_definition": "Keine Definition gefunden",
