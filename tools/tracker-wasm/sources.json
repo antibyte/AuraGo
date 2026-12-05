@@ -1,0 +1,52 @@
+{
+  "libopenmpt": {
+    "version": "0.8.10",
+    "url": "https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-0.8.10+release.makefile.tar.gz",
+    "sha256": "95073a10d33d0ed4352f41b68edccb9636002d2626f9fd2e00b191fcaabdd876",
+    "dir": "libopenmpt-0.8.10+release",
+    "license": "BSD-3-Clause",
+    "patches": "patches/libopenmpt-0.8.10.json"
+  },
+  "hivelytracker": {
+    "repo": "https://github.com/pete-gordon/hivelytracker",
+    "commit": "f393ca7c6416f00bcb574b334a7e8b57dcb19eb2",
+    "raw": "https://raw.githubusercontent.com/pete-gordon/hivelytracker/",
+    "license": "BSD-3-Clause",
+    "files": [
+      {
+        "path": "hvl2wav/replay.c",
+        "sha256": "717cfee3496f48c85f35174f0e91e36d930093f306c1ae0641900dba4e4fb9ba"
+      },
+      {
+        "path": "hvl2wav/replay.h",
+        "sha256": "15a3c77ce047e016210fbd377afb752f5f40f393f220cba22996b3bcbbc6567d"
+      },
+      {
+        "path": "hvl2wav/types.h",
+        "sha256": "8ba2925de032d602b64d81ca30a370fb38baecc6e622cccf6c9fb55faafe243e"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "37227f39fc760e01db5b35c1a0b9bc400608232d6e612cfc8aa25777e00837ac"
+      }
+    ]
+  },
+  "uade": {
+    "version": "3.05",
+    "repo": "https://gitlab.com/uade-music-player/uade",
+    "commit": "659d2fb2dda66bb16ae43b46147135759f993d8e",
+    "url": "https://gitlab.com/uade-music-player/uade/-/archive/659d2fb2dda66bb16ae43b46147135759f993d8e/uade-659d2fb2dda66bb16ae43b46147135759f993d8e.tar.gz",
+    "sha256": "e934624b2e969b42fe79b1479e9706afb36ee5fbef813dff46e7377be8f4931c",
+    "tree": "0b2a8496fed2e318384dce040aeb4abc3fcd9c9d3ae9af9995498239d4dc0938",
+    "license": "GPL-2.0-or-later (UAE core and libuade), LGPL-2.1-or-later (score), various (eagleplayers)",
+    "patches": "patches/uade-3.05.json"
+  },
+  "bencodetools": {
+    "repo": "https://gitlab.com/heikkiorsila/bencodetools",
+    "commit": "5fa73d33780cc5a70b8958b955a01d8d12aa7660",
+    "url": "https://gitlab.com/heikkiorsila/bencodetools/-/archive/5fa73d33780cc5a70b8958b955a01d8d12aa7660/bencodetools-5fa73d33780cc5a70b8958b955a01d8d12aa7660.tar.gz",
+    "sha256": "993ec82c2ebbf1c9d006e6610014892e7a73286124443ac5d3e4f8fdfef070d8",
+    "tree": "ffbf69a180a57d6e1f4e250fe0db1191d7095e45957a8d7afc35bb5f987a5c99",
+    "license": "BSD-2-Clause"
+  }
+}

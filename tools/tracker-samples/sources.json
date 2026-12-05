@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "readme": "https://aminet.net/mods/inst/st-01.readme",
+  "licence": "None stated upstream. Shipped at the project owner's request (2026-12-04), like RB-338 Standard.rbm.",
+  "disks": [
+    {
+      "id": "st-01",
+      "url": "https://aminet.net/mods/inst/st-01.lha",
+      "bytes": 583231,
+      "sha256": "8bd8c62d542de794a5f843b5351de1c6f1bed8f7d7643a24a04d0ad8ce962553"
+    },
+    {
+      "id": "st-02",
+      "url": "https://aminet.net/mods/inst/st-02.lha",
+      "bytes": 545128,
+      "sha256": "3ffbbf30e652a65aa47d08afd976990f67e2f9de5cbce171706d2c813d8dbce9"
+    },
+    {
+      "id": "st-03",
+      "url": "https://aminet.net/mods/inst/st-03.lha",
+      "bytes": 574472,
+      "sha256": "fde9fd66efbe297ddd95ccc4459421a4aae777246635def53ba878ea9d699b99"
+    },
+    {
+      "id": "st-04",
+      "url": "https://aminet.net/mods/inst/st-04.lha",
+      "bytes": 576474,
+      "sha256": "61e6d944bcacee6c03fd3e631f29cae3606e1468bec6b0845afbb67389c98015"
+    },
+    {
+      "id": "st-05",
+      "url": "https://aminet.net/mods/inst/st-05.lha",
+      "bytes": 612282,
+      "sha256": "d32640002a80c86d16ce63762279b7102b477f72e6ae10fcf5cc3ef8a95c419b"
+    },
+    {
+      "id": "st-06",
+      "url": "https://aminet.net/mods/inst/st-06.lha",
+      "bytes": 479501,
+      "sha256": "a8d9eb78bf4224fe43593ebb55d93c6054125e39980a0ff27c606a90bb2df173"
+    },
+    {
+      "id": "st-07",
+      "url": "https://aminet.net/mods/inst/st-07.lha",
+      "bytes": 578197,
+      "sha256": "476b2e97ea967d694cf937f51438638e3b330b067d916a8f215c9e7ee0fb63ea"
+    },
+    {
+      "id": "st-08",
+      "url": "https://aminet.net/mods/inst/st-08.lha",
+      "bytes": 588935,
+      "sha256": "7b35295030f948be06ef1cc8ea385840cc1250ca933ae9d7301aa11fecdf3f33"
+    },
+    {
+      "id": "st-09",
+      "url": "https://aminet.net/mods/inst/st-09.lha",
+      "bytes": 486166,
+      "sha256": "b2f7f0541670cc394988ab0021fa050c6fbf0be6c337936f33dafd6954718e21"
+    },
+    {
+      "id": "st-10",
+      "url": "https://aminet.net/mods/inst/st-10.lha",
+      "bytes": 513608,
+      "sha256": "8231077c2108ec53d64a3b6a82b7274047622faecfc8b6477f9ea6360c6f7059"
+    }
+  ]
+}

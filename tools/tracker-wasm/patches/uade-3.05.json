@@ -1,0 +1,23 @@
+{
+"patches": [
+  { "why": "Declare the in-process hooks used below.", "file": "src/uade.c", "find": "#include \"uadectl.h\"\n", "replace": "#include \"uadectl.h\"\n#include \"tk_uade_hooks.h\"\n", "count": 1 },
+  { "why": "Amiga file requests are served by the VFS instead of an IPC round trip.", "file": "src/uade.c", "find": "f = uade_request_amiga_file(filename, &uadecore_ipc);", "replace": "f = tk_uade_request_file(filename);", "count": 1 },
+  { "why": "After a full read the core yields; uade_core.c runs the R state as its own step.", "file": "src/uade.c", "find": "uadecore_handle_r_state();", "replace": "tk_uade_core_yield();", "count": 1 },
+  { "why": "CANT_PLAY returns to the step loop instead of looping back to the next song.", "file": "src/uade.c", "find": "goto nextsong;", "replace": "tk_uade_core_cant_play = 1;\n  return;", "count": 1 },
+  { "why": "Flags shared with uade_core.c.", "file": "src/newcpu.c", "find": "static int do_specialties (void)\n", "replace": "int tk_uade_core_yielded;\nint tk_uade_core_cant_play;\n\nstatic int do_specialties (void)\n", "count": 1 },
+  { "why": "A stopped CPU still yields when the sound buffer is sent.", "file": "src/newcpu.c", "find": "while (regs.spcflags & SPCFLAG_STOP) {\n", "replace": "while (regs.spcflags & SPCFLAG_STOP) {\n\tif (tk_uade_core_yielded)\n\t    return 1;\n", "count": 1 },
+  { "why": "Step functions that replace the m68k_go loop.", "file": "src/newcpu.c", "find": "int in_m68k_go = 0;\n", "replace": "#include \"tk_newcpu_steps.h\"\n\nint in_m68k_go = 0;\n", "count": 1 },
+  { "why": "uadecore_main only initialises; uade_core.c drives the CPU.", "file": "src/uademain.c", "find": "m68k_go();", "replace": "return 0;", "count": 1 },
+  { "why": "The build script captures stdout as cpuemu.c.", "file": "src/gencpu.c", "find": "freopen (\"cpuemu.c\", \"wb\", stdout);", "replace": "/* AuraGo: the build script captures stdout as cpuemu.c */", "count": 1 },
+  { "why": "build68k reads table68k from the working directory instead of stdin.", "file": "src/build68k.c", "find": "#if 0\n    tablef = fopen(\"table68k\",\"r\");", "replace": "#if 1\n    tablef = fopen(\"table68k\",\"r\");", "count": 1 },
+  { "why": "Per-channel mute macros.", "file": "src/audio.c", "find": "static int sound_use_filter = FILTER_MODEL_A500;\n", "replace": "#include \"tk_audio_mix.h\"\n\nstatic int sound_use_filter = FILTER_MODEL_A500;\n", "count": 1 },
+  { "why": "Mute at the mixer (default and anti handlers).", "file": "src/audio.c", "find": "sample_backend(output[0] + output[3], output[1] + output[2]);", "replace": "sample_backend(TK_MIX_L(output), TK_MIX_R(output));", "count": 2 },
+  { "why": "Mute at the mixer (sinc handler, left).", "file": "src/audio.c", "find": "const int left = clamp_sample(output[0] + output[3]);", "replace": "const int left = clamp_sample(TK_MIX_L(output));", "count": 1 },
+  { "why": "Mute at the mixer (sinc handler, right).", "file": "src/audio.c", "find": "const int right = clamp_sample(output[1] + output[2]);", "replace": "const int right = clamp_sample(TK_MIX_R(output));", "count": 1 },
+  { "why": "The base directory lives in the VFS, not on disk.", "file": "src/frontends/common/uadestate.c", "find": "bd = opendir(state->config.basedir.name);", "replace": "bd = NULL;", "count": 1 },
+  { "why": "The base directory lives in the VFS, not on disk.", "file": "src/frontends/common/uadestate.c", "find": "if (bd == NULL) {", "replace": "if (0) {", "count": 1 },
+  { "why": "The base directory lives in the VFS, not on disk.", "file": "src/frontends/common/uadestate.c", "find": "closedir(bd);", "replace": "(void) bd;", "count": 1 },
+  { "why": "uadecore is not an executable file in the port.", "file": "src/frontends/common/uadestate.c", "find": "if (access(state->config.uadecore_file.name, X_OK)) {", "replace": "if (0) {", "count": 1 },
+  { "why": "uaerc comes from the VFS.", "file": "src/frontends/common/uadestate.c", "find": "if (access(state->config.uae_config_file.name, R_OK)) {", "replace": "if (0) {", "count": 1 }
+]
+}

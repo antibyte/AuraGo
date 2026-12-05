@@ -51,9 +51,9 @@
         try { const savedScope = localStorage.getItem(SCOPE_KEY); if (SCOPE_MODES.includes(savedScope)) scopeMode = savedScope; } catch (_) {}
         const scopePeaks = new Float32Array(48);
         const TOUR_STEPS = [{ panel: 'notes', key: 'tour_arrange' }, { panel: 'sound', key: 'tour_sound' }, { panel: 'performance', key: 'tour_performance' }, { key: 'tour_record' }, { key: 'tour_export' }];
-        const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_perform', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338' };
+        const MODE_HINTS = { notes: 'shortcuts', sound: 'shortcuts_sound', performance: 'shortcuts_perform', mix: 'shortcuts_mix', strudel: 'shortcuts_strudel', rb338: 'shortcuts_rb338', tracker: 'shortcuts_tracker' };
 
-        let workspace, composer, stage, strudel, rb338, parameterGesture = null;
+        let workspace, composer, stage, strudel, rb338, tracker, parameterGesture = null;
         let live = new Map(), storageState = {}, midiState = {}, generation = 0, ready = false;
         const timers = new Set(), later = (fn, delay) => { const timer = setTimeout(() => { timers.delete(timer); fn(); }, delay); timers.add(timer); };
         const eventCount=p => p.tracks.reduce((total, t) => total + (t.automation?.length || 0) + t.clips.reduce((clipTotal, c) => clipTotal + c.notes.length + c.controllers.length, 0), 0);
@@ -187,13 +187,14 @@
             onTour: () => { tourIndex = 0; renderTour(); },
             onMix: () => { renderMixer(); renderMaster(); },
             onPanel: () => { refreshFooterHint(); },
-            onRb338: active => { if (active) ensureRb338(); rb338?.activate?.(active); }
+            onRb338: active => { if (active) ensureRb338(); rb338?.activate?.(active); },
+            onTracker: active => { if (active) ensureTracker(); tracker?.activate?.(active); }
         });
         workspace.setClip(!!editor.selection().clipId);
 
         strudel = window.SynthStudioStrudel.create(workspace.strudel, {
             tr, signal, blocked, readonly,
-            beforePlay: () => { rb338?.stop?.(); generation++; composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
+            beforePlay: () => { rb338?.stop?.(); tracker?.stop?.(); generation++; composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
             confirm: () => ctx.confirmDialog?.(tr('workspace_strudel'), tr('strudel_replace'))
         });
 
@@ -202,13 +203,26 @@
                 rb338 = window.SynthStudioRB338.create(workspace.rb338, {
                     tr, esc, signal, root, windowId: id, notice, blocked, readonly,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
-                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    beforePlay: () => { generation++; strudel?.stop(); tracker?.stop?.(); composer?.stop(); if (playing) stop(); else { audio.stop(); panic(); } },
                     sendToArrange
                 });
             }
             return rb338;
         }
         if (workspace.isRb338?.()) ensureRb338()?.activate?.(true, { restored: true });
+        function ensureTracker() {
+            if (!tracker && !disposed && window.SynthStudioTracker) {
+                const trackerKey = ctx.sessionKey || ctx.state?.windows?.get(id)?.sessionKey || id;
+                tracker = window.SynthStudioTracker.create(workspace.tracker, {
+                    tr, esc, signal, root, windowId: trackerKey, notice, blocked, readonly, ctx,
+                    confirm: (title, text) => ctx.confirmDialog?.(title, text),
+                    beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
+                    sendToArrange
+                });
+            }
+            return tracker;
+        }
+        if (workspace.isTracker?.()) ensureTracker()?.activate?.(true, { restored: true });
 
         composer = window.SynthStudioCompose.create(workspace.performance, {
             tr, esc, signal, project,
@@ -353,17 +367,35 @@
             window.SynthStudioControls?.sync?.(root);
         }
 
-        // RB-338 audio clips: cached & rendered asynchronously via host module.
+        // Audio clips (RB-338 and Tracker): cached & rendered asynchronously via each kind's host module.
         const rbHost = () => window.SynthStudioRB338Host?.clips ? window.SynthStudioRB338Host : null;
-        let rbMissingNoticed = false, rbRetained = false, rbRelease = null;
-        function retainClips() { if (rbRetained) return; rbRetained = true; rbRelease = window.SynthStudioRB338Host?.clips?.retain?.() || null; }
-        function clipBuffer(clip) { return rbHost()?.clips.buffer(clip) || null; }
+        const tkHost = () => window.SynthStudioTrackerHost?.clips ? window.SynthStudioTrackerHost : null;
+        const CLIP_KINDS = {
+            rb338: { host: rbHost, track: 'RB-338', failed: 'rb_clip_failed', confirm: 'rb_send_arrange', tempo: 'rb_tempo_match', sent: 'rb_sent', limit: 512 * 1024 },
+            tracker: { host: tkHost, track: 'Tracker', failed: 'tk_arr_failed', confirm: 'tk_arr_send', tempo: 'tk_arr_tempo_match', sent: 'tk_arr_sent', limit: 1024 * 1024 }
+        };
+        const clipKind = kind => CLIP_KINDS[kind] || null;
+        let rbRelease = null, tkRelease = null;
+        const clipMissing = new Set(), clipRetained = new Set();
+        function retainClips(kind) {
+            if (clipRetained.has(kind)) return;
+            const release = clipKind(kind)?.host()?.clips?.retain?.() || null;
+            clipRetained.add(kind);
+            if (kind === 'tracker') tkRelease = release; else rbRelease = release;
+        }
+        function clipBuffer(clip) { return clipKind(clip?.audio?.kind)?.host()?.clips.buffer(clip) || null; }
         function prepareClips(p) {
-            if (!p.tracks.some(t => t.clips.some(c => c.audio))) return Promise.resolve();
-            const H = rbHost();
-            if (!H) { if (!rbMissingNoticed) { rbMissingNoticed = true; notice(tr('rb_clip_failed')); } return Promise.resolve(); }
-            retainClips();
-            return H.clips.prepare(p, () => { if (!disposed) refresh(); }).then(() => { if (!disposed) refresh(); }, () => {});
+            const kinds = new Set();
+            for (const t of p.tracks) for (const c of t.clips) if (c.audio) kinds.add(c.audio.kind);
+            if (!kinds.size) return Promise.resolve();
+            const runs = [];
+            for (const kind of kinds) {
+                const k = clipKind(kind), H = k?.host();
+                if (!H) { if (k && !clipMissing.has(kind)) { clipMissing.add(kind); notice(tr(k.failed)); } continue; }
+                retainClips(kind);
+                runs.push(H.clips.prepare(p, () => { if (!disposed) refresh(); }));
+            }
+            return Promise.all(runs).then(() => { if (!disposed) refresh(); }, () => {});
         }
         function bytesOfBase64(b64) { const s = atob(String(b64 || '')), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
         function base64OfBytes(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
@@ -371,40 +403,49 @@
         async function sendToArrange(payload) {
             if (readonly()) { notice(tr('readonly')); return false; }
             if (blocked()) return false;
-            const H = rbHost(); if (!H || !payload?.buffer || !payload.song) { notice(tr('rb_clip_failed')); return false; }
-            retainClips();
-            const existing = project().tracks.find(t => t.instrument === 'audio' && t.name === 'RB-338');
+            const kind = payload?.kind === 'tracker' ? 'tracker' : 'rb338', k = CLIP_KINDS[kind], H = k.host();
+            if (!H || !payload?.buffer || !payload.song) { notice(tr(k.failed)); return false; }
+            if (kind === 'tracker' && payload.song.length > k.limit) { notice(tr('tk_arr_too_large')); return false; }
+            retainClips(kind);
+            const existing = project().tracks.find(t => t.instrument === 'audio' && t.name === k.track);
             if (!existing && project().tracks.length >= 16) { fail('E_PROJECT_LIMIT'); return false; }
-            let tempo = project().tempo; const rb = Math.round(Number(payload.tempo));
-            if (Number.isFinite(rb) && rb >= 40 && rb <= 240 && rb !== tempo && ctx.confirmDialog) {
-                const yes = await ctx.confirmDialog(tr('rb_send_arrange'), tr('rb_tempo_match', { tempo: rb }));
+            let tempo = project().tempo; const want = Math.round(Number(payload.tempo));
+            if (Number.isFinite(want) && want >= 40 && want <= 240 && want !== tempo && ctx.confirmDialog) {
+                const yes = await ctx.confirmDialog(tr(k.confirm), tr(k.tempo, { tempo: want }));
                 if (disposed || blocked()) return false;
-                if (yes) tempo = rb;
+                if (yes) tempo = want;
             }
             const start = Math.floor(cursor / BAR) * BAR, length = Math.max(1, Math.round(payload.frames / 44100 * tempo / 60 * PPQ));
             let trackId = '', clipId = '';
             const ok = mutate(p => {
                 if (tempo !== p.tempo) p.tempo = tempo;
-                let t = p.tracks.find(x => x.instrument === 'audio' && x.name === 'RB-338');
-                if (!t) { t = M.addTrack(p, 'audio'); t.name = 'RB-338'; }
-                const c = { id: M.newID('clip'), name: payload.name || 'RB-338', start, length, notes: [], controllers: [], audio: { kind: 'rb338', song: base64OfBytes(payload.song), mode: payload.mode, start: payload.start, end: payload.end, frames: payload.frames } };
+                let t = p.tracks.find(x => x.instrument === 'audio' && x.name === k.track);
+                if (!t) { t = M.addTrack(p, 'audio'); t.name = k.track; }
+                const c = { id: M.newID('clip'), name: payload.name || k.track, start, length, notes: [], controllers: [], audio: { kind, song: base64OfBytes(payload.song), mode: payload.mode, start: payload.start, end: payload.end, frames: payload.frames } };
                 t.clips.push(c); trackId = t.id; clipId = c.id;
             });
             if (!ok) return false;
             const committed = project().tracks.find(t => t.id === trackId)?.clips.find(c => c.id === clipId);
             if (committed) H.clips.put(committed, payload.buffer);
-            notice(tr('rb_sent'));
+            notice(tr(k.sent));
             root.querySelector('[data-work-tab="notes"]')?.click();
             editor.select(trackId, clipId);
             return true;
         }
 
         function renderAudioClip(info) {
-            const h = info.host, a = info.clip.audio, H = rbHost(); if (!h || !a) return;
-            const bars = Math.max(1, Math.round((a.end - a.start) / 768)), state = !H ? 'failed' : H.clips.failed(info.clip) ? 'failed' : H.clips.buffer(info.clip) ? 'ready' : 'rendering';
-            h.innerHTML = '<strong>' + esc(info.clip.name) + '</strong><span>RB-338 · ' + esc(tr(a.mode === 'song' ? 'rb_song_mode' : 'rb_pattern_mode')) + ' · ' + bars + '</span>' + (state === 'ready' ? '' : '<em class="ss-audio-state" data-state="' + state + '" role="status">' + esc(tr(state === 'failed' ? 'rb_clip_failed' : 'rb_clip_rendering')) + '</em>') + '<button type="button" data-audio-edit' + (!window.SynthStudioRB338 ? ' disabled' : '') + '>' + esc(tr('rb_clip_edit')) + '</button>';
+            const h = info.host, a = info.clip.audio; if (!h || !a) return;
+            const tracker = a.kind === 'tracker', k = CLIP_KINDS[tracker ? 'tracker' : 'rb338'], H = k.host();
+            const state = !H ? 'failed' : H.clips.failed(info.clip) ? 'failed' : H.clips.buffer(info.clip) ? 'ready' : 'rendering';
+            const label = tracker
+                ? 'Tracker · ' + tr(a.mode === 'song' ? 'tk_arr_mode_song' : 'tk_arr_mode_pattern') + ' · ' + (a.mode === 'song' ? a.end : String(a.start).padStart(2, '0'))
+                : 'RB-338 · ' + tr(a.mode === 'song' ? 'rb_song_mode' : 'rb_pattern_mode') + ' · ' + Math.max(1, Math.round((a.end - a.start) / 768));
+            const pending = tr(state === 'failed' ? k.failed : tracker ? 'tk_arr_rendering' : 'rb_clip_rendering');
+            const panel = tracker ? window.SynthStudioTracker : window.SynthStudioRB338;
+            h.innerHTML = '<strong>' + esc(info.clip.name) + '</strong><span>' + esc(label) + '</span>' + (state === 'ready' ? '' : '<em class="ss-audio-state" data-state="' + state + '" role="status">' + esc(pending) + '</em>') + '<button type="button" data-audio-edit' + (!panel ? ' disabled' : '') + '>' + esc(tr(tracker ? 'tk_arr_edit' : 'rb_clip_edit')) + '</button>';
             h.querySelector('[data-audio-edit]')?.addEventListener('click', () => {
-                let bytes; try { bytes = bytesOfBase64(a.song); } catch (_) { notice(tr('rb_clip_failed')); return; }
+                let bytes; try { bytes = bytesOfBase64(a.song); } catch (_) { notice(tr(k.failed)); return; }
+                if (tracker) { root.querySelector('[data-work-tab="tracker"]')?.click(); ensureTracker()?.openBytes(bytes, info.clip.name, { view: 'editor' }); return; }
                 root.querySelector('[data-work-tab="rb338"]')?.click();
                 ensureRb338()?.openSong(bytes, info.clip.name);
             }, { signal });
@@ -821,7 +862,7 @@
             find('[data-position]').textContent = String(Math.floor(cursor / BAR) + 1).padStart(2, '0') + ' : ' + String(Math.floor(cursor % BAR / PPQ) + 1).padStart(2, '0');
         }
         async function play(at = cursor, override, onStarted) {
-            strudel?.stop(); rb338?.stop?.();
+            strudel?.stop(); rb338?.stop?.(); tracker?.stop?.();
             if (disposed || busy) return;
             composer?.stop();
             const epoch = ++generation;
@@ -839,7 +880,7 @@
         }
         function panic() { for (const [key, n] of [...live.entries()]) noteOff(Number(key.split(':')[1]), performance.now(), n.channel); audio.panic?.(); }
         function stop(reset = false, keepPreview = false) {
-            strudel?.stop(); generation++;
+            strudel?.stop(); tracker?.stop?.(); generation++;
             if (!keepPreview) composer?.stop();
             stage?.stop();
             const tick = audio.stop();
@@ -1318,7 +1359,7 @@
         }, { signal });
 
         const keyboard = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72 };
-        const MODE_KEYS = { '1': 'notes', '2': 'sound', '3': 'performance', '4': 'mix', '5': 'strudel', '6': 'rb338' };
+        const MODE_KEYS = { '1': 'notes', '2': 'sound', '3': 'performance', '4': 'mix', '5': 'strudel', '6': 'rb338', '7': 'tracker' };
         root.addEventListener('keydown', e => {
             if (e.defaultPrevented || e.target.matches('input,textarea,select') || e.repeat) return;
             if (e.altKey && !e.ctrlKey && !e.metaKey) {
@@ -1334,6 +1375,8 @@
             }
             // The RB-338 rack owns the keyboard while its tab is shown.
             if (workspace.isRb338?.()) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); return; }
+            // The Tracker panel owns the keyboard, including Ctrl+S, while its tab is shown.
+            if (workspace.isTracker?.()) return;
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); storage.save(e.shiftKey).catch(fail); return; }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); updatedHistory(e.shiftKey ? 'redo' : 'undo'); return; }
             if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1346,10 +1389,10 @@
         document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal });
         document.addEventListener('aurago:desktop-policy', e => { if (typeof e.detail?.readonly === 'boolean') { revoked = e.detail.readonly; ctx.readonly = revoked; if (revoked) stop(); refresh(); } }, { signal });
         document.addEventListener('aurago:auth-ended', () => dispose(id), { signal });
-        window.addEventListener('beforeunload', e => { if (storage.state.dirty || rb338?.isModified?.()) { e.preventDefault(); e.returnValue = ''; } }, { signal });
+        window.addEventListener('beforeunload', e => { if (storage.state.dirty || rb338?.isModified?.() || tracker?.isModified?.()) { e.preventDefault(); e.returnValue = ''; } }, { signal });
         window.addEventListener('pagehide', () => dispose(id), { signal });
 
-        const guard = async () => { stop(); await stage?.guard(); return storage.guard(); };
+        const guard = async () => { stop(); await stage?.guard(); if (tracker?.guardClose && !(await tracker.guardClose())) return false; return storage.guard(); };
         ctx.setWindowBeforeClose?.(id, guard);
         const sessionRevision = () => JSON.stringify([storage.state.revision, !!stage?.active(), stage?.readyTake?.() || null]);
         ctx.registerSessionAction?.(id, {
@@ -1370,11 +1413,12 @@
             dispose() {
                 if (disposed) return;
                 stage?.stop(); disposed = true; generation++;
-                cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); rbRelease?.(); rbRelease = null;
+                cancelAnimationFrame(analyserFrame); audio.stop(); composer?.stop(); rb338?.dispose?.(); tracker?.dispose?.(); rbRelease?.(); rbRelease = null; tkRelease?.(); tkRelease = null;
                 panic(); timers.forEach(clearTimeout); timers.clear(); life.abort(); midi.dispose(); audio.dispose(); storage.dispose(); editor.dispose();
             },
             project: () => M.clone(project()),
-            editor, storage, stage, audio
+            editor, storage, stage, audio,
+            tracker: () => tracker
         };
         instances.set(id, instance);
         renderLibrary(); refresh();

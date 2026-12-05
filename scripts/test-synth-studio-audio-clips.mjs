@@ -52,6 +52,31 @@ const clip = (extra = {}) => ({ id: 'ac1', name: 'RB', start: 0, length: 1920, n
   assert.throws(() => Model.validate(badMode), /mode/, 'the mode must be song or pattern');
 }
 {
+// Tracker clips: their own kind, a 1 MiB module limit, at most 128 order positions.
+const { project } = audioProject();
+const tk = { kind: 'tracker', song: Buffer.from('M.K. tracker module').toString('base64'), mode: 'pattern', start: 3, end: 4, frames: 338688 };
+project.tracks[0].clips.push(clip({ audio: { ...tk } }));
+const valid = Model.validate(project);
+assert.deepEqual({ ...valid.tracks[0].clips[0].audio }, tk, 'a tracker clip validates and keeps its fields');
+
+const fits = structuredClone(project);
+fits.tracks[0].clips[0].audio.song = Buffer.alloc(600 * 1024).toString('base64');
+assert.equal(Model.validate(fits).tracks[0].clips[0].audio.kind, 'tracker', 'a 600 KiB module is above the RB-338 limit but fits a tracker clip');
+
+const big = structuredClone(project);
+big.tracks[0].clips[0].audio.song = Buffer.alloc(1024 * 1024 + 1).toString('base64');
+assert.throws(() => Model.validate(big), /1 MiB/, 'a tracker module is limited to 1 MiB');
+
+const far = structuredClone(project);
+far.tracks[0].clips[0].audio.start = 128;
+far.tracks[0].clips[0].audio.end = 129;
+assert.throws(() => Model.validate(far), /128/, 'a tracker clip ends at order position 128 at most');
+
+const unknown = structuredClone(project);
+unknown.tracks[0].clips[0].audio.kind = 'sid';
+assert.throws(() => Model.validate(unknown), /kind/, 'an unknown clip kind is still rejected');
+}
+{
   const v3 = Model.create('V3');
   assert.equal(v3.version, 3, 'a new project stays v3');
   const bad = structuredClone(v3);

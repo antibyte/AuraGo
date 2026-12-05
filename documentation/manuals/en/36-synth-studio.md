@@ -10,15 +10,16 @@ guide](../../synth-studio.md).
 
 ## Table of Contents
 1. [Opening Synth Studio](#opening-synth-studio)
-2. [The Six Workspace Modes](#the-six-workspace-modes)
+2. [The Seven Workspace Modes](#the-seven-workspace-modes)
 3. [The Library Drawer](#the-library-drawer)
 4. [Knobs, Faders and Curves](#knobs-faders-and-curves)
 5. [The Master Strip](#the-master-strip)
 6. [Strudel Live Coding](#strudel-live-coding)
-7. [Musical Tools](#musical-tools)
-8. [MIDI Keyboard and Files](#midi-keyboard-and-files)
-9. [Saving and Exporting](#saving-and-exporting)
-10. [When No Sound Comes Out](#when-no-sound-comes-out)
+7. [The Tracker](#the-tracker)
+8. [Musical Tools](#musical-tools)
+9. [MIDI Keyboard and Files](#midi-keyboard-and-files)
+10. [Saving and Exporting](#saving-and-exporting)
+11. [When No Sound Comes Out](#when-no-sound-comes-out)
 
 ---
 
@@ -27,21 +28,21 @@ guide](../../synth-studio.md).
 Open **Synth Studio** from the start menu, in the category **Creative**. The window opens maximized.
 
 A compact two-bar shell keeps core controls continuously in view: the top header embeds the project title, mode tabs
-(**Arrange**, **Sound design**, **Perform**, **Mixer**, **Strudel**, **RB-338**, switchable via `Alt+1`–`Alt+6`), the
+(**Arrange**, **Sound design**, **Perform**, **Mixer**, **Strudel**, **RB-338**, **Tracker**, switchable via `Alt+1`–`Alt+7`), the
 **Library** drawer and floating **MIDI** popover toggles, and file/export actions. Directly below sits the transport bar
 with play, pause, stop and record, LCD readout, tempo, metronome, loop range, a global **Active track** switcher with M/S
-toggles, undo/redo, analyser and **Master**. Both **Strudel** and **RB-338** hide the global arrangement transport so their
+toggles, undo/redo, analyser and **Master**. **Strudel**, **RB-338** and **Tracker** hide the global arrangement transport so their
 specialized surfaces fill the viewport. Space plays and pauses, `Alt+L` toggles the library, Ctrl/Cmd+S saves, Ctrl/Cmd+Z
 undoes, and `Esc` dismisses open overlays.
 
-A project uses 4/4 and a constant 40–240 BPM tempo with up to sixteen tracks (including percussion or rendered RB-338 clips).
+A project uses 4/4 and a constant 40–240 BPM tempo with up to sixteen tracks (including percussion or rendered RB-338 or Tracker clips).
 The **demo** button loads "Neon Sketch", a synthwave song in A minor at 112 BPM over 32 bars; the Electronic, Chill and
 Retro templates are sixteen-bar compositions that start paused. Hiding the browser tab pauses playback; minimizing only the
 Desktop window keeps it running.
 
-## The Six Workspace Modes
+## The Seven Workspace Modes
 
-Switch between six focused, viewport-locked workbenches from the header mode bar:
+Switch between seven focused, viewport-locked workbenches from the header mode bar:
 
 | Mode | What it is for |
 |------|----------------|
@@ -51,6 +52,7 @@ Switch between six focused, viewport-locked workbenches from the header mode bar
 | **Mixer** | Horizontal console of vertical track channel strips (faders, pan, sends, M/S, FX jump) docked beside the **Master** panel. |
 | **Strudel** | Full-height live-coding editor with a collapsible clickable **Reference** snippet sidebar. |
 | **RB-338** | Dual-303/808/909 rack opening in a single-screen **Focus View** (focused machine + 4-channel live mixer strip + Master & tabbed FX) with a persisted 1-click toggle to **Full Rack**. |
+| **Tracker** | ProTracker MOD editor (4, 6 or 8 channels) and a player for Amiga and PC module formats, with Demos and Send to Arrange; see [The Tracker](#the-tracker). |
 
 Double-click an empty track lane to create a clip, and select a clip to edit notes in the piano roll or percussion grid;
 enable **Scale only** in melodic clips to fold non-scale rows away.
@@ -139,6 +141,87 @@ autoplay is blocked, click the sound button shown in the workbench. Errors appea
 the evaluator; fixing the code and running it starts a fresh instance. The evaluator has an opaque sandbox
 origin and cannot read the Desktop's DOM, storage, credentials or API responses. Strudel and its integration
 are AGPL-3.0-or-later.
+
+## The Tracker
+
+The **Tracker** mode (`Alt+7`) edits ProTracker MOD files and plays the classic Amiga and PC module
+formats. Original players run as WebAssembly in the browser: libopenmpt with a small AuraGo edit
+extension, and the HivelyTracker replayer. A switch in the toolbar selects **Editor** or
+**Player**. The global arrangement transport is hidden in this mode. Starting Tracker playback
+stops Arrange, Strudel and RB-338 playback, and starting any of those stops the Tracker.
+
+**Editor.** The editor works on MOD files with 4, 6 or 8 channels.
+- Left: the order list, with up to 128 positions, insert, delete and duplicate, song length and
+restart position.
+- Centre: the 64-row pattern grid, with mute, solo and a VU meter per channel.
+- Right: the sample list with the inspector (name, volume 0–64, finetune -8..+7, loop start and
+length).
+- Transport strip: Play song, Play pattern, Stop, the edit LED, POS/PAT/ROW, speed, BPM, octave,
+edit step, the Amiga model (A500 or A1200), stereo separation and volume.
+- Drawer at the bottom: the sample editor, the sample browser and the effect reference.
+
+| Key | Action |
+|-----|--------|
+| `Z S X D C V G B H N J M` | Notes of the current octave |
+| `Q 2 W 3 E R 5 T 6 Y 7 U`, `I 9 O 0 P` | Notes of the next two octaves |
+| Hex digits | Sample, effect and parameter columns |
+| Arrows, `Tab` / `Shift+Tab` | Move the cursor, next or previous channel |
+| `PgUp` / `PgDn`, `Home` / `End` | 16 rows, first or last row |
+| `Delete`, `Insert`, `Backspace` | Clear the field, insert a row, delete a row |
+| `Space`, `Shift+Space` | Play or stop, play the pattern |
+| `Esc` | Edit mode on or off (an open popover closes first) |
+| Numpad `+` / `-` | Octave up or down |
+| `Shift`+arrows, `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Select a block, copy, cut, paste |
+| `Ctrl+Up` / `Ctrl+Down` (with `Shift`: an octave) | Transpose the block by a semitone |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo or redo (200 steps) |
+
+Keys never fire while a text field has focus. With edit mode on, a note is written into the cell
+and the cursor moves by the edit step; with edit mode off, keys only play the note. A connected
+MIDI keyboard enters notes too.
+
+**Samples.** The sample editor offers zoom, selection, draggable loop markers, crop,
+cut/copy/paste, silence, normalize, reverse, fades, gain, halve rate and "tune to C-3".
+- It imports WAV, IFF 8SVX and raw 8-bit, converts them to 8-bit with dither and truncates them at
+131,070 bytes with a notice. It exports WAV and 8SVX.
+- **Record instrument** turns a Synth Studio preset into a sample that plays at its original pitch
+on C-3.
+- The sample browser lists the classic ST-01..ST-10 sample disks from Aminet: click a sample to
+hear it, and **Use** puts it into the selected slot with its loop.
+
+**Player.** The Player opens:
+- the MOD family, OctaMED, Oktalyzer, DigiBooster, S3M, XM, IT and the other formats libopenmpt
+reads;
+- AHX and HVL.
+
+It shows format, title, message, channels, subsongs and duration. It has play, pause, stop,
+subsong select, seek (libopenmpt formats only), loop, a read-only pattern view, VU meters, an
+oscilloscope, the Amiga filter and stereo separation, WAV export of the current subsong (at most
+15 minutes), **Open in Editor** for MODs with at most eight channels, and a list of recent files.
+
+**UADE:** Exotic Amiga formats such as Future Composer, TFMX, Hippel, Delta Music and Sonic Arranger
+play through UADE (GPL-2.0-or-later). When a format needs a second file, for example TFMX
+`mdat.*` with `smpl.*`, the Player reads it from the same Desktop folder or from the files you
+uploaded together, and names it if it is missing.
+
+**Demos.** **Demos** loads one of five original modules: "Copper Bars", "Warehouse 92",
+"Crystal Keep" and "Quiet Pixels" with four channels each, and "Eight Lanes" with eight channels.
+They are all mastered to the same loudness.
+
+**Send to Arrange.** Renders the whole song or the current pattern into a clip on an audio track
+named "Tracker", after asking whether the project tempo should follow the module.
+- The clip keeps the module (at most 1 MiB) and renders again when the project opens.
+- WAV and stem export include it.
+- **Edit in Tracker** on the clip opens the module in the editor.
+
+**Files and limits.**
+- Open and save use the Desktop file dialogs (folder `Documents/Synth Studio`); upload, download
+and drag-and-drop work as well.
+- The editor takes 15-sample SoundTracker, M.K., M!K!, FLT4, FLT8 and 4CHN/6CHN/8CHN files. Other
+formats and MODs with more than eight channels open in the Player.
+- Saving writes canonical M.K., M!K!, 6CHN or 8CHN files.
+- `.mod` files do not open from the Desktop by double-click, because `go.mod` uses the same
+extension.
+- An unsaved module stays as a draft in this browser and is offered when the window opens again.
 
 ## Musical Tools
 
@@ -229,6 +312,9 @@ The export menu offers WAV, MIDI and stems.
 | The export is silent or cuts off | WAV renders one finite arrangement pass and adds an effect tail; the transport loop and the metronome are not exported. The complete render is limited to five minutes, 12,000 notes and 256 overlapping voices. |
 | Nothing can be saved | In read-only Desktop mode, opening and playing work but editing, recording and saving are switched off. |
 | Your own synth is missing in another browser | Saved synths are browser-local. A project from another browser opens anyway and keeps its track, but the synth shows as "Missing synth" until you design it again there. |
+| The Tracker shows an engine notice | The WebAssembly engine could not be loaded. Reload the page; the rest of Synth Studio keeps working. |
+| A module opens in the Player instead of the Editor | The Editor takes ProTracker MODs with 4, 6 or 8 channels; other formats and MODs with more channels are play-only. |
+| Send to Arrange refuses the module | A Tracker clip stores the module, which may be at most 1 MiB. |
 
 ---
 

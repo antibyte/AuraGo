@@ -400,6 +400,9 @@ body[data-theme="fruity"] .ss-app { --ss-key-radius: 7px; }
 .ss-app[data-mode=rb338] :is(.ss-workspace, .ss-transport, .ss-master-panel, .ss-midi-panel) { display: none !important; }
 .ss-app .ss-rb338-workbench { display: none; }
 .ss-app[data-mode=rb338] .ss-rb338-workbench:not([hidden]) { display: block; flex: 1; min-height: 0; overflow: auto; }
+.ss-app[data-mode=tracker] :is(.ss-workspace, .ss-transport, .ss-master-panel, .ss-midi-panel) { display: none !important; }
+.ss-app .ss-tk-workbench { display: none; }
+.ss-app[data-mode=tracker] .ss-tk-workbench:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
 .ss-editor-icon-btn { min-width: 28px; min-height: 24px !important; padding: 0 6px !important; font-size: 12px !important; }
 .ss-roll-playhead { width: 2px; background: var(--ss-phosphor); box-shadow: 0 0 8px var(--ss-phosphor-glow); }
 

@@ -1,0 +1,52 @@
+[
+  {
+    "file": "copper-bars.mod",
+    "title": "Copper Bars",
+    "style": "Demoscene intro",
+    "channels": 4,
+    "seconds": 61.4,
+    "lufs": -15.96,
+    "truePeak": -5.17,
+    "sha256Render": "deeb5e26cfede4088b834c6154631e930edf539cd6df157486b3e3880e89b42d"
+  },
+  {
+    "file": "warehouse-92.mod",
+    "title": "Warehouse 92",
+    "style": "1992 rave",
+    "channels": 4,
+    "seconds": 62.5,
+    "lufs": -16.01,
+    "truePeak": -2.63,
+    "sha256Render": "8da5e489757f260ca376e6d111e10ee6e64cb1b4a95f9fee2064322ca484fac0"
+  },
+  {
+    "file": "crystal-keep.mod",
+    "title": "Crystal Keep",
+    "style": "Game title theme",
+    "channels": 4,
+    "seconds": 56,
+    "lufs": -16,
+    "truePeak": -3.61,
+    "sha256Render": "c5f03af58765af92349875e228f952648868b15f0aa9f5faacaaddee7f4c27af"
+  },
+  {
+    "file": "quiet-pixels.mod",
+    "title": "Quiet Pixels",
+    "style": "Chip ballad",
+    "channels": 4,
+    "seconds": 70,
+    "lufs": -16.04,
+    "truePeak": -7.29,
+    "sha256Render": "f939806cb1f86af2084719d91fd20828dd29f9e2dcd3fd296ccc4b16ddacffec"
+  },
+  {
+    "file": "eight-lanes.mod",
+    "title": "Eight Lanes",
+    "style": "8-channel synth pop",
+    "channels": 8,
+    "seconds": 65.1,
+    "lufs": -16,
+    "truePeak": -3.96,
+    "sha256Render": "eb20ab95c4e9d982bd86ab40427ce3a7b5007c4795855811e84773668fc9d6e4"
+  }
+]

@@ -1,7 +1,7 @@
 (function () {
     'use strict';
-    const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338'];
-    const MODE_NAME = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mix', strudel: 'strudel', rb338: 'rb338' };
+    const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker'];
+    const MODE_NAME = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mix', strudel: 'strudel', rb338: 'rb338', tracker: 'tracker' };
     const PERFORM_TABS = ['stage', 'compose'];
 
     function create(root, options) {
@@ -120,6 +120,12 @@
         rb338.hidden = true;
         root.insertBefore(rb338, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
         let rbActive = false;
+        const tracker = document.createElement('section');
+        tracker.className = 'ss-tk-workbench';
+        tracker.dataset.trackerPanel = '';
+        tracker.hidden = true;
+        root.insertBefore(tracker, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
+        let tkActive = false;
 
         const save = () => { try { localStorage.setItem(key, JSON.stringify(view)); } catch (_) { /* private mode */ } };
 
@@ -191,6 +197,12 @@
             if (rbOn !== rbActive) {
                 rbActive = rbOn;
                 if (started && typeof options.onRb338 === 'function') options.onRb338(rbOn);
+            }
+            const tkOn = view.panel === 'tracker';
+            tracker.hidden = !tkOn;
+            if (tkOn !== tkActive) {
+                tkActive = tkOn;
+                if (started && typeof options.onTracker === 'function') options.onTracker(tkOn);
             }
             root.querySelectorAll('[data-action="library"]').forEach(b => b.setAttribute('aria-expanded', String(view.library)));
         }
@@ -318,8 +330,10 @@
             mixer,
             strudel,
             rb338,
+            tracker,
             welcome,
             isRb338: () => rbActive,
+            isTracker: () => tkActive,
             setClip(value) { const next = !!value; if (next !== hasClip) { hasClip = next; render(); } },
             toggleLibrary(force) { view.library = typeof force === 'boolean' ? force : !view.library; render(); save(); },
             toggleQuickStrip(force) { view.quickStrip = typeof force === 'boolean' ? force : !view.quickStrip; render(); save(); },

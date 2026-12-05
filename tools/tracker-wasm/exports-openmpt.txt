@@ -1,0 +1,15 @@
+# openmpt.wasm only (plan 0 contract a, openmpt set).
+tk_probe
+tk_get_num_orders
+tk_get_order_pattern
+tk_get_num_patterns
+tk_get_pattern_rows
+tk_format_pattern
+tk_mod_set_cell
+tk_mod_set_orders
+tk_mod_set_sample
+tk_mod_set_sample_props
+tk_mod_set_initial_tempo
+tk_mod_play_pattern
+tk_mod_play_note
+tk_mod_stop_note

@@ -19,8 +19,8 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	html := readDesktopAssetText(t, "desktop.html")
 	html = regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(html, "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
-	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/desktop-app-synth-studio.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-modern.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-rb338.css"><style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)
-	scripts := []string{"/synth-shell.js", "/js/desktop/apps/writer-session.js", "/js/vendor/synth-studio/gm-data.js", "/js/desktop/apps/synth-studio-presets.js", "/js/desktop/apps/synth-studio-designer.js", "/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js", "/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-fx.js", "/js/desktop/apps/synth-studio-music.js", "/js/desktop/apps/synth-studio-voices.js", "/js/desktop/apps/synth-studio-audio.js", "/js/desktop/apps/synth-studio-export.js", "/js/desktop/apps/synth-studio-midi.js", "/js/desktop/apps/synth-studio-storage.js", "/js/desktop/apps/synth-studio-editor.js", "/js/desktop/apps/synth-studio-controls.js", "/js/desktop/apps/synth-studio-curves.js", "/js/desktop/apps/synth-studio-workspace.js", "/js/desktop/apps/synth-studio-compose.js", "/js/desktop/apps/synth-studio-performance.js", "/js/desktop/apps/synth-studio-stage.js", "/js/desktop/apps/synth-studio-rb338-model.js", "/js/desktop/apps/synth-studio-rb338-host.js", "/js/desktop/bundles/synth-studio-rb338.bundle.js", "/js/desktop/apps/synth-studio.js", "/testdata/synth-studio-fixture.js"}
+	html = strings.Replace(html, "</head>", `<link rel="stylesheet" href="/css/desktop-app-synth-studio.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-modern.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-rb338.css"><link rel="stylesheet" href="/css/desktop-app-synth-studio-tracker.css"><style>body{margin:0}.vd-shell{height:100vh}</style></head>`, 1)
+	scripts := []string{"/synth-shell.js", "/js/desktop/apps/writer-session.js", "/js/vendor/synth-studio/gm-data.js", "/js/desktop/apps/synth-studio-presets.js", "/js/desktop/apps/synth-studio-designer.js", "/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js", "/js/desktop/apps/synth-studio-model.js", "/js/desktop/apps/synth-studio-fx.js", "/js/desktop/apps/synth-studio-music.js", "/js/desktop/apps/synth-studio-voices.js", "/js/desktop/apps/synth-studio-audio.js", "/js/desktop/apps/synth-studio-export.js", "/js/desktop/apps/synth-studio-midi.js", "/js/desktop/apps/synth-studio-storage.js", "/js/desktop/apps/synth-studio-editor.js", "/js/desktop/apps/synth-studio-controls.js", "/js/desktop/apps/synth-studio-curves.js", "/js/desktop/apps/synth-studio-workspace.js", "/js/desktop/apps/synth-studio-compose.js", "/js/desktop/apps/synth-studio-performance.js", "/js/desktop/apps/synth-studio-stage.js", "/js/desktop/apps/synth-studio-rb338-model.js", "/js/desktop/apps/synth-studio-rb338-host.js", "/js/desktop/bundles/synth-studio-rb338.bundle.js", "/js/desktop/apps/synth-studio-tracker-abi.js", "/js/desktop/apps/synth-studio-tracker-model.js", "/js/desktop/apps/synth-studio-tracker-host.js", "/js/desktop/bundles/synth-studio-tracker.bundle.js", "/js/desktop/apps/synth-studio.js", "/testdata/synth-studio-fixture.js"}
 	var tags strings.Builder
 	scripts = append([]string{"/js/desktop/apps/synth-studio-strudel.js"}, scripts...)
 	for _, path := range scripts {
@@ -47,8 +47,9 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	defer srv.Close()
 	// The page context carries one deadline for the whole run. The demo holds 138
 	// clips and the responsive pass renders the arrangement twelve times, so the
-	// budget has to cover the complete flow.
-	page := newSmokeBrowser(t).MustPage().Timeout(180 * time.Second)
+	// budget has to cover the complete flow. The Tracker section adds a wasm
+	// engine boot and an audible playback check.
+	page := newSmokeBrowser(t).MustPage().Timeout(300 * time.Second)
 	defer func() {
 		_, _ = page.Eval(`()=>{for(const id of [...SynthStudioApp.instances.keys()])SynthStudioApp.dispose(id)}`)
 		_ = page.Close()
@@ -588,6 +589,138 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustElement(".ss-rb338-workbench .ss-rb-demomenu [role=menuitem]").MustClick()
 	waitForJSBool(t, page, `()=>(document.querySelector('.ss-rb338-workbench [data-rb-docstate]')?.textContent||'').startsWith(`+fmt.Sprintf("%q", rbDemos)+`)`)
 	check("RB-338 demo menu loads the first demo", `()=>fixtureErrors.length===0&&document.querySelector('.ss-rb338-workbench .ss-rb-demomenu').hidden`)
+	// ---- Tracker ----
+	// libopenmpt runs in an AudioWorklet. A note typed on the ProTracker keyboard must reach the
+	// MOD model and the running engine, and the pattern must play audibly.
+	for _, asset := range []string{"/js/vendor/tracker/openmpt.wasm", "/js/desktop/apps/synth-studio-tracker-worklet.js", "/js/desktop/apps/synth-studio-tracker-abi.js"} {
+		resp, err := http.Get(srv.URL + asset)
+		if err != nil {
+			t.Fatal(err)
+		}
+		size := resp.ContentLength
+		_ = resp.Body.Close()
+		if resp.StatusCode != http.StatusOK || size == 0 {
+			t.Fatalf("%s is not served: status %d, length %d", asset, resp.StatusCode, size)
+		}
+	}
+	tkWait := func(name, js string) {
+		deadline := time.Now().Add(30 * time.Second)
+		for !page.MustEval(js).Bool() {
+			if time.Now().After(deadline) {
+				t.Fatalf("Tracker: %s timed out (state %s)", name, page.MustEval(`()=>document.querySelector('.ss-tk')?.dataset.tkState||'missing'`).Str())
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+	}
+	tkKey := func(key, code string, vk int) {
+		for _, typ := range []proto.InputDispatchKeyEventType{proto.InputDispatchKeyEventTypeKeyDown, proto.InputDispatchKeyEventTypeKeyUp} {
+			if err := (proto.InputDispatchKeyEvent{Type: typ, Key: key, Code: code, WindowsVirtualKeyCode: vk}).Call(page); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	check("Tracker tab is offered", `()=>!!document.querySelector('[data-work-tab=tracker]')`)
+	page.MustElement("[data-work-tab=tracker]").MustClick()
+	tkWait("engine boot", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')||document.querySelector('.ss-tk')?.dataset.tkState==='error'`)
+	check("Tracker engine is ready and the arrangement transport is hidden", `()=>fixtureErrors.length===0&&!!document.querySelector('.ss-tk[data-tk-ready]')&&document.querySelector('.ss-tk').dataset.tkView==='editor'&&[...document.querySelectorAll('.ss-transport')].every(e=>getComputedStyle(e).display==='none')`)
+	page.MustEval(`async()=>{const M=SynthStudioTrackerModel,s=M.emptySong({channels:4}),pcm=new Int8Array(64);for(let i=0;i<64;i++)pcm[i]=i<32?100:-100;Object.assign(s.samples[0],{name:'square',pcm,volume:64,finetune:0,loopStart:0,loopLength:64});return await synthInstance().tracker().openBytes(M.serialize(s),'tk-browser.mod',{view:'editor'})}`)
+	tkWait("editor reload", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')&&synthInstance().tracker().song().samples[0].name==='square'`)
+	page.MustElement(`.ss-tk [data-tk-cell][data-row="0"][data-ch="0"][data-field="note"]`).MustClick()
+	tkKey("Escape", "Escape", 27)
+	check("Esc switches the Tracker to edit mode", `()=>document.querySelector('.ss-tk [data-tk-action=record]').getAttribute('aria-pressed')==='true'`)
+	tkKey("z", "KeyZ", 90)
+	tkWait("note in the model", `()=>{const c=SynthStudioTrackerModel.decodeCell(synthInstance().tracker().song().patterns[0][0]);return c.note===13&&c.sample===1}`)
+	tkWait("note in the engine", `async()=>{const l=synthInstance().tracker().live();if(!l)return false;const t=await l.patternText(0);return String(t[0][0]).startsWith('C-5')}`)
+	check("the typed note shows in the grid", `()=>document.querySelector('.ss-tk [data-tk-cell][data-row="0"][data-ch="0"][data-field="note"]').textContent==='C-2'`)
+	tkWait("note preview fades", `()=>document.querySelector('.ss-tk').dataset.tkPeak==='0'`)
+	page.MustElement(".ss-tk [data-tk-action=play-pattern]").MustClick()
+	tkWait("pattern playback starts", `()=>synthInstance().tracker().isPlaying()`)
+	tkWait("audible pattern playback", `()=>document.querySelector('.ss-tk').dataset.tkPeak==='1'`)
+	check("Tracker plays without errors", `()=>fixtureErrors.length===0&&synthInstance().tracker().isPlaying()`)
+	page.MustElement(".ss-tk [data-tk-action=stop]").MustClick()
+	tkKey("Escape", "Escape", 27)
+	check("Esc leaves edit mode", `()=>document.querySelector('.ss-tk [data-tk-action=record]').getAttribute('aria-pressed')==='false'`)
+	// Plan 4: the Player opens a self-built AHX (THX v0) module, HivelyTracker plays it, and the player's
+	// own analyser peak proves the signal. The 72 bytes equal buildTestAhx in scripts/test-synth-studio-tracker.mjs.
+	{
+		plWait := func(name, cond string) {
+			t.Helper()
+			check(name, `async()=>{const ok=()=>{try{return !!(`+cond+`)}catch(e){return false}};const end=Date.now()+20000;while(Date.now()<end){if(ok())return true;await new Promise(r=>setTimeout(r,50))}return ok()}`)
+		}
+		check("the player module is in the tracker bundle", `()=>typeof SynthStudioTrackerPlayer==='object'&&typeof SynthStudioTrackerPlayer.create==='function'`)
+		page.MustElement("[data-work-tab=tracker]").MustClick()
+		plWait("the tracker panel is shown", `!document.querySelector('[data-tracker-panel]').hidden&&!!document.querySelector('.ss-tk')`)
+		page.MustEval(`async()=>{
+			const head=[84,72,88,0,0,60,128,1,0,0,4,1,1,0],pos=[1,0,0,0,0,0,0,0],trk=[100,16,0,100,16,0,100,16,0,100,16,0];
+			const ins=[64,3,1,64,1,64,200,1,0,0,0,0,0,0,0,0,32,32,0,0,1,1,1,0,0,0],txt=s=>[...s].map(c=>c.charCodeAt(0)).concat([0]);
+			const ahx=Uint8Array.from([...head,...pos,...trk,...ins,...txt('TK test'),...txt('saw')]);
+			if(ahx.length!==72)throw new Error('AHX fixture is '+ahx.length+' bytes');
+			await synthInstance().tracker().openBytes(ahx,'tk-test.ahx',{view:'player'});
+		}`)
+		plWait("the player opens the AHX module with the hvl engine", `document.querySelector('.ss-tk-player').dataset.tkPlState==='ready'&&document.querySelector('.ss-tk-player').dataset.tkPlEngine==='hvl'`)
+		check("the info panel shows the AHX module", `()=>{const p=document.querySelector('.ss-tk-player'),q=k=>p.querySelector('[data-tk-pl-info='+k+']').textContent;return document.querySelector('.ss-tk').dataset.tkView==='player'&&q('engine')==='hvl'&&q('title')==='TK test'&&q('channels')==='4'&&q('duration')==='--:--'&&[...p.querySelectorAll('[data-tk-pl-info=names] li')].map(e=>e.textContent).join()==='saw'&&p.querySelector('[data-tk-pl=seek]').hidden&&p.querySelector('[data-tk-pl=filter]').disabled&&p.querySelector('[data-tk-action=pl-open-editor]').disabled}`)
+		page.MustElement(".ss-tk-player [data-tk-pl=loop]").MustClick()
+		page.MustElement(".ss-tk-player [data-tk-action=pl-play]").MustClick()
+		plWait("the AHX module is audible in the player", `document.querySelector('.ss-tk-player').dataset.tkPeak==='1'&&document.querySelector('.ss-tk-player').dataset.tkPlState==='playing'`)
+		page.MustElement(".ss-tk-player [data-tk-action=pl-stop]").MustClick()
+		plWait("stop ends player playback", `document.querySelector('.ss-tk-player').dataset.tkPlState==='ready'`)
+		page.MustElement("[data-tk-action=view-editor]").MustClick()
+		plWait("the editor view is back", `document.querySelector('.ss-tk').dataset.tkView==='editor'`)
+		check("the player check leaves no browser errors", `()=>fixtureErrors.length===0`)
+	}
+	// Plan 5: the GPL assets are served, UADE renders a self-built AHX song (plan 1's 72-byte tune,
+	// position repeated 128 times) in the render Worker, and discover names the companion file a
+	// TFMX song asks for (its mdat carries the two Check2 offsets, like p5TfmxMdat). Everything goes
+	// through SynthStudioTrackerHost (spec 9.2).
+	{
+		for _, asset := range []string{"/js/vendor/tracker/uade.wasm", "/js/vendor/tracker/uade-players.bin", "/js/vendor/tracker/sources.zip"} {
+			res, err := http.Get(srv.URL + asset)
+			if err != nil {
+				t.Fatalf("GET %s: %v", asset, err)
+			}
+			res.Body.Close()
+			if res.StatusCode != http.StatusOK {
+				t.Fatalf("GET %s: status %d", asset, res.StatusCode)
+			}
+		}
+		page.MustEval(`async()=>{
+			const b=Uint8Array.from([84,72,88,0,0,60,128,1,0,0,4,1,1,0,1,0,0,0,0,0,0,0,100,16,0,100,16,0,100,16,0,100,16,0,64,3,1,64,1,64,200,1,0,0,0,0,0,0,0,0,32,32,0,0,1,1,1,0,0,0,84,75,32,116,101,115,116,0,115,97,119,0]);
+			const n=128,off=52+8*n,head=Array.from(b.subarray(0,14)),pos=[];
+			head[4]=off>>8;head[5]=off&255;head[6]=128|(n>>8);head[7]=n&255;
+			for(let i=0;i<n;i++)pos.push(...b.subarray(14,22));
+			const ahx=Uint8Array.from([...head,...pos,...b.subarray(22)]);
+			const rend=SynthStudioTrackerHost.renderer();
+			const r=await rend.render({engine:'uade',bytes:ahx,name:'AHX.tktest',files:[],maxSeconds:2});
+			const dv=new DataView(r.wav);let peak=0;
+			for(let o=44;o+1<dv.byteLength;o+=2)peak=Math.max(peak,Math.abs(dv.getInt16(o,true)));
+			const mdat=new Uint8Array(2048);[...'TFMX-SONG by'].forEach((c,i)=>{mdat[i]=c.charCodeAt(0)});mdat[1538]=6;mdat[1539]=8;mdat[2046]=6;mdat[2047]=16;
+			const missing=await rend.discover({bytes:mdat,name:'mdat.tktest',files:[]});
+			window.__p5={frames:r.frames,peak,engine:r.info.engine,missing:missing.join(',')};
+		}`)
+		check("UADE renders a self-built AHX song in the render Worker", `()=>!!window.__p5&&window.__p5.engine==='uade'&&window.__p5.frames===88200&&window.__p5.peak>0`)
+		check("UADE discover names the TFMX companion file", `()=>window.__p5.missing.split(',').includes('smpl.tktest')`)
+		check("the UADE check leaves no browser errors", `()=>fixtureErrors.length===0`)
+	}
+	// Plan 6: a demo from the Demos menu plays, then Send to Arrange adds a rendered Tracker clip.
+	tkFirst := page.MustEval(`async()=>{const l=await (await fetch('/js/desktop/apps/tracker-demos/demos.json')).json();return l.length===5?l[0].title:''}`).Str()
+	if tkFirst == "" {
+		t.Fatal("tracker-demos/demos.json must list five demos")
+	}
+	page.MustElement("[data-work-tab=tracker]").MustClick()
+	tkWait("Tracker ready for the demo", `()=>!!document.querySelector('.ss-tk[data-tk-ready]')`)
+	page.MustEval(`()=>{const r=document.querySelector('.ss-tk');if(r.dataset.tkView!=='editor')r.querySelector('[data-tk-action="view-editor"]').click()}`)
+	page.MustElement(`.ss-tk [data-tk-action="demos"]`).MustClick()
+	page.MustElement(`.ss-tk [data-tk-demomenu] [role=menuitem]`).MustClick()
+	tkWait("demo loaded", `()=>synthInstance().tracker()?.song?.()?.name===`+fmt.Sprintf("%q", tkFirst))
+	page.MustElement(`.ss-tk [data-tk-action="play-song"]`).MustClick()
+	tkWait("demo audible", `()=>document.querySelector('.ss-tk').dataset.tkPeak==='1'`)
+	check("Tracker demo from the Demos menu plays with signal", `()=>fixtureErrors.length===0&&synthInstance().tracker().isPlaying()`)
+	page.MustElement(`.ss-tk [data-tk-action="stop"]`).MustClick()
+	page.MustElement(`.ss-tk [data-tk-action="send-arrange"]`).MustClick()
+	page.MustElement(`.ss-tk [data-tk-arrmenu] [data-tk-arr="song"]`).MustClick()
+	tkWait("Tracker clip rendered", `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='Tracker');const c=t&&t.clips.find(x=>x.audio&&x.audio.kind==='tracker');const b=c&&SynthStudioTrackerHost.clips.buffer(c);if(!b)return fixtureErrors.length>0;let m=0;for(let k=0;k<b.numberOfChannels;k++){const d=b.getChannelData(k);for(let i=0;i<d.length;i+=7)m=Math.max(m,Math.abs(d[i]))}window.tkClipPeak=m;return true}`)
+	check("Send to Arrange adds an audio track 'Tracker' with a rendered tracker clip", `()=>{const p=synthInstance().project(),t=p.tracks.find(x=>x.instrument==='audio'&&x.name==='Tracker'),c=t&&t.clips[t.clips.length-1];return fixtureErrors.length===0&&p.version===4&&!!c&&c.audio.kind==='tracker'&&c.audio.mode==='song'&&c.audio.start===0&&c.audio.end===synthInstance().tracker().song().length&&window.tkClipPeak>0}`)
+	// ---- Tracker end ----
 	page.MustElement("[data-work-tab=notes]").MustClick()
 	page.MustEval(`()=>{const w=document.querySelector('[data-app-id="synth-studio"]');w.classList.remove('maximized');w.style.width='420px';w.style.height='800px';w.style.left='8px';w.style.top='8px';}`)
 	page.MustElement("[data-work-tab=performance]").MustClick()

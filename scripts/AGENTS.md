@@ -112,6 +112,11 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   license notices, source ZIP and integrity manifest from the npm lock. `--check`
   regenerates in memory and compares without writing. Resolve inputs from the
   repository root; source archives include the integration and its build inputs.
+- Synth Studio Tracker:
+- `build-tracker-vendor.mjs` owns `ui/js/vendor/tracker/`: `--check` is fast, `--rebuild-check` does a full emsdk rebuild, and `--verify-sources` applies when UADE ships.
+- `build-tracker-samples.mjs [--check]` owns the ST-01..ST-10 pack.
+- `build-tracker-demos.mjs` builds the five demo MODs from `tracker-demos/<id>.mjs` with `tracker-demos/lib.mjs` (notation, synthesized kit, BS.1770-4 meter, Worker-equivalent render). `--pick` re-chooses the ST drum samples into `tracker-demos/picks.json`; run it after the ST pack changes. `--check` rebuilds in memory and compares the MOD bytes and `demos.json` (loudness and `sha256Render`). `--wav <dir>` writes the renders.
+- Tests live in `test-synth-studio-tracker.mjs`, one `p<plan>` section per area, and run with `npm run test:synth-studio`.
 - System World: `node scripts/build-system-world.js --check` verifies the pinned
   Three.js 0.186.1 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
   reproduces the meshopt companion from its hash-pinned BSD-3-Clause source;

@@ -64,6 +64,12 @@ ui/js/vendor/rb338/*.rbm binary
 ui/js/vendor/rb338/*.zip binary
 tools/rb338-wasm/tests/data/*.rbs binary
 ui/js/desktop/apps/rb338-demos/*.rbs binary
+tools/tracker-wasm/** text eol=lf
+ui/js/vendor/tracker/*.wasm binary
+ui/js/vendor/tracker/*.bin binary
+ui/js/vendor/tracker/*.zip binary
+ui/js/vendor/tracker/st/*.bin binary
+ui/js/desktop/apps/tracker-demos/*.mod binary
 internal/desktop/bundled_apps/nasscad/** text=auto eol=lf -whitespace
 internal/gamemaker/runtime/three-*.min.js text eol=lf -whitespace
 

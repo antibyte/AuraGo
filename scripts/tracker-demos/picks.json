@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "pack": "3852c38c0e77a9a6f38258ff16b2a1b1e8945d63c5c8c871ce66abc7f3028921",
+  "roles": {
+    "clap": {
+      "disk": "st-01",
+      "name": "Claps1",
+      "note": 13
+    },
+    "crash": {
+      "disk": "st-06",
+      "name": "longcrash",
+      "note": 13
+    },
+    "hat": {
+      "disk": "st-01",
+      "name": "HiHat1",
+      "note": 13
+    },
+    "hat#2": {
+      "disk": "st-01",
+      "name": "HiHat2",
+      "note": 13
+    },
+    "kick": {
+      "disk": "st-01",
+      "name": "BassDrum1",
+      "note": 13
+    },
+    "kick#2": {
+      "disk": "st-01",
+      "name": "BassDrum2",
+      "note": 13
+    },
+    "ohat": {
+      "synth": "ohat"
+    },
+    "snare": {
+      "disk": "st-01",
+      "name": "Snare1",
+      "note": 13
+    },
+    "snare#2": {
+      "disk": "st-01",
+      "name": "Snare2",
+      "note": 13
+    },
+    "tom": {
+      "disk": "st-04",
+      "name": "Tom1",
+      "note": 13
+    }
+  }
+}
