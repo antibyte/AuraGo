@@ -1,4 +1,4 @@
-// Unit tests for the WasBas JS runtime core (Part 0 §5, §6.6).
+// Unit tests for the WasBas JS runtime: core.js and console.js (Part 0 §5, §6.5, §6.6).
 // Run: node scripts/wasbas/test-runtime-unit.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const RUNTIME_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'ui', 'js', 'wasbas', 'runtime');
-for (const name of ['core.js']) {
+for (const name of ['core.js', 'console.js']) {
   const filename = path.join(RUNTIME_DIR, name);
   vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
 }
@@ -15,6 +15,7 @@ for (const name of ['core.js']) {
 const R = globalThis.WasBasRuntime;
 const SCRATCH = 16;
 const CORE_IMPORTS = ['sleep', 'timer', 'slice', 'rt_error', 'end', 'math_sin', 'math_cos', 'math_tan', 'math_atan', 'math_exp', 'math_log', 'math_pow', 'fmt_f64', 'fmt_f32', 'parse_f64', 'res_i32', 'res_f64', 'res_str'];
+const CONSOLE_IMPORTS = ['print_str', 'print_zone', 'cls', 'locate', 'color', 'width', 'input_line', 'inkey'];
 
 const checks = [];
 function check(name, fn) {
@@ -25,6 +26,10 @@ function newHost(opts, maxPages) {
   const host = R.createHost(opts || {});
   host.bind({ memory: new WebAssembly.Memory({ initial: 1, maximum: maxPages || 16 }) });
   return host;
+}
+
+function show(host, text) {
+  host.wb.print_str(SCRATCH, host.writeStr(text));
 }
 
 check('formatDouble follows Part 0 §6.6', () => {
@@ -87,8 +92,10 @@ check('strings cross memory as UTF-16 code units; memory grows by pages', () => 
   assert.throws(() => host.writeStr('y'.repeat(200000)), (e) => e instanceof R.WasBasRuntimeError && e.number === 7 && e.stmt === -1);
 });
 
-check('the host provides the 18 core wb imports', () => {
-  assert.deepEqual(Object.keys(newHost().wb).sort(), [...CORE_IMPORTS].sort());
+check('the host provides the 26 wb imports', () => {
+  const names = Object.keys(newHost().wb).sort();
+  assert.equal(names.length, 26);
+  assert.deepEqual(names, [...CORE_IMPORTS, ...CONSOLE_IMPORTS].sort());
 });
 
 check('sleep always suspends and advances the virtual clock on perform', () => {
@@ -170,6 +177,139 @@ check('perform delivers input lines and ends with WasBasInputExhausted', () => {
   assert.equal(host.result.str, 'x');
   host.pending = { kind: 'input' };
   assert.throws(() => host.perform(), R.WasBasInputExhausted);
+});
+
+check('print writes to the screen and to the stdout stream', () => {
+  const host = newHost();
+  show(host, 'Hello\n');
+  assert.equal(host.console.stdout(), 'Hello\n');
+  assert.equal(host.console.render(), 'Hello\n');
+  assert.equal(host.console.touched, false);
+});
+
+check('print wraps after column 80 only when the next unit arrives', () => {
+  const host = newHost();
+  show(host, 'x'.repeat(80));
+  assert.equal(host.console.col, 81);
+  show(host, '\n');
+  show(host, 'z');
+  assert.equal(host.console.render(), 'x'.repeat(80) + '\nz\n');
+  const other = newHost();
+  show(other, 'x'.repeat(80) + 'y');
+  assert.equal(other.console.render(), 'x'.repeat(80) + '\ny\n');
+});
+
+check('a newline below row 25 scrolls the screen up', () => {
+  const host = newHost();
+  let text = '';
+  for (let i = 1; i <= 26; i++) text += 'L' + i + '\n';
+  show(host, text);
+  let want = '';
+  for (let i = 3; i <= 26; i++) want += 'L' + i + '\n';
+  assert.equal(host.console.render(), want);
+  assert.equal(host.console.stdout(), text);
+});
+
+check('tab prints spaces up to the next multiple of 8, at least one', () => {
+  const host = newHost();
+  show(host, 'a\tb\n\tx');
+  assert.equal(host.console.render(), 'a       b\n        x\n');
+});
+
+check('print_zone advances to the next 14-column zone or prints a newline', () => {
+  const host = newHost();
+  show(host, 'ab');
+  host.wb.print_zone();
+  show(host, 'c');
+  assert.equal(host.console.render(), 'ab' + ' '.repeat(12) + 'c\n');
+  const other = newHost();
+  show(other, 'x'.repeat(69));
+  other.wb.print_zone();
+  assert.equal(other.console.col, 71);
+  other.wb.print_zone();
+  assert.equal(other.console.row, 2);
+  assert.equal(other.console.stdout(), 'x'.repeat(69) + ' \n');
+});
+
+check('carriage return goes to column 1; control characters show as spaces', () => {
+  const host = newHost();
+  const bell = String.fromCharCode(7);
+  show(host, 'abc\rX\na' + bell + 'b');
+  assert.equal(host.console.render(), 'Xbc\na b\n');
+  assert.equal(host.console.stdout(), 'abc\rX\na' + bell + 'b');
+});
+
+check('locate, color and width validate, return 0 or 5, and set touched', () => {
+  const host = newHost();
+  const wb = host.wb;
+  assert.equal(wb.locate(3, 5), 0);
+  show(host, 'Q');
+  assert.equal(host.console.render(), '\n\n    Q\n');
+  assert.equal(host.console.touched, true);
+  assert.equal(wb.locate(0, 1), 5);
+  assert.equal(wb.locate(26, 1), 5);
+  assert.equal(wb.locate(-1, 81), 5);
+  assert.equal(wb.locate(-1, -1), 0);
+  assert.equal(host.console.row, 3);
+  assert.equal(host.console.col, 6);
+  assert.equal(wb.color(15, -1), 0);
+  assert.equal(host.console.fg, 15);
+  assert.equal(wb.color(16, 0), 5);
+  assert.equal(wb.color(-1, -2), 5);
+  assert.equal(host.console.fg, 15);
+  assert.equal(wb.width(60, -1), 5);
+  assert.equal(wb.width(80, 30), 5);
+  assert.equal(wb.width(40, -1), 0);
+  assert.equal(host.console.width, 40);
+  assert.equal(host.console.render(), '');
+  assert.equal(wb.width(80, 43), 0);
+  assert.equal(host.console.height, 43);
+  assert.equal(host.console.stdout(), 'Q');
+});
+
+check('render trims trailing spaces and trailing empty rows', () => {
+  const host = newHost();
+  show(host, 'ab   \n\n\n');
+  assert.equal(host.console.render(), 'ab\n');
+  assert.equal(newHost().console.render(), '');
+});
+
+check('cls clears the screen but not the stream', () => {
+  const host = newHost();
+  show(host, 'abc');
+  host.wb.cls();
+  assert.equal(host.console.render(), '');
+  show(host, 'Z');
+  assert.equal(host.console.render(), 'Z\n');
+  assert.equal(host.console.stdout(), 'abcZ');
+});
+
+check('lone surrogates become U+FFFD in stdout and screen', () => {
+  const host = newHost();
+  const fffd = String.fromCharCode(0xfffd);
+  const smile = String.fromCodePoint(0x1f600);
+  show(host, 'A' + String.fromCharCode(0xd83d) + '\n' + smile);
+  assert.equal(host.console.stdout(), 'A' + fffd + '\n' + smile);
+  assert.equal(host.console.render(), 'A' + fffd + '\n' + smile + '\n');
+});
+
+check('input_line suspends; perform echoes the line and res_str returns it', () => {
+  const host = newHost({ stdin: ['Bob'] });
+  assert.equal(host.wb.input_line(), 1);
+  assert.deepEqual(host.pending, { kind: 'input' });
+  host.perform();
+  assert.equal(host.console.stdout(), 'Bob\n');
+  assert.equal(host.console.render(), 'Bob\n');
+  assert.equal(host.readStr(SCRATCH, host.wb.res_str()), 'Bob');
+  assert.equal(host.wb.input_line(), 1);
+  assert.throws(() => host.perform(), R.WasBasInputExhausted);
+});
+
+check('inkey returns the next key code unit, then the empty string', () => {
+  const host = newHost({ keys: 'ab' });
+  assert.equal(host.readStr(SCRATCH, host.wb.inkey()), 'a');
+  assert.equal(host.readStr(SCRATCH, host.wb.inkey()), 'b');
+  assert.equal(host.wb.inkey(), 0);
 });
 
 let failed = 0;
