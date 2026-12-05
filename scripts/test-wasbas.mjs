@@ -186,6 +186,7 @@ async function main() {
     console.error('wasbas: runtime unit tests failed');
     process.exit(1);
   }
+  if (spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runner-unit.mjs')], { cwd: ROOT, stdio: 'inherit' }).status !== 0) { console.error('wasbas: runner unit tests failed'); process.exit(1); }
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'wasbas-'));
   const failures = [];
   let summary = { values: 0, cases: 0, runs: 0 };
