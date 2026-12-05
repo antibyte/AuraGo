@@ -9,7 +9,7 @@ The pinned llama.cpp build (`Build`, b9994) that local embeddings and the Chibi 
 - `build.go` (`Build`, the Docker image constants, `DockerImage`), `manifest.go` (`AssetSpec`, `WindowsCUDARuntimeID`, the runtime manifest, `Runtimes`, `RuntimeAsset`, `SupplementalAssets`), `server.go` (`FindServer`, `GPUVerified`, `LoopbackPort`, `RandomAPIKey`), `hardware.go` (`HardwareInfo`, `DetectHardware`, `DetectHardwareWith`) and `vulkan_loader_{windows,other}.go`.
 - Consumers: `internal/embeddings` (native and Docker llama.cpp; its wrappers, the Docker sidecar and `selectDockerModelMount` stay there) and `internal/chibisensei/chatrt` (the Chibi Sensei test chat runtime, its own install and process supervision).
 - `process*.go` and `logbuf.go` own native child lifetime and bounded logs for Chibi Sensei and SVG Generator. The Windows implementation uses `x/sys/windows` job objects.
-- `prepared.go` owns the receipt and cache path for a compatible 2048-pixel build. `svg_runtime*.go` selects that build or installs a checksum-pinned native package through `onnxrt.AssetCache`. Release binaries bind their Vulkan archives with linker flags. Windows CUDA selects the published package from the GPU's compute capability and respects explicit driver device masks. The default x86-64 Docker image carries the compatible Vulkan build.
+- `prepared.go` owns the receipt and cache path for a compatible 2048-pixel build. `svg_runtime*.go` reuses that build or installs a checksum-pinned native package through `onnxrt.AssetCache`. Windows and Linux x86-64 prefer their release-bound Vulkan archive and use the pinned runtime prerelease when the build has no release archive. Windows CUDA selects the published package from the GPU's compute capability and respects explicit driver device masks. The default x86-64 Docker image carries the compatible Vulkan build.
 - SVG setup distinguishes unsupported platforms, missing release-bound
   packages, invalid receipts and failures preparing a named asset. The status
   adapter exposes fixed codes and pinned asset identifiers.
@@ -25,6 +25,7 @@ The pinned llama.cpp build (`Build`, b9994) that local embeddings and the Chibi 
 - `FindServer` returns the first `llama-server` (`llama-server.exe` on Windows, matched case-insensitively) below a root.
 - `RandomAPIKey` returns 32 random bytes, URL-safe and unpadded (43 characters). The package does not register the key; the caller does (`security.RegisterSensitive`, as `chatrt` does).
 - `DockerImage` covers cpu, cuda and vulkan only; `metal` has no image.
+- Keep both SVG Vulkan prerelease archives available at their exact tag, size and digest while any build references them. Update the source pin, archive receipts and prerelease pins together when the compatible SVG runtime changes.
 
 ## Work Guidance
 
@@ -40,6 +41,7 @@ go test ./internal/chibisensei -run '^TestRuntimePinMatchesTrainerLock$' -count=
 ```
 
 Tests: `TestRuntimeManifestPinsBuild`, `TestRuntimeAssetAndSupplements`, `TestDockerImageDigestPinned`, `TestServerHelpers`, `TestDetectHardwareWithAugment`.
+`TestSVGSourceBuildSelectsPinnedVulkanPackage` and `TestSVGServerInstallsAndReusesPinnedPackage` cover standalone selection and release-bound precedence.
 
 ## Child DOX Index
 

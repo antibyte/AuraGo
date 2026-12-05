@@ -23,17 +23,15 @@ The model download takes about 2.8 GB of disk space. The server GPU needs at lea
 ## Runtime delivery
 
 AuraGo reuses a compatible prepared runtime when it is present. Native Windows
-and Linux x86-64 releases bind their downloadable Vulkan packages to the
-shipped executable by size and SHA-256. On eligible NVIDIA Windows hosts
-AuraGo can use the published CUDA 12.9 build for the detected GPU family and
-fall back to Vulkan. The default Linux x86-64 Docker image includes Vulkan.
+and Linux x86-64 builds download their Vulkan package automatically. Release
+builds prefer the archive bound to their executable. Source builds use the
+pinned SVG runtime prerelease. AuraGo verifies the package's size and SHA-256
+before use. On eligible NVIDIA Windows hosts AuraGo can use the published CUDA
+12.9 build for the detected GPU family and fall back to Vulkan. The default
+Linux x86-64 Docker image includes Vulkan.
 The host GPU driver and, in Docker, access to the GPU from the container
 provide the hardware. Downloaded packages and model files are retained in the
 data directory.
-
-The status names the missing package if a source-built executable has no bound
-runtime archive and no compatible prepared runtime. Use an official release
-or the current x86-64 Docker image for automatic provisioning in that case.
 
 The 2048-pixel projector comes from a [llama.cpp change](https://github.com/ggml-org/llama.cpp/pull/33456).
 The prepared build and the published llama.cpp packages share the Go
@@ -45,7 +43,10 @@ the existing controlled reindex and restart workflow.
 The native release workflow runs `scripts/build-llama-runtime.py` to build the
 Vulkan packages from the reviewed source pin. A keyed local release uses the two
 zips from those build steps under `disposable/_svg-runtime-release/`. The
-Linux package uses the same Debian Bookworm build as the default image.
+Linux package uses the same Debian Bookworm build with pinned Khronos headers
+as the default image. Publish the exact Windows and Linux archives at the tag
+pinned in `internal/llamacpp/svg_runtime.go` as a runtime-only prerelease. Keep
+the referenced tag and asset bytes available for older AuraGo builds.
 
 ## Verification
 
