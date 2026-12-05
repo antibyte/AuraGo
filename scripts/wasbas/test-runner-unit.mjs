@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { loadRuntime, REPO_ROOT, RUNTIME_DIR } from './node-host.mjs';
+import { loadRuntime, REPO_ROOT, RUNTIME_DIR, RUNTIME_FILES } from './node-host.mjs';
 
 // The browser-only runtime files, loaded after core.js and console.js like the runner page does.
 const BROWSER_FILES = ['screen-view.js', 'runner.js'];
@@ -420,7 +420,7 @@ check('a session says wb:ready, ignores junk and reports a module that does not 
   assert.equal(env.posted[2].status, 'trap');
   assert.ok(env.posted[2].detail.startsWith('instantiate: '), env.posted[2].detail);
   assert.equal(env.posted[2].error, null);
-  assert.deepEqual(Object.keys(R.modules).sort(), ['console', 'core'], 'browser files register no host module');
+  assert.deepEqual(Object.keys(R.modules), RUNTIME_FILES.map((name) => name.slice(0, -3)), 'browser files register no host module');
 });
 
 // --- wasbas-runner.css (Task C4) ---

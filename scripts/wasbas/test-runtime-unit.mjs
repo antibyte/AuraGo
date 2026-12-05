@@ -413,6 +413,19 @@ check('res_i32 throws a stored load error once, then returns the result again', 
   assert.equal(host.wb.res_i32(), 4);
 });
 
+check('the key script drives KeyDown and KeyHit by frame (P3 Part 0 §7.6); an unknown key name throws', () => {
+  const host = newHost({ keyEvents: [{ frame: 1, key: 'right', hold: 2 }, { frame: 0, key: 'SPACE', hold: 0 }] });
+  const input = host.imports.wb_in;
+  const seen = [];
+  for (let frame = 0; frame <= 3; frame++) {
+    if (frame > 0) host.input.script(frame);
+    seen.push([input.key_down(205), input.key_hit(205), input.key_down(57)]);
+  }
+  assert.deepEqual(seen, [[0, 0, -1], [-1, -1, 0], [-1, 0, 0], [0, 0, 0]]);
+  assert.equal(input.key_down(999), 0);
+  assert.throws(() => R.createHost({ keyEvents: [{ frame: 0, key: 'nope', hold: 1 }] }), /unknown key/);
+});
+
 check('runModule: print, one sleep yield, then a runtime error mapped to its line', async () => {
   const r = await runModule(hexBytes(TEST_MODULE), { debugMap: TEST_MAP });
   assert.equal(r.stop, 'error');
@@ -453,11 +466,11 @@ check('mulberry32 is deterministic per seed and stays in [0, 1)', () => {
   for (const v of seqA) assert.ok(v >= 0 && v < 1);
 });
 
-check('loadRuntime loads core.js and console.js once', () => {
-  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js']);
+check('loadRuntime loads the runtime files once; each registers its module in load order', () => {
+  assert.deepEqual(RUNTIME_FILES.slice(0, 2), ['core.js', 'console.js']);
   assert.equal(loadRuntime(), R);
   assert.equal(R, globalThis.WasBasRuntime);
-  assert.equal(typeof R.modules.console, 'function');
+  assert.deepEqual(Object.keys(R.modules), RUNTIME_FILES.map((name) => name.slice(0, -3)));
 });
 
 let failed = 0;
