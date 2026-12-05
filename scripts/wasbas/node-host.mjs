@@ -1,7 +1,10 @@
-// Node host for the WasBas runtime (Part 0 §10). Loads ui/js/wasbas/runtime/core.js and
-// console.js into this context and runs a module under the fake scheduler:
+// Node host for the WasBas runtime (Part 0 §10). Loads the RUNTIME_FILES of ui/js/wasbas/runtime
+// into this context and runs a module under the fake scheduler:
 // input_line and sleep always suspend; slice suspends on every 4th call, or with
-// probability 1/2 (mulberry32 seeded with chaosSeed) when chaosSeed is set.
+// probability 1/2 (mulberry32 seeded with chaosSeed) when chaosSeed is set. P3 (P3 Part 0 §7.9):
+// headless graphics, input and sound without devices; Flip and asset loads are performed at once
+// (every asset is missing); options maxFrames, keyEvents, recordCommands; results frames,
+// commands and assetsMissing.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -15,7 +18,7 @@ const DEFAULT_MAX_YIELDS = 100000;
 
 let runtime = null;
 
-// loadRuntime runs core.js, then console.js, once per process and returns globalThis.WasBasRuntime.
+// loadRuntime runs the RUNTIME_FILES in order, once per process, and returns globalThis.WasBasRuntime.
 export function loadRuntime() {
   if (runtime) return runtime;
   for (const name of RUNTIME_FILES) {
@@ -56,6 +59,8 @@ function classify(R, err, debugMap, out) {
     out.stop = 'input_exhausted';
   } else if (err instanceof R.WasBasStop) {
     out.stop = 'stopped';
+  } else if (err instanceof R.WasBasFrameLimit) {
+    out.stop = 'frame_limit';
   } else if (err instanceof RangeError && /call stack/i.test(String(err.message))) {
     out.stop = 'error';
     out.error = { number: 28, stmt: -1, line: 0 };
@@ -66,9 +71,11 @@ function classify(R, err, debugMap, out) {
 }
 
 // runModule runs a module (bytes or WebAssembly.Module). Options: stdin, keys,
-// fuel = 10000, chaosSeed = null, stopAfterYields = null, maxYields = 100000, debugMap.
-// Result: {stop, exitCode, stdout, screen, error: {number, stmt, line} | null, yields,
-// slices}, plus detail for a trap.
+// fuel = 10000, chaosSeed = null, stopAfterYields = null, maxYields = 100000, debugMap;
+// P3: maxFrames = 0 (no limit), keyEvents = [] (an unknown key name throws before the run),
+// recordCommands = false. Result: {stop, exitCode, stdout, screen, error: {number, stmt, line} |
+// null, yields, slices, frames, commands: {counts, last}, assetsMissing}, plus detail for a trap.
+// A Flip past maxFrames stops the run with frame_limit.
 export async function runModule(input, opts = {}) {
   const R = loadRuntime();
   const fuel = opts.fuel > 0 ? opts.fuel : HARNESS_FUEL;
@@ -77,20 +84,31 @@ export async function runModule(input, opts = {}) {
   const chaos = opts.chaosSeed === null || opts.chaosSeed === undefined ? null : mulberry32(opts.chaosSeed);
   let sliceCalls = 0;
   const sliceSuspends = chaos ? () => chaos() < 0.5 : () => ++sliceCalls % 4 === 0;
-  const host = R.createHost({ stdin: opts.stdin || [], keys: opts.keys || '', fuel, sliceSuspends });
-  const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0 };
+  const host = R.createHost({
+    stdin: opts.stdin || [],
+    keys: opts.keys || '',
+    fuel,
+    sliceSuspends,
+    maxFrames: opts.maxFrames,
+    keyEvents: opts.keyEvents || [],
+    recordCommands: !!opts.recordCommands,
+  });
+  const out = { stop: 'done', exitCode: 0, stdout: '', screen: '', error: null, yields: 0, slices: 0, frames: 0, commands: { counts: {}, last: [] }, assetsMissing: [] };
   const finish = () => {
     if (host.console) {
       out.stdout = host.console.stdout();
       out.screen = host.console.render();
     }
     out.slices = host.slices;
+    out.frames = host.gfx ? host.gfx.frames : 0;
+    out.commands = { counts: { ...host.commands.counts }, last: host.commands.last.slice() };
+    out.assetsMissing = host.assetsMissing.slice();
     return out;
   };
   let instance;
   try {
     const module = input instanceof WebAssembly.Module ? input : await WebAssembly.compile(input);
-    instance = await WebAssembly.instantiate(module, { wb: host.wb });
+    instance = await WebAssembly.instantiate(module, host.imports);
   } catch (err) {
     out.stop = 'trap';
     out.detail = 'instantiate: ' + (err && err.message ? err.message : String(err));

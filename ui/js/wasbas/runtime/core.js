@@ -2,6 +2,9 @@
 // globalThis.WasBasRuntime: the error classes, number formatting and parsing (identical
 // to Go internal/wasbas/numfmt), the host factory and the 18 core imports of module "wb".
 // DOM-free: no timers, no network, no randomness. console.js adds the screen.
+// P3 (P3 Part 0 §7.7–§7.9): the import object host.imports with the modules wb_gfx, wb_in and wb_snd that
+// gfx2d.js, input.js and audio.js fill through defineImport; the command log; the performers of the suspend
+// requests that core does not know; the asset path check; the frame limit.
 (function () {
   'use strict';
 
@@ -14,6 +17,10 @@
   const DEFAULT_FUEL = 1000000;
   const CHUNK = 8192;
   const REPLACEMENT = String.fromCharCode(0xfffd);
+  const LOG_LAST = 64;
+  const LOG_STR = 64;
+  const ASSET_PATH_MAX = 240;
+  const ASSET_SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9 _.-]*$/;
 
   // Runtime error texts, identical to Go diag.RuntimeMessage.
   const RUNTIME_MESSAGES = new Map([
@@ -65,6 +72,14 @@
     constructor() {
       super('input exhausted');
       this.name = 'WasBasInputExhausted';
+    }
+  }
+
+  // WasBasFrameLimit ends a run whose Flip would pass maxFrames (P3 Part 0 §7.5); node-host reports frame_limit.
+  class WasBasFrameLimit extends Error {
+    constructor() {
+      super('frame limit');
+      this.name = 'WasBasFrameLimit';
     }
   }
 
@@ -235,9 +250,93 @@
     return Math.pow(x, y);
   }
 
-  // createHost returns the host state with its import object host.wb. Options: stdin
-  // (array of lines), keys (InKey queue), fuel (refill amount), sliceSuspends (function
-  // returning true when wb.slice must suspend instead of refilling fuel at once).
+  // validAssetPath is P3 Part 0 §7.4: "assets/" plus at least one more segment, at most 240 code units, every
+  // segment made of letters, digits, space, "_", "." and "-", starting with a letter, digit or "_" and not
+  // ending with "." or a space. This excludes ".", "..", empty segments, hidden files, backslashes, colons and
+  // absolute paths.
+  function validAssetPath(p) {
+    if (typeof p !== 'string' || p.length > ASSET_PATH_MAX || p.indexOf('assets/') !== 0) return false;
+    const segments = p.split('/');
+    for (const segment of segments) {
+      if (!ASSET_SEGMENT.test(segment)) return false;
+      const last = segment.charCodeAt(segment.length - 1);
+      if (last === 46 || last === 32) return false;
+    }
+    return segments.length >= 2;
+  }
+
+  // logValue is one logged argument (P3 Part 0 §7.8): a non-finite f64 as text, a String cut to its first 64
+  // code units (a lone surrogate becomes U+FFFD, as Go's UTF-16 decoding does), anything else as it is.
+  function logValue(letter, value) {
+    if (letter === 100) {
+      if (value !== value) return 'NaN';
+      if (value === Infinity) return 'Infinity';
+      if (value === -Infinity) return '-Infinity';
+      return value;
+    }
+    if (letter === 115) return wellFormed(value.length > LOG_STR ? value.slice(0, LOG_STR) : value);
+    return value;
+  }
+
+  // record logs one call: a count for every import of wb_gfx, wb_in and wb_snd, and the last 64 calls of wb_gfx
+  // and wb_snd with their BASIC-visible arguments. The statement id (letter t) is left out.
+  function record(host, full, keepLast, sig, args) {
+    const counts = host.commands.counts;
+    counts[full] = (counts[full] || 0) + 1;
+    if (!keepLast) return;
+    const logged = [];
+    for (let i = 0; i < sig.length; i++) {
+      const letter = sig.charCodeAt(i);
+      if (letter !== 116) logged.push(logValue(letter, args[i]));
+    }
+    const last = host.commands.last;
+    last.push({ name: full, args: logged });
+    if (last.length > LOG_LAST) last.shift();
+  }
+
+  // defineImport installs host.imports[module][name] (P3 Part 0 §7.9). sig has one letter per BASIC-level
+  // parameter: i (i32), d (f64), s (a String, two wasm parameters ptr and len), t (the trailing statement id).
+  // Without recording and without a String the import is fn itself: nothing needs decoding and a call
+  // allocates nothing. Otherwise a wrapper decodes the Strings, records the call when host.recordCommands is on
+  // and returns fn(...decoded). host.recordCommands is read when createHost installs the modules.
+  function defineImport(host, module, name, sig, fn) {
+    const table = host.imports[module];
+    if (!table) throw new Error('wasbas: unknown import module ' + module);
+    if (!host.recordCommands && sig.indexOf('s') < 0) {
+      table[name] = fn;
+      return;
+    }
+    const full = module + '.' + name;
+    const keepLast = module !== 'wb_in';
+    const n = sig.length;
+    table[name] = function () {
+      const args = new Array(n);
+      let k = 0;
+      for (let i = 0; i < n; i++) {
+        if (sig.charCodeAt(i) === 115) {
+          args[i] = host.readStr(arguments[k], arguments[k + 1]);
+          k += 2;
+        } else {
+          args[i] = arguments[k++];
+        }
+      }
+      if (host.recordCommands) record(host, full, keepLast, sig, args);
+      return fn.apply(null, args);
+    };
+  }
+
+  // assetMissing is the headless load (P3 Part 0 §7.7): the fetch raises error 53 and the path joins
+  // host.assetsMissing once.
+  function assetMissing(host, request) {
+    if (host.assetsMissing.indexOf(request.path) < 0) host.assetsMissing.push(request.path);
+    host.result.error = { number: 53, stmt: request.stmt };
+  }
+
+  // createHost returns the host state with its import object host.imports (module "wb" is host.wb). Options:
+  // stdin (array of lines), keys (InKey queue), fuel (refill amount), sliceSuspends (function returning true
+  // when wb.slice must suspend instead of refilling fuel at once); P3: maxFrames (0 = no limit), keyEvents
+  // (headless key script), recordCommands (command log on), gfxDevice, audioDevice and gamepads (browser only).
+  // Every R.modules installer is called as installer(host, options).
   function createHost(options) {
     const opts = options || {};
     const host = {
@@ -251,11 +350,26 @@
       keys: typeof opts.keys === 'string' ? opts.keys : '',
       keyPos: 0,
       pending: null,
-      result: { i32: 0, f64: 0, str: '' },
+      result: { i32: 0, f64: 0, str: '', error: null },
       slices: 0,
       stopRequested: false,
       sliceSuspends: typeof opts.sliceSuspends === 'function' ? opts.sliceSuspends : function () { return false; },
       console: null,
+      commands: { counts: {}, last: [] },
+      recordCommands: !!opts.recordCommands,
+      maxFrames: opts.maxFrames > 0 ? opts.maxFrames | 0 : 0,
+      assetsMissing: [],
+      performers: {},
+      assetPerformers: {},
+    };
+    host.imports = { wb: host.wb, wb_gfx: {}, wb_in: {}, wb_snd: {} };
+
+    // A load request {kind: 'asset', type, path, stmt} goes to the performer that gfx2d.js ('image') or
+    // audio.js ('sound') registered for its type.
+    host.performers.asset = function (request) {
+      const perform = host.assetPerformers[request.type];
+      if (typeof perform !== 'function') throw new Error('wasbas: no performer for asset type ' + request.type);
+      perform(request);
     };
 
     host.bind = function (exports) {
@@ -305,7 +419,8 @@
       if (host.exports && typeof host.exports.wb_stop === 'function') host.exports.wb_stop();
     };
 
-    // perform carries out the pending request before the scheduler calls wb_resume.
+    // perform carries out the pending request before the scheduler calls wb_resume. sleep, input and slice are
+    // core's; any other kind goes to host.performers[kind](request) (P3: flip, asset); an unknown kind throws.
     host.perform = function () {
       const request = host.pending;
       host.pending = null;
@@ -319,11 +434,16 @@
         const line = String(host.stdin[host.stdinPos++]);
         if (host.console) host.console.print(line + '\n');
         host.result.str = line;
+        return;
       }
       // 'slice' needs nothing here: the scheduler sets fuel before wb_resume.
+      if (request.kind === 'slice') return;
+      const perform = host.performers[request.kind];
+      if (typeof perform !== 'function') throw new Error('wasbas: unknown suspend request ' + request.kind);
+      perform(request);
     };
 
-    for (const name of Object.keys(R.modules)) R.modules[name](host);
+    for (const name of Object.keys(R.modules)) R.modules[name](host, opts);
     return host;
   }
 
@@ -368,7 +488,13 @@
     wb.parse_f64 = function (ptr, len) {
       return parseVal(host.readStr(ptr, len));
     };
+    // res_i32 is also the fetch of LoadImage and LoadSound: a failed load stored its error here (P3 Part 0 §7.7).
     wb.res_i32 = function () {
+      const error = host.result.error;
+      if (error) {
+        host.result.error = null;
+        throw new WasBasRuntimeError(error.number, error.stmt);
+      }
       return host.result.i32 | 0;
     };
     wb.res_f64 = function () {
@@ -387,6 +513,10 @@
   R.WasBasExit = WasBasExit;
   R.WasBasStop = WasBasStop;
   R.WasBasInputExhausted = WasBasInputExhausted;
+  R.WasBasFrameLimit = WasBasFrameLimit;
+  R.validAssetPath = validAssetPath;
+  R.defineImport = defineImport;
+  R.assetMissing = assetMissing;
   R.runtimeMessage = runtimeMessage;
   R.formatDouble = formatDouble;
   R.formatSingle = formatSingle;

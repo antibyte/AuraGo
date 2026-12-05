@@ -373,6 +373,46 @@ check('cls and width fill attrs with the current colours', () => {
   assert.equal(s.stdout(), 'abcQ');
 });
 
+check('validAssetPath accepts assets/ paths only (P3 Part 0 §7.4)', () => {
+  assert.equal(R.validAssetPath('assets/sprites/Hero 2.png'), true);
+  assert.equal(R.validAssetPath('assets/../secret.png'), false);
+  assert.equal(R.validAssetPath('img/hero.png'), false);
+});
+
+check('defineImport decodes Strings, logs counts and the last 64 calls, and installs fn itself without recording', () => {
+  const host = newHost({ recordCommands: true });
+  const calls = [];
+  R.defineImport(host, 'wb_gfx', 'probe', 'idst', (i, d, s, t) => {
+    calls.push([i, d, s, t]);
+    return 5;
+  });
+  R.defineImport(host, 'wb_in', 'probe', 'i', (i) => i + 1);
+  const long = host.writeStr('x'.repeat(70));
+  assert.equal(host.imports.wb_gfx.probe(7, NaN, SCRATCH, long, 9), 5);
+  assert.deepEqual(calls, [[7, NaN, 'x'.repeat(70), 9]]);
+  assert.equal(host.imports.wb_in.probe(1), 2);
+  assert.deepEqual(host.commands, { counts: { 'wb_gfx.probe': 1, 'wb_in.probe': 1 }, last: [{ name: 'wb_gfx.probe', args: [7, 'NaN', 'x'.repeat(64)] }] });
+  const short = host.writeStr('a');
+  for (let i = 1; i <= 65; i++) host.imports.wb_gfx.probe(i, -Infinity, SCRATCH, short, 0);
+  assert.equal(host.commands.counts['wb_gfx.probe'], 66);
+  assert.equal(host.commands.last.length, 64);
+  assert.deepEqual(host.commands.last[0], { name: 'wb_gfx.probe', args: [2, '-Infinity', 'a'] });
+  const quiet = newHost();
+  const fn = (x) => x;
+  R.defineImport(quiet, 'wb_snd', 'probe', 'it', fn);
+  assert.equal(quiet.imports.wb_snd.probe, fn, 'no wrapper, so a call allocates nothing');
+  assert.deepEqual(quiet.commands, { counts: {}, last: [] });
+});
+
+check('res_i32 throws a stored load error once, then returns the result again', () => {
+  const host = newHost();
+  host.result.i32 = 4;
+  host.result.error = { number: 53, stmt: 2 };
+  assert.throws(() => host.wb.res_i32(), (e) => e instanceof R.WasBasRuntimeError && e.number === 53 && e.stmt === 2);
+  assert.equal(host.result.error, null);
+  assert.equal(host.wb.res_i32(), 4);
+});
+
 check('runModule: print, one sleep yield, then a runtime error mapped to its line', async () => {
   const r = await runModule(hexBytes(TEST_MODULE), { debugMap: TEST_MAP });
   assert.equal(r.stop, 'error');
