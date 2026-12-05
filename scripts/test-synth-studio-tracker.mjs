@@ -662,6 +662,47 @@ async function p3Codecs() {
   assert.ok(Math.abs(C.detectPeriod(tuned.pcm, 0, tuned.pcm.length) - 16574 / 261.6255653) < 0.5);
 }
 
+// LHA level-0 header + data (the crc is passed in, so a test can break it on purpose).
+function p3Lha0(name, method, packed, original, crc) {
+  const nm = Buffer.from(name, 'latin1');
+  const h = Buffer.alloc(24 + nm.length);
+  h.write(method, 2, 'latin1');
+  h.writeUInt32LE(packed.length, 7);
+  h.writeUInt32LE(original.length, 11);
+  h[19] = 0x20; h[20] = 0; h[21] = nm.length;
+  nm.copy(h, 22);
+  h.writeUInt16LE(crc, 22 + nm.length);
+  h[0] = h.length - 2;
+  let sum = 0;
+  for (let i = 2; i < h.length; i++) sum = (sum + h[i]) & 255;
+  h[1] = sum;
+  return Buffer.concat([h, packed]);
+}
+
+async function p3Lha() {
+  const S = await import('./build-tracker-samples.mjs');
+  assert.equal(S.crc16(Buffer.from('123456789', 'latin1')), 0xbb3d);
+  // Hand-assembled -lh5- stream: T tree {2:'0', 4:'1'}, C tree a/b/c/262 at 2 bits, P tree single symbol 2;
+  // codes a, b, c, then a match of length 9 at distance 3.
+  const packed = Buffer.from('0004280530713791d021b0', 'hex');
+  const text = Buffer.from('abcabcabcabc', 'latin1');
+  assert.equal(Buffer.from(S.decodeLzh(packed, '-lh5-', text.length)).toString('latin1'), 'abcabcabcabc');
+  const four = Buffer.from([1, 2, 3, 4]);
+  const arc = Buffer.concat([p3Lha0('ST-01\\bass1', '-lh5-', packed, text, S.crc16(text)), p3Lha0('ST-01\\raw', '-lh0-', four, four, S.crc16(four)), Buffer.from([0])]);
+  const members = S.readLha(arc);
+  assert.deepEqual(members.map((m) => [m.path, m.dir, Buffer.from(m.data).toString('hex')]), [['ST-01/bass1', false, text.toString('hex')], ['ST-01/raw', false, '01020304']]);
+  assert.throws(() => S.readLha(Buffer.concat([p3Lha0('x', '-lh5-', packed, text, S.crc16(text) ^ 1), Buffer.from([0])])), /CRC mismatch/);
+  // Member conversion: folders and icons are skipped, IFF keeps its loop and rate, headerless files are RAW.
+  const iff = p3Iff([['VHDR', p3Vhdr(4, 4, 8363, 1, 0, 0x10000)], ['BODY', Uint8Array.of(1, 2, 3, 4, 5, 6, 7, 8)]]);
+  const conv = S.convertMembers([
+      { path: 'ST-01/', dir: true, data: new Uint8Array(0) },
+      { path: 'ST-01/disk.info', dir: false, data: Uint8Array.of(0xe3, 0x10, 0, 1) },
+      { path: 'ST-01/Snare', dir: false, data: Uint8Array.of(9, 250, 3) },
+      { path: 'ST-01/bass1', dir: false, data: iff }
+  ]);
+  assert.deepEqual(conv.map((s) => [s.name, s.pcm.length, s.loopStart, s.loopLength, s.rate]), [['bass1', 8, 4, 4, 8363], ['Snare', 3, 0, 2, 8287]]);
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -675,6 +716,7 @@ async function main() {
     await p2aFiles();
     await p2bKeys();
     await p3Codecs();
+    await p3Lha();
     console.log('synth-studio-tracker: all checks passed');
 }
 
