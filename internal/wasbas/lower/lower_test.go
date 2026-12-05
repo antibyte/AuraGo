@@ -24,6 +24,8 @@ func compile(t *testing.T, src string) *ir.Module {
 	return m
 }
 
+func lines(ls ...string) string { return strings.Join(ls, "\n") + "\n" }
+
 type runCase struct {
 	name  string
 	src   string
@@ -82,6 +84,28 @@ func TestExpressionsAndSimpleStatements(t *testing.T) {
 		{name: "div zero", src: "Dim z As Integer\nPrint 1 \x5c z\n", stop: interp.StopError, err: 11, line: 2},
 		{name: "checked", src: "Option Checked On\nDim i As Integer = 2147483647\ni = i + 1\n", stop: interp.StopError, err: 6, line: 3},
 		{name: "cint range", src: "Dim d As Double = 3e9\nPrint CInt(d)\n", stop: interp.StopError, err: 6, line: 2},
+	})
+}
+
+func TestControlFlowAndCalls(t *testing.T) {
+	runCases(t, []runCase{
+		{name: "if", src: lines("Dim x As Integer = 5", "If x > 3 Then", "  Print \"big\"", "ElseIf x > 1 Then", "  Print \"mid\"", "Else", "  Print \"small\"", "End If", "If x = 5 Then Print \"five\" Else Print \"other\""), out: "big\nfive\n"},
+		{name: "elseif", src: lines("Dim x As Integer = 2", "If x > 3 Then", "  Print \"big\"", "ElseIf x > 1 Then", "  Print \"mid\"", "Else", "  Print \"small\"", "End If"), out: "mid\n"},
+		{name: "select", src: lines("Dim i As Integer", "For i = 1 To 6", "  Select Case i", "    Case 1", "      Print \"one\";", "    Case 2, 3", "      Print \"few\";", "    Case 4 To 5", "      Print \"some\";", "    Case Is > 5", "      Print \"many\";", "  End Select", "Next", "Print", "Dim s As String = \"b\"", "Select Case s", "  Case \"a\"", "    Print 1", "  Case \"b\", \"c\"", "    Print 2", "  Case Else", "    Print 3", "End Select"), out: "onefewfewsomesomemany\n 2\n"},
+		{name: "for step", src: lines("Dim i As Integer", "For i = 10 To 1 Step -3", "  Print i;", "Next", "Print", "For i = 1 To 0", "  Print \"never\"", "Next", "Print i"), out: " 10 7 4 1\n 1\n"},
+		{name: "for double", src: lines("Dim d As Double", "For d = 0 To 1 Step 0.25", "  Print d;", "Next d", "Print"), out: " 0 0.25 0.5 0.75 1\n"},
+		{name: "do forms", src: lines("Dim n As Integer", "Do While n < 3", "  n += 1", "Loop", "Print n;", "Do", "  n -= 1", "Loop Until n <= 0", "Print n;", "Do", "  n += 2", "  If n > 5 Then", "    Exit Do", "  End If", "Loop", "Print n;", "While n > 0", "  n -= 4", "Wend", "Print n"), out: " 3 0 6-2\n"},
+		{name: "continue", src: lines("Dim i As Integer, s As Integer", "For i = 1 To 5", "  If i Mod 2 = 0 Then", "    Continue For", "  End If", "  s += i", "Next", "Print s"), out: " 9\n"},
+		{name: "exit for in select", src: lines("Dim i As Integer", "For i = 1 To 10", "  Select Case i", "    Case 3", "      Exit For", "  End Select", "Next", "Print i"), out: " 3\n"},
+		{name: "goto", src: lines("Dim i As Integer", "again:", "i += 1", "If i < 3 Then", "  GoTo again", "End If", "Print i", "GoTo done", "Print \"skipped\"", "done:", "Print \"end\""), out: " 3\nend\n"},
+		{name: "recursion", src: lines("Function Fib(n As Integer) As Integer", "  If n < 2 Then", "    Fib = n", "  Else", "    Fib = Fib(n - 1) + Fib(n - 2)", "  End If", "End Function", "Print Fib(15)"), out: " 610\n"},
+		{name: "return and exit", src: lines("Function Sign(x As Double) As Integer", "  If x > 0 Then", "    Return 1", "  End If", "  If x < 0 Then", "    Sign = -1", "    Exit Function", "  End If", "  Return 0", "End Function", "Print Sign(2.5); Sign(-1); Sign(0)"), out: " 1-1 0\n"},
+		{name: "byref", src: lines("Sub Exchange(ByRef a As Integer, ByRef b As Integer)", "  Dim t As Integer = a", "  a = b", "  b = t", "End Sub", "Sub Bump(ByVal a As Integer)", "  a += 1", "End Sub", "Dim x As Integer = 1, y As Integer = 2", "Exchange x, y", "Bump x", "Print x; y"), out: " 2 1\n"},
+		{name: "optional", src: lines("Function Add(a As Integer, Optional b As Integer = 10) As Integer", "  Add = a + b", "End Function", "Print Add(1); Add(1, 2)"), out: " 11 3\n"},
+		{name: "static and globals", src: lines("Dim total As Integer", "Sub Acc(ByRef v As Integer)", "  Static calls As Integer", "  calls += 1", "  total += v", "  v = calls", "End Sub", "Dim k As Integer = 5", "Acc k", "Acc k + 1", "Print total; k"), out: " 7 1\n"},
+		{name: "parenless call", src: lines("Function Greet() As String", "  Greet = \"hi\"", "End Function", "Print Greet & \"!\"; Greet()"), out: "hi!hi\n"},
+		{name: "end in sub", src: lines("Sub Quit()", "  End 4", "End Sub", "Print \"x\"", "Quit", "Print \"y\""), out: "x\n", exit: 4},
+		{name: "error in function", src: lines("Function Div(a As Integer, b As Integer) As Integer", "  Div = a \x5c b", "End Function", "Print Div(1, 0)"), stop: interp.StopError, err: 11, line: 2},
 	})
 }
 
