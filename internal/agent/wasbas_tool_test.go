@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"aurago/internal/config"
+	"aurago/internal/tools"
 
 	openai "github.com/sashabaranov/go-openai"
 )
@@ -67,8 +68,9 @@ func TestWasBasSchemaIsStrictCompactAndNamedSafely(t *testing.T) {
 	}
 	props := params["properties"].(map[string]interface{})
 	// The names that ToolCall owns keep its types (code, path and query are strings, limit and timeout_ms integers);
-	// stdin, keys, max_steps and seed are no ToolCall fields (Part 0 P2-25). frames and target come with P3 and P9 (P2-4).
-	types := map[string]string{"operation": "string", "code": "string", "path": "string", "stdin": "array", "keys": "string", "max_steps": "integer", "timeout_ms": "integer", "seed": "integer", "query": "string", "limit": "integer"}
+	// stdin, keys, max_steps, seed, frames and key_events are no ToolCall fields (Part 0 P2-25, P3 section 10). target
+	// comes with P9 (P2-4).
+	types := map[string]string{"operation": "string", "code": "string", "path": "string", "stdin": "array", "keys": "string", "max_steps": "integer", "timeout_ms": "integer", "seed": "integer", "query": "string", "limit": "integer", "frames": "integer", "key_events": "array"}
 	if len(props) != len(types) {
 		t.Fatalf("properties = %v", props)
 	}
@@ -83,6 +85,9 @@ func TestWasBasSchemaIsStrictCompactAndNamedSafely(t *testing.T) {
 	}
 	if items := props["stdin"].(map[string]interface{})["items"].(map[string]interface{}); items["type"] != "string" {
 		t.Fatalf("stdin items = %v", items)
+	}
+	if items := props["key_events"].(map[string]interface{})["items"].(map[string]interface{}); items["type"] != "object" {
+		t.Fatalf("key_events items = %v", items)
 	}
 	// A name with one of these words is read as a network destination by the action policy.
 	for name := range props {
@@ -120,6 +125,12 @@ func TestWasBasNativeCallDecodesStdinKeysAndLimits(t *testing.T) {
 	req = decodeWasBasArgs(wasbasNativeCall(t, `{"operation":"docs","query":" Mid ","limit":3}`))
 	if req.Operation != "docs" || req.Query != "Mid" || req.Limit != 3 {
 		t.Fatalf("docs request = %+v", req)
+	}
+	// frames and key_events (P3). A frame that is not a whole number becomes -1, and an item that is not an object an
+	// event without a key; the tool refuses both with bad_key.
+	req = decodeWasBasArgs(wasbasNativeCall(t, `{"operation":"run","code":"x","frames":12,"key_events":[{"frame":2,"key":"right","hold":3},{"frame":4,"key":"space"},{"frame":1.5,"key":"a"},"bad"]}`))
+	if req.Frames != 12 || !slices.Equal(req.KeyEvents, []tools.WasBasKeyEvent{{Frame: 2, Key: "right", Hold: 3}, {Frame: 4, Key: "space"}, {Frame: -1, Key: "a"}, {}}) {
+		t.Fatalf("frames request = %+v", req)
 	}
 	// Text-mode calls carry the generic fields; code that is only whitespace counts as none.
 	req = decodeWasBasArgs(ToolCall{Action: "wasbas", Operation: " Check ", Code: "Print 1", Path: " WasBas/demo ", Query: "for", Limit: 2, TimeoutMs: 900})

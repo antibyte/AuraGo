@@ -5,13 +5,16 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"path"
 	"sort"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"aurago/internal/config"
 	"aurago/internal/desktop"
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/service"
 )
 
@@ -20,7 +23,7 @@ import (
 // is WasBas/<name> (P2-13); a .bas file below WasBas/ is a one-file project whose folder is not read (P2-14).
 
 // Workspace limits. The project limits mirror internal/wasbas/project (a test keeps them equal), because the tools
-// package may only import service and reference of WasBas (Part 0 section 3).
+// package may only import service, reference and host of WasBas (Part 0 section 3; host since P3).
 const (
 	wasbasRoot             = "WasBas"
 	wasbasManifestName     = "wasbas.json"
@@ -333,4 +336,61 @@ func wasbasOpen(ctx context.Context, cfg *config.Config, req WasBasRequest) Virt
 
 func wasbasResult(v any, event *desktop.Event) VirtualDesktopExecution {
 	return VirtualDesktopExecution{Output: wasbasEncode(v), Event: event}
+}
+
+// Asset limits of a path run (P3 Part 0 section 10): the largest file, the bytes and the loads per run. A file past
+// a limit counts as missing.
+const (
+	wasbasMaxAssetBytes = 16 << 20
+	wasbasMaxAssetTotal = 64 << 20
+	wasbasMaxAssetLoads = 256
+)
+
+// wasbasRunAssets is the asset loader of a path run. It reads <project folder>/<asset path> from the desktop
+// workspace, where the project folder is WasBas/<name> of the run path. It returns a nil loader, so every asset is
+// missing, when there is no project folder (a .bas file directly in WasBas/) or the workspace is not available.
+// release frees the desktop service after the run. OpenPreviewFile refuses symlinks, and the size is checked before
+// the bytes are read.
+func wasbasRunAssets(ctx context.Context, cfg *config.Config, rel string) (host.AssetLoader, func()) {
+	segs := strings.Split(rel, "/")
+	if cfg == nil || !cfg.VirtualDesktop.Enabled || len(segs) < 2 || (len(segs) == 2 && wasbasIsBas(rel)) {
+		return nil, func() {}
+	}
+	svc, release, err := getToolDesktopService(ctx, cfg)
+	if err != nil {
+		return nil, func() {}
+	}
+	projectDir := segs[0] + "/" + segs[1]
+	var mu sync.Mutex
+	loads, total := 0, int64(0)
+	loader := func(p string) ([]byte, bool) {
+		if !host.ValidAssetPath(p) {
+			return nil, false
+		}
+		file, _, err := wasbasWorkspacePath(projectDir + "/" + p)
+		if err != nil {
+			return nil, false
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		if loads >= wasbasMaxAssetLoads {
+			return nil, false
+		}
+		loads++
+		f, entry, _, err := svc.OpenPreviewFile(ctx, file)
+		if err != nil {
+			return nil, false
+		}
+		defer f.Close()
+		if entry.Size > wasbasMaxAssetBytes || total+entry.Size > wasbasMaxAssetTotal {
+			return nil, false
+		}
+		data, err := io.ReadAll(io.LimitReader(f, wasbasMaxAssetBytes+1))
+		if err != nil || len(data) > wasbasMaxAssetBytes || total+int64(len(data)) > wasbasMaxAssetTotal {
+			return nil, false
+		}
+		total += int64(len(data))
+		return data, true
+	}
+	return loader, release
 }

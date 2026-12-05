@@ -54,7 +54,7 @@ Other run options:
 ## Operations
 
 - `check`: takes `code` or `path`. It compiles the entry file and returns `ok`, `errors`, `warnings` and `diagnostics`. Each diagnostic has `code` (for example WB2001), `severity`, `file`, `line`, `col`, `message` and `source_line`.
-- `run`: takes `code` or `path`, plus optional `stdin`, `keys`, `seed`, `max_steps` and `timeout_ms`. `max_steps` defaults to 50,000,000 (at most 500,000,000). `timeout_ms` defaults to 5000 (at most 30000). The run is headless: nothing is drawn, and the program cannot reach files or the network.
+- `run`: takes `code` or `path`, plus optional `stdin`, `keys`, `seed`, `max_steps`, `timeout_ms`, `frames` and `key_events`. `max_steps` defaults to 50,000,000 (at most 500,000,000). `timeout_ms` defaults to 5000 (at most 30000). `frames` defaults to 300 (at most 6000). The run is headless: nothing is drawn or played (see Graphics, input and sound). A `path` run may load the project's `assets/` files; nothing else is reachable, not even the network.
 - `docs`: takes `query` and `limit`. The query is a builtin name such as `Mid` or `InKey`, a keyword such as `Select`, or a topic id such as `procedures`. `limit` is 1 to 25 (default 10). An empty query lists the language topics.
 - `save`: takes `path` (a `.bas` file inside a project folder) and `code`. It writes the file. When the folder has no `wasbas.json`, it creates one with this file as the entry; an existing `wasbas.json` is never changed.
 - `open`: takes `path`, a project folder `WasBas/<name>` or a `.bas` file below `WasBas/`, and opens it in the WasBas app. Without `path` the app opens empty.
@@ -75,9 +75,33 @@ WasBas follows QBasic with a few modern additions:
   - `Data`, `Read`, `Restore`
 - **Console:** `Print` (`;` joins, `,` moves to the next zone), `Input`, `Line Input`, `InKey`, `Sleep`, `Cls`, `Locate`, `Color`, `Width`, `Timer`, `End`.
 - **Operators:** `+ - * / \ Mod ^`; `&` joins strings; `And Or Not Xor Eqv Imp`; `AndAlso OrElse`.
-- Graphics and sound come in a later version. When unsure whether a statement or builtin exists, ask `docs`.
+- **Graphics, input and sound:** see the next section. When unsure whether a statement or builtin exists, ask `docs` (topics `graphics`, `game-loop` and `sound`).
 
 A runtime error stops the program. Integer division `\` by zero raises error 11, while `/` by zero gives infinity. Positive numbers print with a leading space (`Print "n ="; 5` prints `n = 5`).
+
+## Graphics, input and sound
+
+Games and animations draw on a graphics screen (640x360 at start; `Screen w, h` resizes it) in a frame loop:
+- **Drawing:** `Cls color`, `PSet`, `Line`, `Rect`, `Circle`, `Ellipse`, `Triangle`, `DrawText`, `RGB(r, g, b)`, `LineWidth`, `SetAlpha`, `SetBlend`, `TextSize`, `Camera`, `CameraOff`.
+- **Images:** `LoadImage("assets/hero.png")`, `CreateImage`, `SetPixel`, `GetPixel`, `SetFrames`, `DrawImage`, `DrawSprite`, `ImageWidth`, `ImageHeight`, `FreeImage`.
+- **Frame loop:** `Flip` shows the frame and waits for the next one; `DeltaTime`, `FixedStep`, `SetFPS`, `Millisecs`.
+- **Input:** `KeyDown(KEY_RIGHT)`, `KeyHit(KEY_SPACE)`, `MouseX`, `MouseY`, `MouseDown`, `MouseHit`, `JoyDown`, `JoyAxis`, `TouchCount`.
+- **Sound:** `LoadSound`, `PlaySound`, `StopSound`, `FreeSound`, `Sound freq, ms, wave`, `Beep`.
+
+A headless `run` draws and plays nothing. Instead:
+- `frames` ends the program after that many `Flip`s with stop `frame_limit` (default 300, at most 6000).
+- `key_events` presses keys at given frames.
+  - Example: `{"frame": 10, "key": "right", "hold": 30}` puts Right down after the tenth `Flip` and keeps it down for 30 frames.
+  - `key` is a `KEY_` constant name without `KEY_` (`right`, `space`, `enter`, `a`).
+  - `frame` counts from 0 (before the first `Flip`); `hold` defaults to 1.
+  - At most 1000 events. An unknown key, or a bad `frame` or `hold`, is the error `bad_key`.
+- Mouse, gamepad and touch read 0.
+- `LoadImage` and `LoadSound` read `assets/...` from the project folder of a `path` run: at most 16 MiB per file, and 64 MiB and 256 loads per run. An inline `code` run has no assets. A missing asset raises error 53 and is listed in `assets_missing`.
+- `commands` logs what was drawn and played (see Results).
+
+```json
+{"action": "wasbas", "operation": "run", "code": "Dim x As Double = 10\nDo\n    If KeyDown(KEY_RIGHT) Then x = x + 5\n    Cls RGB(0, 0, 0)\n    Rect x, 20, 8, 8, RGB(0, 255, 0)\n    Flip\nLoop\n", "frames": 20, "key_events": [{"frame": 5, "key": "right", "hold": 10}]}
+```
 
 ## Results
 
@@ -87,13 +111,19 @@ A runtime error stops the program. Integer division `\` by zero raises error 11,
   - `error` (see `error`)
   - `compile_error` (see `diagnostics`; nothing ran)
   - `input_exhausted` (an `Input` found no more `stdin` lines)
+  - `frame_limit` (the program reached `frames`; the normal end of a game loop)
   - `step_limit`, `time_limit`, `output_limit`, `memory_limit` or `internal_error`
 - `stdout`: the printed text. Long output keeps its first 12 KB and last 4 KB with a marker between; `stdout_truncated` and `stdout_bytes` say so.
 - `screen`: the final 80x25 text screen, only when the program used `Locate`, `Cls`, `Color` or `Width`.
 - `error`: `number`, `message`, `file`, `line`, `col` and `source_line` of the runtime error.
 - `steps`, `virtual_ms` (the virtual clock at the end) and `exit_code`.
+- `frames`: the number of completed `Flip`s.
+- `commands`, only when the program drew, played or read input:
+  - `counts`: the calls per host function, for example `wb_gfx.rect` or `wb_in.key_down`;
+  - `last`: the newest 64 drawing and sound calls (input is only counted), oldest first. Each is `{"name": "wb_gfx.rect", "args": [15, 20, 8, 8, 65280, -1]}`, with the arguments in BASIC order (True is -1).
+- `assets_missing`, only when an asset could not be loaded: its paths.
 
-Answers stay inside the agent's inline budget. When an answer would not fit, the tool shortens diagnostics, stdout, the screen and reference pages, and `truncated` or a `note` says what was left out.
+Answers stay inside the agent's inline budget. When an answer would not fit, the tool shortens diagnostics, stdout, the screen, the command log and reference pages, and `truncated` or a `note` says what was left out.
 
 ## Workspace
 
@@ -104,8 +134,9 @@ Only the entry file compiles. The entry is the manifest's `entry`, else `src/mai
 ## Errors
 
 A failure has `status` `error` or `policy_denied` and a `code`:
-- `invalid_request`: unknown operation, neither `code` nor `path`, `save` without `code`, or a query longer than 256 characters.
+- `invalid_request`: unknown operation, neither `code` nor `path`, `save` without `code`, a query longer than 256 characters, a negative `frames`, or more than 1000 `key_events`.
 - `bad_path`: the path is not below `WasBas/`, is neither a `.bas` file nor a `WasBas/<name>` folder, or has a bad segment.
+- `bad_key`: a `key_events` entry has an unknown `key`, or a `frame` or `hold` that is not a whole number of 0 or more.
 - `not_found`, `no_entry`, `too_many_files`, `too_large`, `bad_encoding`: the workspace path cannot be read as a project.
 - `busy`: both run slots are taken; try again in a moment.
 - `workspace_unavailable`, `write_failed`: the desktop workspace failed.

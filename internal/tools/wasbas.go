@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"aurago/internal/config"
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/reference"
 	"aurago/internal/wasbas/service"
 )
@@ -20,8 +21,9 @@ import (
 // The wasbas tool checks and runs WasBas BASIC programs headless (interpreter L1 through internal/wasbas/service),
 // searches the language reference, saves .bas files below WasBas/ in the desktop workspace and opens them in the
 // WasBas app. check, run and docs on inline code are pure computation; path reads need the desktop, save and open
-// also its write gates (Part 0 P2-23, wasbas_workspace.go). Of WasBas, the tools package imports only service and
-// reference (Part 0 section 3), so project and diagnostic values are used through the service results.
+// also its write gates (Part 0 P2-23, wasbas_workspace.go). Of WasBas, the tools package imports only service,
+// reference and host (Part 0 section 3; host for the P3 key, asset and command log types), so project and diagnostic
+// values are used through the service results.
 
 // Answer budget: the agent's inline floor (used when the caller passes none), the slack kept free for the wrapper the
 // agent puts around an answer, and the smallest budget the answers are shaped for.
@@ -53,13 +55,21 @@ const (
 	wasbasDayMs          = 86_400_000
 )
 
+// Graphics runs (P3 Part 0 section 10): the default and the largest frame limit, and the most key events per run.
+const (
+	wasbasDefaultFrames = 300
+	wasbasMaxFrames     = 6000
+	wasbasMaxKeyEvents  = 1000
+)
+
 // wasbasNamePattern is the project folder name rule of Part 0 P2-13; a trailing dot or space is refused separately.
 var wasbasNamePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$`)
 
 // WasBasRequest is a decoded wasbas tool call. Code is inline source; Path names a .bas file or a project folder below
 // WasBas/ (for save: the .bas file to write; next to Code it only names the file). Stdin holds the lines for Input and
-// Line Input, Keys the InKey queue; MaxSteps, TimeoutMs and Seed (the virtual clock start) tune run. Query and Limit
-// belong to docs. OutputBudget is the agent's inline limit in bytes (0 = 6,000).
+// Line Input, Keys the InKey queue; MaxSteps, TimeoutMs and Seed (the virtual clock start) tune run. Frames (the Flip
+// limit, 0 = 300) and KeyEvents drive graphics programs (P3 Part 0 section 10). Query and Limit belong to docs.
+// OutputBudget is the agent's inline limit in bytes (0 = 6,000).
 type WasBasRequest struct {
 	Operation    string
 	Code         string
@@ -69,9 +79,20 @@ type WasBasRequest struct {
 	MaxSteps     int64
 	TimeoutMs    int
 	Seed         int64
+	Frames       int
+	KeyEvents    []WasBasKeyEvent
 	Query        string
 	Limit        int
 	OutputBudget int
+}
+
+// WasBasKeyEvent is one scripted key press of a run (P3 Part 0 sections 7.6 and 10). Key is a key name such as right,
+// with or without the KEY_ prefix. It goes down at frame Frame (0 = before the first Flip) and stays down for Hold
+// frames (0 counts as 1). The decoder sets -1 for a frame or hold that is not a whole number, which the tool refuses.
+type WasBasKeyEvent struct {
+	Frame int
+	Key   string
+	Hold  int
 }
 
 // ExecuteWasBas runs the wasbas tool. Output is one JSON object whose status is ok, error or policy_denied; open also
@@ -260,6 +281,9 @@ type wasbasRunOut struct {
 	Error            *wasbasRunErrorOut `json:"error,omitempty"`
 	Steps            int64              `json:"steps"`
 	VirtualMs        int64              `json:"virtual_ms"`
+	Frames           int                `json:"frames"`
+	Commands         *host.CommandLog   `json:"commands,omitempty"`
+	AssetsMissing    []string           `json:"assets_missing,omitempty"`
 	Diagnostics      []wasbasDiagOut    `json:"diagnostics,omitempty"`
 	DiagnosticsTotal int                `json:"diagnostics_total,omitempty"`
 	Note             string             `json:"note,omitempty"`
@@ -267,8 +291,13 @@ type wasbasRunOut struct {
 
 // wasbasRun compiles the project to IR and runs it headless on the interpreter (no chaos), holding one of the two run
 // slots that the HTTP API shares (Part 0 P2-17). stdout keeps its head and tail; the screen is shown only when the
-// program touched it; compile diagnostics come only when the program does not build.
+// program touched it; compile diagnostics come only when the program does not build. frames and key_events drive a
+// graphics program (P3 Part 0 section 10). A path run loads its assets from the project folder; inline code has none.
 func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budget int) VirtualDesktopExecution {
+	frames, events, err := wasbasRunMedia(req)
+	if err != nil {
+		return wasbasErrorResult(err)
+	}
 	src, err := wasbasSources(ctx, cfg, req)
 	if err != nil {
 		return wasbasErrorResult(err)
@@ -277,13 +306,19 @@ func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budge
 	if err != nil {
 		return wasbasErrorResult(err)
 	}
+	var assets host.AssetLoader
+	if req.Code == "" {
+		loader, release := wasbasRunAssets(ctx, cfg, src.path)
+		defer release()
+		assets = loader
+	}
 	timeout := wasbasDefaultTimeout
 	if req.TimeoutMs > 0 {
 		timeout = time.Duration(min(req.TimeoutMs, wasbasMaxTimeoutMs)) * time.Millisecond
 	}
 	rctx, cancel := context.WithTimeout(ctx, timeout+wasbasRunSlack)
 	defer cancel()
-	resp := service.Run(rctx, p, service.RunOptions{Stdin: req.Stdin, Keys: req.Keys, MaxSteps: max(req.MaxSteps, 0), Timeout: timeout, StartMs: wasbasStartMs(req.Seed)})
+	resp := service.Run(rctx, p, service.RunOptions{Stdin: req.Stdin, Keys: req.Keys, MaxSteps: max(req.MaxSteps, 0), Timeout: timeout, StartMs: wasbasStartMs(req.Seed), MaxFrames: frames, KeyEvents: events, Assets: assets})
 	if resp.Status == "busy" {
 		return wasbasFailure("error", "busy", "Both WasBas run slots are busy; try again in a moment.")
 	}
@@ -302,10 +337,13 @@ func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budge
 	if resp.ScreenTouched {
 		screen = resp.Screen
 	}
+	cmds := resp.Commands
+	hasCommands := len(cmds.Counts) > 0 || len(cmds.Last) > 0
 	head, tail, keep, showScreen := wasbasStdoutHead, wasbasStdoutTail, min(len(diags), 20), true
+	lastKeep, missingKeep, showCommands := len(cmds.Last), len(resp.AssetsMissing), true
 	build := func() any {
 		stdout, truncated := wasbasHeadTail(resp.Stdout, head, tail)
-		out := wasbasRunOut{Status: "ok", Operation: "run", Path: src.path, Entry: p.Entry, Stop: resp.Status, ExitCode: resp.ExitCode, Stdout: stdout, StdoutBytes: len(resp.Stdout), StdoutTruncated: truncated, Error: runErr, Steps: resp.Steps, VirtualMs: resp.VirtualMs}
+		out := wasbasRunOut{Status: "ok", Operation: "run", Path: src.path, Entry: p.Entry, Stop: resp.Status, ExitCode: resp.ExitCode, Stdout: stdout, StdoutBytes: len(resp.Stdout), StdoutTruncated: truncated, Error: runErr, Steps: resp.Steps, VirtualMs: resp.VirtualMs, Frames: resp.Frames}
 		if showScreen {
 			out.Screen = screen
 		} else {
@@ -315,12 +353,64 @@ func wasbasRun(ctx context.Context, cfg *config.Config, req WasBasRequest, budge
 			out.Diagnostics = diags[:keep]
 			out.DiagnosticsTotal = len(diags)
 		}
+		if hasCommands && showCommands {
+			out.Commands = &host.CommandLog{Counts: cmds.Counts, Last: wasbasNewest(cmds.Last, lastKeep)}
+		}
+		if n := min(missingKeep, len(resp.AssetsMissing)); n > 0 {
+			out.AssetsMissing = resp.AssetsMissing[:n]
+		}
 		out.Note = wasbasRunNote(resp.Status, truncated, out.ScreenOmitted, keep < len(diags))
+		if (hasCommands && (!showCommands || lastKeep < len(cmds.Last))) || missingKeep < len(resp.AssetsMissing) {
+			out.Note = strings.TrimSpace(out.Note + " The command log or assets_missing was shortened to fit; commands.last keeps the newest calls.")
+		}
 		return out
 	}
 	cut := func(h, t int) func() { return func() { head, tail = min(head, h), min(tail, t) } }
 	diagLimit := func(n int) func() { return func() { keep = min(keep, n) } }
-	return wasbasFit(budget, build, diagLimit(10), cut(6<<10, 2<<10), cut(3<<10, 1<<10), cut(1536, 512), func() { showScreen = false }, cut(768, 256), diagLimit(3), cut(256, 128), cut(0, 0), diagLimit(0))
+	lastLimit := func(n int) func() { return func() { lastKeep = min(lastKeep, n) } }
+	return wasbasFit(budget, build, diagLimit(10), cut(6<<10, 2<<10), lastLimit(32), cut(3<<10, 1<<10), lastLimit(16), cut(1536, 512), func() { showScreen = false }, lastLimit(8), cut(768, 256), diagLimit(3), lastLimit(4), cut(256, 128), cut(0, 0), diagLimit(0), lastLimit(0), func() { missingKeep = min(missingKeep, 1) }, func() { showCommands = false })
+}
+
+// wasbasRunMedia checks frames and key_events before anything is read or compiled (P3 Part 0 section 10):
+//   - frames: below 0 is invalid, 0 means the default 300, and more than 6000 counts as 6000;
+//   - key_events: at most 1000 events;
+//   - each event needs a frame and a hold that are whole numbers of 0 or more (hold 0 counts as 1);
+//   - each key must be a name of the key table, with or without the KEY_ prefix.
+//
+// A bad event is the error bad_key, as in service.Run.
+func wasbasRunMedia(req WasBasRequest) (int, []host.KeyEvent, error) {
+	if req.Frames < 0 {
+		return 0, nil, wasbasErr("error", "invalid_request", fmt.Sprintf("frames must be 1 to %d (default %d).", wasbasMaxFrames, wasbasDefaultFrames))
+	}
+	frames := req.Frames
+	if frames == 0 {
+		frames = wasbasDefaultFrames
+	}
+	frames = min(frames, wasbasMaxFrames)
+	if len(req.KeyEvents) > wasbasMaxKeyEvents {
+		return 0, nil, wasbasErr("error", "invalid_request", fmt.Sprintf("key_events holds at most %d events.", wasbasMaxKeyEvents))
+	}
+	events := make([]host.KeyEvent, 0, len(req.KeyEvents))
+	for i, ev := range req.KeyEvents {
+		if ev.Frame < 0 || ev.Hold < 0 {
+			return 0, nil, wasbasErr("error", "bad_key", fmt.Sprintf("key_events[%d]: frame and hold must be whole numbers of 0 or more.", i))
+		}
+		name := strings.TrimSpace(ev.Key)
+		if len(name) > len("KEY_") && strings.EqualFold(name[:len("KEY_")], "KEY_") {
+			name = name[len("KEY_"):]
+		}
+		if _, ok := host.KeyCode(name); !ok {
+			return 0, nil, wasbasErr("error", "bad_key", fmt.Sprintf("key_events[%d]: %q is not a key name; use a KEY_ constant without KEY_, for example right, space, enter or a.", i, wasbasClipRunes(ev.Key, 32)))
+		}
+		events = append(events, host.KeyEvent{Frame: ev.Frame, Key: name, Hold: max(ev.Hold, 1)})
+	}
+	return frames, events, nil
+}
+
+// wasbasNewest keeps the newest n calls of the command log's last list, oldest first (never nil).
+func wasbasNewest(last []host.Command, n int) []host.Command {
+	n = max(0, min(n, len(last)))
+	return append([]host.Command{}, last[len(last)-n:]...)
 }
 
 // wasbasRunNote explains a stop other than a plain end and says what the answer left out.

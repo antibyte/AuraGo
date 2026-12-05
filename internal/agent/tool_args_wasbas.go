@@ -1,7 +1,9 @@
 package agent
 
 import (
+	"encoding/json"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -9,9 +11,9 @@ import (
 )
 
 // decodeWasBasArgs reads a wasbas call from native params first and falls back to the generic ToolCall fields of
-// text-mode calls. code, path, query, limit, operation and timeout_ms are ToolCall fields of the same type; stdin,
-// keys, max_steps and seed are not and come from Params only (Part 0 P2-25). Code that is only whitespace counts as
-// none, so that path is used.
+// text-mode calls. code, path, query, limit, operation and timeout_ms are ToolCall fields of the same type. stdin,
+// keys, max_steps, seed, frames and key_events are not, and come from Params only (Part 0 P2-25, P3 section 10).
+// Code that is only whitespace counts as none, so that path is used.
 func decodeWasBasArgs(tc ToolCall) tools.WasBasRequest {
 	code := firstNonEmptyToolString(toolArgString(tc.Params, "code"), tc.Code)
 	if strings.TrimSpace(code) == "" {
@@ -28,7 +30,70 @@ func decodeWasBasArgs(tc ToolCall) tools.WasBasRequest {
 		Seed:      toolArgInt64(tc.Params, "seed"),
 		Query:     strings.TrimSpace(firstNonEmptyToolString(toolArgString(tc.Params, "query"), tc.Query)),
 		Limit:     firstNonEmptyInt(toolArgInt(tc.Params, 0, "limit"), tc.Limit),
+		Frames:    toolArgInt(tc.Params, 0, "frames"),
+		KeyEvents: wasbasKeyEvents(tc.Params["key_events"]),
 	}
+}
+
+// wasbasKeyEvents reads key_events: an array of {frame, key, hold} objects, one such object, or either as one JSON
+// string. An item that is not an object, or anything else that is not such a value, becomes an event without a key.
+// A frame or hold that is not a whole number of 0 or more becomes -1. The tool then refuses the call with bad_key
+// instead of running a different script.
+func wasbasKeyEvents(raw interface{}) []tools.WasBasKeyEvent {
+	switch v := raw.(type) {
+	case nil:
+		return nil
+	case string:
+		if strings.TrimSpace(v) == "" {
+			return nil
+		}
+		var parsed interface{}
+		if json.Unmarshal([]byte(v), &parsed) != nil {
+			return []tools.WasBasKeyEvent{{}}
+		}
+		if _, nested := parsed.(string); nested {
+			return []tools.WasBasKeyEvent{{}}
+		}
+		return wasbasKeyEvents(parsed)
+	case map[string]interface{}:
+		return wasbasKeyEvents([]interface{}{v})
+	case []interface{}:
+		events := make([]tools.WasBasKeyEvent, 0, len(v))
+		for _, item := range v {
+			m, ok := item.(map[string]interface{})
+			if !ok {
+				events = append(events, tools.WasBasKeyEvent{})
+				continue
+			}
+			events = append(events, tools.WasBasKeyEvent{Frame: wasbasEventInt(m, "frame"), Key: toolArgString(m, "key"), Hold: wasbasEventInt(m, "hold")})
+		}
+		return events
+	}
+	return []tools.WasBasKeyEvent{{}}
+}
+
+// wasbasEventInt reads an integer field of a key event. It returns 0 when the field is missing or null, -1 when it is
+// not a whole number of 0 or more, else the value.
+func wasbasEventInt(m map[string]interface{}, key string) int {
+	raw, ok := m[key]
+	if !ok || raw == nil {
+		return 0
+	}
+	switch v := raw.(type) {
+	case float64:
+		if v == math.Trunc(v) && v >= 0 && v <= math.MaxInt32 {
+			return int(v)
+		}
+	case string:
+		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n >= 0 {
+			return n
+		}
+	case json.Number:
+		if n, err := strconv.Atoi(v.String()); err == nil && n >= 0 {
+			return n
+		}
+	}
+	return -1
 }
 
 // wasbasStdinLines reads stdin: an array of lines (numbers and booleans become their text) or one string with a

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -214,5 +215,71 @@ func TestWasBasAnswersStayWithinTheBudget(t *testing.T) {
 				t.Errorf("budget %d, %s: %d bytes (limit %d): %.300s", budget, req.Operation, len(exec.Output), wasbasBudget(budget), exec.Output)
 			}
 		}
+	}
+}
+
+// Part 0 section 10: frames and key_events drive a graphics program headless. The answer carries the frame count,
+// the command log and the missing asset, and an unknown key is refused before the run. The key script holds Right
+// from frame 2 for 3 frames (section 7.6), so the rect's x is 10, 10, 15, 20, 25, 25 in frames 0-5. The load after the
+// sixth Flip fails with error 53 on line 11, because an inline run has no assets.
+func TestWasBasRunScriptsKeysAndReportsCommandsAndMissingAssets(t *testing.T) {
+	code := wasbasProgram(
+		"' key_events and a missing asset",
+		"Dim x As Double = 10",
+		"Dim f As Integer = 0",
+		"Dim img As Integer",
+		"Do",
+		"    If KeyDown(KEY_RIGHT) Then x = x + 5",
+		"    Cls RGB(0, 0, 0)",
+		"    Rect x, 20, 8, 8, RGB(0, 255, 0)",
+		"    Flip",
+		"    f = f + 1",
+		`    If f = 6 Then img = LoadImage("assets/missing.png")`,
+		"Loop",
+	)
+	exec := ExecuteWasBas(context.Background(), nil, WasBasRequest{Operation: "run", Code: code, Frames: 10, KeyEvents: []WasBasKeyEvent{{Frame: 2, Key: "right", Hold: 3}}})
+	var out struct {
+		Status string `json:"status"`
+		Stop   string `json:"stop"`
+		Frames int    `json:"frames"`
+		Error  *struct {
+			Number int `json:"number"`
+			Line   int `json:"line"`
+		} `json:"error"`
+		AssetsMissing []string `json:"assets_missing"`
+		Commands      *struct {
+			Counts map[string]int `json:"counts"`
+			Last   []struct {
+				Name string `json:"name"`
+				Args []any  `json:"args"`
+			} `json:"last"`
+		} `json:"commands"`
+	}
+	if err := json.Unmarshal([]byte(exec.Output), &out); err != nil {
+		t.Fatalf("the answer is not one JSON object: %v\n%s", err, exec.Output)
+	}
+	if out.Status != "ok" || out.Stop != "error" || out.Error == nil || out.Error.Number != 53 || out.Error.Line != 11 || out.Frames != 6 {
+		t.Fatalf("run = %s", exec.Output)
+	}
+	if !slices.Equal(out.AssetsMissing, []string{"assets/missing.png"}) {
+		t.Fatalf("assets_missing = %q", out.AssetsMissing)
+	}
+	if out.Commands == nil || out.Commands.Counts["wb_gfx.flip"] != 6 || out.Commands.Counts["wb_gfx.load_image"] != 1 {
+		t.Fatalf("commands = %s", exec.Output)
+	}
+	var xs []float64
+	for _, c := range out.Commands.Last {
+		if c.Name == "wb_gfx.rect" && len(c.Args) > 0 {
+			x, _ := c.Args[0].(float64)
+			xs = append(xs, x)
+		}
+	}
+	if !slices.Equal(xs, []float64{10, 10, 15, 20, 25, 25}) {
+		t.Fatalf("rect x per frame = %v, want 10 10 15 20 25 25 (Right held in frames 2-4)", xs)
+	}
+
+	bad, exec := wasbasCall(t, nil, WasBasRequest{Operation: "run", Code: code, KeyEvents: []WasBasKeyEvent{{Frame: 0, Key: "warp"}}})
+	if bad.Status != "error" || bad.Code != "bad_key" || bad.Message == "" {
+		t.Fatalf("unknown key = %s", exec.Output)
 	}
 }

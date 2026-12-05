@@ -18,6 +18,8 @@ func wasbasSchema() openai.Tool {
 		"seed":       prop("integer", "run: virtual clock start in ms (Timer, Randomize)"),
 		"query":      prop("string", "docs: builtin name, keyword or topic; empty lists the topics"),
 		"limit":      prop("integer", "docs: max results 1-25 (default 10)"),
+		"frames":     prop("integer", "run: Flip limit of a graphics program (default 300, max 6000)"),
+		"key_events": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "object", "additionalProperties": true}, "description": "run: key presses [{frame, key, hold}]; key is a KEY_ name without KEY_ (right, space, a), held for hold frames"},
 	}, "operation")
 	params["additionalProperties"] = false
 	return tool("wasbas", "WasBas BASIC: check or run a program (inline code, or a .bas file or project below WasBas/), search the language docs, save code as a .bas file, or open it in the WasBas app.", params)
