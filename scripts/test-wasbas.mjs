@@ -1,0 +1,208 @@
+// WasBas Node harness (Part 0 §10): WasmGC check, runtime unit tests, CLI build, number
+// cross-check against Go numfmt, every conformance case for every build profile (with
+// chaos seeds for IDE-Run), and the JS line budget. No V8 flags.
+// Run: npm run test:wasbas
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadProbes, runProbes } from './wasbas/feature-probe.mjs';
+import { loadRuntime, runModule, RUNTIME_DIR, RUNTIME_FILES } from './wasbas/node-host.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// The gc_struct probe of feature-probes.json: struct.new and struct.get.
+const GC_PROBE = '0061736d010000000109025f017f006000017f030201010a0d010b004107fb0000fb0200000b';
+const LINE_BUDGET = 1100;
+const CHAOS_SEEDS = [1, 2, 3];
+const MAX_REPORTED_MISMATCHES = 20;
+const BUDGET_FILES = [
+  ...RUNTIME_FILES.map((name) => path.join(RUNTIME_DIR, name)),
+  path.join(ROOT, 'scripts', 'test-wasbas.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'node-host.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'test-runtime-unit.mjs'),
+  path.join(ROOT, 'scripts', 'wasbas', 'feature-probe.mjs'),
+];
+
+function hexBytes(hex) {
+  return Uint8Array.from(hex.match(/../g), (h) => parseInt(h, 16));
+}
+
+function runTool(cmd, args, options) {
+  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, ...options });
+  if (r.error) throw new Error(`${cmd}: ${r.error.message}`);
+  return r;
+}
+
+function probeNames(results, ok) {
+  return results.filter((r) => r.ok === ok).map((r) => r.name).join(', ') || '-';
+}
+
+// crossCheck compares every corpus entry with the JS formatter and parser, bit for bit.
+function crossCheck(R, corpus, failures) {
+  const f64 = new Float64Array(1);
+  const u64 = new BigUint64Array(f64.buffer);
+  const f32 = new Float32Array(1);
+  const u32 = new Uint32Array(f32.buffer);
+  const bad = [];
+  for (const [hex, text] of corpus.f64) {
+    u64[0] = BigInt('0x' + hex);
+    const got = R.formatDouble(f64[0]);
+    if (got !== text) bad.push(`f64 ${hex}: Go ${JSON.stringify(text)}, JS ${JSON.stringify(got)}`);
+  }
+  for (const [hex, text] of corpus.f32) {
+    u32[0] = parseInt(hex, 16);
+    const got = R.formatSingle(f32[0]);
+    if (got !== text) bad.push(`f32 ${hex}: Go ${JSON.stringify(text)}, JS ${JSON.stringify(got)}`);
+  }
+  for (const [input, hex] of corpus.val) {
+    f64[0] = R.parseVal(input);
+    const got = u64[0].toString(16).padStart(16, '0');
+    if (got !== hex) bad.push(`val ${JSON.stringify(input)}: Go ${hex}, JS ${got}`);
+  }
+  const total = corpus.f64.length + corpus.f32.length + corpus.val.length;
+  if (corpus.f64.length < 10000 || corpus.f32.length < 8000 || corpus.val.length < 2000) {
+    failures.push(`number corpus too small: ${corpus.f64.length} f64, ${corpus.f32.length} f32, ${corpus.val.length} val`);
+  }
+  if (bad.length > 0) {
+    failures.push(`number cross-check: ${bad.length} of ${total} values differ:\n  ` + bad.slice(0, MAX_REPORTED_MISMATCHES).join('\n  '));
+  }
+  return total;
+}
+
+function lineDiff(want, got) {
+  const a = want.split('\n');
+  const b = got.split('\n');
+  const out = [];
+  for (let i = 0; i < Math.max(a.length, b.length) && out.length < 12; i++) {
+    if (a[i] !== b[i]) {
+      const w = a[i] === undefined ? '(missing)' : JSON.stringify(a[i]);
+      const g = b[i] === undefined ? '(missing)' : JSON.stringify(b[i]);
+      out.push(`    line ${i + 1}: want ${w}, got ${g}`);
+    }
+  }
+  return out.join('\n');
+}
+
+function errorText(e) {
+  return e ? `${e.number}@${e.line}` : 'none';
+}
+
+// compareRun checks one run against the case expectations and the interpreter reference.
+function compareRun(c, r) {
+  const problems = [];
+  if (r.detail) problems.push(`${r.stop}: ${r.detail}`);
+  const e = c.expect;
+  if (r.stop !== e.stop) problems.push(`stop: want ${e.stop}, got ${r.stop}`);
+  if (r.exitCode !== e.exit_code) problems.push(`exit code: want ${e.exit_code}, got ${r.exitCode}`);
+  if (r.stdout !== e.stdout) problems.push('stdout differs from .out:\n' + lineDiff(e.stdout, r.stdout));
+  if (errorText(e.error) !== errorText(r.error)) problems.push(`error: want ${errorText(e.error)}, got ${errorText(r.error)}`);
+  if (e.screen !== null && e.screen !== undefined && r.screen !== e.screen) {
+    problems.push('screen differs from .screen:\n' + lineDiff(e.screen, r.screen));
+  }
+  const i = c.interp;
+  if (i) {
+    if (r.stdout !== i.stdout) problems.push('stdout differs from interp:\n' + lineDiff(i.stdout, r.stdout));
+    if (errorText(i.error) !== errorText(r.error)) problems.push(`error: interp ${errorText(i.error)}, wasm ${errorText(r.error)}`);
+    if (r.exitCode !== i.exit_code) problems.push(`exit code: interp ${i.exit_code}, wasm ${r.exitCode}`);
+  }
+  return problems;
+}
+
+async function runSuite(suiteDir, failures) {
+  const manifest = JSON.parse(readFileSync(path.join(suiteDir, 'manifest.json'), 'utf8'));
+  let runs = 0;
+  for (const c of manifest.cases) {
+    const builds = Object.entries(c.builds);
+    if (builds.length === 0) failures.push(`${c.name}: no builds`);
+    for (const [profile, b] of builds) {
+      const label = `${c.name} (${profile})`;
+      const bytes = readFileSync(path.join(suiteDir, b.wasm));
+      const debugMap = JSON.parse(readFileSync(path.join(suiteDir, b.map), 'utf8'));
+      if (!WebAssembly.validate(bytes)) {
+        failures.push(`${label}: WebAssembly.validate rejected the module`);
+        continue;
+      }
+      const module = await WebAssembly.compile(bytes);
+      const base = { stdin: c.stdin, keys: c.keys, fuel: manifest.fuel, debugMap };
+      if (c.endless) {
+        const r = await runModule(module, { ...base, stopAfterYields: 3 });
+        runs++;
+        if (r.stop !== 'stopped' || r.yields < 3) {
+          failures.push(`${label}: endless run ended with ${r.stop} after ${r.yields} yields${r.detail ? ': ' + r.detail : ''}`);
+        }
+        continue;
+      }
+      const seeds = profile === 'ide' ? [null, ...CHAOS_SEEDS] : [null];
+      for (const seed of seeds) {
+        const r = await runModule(module, { ...base, chaosSeed: seed });
+        runs++;
+        const problems = compareRun(c, r);
+        if (problems.length > 0) {
+          failures.push(`${label}${seed === null ? '' : ' chaos ' + seed}:\n  ${problems.join('\n  ')}`);
+        }
+      }
+    }
+  }
+  return { cases: manifest.cases.length, runs };
+}
+
+async function runAll(tmp, failures) {
+  const exe = path.join(tmp, process.platform === 'win32' ? 'wasbas-dev.exe' : 'wasbas-dev');
+  const build = runTool('go', ['build', '-o', exe, './cmd/wasbas-dev'], { stdio: 'inherit' });
+  if (build.status !== 0) throw new Error('go build ./cmd/wasbas-dev failed');
+  const R = loadRuntime();
+  const corpusPath = path.join(tmp, 'numcorpus.json');
+  const corpusRun = runTool(exe, ['numcorpus', '--out', corpusPath]);
+  if (corpusRun.status !== 0) throw new Error('wasbas-dev numcorpus failed:\n' + corpusRun.stderr);
+  const values = crossCheck(R, JSON.parse(readFileSync(corpusPath, 'utf8')), failures);
+  const suiteDir = path.join(tmp, 'suite');
+  const suiteRun = runTool(exe, ['build-suite', '--out', suiteDir]);
+  process.stdout.write(suiteRun.stdout);
+  if (suiteRun.status !== 0) {
+    failures.push(`wasbas-dev build-suite exited ${suiteRun.status}:\n${suiteRun.stderr}`);
+    if (suiteRun.status !== 3) return { values, cases: 0, runs: 0 };
+  }
+  const { cases, runs } = await runSuite(suiteDir, failures);
+  return { values, cases, runs };
+}
+
+function checkLineBudget(failures) {
+  for (const file of BUDGET_FILES) {
+    const lines = readFileSync(file, 'utf8').split('\n').length;
+    if (lines >= LINE_BUDGET) failures.push(`${path.relative(ROOT, file)}: ${lines} lines, budget is < ${LINE_BUDGET}`);
+  }
+}
+
+async function main() {
+  if (!WebAssembly.validate(hexBytes(GC_PROBE))) {
+    console.error('wasbas: this Node lacks WasmGC (need Node >= 22)');
+    process.exit(1);
+  }
+  const probes = runProbes(loadProbes());
+  console.log(`wasbas: node ${process.version} (V8 ${process.versions.v8}) probes yes: ${probeNames(probes, true)}; no: ${probeNames(probes, false)}`);
+  const unit = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'wasbas', 'test-runtime-unit.mjs')], { cwd: ROOT, stdio: 'inherit' });
+  if (unit.status !== 0) {
+    console.error('wasbas: runtime unit tests failed');
+    process.exit(1);
+  }
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'wasbas-'));
+  const failures = [];
+  let summary = { values: 0, cases: 0, runs: 0 };
+  try {
+    summary = await runAll(tmp, failures);
+  } catch (err) {
+    failures.push(err && err.stack ? err.stack : String(err));
+  }
+  checkLineBudget(failures);
+  if (failures.length > 0) {
+    for (const f of failures) console.error('FAIL ' + f);
+    console.error(`wasbas: ${failures.length} failure(s); build output kept in ${tmp}`);
+    process.exit(1);
+  }
+  rmSync(tmp, { recursive: true, force: true });
+  console.log(`wasbas: number cross-check ${summary.values} values OK`);
+  console.log(`wasbas: ${summary.cases} cases, ${summary.runs} runs OK`);
+}
+
+await main();
