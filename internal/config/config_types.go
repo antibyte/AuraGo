@@ -2215,6 +2215,7 @@ type Config struct {
 	Storymaker        StorymakerConfig        `yaml:"storymaker" json:"storymaker"`
 	SVGGenerator      SVGGeneratorConfig      `yaml:"svg_generator" json:"svg_generator"`
 	ChibiSensei       ChibiSenseiConfig       `yaml:"chibi_sensei" json:"chibi_sensei"`
+	AuraSaga          AuraSagaConfig          `yaml:"aura_saga" json:"aura_saga"`
 	HomeDash          HomeDashConfig          `yaml:"homedash" json:"homedash"`
 	VirtualComputers  VirtualComputersConfig  `yaml:"virtual_computers"`
 	SecurityProxy     struct {

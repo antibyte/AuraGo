@@ -121,6 +121,9 @@ func applyConfigPatch(s *Server, patch map[string]interface{}) (*config.Config, 
 	if err := config.NormalizeChibiSenseiConfig(&validateCfg.ChibiSensei); err != nil {
 		return nil, err
 	}
+	if err := config.NormalizeAuraSagaConfig(&validateCfg.AuraSaga); err != nil {
+		return nil, err
+	}
 	if err := config.NormalizeHomeDashConfig(&validateCfg.HomeDash); err != nil {
 		return nil, err
 	}

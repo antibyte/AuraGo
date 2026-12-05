@@ -73,6 +73,7 @@ func (c *Config) ProviderReferences() []ProviderReference {
 	add("flows.ai_provider", "flows", strings.TrimSpace(c.Flows.AIProvider))
 	add("cyd_creator.model", "cyd_creator", c.CYDCreator.Model)
 	add("storymaker.agent.provider", "storymaker_agent", c.Storymaker.Agent.Provider)
+	add("aura_saga.ai.provider", "aura_saga_ai", c.AuraSaga.AI.Provider)
 	add("video_studio.plan.agent_provider", "video_studio_plan_agent", c.VideoStudio.Plan.AgentProvider)
 	add("chibi_sensei.generator.provider", "chibi_sensei_generator", c.ChibiSensei.Generator.Provider)
 	add("image_generation.provider", "image_generation", c.ImageGeneration.Provider)

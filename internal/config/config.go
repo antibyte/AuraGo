@@ -617,6 +617,13 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 	// The local chat runtime is on, but downloads nothing until an administrator confirms.
 	cfg.ChibiSensei.Runtime.Enabled = true
 
+	// AuraSaga: AI storyteller and narrator are on; the daily counters bound the cost.
+	cfg.AuraSaga.AI.Enabled = true
+	cfg.AuraSaga.AI.MaxCallsPerDay = auraSagaDefaultMaxCallsPerDay
+	cfg.AuraSaga.Narrator.Enabled = true
+	cfg.AuraSaga.Narrator.CacheMB = auraSagaDefaultCacheMB
+	cfg.AuraSaga.Narrator.MaxDailyCloudChars = auraSagaDefaultMaxDailyCloudChars
+
 	// HomeDash is on by default: nothing connects until a dashboard is open; the kiosk stays off.
 	cfg.HomeDash.Enabled = true
 	cfg.HomeDash.Kiosk.AllowControl = true
@@ -1160,6 +1167,9 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 		return nil, err
 	}
 	if err := NormalizeChibiSenseiConfig(&cfg.ChibiSensei); err != nil {
+		return nil, err
+	}
+	if err := NormalizeAuraSagaConfig(&cfg.AuraSaga); err != nil {
 		return nil, err
 	}
 	if err := NormalizeHomeDashConfig(&cfg.HomeDash); err != nil {
