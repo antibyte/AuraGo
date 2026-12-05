@@ -63,8 +63,8 @@
     {"name":"wb_gfx.draw_text","args":[320,6,"alt 156 m",14477045]},
     {"name":"wb_gfx.draw_text","args":[450,6,"agl 52 m",14477045]},
     {"name":"wb_gfx.draw_text","args":[540,6,"60 fps",9240480]},
-    {"name":"wb_gfx.draw_text","args":[590,383,"320x200",16769686]},
-    {"name":"wb_gfx.draw_text","args":[12,383,"LEFT/RIGHT turn  UP/DOWN climb  W/S speed  1/2 resolution  Esc q",11188690]},
+    {"name":"wb_gfx.draw_text","args":[560,383,"320x200",16769686]},
+    {"name":"wb_gfx.draw_text","args":[12,383,"Arrows fly  W/S speed  1/2 resolution  Esc quit",11188690]},
     {"name":"wb_gfx.flip","args":[]}
   ]
 }

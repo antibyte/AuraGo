@@ -54,10 +54,10 @@ Do
         If fq > 0 And mult = 1 And i = total Then Sound fq, 20
     Next
     UlaRender
-    status = "ZX Spectrum 48K emulated in WasBas   F1 demo program   F2 reset   F3 turbo   CTRL = SYMBOL SHIFT"
-    If turbo <> 0 Then status = "TURBO x10   F3 normal speed   F1 demo program   F2 reset"
+    status = "ZX Spectrum 48K   F1 demo   F2 reset   F3 turbo   TAB fire"
+    If turbo <> 0 Then status = "TURBO x10   F3 normal speed   F1 demo   F2 reset"
     Cls
     DrawSprite img, 320, 240, 0, 2
-    DrawText 8, 488, status, RGB(190, 200, 225)
+    DrawText Max(8, (640 - Len(status) * 10) \ 2), 488, status, RGB(190, 200, 225)
     Flip
 Loop

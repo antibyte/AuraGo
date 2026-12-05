@@ -92,8 +92,8 @@ Sub Hud()
     DrawText 320, 6, "alt " & CInt(camZ - WATERLEVEL) & " m", RGB(220, 230, 245)
     DrawText 450, 6, "agl " & CInt(camZ - GroundAt(camX, camY)) & " m", RGB(220, 230, 245)
     DrawText 540, 6, CInt(fps) & " fps", RGB(140, 255, 160)
-    DrawText 590, 383, resW & "x" & resH, RGB(255, 226, 150)
-    DrawText 12, 383, "LEFT/RIGHT turn  UP/DOWN climb  W/S speed  1/2 resolution  Esc quit", RGB(170, 185, 210)
+    DrawText 560, 383, resW & "x" & resH, RGB(255, 226, 150)
+    DrawText 12, 383, "Arrows fly  W/S speed  1/2 resolution  Esc quit", RGB(170, 185, 210)
 End Sub
 
 Screen 640, 400
