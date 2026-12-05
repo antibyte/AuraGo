@@ -25,7 +25,9 @@ func TestDesktopNetworkCamerasWidgetRuntimeIsRegistered(t *testing.T) {
 		"clearTimeout(rotateTimer)",
 		"clearTimeout(frameTimer)",
 		"clearInterval",
-		"persistWidgetConfig(widget, patch, { skipReload: true })",
+		"const card = container.closest('.vd-widget');",
+		"const record = (card && card._widgetData) || widget;",
+		"persistWidgetRecord(record, extras, { skipReload: true })",
 		"openApp('network-cameras')",
 		"refs.name.textContent = camera ? cameraName(camera) : ''",
 		"document.removeEventListener('visibilitychange', onVisible)",
@@ -54,6 +56,50 @@ func TestDesktopNetworkCamerasWidgetRuntimeIsRegistered(t *testing.T) {
 	foundation := readDesktopAssetText(t, "js/desktop/core/desktop-foundation.js")
 	if !strings.Contains(foundation, "if (id === 'builtin-network-cameras') return t('desktop.widget_cameras_title');") {
 		t.Fatal("widgetDisplayTitle is missing the builtin-network-cameras mapping")
+	}
+}
+
+// A widget that was never placed must open on a free slot instead of landing on
+// top of another widget, and saving its state must never move it again.
+func TestDesktopWidgetsOpenOnFreeSlots(t *testing.T) {
+	t.Parallel()
+
+	shell := readDesktopAssetText(t, "js/desktop/core/window-shell-runtime.js")
+	for _, want := range []string{
+		"function placedWidgetRects(ignoreId)",
+		"function widgetRectsOverlap(a, b)",
+		"function freeWidgetSlot(rect, ignoreId)",
+		"const free = freeWidgetSlot(bounds, widget && widget.id);",
+		"bounds.auto = free.auto;",
+	} {
+		if !strings.Contains(shell, want) {
+			t.Fatalf("widget placement missing marker %q", want)
+		}
+	}
+	// A widget the user already placed keeps its position.
+	if !strings.Contains(shell, "const placed = Number(widget.x || widget.X || 0) > 0 || Number(widget.y || widget.Y || 0) > 0;") {
+		t.Fatal("widget placement must keep the position of an already placed widget")
+	}
+
+	foundation := readDesktopAssetText(t, "js/desktop/core/desktop-foundation.js")
+	if !strings.Contains(foundation, "card.dataset.widgetAutoSlot = bounds.auto ? 'true' : 'false';") {
+		t.Fatal("widget card does not record whether it was placed automatically")
+	}
+
+	autosize := readDesktopAssetText(t, "js/desktop/core/widget-autosize-runtime.js")
+	if !strings.Contains(autosize, "weather.dataset.widgetAutoSlot === 'true'") {
+		t.Fatal("default widget stack alignment must skip automatically placed widgets")
+	}
+
+	runtime := readDesktopAssetText(t, "js/desktop/core/widget-network-cameras-runtime.js")
+	for _, want := range []string{
+		"const card = container.closest('.vd-widget');",
+		"const record = (card && card._widgetData) || widget;",
+		"persistWidgetRecord(record, extras, { skipReload: true })",
+	} {
+		if !strings.Contains(runtime, want) {
+			t.Fatalf("network cameras widget runtime missing marker %q", want)
+		}
 	}
 }
 

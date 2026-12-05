@@ -151,14 +151,26 @@ function renderNetworkCamerasWidget(container, widget) {
     }
 
     // The held camera survives a reload: the widget config keeps its id and the
-    // hold flag, so the desktop comes back to the same picture.
+    // hold flag, so the desktop comes back to the same picture. The record this
+    // runtime was created with goes stale as soon as the widget is dragged or
+    // the bootstrap reloads, so the live card record and its geometry are sent
+    // along: saving the hold state must never move the widget.
     async function persistState() {
-        if (!widget || !widget.id) return;
+        const card = container.closest('.vd-widget');
+        const record = (card && card._widgetData) || widget;
+        if (!record || !record.id) return;
         if (typeof desktopReadonly === 'function' && desktopReadonly()) return;
         const camera = currentCamera();
         const patch = { camera_held: state.held, camera_id: state.held && camera ? camera.id : '' };
+        const extras = { config: Object.assign(widgetConfig(record), patch) };
+        if (card) {
+            extras.x = parseInt(card.style.left, 10) || record.x || 0;
+            extras.y = parseInt(card.style.top, 10) || record.y || 0;
+            extras.w = Math.round(card.offsetWidth) || record.w || 0;
+            extras.h = Math.round(card.offsetHeight) || record.h || 0;
+        }
         try {
-            await persistWidgetConfig(widget, patch, { skipReload: true });
+            await persistWidgetRecord(record, extras, { skipReload: true });
         } catch (error) {
             // The widget keeps working without persistence.
         }

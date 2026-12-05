@@ -52,6 +52,9 @@
         const weather = document.querySelector('.vd-widget[data-widget-id="builtin-weather"]');
         const sysmon = document.querySelector('.vd-widget[data-widget-id="builtin-sysmon"]');
         if (!weather || !sysmon) return;
+        // An automatically placed widget already got a free slot; restacking it
+        // under the default composition could land on another widget again.
+        if (weather.dataset.widgetAutoSlot === 'true' || sysmon.dataset.widgetAutoSlot === 'true') return;
         const weatherData = weather._widgetData || {};
         const sysmonData = sysmon._widgetData || {};
         const weatherWasMoved = Number(weatherData.x || weatherData.X || 0) !== 0 || Number(weatherData.y || weatherData.Y || 0) !== 0;
@@ -60,7 +63,7 @@
         sysmon.style.left = weather.style.left;
         sysmon.style.top = Math.ceil((weather.offsetTop + weather.offsetHeight + 8) / WIDGET_GRID) * WIDGET_GRID + 'px';
         const meshcore = document.querySelector('.vd-widget[data-widget-id="builtin-meshcore"]');
-        if (!meshcore) return;
+        if (!meshcore || meshcore.dataset.widgetAutoSlot === 'true') return;
         const meshcoreData = meshcore._widgetData || {};
         const meshcoreWasMoved = Number(meshcoreData.x || meshcoreData.X || 0) !== 0 || Number(meshcoreData.y || meshcoreData.Y || 0) !== 0;
         if (meshcoreWasMoved) return;

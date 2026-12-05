@@ -560,21 +560,71 @@
         return { x: right, y: top + index * (height + gap), w: width, h: height };
     }
 
+    // Rectangles of the other widgets that already stand on the desktop.
+    function placedWidgetRects(ignoreId) {
+        const host = $('vd-widgets');
+        if (!host) return [];
+        const rects = [];
+        host.querySelectorAll(':scope > .vd-widget[data-widget-id]').forEach(card => {
+            if (card.dataset.widgetId === String(ignoreId || '')) return;
+            const data = card._widgetData || {};
+            rects.push({
+                x: parseInt(card.style.left, 10) || Number(data.x || data.X || 0) || 0,
+                y: parseInt(card.style.top, 10) || Number(data.y || data.Y || 0) || 0,
+                w: Math.round(card.offsetWidth) || Number(data.w || data.W || 0) || WIDGET_WIDTH,
+                h: Math.round(card.offsetHeight) || Number(data.h || data.H || 0) || WIDGET_MIN_HEIGHT
+            });
+        });
+        return rects;
+    }
+
+    function widgetRectsOverlap(a, b) {
+        return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    // A widget never opens on top of another one: its default slot is only used
+    // while that slot is free, otherwise the first free grid slot wins (right
+    // column first, top to bottom, then towards the left).
+    function freeWidgetSlot(rect, ignoreId) {
+        const taken = placedWidgetRects(ignoreId);
+        if (!taken.some(other => widgetRectsOverlap(rect, other))) return { x: rect.x, y: rect.y, auto: false };
+        const workspace = $('vd-workspace');
+        const workspaceWidth = (workspace && workspace.clientWidth) || window.innerWidth;
+        const workspaceHeight = (workspace && workspace.clientHeight) || window.innerHeight;
+        const gap = 8;
+        const right = Math.max(8, workspaceWidth - rect.w - 8);
+        const bottom = Math.max(8, workspaceHeight - rect.h - 8);
+        for (let y = 8; y <= bottom; y += rect.h + gap) {
+            for (let x = right; x >= 8; x -= rect.w + gap) {
+                const candidate = { x: x, y: y, w: rect.w, h: rect.h };
+                if (taken.some(other => widgetRectsOverlap(candidate, other))) continue;
+                const snapped = snapWidgetPosition(x, y, rect.w, rect.h);
+                return { x: snapped.x, y: snapped.y, auto: true };
+            }
+        }
+        return { x: rect.x, y: rect.y, auto: false };
+    }
+
     function widgetBounds(widget, index) {
         const fallback = defaultWidgetBounds(widget, index);
         const h = Number(widget.h || widget.H || 0);
         const height = h > 16 ? h : fallback.h;
+        const placed = Number(widget.x || widget.X || 0) > 0 || Number(widget.y || widget.Y || 0) > 0;
         const pos = snapWidgetPosition(
             Number(widget.x || widget.X || fallback.x) || fallback.x,
             Number(widget.y || widget.Y || fallback.y) || fallback.y,
             fallback.w, height
         );
-        return {
-            x: pos.x,
-            y: pos.y,
-            w: fallback.w,
-            h: height
-        };
+        const bounds = { x: pos.x, y: pos.y, w: fallback.w, h: height, auto: false };
+        // A widget that was never placed opens on a free slot when another
+        // widget already stands on its default one.
+        if (!placed) {
+            const free = freeWidgetSlot(bounds, widget && widget.id);
+            bounds.x = free.x;
+            bounds.y = free.y;
+            bounds.auto = free.auto;
+        }
+        return bounds;
     }
 
     function isWidgetInteractiveTarget(target) { return !!(target && target.closest && target.closest('button, input, textarea, select, option, a[href], [contenteditable="true"], [contenteditable=""]')); }

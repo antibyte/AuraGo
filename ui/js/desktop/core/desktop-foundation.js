@@ -1770,6 +1770,7 @@
     function updateWidgetCard(card, widget, index) {
         if (widget.type === 'sticky-note') return updateStickyNoteCard(card, widget);
         const bounds = widgetBounds(widget, index);
+        card.dataset.widgetAutoSlot = bounds.auto ? 'true' : 'false';
         const autoSize = widgetShouldAutoSize(widget);
         const signature = widgetContentSignature(widget);
         const changed = card.dataset.widgetSignature !== signature;
