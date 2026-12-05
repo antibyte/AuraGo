@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
@@ -441,6 +442,70 @@ func TestWasBasReadRoutesCheckMethodAndSession(t *testing.T) {
 	for _, target := range []string{wasbasReferencePath, wasbasExamplesPath, wasbasExamplesPath + "/mandelbrot"} {
 		if rr := serveWasBas(anon, http.MethodGet, target, "", nil); rr.Code != http.StatusUnauthorized {
 			t.Fatalf("anonymous GET %s = %d, want 401", target, rr.Code)
+		}
+	}
+}
+
+func TestWasBasRoutesAreRegisteredAndDesktopScoped(t *testing.T) {
+	source, err := os.ReadFile("server_routes.go")
+	if err != nil {
+		t.Fatalf("read server_routes.go: %v", err)
+	}
+	if got := strings.Count(string(source), "registerWasBasRoutes(mux, s)"); got != 1 {
+		t.Fatalf("server_routes.go calls registerWasBasRoutes(mux, s) %d times, want 1", got)
+	}
+	paths := []string{wasbasCheckPath, wasbasBuildPath, wasbasFormatPath, wasbasReferencePath, wasbasExamplesPath, wasbasExamplesPath + "/mandelbrot", wasbasRunnerPath}
+	for _, path := range paths {
+		if !isDesktopScopedAPIPath(path) {
+			t.Errorf("%s must be a desktop-scoped path, so desktop tokens reach it (P2-19)", path)
+		}
+		if isAuthBypassed(path) || isAdminProtectedPath(path) {
+			t.Errorf("%s must stay behind the session or a desktop token", path)
+		}
+	}
+	s, readToken, writeToken := testDesktopPermissionServer(t)
+	for _, path := range []string{wasbasReferencePath, wasbasExamplesPath, wasbasExamplesPath + "/mandelbrot", wasbasRunnerPath} {
+		if !validRouteBearer(s, readToken, path, http.MethodGet) {
+			t.Errorf("a desktop:read token must pass the bearer middleware for GET %s", path)
+		}
+		if validRouteBearer(s, writeToken, path, http.MethodGet) {
+			t.Errorf("a desktop:write-only token must not pass the bearer middleware for GET %s", path)
+		}
+	}
+	// The bearer middleware asks for desktop:write on every desktop POST (desktopMethodScope), the
+	// handlers then for desktop:read, so an API client needs a token with both scopes for the POSTs.
+	readWrite, _, err := s.TokenManager.Create("wasbas rw", []string{desktopScopeRead, desktopScopeWrite}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{wasbasCheckPath, wasbasBuildPath, wasbasFormatPath} {
+		if !validRouteBearer(s, readWrite, path, http.MethodPost) {
+			t.Errorf("a desktop read+write token must pass the bearer middleware for POST %s", path)
+		}
+	}
+}
+
+// TestWasBasMuxRoutesEveryPath checks the routing table: every path lands on its own handler (its
+// Allow header tells which), and nothing else below the WasBas prefixes is routed.
+func TestWasBasMuxRoutesEveryPath(t *testing.T) {
+	s := newWasBasTestServer(false)
+	for _, tc := range []struct{ path, method, allow string }{
+		{wasbasCheckPath, http.MethodGet, http.MethodPost},
+		{wasbasBuildPath, http.MethodGet, http.MethodPost},
+		{wasbasFormatPath, http.MethodGet, http.MethodPost},
+		{wasbasReferencePath, http.MethodPost, "GET, HEAD"},
+		{wasbasExamplesPath, http.MethodPost, http.MethodGet},
+		{wasbasExamplesPath + "/mandelbrot", http.MethodPost, http.MethodGet},
+		{wasbasRunnerPath, http.MethodPost, "GET, HEAD"},
+	} {
+		rr := serveWasBas(s, tc.method, tc.path, "", nil)
+		if rr.Code != http.StatusMethodNotAllowed || rr.Header().Get("Allow") != tc.allow {
+			t.Errorf("%s %s = %d Allow %q, want 405 Allow %q", tc.method, tc.path, rr.Code, rr.Header().Get("Allow"), tc.allow)
+		}
+	}
+	for _, path := range []string{"/api/wasbas/run", "/api/wasbas/reference/en", "/api/desktop/wasbas/runner/x"} {
+		if rr := serveWasBas(s, http.MethodGet, path, "", nil); rr.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404", path, rr.Code)
 		}
 	}
 }

@@ -702,6 +702,9 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 	// ECalc formula catalog (read-only, embedded in the binary)
 	registerECalcRoutes(mux, s)
 
+	// WasBas IDE: check, build, format, reference, examples and the runner page
+	registerWasBasRoutes(mux, s)
+
 	// Galaxa Deluxe highscore endpoints
 	mux.HandleFunc("/api/desktop/galaxa/highscore", handleGalaxaHighscoreGet(s))
 	mux.HandleFunc("/api/desktop/galaxa/highscore/submit", handleGalaxaHighscorePost(s))
