@@ -1,0 +1,48 @@
+module main.bas level=L1 profile=none
+
+type $str = string
+
+import 0 wb.print_str(ref $str) -> ()
+
+global @g_a: i32
+
+string #0 = "six"
+string #1 = "\n"
+
+stmt #0 = main.bas:2:3-2:12
+stmt #1 = main.bas:4:1-4:21
+stmt #2 = main.bas:5:1-5:8
+stmt #3 = main.bas:6:1-8:7
+stmt #4 = main.bas:7:3-7:14
+
+func @$main() -> () kind=main
+b0():
+  stmt #1
+  v0: i32 = const.i32 3
+  global.set @g_a, v0
+  stmt #2
+  v1: i32 = global.get @g_a
+  v2: i32 = call @Twice(v1)
+  global.set @g_a, v2
+  stmt #3
+  v3: i32 = global.get @g_a
+  v4: i32 = const.i32 6
+  v5: i32 = eq v3, v4
+  v6: i32 = neg v5
+  if v6 then b2() else b1()
+b1():
+  return
+b2():
+  stmt #4
+  v7: ref $str = const.str #0
+  call.host wb.print_str(v7)
+  v8: ref $str = const.str #1
+  call.host wb.print_str(v8)
+  jump b1()
+
+func @Twice(i32) -> (i32) kind=user
+b0(v0: i32):
+  stmt #0
+  v1: i32 = const.i32 2
+  v2: i32 = mul v0, v1
+  return v2

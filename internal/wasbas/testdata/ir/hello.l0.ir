@@ -1,0 +1,21 @@
+module main.bas level=L0 profile=none
+
+type $str = string
+
+import 0 wb.print_str(ref $str) -> ()
+
+string #0 = "Hello, world"
+string #1 = "\n"
+
+stmt #0 = main.bas:1:1-1:21
+
+func @$main() -> () kind=main
+b0():
+  stmt #0
+  v0: ref $str = const.str #0
+  call.host wb.print_str(v0)
+  v1: ref $str = const.str #1
+  call.host wb.print_str(v1)
+  jump b1()
+b1():
+  return

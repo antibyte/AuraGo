@@ -1,0 +1,51 @@
+module main.bas level=L0 profile=none
+
+type $str = string
+
+import 0 wb.print_str(ref $str) -> ()
+
+string #0 = "big"
+string #1 = "\n"
+string #2 = "small"
+
+stmt #0 = main.bas:2:3-2:31
+stmt #1 = main.bas:3:3-7:9
+stmt #2 = main.bas:4:5-4:16
+stmt #3 = main.bas:6:5-6:18
+stmt #4 = main.bas:9:1-9:5
+
+func @$main() -> () kind=main
+b0():
+  stmt #4
+  call @Show()
+  jump b1()
+b1():
+  return
+
+func @Show() -> () kind=user
+b0():
+  stmt #0
+  v0: i32 = const.i32 7
+  stmt #1
+  v1: i32 = const.i32 5
+  v2: i32 = gt v0, v1
+  v3: i32 = neg v2
+  if v3 then b3() else b4()
+b1():
+  return
+b2():
+  jump b1()
+b3():
+  stmt #2
+  v4: ref $str = const.str #0
+  call.host wb.print_str(v4)
+  v5: ref $str = const.str #1
+  call.host wb.print_str(v5)
+  jump b2()
+b4():
+  stmt #3
+  v6: ref $str = const.str #2
+  call.host wb.print_str(v6)
+  v7: ref $str = const.str #1
+  call.host wb.print_str(v7)
+  jump b2()

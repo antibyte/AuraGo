@@ -1,0 +1,266 @@
+package opt
+
+import (
+	"context"
+	"math"
+	"strings"
+	"testing"
+	"unicode/utf16"
+
+	"aurago/internal/wasbas/interp"
+	"aurago/internal/wasbas/ir"
+	"aurago/internal/wasbas/lower"
+	"aurago/internal/wasbas/sema"
+)
+
+func newMod() *ir.Module {
+	m := ir.NewModule("t")
+	m.AddFile("main.bas")
+	m.AddStmt(ir.StmtInfo{File: 0, Line: 1, Col: 1, EndLine: 1, EndCol: 2})
+	m.NewFunc("$main", ir.FuncMain, nil, nil).Entry().SetReturn()
+	return m
+}
+
+func ci(b *ir.Block, t ir.Type, n int64) *ir.Value {
+	op := ir.OpConstI32
+	if t.Kind == ir.KI64 {
+		op = ir.OpConstI64
+	}
+	v := b.NewValue(op, t)
+	v.AuxInt = n
+	return v
+}
+
+func cf(b *ir.Block, t ir.Type, x float64) *ir.Value {
+	op := ir.OpConstF64
+	if t.Kind == ir.KF32 {
+		op = ir.OpConstF32
+	}
+	v := b.NewValue(op, t)
+	v.AuxF = x
+	return v
+}
+
+func verify(t *testing.T, m *ir.Module) {
+	t.Helper()
+	if err := ir.Verify(m); err != nil {
+		t.Fatalf("verify: %v", err)
+	}
+}
+
+func TestConstFoldArithmetic(t *testing.T) {
+	m := newMod()
+	res := []ir.Type{ir.I32, ir.I32, ir.F32, ir.I32, ir.I64, ir.I32, ir.I32, ir.I32, ir.I32}
+	f := m.NewFunc("F", ir.FuncUser, nil, res)
+	b := f.Entry()
+	nan := math.NaN()
+	vals := []*ir.Value{
+		b.NewValue(ir.OpAdd, ir.I32, ci(b, ir.I32, math.MaxInt32), ci(b, ir.I32, 1)),
+		b.NewValue(ir.OpDivS, ir.I32, ci(b, ir.I32, math.MinInt32), ci(b, ir.I32, -1)),
+		b.NewValue(ir.OpMul, ir.F32, cf(b, ir.F32, float64(float32(0.1))), cf(b, ir.F32, 3)),
+		b.NewValue(ir.OpLtU, ir.I32, ci(b, ir.I32, -1), ci(b, ir.I32, 1)),
+		b.NewValue(ir.OpShl, ir.I64, ci(b, ir.I64, 1), ci(b, ir.I64, 65)),
+		b.NewValue(ir.OpEq, ir.I32, cf(b, ir.F64, nan), cf(b, ir.F64, nan)),
+		b.NewValue(ir.OpNe, ir.I32, cf(b, ir.F64, nan), cf(b, ir.F64, nan)),
+		b.NewValue(ir.OpF2I, ir.I32, cf(b, ir.F64, 2.5)),
+		b.NewValue(ir.OpF2I, ir.I32, cf(b, ir.F64, 3.5)),
+	}
+	b.SetReturn(vals...)
+	verify(t, m)
+	if !constFold(f) {
+		t.Fatal("nothing folded")
+	}
+	verify(t, m)
+	want := []float64{math.MinInt32, math.MinInt32, float64(float32(0.3)), 0, 2, 0, 1, 2, 4}
+	for i, v := range b.Term.Args {
+		got := float64(v.AuxInt)
+		if v.Type.IsFloat() {
+			got = v.AuxF
+		}
+		if !isConst(v) || got != want[i] {
+			t.Errorf("result %d: %s %v, want %v", i, v.Op, got, want[i])
+		}
+	}
+}
+
+func TestConstFoldChecksBranchesIdentities(t *testing.T) {
+	m := newMod()
+	f := m.NewFunc("G", ir.FuncUser, []ir.Type{ir.I32, ir.I32}, []ir.Type{ir.I32})
+	b0 := f.Entry()
+	x, y := b0.Params[0], b0.Params[1]
+	stmt := ci(b0, ir.I32, 0)
+	gone := b0.NewValue(ir.OpCheckDivZero, ir.Void, ci(b0, ir.I32, 2), stmt)
+	keep := b0.NewValue(ir.OpCheckDivZero, ir.Void, ci(b0, ir.I32, 0), stmt)
+	ov := b0.NewValue(ir.OpCheckOverflow, ir.Void, ci(b0, ir.I32, math.MaxInt32), ci(b0, ir.I32, 1), stmt)
+	ov.AuxInt = int64(ir.ArithAdd)
+	fine := b0.NewValue(ir.OpCheckOverflow, ir.Void, ci(b0, ir.I32, 1), ci(b0, ir.I32, 2), stmt)
+	fine.AuxInt = int64(ir.ArithAdd)
+	sum := b0.NewValue(ir.OpAdd, ir.I32, x, ci(b0, ir.I32, 0))
+	sel := b0.NewValue(ir.OpSelect, ir.I32, ci(b0, ir.I32, 1), sum, y)
+	then, els := f.NewBlock(), f.NewBlock()
+	b0.SetIf(ci(b0, ir.I32, 0), ir.Edge{To: then}, ir.Edge{To: els})
+	then.SetReturn(y)
+	els.SetReturn(sel)
+	verify(t, m)
+	if !constFold(f) {
+		t.Fatal("nothing folded")
+	}
+	verify(t, m)
+	in := map[*ir.Value]bool{}
+	for _, v := range b0.Values {
+		in[v] = true
+	}
+	if in[gone] || in[fine] || !in[keep] || !in[ov] {
+		t.Error("only the checks that can raise must stay")
+	}
+	if sum.Op != ir.OpCopy || sum.Args[0] != x || sel.Op != ir.OpCopy || sel.Args[0] != sum {
+		t.Errorf("identities: sum %s, select %s", sum.Op, sel.Op)
+	}
+	if b0.Term.Kind != ir.TermJump || b0.Term.Succs[0].To != els || len(f.Blocks) != 2 {
+		t.Fatalf("branch on a constant was not folded:\n%s", ir.PrintFunc(m, f))
+	}
+	if !copyProp(f) || els.Term.Args[0] != x {
+		t.Fatalf("copies were not propagated:\n%s", ir.PrintFunc(m, f))
+	}
+	verify(t, m)
+}
+
+func TestCopyPropParams(t *testing.T) {
+	m := newMod()
+	f := m.NewFunc("H", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32, ir.I32})
+	b0 := f.Entry()
+	x := b0.Params[0]
+	c1 := b0.NewValue(ir.OpCopy, ir.I32, x)
+	c2 := b0.NewValue(ir.OpCopy, ir.I32, c1)
+	l, r, join := f.NewBlock(), f.NewBlock(), f.NewBlock()
+	p := join.AddParam(ir.I32)
+	q := join.AddParam(ir.I32)
+	b0.SetIf(x, ir.Edge{To: l}, ir.Edge{To: r})
+	l.SetJump(join, c2, ci(l, ir.I32, 5))
+	r.SetJump(join, x, ci(r, ir.I32, 5))
+	join.SetReturn(p, q)
+	verify(t, m)
+	if !copyProp(f) {
+		t.Fatal("nothing propagated")
+	}
+	verify(t, m)
+	for _, v := range b0.Values {
+		if v.Op == ir.OpCopy {
+			t.Fatal("copies must be removed")
+		}
+	}
+	ret := join.Term.Args
+	if len(join.Params) != 0 || ret[0] != x {
+		t.Fatalf("trivial param kept:\n%s", ir.PrintFunc(m, f))
+	}
+	if ret[1].Block != join || ret[1].Op != ir.OpConstI32 || ret[1].AuxInt != 5 {
+		t.Fatalf("equal constants must be re-created in the block:\n%s", ir.PrintFunc(m, f))
+	}
+	if copyProp(f) {
+		t.Fatal("a second run must find nothing")
+	}
+}
+
+func TestDCE(t *testing.T) {
+	m := newMod()
+	g := m.AddGlobal("g", ir.I32)
+	f := m.NewFunc("D", ir.FuncUser, []ir.Type{ir.I32}, nil)
+	b0 := f.Entry()
+	x := b0.Params[0]
+	dead := b0.NewValue(ir.OpAdd, ir.I32, x, x)
+	get := b0.NewValue(ir.OpGlobalGet, ir.I32)
+	get.Global = g
+	mark := b0.NewValue(ir.OpStmtMark, ir.Void)
+	set := b0.NewValue(ir.OpGlobalSet, ir.Void, x)
+	set.Global = g
+	next := f.NewBlock()
+	next.AddParam(ir.I32)
+	b0.SetJump(next, dead)
+	next.SetReturn()
+	verify(t, m)
+	if !dce(f) {
+		t.Fatal("nothing removed")
+	}
+	verify(t, m)
+	if len(b0.Values) != 2 || b0.Values[0] != mark || b0.Values[1] != set {
+		t.Fatalf("entry keeps %d values:\n%s", len(b0.Values), ir.PrintFunc(m, f))
+	}
+	if len(next.Params) != 0 || len(b0.Term.Succs[0].Args) != 0 {
+		t.Fatal("the dead block param and its edge arg must go")
+	}
+	if dce(f) {
+		t.Fatal("a second run must find nothing")
+	}
+}
+
+func TestSimplifyCFG(t *testing.T) {
+	m := newMod()
+	f := m.NewFunc("S", ir.FuncUser, []ir.Type{ir.I32}, []ir.Type{ir.I32})
+	b0 := f.Entry()
+	x := b0.Params[0]
+	a, c, join := f.NewBlock(), f.NewBlock(), f.NewBlock()
+	b0.SetIf(x, ir.Edge{To: a}, ir.Edge{To: c})
+	a.SetJump(join)
+	c.SetJump(join)
+	join.SetReturn(join.NewValue(ir.OpAdd, ir.I32, x, x))
+	verify(t, m)
+	if !simplifyCFG(f) {
+		t.Fatal("nothing simplified")
+	}
+	verify(t, m)
+	if len(f.Blocks) != 1 || f.Entry().Term.Kind != ir.TermReturn || len(f.Entry().Values) != 1 {
+		t.Fatalf("want one block:\n%s", ir.PrintFunc(m, f))
+	}
+	if simplifyCFG(f) {
+		t.Fatal("a second run must find nothing")
+	}
+}
+
+func lowerSrc(t *testing.T, src string) *ir.Module {
+	t.Helper()
+	res := sema.CheckSource("main.bas", src, sema.DefaultOptions())
+	if res.HasErrors() {
+		t.Fatalf("sema errors: %+v", res.Diags)
+	}
+	m, ds := lower.Program(res)
+	if len(ds) > 0 || m == nil {
+		t.Fatalf("lower: %+v", ds)
+	}
+	return m
+}
+
+const foldSrc = "Sub Show()\n  Dim x As Integer = 2 * 3 + 1\n  If x > 5 Then\n    Print \"big\"\n  Else\n    Print \"small\"\n  End If\nEnd Sub\nShow\n"
+
+func TestRunOnLoweredPrograms(t *testing.T) {
+	m := lowerSrc(t, foldSrc)
+	if err := Run(m, DefaultOptions()); err != nil {
+		t.Fatal(err)
+	}
+	if m.Level != ir.L1 {
+		t.Fatalf("level %s", m.Level)
+	}
+	show := m.FuncByName("Show")
+	if show == nil || len(show.Blocks) != 1 {
+		t.Fatalf("Show must be one block after opt:\n%s", ir.Print(m))
+	}
+	for _, v := range show.Blocks[0].Values {
+		if v.Op == ir.OpConstStr && string(utf16.Decode(m.Strings[v.AuxInt])) == "small" {
+			t.Fatal("the dead branch survived")
+		}
+	}
+	r := interp.Run(context.Background(), m, interp.Options{})
+	if r.Stop != interp.StopDone || r.Stdout != "big\n" {
+		t.Fatalf("run: %s %q %s", r.Stop, r.Stdout, r.Internal)
+	}
+	m0 := lowerSrc(t, foldSrc)
+	before := ir.Print(m0)
+	if err := Run(m0, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if got := ir.Print(m0); got != strings.Replace(before, "level=L0", "level=L1", 1) {
+		t.Fatal("with every pass off, Run may only change the level")
+	}
+	if err := Run(&ir.Module{Level: ir.L2}, DefaultOptions()); err == nil {
+		t.Fatal("L2 modules must be rejected")
+	}
+}
