@@ -3,6 +3,7 @@
 package codegen
 
 import (
+	"context"
 	"fmt"
 
 	"aurago/internal/wasbas/ir"
@@ -33,18 +34,34 @@ type Output struct {
 
 // Emit compiles verified L2 to wasm. It does not validate (the compiler does).
 func Emit(m *ir.Module, o Options) (*Output, error) {
+	return EmitContext(context.Background(), m, o)
+}
+
+// EmitContext is Emit with cooperative cancellation: it looks at ctx before every
+// function body and returns ctx.Err() (context.Canceled or
+// context.DeadlineExceeded) once ctx has ended.
+func EmitContext(ctx context.Context, m *ir.Module, o Options) (*Output, error) {
 	if m.Level != ir.L2 {
 		return nil, fmt.Errorf("codegen: module is %s, want L2", m.Level)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	g := newGen(m, o)
 	marks := map[*ir.Func][][2]int{}
 	g.emitBody = func(f *ir.Func) (wasm.FuncBody, error) {
+		if err := ctx.Err(); err != nil {
+			return wasm.FuncBody{}, err
+		}
 		body, mk, err := g.emitFunction(f)
 		marks[f] = mk
 		return body, err
 	}
 	mod, err := g.build()
 	if err != nil {
+		if cerr := ctx.Err(); cerr != nil {
+			return nil, cerr
+		}
 		return nil, fmt.Errorf("codegen: %v", err)
 	}
 	if o.NameSection {

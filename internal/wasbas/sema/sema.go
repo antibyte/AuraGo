@@ -4,11 +4,13 @@
 package sema
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"aurago/internal/wasbas/ast"
@@ -90,6 +92,8 @@ type checker struct {
 	doneConsts  map[*ast.ConstStmt]bool
 	globalUses  map[*Proc]map[*Symbol]bool
 	byRefArgs   []byRefArg
+	ctx         context.Context
+	stopped     bool
 }
 
 func newChecker(opts Options) *checker {
@@ -115,7 +119,7 @@ const (
 // CheckSource = CheckProject(project.Single(path, text)) with opts overriding
 // the manifest options.
 func CheckSource(path, text string, opts Options) *Result {
-	return checkProject(project.Single(path, text), &opts)
+	return checkProject(context.Background(), project.Single(path, text), &opts)
 }
 
 // CheckProject checks the project limits (WB5003-WB5005) and wasbas.json
@@ -123,13 +127,22 @@ func CheckSource(path, text string, opts Options) *Result {
 // checks it with the manifest options. Limit errors stop before parsing. The
 // result is never nil, and its Diags include the parse diagnostics.
 func CheckProject(p *project.Project) *Result {
-	return checkProject(p, nil)
+	return checkProject(context.Background(), p, nil)
 }
 
-func checkProject(p *project.Project, override *Options) *Result {
+// CheckProjectContext is CheckProject with cooperative cancellation: the checker
+// looks at ctx before parsing, before every top-level statement and before every
+// procedure body. Once ctx has ended it stops, and the result's Diags hold WB5006
+// (limit = the time the check ran; the compiler reports its own deadline instead).
+func CheckProjectContext(ctx context.Context, p *project.Project) *Result {
+	return checkProject(ctx, p, nil)
+}
+
+func checkProject(ctx context.Context, p *project.Project, override *Options) *Result {
 	if p == nil {
 		p = &project.Project{}
 	}
+	start := time.Now()
 	fs := source.NewFileSet()
 	ds := projectLimits(p)
 	stop := diag.HasErrors(ds)
@@ -143,10 +156,10 @@ func checkProject(p *project.Project, override *Options) *Result {
 		opts = *override
 	}
 	var files []*ast.File
-	if !stop {
+	if !stop && ctx.Err() == nil {
 		files, ds = parseEntry(fs, p, ds)
 	}
-	res := Check(fs, files, opts)
+	res := check(ctx, start, fs, files, opts)
 	res.Diags = append(ds, res.Diags...)
 	diag.Sort(res.Diags)
 	return res
@@ -281,12 +294,34 @@ func longLine(f *source.File) (diag.Diagnostic, bool) {
 // Check checks files[0] (P1 compiles exactly one file) with opts as the base
 // options; Option statements in the source override them.
 func Check(fs *source.FileSet, files []*ast.File, opts Options) *Result {
+	return check(context.Background(), time.Now(), fs, files, opts)
+}
+
+// check is Check under ctx; a check that stopped early reports WB5006.
+func check(ctx context.Context, start time.Time, fs *source.FileSet, files []*ast.File, opts Options) *Result {
 	c := newChecker(opts)
-	if len(files) > 0 && files[0] != nil {
+	c.ctx = ctx
+	if !c.cancelled() && len(files) > 0 && files[0] != nil {
 		c.checkFile(files[0])
+	}
+	if c.stopped {
+		c.diags = append(c.diags, cancelDiag(start))
 	}
 	diag.Sort(c.diags)
 	return &Result{FileSet: fs, Files: files, Info: c.info, Program: c.prog, Index: buildIndex(c), Diags: c.diags}
+}
+
+// cancelled reports whether the check context has ended, and remembers it.
+func (c *checker) cancelled() bool {
+	if !c.stopped && c.ctx != nil && c.ctx.Err() != nil {
+		c.stopped = true
+	}
+	return c.stopped
+}
+
+// cancelDiag is the WB5006 of a stopped check; limit is the time it ran.
+func cancelDiag(start time.Time) diag.Diagnostic {
+	return diag.New("WB5006", source.Span{}, "limit", strconv.FormatInt(time.Since(start).Milliseconds(), 10))
 }
 
 func (c *checker) checkFile(f *ast.File) {
@@ -306,13 +341,27 @@ func (c *checker) checkFile(f *ast.File) {
 	c.resolveFields()
 	c.orderTypes()
 	c.declareProcs(f.Body)
+	if c.cancelled() {
+		return
+	}
 	c.collectLabels(main, main.Body, f.S)
 	for _, p := range c.prog.Procs {
 		c.collectLabels(p, p.Body, p.Decl.S)
 	}
-	c.stmts(main.Body)
+	for _, s := range main.Body {
+		if c.cancelled() {
+			return
+		}
+		c.stmt(s)
+	}
 	for _, p := range c.prog.Procs {
+		if c.cancelled() {
+			return
+		}
 		c.checkProc(p)
+	}
+	if c.cancelled() {
+		return
 	}
 	for _, fn := range finishers {
 		fn(c)

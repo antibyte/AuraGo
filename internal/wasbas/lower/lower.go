@@ -2,7 +2,10 @@
 package lower
 
 import (
+	"context"
 	"fmt"
+	"strconv"
+	"time"
 
 	"aurago/internal/wasbas/ast"
 	"aurago/internal/wasbas/diag"
@@ -21,7 +24,15 @@ func internalf(format string, args ...any) internalError {
 
 // Program lowers a checked program (res.HasErrors() must be false) to verified L0.
 // The rtlib functions it uses are included. Diagnostics are WB9001 only.
-func Program(res *sema.Result) (m *ir.Module, ds []diag.Diagnostic) {
+func Program(res *sema.Result) (*ir.Module, []diag.Diagnostic) {
+	return ProgramContext(context.Background(), res)
+}
+
+// ProgramContext is Program with cooperative cancellation: it looks at ctx before
+// every function. Once ctx has ended it returns no module and one WB5006 (limit =
+// the time it ran; the compiler reports its own deadline instead).
+func ProgramContext(ctx context.Context, res *sema.Result) (m *ir.Module, ds []diag.Diagnostic) {
+	start := time.Now()
 	defer func() {
 		if r := recover(); r != nil {
 			msg := fmt.Sprint(r)
@@ -35,7 +46,11 @@ func Program(res *sema.Result) (m *ir.Module, ds []diag.Diagnostic) {
 		return nil, []diag.Diagnostic{wb9001("lower called on a program with errors")}
 	}
 	l := newLowerer(res)
+	l.ctx = ctx
 	l.run()
+	if l.stopped {
+		return nil, []diag.Diagnostic{diag.New("WB5006", (&ast.BadExpr{}).Span(), "limit", strconv.FormatInt(time.Since(start).Milliseconds(), 10))}
+	}
 	if err := ir.Verify(l.m); err != nil {
 		return nil, []diag.Diagnostic{wb9001("IR verification failed: " + err.Error())}
 	}
@@ -61,6 +76,8 @@ type lowerer struct {
 	funcs    map[*sema.Proc]*ir.Func
 	structs  map[*types.StructType]*ir.HeapType
 	gen      map[string]*ir.Func
+	ctx      context.Context
+	stopped  bool
 }
 
 func newLowerer(res *sema.Result) *lowerer {
@@ -92,11 +109,25 @@ func (l *lowerer) run() {
 		f.Src = l.src(p.Decl)
 		l.funcs[p] = f
 	}
+	if l.cancelled() {
+		return
+	}
 	l.lowerProc(l.prog.Main, main)
 	for _, p := range l.prog.Procs {
+		if l.cancelled() {
+			return
+		}
 		l.lowerProc(p, l.funcs[p])
 	}
 	l.seedRNG()
+}
+
+// cancelled reports whether the lowering context has ended, and remembers it.
+func (l *lowerer) cancelled() bool {
+	if !l.stopped && l.ctx != nil && l.ctx.Err() != nil {
+		l.stopped = true
+	}
+	return l.stopped
 }
 
 // assignStmtIDs numbers the executable statements densely in source order (P0-30).

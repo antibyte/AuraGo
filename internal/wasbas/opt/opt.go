@@ -4,6 +4,7 @@
 package opt
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -30,6 +31,14 @@ const maxRounds = 8
 // Run turns L0 into L1 in place (m.Level = L1) and verifies after each pass.
 // A verifier failure or a pass panic is returned as "<pass>: <detail>".
 func Run(m *ir.Module, o Options) error {
+	return RunContext(context.Background(), m, o)
+}
+
+// RunContext is Run with cooperative cancellation: it looks at ctx before every
+// round of the fixpoint loop, every pass and every function, and returns ctx.Err()
+// (context.Canceled or context.DeadlineExceeded) once ctx has ended. The module is
+// then partly optimized and must be discarded.
+func RunContext(ctx context.Context, m *ir.Module, o Options) error {
 	if m == nil {
 		return errors.New("opt: nil module")
 	}
@@ -44,12 +53,18 @@ func Run(m *ir.Module, o Options) error {
 		{"simplifycfg", o.SimplifyCFG, simplifyCFG},
 	}
 	for round := 0; round < maxRounds; round++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		changed := false
 		for _, p := range passes {
 			if !p.on {
 				continue
 			}
-			c, err := runPass(m, p)
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			c, err := runPass(ctx, m, p)
 			if err != nil {
 				return err
 			}
@@ -67,13 +82,16 @@ func Run(m *ir.Module, o Options) error {
 	return nil
 }
 
-func runPass(m *ir.Module, p pass) (changed bool, err error) {
+func runPass(ctx context.Context, m *ir.Module, p pass) (changed bool, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("%s: internal error: %v", p.name, r)
 		}
 	}()
 	for _, f := range m.Funcs {
+		if cerr := ctx.Err(); cerr != nil {
+			return changed, cerr
+		}
 		if len(f.Blocks) > 0 && p.run(f) {
 			changed = true
 		}

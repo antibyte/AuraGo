@@ -7,6 +7,7 @@ package compiler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"runtime"
 	"strconv"
@@ -98,8 +99,12 @@ type CheckResult struct {
 func Check(ctx context.Context, p *project.Project) *CheckResult {
 	ctx, cancel := context.WithTimeout(ctx, deadline)
 	defer cancel()
-	res, ds := guarded(ctx, func() *sema.Result { return sema.CheckProject(p) })
+	res, ds := guarded(ctx, func() *sema.Result { return sema.CheckProjectContext(ctx, p) })
 	out := &CheckResult{FileSet: source.NewFileSet(), Diagnostics: ds}
+	if res != nil && stopped(res.Diags) {
+		out.Diagnostics = []diag.Diagnostic{deadlineDiag()}
+		res = nil
+	}
 	if res == nil {
 		return out
 	}
@@ -180,7 +185,10 @@ func (s *stages) fail(d diag.Diagnostic) *stages {
 
 // runStages runs the IR stages in order and stops at the first stage that fails.
 func runStages(ctx context.Context, p *project.Project, level ir.Level, profile ir.Profile) *stages {
-	res := sema.CheckProject(p)
+	res := sema.CheckProjectContext(ctx, p)
+	if stopped(res.Diags) {
+		return &stages{fs: res.FileSet, diags: []diag.Diagnostic{deadlineDiag()}}
+	}
 	st := &stages{fs: res.FileSet, diags: append([]diag.Diagnostic(nil), res.Diags...)}
 	if res.HasErrors() {
 		return st
@@ -191,7 +199,10 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 	if ctx.Err() != nil {
 		return st.fail(deadlineDiag())
 	}
-	m, lowerDiags := lower.Program(res)
+	m, lowerDiags := lower.ProgramContext(ctx, res)
+	if stopped(lowerDiags) {
+		return st.fail(deadlineDiag())
+	}
 	st.diags = append(st.diags, lowerDiags...)
 	if diag.HasErrors(lowerDiags) {
 		return st
@@ -213,7 +224,10 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 		if ctx.Err() != nil {
 			return st.fail(deadlineDiag())
 		}
-		if err := opt.Run(m, opt.DefaultOptions()); err != nil {
+		if err := opt.RunContext(ctx, m, opt.DefaultOptions()); err != nil {
+			if isContextErr(err) {
+				return st.fail(deadlineDiag())
+			}
 			pass, detail, ok := strings.Cut(err.Error(), ": ")
 			if !ok {
 				pass, detail = "opt", err.Error()
@@ -228,7 +242,10 @@ func runStages(ctx context.Context, p *project.Project, level ir.Level, profile 
 	if ctx.Err() != nil {
 		return st.fail(deadlineDiag())
 	}
-	if err := resume.Lower(m, resume.Options{Profile: profile}); err != nil {
+	if err := resume.LowerContext(ctx, m, resume.Options{Profile: profile}); err != nil {
+		if isContextErr(err) {
+			return st.fail(deadlineDiag())
+		}
 		return st.fail(verifyDiag("resume", err.Error()))
 	}
 	if err := ir.Verify(m); err != nil {
@@ -255,12 +272,18 @@ func runBuild(ctx context.Context, p *project.Project, profile ir.Profile) *Buil
 	if ctx.Err() != nil {
 		return fail(deadlineDiag())
 	}
-	emitted, err := codegen.Emit(st.mod, codegen.Options{Profile: profile, NameSection: profile != ir.ProfileRelease})
+	emitted, err := codegen.EmitContext(ctx, st.mod, codegen.Options{Profile: profile, NameSection: profile != ir.ProfileRelease})
 	if err != nil {
+		if isContextErr(err) {
+			return fail(deadlineDiag())
+		}
 		return fail(internalDiag("codegen: " + err.Error()))
 	}
 	if emitted == nil {
 		return fail(internalDiag("codegen returned no output"))
+	}
+	if ctx.Err() != nil {
+		return fail(deadlineDiag())
 	}
 	if err := wasm.Validate(emitted.Wasm); err != nil {
 		return fail(validateDiag(err.Error()))
@@ -337,6 +360,22 @@ func deadlineDiag() diag.Diagnostic {
 
 func busyDiag() diag.Diagnostic {
 	return diag.New("WB5008", source.Span{})
+}
+
+// stopped reports whether a stage stopped because its context ended; sema and lower
+// then report a WB5006 of their own, which the facade replaces with deadlineDiag.
+func stopped(ds []diag.Diagnostic) bool {
+	for _, d := range ds {
+		if d.Code == "WB5006" {
+			return true
+		}
+	}
+	return false
+}
+
+// isContextErr reports whether a stage error is the end of its context.
+func isContextErr(err error) bool {
+	return errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
 func internalDiag(detail string) diag.Diagnostic {

@@ -1,6 +1,7 @@
 package resume
 
 import (
+	"context"
 	"fmt"
 
 	"aurago/internal/wasbas/ir"
@@ -12,16 +13,29 @@ type Options struct{ Profile ir.Profile }
 // Lower turns L1 (or L0 for ProfileDebug) into verified L2 in place:
 // m.Level = L2, m.Profile = o.Profile. $main is resumable whenever any function is.
 func Lower(m *ir.Module, o Options) error {
+	return LowerContext(context.Background(), m, o)
+}
+
+// LowerContext is Lower with cooperative cancellation: it looks at ctx before every
+// function of each phase and returns ctx.Err() (context.Canceled or
+// context.DeadlineExceeded) once ctx has ended. The module must then be discarded.
+func LowerContext(ctx context.Context, m *ir.Module, o Options) error {
 	if m.Level == ir.L2 {
 		return fmt.Errorf("resume: module is already L2")
 	}
 	if m.Entry == nil {
 		return fmt.Errorf("resume: module has no entry function")
 	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	pruneUnreachable(m)
 	fuel := o.Profile == ir.ProfileDebug || o.Profile == ir.ProfileIDERun
 	if fuel {
 		for _, f := range m.Funcs {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			if fuelled(f) {
 				insertBackEdgeFuel(m, f)
 			}
@@ -30,6 +44,9 @@ func Lower(m *ir.Module, o Options) error {
 	g := buildCallGraph(m)
 	if fuel {
 		for _, f := range m.Funcs {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			if fuelled(f) && g.recursive(f.Index) {
 				insertEntryFuel(m, f)
 			}
@@ -40,9 +57,15 @@ func Lower(m *ir.Module, o Options) error {
 		if !ms[f.Index] {
 			continue
 		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err := rewriteFunc(m, f, ms); err != nil {
 			return fmt.Errorf("resume: %s: %v", f.Name, err)
 		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	m.Level = ir.L2
 	m.Profile = o.Profile
