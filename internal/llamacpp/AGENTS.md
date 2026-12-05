@@ -2,13 +2,14 @@
 
 ## Purpose
 
-The pinned llama.cpp build (`Build`, b9994) that local embeddings and the Chibi Sensei test chat both run: the release asset table, the Docker image digests, `llama-server` discovery, the loopback port and API key helpers, the GPU evidence check and hardware detection.
+The pinned llama.cpp build (`Build`, b9994) that local embeddings and the Chibi Sensei test chat both run: the release asset table, the Docker image digests, `llama-server` discovery, the loopback port and API key helpers, the GPU evidence check, hardware detection and supervised child process primitives. SVG Generator uses a prepared source pin until native and container packages qualify for a shared release.
 
 ## Ownership
 
 - `build.go` (`Build`, the Docker image constants, `DockerImage`), `manifest.go` (`AssetSpec`, `WindowsCUDARuntimeID`, the runtime manifest, `Runtimes`, `RuntimeAsset`, `SupplementalAssets`), `server.go` (`FindServer`, `GPUVerified`, `LoopbackPort`, `RandomAPIKey`), `hardware.go` (`HardwareInfo`, `DetectHardware`, `DetectHardwareWith`) and `vulkan_loader_{windows,other}.go`.
 - Consumers: `internal/embeddings` (native and Docker llama.cpp; its wrappers, the Docker sidecar and `selectDockerModelMount` stay there) and `internal/chibisensei/chatrt` (the Chibi Sensei test chat runtime, its own install and process supervision).
-- The package imports only the standard library and `internal/onnxrt`.
+- `process*.go` and `logbuf.go` own native child lifetime and bounded logs for Chibi Sensei and SVG Generator. The Windows implementation uses `x/sys/windows` job objects.
+- `prepared.go` owns the operator-built runtime receipt and versioned cache path for the 2048-pixel capable build. `scripts/build-llama-runtime.py` verifies the pinned source and publishes the local package. Verify the executable size and hash before launch.
 - Not here: the chat runtime's install, process and HTTP code (`internal/chibisensei/chatrt`), the embeddings sidecar, and the trainer's llama.cpp converter pin (`internal/chibisensei/trainer/requirements.lock`, checked against `Build` by a test).
 
 ## Local Contracts

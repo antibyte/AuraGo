@@ -24,21 +24,13 @@ var (
 	healthGrace = 300 * time.Millisecond
 )
 
-// procHandle is the OS-specific handle of a started child: done closes when it exited, kill ends it.
-type procHandle struct {
-	done chan struct{}
-	kill func() error
-	pid  int
-	err  error // exit error; valid after done
-}
-
 // nativeProcess is one running llama-server child.
 type nativeProcess struct {
-	handle  *procHandle
+	handle  *llamacpp.Child
 	baseURL string
 	key     string
 	client  *http.Client
-	logs    *logBuffer
+	logs    *llamacpp.LogBuffer
 	backend string
 	gpu     bool
 	once    sync.Once
@@ -53,9 +45,9 @@ func startServer(ctx context.Context, server string, roots []string, key string,
 		return nil, false, err
 	}
 	cmd := newServerCommand(server, roots, key, serverArgs(spec, port))
-	logs := newLogBuffer(64 << 10)
+	logs := llamacpp.NewLogBuffer(64 << 10)
 	cmd.Stdout, cmd.Stderr = logs, logs
-	handle, err := startProcess(cmd)
+	handle, err := llamacpp.StartChild(cmd)
 	if err != nil {
 		return nil, false, fmt.Errorf("start llama-server: %s", security.Scrub(err.Error()))
 	}
@@ -67,7 +59,7 @@ func startServer(ctx context.Context, server string, roots []string, key string,
 		logs:    logs,
 		backend: spec.Backend,
 	}
-	if err := waitHealthy(ctx, handle.done, p.baseURL, logs.String); err != nil {
+	if err := waitHealthy(ctx, handle.Done(), p.baseURL, logs.String); err != nil {
 		_ = p.Stop()
 		lower := strings.ToLower(logs.String())
 		exited := errors.Is(err, errProcessExited)
@@ -141,14 +133,14 @@ func truncateTail(s string, limit int) string {
 
 func (p *nativeProcess) Chat(ctx context.Context, req ChatRequest, onDelta func(string)) (ChatStats, error) {
 	select {
-	case <-p.handle.done:
+	case <-p.handle.Done():
 		return ChatStats{}, errProcessExited
 	default:
 	}
 	stats, err := streamChat(ctx, p.client, p.baseURL, p.key, req, onDelta)
 	if err != nil {
 		select {
-		case <-p.handle.done:
+		case <-p.handle.Done():
 			return ChatStats{}, fmt.Errorf("%w: %v", errProcessExited, err)
 		default:
 		}
@@ -157,14 +149,14 @@ func (p *nativeProcess) Chat(ctx context.Context, req ChatRequest, onDelta func(
 }
 
 func (p *nativeProcess) GPUVerified() bool     { return p.gpu }
-func (p *nativeProcess) Done() <-chan struct{} { return p.handle.done }
+func (p *nativeProcess) Done() <-chan struct{} { return p.handle.Done() }
 
 // Stop kills the child by its handle and waits for it. It is idempotent.
 func (p *nativeProcess) Stop() error {
 	p.once.Do(func() {
-		_ = p.handle.kill()
+		_ = p.handle.Kill()
 		select {
-		case <-p.handle.done:
+		case <-p.handle.Done():
 		case <-time.After(stopWait):
 			p.stopErr = fmt.Errorf("llama-server did not exit within %s", stopWait)
 		}

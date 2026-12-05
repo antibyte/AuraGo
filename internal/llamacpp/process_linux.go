@@ -1,6 +1,6 @@
 //go:build linux
 
-package chatrt
+package llamacpp
 
 import (
 	"os/exec"
@@ -8,20 +8,20 @@ import (
 	"syscall"
 )
 
-// startProcess starts the command with a parent-death signal, so the kernel kills the server when AuraGo dies
+// StartChild starts the command with a parent-death signal, so the kernel kills the server when AuraGo dies
 // (also after kill -9).
 //
 // Pdeathsig fires when the OS thread that created the child exits, not when the process does. The child is
 // therefore started and waited for by one goroutine that locks its OS thread and never unlocks it: the thread
 // lives exactly as long as the child (Wait returns, the goroutine ends, the locked thread is retired by the
 // runtime). Any other goroutine would be free to let its thread exit while the child still runs.
-func startProcess(cmd *exec.Cmd) (*procHandle, error) {
+func StartChild(cmd *exec.Cmd) (*Child, error) {
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
 	cmd.SysProcAttr.Pdeathsig = syscall.SIGKILL
 	type started struct {
-		h   *procHandle
+		h   *Child
 		err error
 	}
 	ch := make(chan started, 1)
@@ -31,7 +31,7 @@ func startProcess(cmd *exec.Cmd) (*procHandle, error) {
 			ch <- started{err: err}
 			return
 		}
-		h := &procHandle{done: make(chan struct{}), kill: cmd.Process.Kill, pid: cmd.Process.Pid}
+		h := &Child{done: make(chan struct{}), kill: cmd.Process.Kill, pid: cmd.Process.Pid}
 		ch <- started{h: h}
 		h.err = cmd.Wait()
 		close(h.done)

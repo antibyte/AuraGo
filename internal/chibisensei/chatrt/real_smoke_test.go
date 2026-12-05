@@ -112,7 +112,7 @@ func TestRealLlamaServerChat(t *testing.T) {
 		t.Fatalf("launch: %v", err)
 	}
 	native := proc.(*nativeProcess)
-	t.Logf("  llama-server pid %d healthy after %s", native.handle.pid, time.Since(started).Round(time.Millisecond))
+	t.Logf("  llama-server pid %d healthy after %s", native.handle.PID(), time.Since(started).Round(time.Millisecond))
 	stopped := false
 	t.Cleanup(func() {
 		if t.Failed() {
@@ -226,7 +226,7 @@ func TestRealLlamaServerChat(t *testing.T) {
 	stopped = true
 	select {
 	case <-proc.Done():
-		t.Logf("  pid %d exited", native.handle.pid)
+		t.Logf("  pid %d exited", native.handle.PID())
 	case <-time.After(5 * time.Second):
 		t.Error("Done did not close within 5 s of Stop")
 	}

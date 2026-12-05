@@ -339,6 +339,10 @@ Server-owned HTTP and cross-component integration contracts.
 - The Video Studio handoff adds no Storymaker route. The app calls the existing `/api/desktop/video-studio` routes, so their scopes, read-only checks and `max_asset_size_mb` hold. `source_path` passes `OpenPreviewFile` before anything is copied into the Video Studio project.
 - Verify `go test ./internal/server -run Storymaker -count=1 -timeout 20m` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestStorymakerAppRealServerBrowser$' -count=1 -timeout 15m`.
 
+### SVG Magic
+
+- `/api/desktop/svg-magic/` uses Desktop read/write scopes and same-origin mutations. Installation additionally requires admin. Conversions stream only phase, value-free error and passive SVG result events. Requests own image bytes. Config disable, read-only, shutdown and client cancellation stop work. Workspace image reads use `OpenPreviewFile`. The Desktop file dialog owns conditional export.
+
 ### Chibi Sensei
 
 - Routes live in `chibi_sensei_*.go` under `/api/desktop/chibi-sensei`. Every handler passes `chibiSenseiAuthorize` (desktop scope and operation, `chibi_disabled`, `desktop_disabled`, the runtime), the global CSRF guard applies, and a job or run cancel is `desktopStop`, so it works on a read-only desktop. The router (`handleChibiSensei`) holds one runtime lease per request through `acquireChibiSensei`; a retired runtime (data directory change, shutdown) stops its job runner first and closes its store after the last lease. A job outlives its request: it captures the store at start (as the import and export jobs in `chibi_sensei_files.go` do) and stops when the runner is closed. Jobs run on `beginDesktopBackgroundRun`, so a read-only switch cancels them.

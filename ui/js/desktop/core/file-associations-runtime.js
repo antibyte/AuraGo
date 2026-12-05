@@ -51,6 +51,7 @@
             add('gallery', 'desktop.app_gallery');
             add('viewer', 'desktop.app_viewer');
             add('code-studio', 'desktop.app_code_studio');
+            if (['png', 'jpg', 'jpeg'].includes(extension)) add('svg-magic', '', 'SVG Magic');
         } else if (isMedia) {
             if (AUDIO_EXTENSIONS.has(extension) || mediaKind === 'audio') {
                 add('audio-player', 'desktop.app_audio_player');

@@ -1,6 +1,6 @@
 //go:build linux
 
-package chatrt
+package llamacpp
 
 import (
 	"bufio"
@@ -15,7 +15,7 @@ import (
 )
 
 func TestStartProcessReportsExit(t *testing.T) {
-	h, err := startProcess(exec.Command("/bin/sh", "-c", "exit 3"))
+	h, err := StartChild(exec.Command("/bin/sh", "-c", "exit 3"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestStartProcessReportsExit(t *testing.T) {
 }
 
 func TestStartProcessKill(t *testing.T) {
-	h, err := startProcess(exec.Command("/bin/sleep", "60"))
+	h, err := StartChild(exec.Command("/bin/sleep", "60"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,10 +49,10 @@ func TestStartProcessKill(t *testing.T) {
 // TestStartProcessHelper is the helper process of TestStartProcessParentDeathSignal; it does nothing unless
 // the environment variable switches it on.
 func TestStartProcessHelper(t *testing.T) {
-	if os.Getenv("CHATRT_PDEATHSIG_HELPER") != "1" {
+	if os.Getenv("LLAMACPP_PDEATHSIG_HELPER") != "1" {
 		return
 	}
-	h, err := startProcess(exec.Command("/bin/sleep", "300"))
+	h, err := StartChild(exec.Command("/bin/sleep", "300"))
 	if err != nil {
 		os.Stdout.WriteString("error " + err.Error() + "\n")
 		os.Exit(1)
@@ -78,7 +78,7 @@ func processGone(pid int) bool {
 
 func TestStartProcessParentDeathSignal(t *testing.T) {
 	helper := exec.Command(os.Args[0], "-test.run=^TestStartProcessHelper$")
-	helper.Env = append(os.Environ(), "CHATRT_PDEATHSIG_HELPER=1")
+	helper.Env = append(os.Environ(), "LLAMACPP_PDEATHSIG_HELPER=1")
 	out, err := helper.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)

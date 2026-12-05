@@ -1,20 +1,20 @@
-package chatrt
+package llamacpp
 
 import (
 	"strings"
 	"sync"
 )
 
-// logBuffer keeps the last limit bytes written to it; the child's stdout and stderr go here.
-type logBuffer struct {
+// LogBuffer keeps the last limit bytes written to it; the child's stdout and stderr go here.
+type LogBuffer struct {
 	mu    sync.Mutex
 	limit int
 	data  []byte
 }
 
-func newLogBuffer(limit int) *logBuffer { return &logBuffer{limit: limit} }
+func NewLogBuffer(limit int) *LogBuffer { return &LogBuffer{limit: limit} }
 
-func (b *logBuffer) Write(p []byte) (int, error) {
+func (b *LogBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.data = append(b.data, p...)
@@ -24,7 +24,7 @@ func (b *logBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (b *logBuffer) String() string {
+func (b *LogBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return strings.TrimSpace(string(b.data))

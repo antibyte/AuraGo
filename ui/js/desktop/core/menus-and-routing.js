@@ -1730,6 +1730,13 @@ if (appId === 'system-info') {
             }
             return window.SystemGuardApp.render(contentEl(id), id, { esc, t, readonly: desktopReadonly() });
         }
+        if (appId === 'svg-magic') {
+            if (!window.SVGMagicApp) {
+                window.AuraDesktopModules.loadAppScript('svg-magic').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.SVGMagicApp.render(contentEl(id), id, withDesktopFileDialogs(context, { api, t, readonly: desktopReadonly() }));
+        }
         if (appId === 'disk-management') {
             if (!window.DiskManagementApp) {
                 window.AuraDesktopModules.loadAppScript(appId).then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

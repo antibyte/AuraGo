@@ -1,0 +1,44 @@
+# SVG Generator
+
+## Purpose
+
+Convert a PNG or JPEG into a locally generated, editable SVG using the pinned
+Unlimited-SVG Q4 model and its matching 2048-pixel projector.
+
+## Ownership
+
+This package owns image preparation, model asset pins, GPU admission, the
+completion protocol, static SVG validation and single-conversion state. The
+Desktop routes and configuration gates belong to the server. llama.cpp process
+supervision and prepared-runtime receipts belong to the shared llama.cpp package.
+
+## Local Contracts
+
+- PNG and JPEG are bounded to 16 MiB and 24 megapixels. Correct JPEG orientation,
+  flatten transparency onto white and pad to a single 2048-square view on gray.
+  Crop the resulting SVG viewBox to the unpadded image area.
+- An explicit admin operation fetches the two fixed files. Verify their hashes
+  before inference. Image and output bytes belong to the request.
+- CUDA precedes Vulkan when both have usable memory. Vulkan admission uses the pinned runtime’s UMA evidence to exclude shared system memory. Admit one job per server.
+  A verified GPU backend must host all decoder layers and the vision projector.
+  Request termination on completion or cancellation. Wait up to ten seconds in
+  the conversion call and keep the slot busy until the child is reaped.
+- Decode with the runtime's media marker and fixed prompt. Export a complete
+  SVG using bounded passive elements and local gradient and clip references.
+  Reject active or external content and return a stable error code.
+
+## Work Guidance
+
+Keep model, source and binary receipts distinct. Version the Q4 pair together.
+The maintained deployment matrix and operator instructions live in
+[SVG Generator](../../documentation/svg-generator.md).
+
+## Verification
+
+Run the SVG package and Desktop route tests. The opt-in GPU smoke uses
+`AURAGO_SVG_SMOKE_DATA` with the prepared runtime and model pair. A software
+fixture cannot qualify GPU memory on a 6 GB card.
+
+## Child DOX Index
+
+None.

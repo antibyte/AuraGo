@@ -1,0 +1,357 @@
+package svggen
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"aurago/internal/llamacpp"
+	"aurago/internal/onnxrt"
+	"aurago/internal/security"
+)
+
+var (
+	ErrNoGPU       = errors.New("gpu_unavailable")
+	ErrVRAM        = errors.New("vram_low")
+	ErrRuntime     = errors.New("runtime_failed")
+	ErrOutputLimit = errors.New("output_limit")
+	ErrModel       = errors.New("model_missing")
+)
+
+const (
+	minVRAMMiB         = 6000 // A 6144 MiB card can reserve a small portion in the driver.
+	minFreeMiB         = 4500
+	longContextFreeMiB = 8192
+	runtimeStopTimeout = 10 * time.Second
+)
+
+type Device struct {
+	Backend  string `json:"backend"`
+	Name     string `json:"name"`
+	TotalMiB int    `json:"total_mib"`
+	FreeMiB  int    `json:"free_mib"`
+	id       string
+}
+
+var (
+	devicePattern       = regexp.MustCompile(`(?m)^\s*((?:CUDA|Vulkan)[0-9]+): ([^\r\n]+) \(([0-9]+) MiB, ([0-9]+) MiB free\)\r?$`)
+	vulkanMemoryPattern = regexp.MustCompile(`(?m)\bggml_vulkan: ([0-9]+) = [^\r\n]*\| uma: ([01]) \|`)
+	offloadPattern      = regexp.MustCompile(`offloaded ([0-9]+)/([0-9]+) layers to GPU`)
+)
+
+func availableDevice(output, backend string) (Device, error) {
+	vulkanDedicated := make(map[string]bool)
+	for _, match := range vulkanMemoryPattern.FindAllStringSubmatch(output, -1) {
+		vulkanDedicated["Vulkan"+match[1]] = match[2] == "0"
+	}
+	var best Device
+	for _, match := range devicePattern.FindAllStringSubmatch(output, -1) {
+		if !strings.HasPrefix(strings.ToLower(match[1]), backend) ||
+			(backend == "vulkan" && !vulkanDedicated[match[1]]) {
+			continue
+		}
+		total, errTotal := strconv.Atoi(match[3])
+		free, errFree := strconv.Atoi(match[4])
+		if errTotal != nil || errFree != nil || free > total || total <= 0 {
+			continue
+		}
+		device := Device{Backend: backend, id: match[1], Name: strings.TrimSpace(match[2]), TotalMiB: total, FreeMiB: free}
+		if best.id == "" || total >= minVRAMMiB && (best.TotalMiB < minVRAMMiB || free > best.FreeMiB) ||
+			total < minVRAMMiB && best.TotalMiB < minVRAMMiB && total > best.TotalMiB {
+			best = device
+		}
+	}
+	if best.id == "" {
+		return best, ErrNoGPU
+	}
+	if best.TotalMiB < minVRAMMiB || best.FreeMiB < minFreeMiB {
+		return best, ErrVRAM
+	}
+	return best, nil
+}
+
+func gpuOffloaded(log, device string) bool {
+	match := offloadPattern.FindStringSubmatch(log)
+	return len(match) == 3 && match[1] != "0" && match[1] == match[2] &&
+		strings.Contains(log, "using "+device+" backend")
+}
+
+func runtimeCommand(ctx context.Context, path string, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, path, args...)
+	root := filepath.Dir(path)
+	cmd.Dir = root
+	onnxrt.ConfigureWorkerCommand(cmd, root)
+	cmd.Env = slices.DeleteFunc(cmd.Env, func(value string) bool {
+		name, _, _ := strings.Cut(value, "=")
+		name = strings.ToUpper(name)
+		return strings.HasPrefix(name, "LLAMA_") || strings.HasPrefix(name, "GGML_") ||
+			strings.HasPrefix(name, "MTMD_") || strings.HasPrefix(name, "VK_")
+	})
+	return cmd
+}
+
+func probeRuntime(ctx context.Context, dataDir string) (string, Device, error) {
+	var seen Device
+	reason := llamacpp.ErrPreparedRuntime
+	for _, backend := range []string{"cuda", "vulkan"} {
+		exe, err := llamacpp.PreparedServer(dataDir, backend, true)
+		if err != nil {
+			continue
+		}
+		probe, cancel := context.WithTimeout(ctx, 10*time.Second)
+		log := llamacpp.NewLogBuffer(32 << 10)
+		cmd := runtimeCommand(probe, exe, "--verbose", "--list-devices")
+		cmd.Stdout, cmd.Stderr = log, log
+		err = cmd.Run()
+		cancel()
+		if ctx.Err() != nil {
+			return "", seen, ctx.Err()
+		}
+		if err != nil {
+			if seen.id == "" {
+				reason = ErrRuntime
+			}
+			continue
+		}
+		device, err := availableDevice(log.String(), backend)
+		if err == nil {
+			return exe, device, nil
+		}
+		if seen.id == "" || device.TotalMiB > seen.TotalMiB {
+			seen, reason = device, err
+		}
+	}
+	return "", seen, reason
+}
+
+type runner func(ctx context.Context, dataDir string, png []byte, update func(string, Device)) (string, error)
+
+type runtimeStopping struct {
+	cause error
+	done  <-chan struct{}
+}
+
+func (e *runtimeStopping) Error() string { return "llama-server did not exit: " + e.cause.Error() }
+func (e *runtimeStopping) Unwrap() error { return e.cause }
+
+func stopRuntime(done <-chan struct{}, kill func() error, err error) error {
+	go func() { _ = kill() }()
+	select {
+	case <-done:
+		return err
+	case <-time.After(runtimeStopTimeout):
+		if err == nil {
+			err = ErrRuntime
+		}
+		return &runtimeStopping{cause: err, done: done}
+	}
+}
+
+func generationLimits(freeMiB int) (contextSize, outputTokens int) {
+	if freeMiB >= longContextFreeMiB {
+		return 32768, 30000
+	}
+	return 16384, 14000
+}
+
+func runLocal(ctx context.Context, dataDir string, png []byte, update func(string, Device)) (raw string, err error) {
+	exe, device, err := probeRuntime(ctx, dataDir)
+	update("starting", device)
+	if err != nil {
+		return "", err
+	}
+	root := modelRoot(dataDir)
+	for _, asset := range modelAssets {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		name := filepath.Join(root, asset.FileName)
+		info, err := os.Lstat(name)
+		if err != nil || !info.Mode().IsRegular() || !onnxrt.FileMatches(name, asset.Size, asset.SHA256) {
+			return "", ErrModel
+		}
+	}
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+
+	port, err := llamacpp.LoopbackPort()
+	if err != nil {
+		return "", ErrRuntime
+	}
+	key, err := llamacpp.RandomAPIKey()
+	if err != nil {
+		return "", ErrRuntime
+	}
+	releaseKey := security.RegisterScopedSensitiveExact(key)
+	defer releaseKey()
+	log := llamacpp.NewLogBuffer(256 << 10)
+	portText := strconv.Itoa(port)
+	contextSize, outputTokens := generationLimits(device.FreeMiB)
+	args := []string{
+		"--host", "127.0.0.1", "--port", portText, "--no-ui", "--no-slots", "--verbosity", "5",
+		"--model", filepath.Join(root, modelAssets[0].FileName),
+		"--mmproj", filepath.Join(root, modelAssets[1].FileName),
+		"--device", device.id, "--mmproj-device", device.id, "--n-gpu-layers", "999",
+		"--parallel", "1", "--ctx-size", strconv.Itoa(contextSize), "--fit", "off", "--flash-attn", "on",
+		"--no-context-shift",
+	}
+	cmd := runtimeCommand(ctx, exe, args...)
+	cmd.Env = append(cmd.Env, "LLAMA_API_KEY="+key)
+	cmd.Stdout, cmd.Stderr = log, log
+	child, err := llamacpp.StartChild(cmd)
+	if err != nil {
+		return "", ErrRuntime
+	}
+	defer func() {
+		err = stopRuntime(child.Done(), child.Kill, err)
+		if err != nil {
+			raw = ""
+		}
+	}()
+	client := &http.Client{
+		Transport:     &http.Transport{DisableKeepAlives: true},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	baseURL := "http://127.0.0.1:" + portText
+	if err := waitReady(ctx, client, baseURL, child.Done()); err != nil {
+		return "", runtimeError(ctx, log.String(), err)
+	}
+	if !gpuOffloaded(log.String(), device.id) {
+		return "", ErrNoGPU
+	}
+	update("generating", device)
+	raw, err = complete(ctx, client, baseURL, key, png, outputTokens)
+	if err != nil {
+		return "", runtimeError(ctx, log.String(), err)
+	}
+	return raw, nil
+}
+
+func runtimeError(ctx context.Context, log string, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	lower := strings.ToLower(log)
+	if strings.Contains(lower, "out of memory") || strings.Contains(lower, "failed to allocate") ||
+		strings.Contains(lower, "erroroutofdevicememory") {
+		return ErrVRAM
+	}
+	return err
+}
+
+func waitReady(ctx context.Context, client *http.Client, endpoint string, done <-chan struct{}) error {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	tick := time.NewTicker(250 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return ErrRuntime
+		case <-done:
+			return ErrRuntime
+		case <-tick.C:
+			probe, end := context.WithTimeout(ctx, time.Second)
+			req, _ := http.NewRequestWithContext(probe, http.MethodGet, endpoint+"/health", nil)
+			res, err := client.Do(req)
+			if err == nil {
+				_ = res.Body.Close()
+			}
+			end()
+			if err == nil && res.StatusCode == http.StatusOK {
+				grace := time.NewTimer(300 * time.Millisecond)
+				defer grace.Stop()
+				select {
+				case <-grace.C:
+					return nil
+				case <-done:
+					return ErrRuntime
+				case <-ctx.Done():
+					return ErrRuntime
+				}
+			}
+		}
+	}
+}
+
+func complete(ctx context.Context, client *http.Client, endpoint, key string, png []byte, outputTokens int) (string, error) {
+	var props struct {
+		Marker string `json:"media_marker"`
+	}
+	if err := llamaJSON(ctx, client, http.MethodGet, endpoint+"/props", key, nil, 1<<20, &props); err != nil {
+		return "", err
+	}
+	if !strings.HasPrefix(props.Marker, "<__media") || !strings.HasSuffix(props.Marker, "__>") || len(props.Marker) > 128 {
+		return "", ErrRuntime
+	}
+	body := map[string]any{
+		"prompt": map[string]any{
+			"prompt_string":   props.Marker + " SVG:",
+			"multimodal_data": []string{base64.StdEncoding.EncodeToString(png)},
+		},
+		"temperature": 0, "n_predict": outputTokens, "cache_prompt": false, "stream": false,
+		"stop": []string{"</svg>"},
+	}
+	var result struct {
+		Content  string `json:"content"`
+		StopType string `json:"stop_type"`
+		StopWord string `json:"stopping_word"`
+	}
+	if err := llamaJSON(ctx, client, http.MethodPost, endpoint+"/completion", key, body, 8<<20, &result); err != nil {
+		return "", err
+	}
+	if result.StopType == "limit" {
+		return "", ErrOutputLimit
+	}
+	// The native completion endpoint removes the matched stop word.
+	if result.StopType == "word" && result.StopWord == "</svg>" {
+		result.Content += result.StopWord
+	}
+	return result.Content, nil
+}
+
+func llamaJSON(ctx context.Context, client *http.Client, method, url, key string, body any, limit int64, result any) error {
+	var input io.Reader
+	if body != nil {
+		data, err := json.Marshal(body)
+		if err != nil {
+			return ErrRuntime
+		}
+		input = bytes.NewReader(data)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, url, input)
+	if err != nil {
+		return ErrRuntime
+	}
+	req.Header.Set("Authorization", "Bearer "+key)
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return ErrRuntime
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: HTTP %d", ErrRuntime, res.StatusCode)
+	}
+	data, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
+	if err != nil || int64(len(data)) > limit || json.Unmarshal(data, result) != nil {
+		return ErrRuntime
+	}
+	return nil
+}

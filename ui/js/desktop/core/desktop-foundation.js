@@ -688,6 +688,7 @@
             'system-world': 'SysWorldApp',
             systemguard: 'SystemGuardApp',
             'disk-management': 'DiskManagementApp',
+            'svg-magic': 'SVGMagicApp',
             noisemaker: 'NoisemakerApp',
             'log-viewer': 'LogViewerApp'
         }[appId] || '';

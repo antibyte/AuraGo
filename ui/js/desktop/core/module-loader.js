@@ -774,6 +774,10 @@
             styles: appStyles('/css/desktop-app-systemguard.css'),
             scripts: ['/js/desktop/apps/systemguard.js']
         },
+        'svg-magic': {
+            styles: appStyles('/css/desktop-app-svg-magic.css'),
+            scripts: ['/js/desktop/apps/svg-magic.js']
+        },
         'disk-management': {
             styles: appStyles('/css/desktop-app-disk-management.css'),
             scripts: ['/js/desktop/apps/disk-management.js']
@@ -1021,6 +1025,7 @@
         'system-world': ['sysworld'],
         storymaker: ['storymaker'],
         'chibi-sensei': ['chibi_sensei'],
+        'svg-magic': ['svg_magic'],
         systemguard: ['systemguard'],
         'disk-management': ['disk_management'],
         files: ['disk_management'],

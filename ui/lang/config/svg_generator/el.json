@@ -1,0 +1,5 @@
+{
+  "config.section.svg_generator.desc": "Μετάτρεψε εικόνες σε επεξεργάσιμα SVG στον διακομιστή.",
+  "config.svg_generator.enable": "Ενεργοποίηση γεννήτριας SVG",
+  "config.svg_generator.vram": "Ο διακομιστής AuraGo χρειάζεται τουλάχιστον 6 GB VRAM."
+}

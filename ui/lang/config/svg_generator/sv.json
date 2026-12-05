@@ -1,0 +1,5 @@
+{
+  "config.section.svg_generator.desc": "Konvertera bilder till redigerbara SVG-filer på servern.",
+  "config.svg_generator.enable": "Aktivera SVG-generatorn",
+  "config.svg_generator.vram": "AuraGo-servern behöver minst 6 GB VRAM."
+}

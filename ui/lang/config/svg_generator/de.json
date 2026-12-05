@@ -1,0 +1,5 @@
+{
+  "config.section.svg_generator.desc": "Wandle Bilder auf dem Server in bearbeitbare SVGs um.",
+  "config.svg_generator.enable": "SVG Generator aktivieren",
+  "config.svg_generator.vram": "Mindestens 6 GB VRAM auf dem AuraGo-Server erforderlich."
+}

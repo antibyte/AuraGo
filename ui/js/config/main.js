@@ -142,6 +142,7 @@ const SECTIONS = [
         group: t('config.group.media'),
         items: [
             { key: 'image_generation', label: t('config.section.image_generation.label'), desc: t('config.section.image_generation.desc') },
+            { key: 'svg_generator', label: 'SVG Generator', desc: t('config.section.svg_generator.desc') },
             { key: 'music_generation', label: t('config.section.music_generation.label'), desc: t('config.section.music_generation.desc') },
             { key: 'video_generation', label: t('config.section.video_generation.label'), desc: t('config.section.video_generation.desc') },
             { key: 'media_conversion', label: t('config.section.media_conversion.label'), desc: t('config.section.media_conversion.desc') },
@@ -3841,6 +3842,7 @@ const SECTION_MODULES = {
     game_maker: { m: 'game_maker', fn: 'renderGameMakerSection' },
     cyd_creator: { m: 'cyd_creator', fn: 'renderCYDCreatorSection' },
     chibi_sensei: { m: 'chibi_sensei', fn: 'renderChibiSenseiSection' },
+    svg_generator: { m: 'svg_generator', fn: 'renderSVGGeneratorSection' },
     detective: { m: 'detective', fn: 'renderDetectiveSection' },
     newspaper: { m: 'newspaper', fn: 'renderNewspaperSection' },
     flows: { m: 'flows', fn: 'renderFlowsSection' },

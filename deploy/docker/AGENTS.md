@@ -10,6 +10,8 @@ This folder owns the Ansible, Browser Automation and browser-egress Dockerfiles,
 
 ## Local Contracts
 
+- `svg-magic-vulkan.Dockerfile` builds the prepared llama.cpp source on Debian Bookworm and adds the binary receipt and Mesa Vulkan runtime to an operator-selected AuraGo image. GPU device access comes from the deployment. The model stays in the mounted data directory.
+
 - Ansible and browser Dockerfiles use the repository root as their build context; moving a Dockerfile does not change its COPY sources.
 - Ansible leaves `DEFAULT_INVENTORY` empty unless explicitly configured; the sidecar then uses a private localhost snapshot. Only an explicit default may permit an inventory outside the playbook root. Runtime policy: `../../ansible_api/AGENTS.md`.
 - Ansible images carry `io.aurago.ansible.security-policy=4`. Keep the label aligned with the Python implementation and Go admission before managed container replacement.

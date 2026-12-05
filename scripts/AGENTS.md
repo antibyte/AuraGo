@@ -10,6 +10,8 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `build-llama-runtime.py` stages the fixed Unlimited-SVG capable llama.cpp source after SHA-256 verification. It publishes only a completed local runtime with a binary receipt into the shared versioned data cache. Runtime promotion remains coupled to the native and Docker release pins and the Chibi trainer lock.
+
 - Native release builders include `aurago-disk-service` for Linux and Windows, built for the corresponding AuraGo architectures and covered by the signed release manifest. Host installation is optional. See `../documentation/desktop-disk-management.md`.
 
 - `unkernel/vendor.mjs` builds the pinned guest page and records the build input digest and output hashes. The guest and verification contract belongs to `../internal/unkernel/AGENTS.md`.
