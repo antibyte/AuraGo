@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"encoding/json"
 	"os"
 	"regexp"
 	"strings"
@@ -186,4 +187,79 @@ func TestWasBasStylesheetScoped(t *testing.T) {
 		t.Fatal("unbalanced braces")
 	}
 	wasbasRegWalkCSS(t, css)
+}
+
+// wasbasRegKeyRE matches a literal key in a translation call; dynamic keys such as t('wasbas.diag.' + code) do not match.
+var wasbasRegKeyRE = regexp.MustCompile(`\bt\(\s*'((?:wasbas|desktop)\.[A-Za-z0-9_.]+)'\s*[,)]`)
+
+// Every literal wasbas.* or desktop.* key that an IDE script passes to t() exists in the English wasbas or desktop file.
+func TestWasBasScriptKeysExist(t *testing.T) {
+	t.Parallel()
+	en := map[string]string{}
+	for _, file := range []string{"lang/wasbas/en.json", "lang/desktop/en.json"} {
+		var values map[string]string
+		if err := json.Unmarshal([]byte(wasbasRegRead(t, file)), &values); err != nil {
+			t.Fatalf("parse %s: %v", file, err)
+		}
+		for key, value := range values {
+			en[key] = value
+		}
+	}
+	entries, err := os.ReadDir("js/desktop/apps/wasbas")
+	if err != nil {
+		t.Fatalf("read js/desktop/apps/wasbas: %v", err)
+	}
+	checked := 0
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".js") {
+			continue
+		}
+		rel := "js/desktop/apps/wasbas/" + entry.Name()
+		for _, hit := range wasbasRegKeyRE.FindAllStringSubmatch(wasbasRegRead(t, rel), -1) {
+			checked++
+			if strings.TrimSpace(en[hit[1]]) == "" {
+				t.Errorf("%s uses t(%q), which lang/wasbas/en.json and lang/desktop/en.json lack", rel, hit[1])
+			}
+		}
+	}
+	if checked < 20 {
+		t.Errorf("found only %d literal keys in the IDE scripts: the scan is broken", checked)
+	}
+}
+
+// The panel modules publish their factories on window.WasBasIDE, keep the contract details the app and the smoke test
+// rely on, and leave the names Part 0 reserves for the editor alone.
+func TestWasBasPanelModulesKeepTheirContracts(t *testing.T) {
+	t.Parallel()
+	needs := map[string][]string{
+		"js/desktop/apps/wasbas/wasbas-project.js": {
+			"IDE.createProjects = createProjects;", "IDE.projectUtil = {", "const MAX_BAS = 200;",
+			"headers['If-Match'] = version;", "else headers['If-None-Match'] = '*';",
+		},
+		"js/desktop/apps/wasbas/wasbas-console.js": {
+			"IDE.createConsole = createConsole;", "const MAX_CHARS = 200000;", "const key = 'wasbas.diag.' + code;",
+			"if (data.message) text = String(data.message);",
+		},
+		"js/desktop/apps/wasbas/wasbas-examples.js": {
+			"IDE.createExamples = createExamples;", "api('/api/wasbas/examples?lang=' + encodeURIComponent(lang))",
+			"api('/api/wasbas/examples/' + encodeURIComponent(id) + '?lang=' + encodeURIComponent(lang))",
+			"if (token !== seq || disposed) return;",
+		},
+	}
+	for file, parts := range needs {
+		src := wasbasRegRead(t, file)
+		if !strings.Contains(src, "'use strict';") || !strings.Contains(src, "const IDE = window.WasBasIDE = window.WasBasIDE || {};") {
+			t.Errorf("%s must be a strict classic script that attaches to window.WasBasIDE", file)
+		}
+		for _, part := range parts {
+			if !strings.Contains(src, part) {
+				t.Errorf("%s does not contain %q", file, part)
+			}
+		}
+		for _, name := range []string{"lang", "createChecker", "checkInternal", "reference", "createEditor"} {
+			if strings.Contains(src, "IDE."+name+" =") {
+				t.Errorf("%s assigns window.WasBasIDE.%s, which Part 0 reserves for the editor", file, name)
+			}
+		}
+	}
 }
