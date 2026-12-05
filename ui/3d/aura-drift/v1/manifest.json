@@ -2,7 +2,7 @@
   "version": 1,
   "blender": "5.2.2",
   "generator": "assets/aura-drift/generate.py",
-  "totalBytes": 10833900,
+  "totalBytes": 10820520,
   "files": [
     {
       "name": "animals.glb",
@@ -20,9 +20,9 @@
     },
     {
       "name": "car-couch.glb",
-      "bytes": 634912,
-      "sha256": "e7117981f7889f7c9932607a36cb5ff4df4fbb182b3c80c05edda302afac3d5e",
-      "triangles": 13592,
+      "bytes": 629608,
+      "sha256": "0e9f18a2113390a9b01b16623335637d97b42ebb2db417f061d4612910330ee3",
+      "triangles": 13468,
       "kind": "car"
     },
     {
@@ -83,9 +83,9 @@
     },
     {
       "name": "scenery-desert.glb",
-      "bytes": 500076,
-      "sha256": "032c62d9879cc7530e886e6b1992fdf9a289a4ce48f4a92e8681f11422ad3c71",
-      "triangles": 9064,
+      "bytes": 492000,
+      "sha256": "909f94e4bfb7612e192b4c6425a21cd50654f0dc16a4360e8d94401b952c9381",
+      "triangles": 8960,
       "kind": "scenery"
     },
     {
@@ -505,6 +505,16 @@
         ],
         "triangles": 314
       },
+      "boulder": {
+        "file": "scenery-desert.glb",
+        "node": "prop-boulder",
+        "radius": 1.203,
+        "height": 1.4,
+        "tags": [
+          "scatter"
+        ],
+        "triangles": 52
+      },
       "cactus_a": {
         "file": "scenery-desert.glb",
         "node": "prop-cactus_a",
@@ -528,14 +538,14 @@
       "mesa_rock": {
         "file": "scenery-desert.glb",
         "node": "prop-mesa_rock",
-        "radius": 11.969,
+        "radius": 11.226,
         "height": 12.95,
         "tags": [
           "hero",
           "tall",
           "far"
         ],
-        "triangles": 396
+        "triangles": 312
       },
       "palm_oasis": {
         "file": "scenery-desert.glb",
@@ -558,7 +568,7 @@
           "tall",
           "far"
         ],
-        "triangles": 564
+        "triangles": 492
       },
       "sunshade": {
         "file": "scenery-desert.glb",

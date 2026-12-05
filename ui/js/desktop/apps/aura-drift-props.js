@@ -116,7 +116,12 @@
             const smp = AD.sampleTrack(track, x, y);
             const clear = clamp(o.minDist || (table[name] ? table[name].min : 8), 6, 8);
             const dRoad = Math.hypot(x - smp.x, y - smp.y);
-            if (dRoad < smp.halfWidth + clear) return null;
+            const natural = NATURAL.test(name) || (tags.indexOf('scatter') >= 0 && !backFlag && name !== 'street_lamp' && name !== 'road_sign');
+            const sc = o.fixedScale || (natural ? (0.8 + (o.scR ?? 0.4) * 0.7) * sc0 : (0.94 + (o.scR ?? 0.3) * 0.22) * sc0);
+            const rFinal = (m.radius || 3) * sc;
+            /* The footprint has to clear the asphalt. A mesa scaled up to 38 m radius
+               placed 22 m from the centre line would drive its butte through the road. */
+            if (dRoad < smp.halfWidth + Math.max(clear, rFinal + 3)) return null;
             if (biomeId === 'harbour') {
                 const hSide = AD.propSide(track, biomeId, x, y);
                 const wantWater = !!(WATER_ONLY[name] || name === 'lighthouse');
@@ -129,7 +134,6 @@
                 if ((cross > 0 ? 1 : -1) === innerSign(track, x, y, smp)) return null;
             }
             if (!slopeOk(track, biomeId, x, y, radius, name, backFlag)) return null;
-            const natural = NATURAL.test(name) || (tags.indexOf('scatter') >= 0 && !backFlag && name !== 'street_lamp' && name !== 'road_sign');
             const sep = FULL_SEP.has(name) ? 0.96 : (natural ? 0.52 : 0.85);
             const cx = Math.floor(x / 16), cy = Math.floor(y / 16), reachCells = Math.ceil((radius + 18) / 16);
             for (let ox = -reachCells; ox <= reachCells; ox++) {
@@ -142,8 +146,6 @@
                     }
                 }
             }
-            const sc = o.fixedScale || (natural ? (0.8 + (o.scR ?? 0.4) * 0.7) * sc0 : (0.94 + (o.scR ?? 0.3) * 0.22) * sc0);
-            const rFinal = (m.radius || 3) * sc;
             if (reservedSpaces.some(rp => Math.hypot(rp.x - x, rp.y - y) < rp.r + rFinal + 2)) return null;
             const toRoad = [-side * smp.nx, -side * smp.ny];
             const aligned = !natural && (biomeId === 'metro' || biomeId === 'harbour' || biomeId === 'industry');

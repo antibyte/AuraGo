@@ -21,6 +21,7 @@ PROPS = {
     "desert": {
         "cactus_a": {"tags": ["scatter"]},
         "cactus_b": {"tags": ["scatter"]},
+        "boulder": {"tags": ["scatter"]},
         "mesa_rock": {"tags": ["hero", "tall", "far"]},
         "water_tower": {"tags": ["hero", "tall"]},
         "windmill_pump": {"tags": ["hero", "tall"]},

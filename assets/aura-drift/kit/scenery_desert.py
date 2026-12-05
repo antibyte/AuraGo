@@ -54,7 +54,7 @@ def strata(y_offset=0.0):
 
 
 def mesa_rock():
-    """Flat-topped butte with painted strata, a talus skirt and a sibling butte."""
+    """Flat-topped butte with painted strata and a sibling butte."""
     p = c.Piece("mesa_rock")
     seg = 12
     table = c.wobble_table("mesa", seg)
@@ -65,8 +65,14 @@ def mesa_rock():
     t2 = c.wobble_table("mesa2", 9)
     p.add(c.rough_frustum(4.2, 3.0, 6.0, 9, t2, 0.13), xf((10.0, 0, -6.0)), strata(1.0), grad=0.3)
     p.add(c.rough_frustum(3.0, 2.2, 0.9, 9, t2, 0.1, 6.0), xf((10.0, 0, -6.0)), "#f1b45e", grad=0.2)
-    for i, (x, z, r) in enumerate(((12.0, 3.0, 1.5), (8.5, 7.0, 1.1), (-9.0, 8.0, 1.4))):
-        p.add(c.lump(r, r * 0.8, r, ("mesa", i), 7, 3, 0.22, flat_bottom=True), xf((x, r * 0.4, z)), "#c9503a", grad=0.5)
+    return p
+
+
+def boulder():
+    """Loose sandstone boulder: the runtime drops it on the ground, so it never floats."""
+    p = c.Piece("boulder")
+    p.add(c.lump(1.15, 0.9, 1.05, ("boulder", 0), 7, 3, 0.22, flat_bottom=True), xf((0, 0.5, 0)), "#b8502f", grad=0.45)
+    p.add(c.lump(0.55, 0.42, 0.5, ("boulder", 1), 6, 3, 0.2, flat_bottom=True), xf((0.78, 0.24, -0.46)), "#a44226", grad=0.4)
     return p
 
 
@@ -161,7 +167,6 @@ def rock_arch():
         ay = 4.6 + 5.2 * math.sin(a)
         p.add(c.lump(1.45, 1.15, 1.65, ("arch-span", k), 7, 3, 0.16), xf((0.0, ay, az)), tones[k % len(tones)], grad=0.35)
     for idx, (x, z, r) in enumerate(((1.8, -6.4, 0.9), (-1.5, 6.2, 1.1), (1.4, 4.2, 0.75))):
-        p.add(c.lump(r, r * 0.7, r, ("arch-talus", idx), 6, 3, 0.2, flat_bottom=True), xf((x, r * 0.4, z)), "#a44226", grad=0.35)
         p.add(c.lump(0.55, 0.45, 0.55, ("arch-bush", idx), 6, 3, 0.2, flat_bottom=True), xf((x * 0.8, 0.28, z * 0.9)), "#5f8c44", grad=0.3)
     return p
 
@@ -193,7 +198,7 @@ def palm_oasis():
 def build():
     c.ensure_materials()
     model = Model("scenery-desert")
-    for name, piece in (("cactus_a", cactus_a()), ("cactus_b", cactus_b()), ("mesa_rock", mesa_rock()), ("water_tower", water_tower()), ("rock_arch", rock_arch()), ("palm_oasis", palm_oasis()), ("sunshade", sunshade(c.Piece("sunshade"))),
+    for name, piece in (("cactus_a", cactus_a()), ("cactus_b", cactus_b()), ("boulder", boulder()), ("mesa_rock", mesa_rock()), ("water_tower", water_tower()), ("rock_arch", rock_arch()), ("palm_oasis", palm_oasis()), ("sunshade", sunshade(c.Piece("sunshade"))),
          ("anemometer", anemometer(c.Piece("anemometer")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())

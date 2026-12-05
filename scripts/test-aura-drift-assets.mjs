@@ -70,7 +70,7 @@ FILES['shared.glb'] = {
 };
 const SCENERY = {
   alpine: ['pine_a', 'pine_b', 'rock_a', 'rock_b', 'chalet', 'cablecar_pylon', 'flower_meadow', 'hay_barn', 'trail_marker', 'snow_gauge'],
-  desert: ['cactus_a', 'cactus_b', 'mesa_rock', 'water_tower', 'windmill_pump', 'rock_arch', 'palm_oasis', 'sunshade', 'anemometer'],
+  desert: ['cactus_a', 'cactus_b', 'boulder', 'mesa_rock', 'water_tower', 'windmill_pump', 'rock_arch', 'palm_oasis', 'sunshade', 'anemometer'],
   harbour: ['container_stack', 'crane', 'lighthouse', 'fishing_boat', 'neon_sign', 'tugboat', 'buoy_cluster', 'signal_mast', 'storm_lantern'],
   salt: ['salt_crystal', 'ufo', 'rover', 'flag', 'radar_dome', 'geyser_pool'],
   forest: ['oak', 'birch', 'mushroom_cluster', 'log_pile', 'hunting_hide', 'fern_glade', 'watermill'],

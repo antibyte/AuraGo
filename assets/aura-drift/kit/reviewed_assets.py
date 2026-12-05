@@ -8,6 +8,7 @@ import bpy
 from .core import Accum, MATERIALS, hex_linear, to_blender
 from .cars_common import wheel_accum
 from .materials import make_material
+from .reviewed_joints import repair_lamp_joint
 
 SOURCE = Path(__file__).resolve().parents[1] / "reviewed"
 
@@ -18,6 +19,9 @@ def apply(model):
         return
     with gzip.open(source, "rt", encoding="utf-8") as handle:
         data = json.load(handle)
+    if model.name == "car-couch":
+        # The retained cut left the driver's head in the lamp joint; split it before it is built.
+        repair_lamp_joint(data)
     make_material("reviewed_toy", "#ffffff", 0.05, 0.35)
     if model.name.startswith("car-"):
         # Reconstructed window shells have no separate interior behind their glazing.

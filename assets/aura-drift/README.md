@@ -75,6 +75,7 @@ node scripts/test-aura-drift-assets.mjs        # AURAGO_AURA_DRIFT_ASSETS_PARTIA
 | `manifest.py` | scans GLBs, writes `manifest.json` + `LICENSE.txt` |
 | `cars_common.py` | `CarBuilder`, `wheel_accum`: everything a car needs |
 | `reviewed_assets.py` | Offline mesh replacements, circular wheels and rigid-part pivots from `../reviewed/` |
+| `reviewed_joints.py` | Repairs the couch's lamp joint: the retained cut left the driver's head in it, so the lamp gets its own geometry and its own pivot |
 | `car_vektor.py` | the reference car, read it first |
 | `polish_props.py` | Six extra trackside props: `balloon_bunch` and `photo_tower` (shared, return `toy.Parts`), `trail_marker`, `sunshade`, `signal_mast` and `holo_arrow` (fill a scenery `Piece`) |
 | `weather_props.py` | Six weather props: `windsock` and `rain_shelter` (shared, return `toy.Parts`), `snow_gauge` (alpine), `anemometer` (desert), `storm_lantern` (harbour) and `snow_fence` (glacier), each filling a scenery `Piece` |
