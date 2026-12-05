@@ -600,6 +600,68 @@ function p2bKeys() {
   console.log('p2b keys: ok');
 }
 
+// ---- plan 3: samples ------------------------------------------------------------------------
+function p3Be32(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255]; }
+
+// FORM 8SVX from [[id, bytes]]; odd chunks get their pad byte.
+function p3Iff(chunks) {
+  const parts = [];
+  for (const [id, data] of chunks) parts.push(Buffer.from(id, 'latin1'), Buffer.from(p3Be32(data.length)), Buffer.from(data), Buffer.alloc(data.length & 1));
+  const body = Buffer.concat(parts);
+  return new Uint8Array(Buffer.concat([Buffer.from('FORM', 'latin1'), Buffer.from(p3Be32(body.length + 4)), Buffer.from('8SVX', 'latin1'), body]));
+}
+
+function p3Vhdr(oneShot, repeat, rate, octaves, compression, volume) {
+  return Uint8Array.from([...p3Be32(oneShot), ...p3Be32(repeat), 0, 0, 0, 0, (rate >> 8) & 255, rate & 255, octaves, compression, ...p3Be32(volume)]);
+}
+
+// Stereo WAV, 4 bytes per frame; frames = [[left, right], ...] as int16.
+function p3Wav16(rate, frames, format = 1, bits = 16) {
+  const n = frames.length, buf = Buffer.alloc(44 + n * 4);
+  buf.write('RIFF', 0, 'latin1'); buf.writeUInt32LE(36 + n * 4, 4); buf.write('WAVE', 8, 'latin1');
+  buf.write('fmt ', 12, 'latin1'); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(format, 20); buf.writeUInt16LE(2, 22);
+  buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(bits, 34);
+  buf.write('data', 36, 'latin1'); buf.writeUInt32LE(n * 4, 40);
+  frames.forEach(([l, r], i) => { buf.writeInt16LE(l, 44 + i * 4); buf.writeInt16LE(r, 46 + i * 4); });
+  return new Uint8Array(buf.buffer, buf.byteOffset, buf.length);
+}
+
+async function p3Codecs() {
+  const C = loadUmd('ui/js/desktop/apps/synth-studio-tracker-sample-codecs.js');
+  const body = Int8Array.from({ length: 100 }, (_, i) => (i % 50) - 25);
+  const iff = p3Iff([['NAME', Buffer.from('bass1', 'latin1')], ['VHDR', p3Vhdr(40, 60, 8363, 1, 0, 0x10000)], ['BODY', new Uint8Array(body.buffer)]]);
+  const s = C.parse8svx(iff);
+  assert.deepEqual([s.name, s.rate, s.volume, s.loopStart, s.loopLength], ['bass1', 8363, 64, 40, 60]);
+  assert.deepEqual(Array.from(s.pcm), Array.from(body));
+  // A copy whose BODY was cut short keeps what is there; the loop beyond the data is dropped.
+  const cut = C.importSample(iff.subarray(0, iff.length - 69));
+  assert.deepEqual([cut.kind, cut.pcm.length, cut.loopStart, cut.loopLength], ['8svx', 30, 0, 2]);
+  assert.deepEqual(Array.from(cut.pcm), Array.from(body.subarray(0, 30)));
+  // Fibonacci-delta BODY, export round trip, other IFF types, RAW
+  const fib = C.parse8svx(p3Iff([['VHDR', p3Vhdr(2, 0, 8363, 1, 1, 0x10000)], ['BODY', Uint8Array.of(0, 10, 0x9a)]]));
+  assert.deepEqual(Array.from(fib.pcm), [11, 13]);
+  const back = C.parse8svx(C.encode8svx({ pcm: body, loopStart: 40, loopLength: 60, rate: 8363, volume: 32, name: 'bass1' }));
+  assert.deepEqual([back.name, back.rate, back.volume, back.loopStart, back.loopLength, back.pcm.length], ['bass1', 8363, 32, 40, 60, 100]);
+  assert.throws(() => C.importSample(Uint8Array.of(70, 79, 82, 77, 0, 0, 0, 4, 73, 76, 66, 77)), (e) => e.code === 'iff_format');
+  const raw = C.importSample(Uint8Array.of(1, 255, 127, 128, 5));
+  assert.deepEqual([raw.kind, ...raw.pcm], ['raw', 1, -1, 127, -128]);
+  // WAV: 16-bit stereo at 16,574 Hz -> mono signed 8-bit with TPDF dither (exact silence stays 0)
+  const w = C.importSample(p3Wav16(16574, [[16384, -16384], [16384, 16384], [-16384, -16384], [32767, 32767]]));
+  assert.deepEqual([w.kind, w.rate, w.resampledFrom, w.pcm.length, w.pcm[0], w.pcm[3]], ['wav', 16574, 0, 4, 0, 127]);
+  assert.ok(w.pcm instanceof Int8Array && Math.abs(w.pcm[1] - 64) <= 1 && Math.abs(w.pcm[2] + 64) <= 1, String(Array.from(w.pcm)));
+  // 44.1 kHz is resampled to 16,574 Hz (C-3) and made even
+  const sine = Array.from({ length: 4410 }, (_, i) => { const v = Math.round(Math.sin(2 * Math.PI * 441 * i / 44100) * 29000); return [v, v]; });
+  const rs = C.importSample(p3Wav16(44100, sine));
+  assert.deepEqual([rs.resampledFrom, rs.rate, rs.pcm.length], [44100, 16574, 1656]);
+  assert.ok(Math.max(...rs.pcm) >= 100, 'the resampled sine keeps its level');
+  assert.throws(() => C.importSample(p3Wav16(22050, [[0, 0]], 2, 4)), (e) => e.code === 'wav_encoding' && e.detail.includes('ADPCM'));
+  // Tune to C-3: a 70-byte period (236.8 Hz at C-3) becomes 16574 / 261.63 = 63.35 bytes
+  const tone = Int8Array.from({ length: 4000 }, (_, i) => Math.round(Math.sin(2 * Math.PI * i / 70) * 100));
+  assert.ok(Math.abs(C.detectPeriod(tone, 0, tone.length) - 70) < 0.3);
+  const tuned = C.tuneToC3({ pcm: tone, loopStart: 0, loopLength: 2 }, 0, tone.length);
+  assert.ok(Math.abs(C.detectPeriod(tuned.pcm, 0, tuned.pcm.length) - 16574 / 261.6255653) < 0.5);
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -612,6 +674,7 @@ async function main() {
     await p2aWorklet();
     await p2aFiles();
     await p2bKeys();
+    await p3Codecs();
     console.log('synth-studio-tracker: all checks passed');
 }
 
