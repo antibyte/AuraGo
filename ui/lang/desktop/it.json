@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} salvato.",
   "synthStudio.tk_err_save": "Impossibile salvare il modulo.",
   "synthStudio.tk_replace_confirm": "Sostituire il modulo corrente? Le modifiche non salvate andranno perse.",
+  "synthStudio.tk_close_confirm": "Chiudere Synth Studio? Le modifiche non salvate nel Tracker andranno perse.",
   "synthStudio.tk_err_open": "Impossibile aprire {name}. Provato con: {engines}.",
   "synthStudio.tk_engine_editor": "Editor MOD ProTracker (libopenmpt)",
   "synthStudio.tk_draft_title": "Ripristina bozza del tracker",

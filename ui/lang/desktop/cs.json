@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "Soubor {name} uložen.",
   "synthStudio.tk_err_save": "Modul se nepodařilo uložit.",
   "synthStudio.tk_replace_confirm": "Nahradit aktuální modul? Neuložené změny budou ztraceny.",
+  "synthStudio.tk_close_confirm": "Zavřít Synth Studio? Neuložené změny v Trackeru budou ztraceny.",
   "synthStudio.tk_err_open": "Soubor {name} se nepodařilo otevřít. Zkoušeno: {engines}.",
   "synthStudio.tk_engine_editor": "Editor ProTracker MOD (libopenmpt)",
   "synthStudio.tk_draft_title": "Obnovit koncept trackeru",

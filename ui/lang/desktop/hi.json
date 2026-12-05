@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} सहेजा गया।",
   "synthStudio.tk_err_save": "मॉड्यूल सहेजा नहीं जा सका।",
   "synthStudio.tk_replace_confirm": "मौजूदा मॉड्यूल बदलें? असहेजे बदलाव खो जाएँगे।",
+  "synthStudio.tk_close_confirm": "Synth Studio बंद करें? Tracker में सहेजे न गए बदलाव खो जाएँगे।",
   "synthStudio.tk_err_open": "{name} खोला नहीं जा सका। आज़माए गए: {engines}।",
   "synthStudio.tk_engine_editor": "ProTracker MOD संपादक (libopenmpt)",
   "synthStudio.tk_draft_title": "ट्रैकर ड्राफ़्ट पुनर्स्थापित करें",

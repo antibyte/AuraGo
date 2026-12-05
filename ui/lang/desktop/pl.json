@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "Zapisano {name}.",
   "synthStudio.tk_err_save": "Nie udało się zapisać modułu.",
   "synthStudio.tk_replace_confirm": "Zastąpić bieżący moduł? Niezapisane zmiany zostaną utracone.",
+  "synthStudio.tk_close_confirm": "Zamknąć Synth Studio? Niezapisane zmiany w Trackerze zostaną utracone.",
   "synthStudio.tk_err_open": "Nie udało się otworzyć {name}. Wypróbowano: {engines}.",
   "synthStudio.tk_engine_editor": "Edytor MOD ProTracker (libopenmpt)",
   "synthStudio.tk_draft_title": "Przywróć wersję roboczą trackera",

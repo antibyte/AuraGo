@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} opgeslagen.",
   "synthStudio.tk_err_save": "De module kon niet worden opgeslagen.",
   "synthStudio.tk_replace_confirm": "Huidige module vervangen? Niet-opgeslagen wijzigingen gaan verloren.",
+  "synthStudio.tk_close_confirm": "Synth Studio sluiten? Niet-opgeslagen wijzigingen in de Tracker gaan verloren.",
   "synthStudio.tk_err_open": "{name} kon niet worden geopend. Geprobeerd: {engines}.",
   "synthStudio.tk_engine_editor": "ProTracker MOD-editor (libopenmpt)",
   "synthStudio.tk_draft_title": "Trackerconcept herstellen",

@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} enregistré.",
   "synthStudio.tk_err_save": "Le module n'a pas pu être enregistré.",
   "synthStudio.tk_replace_confirm": "Remplacer le module actuel ? Les modifications non enregistrées seront perdues.",
+  "synthStudio.tk_close_confirm": "Fermer Synth Studio ? Les modifications non enregistrées du Tracker seront perdues.",
   "synthStudio.tk_err_open": "{name} n'a pas pu être ouvert. Essayé : {engines}.",
   "synthStudio.tk_engine_editor": "Éditeur MOD ProTracker (libopenmpt)",
   "synthStudio.tk_draft_title": "Restaurer le brouillon du tracker",

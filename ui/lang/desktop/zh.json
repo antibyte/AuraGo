@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "已保存 {name}。",
   "synthStudio.tk_err_save": "无法保存模块。",
   "synthStudio.tk_replace_confirm": "替换当前模块？未保存的更改将丢失。",
+  "synthStudio.tk_close_confirm": "关闭 Synth Studio？Tracker 中未保存的更改将会丢失。",
   "synthStudio.tk_err_open": "无法打开 {name}。已尝试: {engines}。",
   "synthStudio.tk_engine_editor": "ProTracker MOD 编辑器 (libopenmpt)",
   "synthStudio.tk_draft_title": "恢复 Tracker 草稿",

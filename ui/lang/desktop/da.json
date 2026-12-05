@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} gemt.",
   "synthStudio.tk_err_save": "Modulet kunne ikke gemmes.",
   "synthStudio.tk_replace_confirm": "Erstat det nuværende modul? Ugemte ændringer går tabt.",
+  "synthStudio.tk_close_confirm": "Luk Synth Studio? Ikke-gemte ændringer i Tracker går tabt.",
   "synthStudio.tk_err_open": "{name} kunne ikke åbnes. Forsøgt: {engines}.",
   "synthStudio.tk_engine_editor": "ProTracker MOD-editor (libopenmpt)",
   "synthStudio.tk_draft_title": "Gendan tracker-kladde",

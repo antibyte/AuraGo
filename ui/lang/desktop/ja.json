@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} を保存しました。",
   "synthStudio.tk_err_save": "モジュールを保存できませんでした。",
   "synthStudio.tk_replace_confirm": "現在のモジュールを置き換えますか？ 未保存の変更は失われます。",
+  "synthStudio.tk_close_confirm": "Synth Studio を閉じますか？Tracker の未保存の変更は失われます。",
   "synthStudio.tk_err_open": "{name} を開けませんでした。試行: {engines}。",
   "synthStudio.tk_engine_editor": "ProTracker MOD エディター (libopenmpt)",
   "synthStudio.tk_draft_title": "トラッカーの下書きを復元",

@@ -319,6 +319,15 @@
           const name = docName();
           Promise.resolve().then(() => files.drafts.save(o.windowId, bytes, name)).catch(err => console.warn('tracker draft not saved', err));
       }
+      let discarded = false;
+      async function guardClose() {
+          if (!isModified() || readonly()) return true;
+          const ok = await ask(tr('mode_tracker'), tr('tk_close_confirm'));
+          if (!ok) return false;
+          discarded = true;
+          Promise.resolve().then(() => files.drafts.clear(o.windowId)).catch(() => {});
+          return true;
+      }
       async function checkDraft() {
           let d = null;
           try { d = await files.drafts.load(o.windowId); } catch (_) { return; }
@@ -462,7 +471,7 @@
       }
       function dispose() {
           if (disposed) return;
-          saveDraftNow();
+          if (!discarded) saveDraftNow();
           disposed = true; active = false;
           if (frame) cancelAnimationFrame(frame);
           clearTimeout(draftTimer);
@@ -533,7 +542,7 @@
       refresh();
 
       return {
-          activate, stop: stopAll, isPlaying, isModified, openBytes,
+          activate, stop: stopAll, isPlaying, isModified, guardClose, openBytes,
           song: () => editor.song, snapshot: () => lastSnap, live, dispose
       };
   }

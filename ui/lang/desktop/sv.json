@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} sparad.",
   "synthStudio.tk_err_save": "Modulen kunde inte sparas.",
   "synthStudio.tk_replace_confirm": "Ersätta den aktuella modulen? Osparade ändringar går förlorade.",
+  "synthStudio.tk_close_confirm": "Stänga Synth Studio? Osparade ändringar i Tracker går förlorade.",
   "synthStudio.tk_err_open": "{name} kunde inte öppnas. Försökt: {engines}.",
   "synthStudio.tk_engine_editor": "ProTracker MOD-editor (libopenmpt)",
   "synthStudio.tk_draft_title": "Återställ tracker-utkast",

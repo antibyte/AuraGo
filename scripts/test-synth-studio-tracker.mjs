@@ -1153,6 +1153,15 @@ for (const lang of ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 
 }
 }
 
+async function closeGuardWiring() {
+  const norm = (f) => fs.readFileSync(f, 'utf8').split(String.fromCharCode(13, 10)).join(String.fromCharCode(10));
+  const app = norm('ui/js/desktop/apps/synth-studio.js');
+  assert.ok(app.includes('const trackerKey = ctx.sessionKey || ctx.state?.windows?.get(id)?.sessionKey || id;'), 'tracker drafts use the session key');
+  assert.ok(app.includes('windowId: trackerKey'), 'the tracker gets the session key as windowId');
+  assert.ok(app.includes('tracker.guardClose()'), 'the close guard consults the tracker');
+  assert.ok(norm('ui/js/desktop/apps/synth-studio-tracker.js').includes('tk_close_confirm'));
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -1185,6 +1194,7 @@ async function main() {
     await p5PlayerHook();
     await p6Clips();
     await p5I18nKeys();
+    await closeGuardWiring();
     console.log('synth-studio-tracker: all checks passed');
 }
 

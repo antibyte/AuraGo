@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "Το {name} αποθηκεύτηκε.",
   "synthStudio.tk_err_save": "Το module δεν ήταν δυνατό να αποθηκευτεί.",
   "synthStudio.tk_replace_confirm": "Αντικατάσταση του τρέχοντος module; Οι μη αποθηκευμένες αλλαγές θα χαθούν.",
+  "synthStudio.tk_close_confirm": "Κλείσιμο του Synth Studio; Οι μη αποθηκευμένες αλλαγές στον Tracker θα χαθούν.",
   "synthStudio.tk_err_open": "Το {name} δεν ήταν δυνατό να ανοιχτεί. Δοκιμάστηκαν: {engines}.",
   "synthStudio.tk_engine_editor": "Επεξεργαστής ProTracker MOD (libopenmpt)",
   "synthStudio.tk_draft_title": "Επαναφορά πρόχειρου tracker",

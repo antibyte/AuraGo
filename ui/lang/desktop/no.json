@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} lagret.",
   "synthStudio.tk_err_save": "Modulen kunne ikke lagres.",
   "synthStudio.tk_replace_confirm": "Erstatte gjeldende modul? Ulagrede endringer går tapt.",
+  "synthStudio.tk_close_confirm": "Lukke Synth Studio? Ulagrede endringer i Tracker går tapt.",
   "synthStudio.tk_err_open": "{name} kunne ikke åpnes. Prøvd: {engines}.",
   "synthStudio.tk_engine_editor": "ProTracker MOD-editor (libopenmpt)",
   "synthStudio.tk_draft_title": "Gjenopprett tracker-utkast",

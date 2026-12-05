@@ -212,8 +212,9 @@
         if (workspace.isRb338?.()) ensureRb338()?.activate?.(true, { restored: true });
         function ensureTracker() {
             if (!tracker && !disposed && window.SynthStudioTracker) {
+                const trackerKey = ctx.sessionKey || ctx.state?.windows?.get(id)?.sessionKey || id;
                 tracker = window.SynthStudioTracker.create(workspace.tracker, {
-                    tr, esc, signal, root, windowId: id, notice, blocked, readonly, ctx,
+                    tr, esc, signal, root, windowId: trackerKey, notice, blocked, readonly, ctx,
                     confirm: (title, text) => ctx.confirmDialog?.(title, text),
                     beforePlay: () => { generation++; strudel?.stop(); composer?.stop(); rb338?.stop?.(); if (playing) stop(); else { audio.stop(); panic(); } },
                     sendToArrange
@@ -1391,7 +1392,7 @@
         window.addEventListener('beforeunload', e => { if (storage.state.dirty || rb338?.isModified?.() || tracker?.isModified?.()) { e.preventDefault(); e.returnValue = ''; } }, { signal });
         window.addEventListener('pagehide', () => dispose(id), { signal });
 
-        const guard = async () => { stop(); await stage?.guard(); return storage.guard(); };
+        const guard = async () => { stop(); await stage?.guard(); if (tracker?.guardClose && !(await tracker.guardClose())) return false; return storage.guard(); };
         ctx.setWindowBeforeClose?.(id, guard);
         const sessionRevision = () => JSON.stringify([storage.state.revision, !!stage?.active(), stage?.readyTake?.() || null]);
         ctx.registerSessionAction?.(id, {

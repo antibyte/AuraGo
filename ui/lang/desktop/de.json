@@ -13775,6 +13775,7 @@
   "synthStudio.tk_saved": "{name} gespeichert.",
   "synthStudio.tk_err_save": "Das Modul konnte nicht gespeichert werden.",
   "synthStudio.tk_replace_confirm": "Aktuelles Modul ersetzen? Ungespeicherte Änderungen gehen verloren.",
+  "synthStudio.tk_close_confirm": "Synth Studio schließen? Ungespeicherte Änderungen im Tracker gehen verloren.",
   "synthStudio.tk_err_open": "{name} konnte nicht geöffnet werden. Versucht: {engines}.",
   "synthStudio.tk_engine_editor": "ProTracker-MOD-Editor (libopenmpt)",
   "synthStudio.tk_draft_title": "Tracker-Entwurf wiederherstellen",
