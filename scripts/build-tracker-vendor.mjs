@@ -932,6 +932,7 @@ function check(outDir) {
         const info = checkWasm(engine, fs.readFileSync(path.join(outDir, rec.file)));
         if (JSON.stringify(info) !== JSON.stringify(rec)) throw new Error('manifest entry for ' + engine + ' does not match ' + rec.file);
     }
+    if (manifest.files[SOURCES_ZIP]) checkSourcesZip(outDir);
     console.log('tracker vendor check ok: ' + listed.size + ' files, engines ' + Object.keys(manifest.engines).join(', '));
 }
 
