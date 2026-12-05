@@ -1,25 +1,35 @@
-// Unit tests for the WasBas JS runtime: core.js and console.js (Part 0 §5, §6.5, §6.6).
+// Unit tests for the WasBas JS runtime (core.js, console.js) and the Node host (Part 0 §5, §6, §10).
 // Run: node scripts/wasbas/test-runtime-unit.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { loadRuntime, mulberry32, runModule, RUNTIME_FILES } from './node-host.mjs';
 
-const RUNTIME_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'ui', 'js', 'wasbas', 'runtime');
-for (const name of ['core.js', 'console.js']) {
-  const filename = path.join(RUNTIME_DIR, name);
-  vm.runInThisContext(readFileSync(filename, 'utf8'), { filename });
-}
-
-const R = globalThis.WasBasRuntime;
+const R = loadRuntime();
 const SCRATCH = 16;
 const CORE_IMPORTS = ['sleep', 'timer', 'slice', 'rt_error', 'end', 'math_sin', 'math_cos', 'math_tan', 'math_atan', 'math_exp', 'math_log', 'math_pow', 'fmt_f64', 'fmt_f32', 'parse_f64', 'res_i32', 'res_f64', 'res_str'];
 const CONSOLE_IMPORTS = ['print_str', 'print_zone', 'cls', 'locate', 'color', 'width', 'input_line', 'inkey'];
 
+// Hand-assembled module. Imports wb.print_str, wb.sleep, wb.rt_error; exports memory,
+// wb_main (print "Hi" from the data segment at 16, return wb.sleep(7)), wb_resume
+// (wb.rt_error(9, 3), unreachable) and wb_set_fuel (drops its argument).
+const TEST_MODULE = [
+  '0061736d01000000',
+  '01130460027f7f0060017f017f6000017f60017f00',
+  '022903027762097072696e745f737472000002776205736c65657000010277620872745f6572726f720000',
+  '030403020203',
+  '0503010001',
+  '072e04066d656d6f727902000777625f6d61696e00030977625f726573756d6500040b77625f7365745f6675656c0005',
+  '0a1e030c00411041021000410710010b0900410941031002000b050020001a0b',
+  '0b0a010041100b0448006900',
+].join('');
+const TEST_MAP = { version: 1, profile: 'ide', files: ['t.bas'], stmts: [[0, 1, 1, 1, 5], [0, 2, 1, 2, 5], [0, 3, 1, 3, 5], [0, 4, 1, 4, 5]], funcs: [], offsets: [] };
+
 const checks = [];
 function check(name, fn) {
   checks.push({ name, fn });
+}
+
+function hexBytes(hex) {
+  return Uint8Array.from(hex.match(/../g), (h) => parseInt(h, 16));
 }
 
 function newHost(opts, maxPages) {
@@ -310,6 +320,53 @@ check('inkey returns the next key code unit, then the empty string', () => {
   assert.equal(host.readStr(SCRATCH, host.wb.inkey()), 'a');
   assert.equal(host.readStr(SCRATCH, host.wb.inkey()), 'b');
   assert.equal(host.wb.inkey(), 0);
+});
+
+check('runModule: print, one sleep yield, then a runtime error mapped to its line', async () => {
+  const r = await runModule(hexBytes(TEST_MODULE), { debugMap: TEST_MAP });
+  assert.equal(r.stop, 'error');
+  assert.equal(r.exitCode, 0);
+  assert.equal(r.stdout, 'Hi');
+  assert.equal(r.screen, 'Hi\n');
+  assert.deepEqual(r.error, { number: 9, stmt: 3, line: 4 });
+  assert.equal(r.yields, 1);
+});
+
+check('runModule stops at stopAfterYields', async () => {
+  const r = await runModule(hexBytes(TEST_MODULE), { debugMap: TEST_MAP, stopAfterYields: 1 });
+  assert.equal(r.stop, 'stopped');
+  assert.equal(r.yields, 1);
+  assert.equal(r.error, null);
+  assert.equal(r.stdout, 'Hi');
+});
+
+check('runModule reports bytes that do not compile as trap', async () => {
+  const r = await runModule(Uint8Array.of(0, 1, 2), {});
+  assert.equal(r.stop, 'trap');
+});
+
+check('runModule accepts a compiled WebAssembly.Module and works without a debug map', async () => {
+  const mod = await WebAssembly.compile(hexBytes(TEST_MODULE));
+  const r = await runModule(mod, {});
+  assert.equal(r.stop, 'error');
+  assert.deepEqual(r.error, { number: 9, stmt: 3, line: 0 });
+});
+
+check('mulberry32 is deterministic per seed and stays in [0, 1)', () => {
+  const a = mulberry32(1);
+  const b = mulberry32(1);
+  const c = mulberry32(2);
+  const seqA = [a(), a(), a(), a(), a()];
+  assert.deepEqual([b(), b(), b(), b(), b()], seqA);
+  assert.notDeepEqual([c(), c(), c(), c(), c()], seqA);
+  for (const v of seqA) assert.ok(v >= 0 && v < 1);
+});
+
+check('loadRuntime loads core.js and console.js once', () => {
+  assert.deepEqual(RUNTIME_FILES, ['core.js', 'console.js']);
+  assert.equal(loadRuntime(), R);
+  assert.equal(R, globalThis.WasBasRuntime);
+  assert.equal(typeof R.modules.console, 'function');
 });
 
 let failed = 0;
