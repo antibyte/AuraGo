@@ -964,6 +964,29 @@ function p5SourcesZip() {
   assert.ok(![...zip.keys()].some((k) => k.startsWith('uade/players/')), 'eagleplayer binaries ship once, in uade-players.bin');
 }
 
+async function p6Demos() {
+  const { renderWav, sha256: hashOf } = await import('./tracker-demos/lib.mjs');
+  const Model = loadUmd('ui/js/desktop/apps/synth-studio-tracker-model.js');
+  const dir = 'ui/js/desktop/apps/tracker-demos/';
+  const list = JSON.parse(fs.readFileSync(dir + 'demos.json', 'utf8'));
+  assert.equal(list.length, 5, 'five demos');
+  assert.deepEqual(list.map((d) => d.channels).sort(), [4, 4, 4, 4, 8], 'four 4-channel songs and one 8-channel song');
+  const mods = fs.readdirSync(dir).filter((f) => f.endsWith('.mod')).sort();
+  assert.deepEqual(mods, list.map((d) => d.file).sort(), 'demos.json lists exactly the shipped modules');
+  const eng = await loadEngine('openmpt');
+  for (const d of list) {
+      const bytes = new Uint8Array(fs.readFileSync(dir + d.file));
+      assert.ok(d.title && d.style, d.file + ' has a title and a style');
+      assert.ok(bytes.length > 1084 && bytes.length <= 1024 * 1024, d.file + ' size ' + bytes.length);
+      const song = Model.parse(bytes);
+      assert.equal(song.channels, d.channels, d.file + ' channels');
+      assert.equal(song.name, d.title, d.file + ' song name');
+      assert.equal(Buffer.compare(Buffer.from(Model.serialize(song)), Buffer.from(bytes)), 0, d.file + ' parse/serialize round trip');
+      assert.ok(Math.abs(d.lufs + 16) <= 1 && d.truePeak <= -1, d.file + ' loudness gate');
+      assert.equal(hashOf(renderWav(eng, bytes).wav), d.sha256Render, d.file + ' render golden');
+  }
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -989,6 +1012,7 @@ async function main() {
     await p5UadeSmoke();
     await p5CompanionFiles();
     await p5SourcesZip();
+    await p6Demos();
     console.log('synth-studio-tracker: all checks passed');
 }
 
