@@ -1,6 +1,7 @@
 package project
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,5 +94,64 @@ func TestLoad(t *testing.T) {
 	}
 	if _, err := Load(filepath.Join(dir, "missing.bas")); err == nil {
 		t.Error("Load of a missing path must fail")
+	}
+}
+
+func writeTree(t *testing.T, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
+}
+
+func TestLoadRefusesTooManyFiles(t *testing.T) {
+	files := map[string]string{}
+	for i := 0; i <= MaxFiles; i++ {
+		files[fmt.Sprintf("f%03d.bas", i)] = "\n"
+	}
+	_, err := Load(writeTree(t, files))
+	if err == nil || !strings.Contains(err.Error(), "too many files") {
+		t.Fatalf("err = %v, want too many files", err)
+	}
+}
+
+func TestLoadRefusesOversizedSources(t *testing.T) {
+	big := strings.Repeat("a", MaxSourceBytes+1)
+	if _, err := Load(writeTree(t, map[string]string{"main.bas": big})); err == nil {
+		t.Error("directory with an oversized .bas: want an error")
+	}
+	if _, err := Load(filepath.Join(writeTree(t, map[string]string{"big.bas": big}), "big.bas")); err == nil {
+		t.Error("oversized single file: want an error")
+	}
+}
+
+func TestLoadRefusesOversizedManifest(t *testing.T) {
+	big := "{" + strings.Repeat(" ", MaxManifestBytes) + "}"
+	_, err := Load(writeTree(t, map[string]string{"main.bas": "\n", ManifestName: big}))
+	if err == nil || !strings.Contains(err.Error(), ManifestName) {
+		t.Fatalf("err = %v, want manifest size error", err)
+	}
+}
+
+func TestLoadRefusesSymlink(t *testing.T) {
+	outside := writeTree(t, map[string]string{"secret.bas": "secret\n"})
+	dir := t.TempDir()
+	if err := os.Symlink(filepath.Join(outside, "secret.bas"), filepath.Join(dir, "main.bas")); err != nil {
+		t.Skipf("no symlink support: %v", err)
+	}
+	if _, err := Load(dir); err == nil || !strings.Contains(err.Error(), "not a regular file") {
+		t.Fatalf("err = %v, want not a regular file", err)
+	}
+}
+
+func TestOversizedManifestLeavesManifestZero(t *testing.T) {
+	big := `{"entry":"x.bas"}` + strings.Repeat(" ", MaxManifestBytes)
+	p := FromFiles([]File{{Path: ManifestName, Text: big}, {Path: "main.bas", Text: "\n"}})
+	if p.Manifest.Entry != "" || p.Entry != "main.bas" {
+		t.Errorf("manifest parsed: %+v entry %q", p.Manifest, p.Entry)
 	}
 }

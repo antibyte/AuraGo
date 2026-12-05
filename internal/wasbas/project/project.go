@@ -3,6 +3,7 @@
 package project
 
 import (
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -11,6 +12,14 @@ import (
 
 // ManifestName is the file name of the project manifest.
 const ManifestName = "wasbas.json"
+
+// Limits for a project. Load enforces them before reading; sema.CheckProject
+// reports WB5003/WB5005 for in-memory projects that exceed them.
+const (
+	MaxFiles         = 200
+	MaxSourceBytes   = 2 << 20
+	MaxManifestBytes = 64 << 10
+)
 
 // File is one project file. Path is project-relative with forward slashes.
 type File struct {
@@ -47,7 +56,9 @@ func FromFiles(files []File) *Project {
 		}
 		if path == ManifestName {
 			p.ManifestText = f.Text
-			p.Manifest = parseManifest(f.Text)
+			if len(f.Text) <= MaxManifestBytes {
+				p.Manifest = parseManifest(f.Text)
+			}
 		}
 		p.Files = append(p.Files, File{Path: path, Text: f.Text})
 	}
@@ -58,13 +69,18 @@ func FromFiles(files []File) *Project {
 
 // Load reads a .bas file (giving Single(filepath.Base(path), text)) or a
 // directory (every .bas file below it plus its wasbas.json). Errors are I/O
-// errors only.
+// errors and limit violations: only regular files are read (symlinks and
+// junctions are refused), and the file count, the .bas bytes and the manifest
+// size are checked before a file is read.
 func Load(path string) (*Project, error) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return nil, err
 	}
 	if !info.IsDir() {
+		if info.Size() > MaxSourceBytes {
+			return nil, fmt.Errorf("project: %s is too large (limit %d bytes)", filepath.Base(path), MaxSourceBytes)
+		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return nil, err
@@ -72,6 +88,7 @@ func Load(path string) (*Project, error) {
 		return Single(filepath.Base(path), string(data)), nil
 	}
 	var files []File
+	nBas, basBytes := 0, int64(0)
 	err = filepath.WalkDir(path, func(name string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -86,6 +103,27 @@ func Load(path string) (*Project, error) {
 		rel = filepath.ToSlash(rel)
 		if rel != ManifestName && !isBas(rel) {
 			return nil
+		}
+		if !d.Type().IsRegular() {
+			return fmt.Errorf("project: %s is not a regular file", rel)
+		}
+		fi, err := d.Info()
+		if err != nil {
+			return err
+		}
+		if rel == ManifestName {
+			if fi.Size() > MaxManifestBytes {
+				return fmt.Errorf("project: %s is too large (limit %d bytes)", rel, MaxManifestBytes)
+			}
+		} else {
+			nBas++
+			basBytes += fi.Size()
+			if nBas > MaxFiles {
+				return fmt.Errorf("project: too many files (limit %d)", MaxFiles)
+			}
+			if basBytes > MaxSourceBytes {
+				return fmt.Errorf("project: sources too large (limit %d bytes)", MaxSourceBytes)
+			}
 		}
 		data, err := os.ReadFile(name)
 		if err != nil {

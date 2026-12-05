@@ -129,7 +129,11 @@ func (it *interp) newStruct(l *layout) *structObj {
 
 // newData allocates a data object of class cls with n elements, all equal to init.
 func (it *interp) newData(cls int32, n int64, initI int64, initF float64, initR any) any {
-	it.alloc(16 + 8*n)
+	if cls == dataStr || cls == dataInt || cls == dataFlt {
+		it.alloc(16 + 8*n)
+	} else {
+		it.alloc(16 + 16*n) // []any holds 16 bytes per element
+	}
 	switch cls {
 	case dataStr:
 		u := make([]uint16, n)

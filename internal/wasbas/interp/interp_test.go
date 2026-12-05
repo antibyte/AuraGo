@@ -369,3 +369,24 @@ func TestL2StateOps(t *testing.T) {
 		t.Fatal("frame stack or mode state wrong")
 	}
 }
+
+func TestNewDataChargesReferenceArraysFully(t *testing.T) {
+	it := mustInterp(t, newModule(), Options{})
+	const n = 10
+	for _, c := range []struct {
+		name string
+		cls  int32
+		want int64
+	}{
+		{"str", dataStr, 16 + 8*n},
+		{"int", dataInt, 16 + 8*n},
+		{"flt", dataFlt, 16 + 8*n},
+		{"ref", dataRef, 16 + 16*n},
+	} {
+		before := it.heap
+		it.newData(c.cls, n, 0, 0, nil)
+		if got := it.heap - before; got != c.want {
+			t.Errorf("%s: charged %d, want %d", c.name, got, c.want)
+		}
+	}
+}

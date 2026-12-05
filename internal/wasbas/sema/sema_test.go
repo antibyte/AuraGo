@@ -533,6 +533,7 @@ func TestCheckProjectErrors(t *testing.T) {
 		want  string
 	}{
 		{"invalid json", []project.File{{Path: "wasbas.json", Text: "{"}, entry}, "WB6002@0:0"},
+		{"oversized manifest", []project.File{{Path: "wasbas.json", Text: `{"dialect": "default"}` + strings.Repeat(" ", project.MaxManifestBytes)}, entry}, "WB6002@0:0"},
 		{"qb dialect", []project.File{{Path: "wasbas.json", Text: `{"dialect": "qb"}`}, entry}, "WB4001@0:0"},
 		{"missing entry", []project.File{{Path: "wasbas.json", Text: `{"entry": "nope.bas"}`}, entry}, "WB6004@0:0"},
 		{"no files", nil, "WB6004@0:0"},

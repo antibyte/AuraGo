@@ -109,9 +109,7 @@ func newChecker(opts Options) *checker {
 
 // Project limits checked by CheckProject (Part 0 section 4.2).
 const (
-	maxProjectBytes = 2 << 20
-	maxProjectFiles = 200
-	maxLineChars    = 10000
+	maxLineChars = 10000
 )
 
 // CheckSource = CheckProject(project.Single(path, text)) with opts overriding
@@ -166,11 +164,11 @@ func projectLimits(p *project.Project) []diag.Diagnostic {
 		n++
 		size += len(f.Text)
 	}
-	if n > maxProjectFiles {
-		ds = append(ds, diag.New("WB5005", source.Span{}, "limit", strconv.Itoa(maxProjectFiles)))
+	if n > project.MaxFiles {
+		ds = append(ds, diag.New("WB5005", source.Span{}, "limit", strconv.Itoa(project.MaxFiles)))
 	}
-	if size > maxProjectBytes {
-		ds = append(ds, diag.New("WB5003", source.Span{}, "limit", strconv.Itoa(maxProjectBytes)))
+	if size > project.MaxSourceBytes {
+		ds = append(ds, diag.New("WB5003", source.Span{}, "limit", strconv.Itoa(project.MaxSourceBytes)))
 	}
 	return ds
 }
@@ -180,6 +178,10 @@ func projectLimits(p *project.Project) []diag.Diagnostic {
 // WB4001 for the QB dialect.
 func manifestOptions(text string) (Options, []diag.Diagnostic) {
 	opts := DefaultOptions()
+	if len(text) > project.MaxManifestBytes {
+		detail := fmt.Sprintf("wasbas.json is larger than %d bytes", project.MaxManifestBytes)
+		return opts, []diag.Diagnostic{diag.New("WB6002", source.Span{}, "detail", detail)}
+	}
 	var m project.Manifest
 	if err := json.Unmarshal([]byte(text), &m); err != nil {
 		return opts, []diag.Diagnostic{diag.New("WB6002", source.Span{}, "detail", err.Error())}
