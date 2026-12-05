@@ -8,6 +8,7 @@ import (
 	"aurago/internal/wasbas/ast"
 	"aurago/internal/wasbas/diag"
 	"aurago/internal/wasbas/parser"
+	"aurago/internal/wasbas/project"
 	"aurago/internal/wasbas/source"
 	"aurago/internal/wasbas/types"
 )
@@ -475,5 +476,80 @@ func TestFlowWarnings(t *testing.T) {
 	want := "WB3001@1:5 WB3002@7:5 WB3003@12:10 WB3002@22:1"
 	if got := codes(k.all, diag.Warning, "WB3001", "WB3002", "WB3003"); got != want {
 		t.Errorf("warnings:\n got  %s\n want %s\n%s", got, want, messages(k.all))
+	}
+}
+
+func TestCheckSource(t *testing.T) {
+	res := CheckSource("main.bas", "x = 1\nPrint x\n", DefaultOptions())
+	if got := codes(res.Diags, diag.Error); got != "WB2001@1:1 WB2001@2:7" {
+		t.Errorf("Explicit On: %s", got)
+	}
+	res = CheckSource("main.bas", "x = 1\nPrint x\n", Options{Explicit: false, Checked: true})
+	if res.HasErrors() || len(res.Files) != 1 || res.FileSet.Path(0) != "main.bas" || !res.Program.Options.Checked {
+		t.Fatalf("Explicit Off: %d files, options %+v\n%s", len(res.Files), res.Program.Options, messages(res.Diags))
+	}
+	if got := symbolNames(res.Program.Globals); got != "x Double" {
+		t.Errorf("implicit globals = %s", got)
+	}
+	res = CheckSource("main.bas", "Print 1 +\nPrint y\n", DefaultOptions())
+	if got := codes(res.Diags, diag.Error); got != "WB1010@1:10 WB2001@2:7" {
+		t.Errorf("parse and sema errors = %s", got)
+	}
+}
+
+func TestCheckProject(t *testing.T) {
+	p := project.FromFiles([]project.File{
+		{Path: "wasbas.json", Text: `{"entry": "src/app.bas", "options": {"explicit": false, "checked": true, "fast": 1}, "extra": true}`},
+		{Path: "src/app.bas", Text: "x = 1\nPrint x\n"},
+		{Path: "main.bas", Text: "* 1\n"},
+	})
+	res := CheckProject(p)
+	if res.HasErrors() || len(res.Files) != 1 || res.Files[0].Source.Path != "src/app.bas" {
+		t.Fatalf("%d files, diagnostics:\n%s", len(res.Files), messages(res.Diags))
+	}
+	if o := res.Program.Options; o.Explicit || !o.Checked {
+		t.Errorf("manifest options = %+v", o)
+	}
+	var fields []string
+	for _, d := range res.Diags {
+		if d.Code == "WB6003" {
+			fields = append(fields, d.Args["field"])
+		}
+	}
+	if got := strings.Join(fields, " "); got != "extra options.fast" {
+		t.Errorf("WB6003 fields = %q", got)
+	}
+}
+
+func TestCheckProjectErrors(t *testing.T) {
+	many := make([]project.File, 201)
+	for i := range many {
+		many[i] = project.File{Path: fmt.Sprintf("f%03d.bas", i), Text: "Print 1\n"}
+	}
+	entry := project.File{Path: "main.bas", Text: "Print 1\n"}
+	cases := []struct {
+		name  string
+		files []project.File
+		want  string
+	}{
+		{"invalid json", []project.File{{Path: "wasbas.json", Text: "{"}, entry}, "WB6002@0:0"},
+		{"qb dialect", []project.File{{Path: "wasbas.json", Text: `{"dialect": "qb"}`}, entry}, "WB4001@0:0"},
+		{"missing entry", []project.File{{Path: "wasbas.json", Text: `{"entry": "nope.bas"}`}, entry}, "WB6004@0:0"},
+		{"no files", nil, "WB6004@0:0"},
+		{"long line", []project.File{{Path: "main.bas", Text: "Print 1\n" + strings.Repeat("x", 10001) + "\n"}}, "WB5004@2:1"},
+		{"too large", []project.File{{Path: "main.bas", Text: strings.Repeat("a", 2<<20+1)}}, "WB5003@0:0"},
+		{"too many files", many, "WB5005@0:0"},
+	}
+	for _, c := range cases {
+		res := CheckProject(project.FromFiles(c.files))
+		if res == nil || res.Program == nil || res.Info == nil || res.Index == nil || res.FileSet == nil {
+			t.Fatalf("%s: incomplete result %+v", c.name, res)
+		}
+		if got := codes(res.Diags, diag.Error); got != c.want {
+			t.Errorf("%s: errors = %s, want %s\n%s", c.name, got, c.want, messages(res.Diags))
+		}
+	}
+	if res := CheckProject(nil); res == nil || res.Program == nil || !res.HasErrors() {
+		t.Fatal("CheckProject(nil) must return a result with WB6004")
 	}
 }

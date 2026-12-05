@@ -4,11 +4,18 @@
 package sema
 
 import (
+	"encoding/json"
 	"fmt"
+	"sort"
+	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"aurago/internal/wasbas/ast"
 	"aurago/internal/wasbas/builtins"
 	"aurago/internal/wasbas/diag"
+	"aurago/internal/wasbas/parser"
+	"aurago/internal/wasbas/project"
 	"aurago/internal/wasbas/source"
 	"aurago/internal/wasbas/types"
 )
@@ -98,6 +105,175 @@ func newChecker(opts Options) *checker {
 	c.doneConsts = map[*ast.ConstStmt]bool{}
 	c.globalUses = map[*Proc]map[*Symbol]bool{}
 	return c
+}
+
+// Project limits checked by CheckProject (Part 0 section 4.2).
+const (
+	maxProjectBytes = 2 << 20
+	maxProjectFiles = 200
+	maxLineChars    = 10000
+)
+
+// CheckSource = CheckProject(project.Single(path, text)) with opts overriding
+// the manifest options.
+func CheckSource(path, text string, opts Options) *Result {
+	return checkProject(project.Single(path, text), &opts)
+}
+
+// CheckProject checks the project limits (WB5003-WB5005) and wasbas.json
+// (WB6002-WB6004, WB4001 for the QB dialect), then parses the entry file and
+// checks it with the manifest options. Limit errors stop before parsing. The
+// result is never nil, and its Diags include the parse diagnostics.
+func CheckProject(p *project.Project) *Result {
+	return checkProject(p, nil)
+}
+
+func checkProject(p *project.Project, override *Options) *Result {
+	if p == nil {
+		p = &project.Project{}
+	}
+	fs := source.NewFileSet()
+	ds := projectLimits(p)
+	stop := diag.HasErrors(ds)
+	opts := DefaultOptions()
+	if p.ManifestText != "" {
+		mopts, md := manifestOptions(p.ManifestText)
+		opts = mopts
+		ds = append(ds, md...)
+	}
+	if override != nil {
+		opts = *override
+	}
+	var files []*ast.File
+	if !stop {
+		files, ds = parseEntry(fs, p, ds)
+	}
+	res := Check(fs, files, opts)
+	res.Diags = append(ds, res.Diags...)
+	diag.Sort(res.Diags)
+	return res
+}
+
+// projectLimits checks the number (WB5005) and the total size (WB5003) of the
+// project's .bas files.
+func projectLimits(p *project.Project) []diag.Diagnostic {
+	var ds []diag.Diagnostic
+	n, size := 0, 0
+	for _, f := range p.Files {
+		if f.Path == project.ManifestName {
+			continue
+		}
+		n++
+		size += len(f.Text)
+	}
+	if n > maxProjectFiles {
+		ds = append(ds, diag.New("WB5005", source.Span{}, "limit", strconv.Itoa(maxProjectFiles)))
+	}
+	if size > maxProjectBytes {
+		ds = append(ds, diag.New("WB5003", source.Span{}, "limit", strconv.Itoa(maxProjectBytes)))
+	}
+	return ds
+}
+
+// manifestOptions validates wasbas.json and returns the options it selects:
+// WB6002 for invalid JSON or an unknown dialect, WB6003 for unknown fields and
+// WB4001 for the QB dialect.
+func manifestOptions(text string) (Options, []diag.Diagnostic) {
+	opts := DefaultOptions()
+	var m project.Manifest
+	if err := json.Unmarshal([]byte(text), &m); err != nil {
+		return opts, []diag.Diagnostic{diag.New("WB6002", source.Span{}, "detail", err.Error())}
+	}
+	var ds []diag.Diagnostic
+	for _, field := range unknownFields(text) {
+		ds = append(ds, diag.New("WB6003", source.Span{}, "field", field))
+	}
+	switch strings.ToLower(m.Dialect) {
+	case "", "default":
+	case "qb":
+		ds = append(ds, diag.New("WB4001", source.Span{}, "feature", "QB dialect"))
+	default:
+		ds = append(ds, diag.New("WB6002", source.Span{}, "detail", "unknown dialect '"+m.Dialect+"'"))
+	}
+	opts.Checked = m.Options.Checked
+	if m.Options.Explicit != nil {
+		opts.Explicit = *m.Options.Explicit
+	}
+	return opts, ds
+}
+
+// unknownFields lists the manifest keys that project.Manifest does not have,
+// as "name" or "options.name", sorted. Keys match case-insensitively, as in
+// encoding/json.
+func unknownFields(text string) []string {
+	var top map[string]json.RawMessage
+	if json.Unmarshal([]byte(text), &top) != nil {
+		return nil
+	}
+	var out []string
+	for key, value := range top {
+		switch strings.ToLower(key) {
+		case "entry", "dialect":
+		case "options":
+			var opts map[string]json.RawMessage
+			if json.Unmarshal(value, &opts) != nil {
+				continue
+			}
+			for name := range opts {
+				if l := strings.ToLower(name); l != "checked" && l != "explicit" {
+					out = append(out, "options."+name)
+				}
+			}
+		default:
+			out = append(out, key)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// parseEntry adds the entry file to fs (as file 0) and parses it. A missing
+// entry is WB6004; a line longer than maxLineChars is WB5004 and skips parsing.
+func parseEntry(fs *source.FileSet, p *project.Project, ds []diag.Diagnostic) ([]*ast.File, []diag.Diagnostic) {
+	for _, pf := range p.Files {
+		if p.Entry == "" || pf.Path != p.Entry {
+			continue
+		}
+		f := fs.Add(pf.Path, pf.Text)
+		if d, long := longLine(f); long {
+			return nil, append(ds, d)
+		}
+		file, parseDiags := parser.ParseFile(f)
+		return []*ast.File{file}, append(ds, parseDiags...)
+	}
+	path := p.Entry
+	if path == "" {
+		path = "main.bas"
+	}
+	return nil, append(ds, diag.New("WB6004", source.Span{}, "path", path))
+}
+
+// longLine finds the first line of f with more than maxLineChars characters.
+func longLine(f *source.File) (diag.Diagnostic, bool) {
+	text := f.Text
+	for start := 0; start <= len(text); {
+		end := start
+		for end < len(text) && text[end] != '\n' && text[end] != '\r' {
+			end++
+		}
+		if utf8.RuneCountInString(text[start:end]) > maxLineChars {
+			span := f.SpanAt(start, end)
+			return diag.New("WB5004", span, "line", strconv.Itoa(span.Start.Line), "limit", strconv.Itoa(maxLineChars)), true
+		}
+		if end == len(text) {
+			break
+		}
+		start = end + 1
+		if text[end] == '\r' && start < len(text) && text[start] == '\n' {
+			start++
+		}
+	}
+	return diag.Diagnostic{}, false
 }
 
 // Check checks files[0] (P1 compiles exactly one file) with opts as the base
