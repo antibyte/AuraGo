@@ -777,6 +777,38 @@ async function p4DetectEngines() {
   assert.equal(mod[1080], 77, 'the probe gets a copy, the caller keeps its bytes');
 }
 
+function p4LoadPlayer() {
+  globalThis.SynthStudioTrackerAbi = Abi;
+  const api = loadUmd('ui/js/desktop/apps/synth-studio-tracker-player.js');
+  return Object.keys(api).length ? api : globalThis.SynthStudioTrackerPlayer;
+}
+
+function p4PlayerHelpers() {
+  const P = p4LoadPlayer();
+  const H = P.helpers;
+  assert.equal(typeof P.create, 'function');
+  assert.equal(P.MAX_SECONDS, 900);
+  assert.equal(H.formatTime(0), '0:00');
+  assert.equal(H.formatTime(75.4), '1:15');
+  assert.equal(H.formatTime(3725), '62:05');
+  assert.equal(H.formatTime(-1), '--:--');
+  const manifest = { engines: { openmpt: { extensions: ['mod', 'XM', 'it'] }, hvl: { extensions: ['ahx', 'hvl', 'thx'] } } };
+  assert.deepEqual(H.manifestExtensions(manifest), ['ahx', 'hvl', 'it', 'mod', 'thx', 'xm']);
+  assert.equal(H.uploadAccept(manifest), '.ahx,.hvl,.it,.mod,.thx,.xm');
+  assert.deepEqual(H.manifestExtensions(null), []);
+  const sel = H.splitSelection([{ name: 'smpl.song' }, { name: 'Song.MOD' }, { name: 'notes.txt' }], ['mod']);
+  assert.equal(sel.main.name, 'Song.MOD');
+  assert.deepEqual(sel.companions.map((f) => f.name), ['smpl.song', 'notes.txt']);
+  assert.equal(H.splitSelection([{ name: 'a.bin' }, { name: 'b.bin' }], ['mod']).main.name, 'a.bin');
+  assert.equal(H.splitSelection([{ name: 'smpl.x' }, { name: 'mdat.x' }], ['mdat']).main.name, 'mdat.x');
+  assert.equal(H.splitSelection([], ['mod']).main, null);
+  const C = Abi.CTL;
+  assert.deepEqual(H.ctlPairs('openmpt', { loop: false, filter: 2, separation: 150 }), [[C.AMIGA_FILTER, 2], [C.STEREO_SEPARATION, 150]]);
+  assert.deepEqual(H.ctlPairs('hvl', { loop: true, filter: 2, separation: 150 }), [[C.STEREO_SEPARATION, 150]]);
+  assert.equal(H.exportName('Song.MOD', 0, 1), 'Song.wav');
+  assert.equal(H.exportName('mdat.tune', 2, 5), 'mdat-3.wav');
+}
+
 async function main() {
     abiUnit();
     await openmptSmoke();
@@ -794,6 +826,7 @@ async function main() {
     await p3RenderRate();
   await p3SamplesWiring();
     await p4DetectEngines();
+    await p4PlayerHelpers();
     console.log('synth-studio-tracker: all checks passed');
 }
 
