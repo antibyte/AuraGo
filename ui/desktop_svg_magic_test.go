@@ -131,9 +131,13 @@ const svgMagicBrowserChecks = `async () => {
     if (!convert.disabled) throw new Error('Conversion enabled while the runtime is preparing');
     window.modelReady = true;
     await until(() => !convert.disabled);
+    const activeConvertBackground = getComputedStyle(convert).backgroundColor;
     window.blockNextConversion = true;
     convert.click();
     await until(() => window.busyStatusReads === 1 && convert.disabled);
+    if (getComputedStyle(convert).backgroundColor === activeConvertBackground) {
+        throw new Error('Conversion still looks enabled after a VRAM failure');
+    }
     const diagnostics = document.querySelector('.svg-magic-diagnostics');
     if (diagnostics.hidden || !diagnostics.textContent.includes('too little free VRAM') ||
         !diagnostics.textContent.includes('AMD Radeon Graphics') || !diagnostics.textContent.includes('7 of')) {

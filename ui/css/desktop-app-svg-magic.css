@@ -15,7 +15,7 @@
     gap: 8px;
 }
 .svg-magic .vd-btn { padding: 6px 12px; }
-.svg-magic .svg-magic-primary {
+.svg-magic .svg-magic-primary:enabled {
     background: var(--vd-accent, #4776cb);
     color: #fff;
 }
