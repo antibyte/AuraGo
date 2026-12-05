@@ -12,7 +12,7 @@ import (
 // L0 and L1 run suspending imports synchronously. L2 runs through the driver in l2.go,
 // which implements wb_main/wb_resume (Part 0 §5.4).
 func Run(ctx context.Context, m *ir.Module, opts Options) (res Result) {
-	res = Result{Stop: StopInternal, Commands: map[string]int{}}
+	res = Result{Stop: StopInternal, Commands: map[string]int{}, Log: host.CommandLog{Counts: map[string]int{}, Last: []host.Command{}}, AssetsMissing: []string{}}
 	defer func() {
 		if r := recover(); r != nil {
 			res.Stop, res.Internal = StopInternal, fmt.Sprint(r)
@@ -27,7 +27,7 @@ func Run(ctx context.Context, m *ir.Module, opts Options) (res Result) {
 		res.Internal = err.Error()
 		return res
 	}
-	mc := host.NewMachine(host.MachineOptions{Stdin: opts.Stdin, Keys: opts.Keys, StartMs: opts.StartMs, MaxOutput: it.opts.MaxOutput})
+	mc := host.NewMachine(host.MachineOptions{Stdin: opts.Stdin, Keys: opts.Keys, StartMs: opts.StartMs, MaxOutput: it.opts.MaxOutput, MaxFrames: opts.MaxFrames, KeyEvents: opts.KeyEvents, Assets: opts.Assets})
 	if m.Level == ir.L2 {
 		d := newDriver(it, mc)
 		it.host = d.call
@@ -40,7 +40,7 @@ func Run(ctx context.Context, m *ir.Module, opts Options) (res Result) {
 }
 
 func (it *interp) result(sig *stopSignal, mc *host.Machine) Result {
-	res := Result{Stop: StopDone, Stdout: mc.Stdout(), Screen: mc.Screen.Render(), ScreenTouched: mc.Touched, Steps: it.steps, VirtualMs: mc.ClockMs, Commands: it.commands}
+	res := Result{Stop: StopDone, Stdout: mc.Stdout(), Screen: mc.Screen.Render(), ScreenTouched: mc.Touched, Steps: it.steps, VirtualMs: mc.ClockMs, Commands: it.commands, Frames: mc.Media.Frames(), Log: mc.Media.Log(), AssetsMissing: mc.Media.AssetsMissing()}
 	if sig != nil {
 		res.Stop, res.ExitCode, res.Error = sig.reason, sig.exit, sig.err
 		if sig.reason == StopInternal {
@@ -112,6 +112,9 @@ func (it *interp) hostCall(mc *host.Machine, h *ir.HostImport, args []any) []any
 	case host.IdxParseF64:
 		return []any{host.ParseF64(args[0].(*strObj).u)}
 	default:
+		if res, ok := it.mediaCall(mc, h, args); ok {
+			return res
+		}
 		it.halt(StopInternal, "host import "+h.FullName()+" cannot run at "+it.m.Level.String())
 	}
 	return nil

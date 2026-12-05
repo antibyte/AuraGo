@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"aurago/internal/wasbas/host"
 	"aurago/internal/wasbas/ir"
 )
 
@@ -38,6 +39,8 @@ type Options struct {
 	MaxOutput int
 	MaxFrames int
 	StartMs   int64
+	KeyEvents []host.KeyEvent  // headless key script (section 7.6)
+	Assets    host.AssetLoader // nil: every asset is missing
 }
 
 // RuntimeError is a BASIC runtime error that stopped the program.
@@ -63,6 +66,9 @@ type Result struct {
 	Suspends      int
 	Slices        int
 	Commands      map[string]int
+	Frames        int
+	Log           host.CommandLog
+	AssetsMissing []string
 }
 
 var runtimeMessages = map[int]string{3: "Return without GoSub", 4: "Out of DATA", 5: "Illegal function call", 6: "Overflow", 7: "Out of memory", 9: "Subscript out of range", 11: "Division by zero", 13: "Type mismatch", 28: "Out of stack space", 52: "Bad file name or number", 53: "File not found", 62: "Input past end of file", 91: "Object variable not set"}
