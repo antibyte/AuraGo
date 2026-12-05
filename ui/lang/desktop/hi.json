@@ -12394,6 +12394,8 @@
   "desktop.app_aura_drift": "Aura Drift",
   "desktop.app_runenpfad": "Runenpfad",
   "desktop.app_startrader": "StarTrader",
+  "desktop.app_aura_saga": "AuraSaga",
+  "desktop.aura_saga_load_failed": "AuraSaga लोड नहीं हो सका।",
   "aura_drift.title": "Aura Drift",
   "aura_drift.subtitle": "टायर भौतिकी, विशाल ट्रैक और वैकल्पिक हथियारों के साथ ऊपर से दिखने वाली रेसिंग।",
   "aura_drift.quick_race": "त्वरित रेस",

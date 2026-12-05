@@ -3879,6 +3879,7 @@
             'galaxa-deluxe': 'Gx',
             'aura-drift': 'AD',
             startrader: 'ST',
+            'aura-saga': 'AS',
             runenpfad: 'Rp',
             nasscad: 'NC',
             people: 'Pp',
@@ -4116,6 +4117,7 @@
             'aura-drift': 'AuraDriftApp',
             runenpfad: 'RunenpfadApp',
             startrader: 'StarTraderApp',
+            'aura-saga': 'AuraSagaApp',
             'minigolf': 'MinigolfApp',
             'pinball': 'PinballApp',
             layerling: 'LayerlingApp',
@@ -11192,6 +11194,7 @@
             'aura-drift': { width: 1120, height: 720 },
             runenpfad: { width: 1180, height: 740 },
             startrader: { width: 1280, height: 800 },
+            'aura-saga': { width: 1280, height: 800 },
             chess: { width: 980, height: 680 },
             layerling: { width: 1280, height: 850 },
             nasscad: { width: 1280, height: 850 },
@@ -11225,7 +11228,7 @@
         if (appId === 'teevee') return { width: 1140, height: 540 }; // Keep the sidebar above its 1050px content breakpoint plus wood trim.
         if (appId === 'meshcore') return { width: 360, height: 480 };
         if (appId === 'bookshelf') return { width: 620, height: 460 };
-        const mins = { 'system-info': { width: 560, height: 460 }, 'log-viewer': { width: 640, height: 420 }, 'virtual-computers': { width: 640, height: 480 }, 'network-cameras': { width: 680, height: 480 }, 'sip-phone': { width: 340, height: 580 }, 'live-speech': { width: 340, height: 460 }, calculator: { width: 280, height: 420 }, gallery: { width: 640, height: 480 }, pixel: { width: 700, height: 500 }, chess: { width: 720, height: 520 }, 'retro-games': { width: 640, height: 480 }, noisemaker: { width: 760, height: 520 }, easydrag: { width: 360, height: 480 } };
+        const mins = { 'system-info': { width: 560, height: 460 }, 'log-viewer': { width: 640, height: 420 }, 'virtual-computers': { width: 640, height: 480 }, 'network-cameras': { width: 680, height: 480 }, 'sip-phone': { width: 340, height: 580 }, 'live-speech': { width: 340, height: 460 }, calculator: { width: 280, height: 420 }, gallery: { width: 640, height: 480 }, pixel: { width: 700, height: 500 }, chess: { width: 720, height: 520 }, 'retro-games': { width: 640, height: 480 }, noisemaker: { width: 760, height: 520 }, easydrag: { width: 360, height: 480 }, 'aura-saga': { width: 720, height: 520 } };
         return mins[appId] || { width: WINDOW_MIN_W, height: WINDOW_MIN_H };
     }
 
@@ -14610,7 +14613,7 @@ function wireWindow(win, id) {
 
 ;
 /* ui/js/desktop/core/session-runtime.js */
-    const SESSION_SKIP_APP_IDS = new Set(['sip-phone', 'live-speech', 'quick-connect', 'galaxa-deluxe', 'aura-drift', 'music-player', 'startrader', 'unkernel']);
+    const SESSION_SKIP_APP_IDS = new Set(['sip-phone', 'live-speech', 'quick-connect', 'galaxa-deluxe', 'aura-drift', 'aura-saga', 'music-player', 'startrader', 'unkernel']);
     const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id'];
     // Keys with a fixed id shape are only saved and restored when they match it.
     const SESSION_CONTEXT_PATTERNS = {
@@ -25792,6 +25795,19 @@ if (appId === 'pixel') {
                 return;
             }
             return window.StarTraderApp.render(contentEl(id), id, Object.assign({}, context || {}, {
+                esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
+                lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
+                isActive: () => state.activeWindowId === id,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); }
+            }));
+        }
+        if (appId === 'aura-saga') {
+            if (!window.AuraSagaApp) {
+                window.AuraDesktopModules.loadAppScript('aura-saga').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.AuraSagaApp.render(contentEl(id), id, Object.assign({}, context || {}, {
                 esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
                 lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
                 isActive: () => state.activeWindowId === id,

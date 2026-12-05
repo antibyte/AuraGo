@@ -12394,6 +12394,8 @@
   "desktop.app_aura_drift": "Aura Drift",
   "desktop.app_runenpfad": "Runenpfad",
   "desktop.app_startrader": "StarTrader",
+  "desktop.app_aura_saga": "AuraSaga",
+  "desktop.aura_saga_load_failed": "Δεν ήταν δυνατή η φόρτωση του AuraSaga.",
   "aura_drift.title": "Aura Drift",
   "aura_drift.subtitle": "Αγώνες από ψηλά με φυσική ελαστικών, μεγάλες διαδρομές και προαιρετικά όπλα.",
   "aura_drift.quick_race": "Γρήγορος αγώνας",

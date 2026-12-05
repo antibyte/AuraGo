@@ -12396,6 +12396,8 @@
   "desktop.app_aura_drift": "Aura Drift",
   "desktop.app_runenpfad": "Runenpfad",
   "desktop.app_startrader": "StarTrader",
+  "desktop.app_aura_saga": "AuraSaga",
+  "desktop.aura_saga_load_failed": "AuraSaga konnte nicht geladen werden.",
   "aura_drift.title": "Aura Drift",
   "aura_drift.subtitle": "Top-Down-Rennen mit echter Reifenphysik, großen Strecken und Waffen nach Wahl.",
   "aura_drift.quick_race": "Schnellrennen",

@@ -12394,6 +12394,8 @@
   "desktop.app_aura_drift": "Aura Drift",
   "desktop.app_runenpfad": "Runenpfad",
   "desktop.app_startrader": "StarTrader",
+  "desktop.app_aura_saga": "AuraSaga",
+  "desktop.aura_saga_load_failed": "Nie udało się wczytać AuraSaga.",
   "aura_drift.title": "Aura Drift",
   "aura_drift.subtitle": "Wyścigi z góry z fizyką opon, rozległymi trasami i opcjonalną bronią.",
   "aura_drift.quick_race": "Szybki wyścig",
