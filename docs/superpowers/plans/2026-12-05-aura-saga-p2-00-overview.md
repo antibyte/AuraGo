@@ -162,7 +162,7 @@ The contract file holds the full list (its sections 15 and 19 and the build note
 - Two browser tabs that play the same story share its autosave, and the tab that played last wins. The desktop opens one AuraSaga window per page, so this needs two tabs.
 - The suites do not prove four rules that the code review checked with its own scripts: a destructive action arms on the first press, a damaged slot row in the menu is inert, the forced autosave on menu open, and the limit of one storage warning per session.
 - At the smallest window size (720×520) the stage is a strip 80 to 90 px tall: the bars of the narrow layout need most of the height. A taller narrow window gives it 16:9. Folding the key bar into a drawer would free the room; no story needs it yet, because the app opens maximized.
-- Not covered by a test: the focus fallback on the app root, a resize between the wide and the narrow layout while the panel drawer is open, and the narrow layout at sizes other than 760×560.
+- Not covered by a test: the narrow layout at sizes other than 760×560, and the focus rules against a real second desktop window (the suites use a fake shell). A resize between the two layouts got assertions after the final review; the focus fallback on the app root is tested only for the case in which it must not act (contract, last section).
 - The sprite draw loop allocates one options object per sprite and frame, and a voice pushed out by the 16-voice limit still sounds for about 50 ms. Neither is audible or measurable in the test story.
 
 ## 5. Dry run of this plan (2026-12-05)

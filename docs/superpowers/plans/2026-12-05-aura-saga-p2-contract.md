@@ -1514,3 +1514,25 @@ skips the folder `aura-saga`: it would read `T.t('shelf.begin')` as a global key
   name that carries its article cannot follow a preposition in a language with cases.
 - Not covered by a test: the root-focus fallback of `flow.js` (the command line took the focus in every run), a
   resize between wide and narrow while the drawer is open, and the narrow layout at sizes other than 760×560.
+
+### Corrections after the final review of the executed branch: final shapes
+
+The plan was executed on the branch `feature/aura-saga-p2` on 2026-12-05. One review of the whole branch found three
+defects; the commit `fix(aura-saga): focus only in the active window, re-mark tabs on layout change` fixes them. Where
+this section and a task file differ, this section and the code win.
+
+- **Focus stays in the active window.** New export `flow.canFocus() → boolean`: false while an overlay is open or
+  while the shell says another window is active (`shell.isActive() === false`; no shell, no such function or a throw
+  count as active). `uiInput.create` takes an optional handler `canFocus`; `focus()` does nothing while it returns
+  false. `flowPlay` passes `session.flow.canFocus`. `startPlay` focuses the root only when `canFocus()` is true.
+- **Layout change.** New export `panels.refresh()`: in the wide layout it clears the drawer flag and makes the first
+  tab current when none is; in both layouts it then runs `mark()`. New export `flowPlay.relayout()` calls it. The size
+  observer of `flow.js` calls `play.relayout()` when the value of `data-sg-layout` changed.
+- **Description.** The row in `internal/desktop/types.go` no longer names a number of stories (Task 11 shows the old
+  text). Phase 5 may name the launch stories again.
+- **`flow-play.js` has 699 lines**, the most the guard allows. The next change to it has to move code out first.
+- Remarks of that review that were left open: when the player returns to the window, nothing moves the focus to the
+  command line by itself; any key with Ctrl flushes the running text (also Ctrl+C); `started` is set after the widgets
+  are built, so a widget that throws while it is built is not disposed; the browser test reads three elements of the
+  narrow layout without a nil check; `npm run test:aura-saga` is not part of a CI workflow; the README and the
+  manuals do not mention the app yet.
