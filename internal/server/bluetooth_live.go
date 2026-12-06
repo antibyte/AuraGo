@@ -26,6 +26,8 @@ func (c desktopCapabilities) HasCapability(name string) bool {
 		return c.s.retroGamesAvailable()
 	case "storymaker":
 		return c.s.storymakerAvailable()
+	case "forma":
+		return formaPolicy(c.s.ConfigSnapshot(), formaStudio, false) == nil
 	case "svg_generator":
 		return c.s.svgMagicEnabled()
 	case "chibi_sensei":

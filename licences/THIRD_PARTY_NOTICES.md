@@ -1,5 +1,30 @@
 # Third-party notices
 
+## Forma
+
+The embedded Forma v0.4.5 WASM by wrong-nebula and contributors is distributed
+under GPL-3.0-or-later. AuraGo wraps the unmodified npm module in gzip. Its full
+corresponding source includes the Rust crates, `Cargo.lock` and npm release
+workflow at commit `afa9ca56b33616542f741b6ebda256ad27cc92d1`.
+[Source archive](https://codeload.github.com/wrong-nebula/forma/tar.gz/afa9ca56b33616542f741b6ebda256ad27cc92d1),
+[GPL version 3](texts/GPL-3.0-only.txt).
+
+The release source archive has SHA-256
+`6153f3f86a5817a8e2fd01445f41b05b1911146b173c6fda7940d1ffa2cc8b4b`.
+To build the WASM from source, install Rust with the `wasm32-unknown-unknown`
+target and run `npm run build:wasm` from the pinned checkout. The upstream
+release workflow installs Binaryen to run `wasm-opt -Oz` on the build.
+[Release workflow](https://github.com/wrong-nebula/forma/blob/afa9ca56b33616542f741b6ebda256ad27cc92d1/.github/workflows/npm-publish.yml).
+
+For the exact shipped bytes, run `python scripts/build-forma.py --npm-archive`
+with the downloaded npm archive. The helper verifies the archive and the
+uncompressed WASM SHA-256 before replacing the compressed embed.
+[Pinned npm archive](https://registry.npmjs.org/forma-3d/-/forma-3d-0.4.5.tgz).
+
+`github.com/tetratelabs/wazero` v1.12.0 runs the guest under Apache-2.0.
+Copyright 2020–2023 wazero authors.
+[Apache License 2.0](texts/Apache-2.0.txt).
+
 ## Modern Web Guidance
 
 Modern Web Guidance by GoogleChrome and contributors is licensed under

@@ -131,6 +131,7 @@ type OpenCheck struct {
 }
 
 type StartJobRequest struct {
+	FormaModels           []FormaSelection `json:"forma_models,omitempty"`
 	AssetSelections       []AssetSelection `json:"asset_selections,omitempty"`
 	Resume                bool             `json:"resume,omitempty"`
 	ValidateRestoredDraft bool             `json:"validate_restored_draft,omitempty"`
@@ -263,6 +264,7 @@ type SkillInfo struct {
 }
 
 type Capabilities struct {
+	FormaModels          bool           `json:"forma_models"`
 	Enabled              bool           `json:"enabled"`
 	ReadOnly             bool           `json:"readonly"`
 	AllowCreate          bool           `json:"allow_create"`

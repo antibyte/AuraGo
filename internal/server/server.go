@@ -340,6 +340,7 @@ type Server struct {
 	VirtualComputersDB        *virtualcomputers.Ledger
 	VirtualWorkspaceManager   *virtualcomputers.WorkspaceManager
 	GameMaker                 *gamemaker.Service
+	forma                     formaRuntime
 	CYDCreator                *cydcreator.Service // nil unless cyd_creator.enabled was on at startup
 	cydBuilder                *cydDockerBuilder
 	cydCreatorProblem         string // generic reason (no paths) initCYDCreator left an enabled feature off
@@ -761,6 +762,7 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 	RegisterLLMSecrets(cfg, s.Vault)
 	s.Cfg = cfg
 	s.cfgSnapshot.Store(cfg)
+	s.updateFormaPolicy(previous, cfg)
 	if s.EggHub != nil && !cfg.InvasionControl.Enabled {
 		s.EggHub.DisconnectAll()
 	}
@@ -1027,6 +1029,8 @@ func Start(opts StartOptions) error {
 	}
 	releaseKnowledgeRuntime := agent.RegisterKnowledgeRuntime(s.configureRunKnowledge)
 	defer releaseKnowledgeRuntime()
+	releaseForma := agent.RegisterFormaChatHandler(s.dispatchFormaChat)
+	defer func() { releaseForma(); s.closeForma() }()
 	s.startDesktopBookshelfAtStartup(serverCtx)
 	go s.runSVGMagicSetup(serverCtx, s.svgGenerator.Prepare)
 	// The HTTP drain also ends serverCtx, so it ends when Serve stops on its

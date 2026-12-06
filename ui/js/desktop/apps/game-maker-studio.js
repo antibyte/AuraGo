@@ -1449,7 +1449,8 @@
         if (capabilityState(cap).status !== 'ready') return;
         if (!state.selectionHold) window.GameMakerStudioAssets?.holdSelection(state);
         const { esc, t } = state.context;
-        const prefer3D=state.selectedModelAssetIDs?.length || state.selectedAssetSelections?.some(a=>state.selectedAssetDimensions[a.pack_id]==='3d');
+        const prefer3D=state.selectedFormaModels?.length || state.selectedModelAssetIDs?.length || state.selectedAssetSelections?.some(a=>state.selectedAssetDimensions[a.pack_id]==='3d');
+        const formaAvailable = cap.forma_models && window.GameMakerStudioForma;
         const eligibleProviders = (cap.providers || []).filter(provider => provider && provider.id && provider.usage !== 'decisions');
         const selectedProvider = String(cap.default_provider_id || '');
         const missingProvider = selectedProvider && !eligibleProviders.some(provider => String(provider.id) === selectedProvider)
@@ -1493,6 +1494,9 @@
                     ${mediaToggle(state, 'use_image_generation', 'image_generation', 'image_assets')}
                     ${mediaToggle(state, 'use_music_generation', 'music_generation', 'music_assets')}
                 </div>
+                ${formaAvailable ? `<details data-gm-create-forma ${startDimension === '3d' ? '' : 'hidden'}>
+                    <summary>${esc(t('forma.title'))}</summary><div class="gm-forma-picker" data-gm-forma-picker></div>
+                </details>` : ''}
                 ${window.GameMakerStudioAssets ? window.GameMakerStudioAssets.selectionMarkup(state) : ''}
                 <footer><button type="button" data-modal-close>${esc(t('game_maker.cancel'))}</button>
                     <button type="submit" class="gm-primary">${esc(t('game_maker.start_creating'))}</button></footer>
@@ -1504,10 +1508,31 @@
                 if (model) form.elements.model.value = model;
             });
             bindModelLimits(state, layer, form, limitsState);
+            const formaPicker = form.querySelector('[data-gm-create-forma]');
+            let disposeForma;
+            if (formaPicker) {
+                formaPicker.ontoggle = () => {
+                    if (formaPicker.open && !disposeForma) disposeForma = window.GameMakerStudioForma.mount(state,
+                        formaPicker.querySelector('[data-gm-forma-picker]'), () => window.GameMakerStudioAssets.updateSelection(state));
+                };
+                const cleanupModelLimits = state.modalCleanup;
+                state.modalCleanup = () => { cleanupModelLimits?.(); disposeForma?.(); };
+            }
             // Only the idea group of the chosen type is shown.
-            const showIdeaGroup = dimension => layer.querySelectorAll('[data-idea-group]').forEach(group => {
-                group.hidden = group.dataset.ideaGroup !== dimension;
-            });
+            const showIdeaGroup = dimension => {
+                layer.querySelectorAll('[data-idea-group]').forEach(group => { group.hidden = group.dataset.ideaGroup !== dimension; });
+                if (formaPicker) {
+                    const show = dimension === '3d' || dimension === 'voxel';
+                    formaPicker.hidden = !show;
+                    if (!show && state.selectedFormaModels?.length) {
+                        state.selectedFormaModels = [];
+                        disposeForma?.();
+                        disposeForma = null;
+                        formaPicker.open = false;
+                        window.GameMakerStudioAssets.updateSelection(state);
+                    }
+                }
+            };
             layer.querySelectorAll('input[name="dimension"]').forEach(radio =>
                 radio.addEventListener('change', () => { if (radio.checked) showIdeaGroup(radio.value); }));
             layer.querySelectorAll('[data-idea]').forEach(chip => chip.addEventListener('click', async () => {
@@ -1563,6 +1588,7 @@
                         asset_pack_ids: selection.asset_pack_ids,
                         model_asset_ids: selection.model_asset_ids,
                         asset_selections: selection.asset_selections,
+                        ...(selection.forma_models && { forma_models: selection.forma_models }),
                         presentation: selection.presentation,
                         provider_id: request.provider_id,
                         model: request.model,
@@ -1571,6 +1597,8 @@
 
 
                     });
+                    state.selectedFormaModels = [];
+                    state.formaSelectionStash = null;
                     closeModal(state);
                     state.projects.unshift(createdProject);
                     state.jobStartedAt = jobStartMillis(job) || Date.now();
@@ -1581,6 +1609,8 @@
                 } catch (error) {
                     creating = false;
                     if (createdProject) {
+                        state.formaSelectionProject = createdProject.id;
+                        state.formaSelectionStash = null;
                         closeModal(state);
                         state.projects.unshift(createdProject);
                         await openProject(state, createdProject.id);
@@ -1628,7 +1658,8 @@
         try {
             finalizeStreaming(state);
             const selection = postedSelection(state, resume);
-            state.job = await state.api.startJob(state.project.id, {
+            const projectID = state.project.id;
+            state.job = await state.api.startJob(projectID, {
                 prompt,
                 resume,
                 preview_diagnostics: typeof currentPreviewDiagnostics === 'function'
@@ -1637,10 +1668,16 @@
                 asset_pack_ids: selection.asset_pack_ids,
                 model_asset_ids: selection.model_asset_ids,
                 asset_selections: selection.asset_selections,
+                ...(selection.forma_models && { forma_models: selection.forma_models }),
                 presentation: selection.presentation,
                 provider_id: state.project.provider_id,
                 model: state.project.model
             });
+            if (selection.forma_models && state.project?.id === projectID) {
+                state.selectedFormaModels = (state.selectedFormaModels || []).filter(item =>
+                    !selection.forma_models.some(sent => sent.model_id === item.model_id && sent.version === item.version));
+                window.GameMakerStudioAssets?.updateSelection(state);
+            }
             if (resume && state.job.prompt) {
                 state.messages.push({ role: 'user', content: state.job.prompt, continuation: true });
                 renderConversation(state);

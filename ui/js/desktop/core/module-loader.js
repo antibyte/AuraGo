@@ -512,9 +512,20 @@
                 '/js/desktop/apps/game-maker-studio-activity.js',
                 '/js/desktop/apps/game-maker-studio-preview.js',
                 '/js/desktop/apps/game-maker-studio-modals.js',
+                '/js/desktop/apps/game-maker-studio-forma.js',
                 '/js/desktop/apps/game-maker-studio-assets.js',
                 '/js/desktop/apps/game-maker-studio-models.js',
                 '/js/desktop/apps/game-maker-studio.js'
+            ]
+        },
+        'forma-studio': {
+            styles: appStyles('/css/desktop-app-forma-studio.css'),
+            scripts: [
+                '/js/vendor/three.min.js',
+                '/js/vendor/GLTFLoader.min.js',
+                '/js/vendor/OrbitControls.min.js',
+                '/js/desktop/apps/forma-studio-viewer.js',
+                '/js/desktop/apps/forma-studio.js'
             ]
         },
         'cyd-creator': {
@@ -978,7 +989,8 @@
         'chess': [],
         'code-studio': ['codeStudio', 'learnings'],
         'galaxa-deluxe': ['galaxa'],
-        'game-maker-studio': ['game_maker', 'learnings'],
+        'game-maker-studio': ['game_maker', 'learnings', 'forma'],
+        'forma-studio': ['forma'],
         'homepage-studio': ['homepage_studio'],
         'live-speech': [],
         'sip-phone': ['sip_phone'],

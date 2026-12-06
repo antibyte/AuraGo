@@ -6,7 +6,8 @@
     function selectionText(state) {
         const ids = state.selectedAssetPackIDs || [];
         const models = [...(state.selectedModelAssetIDs || []),...(state.selectedAssetSelections || []).map(a=>a.pack_id+'/'+a.asset_id),...(state.selectedPresentation?.effects||[]),...(state.selectedPresentation?.sounds||[]).map(s=>s.sound),...(state.selectedPresentation?.environment?[state.selectedPresentation.environment]:[])];
-        return ids.length || models.length ? state.context.t('game_maker.assets_selected') + ': ' + [...ids.map(id => packName(state, id)), ...models].join(', ')
+        const forma = (state.selectedFormaModels || []).map(item => item.name + ' · ' + state.context.t('forma.revision', { number: item.version }));
+        return ids.length || models.length || forma.length ? state.context.t('game_maker.assets_selected') + ': ' + [...ids.map(id => packName(state, id)), ...models, ...forma].join(', ')
             : state.context.t('game_maker.assets_automatic');
     }
     const selectionStoreKey = 'aurago.game-maker.asset-selection';
@@ -155,6 +156,8 @@
     }
     function applyProjectSelection(state, projectId) {
         const id = cleanProjectID(projectId || state.project?.id);
+        if (state.formaSelectionProject !== id) state.selectedFormaModels = [];
+        state.formaSelectionProject = id;
         ensureSelectionStore();
         applySnapshot(state, id ? selectionMemory.projects[id] : null);
         paintSelection(state);
@@ -169,6 +172,8 @@
     }
     function holdSelection(state) {
         state.selectionStash = selectionSnapshot(state);
+        state.formaSelectionStash = state.selectedFormaModels;
+        if (state.project) state.selectedFormaModels = [];
         state.selectionHold = true;
         state.selectionHoldProject = state.project?.id || '';
     }
@@ -177,6 +182,7 @@
         const owner = state.selectionHoldProject || '';
         const current = state.project?.id || '';
         if (createStillMounted) {
+            state.selectedFormaModels = current === owner ? state.formaSelectionStash : [];
             if (current === owner) {
                 applySnapshot(state, state.selectionStash);
             } else {
@@ -187,6 +193,7 @@
         }
         state.selectionHold = false;
         state.selectionStash = null;
+        state.formaSelectionStash = null;
         state.selectionHoldProject = '';
         rememberAssetSelection(state);
         paintSelection(state);
@@ -196,6 +203,7 @@
             return { asset_pack_ids: [], model_asset_ids: [], asset_selections: [], presentation: null };
         }
         const dim = dimension || state.project?.dimension;
+        const forma = dim === '3d' && state.capabilities?.forma_models ? state.selectedFormaModels || [] : [];
         const presentation = state.selectedPresentation ? {
             effects: [...(state.selectedPresentation.effects || [])],
             sounds: (state.selectedPresentation.sounds || []).map(sound => ({ event: sound.event, sound: sound.sound })),
@@ -206,7 +214,8 @@
             asset_pack_ids: [...(state.selectedAssetPackIDs || [])],
             model_asset_ids: dim === '3d' ? [...(state.selectedModelAssetIDs || [])] : [],
             asset_selections: (state.selectedAssetSelections || []).map(item => ({ pack_id: item.pack_id, asset_id: item.asset_id })),
-            presentation
+            presentation,
+            ...(forma.length && { forma_models: forma.map(({ model_id, version }) => ({ model_id, version })) })
         };
     }
     function paintSelection(state) {
@@ -227,6 +236,7 @@
         state.selectedModelAssetIDs = [];
         state.selectedAssetSelections = [];
         state.selectedPresentation = null;
+        state.selectedFormaModels = [];
         updateSelection(state);
     }
     function selectionError(state,dimension) {
@@ -269,20 +279,23 @@
     }
     function show(state, helpers) {
         const { esc, t } = state.context;
+        const formaAvailable = state.capabilities?.forma_models && (!state.project || state.project.dimension === '3d') && window.GameMakerStudioForma;
         helpers.showModal(state, `<section class="gm-modal gm-assets-modal" role="dialog" aria-modal="true" aria-label="${esc(t('game_maker.assets'))}">
             <header><div><span>${esc(t('game_maker.assets_offline'))}</span><h2>${esc(t('game_maker.assets'))}</h2></div>
                 <button type="button" data-modal-close aria-label="${esc(t('game_maker.close'))}">×</button></header>
             <div class="gm-assets-toolbar"><input type="search" data-asset-search placeholder="${esc(t('game_maker.assets_search'))}" aria-label="${esc(t('game_maker.assets_search'))}">
-                <select data-asset-kind aria-label="${esc(t('game_maker.assets_kind'))}">${['all','sprite2d','model3d','effect','audio'].map(k=>`<option value="${k}">${esc(t('game_maker.asset_kind_'+k))}</option>`).join('')}</select><select data-asset-category aria-label="${esc(t('game_maker.assets_category'))}"><option value="">${esc(t('game_maker.assets_all'))}</option></select></div>
+                <select data-asset-kind aria-label="${esc(t('game_maker.assets_kind'))}">${['all','sprite2d','model3d','effect','audio'].map(k=>`<option value="${k}">${esc(t('game_maker.asset_kind_'+k))}</option>`).join('')}${formaAvailable ? `<option value="forma">${esc(t('forma.title'))}</option>` : ''}</select><select data-asset-category aria-label="${esc(t('game_maker.assets_category'))}"><option value="">${esc(t('game_maker.assets_all'))}</option></select></div>
             <div class="gm-assets-workspace"><div class="gm-asset-cards" data-asset-cards role="list"></div>
                 <div class="gm-asset-detail" data-asset-detail><p role="status">${esc(t('game_maker.loading'))}</p></div></div>
+            <div class="gm-forma-picker" data-gm-forma-picker hidden></div>
             ${selectionMarkup(state)}<footer><button type="button" data-clear-selection>${esc(t('game_maker.assets_auto_button'))}</button>
                 <button type="button" data-modal-close>${esc(t('game_maker.close'))}</button></footer></section>`, layer => {
             const abort = new AbortController();
-            let timer = null, detailID = 0, packs = [], modelPacks = [], atlasPacks = [], presentationPacks = [], viewerCleanup = null, catalogComplete = true;
+            let timer = null, detailID = 0, packs = [], modelPacks = [], atlasPacks = [], presentationPacks = [], viewerCleanup = null, formaCleanup = null, catalogComplete = true;
             const cleanup = () => {
                 abort.abort(); clearInterval(timer);
                 viewerCleanup?.(); viewerCleanup = null;
+                formaCleanup?.();
                 if (state.assetBrowserCleanup === cleanup) state.assetBrowserCleanup = null;
             };
             state.assetBrowserCleanup = cleanup;
@@ -472,8 +485,28 @@
                 state.selectedAssetPackIDs = event.target.checked ? [...new Set([...selected(), id])] : selected().filter(value => value !== id);
                 updateSelection(state);
             });
-            layer.querySelector('[data-clear-selection]').addEventListener('click', () => { clearSelection(state); renderCards(); });
-            kind.addEventListener('change',()=>{category.value='';renderCards()});
+            const formaHost = layer.querySelector('[data-gm-forma-picker]');
+            const mainHost = layer.querySelector('.gm-assets-workspace');
+            function showAssetKind() {
+                const showForma = kind.value === 'forma' && formaAvailable;
+                if (formaAvailable) {
+                    mainHost.hidden = showForma;
+                    formaHost.hidden = !showForma;
+                    search.hidden = showForma;
+                    category.hidden = showForma;
+                }
+                category.value = '';
+                formaCleanup?.();
+                formaCleanup = showForma ? window.GameMakerStudioForma.mount(state, formaHost, () => updateSelection(state)) : null;
+                if (showForma) { ++detailID; clearInterval(timer); viewerCleanup?.(); viewerCleanup = null; }
+                else renderCards();
+            }
+            layer.querySelector('[data-clear-selection]').addEventListener('click', () => {
+                clearSelection(state);
+                if (kind.value === 'forma') showAssetKind();
+                else renderCards();
+            });
+            kind.addEventListener('change', showAssetKind);
             search.addEventListener('input', renderCards); category.addEventListener('change', renderCards);
             // The catalog is the whole browser: when it fails, the filters have
             // nothing to filter and the pane must say so instead of waiting.
@@ -521,6 +554,7 @@
                     category.innerHTML+=`<option value="${esc('3d:'+cat)}">${esc(t('game_maker.asset_kind_model3d'))} · ${esc(translated===key?cat:translated)}</option>`;
                 }
                 if (catalogComplete) pruneUnknownSelection(state, packs, modelPacks, atlasPacks, presentationPacks);
+                if (kind.value === 'forma') return;
                 if (state.project?.dimension === '3d' && modelPacks.length) category.value = modelPacks[0].id;
                 updateSelection(state);
                 renderCards();

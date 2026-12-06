@@ -1,5 +1,32 @@
 # Desktop App Modules - Child DOX Contract
 
+## Forma Studio
+
+- `forma-studio.js` owns the native model library, prompt/change dialog, job
+  progress, inspection, revision selection and exports. The `forma-studio`
+  manifest requires the `forma` Desktop capability. Its lazy loader reuses
+  the pinned local Three.js, GLTFLoader and OrbitControls scripts, then loads
+  `forma-studio-viewer.js` and the app. Copy uses all sixteen `lang/forma` locales.
+  The app-owned cube artwork in `img/desktop-icons/forma-studio.svg` keeps a
+  distinct launcher, title and taskbar identity across both Desktop themes.
+- Pin a model and revision for each preview, download and Desktop export.
+  Keep the last confirmed model visible during edits. Use revision-bound
+  mutations and explicit shell confirmations for delete and restore.
+  Browser downloads use the artifact route. Desktop exports use the shared
+  folder picker and report the returned workspace-relative path.
+- The viewer renders on changes, uses the PNG artifact when GLB or WebGL fails,
+  and disposes observers, controls, scene assets and the renderer on model
+  change or window close. The job survives window close. Reopening resumes
+  observation by the stored job ID without resubmitting its prompt.
+- `game-maker-studio-forma.js` adds a Forma library filter to Assets for 3D
+  projects when `capabilities.forma_models` is true. The new-game form reuses
+  the same picker for 3D and Voxel. The picker sends at most eight explicitly
+  selected `{model_id,version}` entries with a new or changed 3D game.
+  Preserve the selected version when a newer revision appears. These selections
+  are window/draft-scoped and clear on job acknowledgement.
+- Verify `TestDesktopFormaStudioBrowser`, `TestDesktopFormaGameMakerPickerBrowser`
+  and `TestDesktopFormaLocales`. Rebuild and check the Desktop shell bundle.
+
 ## TurboFlash
 
 - The native `turboflash` window owns browser-local firmware flashing and its lifecycle. The profile, transport, write-plan and verification contracts live in `turboflash/AGENTS.md`.

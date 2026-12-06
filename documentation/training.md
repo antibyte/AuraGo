@@ -12,6 +12,11 @@ Moving or duplicating these Go packages into an unrelated module would break Go'
 
 ## Verify and refresh
 
+Forma training pairs cover the seven `forma_model` operations in German and
+English. Use synthetic model IDs and short, complete Forma-Pipe programs. Pin
+the revision when revising or exporting a model. Game Maker assets are created
+within the bound game job and use its separate asset tool.
+
 ECalc has paired German/English fixtures for all eight calculator, table, code and pinout operations. Storymaker covers all six asynchronous project operations with synthetic project IDs. Co-agent examples explicitly manage only the initiating session and request cancellation directly. Preserve Kaggle/FindIt and other curated contracts when refreshing; never replace a complete local training history with an older remote pin.
 
 `virtual_computer_ui` has paired German/English fixtures for all 25 operations. Fixtures bind the workspace explicitly, use qualified Accessibility references, and require a fresh screenshot plus window for coordinate actions. Preserve the native/browser routing and never generate automatic retries for uncertain UI mutations.

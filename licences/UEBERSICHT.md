@@ -105,6 +105,7 @@ Diese Einträge binden enger als MIT.
 | QuakeJS / ioquake3 | GPL-2.0 für die Engine | Spieldaten sind Werke von id Software und keine Open-Source-Lizenz. |
 | noVNC, Diago, go-sql-driver/mysql, chromem-go | MPL-2.0 | Dateiweise Copyleft. Text: `texts/MPL-2.0.txt`. |
 | whatsmeow, go.mau.fi/util, go.mau.fi/libsignal | MPL-2.0, MPL-2.0, GPL-3.0 | WhatsApp-Kanal, in die AuraGo-Binärdatei kompiliert. Der Quellcode von AuraGo bleibt MIT. Weitergegebene Binärdateien sind dadurch GPL-3.0-Gesamtwerke und kommen mit Lizenztext und dem Quellcode des getaggten Commits. Texte: `texts/GPL-3.0-only.txt`, `texts/MPL-2.0.txt`. |
+| Forma v0.4.5 | GPL-3.0-or-later | Eingebettetes WASM für Forma Studio und Game Maker. Quellarchiv, Prüfsummen und Bauanleitung stehen in den [Lizenzhinweisen](THIRD_PARTY_NOTICES.md#forma). |
 | gotreesitter (`grammars/runtime`) | MIT; GPL-3.0 für `caddy_scanner.go` und `disassembly_scanner.go`; MPL-2.0 für `nim_scanner.go` | Native Codegraph. Die Scanner werden standardmäßig mitkompiliert; der Linker verwirft ihre Funktionen, behält aber die Daten. Weitergegebene Binärdateien sind deshalb auch dadurch GPL-3.0-Gesamtwerke. Texte: `texts/GPL-3.0-only.txt`, `texts/MPL-2.0.txt`. |
 | Eclipse Paho MQTT | EPL-2.0 OR BSD-3-Clause | MQTT-Client. Die GPL-3.0-Binärdateien nutzen die EDL-1.0 (BSD-3-Clause). Text: `texts/EDL-1.0.txt`, Alternative `texts/EPL-2.0.txt`. |
 | elkjs | EPL-2.0 | Transitiv über Mermaid im Browser-Bundle. |
@@ -284,6 +285,7 @@ Neu über den WhatsApp-Kanal (transitiv): `go.mau.fi/libsignal` (GPL-3.0), `go.m
 `github.com/minio/minio-go/v7` v7.3.0,
 `github.com/pdfcpu/pdfcpu` v0.15.0,
 `github.com/sashabaranov/go-openai` v1.42.1,
+`github.com/tetratelabs/wazero` v1.12.0,
 `github.com/vishen/go-chromecast` v0.3.4,
 `github.com/xeipuuv/gojsonschema` v1.2.0,
 `google.golang.org/grpc` v1.83.2.

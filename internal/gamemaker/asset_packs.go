@@ -48,6 +48,10 @@ type AssetPack struct {
 }
 
 type ImportedAssetPack struct {
+	Base          string            `json:"base,omitempty"`
+	Generator     string            `json:"generator,omitempty"`
+	Provenance    string            `json:"provenance,omitempty"`
+	Label         string            `json:"label,omitempty"`
 	Example       string            `json:"example,omitempty"`
 	Guide         string            `json:"guide,omitempty"`
 	Kind          string            `json:"kind,omitempty"`

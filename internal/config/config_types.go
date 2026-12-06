@@ -2207,6 +2207,7 @@ type Config struct {
 	Dograh            DograhConfig            `yaml:"dograh"`
 	VirtualDesktop    VirtualDesktopConfig    `yaml:"virtual_desktop"`
 	GameMaker         GameMakerConfig         `yaml:"game_maker"`
+	Forma             FormaConfig             `yaml:"forma" json:"forma"`
 	CYDCreator        CYDCreatorConfig        `yaml:"cyd_creator" json:"cyd_creator"`
 	Detective         DetectiveConfig         `yaml:"detective"`
 	Newspaper         NewspaperConfig         `yaml:"newspaper"`

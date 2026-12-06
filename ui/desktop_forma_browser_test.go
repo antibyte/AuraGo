@@ -1,0 +1,232 @@
+package ui
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"aurago/internal/forma"
+	"github.com/go-rod/rod/lib/launcher"
+)
+
+func TestDesktopFormaLocales(t *testing.T) {
+	for _, section := range []string{"forma", "config/forma"} {
+		en := storymakerLocale(t, section, "en")
+		for _, lang := range strings.Fields("cs da de el es fr hi it ja nl no pl pt sv zh") {
+			locale := storymakerLocale(t, section, lang)
+			if len(locale) != len(en) {
+				t.Errorf("%s/%s has %d strings, want %d", section, lang, len(locale), len(en))
+			}
+			for key := range en {
+				if strings.TrimSpace(locale[key]) == "" {
+					t.Errorf("%s/%s lacks %s", section, lang, key)
+				}
+				if storymakerPlaceholders(locale[key]) != storymakerPlaceholders(en[key]) {
+					t.Errorf("%s/%s has different placeholders for %s", section, lang, key)
+				}
+			}
+		}
+	}
+}
+
+func TestDesktopFormaStudioBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	engine, err := forma.NewEngine(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer engine.Close(context.Background())
+	build, err := engine.Build(t.Context(), `units("cm")
+top = box(64, 46, 3) | move(0, 0, 45) | color(0.66, 0.39, 0.22)
+shelf = box(55, 37, 2.5) | move(0, 0, 14) | color(0.52, 0.29, 0.15)
+front_left = box(4, 4, 44) | move(-28, -19, 22) | color(0.24, 0.18, 0.14)
+front_right = box(4, 4, 44) | move(28, -19, 22) | color(0.24, 0.18, 0.14)
+back_left = box(4, 4, 44) | move(-28, 19, 22) | color(0.24, 0.18, 0.14)
+back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
+	if err != nil {
+		t.Fatalf("build browser fixture: %v: %+v", err, build.Inspection)
+	}
+	var jobStarted, jobCancelled, failWebGL, saved atomic.Bool
+	var current atomic.Int32
+	current.Store(2)
+	var name atomic.Value
+	name.Store("Beistelltisch aus Eiche")
+	var deleted atomic.Bool
+	page := desktopAuditBrowserWith(t, map[string]http.Handler{
+		"/api/forma/": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			send := func(v any) { _ = json.NewEncoder(w).Encode(v) }
+			model := func(revision int) map[string]any {
+				return map[string]any{"id": "test-table", "revision": revision, "name": name.Load(), "inspection": build.Inspection}
+			}
+			switch r.Method + " " + r.URL.Path {
+			case "GET /api/forma/status":
+				fmt.Fprint(w, `{"enabled":true,"studio_available":true,"read_only":false}`)
+			case "GET /api/forma/models":
+				if deleted.Load() || !strings.Contains(strings.ToLower(name.Load().(string)), strings.ToLower(r.URL.Query().Get("q"))) {
+					fmt.Fprint(w, `{"models":[]}`)
+				} else {
+					send(map[string]any{"models": []any{model(int(current.Load()))}})
+				}
+			case "GET /api/forma/models/test-table":
+				var revision int
+				_, _ = fmt.Sscan(r.URL.Query().Get("revision"), &revision)
+				if revision == 0 {
+					revision = int(current.Load())
+				}
+				send(model(revision))
+			case "GET /api/forma/models/test-table/revisions":
+				fmt.Fprint(w, `{"revisions":[{"revision":2,"created_at":"2026-01-02T10:00:00Z"},{"revision":1,"created_at":"2026-01-01T10:00:00Z"}]}`)
+			case "GET /api/forma/models/test-table/artifacts/glb":
+				if failWebGL.Load() {
+					http.Error(w, "unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				w.Header().Set("Content-Type", "model/gltf-binary")
+				_, _ = w.Write(build.GLB)
+			case "GET /api/forma/models/test-table/artifacts/png":
+				w.Header().Set("Content-Type", "image/png")
+				_, _ = w.Write(build.PNG)
+			case "PATCH /api/forma/models/test-table":
+				var body struct{ Name string }
+				if json.NewDecoder(r.Body).Decode(&body) == nil {
+					name.Store(body.Name)
+				}
+				send(model(int(current.Load())))
+			case "POST /api/forma/models/test-table/restore":
+				var body struct {
+					Revision       int
+					TargetRevision int `json:"target_revision"`
+				}
+				if json.NewDecoder(r.Body).Decode(&body) != nil || body.Revision != 2 || body.TargetRevision != 1 {
+					http.Error(w, "wrong restore", http.StatusBadRequest)
+					return
+				}
+				send(model(int(current.Add(1))))
+			case "POST /api/forma/models/test-table/save":
+				var body struct{ Format, Directory string }
+				if json.NewDecoder(r.Body).Decode(&body) != nil || body.Format != "3mf" || body.Directory != "Desktop" {
+					http.Error(w, "wrong export", http.StatusBadRequest)
+					return
+				}
+				saved.Store(true)
+				fmt.Fprint(w, `{"status":"ok","path":"Desktop/beistelltisch.3mf"}`)
+			case "DELETE /api/forma/models/test-table":
+				deleted.Store(true)
+				fmt.Fprint(w, `{"status":"ok"}`)
+			case "POST /api/forma/jobs":
+				jobStarted.Store(true)
+				fmt.Fprint(w, `{"id":"test-job","status":"queued","stage":"queued"}`)
+			case "GET /api/forma/jobs/test-job":
+				if jobCancelled.Load() {
+					fmt.Fprint(w, `{"id":"test-job","status":"cancelled","stage":"cancelled"}`)
+				} else {
+					fmt.Fprint(w, `{"id":"test-job","status":"running","stage":"building"}`)
+				}
+			case "DELETE /api/forma/jobs/test-job":
+				jobCancelled.Store(true)
+				fmt.Fprint(w, `{"id":"test-job","status":"cancelled","stage":"cancelled"}`)
+			default:
+				http.NotFound(w, r)
+			}
+		}),
+	}, func(l *launcher.Launcher) {
+		l.Delete("disable-gpu").Set("use-angle", "swiftshader").Set("enable-unsafe-swiftshader")
+	})
+	page.MustEval(`words => Object.assign(window.fixtureWords, JSON.parse(words))`, readDesktopAssetText(t, "lang/forma/de.json"))
+	page.MustEval(`() => auditTest.openApp('forma-studio')`)
+	page.MustWait(`() => document.querySelector('.forma-viewport canvas') && document.querySelector('[data-forma-fallback]').hidden`)
+	page.MustWait(`() => document.querySelector('[data-forma-inspection]').textContent.includes('640 × 465 × 460')`)
+	page.MustWait(`() => document.querySelector('[data-forma-materials] span').textContent.startsWith('#')`)
+	page.MustWait(`() => [...document.querySelectorAll('img[data-vd-logo-img]')].some(img =>
+		img.src.includes('forma-studio.svg') && img.naturalWidth > 0)`)
+	page.MustEval(`() => {
+		const view = document.querySelector('[data-forma-view]');
+		view.value = 'front';
+		view.dispatchEvent(new Event('change'));
+	}`)
+	page.MustElement(`[data-forma-action="wireframe"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-action="wireframe"]').getAttribute('aria-pressed') === 'true'`)
+	page.MustElement(`[data-forma-action="wireframe"]`).MustClick()
+	page.MustEval(`() => {
+		const view = document.querySelector('[data-forma-view]');
+		view.value = 'perspective';
+		view.dispatchEvent(new Event('change'));
+	}`)
+	for _, tc := range []struct {
+		theme         string
+		width, height int
+	}{{"standard", 1280, 900}, {"fruity", 600, 650}} {
+		page.MustSetViewport(tc.width, tc.height, 1, false)
+		page.MustEval(`theme => {
+			auditTest.state.bootstrap.settings['appearance.theme'] = theme;
+			auditTest.applyDesktopSettings();
+			auditTest.refreshSpacesForViewport();
+		}`, tc.theme)
+		page.MustWait(`() => {
+			const studio = document.querySelector('.forma-studio');
+			const viewport = studio.querySelector('.forma-viewport');
+			return studio.scrollWidth <= studio.clientWidth + 1 && viewport.getBoundingClientRect().height >= 160;
+		}`)
+		if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
+			if err := os.MkdirAll(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			page.MustScreenshot(filepath.Join(dir, "forma-studio-"+tc.theme+".png"))
+		}
+	}
+	page.MustSetViewport(1280, 900, 1, false)
+	page.MustEval(`() => auditTest.refreshSpacesForViewport()`)
+	page.MustElement(`[data-forma-action="history"]`).MustClick()
+	failWebGL.Store(true)
+	page.MustElement(`[data-forma-history-version="1"]`).MustClick()
+	page.MustWait(`() => !document.querySelector('[data-forma-fallback-note]').hidden && document.querySelector('[data-forma-revision]').textContent === 'Revision 1'`)
+	page.MustElement(`[data-forma-action="restore"]`).MustClick()
+	page.MustElement(`.vd-modal [type="submit"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-revision]').textContent === 'Revision 3'`)
+	page.MustElement(`[data-forma-action="export"]`).MustClick()
+	page.MustEval(`() => {
+		const format = document.querySelector('[data-forma-format]');
+		format.value = '3mf';
+		format.dispatchEvent(new Event('change'));
+	}`)
+	page.MustWait(`() => document.querySelector('[data-forma-download]').href.endsWith('/3mf?revision=3&download=1')`)
+	page.MustElement(`[data-forma-save]`).MustClick()
+	page.MustElement(`[data-file-dialog-confirm]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-status]').textContent.includes('Desktop/beistelltisch.3mf')`)
+	if !saved.Load() {
+		t.Fatal("Forma export was not written to the Desktop folder")
+	}
+	page.MustElement(`[data-forma-action="change"]`).MustClick()
+	page.MustElement(`[data-forma-dialog] textarea`).MustInput("Mach die Platte etwas dicker.")
+	page.MustElement(`[data-forma-dialog] [type="submit"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-request-text]').textContent.includes('Platte')`)
+	page.MustEval(`() => auditTest.openApp('forma-studio', {forceNew:true})`)
+	page.MustWait(`() => [...document.querySelectorAll('[data-forma-action="cancel-job"]')].filter(el => !el.hidden).length === 2`)
+	page.MustElements(`[data-forma-action="cancel-job"]`)[1].MustClick()
+	page.MustWait(`() => [...document.querySelectorAll('[data-forma-action="cancel-job"]')].every(el => el.hidden)`)
+	if !jobStarted.Load() || !jobCancelled.Load() {
+		t.Fatal("Forma job creation or cancellation was missing")
+	}
+	page.MustEval(`() => auditTest.closeWindow(auditTest.state.activeWindowId)`)
+	page.MustWait(`() => document.querySelectorAll('.forma-studio').length === 1`)
+	page.MustElement(`[data-forma-search]`).MustInput("no match")
+	page.MustWait(`() => document.querySelectorAll('[data-forma-id]').length === 0`)
+	page.MustElement(`[data-forma-search]`).MustSelectAllText().MustInput("Beistelltisch")
+	page.MustWait(`() => document.querySelectorAll('[data-forma-id]').length === 1`)
+	page.MustElement(`[data-forma-more] summary`).MustClick()
+	page.MustElement(`[data-forma-action="rename"]`).MustClick()
+	page.MustElement(`[data-forma-dialog] input[name="name"]`).MustSelectAllText().MustInput("Beistelltisch Studie")
+	page.MustElement(`[data-forma-dialog] [type="submit"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-name]').textContent === 'Beistelltisch Studie'`)
+	page.MustElement(`[data-forma-more] summary`).MustClick()
+	page.MustElement(`[data-forma-action="delete"]`).MustClick()
+	page.MustElement(`.vd-modal [type="submit"]`).MustClick()
+	page.MustWait(`() => !document.querySelector('[data-forma-empty]').hidden && document.querySelectorAll('[data-forma-id]').length === 0`)
+}

@@ -31,6 +31,8 @@ const (
 	desktopChatStreamHeartbeatInterval = 15 * time.Second
 )
 
+type formaDesktopOwnerKey struct{}
+
 func handleDesktopChat(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
@@ -90,7 +92,8 @@ func handleDesktopChat(s *Server) http.HandlerFunc {
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "answer": answer})
 			return
 		}
-		answer := runDesktopAgentChat(r.Context(), s, body.Message, body.Context)
+		ctx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))
+		answer := runDesktopAgentChat(ctx, s, body.Message, body.Context)
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "answer": answer})
 	}
@@ -177,7 +180,8 @@ func handleDesktopChatStream(s *Server) http.HandlerFunc {
 			}
 			return
 		}
-		turn, err := prepareDesktopAgentTurn(r.Context(), s, body.Message, body.Context, true)
+		ownerCtx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))
+		turn, err := prepareDesktopAgentTurn(ownerCtx, s, body.Message, body.Context, true)
 		if err != nil {
 			writeDesktopChatFailure(w, chatCompletionErrorMessage(desktopUILanguage(s), err))
 			if canFlush {
@@ -916,6 +920,7 @@ func prepareDesktopAgentTurnWithOptions(ctx context.Context, s *Server, message 
 		Stream:   stream,
 	}
 	turn.runCfg = buildDesktopRunConfigForSession(s, &cfg, llmClient, sessionID, messageSource)
+	turn.runCfg.FormaWebOwner, _ = ctx.Value(formaDesktopOwnerKey{}).(bool)
 	if ws := chatContext.codeStudioWorkspace; ws != nil && !ws.Missing && messageSource == desktopChatMessageSource {
 		turn.runCfg.CodeStudioWorkspaceID = ws.ID
 	}

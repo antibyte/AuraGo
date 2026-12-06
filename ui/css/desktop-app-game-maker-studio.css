@@ -49,6 +49,18 @@
 .gm-asset-cards[hidden], .gm-asset-detail[hidden] { display: none; }
 .gm-model-controls [hidden] { display: none !important; }
 .gm-assets-workspace { display: grid; grid-template-columns: minmax(200px, 1fr) minmax(260px, 1.4fr); gap: 20px; min-height: 0; }
+.gm-assets-workspace[hidden], .gm-forma-picker[hidden], .gm-forma-controls [hidden],
+.gm-assets-toolbar [hidden], [data-gm-create-forma][hidden] { display: none; }
+.gm-forma-picker { max-height: 48vh; overflow: auto; }
+.gm-forma-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 6px; }
+.gm-forma-controls input { flex: 1 1 170px; min-width: 0; }
+.gm-forma-picker [role="status"]:empty { display: none; }
+.gm-forma-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(205px, 100%), 1fr)); gap: 7px; }
+.gm-forma-card { display: flex; align-items: center; gap: 8px; padding: 5px; }
+.gm-forma-card img { flex: 0 0 70px; width: 70px; height: 66px; image-rendering: auto; border-radius: 4px; }
+.gm-forma-card > div { display: grid; gap: 4px; min-width: 0; }
+.gm-forma-card strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gm-forma-card label { padding: 0; }
 .gm-asset-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content;
     gap: 8px; align-content: start; max-height: 60vh; overflow-y: auto; }
 .gm-asset-card { border: 1px solid var(--vd-mat-card-border, var(--gm-line));

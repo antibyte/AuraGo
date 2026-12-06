@@ -13,6 +13,11 @@ func roleToolRestriction(tc ToolCall, dc *DispatchContext) string {
 	}
 	// Discovery also calls this before transport preparation.
 	tc.Operation = toolCallSnapshotOperation(tc)
+	if tc.Action == "forma_model" {
+		if reason := formaChatRestriction(dc, tc.Operation); reason != "" {
+			return toolErrorJSON(reason)
+		}
+	}
 	// Model-written maintenance is limited to inspecting the stores maintained
 	// by deterministic nightly phases. Operator action grants cannot widen it.
 	if dc.IsMaintenance {

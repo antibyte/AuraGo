@@ -131,6 +131,7 @@ QR caption resources under `ui/fonts/qr/` are Noto Sans Arabic/Devanagari, Noto 
 | `github.com/robfig/cron/v3` | v3.0.1 | MIT | https://github.com/robfig/cron |
 | `github.com/shirou/gopsutil/v4` | v4.26.9 | BSD-3-Clause | https://github.com/shirou/gopsutil |
 | `github.com/tailscale/go-winio` | v0.0.0-20231025203758-c4f33415bf55 | MIT | https://github.com/tailscale/go-winio |
+| `github.com/tetratelabs/wazero` | v1.12.0 | Apache-2.0 | https://github.com/wazero/wazero |
 | `github.com/tidwall/gjson` | v1.20.0 | MIT | https://github.com/tidwall/gjson |
 | `github.com/tidwall/sjson` | v1.2.5 | MIT | https://github.com/tidwall/sjson |
 | `github.com/ulikunitz/xz` | v0.5.17 | BSD-3-Clause | https://github.com/ulikunitz/xz |
@@ -427,6 +428,7 @@ These use strong or network-relevant copyleft licenses. Redistributors should re
 | whatsmeow | MPL-2.0 | WhatsApp channel |
 | go.mau.fi/util | MPL-2.0 | WhatsApp channel (whatsmeow dependency) |
 | go.mau.fi/libsignal | GPL-3.0 | WhatsApp channel (whatsmeow dependency); makes distributed AuraGo binaries GPL-3.0 combined works |
+| Forma v0.4.5 | GPL-3.0-or-later | Embedded WASM for Forma Studio and optional Game Maker modeling. Exact corresponding source and build instructions in [notices](THIRD_PARTY_NOTICES.md#forma). |
 | gotreesitter `grammars/runtime`: `caddy_scanner.go`, `disassembly_scanner.go` | GPL-3.0 | Native code graph; compiled by default (build tag `!gotreesitter_no_copyleft`, not set by the release builders); the linker drops the scanner functions and keeps their data; distributed AuraGo binaries are GPL-3.0 combined works for this reason as well |
 | gotreesitter `grammars/runtime`: `nim_scanner.go`, `support_nim.go` | MPL-2.0 | Native code graph; same build tag and linker behaviour |
 | Eclipse Paho MQTT | EPL-2.0 or EDL-1.0 (BSD-3-Clause); GPL-3.0 binaries use EDL-1.0 | MQTT client |

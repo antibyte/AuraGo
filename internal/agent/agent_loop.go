@@ -298,6 +298,7 @@ func (s *agentLoopState) makeDispatchContext(currentLogger *slog.Logger) *Dispat
 		PreparationService:   s.runCfg.PreparationService,
 		WorkspaceSearch:      s.runCfg.WorkspaceSearch,
 		MessageSource:        s.runCfg.MessageSource,
+		FormaWebOwner:        s.runCfg.FormaWebOwner,
 
 		CodeStudioWorkspaceID: s.runCfg.CodeStudioWorkspaceID,
 

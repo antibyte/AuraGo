@@ -47,6 +47,16 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
 
 - Storymaker job schemas (`native_tools_storymaker.go`) follow `../storymaker/AGENTS.md`, stay outside the ordinary catalog/strict projection and bind no model-selected project. Compact schemas retain animation timing, easing, SFX, rhythm and revision-bound code access; avoid duplicate enums to meet the existing 900-token bound. The ordinary chat facade still delegates authoring to the isolated job.
 
+- `forma_model` is a private owner chat tool. Grant the web and Desktop chat
+  capability from authenticated server ingress, and use only the shared owner
+  conversation for verified Telegram and WhatsApp owners. Agent read/write
+  grants are independent of Desktop availability. Reject all other call origins
+  at dispatch. Keep the tool flag in schema and prompt cache keys, the adaptive
+  intent roster, the operation policy and the training catalog. Read and
+  reference page source by byte offset and keep it copyable inside source
+  isolation. Studio tool schemas live outside the general catalog. Verify
+  `TestFormaChatWithoutDesktop` in `internal/server`.
+
 - `manage_missions` history uses `MissionManagerV2.QueryMissionHistory`: nonterminal durable entries with an unavailable authoritative source report `unknown` and retain `last_known_status` only as an earlier observation. The bounded source check runs outside manager/history locks; terminal and ordinary history keep their existing semantics. Verify `TestManageMissionsDurableHistoryUnavailableSourceIsUnknown`; see `../tools/AGENTS.md`.
 - An agent edit of a mission clears its owner approval for operator commands. Agent-triggered runs lack a signed-in owner or cron origin.
 
@@ -905,6 +915,9 @@ Tools are defined in `internal/tools/`:
   tools for the complete job. Project build and finish replace mandatory plans and
   validation. Legacy validate dispatch is build-only and absent from current schemas.
   Operation normalization remains server-job-bound and cannot widen tool scope.
+- Forma `generate` with `kind=model3d` and `reference` with `topic=forma` require
+  a matching bound 3D Game Maker job and live feature grants. The complete
+  Forma-Pipe source compiles locally. Verify `TestGameMakerFormaDispatch`.
 - ExecutionHooks.BeforeContext runs before history fitting and token accounting;
   Game Maker uses it for actual image messages. AfterTool may return a configured
   vision description for text-only models. Nil hooks preserve all other callers.

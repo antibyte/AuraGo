@@ -10,6 +10,12 @@ This folder owns `UEBERSICHT.md`, `THIRD_PARTY_NOTICES.md`, `THIRD_PARTY_LIBRARI
 
 ## Local Contracts
 
+- Forma v0.4.5 ships as gzip-compressed upstream GPL-3.0-or-later WASM.
+  Preserve the notice, immutable corresponding-source archive link, exact npm
+  and WASM pins and release build instructions. The standard GPL version 3
+  text ships under `texts/GPL-3.0-only.txt`. The Apache-2.0 wazero host is a
+  Go-linked module and has its own inventory row.
+
 - Modern Web Guidance is an Apache-2.0 documentation package embedded in
   `internal/tools/bundled_agent_skills/modern-web-guidance.zip.xz`. Its unchanged
   upstream license travels inside the skill as `references/LICENSE.txt`;

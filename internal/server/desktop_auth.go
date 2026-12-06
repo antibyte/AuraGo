@@ -17,6 +17,7 @@ func isDesktopScopedAPIPath(path string) bool {
 		strings.HasPrefix(path, "/api/qr/") ||
 		strings.HasPrefix(path, "/api/code-studio/") ||
 		strings.HasPrefix(path, "/api/game-maker/") ||
+		strings.HasPrefix(path, "/api/forma/") ||
 		strings.HasPrefix(path, "/api/virtual-computers/") ||
 		strings.HasPrefix(path, "/api/wasbas/")
 }

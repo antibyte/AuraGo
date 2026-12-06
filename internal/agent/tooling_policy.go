@@ -379,6 +379,7 @@ func buildToolFlagsFromConfig(cfg *config.Config) ToolFeatureFlags {
 		LocalWikipediaEnabled:      cfg.LocalWikipedia.Enabled && cfg.LocalWikipedia.AgentAccess,
 		RetroGamesEnabled:          cfg.RetroGames.Enabled && cfg.RetroGames.AgentAccess,
 		StorymakerEnabled:          cfg.Storymaker.Enabled && cfg.Storymaker.Agent.Enabled && cfg.VirtualDesktop.Enabled,
+		FormaEnabled:               cfg.Forma.Enabled && !cfg.EggMode.Enabled && (cfg.Forma.AgentRead || cfg.Forma.AgentWrite && !cfg.Forma.ReadOnly),
 		FindItEnabled:              cfg.FindIt.Enabled && cfg.FindIt.AgentAccess && cfg.VirtualDesktop.Enabled,
 		TubeWatchEnabled:           cfg.VirtualDesktop.Enabled && cfg.VirtualDesktop.AllowAgentControl && cfg.Tools.VirtualDesktop.Enabled,
 		BrowserLinuxEnabled:        browserLinuxConfigEnabled(cfg),
@@ -535,6 +536,9 @@ func resolveToolFeatureState(runCfg RunConfig, policy ToolingPolicy) resolvedToo
 	toolFlags.RetroGamesEnabled = toolFlags.RetroGamesEnabled && tools.RetroGamesAvailable()
 	// The tool exists only while the server publishes an available facade.
 	toolFlags.StorymakerEnabled = toolFlags.StorymakerEnabled && storymakerChatToolAvailable()
+	toolFlags.FormaEnabled = toolFlags.FormaEnabled && formaChatHandler.Load() != nil &&
+		!runCfg.IsCoAgent && !runCfg.IsMission && !runCfg.IsMaintenance &&
+		formaPrivateTurn(runCfg.MessageSource, runCfg.SessionID, runCfg.FormaWebOwner)
 	toolFlags.FindItEnabled = toolFlags.FindItEnabled && tools.FindItAvailable()
 	// The tool exists only while the server publishes the TubeWatch service.
 	toolFlags.TubeWatchEnabled = toolFlags.TubeWatchEnabled && TubeWatchToolAvailable()
@@ -604,6 +608,7 @@ func buildPromptContextFlags(runCfg RunConfig, policy ToolingPolicy, opts prompt
 		LocalWikipediaEnabled:    flags.LocalWikipediaEnabled,
 		RetroGamesEnabled:        flags.RetroGamesEnabled,
 		StorymakerEnabled:        flags.StorymakerEnabled,
+		FormaEnabled:             flags.FormaEnabled,
 		TubeWatchEnabled:         flags.TubeWatchEnabled,
 		BrowserLinuxEnabled:      flags.BrowserLinuxEnabled,
 		ThreeDPrinterEnabled:     flags.ThreeDPrinterEnabled,

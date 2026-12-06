@@ -58,6 +58,8 @@ func dispatchCatalogSchemas(dc *DispatchContext) []openai.Tool {
 		HomepageRegistryDB: dc.HomepageRegistryDB, ContactsDB: dc.ContactsDB,
 		PlannerDB: dc.PlannerDB, SQLConnectionsDB: dc.SQLConnectionsDB,
 		SQLConnectionPool: dc.SQLConnectionPool, ShortTermMem: dc.ShortTermMem,
+		MessageSource: dc.MessageSource, SessionID: dc.SessionID, FormaWebOwner: dc.FormaWebOwner,
+		IsMission: dc.MissionID != "", IsMaintenance: dc.IsMaintenance,
 	}, policy)
 	schemas := BuildNativeToolSchemas(dc.Cfg.Directories.SkillsDir, dc.Manifest, flags, dc.Logger)
 	if dc.ToolScopeRestricted {

@@ -46,6 +46,13 @@ use optional local frameworks/assets and explicitly finish.
   examples name the live controller API, never the retired `set_design`.
   `add_library` reuses byte-identical files and rejects conflicting paths,
   including the notices file, before replacing the draft snapshot.
+- Forma is optional for writable 3D jobs. Import only exact user-posted library
+  IDs and versions, up to eight, or generate a project-local static model from
+  complete Forma-Pipe. Publish the verified GLB and single-asset manifest
+  together under `assets/forma/<GLB SHA-256>/`, record provenance and retain local
+  copies on resume and export. The server owns the live Forma grant and
+  `internal/forma` owns the sandbox. Models load through the existing Three
+  helper with metres, +Y up and LOD 0.
 - Explicit finish builds and requests publication of that exact snapshot.
   Publication rechecks active ownership, permissions, cancellation and public
   source/build hashes under source/build locks. Private conversation changes
@@ -103,6 +110,10 @@ use optional local frameworks/assets and explicitly finish.
 - TestPreviewBootHTMLBrowser uses the same browser opt-in (legacy
   GAMEMAKER_PREVIEW_BROWSER=1 also works) for framework-free readiness,
   hidden/collapsed layouts, runtime/resource feedback and opaque iframe isolation.
+- TestFormaGameExportBrowser verifies generated and revision-pinned selected
+  models in the published ZIP with the real local Three asset helper.
+- TestRetainedFormaModelVerifiesGLB and TestFormaSelectionReusesGeneratedCopyOnResume
+  cover project-local integrity and identical generated/imported asset bytes.
 - Retain permission, receipt/publication, revision, source and save regressions.
   Developer tests are never a mandatory acceptance pipeline for generated games.
 

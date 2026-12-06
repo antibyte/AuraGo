@@ -119,4 +119,7 @@ type DispatchContext struct {
 	// AuthorizingUserIntent pins a delegated run to its human request, including
 	// an explicitly empty request. Model-written task text cannot replace it.
 	AuthorizingUserIntent *string
+
+	// FormaWebOwner is attested by web or Desktop chat ingress.
+	FormaWebOwner bool
 }

@@ -1322,6 +1322,15 @@ flows:
     read_only: false                                    # the agent may list and read flows but not start them; flows that your own triggers start still run
     allow_publish: false                                # has no effect: the agent cannot publish flows
 
+forma:
+    enabled: false                                         # native Forma library and optional Desktop Studio
+    read_only: true                                        # allow reads/downloads, deny library writes, jobs and Desktop saves
+    agent_read: false                                      # trusted private owner chat may use references, inspect and read existing models
+    agent_write: false                                     # trusted private owner chat may create and revise library models
+    game_maker_enabled: false                              # Game Maker may use Forma in the current draft with its own project permissions
+    provider: ""                                           # empty selects the main LLM route
+    model: ""                                              # empty uses the selected route's configured model
+
 game_maker:
     enabled: false                                         # enable Game Maker Studio APIs and agent tools
     readonly: true                                         # secure default: browse existing projects only

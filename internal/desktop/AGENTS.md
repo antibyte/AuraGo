@@ -12,6 +12,11 @@ The Service owns authorization, read-only state, mutation locks and cache invali
 
 ## Local Contracts
 
+- Forma Studio (`forma-studio`, Creative) is a built-in model workbench gated by
+  the server's `forma` capability. The Desktop registry owns the launcher and
+  the browser modules own model preview and interaction. Forma library, jobs and
+  export permissions belong to the Forma server routes.
+
 - The built-in `disk-management` window manages volume assignments through the server and native host service. The File Manager opens published volumes through Desktop storage using typed mount IDs, outside workspace path resolution. See `../diskmanagement/AGENTS.md`.
 
 - SystemGuard is a built-in Start menu app in the developer tools category. Its app-owned icon goes through `logo_path`. The server enforces the admin scan and audit access contract.

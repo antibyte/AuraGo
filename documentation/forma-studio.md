@@ -1,0 +1,94 @@
+# Forma Studio
+
+Describe a model in words, review it in 3D and ask for changes. For example,
+ask for a blue planter with a wide rim, 120 mm across and 90 mm tall. Then
+ask for a drainage hole or a different colour. The agent writes Forma-Pipe
+source and the local engine turns it into geometry.
+
+## Enable Forma
+
+Enable Forma in Configuration and turn off read-only mode to create or revise
+models. Run the built-in test to check the local engine. Open Forma Studio
+on the Virtual Desktop. The following example also enables the optional
+owner chat and Game Maker tools.
+
+```yaml
+forma:
+  enabled: true
+  read_only: false
+  agent_read: true
+  agent_write: true
+  game_maker_enabled: true
+  provider: ""
+  model: ""
+```
+
+Empty provider and model fields use the main language model. Pick a configured
+provider for Studio if you prefer a different one. Model requests use the
+normal AuraGo budget. Geometry generation and PNG rendering run on the
+AuraGo host, including when the desktop window is closed.
+
+For remote browser access, enable AuraGo login and sign in. With login disabled
+only a direct loopback browser can use Forma. Reverse proxies need login.
+API clients need an appropriate Desktop token scope. The offline engine test
+uses the admin scope and does not call a model provider.
+
+The permission switches are independent. Read-only mode protects the model
+library. Agent read access allows inspection, source retrieval and exports.
+Agent write access permits new versions when the library is writable. Game
+Maker can copy selected versions and build assets in a writable 3D draft with
+its own grant, even if the model library is read-only.
+
+## Work with a model
+
+1. Start a new model. Include dimensions, units, materials and the intended
+   use in your request. You can stop a running request.
+2. Rotate, pan and zoom the preview. Check the dimensions and triangle count.
+   Use the grid, wireframe or a side view to check alignment. If WebGL is
+   unavailable, use the rendered image.
+3. Describe a change in the same project. Successful edits create versions.
+   An interrupted or invalid edit leaves the previous version available.
+4. Find a model by name in the library, select a previous revision to inspect it
+   and restore it to make it current again. Restore adds a revision. Deleting a
+   model removes its history from the library.
+5. Export the selected version to a browser download or save it through the
+   Desktop file manager. Saving to the Desktop requires Desktop write access.
+
+| File | When to use it |
+| --- | --- |
+| GLB | A self-contained 3D scene with materials, in metres with Y up |
+| 3MF | A print exchange file with declared units |
+| STL | A triangulated mesh for a slicer. Check the scale because STL has no unit field |
+| PNG | A rendered preview to view or share |
+| .forma | The editable Forma-Pipe source |
+
+For print work, give dimensions in millimetres and confirm the size in the
+slicer. For games, specify the scale in metres. Separate named parts can be
+moved by game code. Forma generates static geometry.
+
+## Use chat and Game Maker
+
+With the corresponding agent permissions, the owner can ask AuraGo to create,
+find, inspect, revise or export models directly in chat. The chat tool works
+with the Virtual Desktop disabled. Keep the returned model ID and revision
+when referring to an exact result. Ask the agent to inspect the preview for
+visual feedback if the model or the configured vision route supports images.
+
+In a [3D Game Maker project](game-maker-studio.md#custom-3d-models), select
+specific Forma revisions before sending the game request. The agent can also
+create its own models in the current draft. The game receives local GLBs and
+manifests. The private library, prompt history and model source stay outside
+the game export.
+
+## Storage and troubleshooting
+
+The versioned library lives in `forma.db` in the configured data directory.
+Include it in backups. An edit based on an obsolete revision is rejected.
+Reload the model and apply the change to the current version. For an overly
+complex model, reduce repeated details or use fewer curve segments and retry.
+The engine accepts up to 64 KiB of self-contained source, 64 parts and
+250,000 triangles per build. Each isolated WebAssembly instance has a 12-second
+deadline, up to 128 MiB of linear memory and no filesystem or network access.
+Two instances can run at once. A busy engine can be retried after a running
+model finishes. A configured language or vision provider may receive your
+request, the current model source or a preview when asked for feedback.

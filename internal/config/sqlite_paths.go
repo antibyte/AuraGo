@@ -54,6 +54,7 @@ func SQLiteArchivePaths(cfg *Config) map[string]string {
 	paths := map[string]string{
 		"documents":              DocumentCorpusPath(cfg),
 		"flows":                  FlowsDBPath(cfg),
+		"forma":                  FormaDBPath(cfg),
 		"short_term_path":        cfg.SQLite.ShortTermPath,
 		"inventory_path":         cfg.SQLite.InventoryPath,
 		"invasion_path":          cfg.SQLite.InvasionPath,

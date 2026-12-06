@@ -113,6 +113,7 @@ func allBuiltinToolFeatureFlags() ToolFeatureFlags {
 		YepAPITikTokEnabled: true, YepAPIInstagramEnabled: true,
 		YepAPIAmazonEnabled: true,
 		DaemonSkillsEnabled: true, PaperlessNGXEnabled: true, LocalWikipediaEnabled: true, RetroGamesEnabled: true, StorymakerEnabled: true, FindItEnabled: true, LayerlingEnabled: true, TubeWatchEnabled: true, BrowserLinuxEnabled: true,
+		FormaEnabled: true,
 	}
 }
 
@@ -151,6 +152,7 @@ func (ff ToolFeatureFlags) Key() string {
 	appendToolFeatureKeyPart("local_wikipedia", ff.LocalWikipediaEnabled)
 	appendToolFeatureKeyPart("retro_games", ff.RetroGamesEnabled)
 	appendToolFeatureKeyPart("storymaker", ff.StorymakerEnabled)
+	appendToolFeatureKeyPart("forma", ff.FormaEnabled)
 	appendToolFeatureKeyPart("findit", ff.FindItEnabled)
 	appendToolFeatureKeyPart("tubewatch", ff.TubeWatchEnabled)
 	appendToolFeatureKeyPart("browser_linux", ff.BrowserLinuxEnabled)

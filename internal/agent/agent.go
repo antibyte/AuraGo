@@ -1312,8 +1312,9 @@ type RunConfig struct {
 	// resolved by the server. Only code_studio_workspace calls naming it may run.
 	CodeStudioWorkspaceID string
 
-	MessageSource       string // origin channel: "web_chat", "telegram", "whatsapp", "discord", "a2a", "sms", "mission"
-	VoiceOutputActive   bool   // true when the user's speaker toggle is on
+	MessageSource     string // origin channel: "web_chat", "telegram", "whatsapp", "discord", "a2a", "sms", "mission"
+	FormaWebOwner     bool   // authenticated browser owner; set by the chat handler
+	VoiceOutputActive bool   // true when the user's speaker toggle is on
 	// SuppressOperationalNotices leaves the daily notice for ordinary chat
 	// instead of interrupting an embedded app assistant.
 	SuppressOperationalNotices bool
