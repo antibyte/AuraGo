@@ -6,7 +6,12 @@ import (
 )
 
 func TestAuditTrainingTasksCoverOperationsAndSessionOwnership(t *testing.T) {
-	for tool, operations := range map[string][]string{"ecalc": {"search", "describe", "calculate", "open"}, "co_agent": {"spawn", "spawn_specialist", "list", "get_result", "stop", "stop_all"}} {
+	for tool, operations := range map[string][]string{
+		"ecalc":       {"search", "describe", "calculate", "open"},
+		"wasbas":      {"check", "docs", "open", "run", "save"},
+		"co_agent":    {"spawn", "spawn_specialist", "list", "get_result", "stop", "stop_all"},
+		"forma_model": {"reference", "list", "create", "inspect", "read", "revise", "export"},
+	} {
 		for _, operation := range operations {
 			choice := fixtureChoice{Tool: ToolExport{Name: tool}, Arguments: map[string]interface{}{"operation": operation}}
 			for _, lang := range []string{"de", "en"} {

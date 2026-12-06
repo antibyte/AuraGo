@@ -73,7 +73,18 @@ func dispatchGameMaker(ctx context.Context, tc ToolCall, dc *DispatchContext) (o
 			}
 			return gameMakerToolJSON(map[string]any{"status": "ok", "result": res}), true
 		case "reference":
-			return gameMakerToolJSON(map[string]any{"status": "ok", "runtime": service.FrameworkReference(ctx, jobID, toolArgString(tc.Params, "framework"), toolArgString(tc.Params, "topic"))}), true
+			topic := toolArgString(tc.Params, "topic")
+			if topic == "forma" {
+				if boundJobID == "" {
+					return gameMakerToolError(fmt.Errorf("Forma reference requires a bound 3D Studio job")), true
+				}
+				ref, err := service.FormaReference(ctx, jobID)
+				if err != nil {
+					return gameMakerToolError(err), true
+				}
+				return gameMakerToolJSON(map[string]any{"status": "ok", "reference": ref}), true
+			}
+			return gameMakerToolJSON(map[string]any{"status": "ok", "runtime": service.FrameworkReference(ctx, jobID, toolArgString(tc.Params, "framework"), topic)}), true
 		case "list_files":
 			files, err := service.ListJobFiles(ctx, jobID)
 			if err != nil {
@@ -85,14 +96,20 @@ func dispatchGameMaker(ctx context.Context, tc ToolCall, dc *DispatchContext) (o
 			mediaAllowed := dc != nil && dc.Cfg != nil && dc.Cfg.GameMaker.AllowMediaGeneration
 			imageReady := mediaAllowed && project.UseImageGeneration && dc.Cfg.ImageGeneration.Enabled && dc.Cfg.ImageGeneration.APIKey != ""
 			musicReady := mediaAllowed && project.UseMusicGeneration && dc.Cfg.MusicConfigured()
+			formaReady := project.Dimension == "3d" && boundJobID != "" && service.FormaGenerationAvailable()
+			topics := gamemaker.CraftRecipeTopics()
+			if formaReady {
+				topics = append(topics, "forma")
+			}
 			capabilities := map[string]any{
 				"sfx_generation_ready":     true,
 				"media_generation_allowed": mediaAllowed,
 				"image_generation_ready":   imageReady,
 				"music_generation_ready":   musicReady,
+				"forma_generation_ready":   formaReady,
 				"available_templates":      gamemaker.StudioTemplateNames(),
 				"available_libraries":      []string{"phaser", "three", "voxel", "effects-2d", "effects-3d", "zzfx", "all"},
-				"available_topics":         gamemaker.CraftRecipeTopics(),
+				"available_topics":         topics,
 			}
 			return gameMakerToolJSON(map[string]any{"status": "ok", "project": project, "job": job, "manifest": manifest, "capabilities": capabilities}), true
 		case "get_plan":
@@ -319,6 +336,16 @@ func dispatchGameMakerAsset(ctx context.Context, tc ToolCall, dc *DispatchContex
 		return gameMakerToolError(err)
 	}
 	kind := strings.ToLower(firstNonEmptyToolString(toolArgString(tc.Params, "kind"), tc.Mode))
+	if kind == "model3d" {
+		if gamemaker.JobIDFromContext(ctx) != jobID {
+			return gameMakerToolError(fmt.Errorf("Forma model generation requires a bound 3D Studio job"))
+		}
+		pack, err := service.GenerateFormaModel(ctx, jobID, toolArgString(tc.Params, "name"), toolArgString(tc.Params, "source"))
+		if err != nil {
+			return gameMakerToolError(err)
+		}
+		return gameMakerToolJSON(map[string]any{"status": "ok", "pack": pack})
+	}
 	prompt := firstNonEmptyToolString(tc.Query, tc.Description, toolArgString(tc.Params, "prompt"))
 	path := firstNonEmptyToolString(tc.Path, tc.FilePath, toolArgString(tc.Params, "path"))
 	if prompt == "" || path == "" {

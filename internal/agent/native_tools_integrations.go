@@ -1152,6 +1152,9 @@ func appendIntegrationToolSchemas(tools []openai.Tool, ff ToolFeatureFlags) []op
 	if ff.StorymakerEnabled {
 		tools = append(tools, storymakerChatSchema())
 	}
+	if ff.FormaEnabled {
+		tools = append(tools, formaModelSchema())
+	}
 	if ff.TubeWatchEnabled {
 		tools = append(tools, tubeWatchSchema())
 	}

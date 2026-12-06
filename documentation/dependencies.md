@@ -3,7 +3,14 @@
 AuraGo pins Go 1.27.4 in `go.mod`, container builders, installers and release
 scripts. `GOTOOLCHAIN=auto` downloads that compiler when the host has an older Go.
 Release scripts select the exact compiler explicitly. The stripped executable
-budget is 200 MB (200,000,000 bytes); first-party embeds remain capped at 10 MB and recovery at 1 MB.
+budget is 200 MB (200,000,000 bytes). The recovery payload is capped at 1 MB
+within the 16 MB first-party resource budget. The compressed Forma runtime has
+its own 500 KB budget.
+
+Forma Studio uses the upstream [Forma v0.4.5](https://github.com/wrong-nebula/forma/releases/tag/v0.4.5)
+WebAssembly module through wazero v1.12.0. Refresh the pinned module, byte count,
+digest, source and license records together. Run the real engine tests and the
+Game Maker export smoke after a version change. See [Forma Studio](forma-studio.md).
 
 The managed gog helper also uses Go 1.27.4. `go run ./scripts/build-gog.go` checks
 all six packages against `internal/gog/build/artifacts.json` without changing

@@ -87,6 +87,8 @@ func DescribeAction(tc ToolCall, dc *DispatchContext) ActionDescriptor {
 		a.Mutating = a.Operation != "presets" && a.Operation != "scan"
 	case "ecalc":
 		a.Mutating = a.Operation == "open" // The other operations (table, decode and encode among them) are pure computation.
+	case "forma_model":
+		a.Mutating = !oneOf(a.Operation, "reference", "list", "inspect", "read", "export")
 	case "wasbas":
 		// check, run and docs compute on inline code or read below WasBas/; save writes a .bas file and open puts a
 		// window on the desktop. An empty or unknown operation fails closed.
@@ -342,7 +344,10 @@ func checkDispatchActionPolicy(ctx context.Context, tc ToolCall, dc *DispatchCon
 			break
 		}
 	}
-	private := dc.ExecutionHooks != nil && dc.ToolScopeRestricted && dispatchToolAllowed(dc, tc.Action) && (strings.HasPrefix(tc.Action, "game_maker_") || strings.HasPrefix(tc.Action, "cyd_creator_") || strings.HasPrefix(tc.Action, "storymaker_") || strings.HasPrefix(tc.Action, VideoStudioPlanToolPrefix))
+	private := dc.ExecutionHooks != nil && dc.ToolScopeRestricted && dispatchToolAllowed(dc, tc.Action) &&
+		(strings.HasPrefix(tc.Action, "game_maker_") || strings.HasPrefix(tc.Action, "cyd_creator_") ||
+			strings.HasPrefix(tc.Action, "storymaker_") || strings.HasPrefix(tc.Action, VideoStudioPlanToolPrefix) ||
+			tc.Action == FormaStudioDraftTool && dc.MessageSource == "forma_studio")
 	missingCatalog := !enabled && !private
 	if missingCatalog {
 		// Private prepared-profile hooks retain their existing policy-off route;

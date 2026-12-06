@@ -129,6 +129,7 @@ const SECTIONS = [
             { key: 'flows', label: t('config.section.flows.label'), desc: t('config.section.flows.desc') },
             { key: 'virtual_computers', label: t('config.section.virtual_computers.label'), desc: t('config.section.virtual_computers.desc') },
             { key: 'game_maker', label: t('config.section.game_maker.label'), desc: t('config.section.game_maker.desc') },
+            { key: 'forma', label: t('config.section.forma.label'), desc: t('config.section.forma.desc') },
             { key: 'cyd_creator', label: t('config.section.cyd_creator.label'), desc: t('config.section.cyd_creator.desc') },
             { key: 'chibi_sensei', label: t('config.section.chibi_sensei.label'), desc: t('config.section.chibi_sensei.desc') },
             { key: 'detective', label: t('config.section.detective.label'), desc: t('config.section.detective.desc') },
@@ -655,6 +656,7 @@ const CONFIG_SIDEBAR_ICON_SLOTS = Object.freeze({
     space_agent: 33,
     virtual_desktop: 34,
     game_maker: 108,
+    forma: 130,
     cyd_creator: 123,
     chibi_sensei: 129,
     detective: 115,
@@ -752,6 +754,7 @@ const CONFIG_SIDEBAR_ICON_SLOTS = Object.freeze({
 
 const CONFIG_SIDEBAR_ICON_SYMBOL_PREFIX = 'config-sidebar-icon-';
 const CONFIG_SIDEBAR_ICON_SYMBOLS = Object.freeze({
+    forma: '<path d="M64 17 102 39v50l-38 22-38-22V39z" fill="#27b6a9" opacity=".2"/><path d="M64 17 102 39v50l-38 22-38-22V39zm-38 22 38 22 38-22M64 61v50" fill="none" stroke="#27b6a9" stroke-width="6" stroke-linejoin="round"/>',
     kaggle: "<rect x=\"30\" y=\"22\" width=\"68\" height=\"84\" rx=\"8\" fill=\"none\" stroke=\"#35c7d3\" stroke-width=\"6\"/><path d=\"M44 22v84M58 46v38M80 46 58 65 80 84\" fill=\"none\" stroke=\"#6fca8f\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
     whatsapp: '<path d="M64 24a38 38 0 0 0-33 57l-6 21 22-6a38 38 0 1 0 17-72z" fill="#25d366" opacity=".22"/><path d="M64 24a38 38 0 0 0-33 57l-6 21 22-6a38 38 0 1 0 17-72z" fill="none" stroke="#25d366" stroke-width="6" stroke-linejoin="round"/><path d="M50 46c-3 11 9 28 24 33l6-7-9-6-4 4c-5-2-10-7-12-12l4-4-6-9z" fill="#25d366"/>',
     decisions: "<path d=\"M64 17 86 39 64 61 42 39z\" fill=\"#35c7d3\" opacity=\".25\"/><path d=\"M64 17 86 39 64 61 42 39zM64 61v14M32 94V75h64v19\" fill=\"none\" stroke=\"#35c7d3\" stroke-width=\"6\" stroke-linejoin=\"round\"/><rect x=\"20\" y=\"91\" width=\"24\" height=\"22\" rx=\"5\" fill=\"#6fca8f\"/><rect x=\"84\" y=\"91\" width=\"24\" height=\"22\" rx=\"5\" fill=\"#7da3c8\"/>",
@@ -3840,6 +3843,7 @@ const SECTION_MODULES = {
     space_agent: { m: 'space_agent', fn: 'renderSpaceAgentSection' },
     virtual_desktop: { m: 'virtual_desktop', fn: 'renderVirtualDesktopSection' },
     game_maker: { m: 'game_maker', fn: 'renderGameMakerSection' },
+    forma: { m: 'forma', fn: 'renderFormaSection' },
     cyd_creator: { m: 'cyd_creator', fn: 'renderCYDCreatorSection' },
     chibi_sensei: { m: 'chibi_sensei', fn: 'renderChibiSenseiSection' },
     svg_generator: { m: 'svg_generator', fn: 'renderSVGGeneratorSection' },

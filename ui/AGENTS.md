@@ -27,6 +27,13 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Ownership
 
+- Forma Studio Config (`cfg/forma.js`) uses the shared provider selector and
+  persists activation, read-only, main-agent read/write grants and Game Maker
+  access through the normal configuration draft. Its offline geometry self-test
+  runs against saved settings via `/api/forma/selftest`. Keep Config copy in all
+  sixteen `lang/config/forma` locales. Verify `TestConfigFormaStudioBrowser`.
+  The Desktop workbench and Game Maker picker follow `js/desktop/apps/AGENTS.md`.
+
 - Homelab security settings keep explicit grants and read-only priority visible in all sixteen locales. Composio's toolkit dialog saves an explicit active-account binding; empty means a single unambiguous active account. Manifest/OmniRoute help must explain interface plus browser URL for remote access. Home Assistant exposes its existing `readonly: false` default without changing stored grants. Paperless deletion uses the shared delete confirmation. Verify new grant defaults and save/reload with `TestHomelabSecurityConfigBrowser`.
 
 - Notifications contains the metadata-only Mail delivery receipts widget (`js/config/mail-receipts.js`), loaded with the shared Config components and mounted only in that section. Its channel filter references the translated help. Show per-channel occupancy, attempt time and status; active attempts cannot be resolved. Both explicit resolutions use the native confirmation dialog and revision-bound POST, never send mail, never replay a lost mutation reply, and refresh current state. Abort reads on section leave/pagehide and keep all sixteen generic Config locales aligned. Verify `TestMailReceiptsConfigBrowser`; API/storage contracts belong to server/tools.

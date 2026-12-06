@@ -71,6 +71,7 @@ func handleGameMakerCapabilities(s *Server) http.HandlerFunc {
 			AllowEdit:            cfg.GameMaker.AllowEdit && !cfg.GameMaker.ReadOnly,
 			AllowDelete:          cfg.GameMaker.AllowDelete && !cfg.GameMaker.ReadOnly,
 			AllowMediaGeneration: cfg.GameMaker.AllowMediaGeneration,
+			FormaModels:          s.GameMaker != nil && s.formaGameMakerAllowed(true),
 			ImageGeneration:      cfg.GameMaker.AllowMediaGeneration && cfg.ImageGeneration.Enabled && cfg.ImageGeneration.APIKey != "",
 			MusicGeneration:      cfg.GameMaker.AllowMediaGeneration && cfg.MusicConfigured(),
 			CodeStudio:           cfg.VirtualDesktop.CodeStudio.Enabled,

@@ -1231,6 +1231,9 @@ func validRouteBearer(s *Server, token, path, method string) bool {
 		if isCYDCreatorAPIPath(path) {
 			return desktopTokenHasScope(s, token, cydCreatorBearerScope(method, path))
 		}
+		if strings.HasPrefix(path, "/api/forma/") {
+			return desktopTokenHasScope(s, token, formaBearerScope(method, path))
+		}
 		return desktopTokenHasScope(s, token, desktopMethodScope(method))
 	}
 	if strings.HasPrefix(path, "/api/go2rtc/") {

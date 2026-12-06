@@ -675,6 +675,7 @@ func (s *Server) run(shutdownCh chan struct{}) error {
 		startVirtualComputersCgroupMonitor(serverCtx, s, s.Logger)
 	}
 	registerGameMakerRoutes(mux, s)
+	s.registerFormaRoutes(mux)
 	registerDetectiveRoutes(mux, s)
 	registerNewspaperRoutes(mux, s)
 	registerTubeWatchRoutes(mux, s)

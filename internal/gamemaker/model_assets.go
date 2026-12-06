@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"aurago/internal/forma"
 )
 
 const ModelPackID = "aurago-low-poly"
@@ -100,6 +102,7 @@ type ModelAsset struct {
 	LODs             []ModelFile      `json:"lods"`
 	AnimationLibrary *ModelFile       `json:"animation_library,omitempty"`
 	Animations       []ModelAnimation `json:"animations"`
+	Materials        []forma.Material `json:"materials,omitempty"`
 	Preview          string           `json:"preview"`
 }
 
@@ -293,7 +296,7 @@ func (s *Service) importModels(ctx context.Context, jobID string, ids []string, 
 
 // Publish any curated selection using the same limit, integrity and rollback boundary.
 // The caller holds buildMu.
-func (s *Service) publishAssetSelection(ctx context.Context, jobID, stage, rel string, wanted map[string][]byte, result ImportedAssetPack) (ImportedAssetPack, error) {
+func (s *Service) publishAssetSelection(ctx context.Context, jobID, stage, rel string, wanted map[string][]byte, result ImportedAssetPack, precommit ...func() error) (ImportedAssetPack, error) {
 	added := map[string][]byte{}
 	var extraBytes int64
 	for name, data := range wanted {
@@ -313,7 +316,7 @@ func (s *Service) publishAssetSelection(ctx context.Context, jobID, stage, rel s
 			return result, fmt.Errorf("inspect 3D project copy: %w", err)
 		}
 	}
-	if len(added) == 0 {
+	if len(added) == 0 && result.Generator != "forma" {
 		return result, nil
 	}
 	if err := validateTreeLimits(stage, s.opts.MaxFilesPerProject-len(added), s.opts.MaxProjectBytes-extraBytes); err != nil {
@@ -361,12 +364,15 @@ func (s *Service) publishAssetSelection(ctx context.Context, jobID, stage, rel s
 	}
 	sort.Slice(names, func(i, j int) bool {
 		// Publish discovery metadata after its complete dependency closure.
-		a, b := strings.HasPrefix(names[i], "assets/"), strings.HasPrefix(names[j], "assets/")
+		a := strings.HasPrefix(names[i], "assets/") || names[i] == "manifest.json"
+		b := strings.HasPrefix(names[j], "assets/") || names[j] == "manifest.json"
 		if a != b {
 			return !a
 		}
 		return names[i] < names[j]
 	})
+	generator := firstNonEmpty(result.Generator, "builtin")
+	provenance := firstNonEmpty(result.Provenance, result.ID+"@"+result.Version)
 	for _, name := range names {
 		if err := ctx.Err(); err != nil {
 			return result, err
@@ -384,15 +390,35 @@ func (s *Service) publishAssetSelection(ctx context.Context, jobID, stage, rel s
 			return result, fmt.Errorf("publish 3D asset: %w", err)
 		}
 		published = append(published, path)
-		_, err = tx.ExecContext(ctx, `INSERT INTO gm_assets(project_id,job_id,path,kind,generator,provenance,content_hash,created_at) VALUES(?,?,?,?,?,?,?,?)`, job.ProjectID, jobID, rel+"/"+name, result.Kind+"_pack", "builtin", result.ID+"@"+result.Version, sha256Bytes(added[name]), time.Now().UTC())
+		_, err = tx.ExecContext(ctx, `INSERT INTO gm_assets(project_id,job_id,path,kind,generator,provenance,content_hash,created_at) VALUES(?,?,?,?,?,?,?,?)`, job.ProjectID, jobID, rel+"/"+name, result.Kind+"_pack", generator, provenance, sha256Bytes(added[name]), time.Now().UTC())
 		if err != nil {
 			return result, fmt.Errorf("record 3D asset: %w", err)
+		}
+	}
+	if generator == "forma" && added["manifest.json"] == nil {
+		// Different library revisions can share one immutable geometry copy.
+		// Remember each exact selection without duplicating project files.
+		assetPath := rel + "/manifest.json"
+		digest := sha256Bytes(wanted["manifest.json"])
+		_, err := tx.ExecContext(ctx, `INSERT INTO gm_assets
+			(project_id,job_id,path,kind,generator,provenance,content_hash,created_at)
+			SELECT ?,?,?,?,?,?,?,? WHERE NOT EXISTS (
+				SELECT 1 FROM gm_assets WHERE project_id=? AND path=? AND generator=? AND provenance=? AND content_hash=?
+			)`, job.ProjectID, jobID, assetPath, result.Kind+"_pack", generator, provenance, digest, time.Now().UTC(),
+			job.ProjectID, assetPath, generator, provenance, digest)
+		if err != nil {
+			return result, fmt.Errorf("record reused Forma model: %w", err)
+		}
+	}
+	for _, check := range precommit {
+		if err := check(); err != nil {
+			return result, err
 		}
 	}
 	if err := tx.Commit(); err != nil {
 		return result, fmt.Errorf("commit 3D asset import: %w", err)
 	}
 	committed = true
-	_, _ = s.emit(ctx, job.ProjectID, jobID, "asset_changed", map[string]any{"path": rel, "kind": result.Kind + "_pack", "generator": "builtin"})
+	_, _ = s.emit(ctx, job.ProjectID, jobID, "asset_changed", map[string]any{"path": rel, "kind": result.Kind + "_pack", "generator": generator})
 	return result, nil
 }

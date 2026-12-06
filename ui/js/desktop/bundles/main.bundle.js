@@ -4145,6 +4145,7 @@
             'viewer-3d': 'Viewer3DApp',
             'mission-control': 'MissionControlApp',
             'game-maker-studio': 'GameMakerStudioApp',
+            'forma-studio': 'FormaStudioApp',
             'cyd-creator': 'CYDCreatorApp',
             settings: 'SettingsApp',
             calculator: 'CalculatorApp',
@@ -26374,6 +26375,15 @@ if (appId === 'pixel') {
                     readonly: desktopReadonly(), openApp, confirmDialog, promptDialog
                 }));
             }
+        }
+        if (appId === 'forma-studio') {
+            if (!window.FormaStudioApp) {
+                window.AuraDesktopModules.loadAppScript(appId).then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.FormaStudioApp.render(contentEl(id), id, {
+                esc, api, t, iconMarkup, readonly: desktopReadonly(), confirmDialog, ...desktopFileDialogContext()
+            });
         }
         if (appId === 'cyd-creator') {
             if (!window.CYDCreatorApp) {

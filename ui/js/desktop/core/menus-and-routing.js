@@ -2161,6 +2161,15 @@ if (appId === 'pixel') {
                 }));
             }
         }
+        if (appId === 'forma-studio') {
+            if (!window.FormaStudioApp) {
+                window.AuraDesktopModules.loadAppScript(appId).then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.FormaStudioApp.render(contentEl(id), id, {
+                esc, api, t, iconMarkup, readonly: desktopReadonly(), confirmDialog, ...desktopFileDialogContext()
+            });
+        }
         if (appId === 'cyd-creator') {
             if (!window.CYDCreatorApp) {
                 window.AuraDesktopModules.loadAppScript('cyd-creator').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

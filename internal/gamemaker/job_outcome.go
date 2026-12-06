@@ -86,7 +86,7 @@ func rejectAdoptRequest(req StartJobRequest, project Project) error {
 	if project.CurrentRevision <= 0 {
 		return fmt.Errorf("workspace adoption requires a published revision")
 	}
-	if req.Resume || strings.TrimSpace(req.Prompt) != "" || len(req.AssetSelections) > 0 || len(req.AssetPackIDs) > 0 || len(req.ModelAssetIDs) > 0 || req.Presentation != nil || req.ImageGeneration != nil || req.MusicGeneration != nil || len(req.PreviewDiagnostics) > 0 {
+	if req.Resume || strings.TrimSpace(req.Prompt) != "" || len(req.AssetSelections) > 0 || len(req.AssetPackIDs) > 0 || len(req.ModelAssetIDs) > 0 || len(req.FormaModels) > 0 || req.Presentation != nil || req.ImageGeneration != nil || req.MusicGeneration != nil || len(req.PreviewDiagnostics) > 0 {
 		return fmt.Errorf("workspace adoption cannot include a prompt, resume, assets, or generation options")
 	}
 	return nil

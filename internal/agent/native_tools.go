@@ -146,6 +146,7 @@ type ToolFeatureFlags struct {
 	LocalWikipediaEnabled   bool
 	RetroGamesEnabled       bool
 	StorymakerEnabled       bool
+	FormaEnabled            bool
 	FindItEnabled           bool
 	TubeWatchEnabled        bool
 	BrowserLinuxEnabled     bool

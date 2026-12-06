@@ -10,6 +10,7 @@ The Studio binds the active project/job. Operations: `inspect`, `list_files`, `b
 - `build`: bundles `src/main.ts` (when present) to `dist/game.js` and reports compiler/import diagnostics with build IDs and file positions.
 - `finish`: ends the run and publishes only a successfully built, unchanged snapshot. No design, gameplay scenarios or runtime pass is required.
 - `reference`: retrieves optional framework documentation (`framework`: `phaser`, `three` or `voxel`) or copy-pasteable craft recipes (`topic`: `juice`, `particles`, `procedural-audio`, `procgen`, `pathfinding`, `save`, `tweening`, `ui-hud`). Omitting both lists installed helpers and available templates/libraries/topics. The `phaser` and `three` framework references also carry the complete sprite/3D asset helper API (`asset_helper_api`) and the presentation wiring (`presentation_api`).
+- `reference` with `topic: "forma"` returns the Forma-Pipe language reference when Forma is enabled for the current 3D Studio job.
 - `add_library` copies local bundled runtime files (`phaser`, `three`, `voxel`, `effects-2d`, `effects-3d`, `zzfx` or `all`) into `vendor/`. Identical files are reused. Any conflicting bundle path, including `THIRD_PARTY_NOTICES.md`, stops installation and is reported.
 - `use_template`: explicitly replaces entry files; read current work first. Templates: `canvas`, `minimal`, `shooter`, `platformer`, `topdown`, `blocks`, `board`, `three`, `fps`, `exploration`, `transport`, `flight`, `space`, `voxel`. Existing local libraries are supported; no CDN/npm installation.
 
@@ -40,6 +41,7 @@ presentation assets through `asset_kind`.
   describe results list `actions` and `missing_actions`, the common actions an entity
   lacks.
 - `generate`: `kind: "sfx"` creates local deterministic `.wav` sound effects (no media permission required) plus matching `vendor/zzfx.js` parameters/snippets. `kind: "image"` and `kind: "music"` require media permission and stay under `assets/`.
+- `generate` with `kind: "model3d"` takes complete Forma-Pipe in `source` and an optional `name`. When `forma_generation_ready` is true it makes a static model in the current 3D draft. Use `topic: "forma"` to author the source. User-selected Forma library versions arrive as `forma_models` in the job context. Load either copy using the returned `metadata`, exact asset ID and `base` with the local Three asset helper. `add_library` with `library: "three"` installs that helper. Each copy includes a self-contained GLB in metres with +Y up, retains its version in the game and travels with the export.
 Imports save without building; a `model3d` import result also carries the complete 3D
 model helper contract in `guide`. Use `game_maker_project` `reference` for optional
 helper APIs; no asset pack, framework or plan is mandatory.

@@ -34,8 +34,9 @@ func TestGameMakerStudioDesktopRegistrationAndIsolation(t *testing.T) {
 		"/css/desktop-app-game-maker-studio.css",
 		"/js/desktop/apps/game-maker-studio-api.js",
 		"/js/desktop/apps/game-maker-studio-activity.js",
+		"/js/desktop/apps/game-maker-studio-forma.js",
 		"/js/desktop/apps/game-maker-studio.js",
-		"'game-maker-studio': ['game_maker', 'learnings']",
+		"'game-maker-studio': ['game_maker', 'learnings', 'forma']",
 	} {
 		if !strings.Contains(loader, marker) {
 			t.Errorf("desktop lazy loader missing %q", marker)

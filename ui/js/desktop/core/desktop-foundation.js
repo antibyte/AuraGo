@@ -685,6 +685,7 @@
             'viewer-3d': 'Viewer3DApp',
             'mission-control': 'MissionControlApp',
             'game-maker-studio': 'GameMakerStudioApp',
+            'forma-studio': 'FormaStudioApp',
             'cyd-creator': 'CYDCreatorApp',
             settings: 'SettingsApp',
             calculator: 'CalculatorApp',

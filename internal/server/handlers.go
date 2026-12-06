@@ -549,6 +549,7 @@ func handleChatCompletions(s *Server, sse *SSEBroadcaster) http.HandlerFunc {
 			IsMission:          missionID != "",
 			MissionID:          missionID,
 			MessageSource:      msgSource,
+			FormaWebOwner:      msgSource == "web_chat" && !isInternalRequestMessage && s.formaChatOwner(r, "admin"),
 			VoiceOutputActive:  GetSpeakerMode(),
 
 			UntrustedProvenance: isFollowUp && trustedUntrustedProvenance(r, s),

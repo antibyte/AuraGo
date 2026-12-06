@@ -40,6 +40,19 @@ Workspace adoption builds and publishes saved edits without calling a model.
 Restore and ZIP export retain source/build integrity checks and historical revisions.
 Technical learnings, when enabled, stay with the game project that produced them.
 
+## Custom 3D models
+
+Enable [Forma Studio](forma-studio.md) and its Game Maker permission. In a 3D
+project, select a saved model revision in the asset browser and describe where
+it belongs in the game. The agent can also build custom static models directly
+in the game draft, for example a row of lanterns in a harbour scene.
+
+Each selected revision becomes a local GLB and a matching manifest. The game
+agent sees only the selected copies and its own project assets. Once published,
+the game and its ZIP export use those copies even if you edit or delete the
+original in Forma Studio. Select a new revision to bring a later change into
+the game.
+
 ## Preview and images
 
 The agent has its own Chromium session, independent of the Studio window. Install

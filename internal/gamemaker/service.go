@@ -45,6 +45,7 @@ type Service struct {
 	visualMu           sync.Mutex
 	fileMu             sync.Mutex
 	runner             Runner
+	forma              FormaHooks
 	policyMu           sync.RWMutex
 	policy             Policy
 	activeJobID        string
@@ -450,6 +451,10 @@ func (s *Service) StartJob(ctx context.Context, projectID string, req StartJobRe
 	if err != nil {
 		return Job{}, err
 	}
+	formaModels, err := validateFormaSelections(project.Dimension, req.FormaModels)
+	if err != nil {
+		return Job{}, err
+	}
 	if req.AdoptWorkspace {
 		if err := rejectAdoptRequest(req, project); err != nil {
 			return Job{}, err
@@ -576,15 +581,11 @@ func (s *Service) StartJob(ctx context.Context, projectID string, req StartJobRe
 		_, _ = s.appendMessage(ctx, project.ID, job.ID, "user", prompt)
 	}
 	_, _ = s.emit(ctx, project.ID, job.ID, "job_status", map[string]any{"status": "queued", "job": job})
-	go s.executeJob(jobCtx, job, project, boundedPreviewDiagnostics(req.PreviewDiagnostics), assetPackIDs, modelAssetIDs, req.Presentation, assetSelections)
+	go s.executeJob(jobCtx, job, project, boundedPreviewDiagnostics(req.PreviewDiagnostics), assetPackIDs, modelAssetIDs, req.Presentation, assetSelections, formaModels)
 	return job, nil
 }
 
-func (s *Service) executeJob(ctx context.Context, job Job, project Project, diagnostics []Diagnostic, assetPackIDs, modelAssetIDs []string, selection *Presentation, selectedAssets ...[]AssetSelection) {
-	var assetSelections []AssetSelection
-	if len(selectedAssets) > 0 {
-		assetSelections = selectedAssets[0]
-	}
+func (s *Service) executeJob(ctx context.Context, job Job, project Project, diagnostics []Diagnostic, assetPackIDs, modelAssetIDs []string, selection *Presentation, assetSelections []AssetSelection, formaModels []FormaSelection) {
 	defer func() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -641,6 +642,12 @@ func (s *Service) executeJob(ctx context.Context, job Job, project Project, diag
 		s.terminateJob(job, ctx, err)
 		return
 	}
+	formaPacks, err := s.prepareFormaPacks(ctx, job, project, formaModels)
+	if err != nil {
+		s.terminateJob(job, ctx, err)
+		return
+	}
+	importedPacks = append(importedPacks, formaPacks...)
 	s.mu.RLock()
 	runner := s.runner
 	s.mu.RUnlock()

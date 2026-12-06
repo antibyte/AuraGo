@@ -762,6 +762,7 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 	// Game Maker is an explicit high-trust capability. It remains disabled and
 	// read-only until an administrator enables the required mutation scopes.
 	cfg.GameMaker.ReadOnly = true
+	cfg.Forma.ReadOnly = true
 	cfg.Detective.Enabled = true
 	cfg.Newspaper.BudgetMode = "fixed"
 	cfg.Newspaper.OverviewSources = []string{}

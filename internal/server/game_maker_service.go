@@ -74,6 +74,10 @@ func (s *Server) initGameMaker() {
 	service.SetSkillStatus(s.gameMakerSkills, s.gameMakerSkillsReady)
 	service.UpdatePolicy(gameMakerPolicy(cfg, s.Cfg.VirtualDesktop.ReadOnly))
 	service.SetRunner(&gameMakerAgentRunner{server: s, service: service})
+	service.SetForma(gamemaker.FormaHooks{
+		Allowed: s.formaGameMakerAllowed, Artifact: s.formaGameMakerArtifact,
+		Generate: s.formaGameMakerGenerate, Reference: s.formaGameMakerReference,
+	})
 	s.GameMaker = service
 	gamemaker.SetDefaultService(service)
 	if s.Logger != nil {
@@ -256,6 +260,11 @@ func (r *gameMakerAgentRunner) RunGameMakerJob(ctx context.Context, run gamemake
 	if err != nil {
 		return err
 	}
+	formaReady := run.Project.Dimension == "3d" && s.formaGameMakerAllowed(true)
+	topics := gamemaker.CraftRecipeTopics()
+	if formaReady {
+		topics = append(topics, "forma")
+	}
 	contextData := map[string]any{
 		"project":               run.Project,
 		"files":                 files,
@@ -268,10 +277,20 @@ func (r *gameMakerAgentRunner) RunGameMakerJob(ctx context.Context, run gamemake
 			"media_generation_allowed": cfg.GameMaker.AllowMediaGeneration,
 			"image_generation_ready":   cfg.GameMaker.AllowMediaGeneration && run.Project.UseImageGeneration && cfg.ImageGeneration.Enabled && cfg.ImageGeneration.APIKey != "",
 			"music_generation_ready":   cfg.GameMaker.AllowMediaGeneration && run.Project.UseMusicGeneration && cfg.MusicConfigured(),
+			"forma_generation_ready":   formaReady,
 			"available_templates":      gamemaker.StudioTemplateNames(),
 			"available_libraries":      []string{"phaser", "three", "voxel", "effects-2d", "effects-3d", "zzfx", "all"},
-			"available_topics":         gamemaker.CraftRecipeTopics(),
+			"available_topics":         topics,
 		},
+	}
+	var formaPacks []gamemaker.ImportedAssetPack
+	for _, pack := range run.AssetPacks {
+		if pack.Generator == "forma" {
+			formaPacks = append(formaPacks, pack)
+		}
+	}
+	if len(formaPacks) > 0 {
+		contextData["forma_models"] = formaPacks
 	}
 	if lang := gameMakerReplyLanguage(&cfg); lang != "" {
 		contextData["reply_language"] = lang

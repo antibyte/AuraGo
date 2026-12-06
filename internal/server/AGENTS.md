@@ -650,6 +650,33 @@ Server-owned HTTP and cross-component integration contracts.
   `/workspace` prefix; no separate filesystem route replaces the desktop file
   tools. Verify `TestBuildDesktopAgentPromptMapsCodeStudioWorkspacePaths`.
 
+### Forma Studio and owner chat
+
+- `forma_runtime.go` opens the bounded Forma engine and the protected library
+  on first authorized use. `config.FormaDBPath` registers `forma.db` in the
+  required SQLite backup and filesystem-protection inventory. Retain the
+  process protection for its sidecars across config reloads. A live data
+  directory change requires restart after the library has opened.
+- `/api/forma/` uses Desktop token scopes or the signed owner session.
+  Login-disabled requests must come directly from loopback with a local Host;
+  proxy markers refuse that fallback. Session mutations require same-origin.
+  Studio mutations honor both read-only flags and the Desktop publication
+  gate. Downloads serve complete pinned artifacts and reject free host paths.
+  Desktop save generates the basename, uses the rooted Desktop file service,
+  and refuses an existing destination.
+- Studio prompt jobs outlive HTTP requests and windows. Restrict each job to
+  one draft and the bounded local Forma reference, build and optional preview
+  feedback operations. Use the existing model provider and budget machinery.
+  Cancel active jobs on shutdown or relevant config change. Cancellation and
+  CAS revision publication share a fence, so a stopped job cannot save later.
+- Trusted private chat uses the same owner library and independent grants even
+  with Desktop disabled. Explicit PNG feedback uses a compatible model route
+  and the Vision budget. Game Maker uses its own opt-in and draft write policy;
+  its generated drafts never write to the owner library. See
+  `../forma/AGENTS.md` and `../../documentation/forma-studio.md`.
+- Verify `go test ./internal/server -run TestForma -count=1` and the Forma
+  SQLite inventory with `TestSQLiteDatabasePathsIncludesConfiguredAndDataDirDatabases`.
+
 ### Game Maker agent run
 
 - One continuous tool-enabled run retains provider selection, continuation, stop
@@ -665,6 +692,10 @@ Server-owned HTTP and cross-component integration contracts.
 - Context source/error data, including `preview_diagnostics`, is isolated.
   Learning recall uses the current project scope. Conversation checkpoints
   discard pixels.
+- A writable 3D job can copy explicitly selected Forma library revisions via
+  the owner scope or generate a static model locally when the Forma Game Maker
+  grant permits it. The model stays inside the project, and runtime access to
+  the library is unnecessary once the asset is copied.
 
 ### Game Maker Voxel persistence
 

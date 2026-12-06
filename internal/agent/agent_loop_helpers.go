@@ -715,6 +715,9 @@ func adaptiveAdditiveToolsForQuery(userQuery string) []string {
 	if isStorymakerIntent(normalized) {
 		out = append(out, "storymaker")
 	}
+	if isFormaIntent(normalized) {
+		out = append(out, "forma_model")
+	}
 	if isTubeWatchIntent(normalized) {
 		out = append(out, "tubewatch")
 	}
