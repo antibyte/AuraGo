@@ -4,8 +4,8 @@ Import terrain
 Public Const SUNX = 0.7071
 Public Const SUNY = 0.7071
 
-' One packed colour per cell: red * 65536 + green * 256 + blue, already lit.
-Public Dim cmap(65535) As Integer
+' One packed colour per cell (the mip levels follow the map, see mips.bas): red * 65536 + green * 256 + blue, already lit.
+Public Dim cmap(87295) As Integer
 
 Dim stH(15) As Integer
 Dim stR(15) As Integer

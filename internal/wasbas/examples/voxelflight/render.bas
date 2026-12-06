@@ -1,17 +1,18 @@
 ' render.bas - front-to-back column renderer with y-buffer, fog, sky and water shimmer
 Import terrain
 Import colours
+Import mips
 Import trig
 
-Const NEARZ = 120
 Const MAXSTEPS = 255
+Const STEPGROW = 0.04
 Const MAXDIST = 450
 Const FOGSTART = 90
 Const VSCALE = 40
 Const FOGR = 184
 Const FOGG = 208
 Const FOGB = 230
-Const FIXED = 1024
+Const FIXED = 4096
 
 ' The picture is either 320 x 200 (drawn at scale 2) or 640 x 400 (scale 1).
 Public Dim view As Integer
@@ -26,18 +27,21 @@ Dim skyRow(399) As Integer
 Dim skyR(399) As Integer
 Dim skyG(399) As Integer
 Dim skyB(399) As Integer
-Dim nearCount As Integer
 Dim shim(31) As Integer
 Dim stepCount As Integer
 Dim stZ(255) As Double
 Dim stInv(255) As Double
 Dim stFog(255) As Integer
+Dim stLvl(255) As Integer
+Dim stQ(255) As Integer
+Dim stShim(255) As Integer
 
 ' InitRender makes the picture and precomputes the depth steps: their spacing
-' grows with distance (coarser far away) and the fog fades to full at MAXDIST.
+' grows with distance (coarser far away), the fog fades to full at MAXDIST, and
+' each step gets the mip level whose cells are about as big as the step.
 Public Sub InitRender()
-    Dim i As Integer
-    Dim z, f As Double
+    Dim i, lv As Integer
+    Dim z, f, sp, q As Double
     viewLo = CreateImage(320, 200)
     viewHi = CreateImage(640, 400)
     SetResolution 0
@@ -47,14 +51,23 @@ Public Sub InitRender()
     z = 1
     i = 0
     Do While z < MAXDIST And i < MAXSTEPS
+        sp = 0.8 + z * STEPGROW
         stZ(i) = z
         stInv(i) = VSCALE / z
-        If z < NEARZ Then nearCount = i + 1
+        lv = 0
+        q = 1
+        Do While lv < 4 And q < sp * 0.75
+            lv += 1
+            q = q * 2
+        Loop
+        stLvl(i) = lv
+        stQ(i) = CInt(q)
+        stShim(i) = Max(0, CInt(16 - z * 0.16))
         f = (z - FOGSTART) / (MAXDIST * 0.92 - FOGSTART)
         If f < 0 Then f = 0
         If f > 1 Then f = 1
         stFog(i) = CInt(Int(256 * f * (2 - f)))
-        z = z + 0.7 + z * 0.027
+        z = z + sp
         i += 1
     Loop
     stepCount = i
@@ -85,7 +98,7 @@ Function SkyShade(t As Double, chan As Integer) As Integer
     Return CInt(Int(FOGB + (172 - FOGB) * k))
 End Function
 
-Sub MakeSkyRows(hor As Integer)
+Sub MakeSkyRows(hor As Double)
     Dim y As Integer
     Dim t As Double
     For y = 0 To resH - 1
@@ -134,14 +147,14 @@ Function Clamp01(t As Double) As Double
 End Function
 
 ' DrawView renders one frame: camera (cx, cy) on the wrapping map, height cz,
-' heading ang in radians, horizon row hor (in 320 x 200 rows) and a frame
-' counter for the shimmer. Every pixel is written exactly once. Samples closer
-' than NEARZ use bilinear height and colour (5-bit fractions); farther ones
-' take the nearest cell.
-Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor0 As Integer, frame As Integer)
-    Dim fx, fy, z, inv, sunF, sunR, cz16 As Double
-    Dim k, c, y, idx, hh16, yt, col, r, g, b, fog, px, py, dx, dy, ph, sx, sy, hor As Integer
+' heading ang in radians, horizon row hor0 (a Double, in 320 x 200 rows) and a
+' frame counter for the shimmer. Every pixel is written exactly once. Every
+' sample is bilinear (6-bit fractions) on the mip level of its depth step.
+Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor0 As Double, frame As Integer)
+    Dim fx, fy, z, inv, sunF, sunR, cz16, hor As Double
+    Dim k, c, y, idx, hh16, yt, col, r, g, b, fog, px, py, dx, dy, ph, sx, sy As Integer
     Dim ix, iy, jx, jy, fxq, fyq, w0, w1, w2, w3, c0, c1, c2, c3 As Integer
+    Dim lv, q, off, dm, mask, dI, dF, bias, sh As Integer
     Dim sunOn As Boolean
     fx = Sine(ang)
     fy = Cosine(ang)
@@ -164,45 +177,46 @@ Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor
         z = stZ(k)
         inv = stInv(k) * rs / 16
         fog = stFog(k)
-        px = CInt((cx + 1024 + z * (fx - fy)) * FIXED)
-        py = CInt((cy + 1024 + z * (fy + fx)) * FIXED)
+        sh = stShim(k)
+        lv = stLvl(k)
+        off = mipOff(lv)
+        q = stQ(k)
+        dm = 256 \ q
+        mask = dm - 1
+        dI = FIXED * q
+        dF = dI \ 64
+        bias = FIXED * (q - 1) \ 2
+        px = CInt((cx + 1024 + z * (fx - fy)) * FIXED) - bias
+        py = CInt((cy + 1024 + z * (fy + fx)) * FIXED) - bias
         dx = CInt(z * fy * 2 * FIXED / resW)
         dy = CInt(-z * fx * 2 * FIXED / resW)
         For c = 0 To resW - 1
-            ix = (px \ FIXED) And 255
-            iy = ((py \ FIXED) And 255) * 256
-            idx = ix + iy
-            If k < nearCount Then
-                jx = (ix + 1) And 255
-                jy = (iy + 256) And 65535
-                fxq = (px And 1023) \ 32
-                fyq = (py And 1023) \ 32
-                w3 = fxq * fyq
-                w2 = (32 - fxq) * fyq
-                w1 = fxq * (32 - fyq)
-                w0 = (32 - fxq) * (32 - fyq)
-                hh16 = (hgt(idx) * w0 + hgt(jx + iy) * w1 + hgt(ix + jy) * w2 + hgt(jx + jy) * w3) \ 64
-            Else
-                hh16 = hgt(idx) * 16
-            End If
-            yt = hor + CInt((cz16 - hh16) * inv)
+            ix = (px \ dI) And mask
+            iy = ((py \ dI) And mask) * dm
+            jx = (ix + 1) And mask
+            jy = (((py \ dI) + 1) And mask) * dm
+            fxq = (px \ dF) And 63
+            fyq = (py \ dF) And 63
+            w3 = fxq * fyq
+            w2 = (64 - fxq) * fyq
+            w1 = fxq * (64 - fyq)
+            w0 = (64 - fxq) * (64 - fyq)
+            idx = off + ix + iy
+            c1 = off + jx + iy
+            c2 = off + ix + jy
+            c3 = off + jx + jy
+            hh16 = (hgt(idx) * w0 + hgt(c1) * w1 + hgt(c2) * w2 + hgt(c3) * w3) \ 256
+            yt = CInt(hor + (cz16 - hh16) * inv)
             If yt < yBuf(c) Then
-                If k < nearCount Then
-                    c0 = cmap(idx)
-                    c1 = cmap(jx + iy)
-                    c2 = cmap(ix + jy)
-                    c3 = cmap(jx + jy)
-                    r = ((c0 \ 65536) * w0 + (c1 \ 65536) * w1 + (c2 \ 65536) * w2 + (c3 \ 65536) * w3) \ 1024
-                    g = (((c0 \ 256) And 255) * w0 + ((c1 \ 256) And 255) * w1 + ((c2 \ 256) And 255) * w2 + ((c3 \ 256) And 255) * w3) \ 1024
-                    b = ((c0 And 255) * w0 + (c1 And 255) * w1 + (c2 And 255) * w2 + (c3 And 255) * w3) \ 1024
-                Else
-                    col = cmap(idx)
-                    r = col \ 65536
-                    g = (col \ 256) And 255
-                    b = col And 255
-                End If
-                If hh16 = WATERLEVEL * 16 Then
-                    ph = shim((ix * 3 + (iy \ 256) * 5 + frame \ 2) And 31)
+                c0 = cmap(idx)
+                c1 = cmap(c1)
+                c2 = cmap(c2)
+                c3 = cmap(c3)
+                r = ((c0 \ 65536) * w0 + (c1 \ 65536) * w1 + (c2 \ 65536) * w2 + (c3 \ 65536) * w3) \ 4096
+                g = (((c0 \ 256) And 255) * w0 + ((c1 \ 256) And 255) * w1 + ((c2 \ 256) And 255) * w2 + ((c3 \ 256) And 255) * w3) \ 4096
+                b = ((c0 And 255) * w0 + (c1 And 255) * w1 + (c2 And 255) * w2 + (c3 And 255) * w3) \ 4096
+                If sh > 0 And hh16 = WATERLEVEL * 16 Then
+                    ph = shim((((ix + (iy \ dm) * 2) * q) \ 4 + frame \ 3) And 31) * sh \ 16
                     r = Clamp255(r + ph)
                     g = Clamp255(g + ph)
                     b = Clamp255(b + ph * 3 \ 2)

@@ -5,6 +5,7 @@
 Import trig
 Import terrain
 Import colours
+Import mips
 Import render
 
 Const SPEEDMIN = 0.4
@@ -22,6 +23,7 @@ Dim cruiseAlt As Double = 42
 Dim groundSm As Double
 Dim horizon As Double = 96
 Dim lastZ As Double
+Dim vzSm As Double
 Dim frame As Integer
 Dim lastTick As Integer
 Dim fps As Double = 60
@@ -30,9 +32,9 @@ Dim fx, fy As Double
 ' LookAhead is the highest ground in a short stretch in front of the camera.
 Function LookAhead() As Double
     Dim best, d As Double
-    best = GroundAt(camX, camY)
+    best = GroundF(camX, camY)
     For d = 8 To 64 Step 8
-        best = Max(best, GroundAt(camX + fx * d * speed, camY + fy * d * speed))
+        best = Max(best, GroundF(camX + fx * d * speed, camY + fy * d * speed))
     Next
     Return best
 End Function
@@ -69,11 +71,12 @@ Sub Fly()
         groundSm += (ahead - groundSm) * 0.03
     End If
     camZ += (groundSm + cruiseAlt - camZ) * 0.05
-    floorZ = Max(GroundAt(camX, camY), GroundAt(camX + fx * 4, camY + fy * 4)) + 7
-    If camZ < floorZ Then camZ = floorZ
+    floorZ = Max(GroundF(camX, camY), GroundF(camX + fx * 4, camY + fy * 4)) + 7
+    If camZ < floorZ Then camZ += (floorZ - camZ) * 0.75
     vz = camZ - lastZ
     lastZ = camZ
-    horizon += (96 - vz * 22 - horizon) * 0.08
+    vzSm += (vz - vzSm) * 0.2
+    horizon += (96 - vzSm * 22 - horizon) * 0.08
 End Sub
 
 ' Hud draws a dark strip at the top and at the bottom with the readouts.
@@ -100,6 +103,7 @@ Screen 640, 400
 InitRender
 BuildTerrain
 BuildColours
+MipBuild
 camZ = GroundAt(camX, camY) + cruiseAlt
 groundSm = GroundAt(camX, camY)
 lastZ = camZ
@@ -109,7 +113,7 @@ Do
     If KeyHit(KEY_1) Then SetResolution 0
     If KeyHit(KEY_2) Then SetResolution 1
     Fly
-    DrawView camX, camY, camZ, heading, CInt(horizon), frame
+    DrawView camX, camY, camZ, heading, horizon, frame
     DrawSprite view, 320, 200, 0, viewScale
     Hud
     frame += 1

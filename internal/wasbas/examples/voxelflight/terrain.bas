@@ -3,7 +3,8 @@
 Public Const MAPCELLS = 65536
 Public Const WATERLEVEL = 66
 
-Public Dim hgt(65535) As Integer
+' hgt holds the map (cells 0..65535) and, behind it, the mip levels (see mips.bas).
+Public Dim hgt(87295) As Integer
 Public Dim veg(4095) As Integer
 Dim mp(65535) As Double
 Dim terSeed As Integer = 20261205
@@ -116,8 +117,26 @@ Public Sub BuildTerrain()
     Next
 End Sub
 
-' GroundAt is the terrain height below a world position (water counts as flat).
+' GroundF is the terrain height below a world position, bilinear between the
+' four nearest cells (water counts as flat). It is continuous, so a camera
+' that follows it does not jump from cell to cell.
+Public Function GroundF(x As Double, y As Double) As Double
+    Dim ix, iy, jx, jy As Integer
+    Dim fx, fy, top, bot As Double
+    ix = CInt(Int(x))
+    iy = CInt(Int(y))
+    fx = x - ix
+    fy = y - iy
+    ix = ix And 255
+    jx = (ix + 1) And 255
+    iy = (iy And 255) * 256
+    jy = (iy + 256) And 65535
+    top = Max(hgt(ix + iy), WATERLEVEL) * (1 - fx) + Max(hgt(jx + iy), WATERLEVEL) * fx
+    bot = Max(hgt(ix + jy), WATERLEVEL) * (1 - fx) + Max(hgt(jx + jy), WATERLEVEL) * fx
+    Return top * (1 - fy) + bot * fy
+End Function
+
+' GroundAt is the same height rounded to whole units (for the readouts).
 Public Function GroundAt(x As Double, y As Double) As Integer
-    Dim h As Integer = hgt((CInt(Int(x)) And 255) + (CInt(Int(y)) And 255) * 256)
-    Return Max(h, WATERLEVEL)
+    Return CInt(GroundF(x, y))
 End Function
