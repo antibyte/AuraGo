@@ -540,6 +540,7 @@
   "layerling.source": "Zdrojový kód",
   "layerling.loading": "Načítání CAD editoru…",
   "layerling.ready": "Připraveno",
+  "layerling.forma_fitted": "Model Forma byl přizpůsoben pracovní ploše ({percent}).",
   "layerling.saving": "Ukládání…",
   "layerling.unsaved": "Neuložené změny",
   "layerling.readonly": "Plocha je jen pro čtení.",

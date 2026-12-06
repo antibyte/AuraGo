@@ -88,10 +88,12 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 	formaCases := []struct {
 		unit, box string
 		mm        [3]float64
+		fit       bool
 	}{
-		{"mm", "7, 11, 13", [3]float64{7, 11, 13}},
-		{"cm", "3.2, 2, 1", [3]float64{32, 20, 10}},
-		{"m", "0.065, 0.034, 0.022", [3]float64{65, 34, 22}},
+		{"mm", "7, 11, 13", [3]float64{7, 11, 13}, false},
+		{"cm", "3.2, 2, 1", [3]float64{32, 20, 10}, false},
+		{"m", "0.065, 0.034, 0.022", [3]float64{65, 34, 22}, false},
+		{"m", "4.5, 1.01, 0.98", [3]float64{4500, 1010, 980}, true},
 	}
 	var formaModel forma.Revision
 	for _, tc := range formaCases {
@@ -197,10 +199,31 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 		}
 		part, _ := shapes[0].(map[string]interface{})
 		dimensions, _ := part["dimensions"].(map[string]interface{})
+		scale := 1.0
+		if tc.fit {
+			workspace, _ := imported["workspace"].(map[string]interface{})
+			width, _ := workspace["width"].(float64)
+			depth, _ := workspace["depth"].(float64)
+			scale = math.Min(width/tc.mm[0], depth/tc.mm[1])
+			if !(scale > 0 && scale < 1) {
+				t.Fatalf("invalid workplane for oversized Forma fixture: %v", workspace)
+			}
+		}
 		for axis, key := range []string{"width", "depth", "height"} {
 			size, ok := dimensions[key].(float64)
-			if !ok || math.Abs(size-tc.mm[axis]) > 0.001 {
-				t.Fatalf("Forma import from %s must preserve %v mm: %+v", tc.unit, tc.mm, dimensions)
+			want := tc.mm[axis] * scale
+			if !ok || math.Abs(size-want) > 0.01 {
+				t.Fatalf("Forma import from %s has %s %v mm, want %v", tc.unit, key, size, want)
+			}
+		}
+		if tc.fit {
+			position, _ := part["position"].(map[string]interface{})
+			if position["x"] != float64(0) || position["z"] != float64(0) {
+				t.Fatalf("Forma fit is not centered on the workplane: %v", position)
+			}
+			status := page.MustEval(`id=>cadTest.state.windows.get(id).element.querySelector('.vd-layerling-status')?.textContent`, formaWindow).Str()
+			if !strings.Contains(status, "4,44") {
+				t.Fatalf("Forma fit must disclose the localized scale in the editor: %q", status)
 			}
 		}
 		if !page.MustEval(`async id=>{

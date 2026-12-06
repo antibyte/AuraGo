@@ -540,6 +540,7 @@
   "layerling.source": "源代码",
   "layerling.loading": "正在加载CAD编辑器…",
   "layerling.ready": "就绪",
+  "layerling.forma_fitted": "Forma 模型已缩小至 {percent}，以适应工作平面。",
   "layerling.saving": "正在保存…",
   "layerling.unsaved": "未保存的更改",
   "layerling.readonly": "桌面处于只读模式。",

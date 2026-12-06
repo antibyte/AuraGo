@@ -540,6 +540,7 @@
   "layerling.source": "Kildekode",
   "layerling.loading": "Laster CAD-redigereren…",
   "layerling.ready": "Klar",
+  "layerling.forma_fitted": "Forma-modellen er skalert til {percent} for å passe på arbeidsflaten.",
   "layerling.saving": "Lagrer…",
   "layerling.unsaved": "Ulagrede endringer",
   "layerling.readonly": "Skrivebordet er skrivebeskyttet.",

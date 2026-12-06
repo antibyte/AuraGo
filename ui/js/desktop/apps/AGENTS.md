@@ -3,9 +3,12 @@
 ## Forma Studio
 
 - Open the selected saved revision in a fresh writable Layerling window
-  via the desktop app context. Fetch a bounded binary STL with `unit=mm`,
-  discard late responses after scene changes and leave slicing and saving
-  to the user. Normal downloads preserve source units.
+  via the desktop app context. Fetch a bounded binary STL with `unit=mm`
+  and discard late responses after scene changes. Fit the new STL body to
+  the workspace width and depth when needed, with a uniform scale and
+  centered placement. Show the scale for the unsaved copy. Keep the edit
+  undoable and leave slicing and saving to the user. Normal downloads
+  preserve source units. Verify `TestLayerlingDesktopBrowser`.
 
 - `forma-studio.js` owns the native model library, prompt/change dialog, job
   progress, inspection, revision selection and exports. The `forma-studio`

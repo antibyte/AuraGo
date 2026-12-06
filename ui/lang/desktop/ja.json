@@ -540,6 +540,7 @@
   "layerling.source": "ソースコード",
   "layerling.loading": "CADエディターを読み込み中…",
   "layerling.ready": "準備完了",
+  "layerling.forma_fitted": "Forma モデルを作業平面に収まるように {percent} に縮小しました。",
   "layerling.saving": "保存中…",
   "layerling.unsaved": "未保存の変更",
   "layerling.readonly": "デスクトップは読み取り専用です。",

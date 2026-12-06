@@ -52,8 +52,10 @@ owner's library unchanged.
 
 To prepare a print, select a saved revision in Forma Studio and choose
 **Open in Layerling**. Enable Layerling and allow Desktop writes first.
-The new window receives the complete geometry in millimetres. STL omits
-colours and materials. Check size and placement before slicing or saving.
+The new window receives the complete geometry in millimetres. Oversized
+copies are scaled proportionally to fit Layerling's workplane. Layerling
+shows the applied scale. STL omits colours and materials. Check size and
+placement before slicing or saving.
 
 ## Work with a model
 

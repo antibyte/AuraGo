@@ -27,7 +27,11 @@
             <a href="${API}ui/source.zip" download>${ctx.esc(t('source'))}</a><a href="${API}ui/LICENSE.txt" target="_blank" rel="noopener">AGPL-3.0</a>
         </div><div class="vd-layerling-status" role="status" aria-live="polite"></div><div class="vd-layerling-host"></div></div>`;
         s.status = root.querySelector('.vd-layerling-status');
-        s.show = (text, error) => { s.status.textContent = text; s.status.classList.toggle('is-error', !!error); };
+        let formaFitNotice = '';
+        s.show = (text, error) => {
+            s.status.textContent = formaFitNotice && !error ? text + ' · ' + formaFitNotice : text;
+            s.status.classList.toggle('is-error', !!error);
+        };
         s.show(t('loading'));
         s.run = job => { const next = s.jobs.then(() => { if(life.signal.aborted) throw Error(t('disconnected')); return job(); }); s.jobs = next.catch(error => { if(!life.signal.aborted) s.show(error.message, true); }); return next; };
         s.request = (action, params = {}) => {
@@ -94,6 +98,7 @@
         }
         function makeQueue() {
             s.queue?.dispose();
+            formaFitNotice = '';
             s.queue=OfficeSession.create({serialize,backup:draft,write:async bytes=>{
                 const saved=await put(s.saveTarget||s.path,bytes,s.saveTarget && s.saveTarget!==s.path ? null:s.version,s.interactive!==false);
                 setPath(saved.path);s.version=saved.version;
@@ -184,13 +189,42 @@
                 || bytes.byteLength !== 84 + 50 * new DataView(bytes).getUint32(80, true)) {
                 throw Error(t('file_error'));
             }
-            const [forma, layerling] = await Promise.all([readFormaPolicy(), ctx.api(API + 'state', { signal })]);
+            const [forma, layerling, scene] = await Promise.all([
+                readFormaPolicy(), ctx.api(API + 'state', { signal }), s.request('get_scene')
+            ]);
             if (!available(forma) || !layerling.enabled) throw Error(t('file_error'));
             if (s.readonly || layerling.readonly) throw Error(t('readonly'));
             if (s.loading || s.sessionDocumentEpoch !== documentEpoch || s.sessionEditRevision !== editRevision) {
                 throw Error(t('unsaved'));
             }
-            await s.request('import_model', { bytes, name: 'Forma-' + modelId + '-r' + revision + '.stl' });
+            const { width: workWidth, depth: workDepth } = scene.workspace || {};
+            if (![workWidth, workDepth].every(value => Number.isFinite(value) && value > 0)) throw Error(t('file_error'));
+            const { imported } = await s.request('import_model', { bytes, name: 'Forma-' + modelId + '-r' + revision + '.stl' });
+            const part = imported?.length === 1 ? imported[0] : null;
+            if (!part?.id || ![part.width, part.depth, part.height].every(value => Number.isFinite(value) && value > 0)
+                || ![part.x, part.z].every(Number.isFinite)) {
+                throw Error(t('file_error'));
+            }
+            const scale = Math.min(1, workWidth / part.width, workDepth / part.depth);
+            const overhang = Math.abs(part.x) + part.width / 2 > workWidth / 2
+                || Math.abs(part.z) + part.depth / 2 > workDepth / 2;
+            if (scale < 1 || overhang) {
+                if (s.readonly) throw Error(t('readonly'));
+                if (s.loading || s.sessionDocumentEpoch !== documentEpoch) throw Error(t('unsaved'));
+                const transform = { id: part.id, x: 0, z: 0 };
+                if (scale < 1) {
+                    transform.width = part.width * scale;
+                    transform.depth = part.depth * scale;
+                    transform.height = part.height * scale;
+                }
+                await s.request('update_object', transform);
+            }
+            if (scale < 1 && !signal.aborted) {
+                const percent = new Intl.NumberFormat(document.documentElement.lang || 'en', {
+                    style: 'percent', maximumSignificantDigits: 3
+                }).format(scale);
+                formaFitNotice = ctx.t('layerling.forma_fitted', { percent });
+            }
             s.changed();
         }
         async function exportModel(path,format,interactive=true) {

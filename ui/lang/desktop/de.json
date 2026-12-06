@@ -540,6 +540,7 @@
   "layerling.source": "Quellcode",
   "layerling.loading": "CAD-Editor wird geladen…",
   "layerling.ready": "Bereit",
+  "layerling.forma_fitted": "Forma-Modell auf {percent} verkleinert und an die Arbeitsfläche angepasst.",
   "layerling.saving": "Wird gespeichert…",
   "layerling.unsaved": "Ungespeicherte Änderungen",
   "layerling.readonly": "Der Desktop ist schreibgeschützt.",

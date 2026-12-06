@@ -540,6 +540,7 @@
   "layerling.source": "Πηγαίος κώδικας",
   "layerling.loading": "Φόρτωση επεξεργαστή CAD…",
   "layerling.ready": "Έτοιμο",
+  "layerling.forma_fitted": "Το μοντέλο Forma προσαρμόστηκε στην επιφάνεια εργασίας ({percent}).",
   "layerling.saving": "Αποθήκευση…",
   "layerling.unsaved": "Μη αποθηκευμένες αλλαγές",
   "layerling.readonly": "Η επιφάνεια εργασίας είναι μόνο για ανάγνωση.",

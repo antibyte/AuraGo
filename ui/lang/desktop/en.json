@@ -540,6 +540,7 @@
   "layerling.source": "Source code",
   "layerling.loading": "Loading CAD editor…",
   "layerling.ready": "Ready",
+  "layerling.forma_fitted": "Forma model scaled to {percent} to fit the workplane.",
   "layerling.saving": "Saving…",
   "layerling.unsaved": "Unsaved changes",
   "layerling.readonly": "The Desktop is read-only.",

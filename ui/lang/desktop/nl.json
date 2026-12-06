@@ -540,6 +540,7 @@
   "layerling.source": "Broncode",
   "layerling.loading": "CAD-editor laden…",
   "layerling.ready": "Gereed",
+  "layerling.forma_fitted": "Forma-model verkleind tot {percent} om op het werkvlak te passen.",
   "layerling.saving": "Opslaan…",
   "layerling.unsaved": "Niet-opgeslagen wijzigingen",
   "layerling.readonly": "Het bureaublad is alleen-lezen.",

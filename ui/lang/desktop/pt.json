@@ -540,6 +540,7 @@
   "layerling.source": "Código-fonte",
   "layerling.loading": "A carregar o editor CAD…",
   "layerling.ready": "Pronto",
+  "layerling.forma_fitted": "Modelo Forma reduzido para {percent} para caber no plano de trabalho.",
   "layerling.saving": "A guardar…",
   "layerling.unsaved": "Alterações por guardar",
   "layerling.readonly": "O ambiente de trabalho é só de leitura.",

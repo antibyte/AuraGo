@@ -540,6 +540,7 @@
   "layerling.source": "Källkod",
   "layerling.loading": "Läser in CAD-redigeraren…",
   "layerling.ready": "Redo",
+  "layerling.forma_fitted": "Forma-modellen har skalats till {percent} så att den ryms på arbetsytan.",
   "layerling.saving": "Sparar…",
   "layerling.unsaved": "Osparade ändringar",
   "layerling.readonly": "Skrivbordet är skrivskyddat.",

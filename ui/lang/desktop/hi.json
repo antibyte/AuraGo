@@ -540,6 +540,7 @@
   "layerling.source": "स्रोत कोड",
   "layerling.loading": "CAD संपादक लोड हो रहा है…",
   "layerling.ready": "तैयार",
+  "layerling.forma_fitted": "Forma मॉडल को कार्यस्थल में फ़िट करने के लिए {percent} तक छोटा किया गया।",
   "layerling.saving": "सहेजा जा रहा है…",
   "layerling.unsaved": "बिना सहेजे बदलाव",
   "layerling.readonly": "डेस्कटॉप केवल पढ़ने के लिए है।",

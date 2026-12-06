@@ -540,6 +540,7 @@
   "layerling.source": "Kod źródłowy",
   "layerling.loading": "Ładowanie edytora CAD…",
   "layerling.ready": "Gotowe",
+  "layerling.forma_fitted": "Model Forma zmniejszono do {percent}, aby zmieścił się na płaszczyźnie roboczej.",
   "layerling.saving": "Zapisywanie…",
   "layerling.unsaved": "Niezapisane zmiany",
   "layerling.readonly": "Pulpit jest tylko do odczytu.",

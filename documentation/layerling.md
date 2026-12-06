@@ -15,9 +15,10 @@ File dialogs remain available. Use **Exit fullscreen** or **Esc** to return.
 ## Files
 
 In Forma Studio, select a saved revision and choose **Open in Layerling**.
-The model opens in its own window as STL geometry scaled to millimetres.
-Review the print setup and save when ready. Opening it leaves existing
-Layerling scenes and the original Forma model unchanged.
+The model opens in its own window in millimetres. Layerling fits oversized
+copies to the workplane's width and depth with uniform scaling and reports
+the applied percentage. Use Undo in the editor to return to the original
+dimensions. Review the print setup and save when ready.
 
 Save projects as `.lyl`; this is the unchanged Layerling project format.
 The suggested folder is `Documents/Layerling`, created on the first save.

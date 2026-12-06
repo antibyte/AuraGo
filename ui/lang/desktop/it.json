@@ -540,6 +540,7 @@
   "layerling.source": "Codice sorgente",
   "layerling.loading": "Caricamento dell’editor CAD…",
   "layerling.ready": "Pronto",
+  "layerling.forma_fitted": "Modello Forma ridimensionato al {percent} per adattarlo al piano di lavoro.",
   "layerling.saving": "Salvataggio…",
   "layerling.unsaved": "Modifiche non salvate",
   "layerling.readonly": "Il desktop è di sola lettura.",

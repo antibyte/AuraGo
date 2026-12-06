@@ -540,6 +540,7 @@
   "layerling.source": "Code source",
   "layerling.loading": "Chargement de l’éditeur CAO…",
   "layerling.ready": "Prêt",
+  "layerling.forma_fitted": "Modèle Forma redimensionné pour le plan de travail ({percent}).",
   "layerling.saving": "Enregistrement…",
   "layerling.unsaved": "Modifications non enregistrées",
   "layerling.readonly": "Le bureau est en lecture seule.",
