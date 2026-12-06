@@ -1,15 +1,21 @@
-"""Salt flat scenery: crystal cluster, landed flying saucer, six-wheel rover and a claim flag (MIT, AuraGo contributors).
+"""Salt flat scenery: crystal cluster, landed flying saucer, six-wheel rover, a claim flag, a salt conveyor, a wind turbine, a wind pump and a stack of salt sacks (MIT, AuraGo contributors).
 
 Pastel crystals, a silver saucer with magenta rim lights and a sunbathing alien, a white-and-gold rover.
 The saucer rests on three legs with 3 m of clearance under the belly (a cow fits) and carries a
-``beam_emitter`` empty under its hull. Props stand at y=0, front toward +X.
+``beam_emitter`` empty under its hull. The turbine's and the wind pump's ``rotor`` are child nodes with
+their pivot on the hub, axle along X (spin them around X). Props stand at y=0, front toward +X. The
+conveyor spans the road along Z (see ``bridge_parts``).
 """
 
 import math
 
 from . import scenery_a_common as c
+from .bridges_a import salt_conveyor
 from .core import Model
+from .life_props_a import WINDPUMP_HUB, salt_bag_stack, salt_windpump, windpump_rotor
+from .structures_a import wind_rotor, wind_turbine
 from .shapes import box, cylinder, cylinder_x, cylinder_z, ellipsoid, loft, revolve, sphere, strut, xf
+from .toy import install_name_hook
 
 SALT_WHITE = "#f4f2ff"
 
@@ -160,10 +166,16 @@ def geyser_pool():
 
 def build():
     c.ensure_materials()
+    install_name_hook()   # two rotors in one file: "salt_windpump|rotor" is exported as the node "rotor"
     model = Model("scenery-salt")
-    for name, piece in (("salt_crystal", salt_crystal()), ("ufo", ufo()), ("rover", rover()), ("flag", flag()), ("radar_dome", radar_dome()), ("geyser_pool", geyser_pool())):
+    for name, piece in (("salt_crystal", salt_crystal()), ("ufo", ufo()), ("rover", rover()), ("flag", flag()), ("radar_dome", radar_dome()), ("geyser_pool", geyser_pool()),
+         ("salt_conveyor", salt_conveyor(c.Piece("salt_conveyor"))), ("salt_bag_stack", salt_bag_stack(c.Piece("salt_bag_stack")))):
         piece.bake(ao_height=2.4)
         root = model.mesh("prop-" + name, piece.items())
         if name == "ufo":
             model.empty("beam_emitter", (0.0, 3.1, 0.0), parent=root)
+    root = model.mesh("prop-wind_turbine", wind_turbine(c.Piece("wind_turbine")).bake(ao_height=2.4).items())
+    model.mesh("rotor", wind_rotor(c.Piece("rotor")).items(), parent=root, location=(2.9, 28.9, 0.0))
+    root = model.mesh("prop-salt_windpump", salt_windpump(c.Piece("salt_windpump")).bake(ao_height=2.4).items())
+    model.mesh("salt_windpump|rotor", windpump_rotor(c.Piece("rotor")).items(), parent=root, location=WINDPUMP_HUB)
     return model

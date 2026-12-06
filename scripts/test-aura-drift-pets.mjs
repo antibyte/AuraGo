@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { loadSim } from './aura-drift-sim-loader.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const AD = loadSim(['look', 'terrain', 'props', 'pet-decor']);
+const AD = loadSim(['look', 'terrain', 'bridges', 'props', 'pet-decor']);
 const manifest = JSON.parse(readFileSync(path.join(root, 'ui/3d/aura-drift/v1/manifest.json'), 'utf8'));
 const tracks = AD.TRACKS.map(t => AD.buildTrack(t)).concat([AD.buildTrack(AD.dailyTrack(20261113))]);
 const retired = ['mcp', 'snoopy', 'wall-e', 'webbi'];

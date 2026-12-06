@@ -1,17 +1,20 @@
-"""Metro scenery: three night skyscrapers, a roadside poster stand, a street lamp, a food truck and a taxi (MIT, AuraGo contributors).
+"""Metro scenery: three night skyscrapers, a roadside poster stand, a street lamp, a food truck, a taxi, an elevated railway, a Ferris wheel, a steam vent and a bus stop (MIT, AuraGo contributors).
 
 Deep indigo towers with grids of emissive windows (warm, cyan, pink) and neon strips, so bloom makes the
 city sing. The poster stand is node ``prop-billboard`` with a UV-mapped child ``face`` (the runtime
 paints a poster on it). Comic touches: a hot-dog sign on the food truck and a pigeon on the lamp.
-Props stand at y=0, front toward +X.
+Props stand at y=0, front toward +X. The viaduct spans the road along Z (see ``bridge_parts``).
 """
 
 import math
 
 from . import scenery_b_common as c
+from .bridges_b import metro_viaduct
 from .core import Model
+from .life_props_b import metro_bus_stop, metro_steam_vent
 from .polish_props import holo_arrow
 from .scenery_metro_b import arcade_kiosk, metro_entrance
+from .structures_b import ferris_wheel
 from .shapes import box, cylinder, cylinder_x, cylinder_z, ellipsoid, revolve, revolve_x, sphere, strut, xf
 
 NAVY = "#252b55"
@@ -303,6 +306,10 @@ def build():
         ("metro_entrance", metro_entrance()),
         ("arcade_kiosk", arcade_kiosk()),
         ("holo_arrow", holo_arrow(c.Piece("holo_arrow"))),
+        ("metro_viaduct", metro_viaduct(c.Piece("metro_viaduct"))),
+        ("ferris_wheel", ferris_wheel(c.Piece("ferris_wheel"))),
+        ("metro_steam_vent", metro_steam_vent(c.Piece("metro_steam_vent"))),
+        ("metro_bus_stop", metro_bus_stop(c.Piece("metro_bus_stop"))),
     ):
         piece.bake(ao_height=3.0 if name.startswith("skyscraper") else 2.2, strength=0.3)
         model.mesh("prop-" + name, piece.items())

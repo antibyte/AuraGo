@@ -1,14 +1,19 @@
-"""Industry scenery: twin silos, a banded smokestack, a pipe run, a forklift and a transmission pylon (MIT, AuraGo contributors).
+"""Industry scenery: twin silos, a banded smokestack, a pipe run, a forklift, a transmission pylon, a pipe bridge, a gasometer, a concrete mixer and a drum stack (MIT, AuraGo contributors).
 
 Steel blue, concrete grey, hazard yellow and rust orange. Red beacons and amber lamps are emissive
 so bloom lights the plant at dusk. Comic touches: rubber ducks on the forklift pallet and a duck
-weather vane on the silo, a smoke ring above the stack. Props stand at y=0, front toward +X.
+weather vane on the silo, a smoke ring above the stack. The mixer's ``rotor`` (the drum) is a child
+node with its pivot on the drum axis, axle along X (spin it around X). Props stand at y=0, front
+toward +X. The pipe bridge spans the road along Z (see ``bridge_parts``).
 """
 
 import math
 
 from . import scenery_b_common as c
+from .bridges_b import pipe_bridge
 from .core import Model
+from .life_props_b import MIXER_HUB, industry_barrel_stack, industry_mixer, mixer_rotor
+from .structures_b import gasometer
 from .shapes import box, cylinder, cylinder_x, ellipsoid, revolve, sphere, strut, torus, xf
 
 STEEL = "#5b7fa6"
@@ -235,7 +240,10 @@ def chem_tank():
 def build():
     c.ensure_materials()
     model = Model("scenery-industry")
-    for name, piece in (("silo", silo()), ("smokestack", smokestack()), ("pipes", pipes()), ("forklift", forklift()), ("pylon", pylon()), ("cooling_tower", cooling_tower()), ("chem_tank", chem_tank())):
+    for name, piece in (("silo", silo()), ("smokestack", smokestack()), ("pipes", pipes()), ("forklift", forklift()), ("pylon", pylon()), ("cooling_tower", cooling_tower()), ("chem_tank", chem_tank()),
+         ("pipe_bridge", pipe_bridge(c.Piece("pipe_bridge"))), ("gasometer", gasometer(c.Piece("gasometer"))), ("industry_barrel_stack", industry_barrel_stack(c.Piece("industry_barrel_stack")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
+    root = model.mesh("prop-industry_mixer", industry_mixer(c.Piece("industry_mixer")).bake().items())
+    model.mesh("rotor", mixer_rotor(c.Piece("rotor")).items(), parent=root, location=MIXER_HUB)
     return model

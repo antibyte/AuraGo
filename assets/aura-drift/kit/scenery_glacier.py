@@ -1,14 +1,18 @@
-"""Glacier scenery: ice block, ice arch, frosted snow pine, igloo and a research station (MIT, AuraGo contributors).
+"""Glacier scenery: ice block, ice arch, frosted snow pine, igloo, a research station, a research gantry, a radio mast, a hot spring and route markers (MIT, AuraGo contributors).
 
 Cold cyan and teal ice with white snow, warm orange paint and lit windows for contrast. Comic touch:
 a penguin-shaped weather vane (with a red scarf) on the research station and a rubber-duck-free
-snowmobile parked at the door. Props stand at y=0, front toward +X.
+snowmobile parked at the door. ``flag_markers`` starts with ``flag``, so the runtime sways it like a
+flag. Props stand at y=0, front toward +X. The gantry spans the road along Z (see ``bridge_parts``).
 """
 
 import math
 
 from . import scenery_b_common as c
+from .bridges_b import glacier_bridge
 from .core import Model
+from .life_props_b import flag_markers, glacier_hot_spring
+from .structures_b import radio_mast
 from .shapes import arc_band, box, cylinder, cylinder_x, cylinder_z, ellipsoid, extrude_z, revolve, revolve_x, sphere, strut, torus, xf
 from .weather_props import snow_fence
 
@@ -255,7 +259,8 @@ def snow_cat():
 def build():
     c.ensure_materials()
     model = Model("scenery-glacier")
-    for name, piece in (("ice_block", ice_block()), ("ice_arch", ice_arch()), ("snow_pine", snow_pine()), ("igloo", igloo()), ("research_station", station()), ("ice_spire", ice_spire()), ("snow_cat", snow_cat()), ("snow_fence", snow_fence(c.Piece("snow_fence")))):
+    for name, piece in (("ice_block", ice_block()), ("ice_arch", ice_arch()), ("snow_pine", snow_pine()), ("igloo", igloo()), ("research_station", station()), ("ice_spire", ice_spire()), ("snow_cat", snow_cat()), ("snow_fence", snow_fence(c.Piece("snow_fence"))),
+         ("glacier_bridge", glacier_bridge(c.Piece("glacier_bridge"))), ("radio_mast", radio_mast(c.Piece("radio_mast"))), ("glacier_hot_spring", glacier_hot_spring(c.Piece("glacier_hot_spring"))), ("flag_markers", flag_markers(c.Piece("flag_markers")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
     return model

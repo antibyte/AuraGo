@@ -80,7 +80,7 @@ function packContract() {
 }
 
 /* ---- simulation ------------------------------------------------------------------------- */
-const AD = loadSim(['look', 'terrain', 'scenery', 'props', 'pet-decor', 'landmarks']);
+const AD = loadSim(['look', 'terrain', 'scenery', 'bridges', 'props', 'pet-decor', 'landmarks']);
 const authored = AD.TRACKS.map(m => AD.buildTrack(m));
 const daily = [20261106, 777, 5, 424242].map(seed => AD.buildTrack(AD.dailyTrack(seed)));
 const all = authored.concat(daily);

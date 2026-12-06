@@ -17,6 +17,10 @@ PROPS = {
         "hay_barn": {"tags": ["hero"]},
         "trail_marker": {"tags": ["scatter"]},
         "snow_gauge": {"tags": ["scatter"]},
+        "alpine_bridge": {"tags": ["hero", "tall"]},
+        "summit_cross": {"tags": ["hero", "tall", "far"]},
+        "alpine_campfire": {"tags": []},
+        "alpine_signpost": {"tags": ["scatter"]},
     },
     "desert": {
         "cactus_a": {"tags": ["scatter"]},
@@ -29,6 +33,10 @@ PROPS = {
         "palm_oasis": {"tags": ["hero", "tall"]},
         "sunshade": {"tags": []},
         "anemometer": {"tags": ["tall"]},
+        "aqueduct": {"tags": ["hero", "tall"]},
+        "adobe_house": {"tags": ["hero", "tall"]},
+        "desert_noria": {"tags": ["hero", "tall"]},
+        "desert_market_stall": {"tags": []},
     },
     "harbour": {
         "container_stack": {"tags": ["hero"]},
@@ -40,6 +48,10 @@ PROPS = {
         "buoy_cluster": {"tags": ["scatter", "tall"]},
         "signal_mast": {"tags": ["tall"]},
         "storm_lantern": {"tags": ["tall"]},
+        "harbour_bridge": {"tags": ["hero", "tall"]},
+        "harbour_tower": {"tags": ["hero", "tall", "far"]},
+        "harbour_cargo_ship": {"tags": ["hero", "tall", "far"]},
+        "harbour_crate_pile": {"tags": []},
     },
     "salt": {
         "salt_crystal": {"tags": ["scatter"]},
@@ -48,5 +60,9 @@ PROPS = {
         "flag": {"tags": ["scatter", "tall"]},
         "radar_dome": {"tags": ["hero", "tall", "far"]},
         "geyser_pool": {"tags": ["hero"]},
+        "salt_conveyor": {"tags": ["hero", "tall"]},
+        "wind_turbine": {"tags": ["hero", "tall", "far"]},
+        "salt_windpump": {"tags": ["hero", "tall"]},
+        "salt_bag_stack": {"tags": []},
     },
 }

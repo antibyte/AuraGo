@@ -1,13 +1,17 @@
-"""Alpine scenery: two pines, two boulders, a timber chalet with a gnome and a cable-car pylon (MIT, AuraGo contributors).
+"""Alpine scenery: two pines, two boulders, a timber chalet with a gnome, a cable-car pylon, a covered bridge and a summit cross (MIT, AuraGo contributors).
 
 Golden-hour toy palette: deep teal-green pines with snow tips, blue-grey rocks with snow caps,
-a red-roofed chalet. Props stand at y=0, footprint centred, front toward +X.
+a red-roofed chalet. Props stand at y=0, footprint centred, front toward +X. The bridge spans
+the road along Z (see ``bridge_parts``).
 """
 
 import math
 
 from . import scenery_a_common as c
+from .bridges_a import alpine_bridge
 from .core import Model
+from .life_props_a import alpine_campfire, alpine_signpost
+from .structures_a import summit_cross
 from .polish_props import trail_marker
 from .weather_props import snow_gauge
 from .shapes import box, cylinder, cylinder_z, extrude_z, revolve, sphere, strut, xf
@@ -218,7 +222,8 @@ def build():
     c.ensure_materials()
     model = Model("scenery-alpine")
     for name, piece in (("pine_a", pine_a()), ("pine_b", pine_b()), ("rock_a", rock_a()), ("rock_b", rock_b()), ("chalet", chalet()), ("cablecar_pylon", cablecar_pylon()), ("flower_meadow", flower_meadow()), ("hay_barn", hay_barn()), ("trail_marker", trail_marker(c.Piece("trail_marker"))),
-         ("snow_gauge", snow_gauge(c.Piece("snow_gauge")))):
+         ("snow_gauge", snow_gauge(c.Piece("snow_gauge"))), ("alpine_bridge", alpine_bridge(c.Piece("alpine_bridge"))), ("summit_cross", summit_cross(c.Piece("summit_cross"))),
+         ("alpine_campfire", alpine_campfire(c.Piece("alpine_campfire"))), ("alpine_signpost", alpine_signpost(c.Piece("alpine_signpost")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
     return model

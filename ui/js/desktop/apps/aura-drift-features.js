@@ -297,7 +297,8 @@
     function findSpiderSpot(track) {
         const length = track.length;
         const fs = AD.createFeatures(track, track.seed, { spider: false, zombie: false, crates: false, destructibles: false });
-        const furniture = typeof AD.furnitureProps === 'function' ? AD.furnitureProps(track) : [];
+        /* The bridges are placed once the spot is known and keep clear of it, so the spider does not see them here. */
+        const furniture = typeof AD.furnitureProps === 'function' ? AD.furnitureProps(track, { bridges: false }) : [];
         const clear = s => wrapDist(s, 0, length) >= 150 &&
             fs.crossings.every(c => wrapDist(c.s, s, length) >= 200) &&
             fs.ramps.every(r => wrapDist(r.s, s, length) >= 150) &&

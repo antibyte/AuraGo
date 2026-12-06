@@ -69,16 +69,22 @@ FILES['shared.glb'] = {
   maxBytes: Math.floor(1.75 * MIB),
 };
 const SCENERY = {
-  alpine: ['pine_a', 'pine_b', 'rock_a', 'rock_b', 'chalet', 'cablecar_pylon', 'flower_meadow', 'hay_barn', 'trail_marker', 'snow_gauge'],
-  desert: ['cactus_a', 'cactus_b', 'boulder', 'mesa_rock', 'water_tower', 'windmill_pump', 'rock_arch', 'palm_oasis', 'sunshade', 'anemometer'],
-  harbour: ['container_stack', 'crane', 'lighthouse', 'fishing_boat', 'neon_sign', 'tugboat', 'buoy_cluster', 'signal_mast', 'storm_lantern'],
-  salt: ['salt_crystal', 'ufo', 'rover', 'flag', 'radar_dome', 'geyser_pool'],
-  forest: ['oak', 'birch', 'mushroom_cluster', 'log_pile', 'hunting_hide', 'fern_glade', 'watermill'],
-  industry: ['silo', 'smokestack', 'pipes', 'forklift', 'pylon', 'cooling_tower', 'chem_tank'],
-  glacier: ['ice_block', 'ice_arch', 'snow_pine', 'igloo', 'research_station', 'ice_spire', 'snow_cat', 'snow_fence'],
-  metro: ['skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'billboard', 'street_lamp', 'food_truck', 'taxi', 'metro_entrance', 'arcade_kiosk', 'holo_arrow'],
+  alpine: ['pine_a', 'pine_b', 'rock_a', 'rock_b', 'chalet', 'cablecar_pylon', 'flower_meadow', 'hay_barn', 'trail_marker', 'snow_gauge', 'alpine_bridge', 'summit_cross', 'alpine_campfire', 'alpine_signpost'],
+  desert: ['cactus_a', 'cactus_b', 'boulder', 'mesa_rock', 'water_tower', 'windmill_pump', 'rock_arch', 'palm_oasis', 'sunshade', 'anemometer', 'aqueduct', 'adobe_house', 'desert_noria', 'desert_market_stall'],
+  harbour: ['container_stack', 'crane', 'lighthouse', 'fishing_boat', 'neon_sign', 'tugboat', 'buoy_cluster', 'signal_mast', 'storm_lantern', 'harbour_bridge', 'harbour_tower', 'harbour_cargo_ship', 'harbour_crate_pile'],
+  salt: ['salt_crystal', 'ufo', 'rover', 'flag', 'radar_dome', 'geyser_pool', 'salt_conveyor', 'wind_turbine', 'salt_windpump', 'salt_bag_stack'],
+  forest: ['oak', 'birch', 'mushroom_cluster', 'log_pile', 'hunting_hide', 'fern_glade', 'watermill', 'forest_bridge', 'lookout_tower', 'forest_sawmill', 'forest_woodcart'],
+  industry: ['silo', 'smokestack', 'pipes', 'forklift', 'pylon', 'cooling_tower', 'chem_tank', 'pipe_bridge', 'gasometer', 'industry_mixer', 'industry_barrel_stack'],
+  glacier: ['ice_block', 'ice_arch', 'snow_pine', 'igloo', 'research_station', 'ice_spire', 'snow_cat', 'snow_fence', 'glacier_bridge', 'radio_mast', 'glacier_hot_spring', 'flag_markers'],
+  metro: ['skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'billboard', 'street_lamp', 'food_truck', 'taxi', 'metro_entrance', 'arcade_kiosk', 'holo_arrow', 'metro_viaduct', 'ferris_wheel', 'metro_steam_vent', 'metro_bus_stop'],
 };
-const SCENERY_CHILDREN = { desert: { 'prop-windmill_pump': ['rotor'] }, metro: { 'prop-billboard': ['face'] } };
+const SCENERY_CHILDREN = {
+  desert: { 'prop-windmill_pump': ['rotor'], 'prop-desert_noria': ['rotor'] },
+  salt: { 'prop-wind_turbine': ['rotor'], 'prop-salt_windpump': ['rotor'] },
+  forest: { 'prop-forest_sawmill': ['rotor'] },
+  industry: { 'prop-industry_mixer': ['rotor'] },
+  metro: { 'prop-billboard': ['face'] },
+};
 for (const [biome, props] of Object.entries(SCENERY)) {
   FILES[`scenery-${biome}.glb`] = {
     kind: 'scenery',

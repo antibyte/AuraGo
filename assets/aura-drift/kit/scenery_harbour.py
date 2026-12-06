@@ -1,14 +1,19 @@
-"""Harbour scenery: container stack, portal crane, lighthouse with a rubber duck, fishing boat, neon sign (MIT, AuraGo contributors).
+"""Harbour scenery: container stack, portal crane, lighthouse with a rubber duck, fishing boat, neon sign, a truss bridge, a control tower, a cargo ship and a crate pile (MIT, AuraGo contributors).
 
 Saturated dock palette (container primaries, hazard-yellow crane, red-white lighthouse) with warm
-glow windows. The boat and the sign live in ``scenery_harbour_b``. Props stand at y=0, front toward +X.
+glow windows. The boats and the ship float on the water (the runtime sinks them by their draft); the
+boat and the sign live in ``scenery_harbour_b``. Props stand at y=0, front toward +X.
+The truss bridge spans the road along Z (see ``bridge_parts``).
 """
 
 import math
 
 from . import scenery_a_common as c
+from .bridges_a import harbour_bridge
 from .core import Model
+from .life_props_a import harbour_cargo_ship, harbour_crate_pile
 from .polish_props import signal_mast
+from .structures_a import harbour_tower
 from .weather_props import storm_lantern
 from .scenery_harbour_b import buoy_cluster, fishing_boat, neon_sign, tugboat
 from .shapes import box, cylinder, ellipsoid, revolve, sphere, strut, xf
@@ -142,7 +147,8 @@ def build():
     c.ensure_materials()
     model = Model("scenery-harbour")
     for name, piece in (("container_stack", container_stack()), ("crane", crane()), ("lighthouse", lighthouse()), ("fishing_boat", fishing_boat()), ("neon_sign", neon_sign()), ("tugboat", tugboat()), ("buoy_cluster", buoy_cluster()), ("signal_mast", signal_mast(c.Piece("signal_mast"))),
-         ("storm_lantern", storm_lantern(c.Piece("storm_lantern")))):
+         ("storm_lantern", storm_lantern(c.Piece("storm_lantern"))), ("harbour_bridge", harbour_bridge(c.Piece("harbour_bridge"))), ("harbour_tower", harbour_tower(c.Piece("harbour_tower"))),
+         ("harbour_cargo_ship", harbour_cargo_ship(c.Piece("harbour_cargo_ship"))), ("harbour_crate_pile", harbour_crate_pile(c.Piece("harbour_crate_pile")))):
         piece.bake(ao_height=2.6 if name != "crane" else 3.5)
         model.mesh("prop-" + name, piece.items())
     return model

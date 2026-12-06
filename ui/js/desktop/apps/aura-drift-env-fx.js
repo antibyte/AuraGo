@@ -11,7 +11,7 @@
     const clamp = AD.clamp;
     const WATER_Y = typeof AD.HARBOUR_WATER_Y === 'number' ? AD.HARBOUR_WATER_Y : -2.2;
     const SHADOW_CAPS = { low: 140, medium: 300, high: 560, ultra: 720 };
-    const NO_SHADOW = new Set(['gantry', 'inflatable_arch', 'road_sign', 'windsock', 'tugboat', 'fishing_boat', 'buoy_cluster', 'flower_meadow', 'fern_glade', 'geyser_pool']);
+    const NO_SHADOW = new Set(['gantry', 'inflatable_arch', 'road_sign', 'windsock', 'tugboat', 'fishing_boat', 'buoy_cluster', 'harbour_cargo_ship', 'flower_meadow', 'fern_glade', 'geyser_pool']);
     const BEAM_VERT = [
         'varying vec2 vUv; varying vec3 vNrm; varying vec3 vView;',
         'void main() {',
@@ -123,7 +123,7 @@
         const UP = new T.Vector3(0, 1, 0), tmpV = new T.Vector3(), tmpQ = new T.Quaternion(), tmpS = new T.Vector3(), tmpM = new T.Matrix4(), tmpC = new T.Color();
         const camQ = new T.Quaternion(), eyeV = new T.Vector3(), tgV = new T.Vector3(), tmpE = new T.Euler(0, 0, 0, 'YXZ');
         let shadowMesh = null, shadowList = [], lastShadowView = null;
-        let beacons = null, plumes = null, wakes = null, sparks = null, lampPools = null, lampCones = null, birds = null, mists = null;
+        let beacons = null, plumes = [], wakes = null, sparks = null, lampPools = null, lampCones = null, birds = null, mists = null, hovers = null;
         const rotators = [], gondolas = [], skyBeams = [], ringWaves = [];
         let fxCount = 0;
 
@@ -133,12 +133,18 @@
             for (const g of geos) g.dispose();
             mats.length = 0; geos.length = 0;
             shadowMesh = null; shadowList = []; lastShadowView = null;
-            beacons = plumes = wakes = sparks = lampPools = lampCones = birds = mists = null;
+            beacons = wakes = sparks = lampPools = lampCones = birds = mists = hovers = null; plumes = [];
             rotators.length = 0; gondolas.length = 0; skyBeams.length = 0; ringWaves.length = 0;
             fxCount = 0;
         }
 
         function propY(p) { return (p.gy || 0) + (p.footSink || 0); }
+
+        /* A point given in the model's own frame (front +X, up +Y, metres) in world space. */
+        function local(p, lx, ly, lz) {
+            const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0), k = p.sy || 1;
+            return { x: p.x + (lx * c + lz * s) * k, y: (p.gy || 0) + (p.groundOffset || 0) + ly * k, z: p.y + (-lx * s + lz * c) * k };
+        }
 
         function buildShadows() {
             const cap = SHADOW_CAPS[tier] || 480;
@@ -226,7 +232,7 @@
             im.frustumCulled = false; im.renderOrder = 15;
             im.instanceMatrix.setUsage(T.DynamicDrawUsage);
             root.add(im);
-            plumes = { mesh: im, items: items, opts: opts };
+            plumes.push({ mesh: im, items: items, opts: opts });
             fxCount += items.length;
         }
 
@@ -294,7 +300,7 @@
         }
 
         function mkBirdPool() {
-            if (tier === 'low' || !track || !track.length || ['alpine', 'forest', 'harbour', 'desert'].indexOf(biomeId) < 0) return;
+            if (tier === 'low' || !track || !track.length) return;
             const n = tier === 'medium' ? 8 : 14, rnd = seeded(AD.hashString('birds/' + biomeId)), items = [];
             const geo = ownGeo(new T.BufferGeometry());
             geo.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, -0.5, -1.35, 0.32, 0.25, 0, -0.05, 0.2, 0, 0, -0.5, 0, -0.05, 0.2, 1.35, 0.32, 0.25]), 3));
@@ -325,6 +331,22 @@
             root.add(im); mists = { mesh: im, items: items, baseOpacity: opacity }; fxCount += n;
         }
 
+        function mkHoverTraffic() {
+            /* Big city: light streaks of hover craft cruising above the avenue in both directions. */
+            if (tier === 'low' || !track || !track.length) return;
+            const n = tier === 'medium' ? 8 : 16, rnd = seeded(AD.hashString('hover/' + biomeId)), items = [];
+            const geo = ownGeo(new T.BoxGeometry(1, 1, 1));
+            const mat = ownMat(new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false, blending: T.AdditiveBlending }));
+            const im = new T.InstancedMesh(geo, mat, n);
+            im.frustumCulled = false; im.renderOrder = 16; im.instanceMatrix.setUsage(T.DynamicDrawUsage);
+            for (let i = 0; i < n; i++) {
+                /* Two lanes above the roadway; each craft keeps to the right of its own direction. */
+                items.push({ s: track.length * rnd(), dir: i % 2 ? -1 : 1, lane: 2.5 + rnd() * 5, up: 13 + rnd() * 22, sp: 24 + rnd() * 22, ph: rnd() * 6.28, sc: 1.8 + rnd() * 1.6 });
+                im.setColorAt(i, tmpC.set(i % 3 === 0 ? '#ff7ad0' : (i % 3 === 1 ? '#7cf4ff' : '#fff2c0')));
+            }
+            root.add(im); hovers = { mesh: im, items: items }; fxCount += n;
+        }
+
         function buildBiomeFx() {
             const beaconList = [], sparkPts = [];
             mkBirdPool();
@@ -332,13 +354,21 @@
                 addSunShafts('#ffd594', 7, 0.085);
                 buildChains('cablecar_pylon', 19.5, 4.2, '#4a525e', true);
                 mkMistPool('#fff3df', 0.14);
+                /* Campfires: a thin smoke column, embers and a flickering glow on the stones. */
+                const fires = placements.filter(p => p.name === 'alpine_campfire').map(p => local(p, 1.8, 1.1, 0.0));
+                mkPlumePool(fires, 5, { color: '#d9d4cc', opacity: 0.3, r0: 0.8, rise: 9, spread: 2.0, add: false, speed: 0.3 });
+                mkSparkPool(fires, '#ff8a2a', 42, 1.4, 3.4);
+                fires.forEach((f, i) => beaconList.push({ x: f.x, y: f.y + 0.2, z: f.z, col: '#ff9a3c', sz: 5.5, speed: 7.5, ph: i * 2.1 }));
             } else if (biomeId === 'desert') {
                 addSunShafts('#ffb970', 7, 0.09);
                 const dustPts = placements.filter(p => p.name === 'mesa_rock' || p.name === 'palm_oasis' || p.name === 'sunshade').slice(0, 10).map(p => ({ x: p.x, y: propY(p) + 0.5, z: p.y, r0: 4.5 }));
                 mkPlumePool(dustPts, 5, { color: '#dfb27a', opacity: 0.22, r0: 4.5, rise: 24, spread: 11, add: false, speed: 0.14 });
+                /* Noria: spray where the stream falls into the stone basin. */
+                const basins = placements.filter(p => p.name === 'desert_noria').map(p => local(p, 0.95, 0.75, -0.2));
+                mkPlumePool(basins, 4, { color: '#e4f6ff', opacity: 0.34, r0: 0.6, rise: 2.4, spread: 1.1, add: false, speed: 0.6 });
             } else if (biomeId === 'harbour') {
                 mkMistPool('#8ca8d4', 0.15);
-                const lanterns = placements.filter(p => p.name === 'storm_lantern');
+                const lanterns = placements.filter(p => p.name === 'storm_lantern'), funnels = [];
                 if (lanterns.length) {
                     const cGeo = ownGeo(new T.CylinderGeometry(0.24, 3.8, 6.2, 10, 1, true));
                     const cMat = mkBeamMat('#ffb85c', 0.12, 1.5);
@@ -373,8 +403,16 @@
                     } else if (p.name === 'crane') beaconList.push({ x: p.x, y: yBase + 22 * p.sy, z: p.y, col: '#ff5278', sz: 4.5, speed: 2.6, ph: p.x });
                     else if (p.name === 'signal_mast') beaconList.push({ x: p.x, y: yBase + 9.5 * p.sy, z: p.y, col: '#48f2ff', sz: 3.4, speed: 3.2, ph: p.y });
                     else if (p.name === 'storm_lantern') beaconList.push({ x: p.x, y: yBase + 5.2 * p.sy, z: p.y, col: '#ffcf7a', sz: 3.8, speed: 0.8, ph: p.x });
+                    else if (p.name === 'harbour_cargo_ship') {
+                        /* Funnel smoke, the pink masthead light and the green foremast light. */
+                        const funnel = local(p, 0.0, 11.9, -15.3), mast = local(p, 0.0, 13.2, -12.2), fore = local(p, 0.0, 10.4, 13.2);
+                        funnels.push({ x: funnel.x, y: funnel.y, z: funnel.z, r0: 1.5 * p.sy });
+                        beaconList.push({ x: mast.x, y: mast.y, z: mast.z, col: '#ff6fd0', sz: 4.2, speed: 2.2, ph: p.x });
+                        beaconList.push({ x: fore.x, y: fore.y, z: fore.z, col: '#5dff9a', sz: 3.2, speed: 1.4, ph: p.y });
+                    }
                 }
-                const boatList = placements.filter(p => p.name === 'tugboat' || p.name === 'fishing_boat' || p.name === 'buoy_cluster').slice(0, 64);
+                mkPlumePool(funnels.slice(0, 16), 5, { color: '#c9ced8', opacity: 0.3, r0: 1.5, rise: 16, spread: 4.5, add: false, speed: 0.22 });
+                const boatList = placements.filter(p => p.name === 'tugboat' || p.name === 'fishing_boat' || p.name === 'buoy_cluster' || p.name === 'harbour_cargo_ship').slice(0, 64);
                 if (boatList.length) {
                     const wgeo = ownGeo(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2));
                     const wmat = ownMat(new T.MeshBasicMaterial({ map: wakeMap, transparent: true, opacity: 0.42, depthWrite: false }));
@@ -405,6 +443,9 @@
                 mkMistPool('#e2f0cf', 0.17);
                 for (const p of placements) if ((p.name === 'fern_glade' || p.name === 'mushroom_cluster' || p.name === 'watermill') && sparkPts.length < 60) sparkPts.push({ x: p.x, y: propY(p) + 0.6, z: p.y });
                 mkSparkPool(sparkPts, '#d8ff66', 72, 5.5, 1.5);
+                /* Sawmills: sawdust hanging over the blade. */
+                const blades = placements.filter(p => p.name === 'forest_sawmill').map(p => local(p, 0.7, 2.3, 0.5));
+                mkPlumePool(blades, 4, { color: '#ead9b8', opacity: 0.3, r0: 0.7, rise: 6, spread: 2.2, add: false, speed: 0.32 });
             } else if (biomeId === 'industry') {
                 buildChains('pylon', 24.5, 3.8, '#8a95a5', false);
                 const steam = [];
@@ -422,6 +463,9 @@
                 }
                 mkPlumePool(steam.slice(0, 22), 7, { color: '#ffd4b0', opacity: 0.28, r0: 4.5, rise: 38, spread: 8, add: false, speed: 0.2 });
                 mkSparkPool(sparkPts, '#ff7d2a', 36, 7, 1.8);
+                /* Mixers: cement dust drifting off the discharge chute. */
+                const chutes = placements.filter(p => p.name === 'industry_mixer').map(p => local(p, 2.7, 1.9, 0.0));
+                mkPlumePool(chutes, 4, { color: '#d8d2c6', opacity: 0.32, r0: 0.8, rise: 6, spread: 2.4, add: false, speed: 0.36 });
             } else if (biomeId === 'glacier') {
                 mkMistPool('#c8e6ff', 0.16);
                 const camps = placements.filter(p => p.name === 'research_station' || p.name === 'igloo' || p.name === 'snow_cat').slice(0, 14);
@@ -439,6 +483,9 @@
                 }
                 const spinPts = placements.filter(p => p.name === 'ice_spire' || p.name === 'ice_arch').slice(0, 16).map(p => ({ x: p.x, y: propY(p) + 1.2, z: p.y, r0: 4.8 }));
                 mkPlumePool(spinPts, 4, { color: '#b8e4ff', opacity: 0.24, r0: 4.8, rise: 10, spread: 14, add: true, speed: 0.18 });
+                /* Hot springs: steam curling off the turquoise water. */
+                const springs = placements.filter(p => p.name === 'glacier_hot_spring').map(p => local(p, 0.0, 0.4, 0.0));
+                mkPlumePool(springs, 6, { color: '#ffffff', opacity: 0.34, r0: 2.0, rise: 7, spread: 3.0, add: false, speed: 0.26 });
                 for (const p of placements) if (p.name === 'ice_spire' && sparkPts.length < 40) sparkPts.push({ x: p.x, y: propY(p) + 3.0, z: p.y });
                 mkSparkPool(sparkPts, '#9ef4ff', 48, 5, 2.0);
             } else if (biomeId === 'metro') {
@@ -477,8 +524,17 @@
                 for (const p of placements) {
                     if (p.name === 'metro_entrance' || p.name === 'arcade_kiosk' || p.name === 'holo_arrow') {
                         beaconList.push({ x: p.x, y: propY(p) + 4.4, z: p.y, col: p.name === 'metro_entrance' ? '#ff58c6' : '#44f2ff', sz: 6.2, speed: 1.9, ph: p.x });
+                    } else if (p.name === 'metro_bus_stop') {
+                        /* The amber route display of the stop sign. */
+                        const d = local(p, 0.9, 2.45, 2.6);
+                        beaconList.push({ x: d.x, y: d.y, z: d.z, col: '#ffb23c', sz: 3.4, speed: 1.2, ph: p.y });
                     }
                 }
+                /* Street steam: the striped stack and the low vent pipe of every steam vent. */
+                const vents = [];
+                for (const p of placements) if (p.name === 'metro_steam_vent') vents.push(local(p, 0.0, 3.3, 0.0), local(p, 1.25, 1.05, 0.55));
+                mkPlumePool(vents, 6, { color: '#e6f0ff', opacity: 0.62, r0: 0.85, rise: 8, spread: 1.8, add: false, speed: 0.42 });
+                mkHoverTraffic();
             }
             mkBeaconPool(beaconList);
         }
@@ -530,7 +586,7 @@
                 }
                 if (wakes) {
                     for (let i = 0; i < wakes.list.length; i++) {
-                        const p = wakes.list[i], u = (t * 0.45 + i * 0.27) % 1, s = (p.r || 3) * (0.9 + 1.3 * u);
+                        const p = wakes.list[i], u = (t * 0.45 + i * 0.27) % 1, s = Math.min(p.r || 3, 12) * (0.9 + 1.3 * u);
                         tmpV.set(p.x, WATER_Y + 0.05, p.y); tmpQ.identity(); tmpS.set(s, 1, s);
                         tmpM.compose(tmpV, tmpQ, tmpS); wakes.mesh.setMatrixAt(i, tmpM);
                     }
@@ -547,6 +603,21 @@
                             tmpM.compose(tmpV, tmpQ, tmpS); birds.mesh.setMatrixAt(i, tmpM);
                         }
                         birds.mesh.instanceMatrix.needsUpdate = true;
+                    }
+                }
+                if (hovers) {
+                    hovers.mesh.visible = !reduced;
+                    if (!reduced) {
+                        const L = track.length;
+                        for (let i = 0; i < hovers.items.length; i++) {
+                            const h = hovers.items[i], s = (((h.s + h.dir * t * h.sp) % L) + L) % L, p = AD.pointAt(track, s);
+                            const fx = p.tx * h.dir, fz = p.ty * h.dir;
+                            tmpV.set(p.x - fz * h.lane, (p.z || 0) + h.up + Math.sin(t * 0.6 + h.ph) * 0.8, p.y + fx * h.lane);
+                            tmpE.set(0, Math.atan2(-fz, fx), 0);
+                            tmpQ.setFromEuler(tmpE); tmpS.set(h.sc * 3.4, h.sc * 0.55, h.sc * 0.8);
+                            tmpM.compose(tmpV, tmpQ, tmpS); hovers.mesh.setMatrixAt(i, tmpM);
+                        }
+                        hovers.mesh.instanceMatrix.needsUpdate = true;
                     }
                 }
                 if (mists) {
@@ -572,16 +643,16 @@
                     beacons.mesh.instanceMatrix.needsUpdate = true;
                     if (beacons.mesh.instanceColor) beacons.mesh.instanceColor.needsUpdate = true;
                 }
-                if (plumes) {
-                    const o = plumes.opts, gk = 1 + gust * 1.25;
-                    for (let i = 0; i < plumes.items.length; i++) {
-                        const it = plumes.items[i], u = (it.ph + t * o.speed) % 1;
+                for (const pl of plumes) {
+                    const o = pl.opts, gk = 1 + gust * 1.25;
+                    for (let i = 0; i < pl.items.length; i++) {
+                        const it = pl.items[i], u = (it.ph + t * o.speed) % 1;
                         const s = it.r0 * (1 + u * 2.4);
                         tmpV.set(it.x + it.drift * u * o.spread * gk, it.y + u * o.rise, it.z + o.spread * 0.4 * u * gk);
                         tmpS.set(s, s * 0.9, 1); tmpM.compose(tmpV, camQ, tmpS);
-                        plumes.mesh.setMatrixAt(i, tmpM);
+                        pl.mesh.setMatrixAt(i, tmpM);
                     }
-                    plumes.mesh.instanceMatrix.needsUpdate = true;
+                    pl.mesh.instanceMatrix.needsUpdate = true;
                 }
                 if (sparks) {
                     for (let i = 0; i < sparks.items.length; i++) {

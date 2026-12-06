@@ -87,6 +87,17 @@ interrupts the applause. Each audience reacts independently on the race clock.
 The weapon setting (Setup tab) switches pickups off in every mode that allows them. Time
 trial and Drift Attack never use weapons.
 
+Time trial shows a live **delta** under the sector boxes: the gap in seconds against a
+reference lap, green while ahead and red while behind, with a bar that grows from the centre.
+The reference is the running ghost when one is on track, otherwise the player's fastest
+completed lap of the race, so lap one has no delta and every later lap does. Both sides are
+measured from their own line crossing, which cancels the standing start of lap one. It is
+presentation only: the traces are sampled once per HUD render and never written back, and a
+lap becomes the reference only when it has samples and beats the stored time.
+
+Every result panel also carries the fastest forward speed of the race (`tally.topSpeed`,
+shown in km/h).
+
 ### Cars
 
 Power, mass, grip and drag are relative to Vektor (1.00). Each car has one quirk, shown in the
@@ -148,6 +159,17 @@ grandstands, hoardings, marshal posts, gnomes, stands and signs are placed with 
 height and not with the road level. `AD.propHeight` in `aura-drift-props.js` decides the height
 and the harbour's admissibility, `scripts/test-aura-drift-props.mjs` pins it for all eight tracks
 and the daily layouts.
+
+Bridges: every biome spans the road with a structure of its own - the alpine stone bridge, the
+desert aqueduct, the harbour truss bridge, the salt conveyor, the forest log bridge, the
+industrial pipe bridge, the glacier truss bridge and the metro viaduct. They are pure scenery:
+cars drive under the deck and nothing collides with it. The underside stays at least 12 m above
+the road surface, so the chase, high and bumper cameras (3.7 m, 8 m and 1.05 m) pass under it and
+the drone camera (46 m) above it. `AD.bridgeProps` in `aura-drift-bridges.js` places one or two
+per track over a straight, level piece of road, clear of the start line, curves, ramps, crossings,
+pads, the spider's loop and every other piece of furniture; `AD.bridgeSink` grounds the piers on
+the rendered terrain. The same test file pins the count, the span, the deck height, the grounded
+feet and the clearances.
 
 Animals run across the track at some crossings: cows (Alps, Salt Flats), llamas (Desert, Big
 City), crabs (Harbour), sheep (Forest, Industrial Zone) and penguins (Glacier). Sheep, penguins
@@ -309,7 +331,7 @@ weather motion are removed by reduced motion.
 
 - Runtime: `ui/js/vendor/aura-drift/three-runtime.js`, a three.js **0.186.1 (r186)** IIFE bundle
   (908 390 bytes, manifest and licence beside it in `ui/js/vendor/aura-drift/`).
-- Models: 20 GLB files, under 11 MiB in total (exact sizes in the manifest), under `ui/3d/aura-drift/v1`: eight cars, `items`,
+- Models: 20 GLB files, about 12.3 MiB in total (exact sizes in the manifest), under `ui/3d/aura-drift/v1`: eight cars, `items`,
   `track`, `animals`, `shared` props and eight biome scenery kits. `manifest.json` records
   per-file size, hash and car measurements; `LICENSE.txt` lists the licence. The models are made
   by `assets/aura-drift/generate.py` (Blender 5.2, deterministic output): chunky toy shapes with
@@ -326,6 +348,20 @@ weather motion are removed by reduced motion.
   plus an alpine snow gauge, a desert anemometer, a harbour storm lantern and a glacier drift
   fence in their biomes. All twelve new props are placed through `AD.SCATTER` bands or
   `AD.furnitureProps`, so they are visible rather than merely exported.
+  The structure round added sixteen more from `kit/bridges_a.py`, `kit/bridges_b.py`,
+  `kit/structures_a.py` and `kit/structures_b.py` (shared frame and parts in `kit/bridge_parts.py`):
+  one bridge per biome that spans the road and one tall roadside structure per biome - a summit
+  cross, an adobe house, a harbour tower, a wind turbine with a spinning rotor, a lookout tower,
+  a gasometer, a radio mast and a ferris wheel. The bridges are placed as furniture by
+  `aura-drift-bridges.js`, the structures through `AD.SCATTER` bands plus a far backdrop.
+  The life round added sixteen more from `kit/life_props_a.py` and `kit/life_props_b.py`, two per
+  biome: an alpine camp and trail signpost, a desert water wheel and market stall, a harbour
+  container ship and crate pile, a salt wind pump and sack stack, a forest sawmill and log cart, an
+  industrial mixer and drum stack, a glacier hot spring whose water glows turquoise at night, and
+  prayer-flag route markers, a metro steam vent and bus stop. Four of them carry a spinning `rotor`
+  child (water wheel, wind pump, saw blade, mixing drum), the flag markers sway in the wind, and the
+  container ship floats, bobs and carries a wake. All sixteen are placed through `AD.SCATTER` bands;
+  the ship also appears in the far backdrop.
 - Animated mascots: nine existing 3D pets decorate all eight environments, with six
   clear places per track. Pippin/Buddy greet racers in the Alps, Rexi/Zorbit in
   the desert, Punk/Purple Tentacle at the harbour, Zorbit/Purple Tentacle on the
@@ -372,7 +408,7 @@ weather motion are removed by reduced motion.
   rigid accessory joints, audience animation and placement bounds. Colours are baked into
   vertices; car budgets are 30000 triangles/1.25 MiB each, within the unchanged 18 MiB pack cap.
   The complete selection and reproduction checks are in `assets/aura-drift/README.md`.
-- Look: biome-aware PMREM reflections and golden-hour/nocturnal diorama lighting (`sun`/`hemi`/IBL react dynamically to weather dimming, glare and lightning), a dual-layer cumulus + cirrus sky shader with biome palette, tinted twinkling stars and harbour wave-crest glints, shadow maps by tier, macro-blended hillside textures (eliminating 32 m tiling repetition), road micro-relief `bumpMap`s, 3D beveled kerbs, instanced outer-corner apex chevrons, reflective `MeshPhysicalMaterial` puddles, weather (rain, snow, fog, haze) drawn in the sky, terrain and props, start-gantry lamps sorted left-to-right in sync with the HUD countdown, twin front projector headlight beams, ruby rear brake-light road bounce, reverse lights, softeis roof beacon, road underglow pools, exhaust backfire pops and sleek off-car wind ribbons + wingtip aero streaks. When motion effects are enabled, the chase camera adds subtle corner banking, boost surge and landing suspension dip alongside horizon-aligned post radial blur, car idle/upshift chassis response and outer-rim HUD speed lines. A quiet camera-relative mote layer gives each biome its own air (pollen, sand, sea spray, fireflies, embers, ice crystals, neon bokeh); it is scaled by the quality tier and switched off by reduced motion. Near misses, style banks, sector splits, cloak changes, bomb ticks and high-speed driving also have their own particle feedback. The weather round ties the effects to the conditions state: the sky shader crossfades between the two scheduled kinds, leans its precipitation with the gust, whitens the dome on a strike and briefly lifts the hemisphere light; the mote layer and the rain in the Canvas 2D view lean the same way, wet roads throw headlamp-lit spray and splash sounds, and a strike adds a full-screen flash plus a ground ring. Three further layers answer the player's own driving: rain leaves short-lived ripple rings, but only where `AD.sampleTrack` still finds tarmac around the camera; a drifting car carries a teal-to-turbo sigil on the road (radius follows the yaw rate, the palette the drift level, OVER_CORE the overdrive); a gust sweeps a broad wave of biome motes with leaves past the camera and hard braking above 30 units leaves glowing brake dust at the rear wheels.
+- Look: biome-aware PMREM reflections and golden-hour/nocturnal diorama lighting (`sun`/`hemi`/IBL react dynamically to weather dimming, glare and lightning), a dual-layer cumulus + cirrus sky shader with biome palette, tinted twinkling stars and harbour wave-crest glints, shadow maps by tier, macro-blended hillside textures (eliminating 32 m tiling repetition), road micro-relief `bumpMap`s, 3D beveled kerbs, instanced outer-corner apex chevrons, reflective `MeshPhysicalMaterial` puddles, weather (rain, snow, fog, haze) drawn in the sky, terrain and props, start-gantry lamps sorted left-to-right in sync with the HUD countdown, twin front projector headlight beams, ruby rear brake-light road bounce, reverse lights, softeis roof beacon, road underglow pools, exhaust backfire pops and sleek off-car wind ribbons + wingtip aero streaks. When motion effects are enabled, the chase camera adds subtle corner banking, boost surge and landing suspension dip alongside horizon-aligned post radial blur, car idle/upshift chassis response and outer-rim HUD speed lines. The radial blur grows with the distance from the focus point, so the car and the road ahead stay readable while the scenery at the sides streaks. A quiet camera-relative mote layer gives each biome its own air (pollen, sand, sea spray, fireflies, embers, ice crystals, neon bokeh); it is scaled by the quality tier and switched off by reduced motion. Near misses, style banks, sector splits, cloak changes, bomb ticks and high-speed driving also have their own particle feedback. The weather round ties the effects to the conditions state: the sky shader crossfades between the two scheduled kinds, leans its precipitation with the gust, whitens the dome on a strike and briefly lifts the hemisphere light; the mote layer and the rain in the Canvas 2D view lean the same way, wet roads throw headlamp-lit spray and splash sounds, and a strike adds a full-screen flash plus a ground ring. Three further layers answer the player's own driving: rain leaves short-lived ripple rings, but only where `AD.sampleTrack` still finds tarmac around the camera; a drifting car carries a teal-to-turbo sigil on the road (radius follows the yaw rate, the palette the drift level, OVER_CORE the overdrive); a gust sweeps a broad wave of biome motes with leaves past the camera and hard braking above 30 units leaves glowing brake dust at the rear wheels.
 - The 3D view needs WebGL2. Without it the game falls back to the Canvas 2D view.
 - On `auto`, a software GL renderer (the renderer string matches SwiftShader, llvmpipe or
   software) is rejected and the 2D view is used. An explicit graphics tier still accepts it.
@@ -670,10 +706,14 @@ The Desktop module loader loads the game modules and the three.js runtime (`ui/j
 FX atlas and shader definitions live in `aura-drift-fx-resources.js`; each FX instance
 creates and disposes its own atlas. The particle update and event mapping stay in `aura-drift-fx.js`.
 `aura-drift-env-fx.js` adds instanced ground contact shadows and biome optical highlights
-(sunbeams, circling sky birds, drifting valley mist ribbons, animated alpine cable-cars, harbour
+(sunbeams, circling sky birds in every biome, drifting valley mist ribbons, animated alpine cable-cars, harbour
 lighthouse beam, storm-lantern cones/pools and water wakes, salt UFO tractor beam and geysers,
 industry power lines and plumes, glacier floodlights, and metro street-lamp cones and sky
 searchlights), scaled by quality tier, reactive to `gust`/`wetness`, and frozen/hidden under reduced motion.
+The life round adds prop-bound effects: campfire smoke, embers and glow, spray under the desert water wheel,
+funnel smoke and mast lights on the container ship, sawdust over the sawmill blade, cement dust at the mixer,
+steam over the hot springs and the metro street vents, the amber route display of the bus stops, and hover
+craft cruising above the avenue in both directions.
 `window.AuraDriftApp.stats()` is a read-only per-window diagnostic: race state, time, speed,
 pause, quality, renderer kind and caches, post status and audio status.
 
@@ -763,6 +803,10 @@ What each group checks:
 - **Tricks, features, weapons, modes, world, props and banter** check the rule tables, the
   animal and crossing logic, weapon roulette and firing, mode rules (medals, sweeper, elimination,
   hot potato), world generation, prop placement and the banter lines.
+- **Bridges** (inside `test-aura-drift-props.mjs`) checks that every track carries one or two
+  bridges of its biome, that the piers stand outside the asphalt, that the deck keeps at least
+  12 m above the road surface, that every foot is grounded, dry and clear of furniture, and that
+  the bridges stay clear of the start line, curves, ramps, crossings and pads.
 - **Weather** checks the conditions contract: strikes only inside rain and snow, a per-biome storm
   bias, identical replays for one seed and different ones for another, grip never above the dry
   base, wetness that lingers after the sky clears, observed crossfades, and gust cues far enough

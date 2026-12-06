@@ -1,16 +1,21 @@
-"""Desert scenery: two cacti, a banded mesa, a water tower with a cowboy hat and a windmill pump (MIT, AuraGo contributors).
+"""Desert scenery: two cacti, a banded mesa, a water tower with a cowboy hat, a windmill pump, an aqueduct, an adobe house, a water wheel and a market stall (MIT, AuraGo contributors).
 
-Terracotta, ochre and sun-baked pastels with teal cacti. The windmill's ``rotor`` is a child node
-with its pivot on the hub, axle along X (spin it around X). Props stand at y=0, front toward +X.
+Terracotta, ochre and sun-baked pastels with teal cacti. The windmill's and the noria's ``rotor`` are
+child nodes with their pivot on the hub, axle along X (spin them around X). Props stand at y=0, front
+toward +X. The aqueduct spans the road along Z (see ``bridge_parts``).
 """
 
 import math
 
 from . import scenery_a_common as c
+from .bridges_a import aqueduct
 from .core import Model
+from .life_props_a import NORIA_HUB, desert_market_stall, desert_noria, noria_rotor
 from .polish_props import sunshade
+from .structures_a import adobe_house
 from .weather_props import anemometer
 from .shapes import box, cylinder, cylinder_x, ellipsoid, revolve, sphere, strut, xf
+from .toy import install_name_hook
 
 
 def capsule(r, h, seg=8):
@@ -197,11 +202,14 @@ def palm_oasis():
 
 def build():
     c.ensure_materials()
+    install_name_hook()   # two rotors in one file: "desert_noria|rotor" is exported as the node "rotor"
     model = Model("scenery-desert")
     for name, piece in (("cactus_a", cactus_a()), ("cactus_b", cactus_b()), ("boulder", boulder()), ("mesa_rock", mesa_rock()), ("water_tower", water_tower()), ("rock_arch", rock_arch()), ("palm_oasis", palm_oasis()), ("sunshade", sunshade(c.Piece("sunshade"))),
-         ("anemometer", anemometer(c.Piece("anemometer")))):
+         ("anemometer", anemometer(c.Piece("anemometer"))), ("aqueduct", aqueduct(c.Piece("aqueduct"))), ("adobe_house", adobe_house(c.Piece("adobe_house"))), ("desert_market_stall", desert_market_stall(c.Piece("desert_market_stall")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
     root = model.mesh("prop-windmill_pump", windmill_pump().bake().items())
     model.mesh("rotor", windmill_rotor().items(), parent=root, location=(1.55, 9.5, 0.0))
+    root = model.mesh("prop-desert_noria", desert_noria(c.Piece("desert_noria")).bake().items())
+    model.mesh("desert_noria|rotor", noria_rotor(c.Piece("rotor")).items(), parent=root, location=NORIA_HUB)
     return model

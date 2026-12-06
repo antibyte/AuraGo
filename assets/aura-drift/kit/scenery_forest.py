@@ -1,13 +1,18 @@
-"""Forest scenery: oak, birch, a gnome-door mushroom cluster, a log pile and a hunting hide (MIT, AuraGo contributors).
+"""Forest scenery: oak, birch, a gnome-door mushroom cluster, a log pile, a hunting hide, a log trestle bridge, a lookout tower, a sawmill and a timber cart (MIT, AuraGo contributors).
 
 Deep emerald and moss greens with a golden-birch accent, a huge fly-agaric with a gnome door (the
-comic touch) and a stilted hunting hide with a lit slit window. Props stand at y=0, front toward +X.
+comic touch) and a stilted hunting hide with a lit slit window. The sawmill's ``rotor`` (the saw
+blade) is a child node with its pivot on the arbor, axle along X (spin it around X). Props stand at
+y=0, front toward +X. The trestle bridge spans the road along Z (see ``bridge_parts``).
 """
 
 import math
 
 from . import scenery_b_common as c
+from .bridges_b import forest_bridge
 from .core import Model
+from .life_props_b import SAWMILL_HUB, forest_sawmill, forest_woodcart, sawmill_rotor
+from .structures_b import lookout_tower
 from .shapes import box, cylinder, cylinder_x, cylinder_z, ellipsoid, extrude_z, revolve, sphere, spline, strut, xf
 
 BARK = "#7a4a30"
@@ -244,7 +249,10 @@ def watermill():
 def build():
     c.ensure_materials()
     model = Model("scenery-forest")
-    for name, piece in (("oak", oak()), ("birch", birch()), ("mushroom_cluster", mushroom_cluster()), ("log_pile", log_pile()), ("hunting_hide", hunting_hide()), ("fern_glade", fern_glade()), ("watermill", watermill())):
+    for name, piece in (("oak", oak()), ("birch", birch()), ("mushroom_cluster", mushroom_cluster()), ("log_pile", log_pile()), ("hunting_hide", hunting_hide()), ("fern_glade", fern_glade()), ("watermill", watermill()),
+         ("forest_bridge", forest_bridge(c.Piece("forest_bridge"))), ("lookout_tower", lookout_tower(c.Piece("lookout_tower"))), ("forest_woodcart", forest_woodcart(c.Piece("forest_woodcart")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
+    root = model.mesh("prop-forest_sawmill", forest_sawmill(c.Piece("forest_sawmill")).bake().items())
+    model.mesh("rotor", sawmill_rotor(c.Piece("rotor")).items(), parent=root, location=SAWMILL_HUB)
     return model

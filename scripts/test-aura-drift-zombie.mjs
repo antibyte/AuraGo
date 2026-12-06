@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { loadSim } from './aura-drift-sim-loader.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const AD = loadSim(['look', 'terrain', 'scenery', 'props', 'pet-decor', 'landmarks']);
+const AD = loadSim(['look', 'terrain', 'scenery', 'bridges', 'props', 'pet-decor', 'landmarks']);
 const failures = [];
 function check(name, condition, detail) {
     if (condition) console.log('  ok  ' + name);

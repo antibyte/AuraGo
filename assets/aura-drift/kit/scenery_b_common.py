@@ -3,7 +3,8 @@
 Same recipe as scenery A (kept separate so the two authors never depend on each other): a ``Piece``
 collects shapes per material with a per-vertex colour gradient (dark at the base, lit tops) and a baked
 ground occlusion. Materials are ``prop`` (vertex colour only), six emissive ``glow_*`` colours for
-windows, neon strips and beacons, and ``poster`` for the roadside poster face (white, UVs 0 to 1).
+windows, neon strips and beacons, the dim ``glow_water`` for large glowing surfaces, and ``poster`` for
+the roadside poster face (white, UVs 0 to 1).
 """
 
 import math
@@ -24,6 +25,9 @@ SCENERY_MATERIALS = {
     "glow_green": ("#ffffff", 0.0, 0.4, "#7dff6a", 3.0, 1.0),
     "glow_red": ("#ffffff", 0.0, 0.4, "#ff2a1a", 3.0, 1.0),
     "glow_amber": ("#ffffff", 0.0, 0.4, "#ffa21f", 3.0, 1.0),
+    # Large glowing surfaces (the hot spring pool). The runtime multiplies every emissive by the biome's
+    # night glow, so a pool at neon strength burns out to a white blob; this one stays turquoise.
+    "glow_water": ("#ffffff", 0.0, 0.75, "#1ad9c4", 0.45, 1.0),
 }
 
 

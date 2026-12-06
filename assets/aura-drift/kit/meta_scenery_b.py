@@ -14,6 +14,10 @@ PROPS = {
         "hunting_hide": {"tags": []},
         "fern_glade": {"tags": ["scatter"]},
         "watermill": {"tags": ["hero", "tall"]},
+        "forest_bridge": {"tags": ["hero", "tall"]},
+        "lookout_tower": {"tags": ["hero", "tall", "far"]},
+        "forest_sawmill": {"tags": ["hero", "tall"]},
+        "forest_woodcart": {"tags": []},
     },
     "industry": {
         "silo": {"tags": ["hero", "tall"]},
@@ -23,6 +27,10 @@ PROPS = {
         "pylon": {"tags": ["tall"]},
         "cooling_tower": {"tags": ["hero", "tall", "far"]},
         "chem_tank": {"tags": ["hero"]},
+        "pipe_bridge": {"tags": ["hero", "tall"]},
+        "gasometer": {"tags": ["hero", "tall", "far"]},
+        "industry_mixer": {"tags": ["hero"]},
+        "industry_barrel_stack": {"tags": []},
     },
     "glacier": {
         "ice_block": {"tags": ["scatter"]},
@@ -33,6 +41,10 @@ PROPS = {
         "ice_spire": {"tags": ["scatter", "tall"]},
         "snow_cat": {"tags": ["hero"]},
         "snow_fence": {"tags": []},
+        "glacier_bridge": {"tags": ["hero", "tall"]},
+        "radio_mast": {"tags": ["hero", "tall", "far"]},
+        "glacier_hot_spring": {"tags": []},
+        "flag_markers": {"tags": []},
     },
     "metro": {
         "skyscraper_a": {"tags": ["tall"]},
@@ -45,5 +57,9 @@ PROPS = {
         "metro_entrance": {"tags": ["hero"]},
         "arcade_kiosk": {"tags": ["hero", "tall"]},
         "holo_arrow": {"tags": ["scatter"]},
+        "metro_viaduct": {"tags": ["hero", "tall"]},
+        "ferris_wheel": {"tags": ["hero", "tall", "far"]},
+        "metro_steam_vent": {"tags": []},
+        "metro_bus_stop": {"tags": []},
     },
 }

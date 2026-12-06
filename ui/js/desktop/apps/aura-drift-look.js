@@ -83,17 +83,37 @@
 
     function band(min, max, rate) { return { min: min, max: max, rate: rate }; }
     AD.SCATTER = {
-        alpine: { pine_a: band(10, 160, 3), pine_b: band(14, 180, 2), rock_a: band(8, 120, 1.2), rock_b: band(20, 200, 0.8), flower_meadow: band(8, 95, 1.4), chalet: band(40, 180, 0.08), hay_barn: band(28, 160, 0.09), cablecar_pylon: band(80, 260, 0.05), trail_marker: band(10, 70, 0.6), snow_gauge: band(14, 110, 0.35) },
-        desert: { cactus_a: band(8, 140, 1.6), cactus_b: band(12, 160, 1), boulder: band(9, 150, 0.9), mesa_rock: band(60, 400, 0.2), rock_arch: band(45, 320, 0.14), palm_oasis: band(26, 170, 0.1), water_tower: band(40, 200, 0.05), windmill_pump: band(30, 200, 0.08), sunshade: band(30, 160, 0.16), anemometer: band(16, 120, 0.22) },
-        harbour: { container_stack: band(12, 130, 0.95), crane: band(52, 220, 0.1), lighthouse: band(200, 300, 0.02), fishing_boat: band(42, 200, 0.16), tugboat: band(40, 190, 0.14), buoy_cluster: band(22, 140, 0.35), neon_sign: band(8, 52, 0.28), signal_mast: band(28, 180, 0.22), storm_lantern: band(9, 55, 0.45) },
-        salt: { salt_crystal: band(8, 200, 1.2), geyser_pool: band(22, 160, 0.12), radar_dome: band(45, 240, 0.06), rover: band(30, 200, 0.03), flag: band(15, 100, 0.1) },
-        forest: { oak: band(8, 120, 3), birch: band(10, 150, 2.5), fern_glade: band(7, 85, 1.6), mushroom_cluster: band(6, 40, 1), log_pile: band(10, 70, 0.2), hunting_hide: band(20, 80, 0.06), watermill: band(26, 130, 0.08) },
-        industry: { silo: band(20, 200, 0.2), smokestack: band(60, 300, 0.1), cooling_tower: band(55, 280, 0.09), chem_tank: band(18, 130, 0.16), pipes: band(10, 80, 0.4), forklift: band(12, 60, 0.1), pylon: band(40, 260, 0.1) },
-        glacier: { ice_block: band(8, 120, 1), ice_spire: band(12, 150, 0.85), ice_arch: band(30, 160, 0.1), snow_pine: band(10, 150, 1.8), igloo: band(20, 120, 0.06), snow_cat: band(16, 95, 0.09), research_station: band(80, 260, 0.03), snow_fence: band(12, 46, 0.5) },
+        alpine: { pine_a: band(10, 160, 3), pine_b: band(14, 180, 2), rock_a: band(8, 120, 1.2), rock_b: band(20, 200, 0.8), flower_meadow: band(8, 95, 1.4), chalet: band(40, 180, 0.08), hay_barn: band(28, 160, 0.09), cablecar_pylon: band(80, 260, 0.05), trail_marker: band(10, 70, 0.6), snow_gauge: band(14, 110, 0.35), summit_cross: band(24, 150, 0.05), alpine_campfire: band(14, 80, 0.07), alpine_signpost: band(8, 60, 0.3) },
+        desert: { cactus_a: band(8, 140, 1.6), cactus_b: band(12, 160, 1), boulder: band(9, 150, 0.9), mesa_rock: band(60, 400, 0.2), rock_arch: band(45, 320, 0.14), palm_oasis: band(26, 170, 0.1), water_tower: band(40, 200, 0.05), windmill_pump: band(30, 200, 0.08), sunshade: band(30, 160, 0.16), anemometer: band(16, 120, 0.22), adobe_house: band(30, 190, 0.07), desert_noria: band(26, 150, 0.07), desert_market_stall: band(16, 110, 0.18) },
+        harbour: { container_stack: band(12, 130, 0.95), crane: band(52, 220, 0.1), lighthouse: band(200, 300, 0.02), fishing_boat: band(42, 200, 0.16), tugboat: band(40, 190, 0.14), buoy_cluster: band(22, 140, 0.35), neon_sign: band(8, 52, 0.28), signal_mast: band(28, 180, 0.22), storm_lantern: band(9, 55, 0.45), harbour_tower: band(40, 200, 0.05), harbour_cargo_ship: band(46, 230, 0.045), harbour_crate_pile: band(9, 60, 0.5) },
+        salt: { salt_crystal: band(8, 200, 1.2), geyser_pool: band(22, 160, 0.12), radar_dome: band(45, 240, 0.06), rover: band(30, 200, 0.03), flag: band(15, 100, 0.1), wind_turbine: band(45, 260, 0.07), salt_windpump: band(22, 150, 0.06), salt_bag_stack: band(9, 70, 0.25) },
+        forest: { oak: band(8, 120, 3), birch: band(10, 150, 2.5), fern_glade: band(7, 85, 1.6), mushroom_cluster: band(6, 40, 1), log_pile: band(10, 70, 0.2), hunting_hide: band(20, 80, 0.06), watermill: band(26, 130, 0.08), lookout_tower: band(24, 150, 0.07), forest_sawmill: band(24, 130, 0.14), forest_woodcart: band(9, 70, 0.22) },
+        industry: { silo: band(20, 200, 0.2), smokestack: band(60, 300, 0.1), cooling_tower: band(55, 280, 0.09), chem_tank: band(18, 130, 0.16), pipes: band(10, 80, 0.4), forklift: band(12, 60, 0.1), pylon: band(40, 260, 0.1), gasometer: band(30, 190, 0.07), industry_mixer: band(22, 140, 0.07), industry_barrel_stack: band(9, 60, 0.3) },
+        glacier: { ice_block: band(8, 120, 1), ice_spire: band(12, 150, 0.85), ice_arch: band(30, 160, 0.1), snow_pine: band(10, 150, 1.8), igloo: band(20, 120, 0.06), snow_cat: band(16, 95, 0.12), research_station: band(80, 260, 0.06), snow_fence: band(12, 46, 0.5), radio_mast: band(40, 220, 0.06), glacier_hot_spring: band(18, 120, 0.17), flag_markers: band(8, 60, 0.45) },
         metro: {
             skyscraper_a: band(20, 95, 1.15), skyscraper_b: band(20, 95, 1.05), skyscraper_c: band(38, 170, 1.0), billboard: band(8, 30, 0.2),
-            street_lamp: band(6.5, 7.5, 1), food_truck: band(9, 28, 0.12), taxi: band(8, 28, 0.2), metro_entrance: band(10, 38, 0.16), arcade_kiosk: band(9, 34, 0.18), holo_arrow: band(30, 90, 0.35)
+            street_lamp: band(6.5, 7.5, 1), food_truck: band(9, 28, 0.12), taxi: band(8, 28, 0.2), metro_entrance: band(10, 38, 0.16), arcade_kiosk: band(9, 34, 0.18), holo_arrow: band(30, 90, 0.35),
+            ferris_wheel: band(30, 160, 0.05), metro_steam_vent: band(8, 40, 0.4), metro_bus_stop: band(8, 36, 0.2)
         }
+    };
+
+    /* Props whose features stand on the ground (pool water, fire pit) need level pads, and the scatter band rarely
+       hits one. A second deterministic pass with its own RNG tops them up; the main scatter stream stays untouched,
+       so every other placement keeps its position. */
+    AD.SCATTER_EXTRA = {
+        alpine: [{ name: 'alpine_campfire', min: 14, max: 80, want: 5 }],
+        glacier: [{ name: 'glacier_hot_spring', min: 18, max: 120, want: 6 }]
+    };
+    AD.scatterExtra = function (track, biomeId, out, tryPlace) {
+        for (const e of AD.SCATTER_EXTRA[biomeId] || []) {
+            const lr = AD.rng(AD.hashString(track.id + '/extra/' + e.name + '/' + track.seed));
+            let have = out.filter(p => p.name === e.name).length;
+            for (let i = 0; i < 1500 && have < e.want; i++) {
+                const s = lr() * track.length, dist = e.min + (e.max - e.min) * Math.pow(lr(), 1.45), sd = lr() < 0.5 ? -1 : 1, p = AD.pointAt(track, s), o = sd * (p.halfWidth + dist);
+                if (tryPlace(e.name, s, sd, dist, p.x + p.nx * o, p.y + p.ny * o, { minDist: e.min, yawR: lr(), scR: lr(), tint: lr() })) have++;
+            }
+        }
+        return out;
     };
 
     AD.ANIMAL_FOR_BIOME = {

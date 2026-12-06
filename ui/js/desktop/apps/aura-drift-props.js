@@ -13,31 +13,33 @@
     const CELL = 128;
     const DEF_META = { radius: 3, height: 6, tags: [] };
     const NATURAL = /^(pine|snow_pine|oak|birch|rock|cactus|salt_crystal|ice_block|ice_spire|mushroom|log_pile|mesa|flower_meadow|fern_glade|palm_oasis|geyser_pool)/;
-    const STRUCT_SET = new Set(['chalet', 'hay_barn', 'water_tower', 'windmill_pump', 'sunshade', 'container_stack', 'crane', 'radar_dome', 'rover', 'watermill', 'hunting_hide', 'silo', 'smokestack', 'cooling_tower', 'chem_tank', 'pipes', 'forklift', 'igloo', 'snow_cat', 'research_station', 'snow_fence', 'skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'food_truck', 'taxi', 'metro_entrance', 'arcade_kiosk', 'neon_sign', 'storm_lantern', 'signal_mast', 'holo_arrow']);
-    const FULL_SEP = new Set(['mesa_rock', 'rock_arch', 'ice_arch', 'chalet', 'hay_barn', 'palm_oasis', 'water_tower', 'windmill_pump', 'container_stack', 'crane', 'silo', 'cooling_tower', 'smokestack', 'research_station', 'igloo', 'skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'radar_dome', 'watermill', 'lighthouse']);
+    const STRUCT_SET = new Set(['chalet', 'hay_barn', 'water_tower', 'windmill_pump', 'sunshade', 'container_stack', 'crane', 'radar_dome', 'rover', 'watermill', 'hunting_hide', 'silo', 'smokestack', 'cooling_tower', 'chem_tank', 'pipes', 'forklift', 'igloo', 'snow_cat', 'research_station', 'snow_fence', 'skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'food_truck', 'taxi', 'metro_entrance', 'arcade_kiosk', 'neon_sign', 'storm_lantern', 'signal_mast', 'holo_arrow', 'summit_cross', 'adobe_house', 'harbour_tower', 'wind_turbine', 'lookout_tower', 'gasometer', 'radio_mast', 'ferris_wheel', 'desert_noria', 'salt_windpump', 'industry_mixer']);
+    const FULL_SEP = new Set(['mesa_rock', 'rock_arch', 'ice_arch', 'chalet', 'hay_barn', 'palm_oasis', 'water_tower', 'windmill_pump', 'container_stack', 'crane', 'silo', 'cooling_tower', 'smokestack', 'research_station', 'igloo', 'skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'radar_dome', 'watermill', 'lighthouse', 'summit_cross', 'adobe_house', 'harbour_tower', 'wind_turbine', 'lookout_tower', 'gasometer', 'radio_mast', 'ferris_wheel', 'desert_noria', 'salt_windpump', 'forest_sawmill', 'industry_mixer', 'harbour_cargo_ship', 'glacier_hot_spring']);
     const HUG_SET = new Set(['flower_meadow', 'fern_glade', 'mushroom_cluster', 'log_pile', 'salt_crystal', 'rock_a', 'ice_block', 'geyser_pool']);
-    const ARCH_ROCK = new Set(['rock_arch', 'ice_arch', 'mesa_rock', 'palm_oasis', 'geyser_pool', 'cablecar_pylon', 'pylon']);
-    const WATER_DRAFT = { tugboat: -0.26, fishing_boat: -0.88, buoy_cluster: -0.06, lighthouse: -0.35 };
+    const ARCH_ROCK = new Set(['rock_arch', 'ice_arch', 'mesa_rock', 'palm_oasis', 'geyser_pool', 'cablecar_pylon', 'pylon', 'forest_sawmill']);
+    const WATER_DRAFT = { tugboat: -0.26, fishing_boat: -0.88, buoy_cluster: -0.06, lighthouse: -0.35, harbour_cargo_ship: -1.3 };
+    /* Props whose features stand on the ground (pool water, fire pit, basin, wheels, pallet): the grounding rule sinks a prop to its lowest corner, so on a slope these would be buried. They only go where the sink stays small. */
+    const SINK_LIMIT = { alpine_campfire: -0.3, glacier_hot_spring: -0.25, desert_noria: -0.5, desert_market_stall: -0.5, forest_woodcart: -0.45, industry_barrel_stack: -0.45 };
 
     function band(min, max, rate, scale) { return { min: min, max: max, rate: rate, scale: scale || 1 }; }
     /* Extra far silhouettes beyond the SCATTER bands: tall heroes on the horizon (drawn out to 1.8 x propRadius). */
     const BACKDROP = {
-        alpine: { pine_a: band(170, 460, 1.4, 1.7), rock_b: band(220, 520, 0.7, 2.6), hay_barn: band(180, 420, 0.06, 1.5), cablecar_pylon: band(300, 700, 0.05, 1.4) },
-        desert: { mesa_rock: band(280, 900, 0.3, 2.4), rock_arch: band(220, 760, 0.18, 2.1), palm_oasis: band(180, 460, 0.06, 1.6), windmill_pump: band(160, 500, 0.03, 1.4) },
-        harbour: { crane: band(220, 600, 0.1, 1.4), lighthouse: band(300, 800, 0.02, 1.5), container_stack: band(150, 420, 0.3, 1.6), tugboat: band(160, 480, 0.08, 1.4) },
-        salt: { salt_crystal: band(220, 700, 0.5, 3.0), radar_dome: band(220, 680, 0.06, 1.8), flag: band(150, 500, 0.04, 2.0) },
-        forest: { oak: band(130, 300, 1.8, 1.6), birch: band(140, 320, 1.2, 1.5), watermill: band(150, 340, 0.05, 1.5) },
-        industry: { smokestack: band(280, 800, 0.14, 1.5), cooling_tower: band(240, 760, 0.12, 1.6), silo: band(200, 520, 0.2, 1.6), pylon: band(260, 800, 0.12, 1.5) },
-        glacier: { ice_arch: band(200, 520, 0.06, 2.2), ice_spire: band(180, 520, 0.35, 2.0), snow_pine: band(150, 420, 1.0, 1.6), research_station: band(320, 640, 0.02, 1.6) },
-        metro: { skyscraper_a: band(150, 520, 1.3, 1.5), skyscraper_b: band(150, 520, 1.1, 1.5), skyscraper_c: band(170, 560, 1.1, 1.5) }
+        alpine: { pine_a: band(170, 460, 1.4, 1.7), rock_b: band(220, 520, 0.7, 2.6), hay_barn: band(180, 420, 0.06, 1.5), cablecar_pylon: band(300, 700, 0.05, 1.4), summit_cross: band(180, 460, 0.08, 1.6) },
+        desert: { mesa_rock: band(280, 900, 0.3, 2.4), rock_arch: band(220, 760, 0.18, 2.1), palm_oasis: band(180, 460, 0.06, 1.6), windmill_pump: band(160, 500, 0.03, 1.4), adobe_house: band(160, 460, 0.06, 1.4) },
+        harbour: { crane: band(220, 600, 0.1, 1.4), lighthouse: band(300, 800, 0.02, 1.5), container_stack: band(150, 420, 0.3, 1.6), tugboat: band(160, 480, 0.08, 1.4), harbour_tower: band(240, 620, 0.04, 1.5), harbour_cargo_ship: band(210, 620, 0.05, 1.3) },
+        salt: { salt_crystal: band(220, 700, 0.5, 3.0), radar_dome: band(220, 680, 0.06, 1.8), flag: band(150, 500, 0.04, 2.0), wind_turbine: band(200, 700, 0.1, 1.7) },
+        forest: { oak: band(130, 300, 1.8, 1.6), birch: band(140, 320, 1.2, 1.5), watermill: band(150, 340, 0.05, 1.5), lookout_tower: band(150, 380, 0.08, 1.5) },
+        industry: { smokestack: band(280, 800, 0.14, 1.5), cooling_tower: band(240, 760, 0.12, 1.6), silo: band(200, 520, 0.2, 1.6), pylon: band(260, 800, 0.12, 1.5), gasometer: band(260, 720, 0.08, 1.6) },
+        glacier: { ice_arch: band(200, 520, 0.06, 2.2), ice_spire: band(180, 520, 0.35, 2.0), snow_pine: band(150, 420, 1.0, 1.6), research_station: band(320, 640, 0.02, 1.6), radio_mast: band(260, 700, 0.06, 1.5) },
+        metro: { skyscraper_a: band(150, 520, 1.3, 1.5), skyscraper_b: band(150, 520, 1.1, 1.5), skyscraper_c: band(170, 560, 1.1, 1.5), ferris_wheel: band(200, 560, 0.04, 1.6) }
     };
     /* Glowing things the water and the salt mirror reflect as vertical streaks: name -> [colour, height above ground]. */
     const EMIT = {
         neon_sign: ['#ff4fa3', 9], crane: ['#ff6fb4', 19], lighthouse: ['#ffcf7a', 18], fishing_boat: ['#ffcf7a', 6], tugboat: ['#7af4ff', 6.5], buoy_cluster: ['#ffcf7a', 4.5],
         ufo: ['#7dffb0', 40], rover: ['#fff2c0', 3], radar_dome: ['#7af4ff', 9], cooling_tower: ['#ff5a52', 19], metro_entrance: ['#ff7ac0', 4.6], arcade_kiosk: ['#5ff4ff', 5.2],
-        signal_mast: ['#ff6fb4', 6.4], holo_arrow: ['#5ff4ff', 4.2], storm_lantern: ['#ffcf7a', 5.2]
+        signal_mast: ['#ff6fb4', 6.4], holo_arrow: ['#5ff4ff', 4.2], storm_lantern: ['#ffcf7a', 5.2], harbour_tower: ['#7af4ff', 21], wind_turbine: ['#ff3fa8', 30], harbour_cargo_ship: ['#ffcf7a', 11.5]
     };
-    const WATER_ONLY = { fishing_boat: true, tugboat: true, buoy_cluster: true };
+    const WATER_ONLY = { fishing_boat: true, tugboat: true, buoy_cluster: true, harbour_cargo_ship: true };
     /* The water surface of the harbour. It is the height of the water plane in the
        sky module, so a boat floats on the sea instead of hovering above it. */
     const WATER_Y = typeof AD.HARBOUR_WATER_Y === 'number' ? AD.HARBOUR_WATER_Y : -2.2;
@@ -134,6 +136,7 @@
                 if ((cross > 0 ? 1 : -1) === innerSign(track, x, y, smp)) return null;
             }
             if (!slopeOk(track, biomeId, x, y, radius, name, backFlag)) return null;
+            if (SINK_LIMIT[name] !== undefined && !backFlag && AD.propGroundOffset && AD.propGroundOffset(track, biomeId, { name: name, x: x, y: y, r: rFinal, dist: dist, back: false }, 8, 16) < SINK_LIMIT[name]) return null;
             const sep = FULL_SEP.has(name) ? 0.96 : (natural ? 0.52 : 0.85);
             const cx = Math.floor(x / 16), cy = Math.floor(y / 16), reachCells = Math.ceil((radius + 18) / 16);
             for (let ox = -reachCells; ox <= reachCells; ox++) {
@@ -185,7 +188,7 @@
                 tryPlace(e.name, s, side, dist, p.x + p.nx * off, p.y + p.ny * off, { scale: e.scale, back: e.back, minDist: e.min, yawR: rng(), scR: rng(), tint: rng() });
             }
         }
-        return out;
+        return AD.scatterExtra ? AD.scatterExtra(track, biomeId, out, tryPlace) : out;
     };
 
     /* ---- trackside furniture ------------------------------------------------------------------ */
@@ -197,7 +200,7 @@
     };
     AD.BRAND_COUNT = 8;
     AD.SIGN_COUNT = 16;
-    AD.furnitureProps = function (track) {
+    AD.furnitureProps = function (track, opts) {
         const out = [];
         const length = track.length;
         const fs = featuresFor(track);
@@ -278,6 +281,9 @@
             const s = ((s0 % length) + length) % length;
             if (wrapDist(s, 0, length) >= 60) add('road_sign', s, (biomeId === 'harbour' ? quaySide(AD.pointAt(track, s)) : (i % 2 ? 1 : -1)) * (hw(s) + 4.6), { angle: 1.05, extra: { sign: Math.floor(ihash(i + 3, AD.hashString(track.id)) * AD.SIGN_COUNT) } });
         });
+        /* The biome's bridge spans the road; it reads the furniture placed so far to stay clear of it.
+           The spider picks its spot without the bridges, so they are told where it is. */
+        if (!(opts && opts.bridges === false) && typeof AD.bridgeProps === 'function') out.push(...AD.bridgeProps(track, fs, out, typeof AD.spiderSpot === 'function' ? AD.spiderSpot(track) : null));
         return out;
     };
 
@@ -371,7 +377,7 @@
             /* The quay carries the cranes and the container stacks: the ground has to
                be clearly above the water line. */
             if (side !== 'quay' || gy < WATER_Y + 0.8) return null;
-        } else if (p.name !== 'gantry' && (side !== 'quay' || gy < WATER_Y + 0.8)) {
+        } else if (p.name !== 'gantry' && !p.bridge && (side !== 'quay' || gy < WATER_Y + 0.8)) {
             return null;                            /* no grandstand on the sea */
         }
         return gy;
@@ -381,6 +387,7 @@
     AD.propGroundOffset = function (track, biomeId, p, nearCell, farCell) {
         if (!p || !track || typeof AD.terrainMeshHeight !== 'function') return 0;
         if (biomeId === 'harbour' && WATER_ONLY[p.name]) return 0;
+        if (p.bridge && typeof AD.bridgeSink === 'function') return AD.bridgeSink(track, biomeId, p, nearCell, farCell);
         const nc = nearCell || 8, fc = farCell || 16, gy = p.gy !== undefined ? p.gy : AD.propGroundAt(track, biomeId, p.x, p.y);
         if (p.name === 'gantry' || p.name === 'inflatable_arch') {
             const smp = AD.pointAt(track, p.s || 0), span = (smp.halfWidth || 12) + 2.6;
@@ -624,7 +631,7 @@
                 if (nm !== 'face' && o.geometry.attributes.color) m.vertexColors = true;
                 if (m.emissiveIntensity && (m.emissive && m.emissive.getHex() !== 0)) m.emissiveIntensity *= look.glow || (night ? 1.5 : 1.1);
                 if (nm === 'crowd' || nm === 'crowd_arms') cheered(m, nm === 'crowd_arms');
-                else if (nm === '' && /^(pine|snow_pine|oak|birch|flag|windsock)/.test(name)) swayed(m, name === 'flag' || name === 'windsock' ? 0.0028 : 0.0012);
+                else if (nm === '' && /^(pine|snow_pine|oak|birch|flag|windsock)/.test(name)) swayed(m, name === 'flag_markers' ? 0.005 : (name === 'flag' || name === 'windsock' ? 0.0028 : 0.0012));
                 owned.push(m);
                 const loc = inv.clone().multiply(o.matrixWorld);
                 if (o.geometry && o.geometry.computeBoundingBox) {

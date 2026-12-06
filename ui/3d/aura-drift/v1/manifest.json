@@ -2,7 +2,7 @@
   "version": 1,
   "blender": "5.2.2",
   "generator": "assets/aura-drift/generate.py",
-  "totalBytes": 10820520,
+  "totalBytes": 12873676,
   "files": [
     {
       "name": "animals.glb",
@@ -76,58 +76,58 @@
     },
     {
       "name": "scenery-alpine.glb",
-      "bytes": 317088,
-      "sha256": "22ad4a8e588df6073dea5c853ab5af0eb4ed90783c9af78b20cc83792babddc2",
-      "triangles": 5971,
+      "bytes": 497752,
+      "sha256": "d65943daebed957da134fd1bc7406092a4597b1c7de4c3fe1fa6f15ba78047e0",
+      "triangles": 8412,
       "kind": "scenery"
     },
     {
       "name": "scenery-desert.glb",
-      "bytes": 492000,
-      "sha256": "909f94e4bfb7612e192b4c6425a21cd50654f0dc16a4360e8d94401b952c9381",
-      "triangles": 8960,
+      "bytes": 709376,
+      "sha256": "0bffaf2ccdcaaf5b28ec40a3d85b9e7472ed40e3a7415bae5eba97c9660bc521",
+      "triangles": 12048,
       "kind": "scenery"
     },
     {
       "name": "scenery-forest.glb",
-      "bytes": 390312,
-      "sha256": "d7698d8d083f4cea553fde428596e4bf5fb519d0a272b0177a97529cf48d028b",
-      "triangles": 7097,
+      "bytes": 689112,
+      "sha256": "5f3b25a35e0a9de9c9f3160156a6bdc5121a9f3ff1c807ddda32eacd8020ad49",
+      "triangles": 11477,
       "kind": "scenery"
     },
     {
       "name": "scenery-glacier.glb",
-      "bytes": 316476,
-      "sha256": "76a264615f18f4f9a57285886d96adca94359f35ebddde3486c443350e530a97",
-      "triangles": 6971,
+      "bytes": 568356,
+      "sha256": "70aba9bab00de10db9d5157f173e11368aeaa2810754c7fab785550434baebb2",
+      "triangles": 10355,
       "kind": "scenery"
     },
     {
       "name": "scenery-harbour.glb",
-      "bytes": 652872,
-      "sha256": "40151b87a5ddb6679f7fd5eac3067ff5c43c01e9653e7b3c7aeebf8538cbdb74",
-      "triangles": 12188,
+      "bytes": 891196,
+      "sha256": "706a9eb6865b1ccc9086942a914b52d36f4c3d255102f5598130fb8a348b0e6a",
+      "triangles": 15466,
       "kind": "scenery"
     },
     {
       "name": "scenery-industry.glb",
-      "bytes": 446240,
-      "sha256": "f5e71d04de49d38f10cfaa027207e4f7b8583a430fb4041d279b155e635361bc",
-      "triangles": 9224,
+      "bytes": 838244,
+      "sha256": "8164391b1473b32c19eadcccae4bfb7537522a0762039c6686a105d399366af2",
+      "triangles": 14996,
       "kind": "scenery"
     },
     {
       "name": "scenery-metro.glb",
-      "bytes": 502692,
-      "sha256": "a8a719c4e2452b6b61aa8c82a1bc99cbe37b45680fa05a23415e050656d0b56b",
-      "triangles": 7419,
+      "bytes": 738260,
+      "sha256": "13af22f6d8075820f4e55d0a3c8e4fd2dab44af11764faafcdafd3fe62fb51df",
+      "triangles": 10721,
       "kind": "scenery"
     },
     {
       "name": "scenery-salt.glb",
-      "bytes": 225664,
-      "sha256": "1159e455febcc2701f62295ce1232cffd7f4367b8c4d31e1c9d2d64f64ec2647",
-      "triangles": 4938,
+      "bytes": 464204,
+      "sha256": "423e17d210c96f2158e6ab26e7b0fdaaacbfa81cf95339aab1fd0ece8afd5d46",
+      "triangles": 8272,
       "kind": "scenery"
     },
     {
@@ -391,6 +391,35 @@
   },
   "props": {
     "alpine": {
+      "alpine_bridge": {
+        "file": "scenery-alpine.glb",
+        "node": "prop-alpine_bridge",
+        "radius": 21.2,
+        "height": 20.38,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 1104
+      },
+      "alpine_campfire": {
+        "file": "scenery-alpine.glb",
+        "node": "prop-alpine_campfire",
+        "radius": 4.004,
+        "height": 2.322,
+        "tags": [],
+        "triangles": 725
+      },
+      "alpine_signpost": {
+        "file": "scenery-alpine.glb",
+        "node": "prop-alpine_signpost",
+        "radius": 1.475,
+        "height": 4.28,
+        "tags": [
+          "scatter"
+        ],
+        "triangles": 144
+      },
       "cablecar_pylon": {
         "file": "scenery-alpine.glb",
         "node": "prop-cablecar_pylon",
@@ -483,6 +512,18 @@
         ],
         "triangles": 196
       },
+      "summit_cross": {
+        "file": "scenery-alpine.glb",
+        "node": "prop-summit_cross",
+        "radius": 3.35,
+        "height": 12.199,
+        "tags": [
+          "hero",
+          "tall",
+          "far"
+        ],
+        "triangles": 468
+      },
       "trail_marker": {
         "file": "scenery-alpine.glb",
         "node": "prop-trail_marker",
@@ -495,6 +536,17 @@
       }
     },
     "desert": {
+      "adobe_house": {
+        "file": "scenery-desert.glb",
+        "node": "prop-adobe_house",
+        "radius": 5.213,
+        "height": 13.06,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 704
+      },
       "anemometer": {
         "file": "scenery-desert.glb",
         "node": "prop-anemometer",
@@ -504,6 +556,17 @@
           "tall"
         ],
         "triangles": 314
+      },
+      "aqueduct": {
+        "file": "scenery-desert.glb",
+        "node": "prop-aqueduct",
+        "radius": 21.55,
+        "height": 21.15,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 564
       },
       "boulder": {
         "file": "scenery-desert.glb",
@@ -534,6 +597,25 @@
           "scatter"
         ],
         "triangles": 388
+      },
+      "desert_market_stall": {
+        "file": "scenery-desert.glb",
+        "node": "prop-desert_market_stall",
+        "radius": 1.973,
+        "height": 3.013,
+        "tags": [],
+        "triangles": 848
+      },
+      "desert_noria": {
+        "file": "scenery-desert.glb",
+        "node": "prop-desert_noria",
+        "radius": 3.819,
+        "height": 7.16,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 972
       },
       "mesa_rock": {
         "file": "scenery-desert.glb",
@@ -622,6 +704,36 @@
         ],
         "triangles": 320
       },
+      "forest_bridge": {
+        "file": "scenery-forest.glb",
+        "node": "prop-forest_bridge",
+        "radius": 21.9,
+        "height": 21.051,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 1700
+      },
+      "forest_sawmill": {
+        "file": "scenery-forest.glb",
+        "node": "prop-forest_sawmill",
+        "radius": 4.05,
+        "height": 5.47,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 1112
+      },
+      "forest_woodcart": {
+        "file": "scenery-forest.glb",
+        "node": "prop-forest_woodcart",
+        "radius": 2.565,
+        "height": 1.963,
+        "tags": [],
+        "triangles": 576
+      },
       "hunting_hide": {
         "file": "scenery-forest.glb",
         "node": "prop-hunting_hide",
@@ -637,6 +749,18 @@
         "height": 2.904,
         "tags": [],
         "triangles": 648
+      },
+      "lookout_tower": {
+        "file": "scenery-forest.glb",
+        "node": "prop-lookout_tower",
+        "radius": 2.839,
+        "height": 15.8,
+        "tags": [
+          "hero",
+          "tall",
+          "far"
+        ],
+        "triangles": 992
       },
       "mushroom_cluster": {
         "file": "scenery-forest.glb",
@@ -671,6 +795,33 @@
       }
     },
     "glacier": {
+      "flag_markers": {
+        "file": "scenery-glacier.glb",
+        "node": "prop-flag_markers",
+        "radius": 2.897,
+        "height": 4.601,
+        "tags": [],
+        "triangles": 292
+      },
+      "glacier_bridge": {
+        "file": "scenery-glacier.glb",
+        "node": "prop-glacier_bridge",
+        "radius": 22.15,
+        "height": 19.6,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 1140
+      },
+      "glacier_hot_spring": {
+        "file": "scenery-glacier.glb",
+        "node": "prop-glacier_hot_spring",
+        "radius": 4.796,
+        "height": 2.18,
+        "tags": [],
+        "triangles": 712
+      },
       "ice_arch": {
         "file": "scenery-glacier.glb",
         "node": "prop-ice_arch",
@@ -707,6 +858,18 @@
         "height": 5.5,
         "tags": [],
         "triangles": 348
+      },
+      "radio_mast": {
+        "file": "scenery-glacier.glb",
+        "node": "prop-radio_mast",
+        "radius": 8.271,
+        "height": 24.86,
+        "tags": [
+          "hero",
+          "tall",
+          "far"
+        ],
+        "triangles": 1240
       },
       "research_station": {
         "file": "scenery-glacier.glb",
@@ -790,6 +953,49 @@
           "hero"
         ],
         "triangles": 1112
+      },
+      "harbour_bridge": {
+        "file": "scenery-harbour.glb",
+        "node": "prop-harbour_bridge",
+        "radius": 22.5,
+        "height": 20.96,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 1216
+      },
+      "harbour_cargo_ship": {
+        "file": "scenery-harbour.glb",
+        "node": "prop-harbour_cargo_ship",
+        "radius": 17.2,
+        "height": 13.42,
+        "tags": [
+          "hero",
+          "tall",
+          "far"
+        ],
+        "triangles": 1008
+      },
+      "harbour_crate_pile": {
+        "file": "scenery-harbour.glb",
+        "node": "prop-harbour_crate_pile",
+        "radius": 2.349,
+        "height": 2.18,
+        "tags": [],
+        "triangles": 682
+      },
+      "harbour_tower": {
+        "file": "scenery-harbour.glb",
+        "node": "prop-harbour_tower",
+        "radius": 4.2,
+        "height": 26.44,
+        "tags": [
+          "hero",
+          "tall",
+          "far"
+        ],
+        "triangles": 372
       },
       "lighthouse": {
         "file": "scenery-harbour.glb",
@@ -875,6 +1081,47 @@
         "tags": [],
         "triangles": 840
       },
+      "gasometer": {
+        "file": "scenery-industry.glb",
+        "node": "prop-gasometer",
+        "radius": 9.65,
+        "height": 15.76,
+        "tags": [
+          "hero",
+          "tall",
+          "far"
+        ],
+        "triangles": 1420
+      },
+      "industry_barrel_stack": {
+        "file": "scenery-industry.glb",
+        "node": "prop-industry_barrel_stack",
+        "radius": 2.175,
+        "height": 3.3,
+        "tags": [],
+        "triangles": 768
+      },
+      "industry_mixer": {
+        "file": "scenery-industry.glb",
+        "node": "prop-industry_mixer",
+        "radius": 3.205,
+        "height": 4.27,
+        "tags": [
+          "hero"
+        ],
+        "triangles": 836
+      },
+      "pipe_bridge": {
+        "file": "scenery-industry.glb",
+        "node": "prop-pipe_bridge",
+        "radius": 24.332,
+        "height": 17.121,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 2748
+      },
       "pipes": {
         "file": "scenery-industry.glb",
         "node": "prop-pipes",
@@ -939,6 +1186,18 @@
         ],
         "triangles": 554
       },
+      "ferris_wheel": {
+        "file": "scenery-metro.glb",
+        "node": "prop-ferris_wheel",
+        "radius": 10.27,
+        "height": 21.67,
+        "tags": [
+          "hero",
+          "tall",
+          "far"
+        ],
+        "triangles": 1700
+      },
       "food_truck": {
         "file": "scenery-metro.glb",
         "node": "prop-food_truck",
@@ -957,6 +1216,14 @@
         ],
         "triangles": 140
       },
+      "metro_bus_stop": {
+        "file": "scenery-metro.glb",
+        "node": "prop-metro_bus_stop",
+        "radius": 3.175,
+        "height": 3.52,
+        "tags": [],
+        "triangles": 350
+      },
       "metro_entrance": {
         "file": "scenery-metro.glb",
         "node": "prop-metro_entrance",
@@ -966,6 +1233,25 @@
           "hero"
         ],
         "triangles": 958
+      },
+      "metro_steam_vent": {
+        "file": "scenery-metro.glb",
+        "node": "prop-metro_steam_vent",
+        "radius": 1.68,
+        "height": 3.24,
+        "tags": [],
+        "triangles": 492
+      },
+      "metro_viaduct": {
+        "file": "scenery-metro.glb",
+        "node": "prop-metro_viaduct",
+        "radius": 22.5,
+        "height": 19.14,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 760
       },
       "skyscraper_a": {
         "file": "scenery-metro.glb",
@@ -1058,6 +1344,25 @@
         "tags": [],
         "triangles": 988
       },
+      "salt_bag_stack": {
+        "file": "scenery-salt.glb",
+        "node": "prop-salt_bag_stack",
+        "radius": 2.213,
+        "height": 1.315,
+        "tags": [],
+        "triangles": 466
+      },
+      "salt_conveyor": {
+        "file": "scenery-salt.glb",
+        "node": "prop-salt_conveyor",
+        "radius": 24.914,
+        "height": 18.88,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 1608
+      },
       "salt_crystal": {
         "file": "scenery-salt.glb",
         "node": "prop-salt_crystal",
@@ -1068,6 +1373,17 @@
         ],
         "triangles": 196
       },
+      "salt_windpump": {
+        "file": "scenery-salt.glb",
+        "node": "prop-salt_windpump",
+        "radius": 2.778,
+        "height": 9.045,
+        "tags": [
+          "hero",
+          "tall"
+        ],
+        "triangles": 904
+      },
       "ufo": {
         "file": "scenery-salt.glb",
         "node": "prop-ufo",
@@ -1077,6 +1393,18 @@
           "hero"
         ],
         "triangles": 2450
+      },
+      "wind_turbine": {
+        "file": "scenery-salt.glb",
+        "node": "prop-wind_turbine",
+        "radius": 10.772,
+        "height": 41.322,
+        "tags": [
+          "hero",
+          "tall",
+          "far"
+        ],
+        "triangles": 356
       }
     },
     "shared": {

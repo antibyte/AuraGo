@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { loadSim } from './aura-drift-sim-loader.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const AD = loadSim(['look', 'terrain', 'scenery', 'props', 'pet-decor']);
+const AD = loadSim(['look', 'terrain', 'scenery', 'bridges', 'props', 'pet-decor']);
 const manifest = JSON.parse(readFileSync(path.join(root, 'ui/3d/aura-drift/v1/manifest.json'), 'utf8'));
 const failures = [];
 function check(name, condition, detail) {
@@ -134,17 +134,59 @@ for (const track of all) {
 check('no scatter prop within the corridor plus margin (brute force)', corridor.length === 0, corridor.slice(0, 3).join(' | '));
 check('every placement is finite', nonFinite === 0);
 
-/* Furniture never stands on the road either, except the gantry and the arches that span it. */
+/* Furniture never stands on the road either, except the gantry, the arches and the bridges that span it. */
 let furnBad = [];
 for (const track of all) {
     for (const p of AD.furnitureProps(track)) {
-        if (p.name === 'gantry' || p.name === 'inflatable_arch') continue;
+        if (p.name === 'gantry' || p.name === 'inflatable_arch' || p.bridge) continue;
         let best = Infinity, hw = 0;
         for (const s of track.samples) { const d = Math.hypot(p.x - s.x, p.y - s.y); if (d < best) { best = d; hw = s.halfWidth; } }
         if (best < hw + 2.5) furnBad.push(track.id + ':' + p.name + '@' + best.toFixed(1));
     }
 }
 check('furniture stays beside the road', furnBad.length === 0, furnBad.slice(0, 3).join(' | '));
+
+/* The bridges: one model per biome over a straight, level piece of road. Cars drive under the deck
+   (the underside keeps 12 m above the road surface), the piers stand outside the asphalt on the
+   rendered terrain and nothing else shares their ground. */
+{
+    const B = AD.BRIDGE, wrap = (a, b, L) => { const d = Math.abs(a - b) % L; return Math.min(d, L - d); };
+    const countBad = [], nameBad = [], spanBad = [], deckBad = [], footBad = [], clearBad = [];
+    for (const track of all) {
+        const f = AD.furnitureProps(track), bridges = f.filter(p => p.bridge);
+        const fs = AD.createFeatures(track, track.seed, { crates: false, spider: false, zombie: false });
+        if (bridges.length < 1 || bridges.length > 2) countBad.push(track.id + ':' + bridges.length);
+        for (const p of bridges) {
+            const smp = AD.pointAt(track, p.s), feet = B.feet[p.name] || [B.HALF + B.PIER / 2];
+            if (p.name !== B.names[track.biomeId] || p.kind !== 'furniture' || !p.furniture) nameBad.push(track.id + ':' + p.name);
+            if (Math.abs(p.sz * B.HALF - (smp.halfWidth + B.MARGIN)) > 1e-6 || p.sx !== 1 || p.sy !== 1) spanBad.push(track.id + ':' + p.sz.toFixed(3));
+            const gy = AD.propHeight(track, track.biomeId, p), off = AD.propGroundOffset(track, track.biomeId, p, 8, 16);
+            const deck = gy + off + B.CLEAR - AD.roadProfileAt(track, p.s).z;
+            if (!(deck >= B.DECK_MIN)) deckBad.push(track.id + ':' + deck.toFixed(2));
+            for (const z of feet) for (const side of [-1, 1]) {
+                const d = side * z * p.sz, fx = p.x + smp.nx * d, fy = p.y + smp.ny * d;
+                const h = AD.terrainMeshHeight(track, track.biomeId, fx, fy, 8);
+                if (h - (gy + off) < -0.05) footBad.push(track.id + ':' + p.name + ' floats ' + (h - gy - off).toFixed(2));
+                if (f.some(o => o !== p && Math.hypot(o.x - fx, o.y - fy) < o.r)) footBad.push(track.id + ':' + p.name + ' shares a foot with furniture');
+                if (track.biomeId === 'harbour' && h < AD.HARBOUR_WATER_Y + 0.8) footBad.push(track.id + ':' + p.name + ' foot in the water');
+            }
+            if (wrap(p.s, 0, track.length) < 150) clearBad.push(track.id + ' start line');
+            if (fs.ramps.some(r => wrap(r.s, p.s, track.length) < 60)) clearBad.push(track.id + ' ramp');
+            if (fs.crossings.some(c => wrap(c.s, p.s, track.length) < 40)) clearBad.push(track.id + ' crossing');
+            if (fs.pads.some(b => wrap(b.s, p.s, track.length) < 30)) clearBad.push(track.id + ' pad');
+            if (fs.destructibles.some(x => wrap(x.s, p.s, track.length) < 20)) clearBad.push(track.id + ' destructible');
+            for (let d = -40; d <= 40; d += 10) {
+                const q = AD.pointAt(track, p.s + d);
+                if (track.curvature[AD.sampleTrack(track, q.x, q.y).index] > 0.006) clearBad.push(track.id + ' curve');
+            }
+        }
+    }
+    check('every track carries one or two bridges of its biome', countBad.length === 0 && nameBad.length === 0, countBad.concat(nameBad).slice(0, 4).join(' | '));
+    check('the bridge piers stand outside the asphalt', spanBad.length === 0, spanBad.slice(0, 3).join(' | '));
+    check('every bridge deck keeps at least 12 m above the road surface', deckBad.length === 0, deckBad.slice(0, 3).join(' | '));
+    check('every bridge foot is grounded, dry and clear of furniture', footBad.length === 0, footBad.slice(0, 4).join(' | '));
+    check('bridges stay clear of the line, curves, ramps, crossings and pads', clearBad.length === 0, clearBad.slice(0, 4).join(' | '));
+}
 
 /* Nothing hovers. Every prop stands on the ground the player sees: the road
    surface is 0.4 m above the verge, so a prop lifted to road level floats over
@@ -317,7 +359,7 @@ for (const name of ['sky', 'props', 'env-fx']) {
                 const span = AD.terrainSlopeAt(track, track.biomeId, p.x, p.y, 7).span;
                 if (span > 0.55) tiltedStands.push(track.id + ':' + span.toFixed(2));
             }
-            if (track.biomeId === 'harbour' && (p.name === 'tugboat' || p.name === 'fishing_boat' || p.name === 'buoy_cluster')) {
+            if (track.biomeId === 'harbour' && (p.name === 'tugboat' || p.name === 'fishing_boat' || p.name === 'buoy_cluster' || p.name === 'harbour_cargo_ship')) {
                 const off = AD.propGroundOffset(track, track.biomeId, p, 8, 16);
                 if (off > 0.001) airGapBad.push(track.id + ':' + p.name + ' off=' + off.toFixed(2));
                 continue;

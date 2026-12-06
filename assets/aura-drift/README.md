@@ -79,13 +79,28 @@ node scripts/test-aura-drift-assets.mjs        # AURAGO_AURA_DRIFT_ASSETS_PARTIA
 | `car_vektor.py` | the reference car, read it first |
 | `polish_props.py` | Six extra trackside props: `balloon_bunch` and `photo_tower` (shared, return `toy.Parts`), `trail_marker`, `sunshade`, `signal_mast` and `holo_arrow` (fill a scenery `Piece`) |
 | `weather_props.py` | Six weather props: `windsock` and `rain_shelter` (shared, return `toy.Parts`), `snow_gauge` (alpine), `anemometer` (desert), `storm_lantern` (harbour) and `snow_fence` (glacier), each filling a scenery `Piece` |
+| `bridge_parts.py` | Shared frame and parts of the eight spanning structures: `HALF`, `PIER`, `CLEAR`, piers, arch bands, lanterns; nothing hangs below `CLEAR` between the piers |
+| `bridges_a.py` | The bridges of the alpine, desert, harbour and salt kits: `alpine_bridge`, `aqueduct`, `harbour_bridge`, `salt_conveyor` |
+| `bridges_b.py` | The bridges of the forest, industry, glacier and metro kits: `forest_bridge`, `pipe_bridge`, `glacier_bridge`, `metro_viaduct` |
+| `structures_a.py` | The tall roadside structures of the alpine, desert, harbour and salt kits: `summit_cross`, `adobe_house`, `harbour_tower`, `wind_turbine` and its spinning child `wind_rotor` |
+| `structures_b.py` | The tall roadside structures of the forest, industry, glacier and metro kits: `lookout_tower`, `gasometer`, `radio_mast`, `ferris_wheel` |
+| `life_props_a.py` | The animated and small scenery props of the alpine, desert, harbour and salt kits: `alpine_campfire`, `alpine_signpost`, `desert_noria` with its spinning child `noria_rotor`, `desert_market_stall`, `harbour_cargo_ship` (lies along Z, floats with its keel on y=0), `harbour_crate_pile`, `salt_windpump` with `windpump_rotor`, `salt_bag_stack` |
+| `life_props_b.py` | The same for the forest, industry, glacier and metro kits: `forest_sawmill` with `sawmill_rotor`, `forest_woodcart`, `industry_mixer` with `mixer_rotor`, `industry_barrel_stack`, `glacier_hot_spring` (its water uses the dim `glow_water` material, so the pool stays turquoise at night), `flag_markers` (sways: the name starts with `flag`), `metro_steam_vent`, `metro_bus_stop` |
 | `generate.py` (parent dir) | CLI. Group modules expose `build() -> core.Model` (one model = one GLB, named like the file stem) |
+
+Two children with the same name in one file (two `rotor` nodes in the desert and salt kits): Blender object
+names are unique, glTF node names need not be. Name the second object `<prop>|rotor` and call
+`toy.install_name_hook()` in `build()`; the exporter then writes the node as `rotor` and the loader numbers
+the duplicates (`rotor`, `rotor_1`), which the runtime matches.
 
 ## Frames
 
 Author in the glTF frame: **Y up, metres, nose +X, right side +Z (left is -Z)**, origin at ground centre,
 wheels resting on y=0. `core.to_blender` converts when a mesh is created, so the exporter returns exactly
 what you wrote. Props: base at y=0, footprint centred, front toward +X.
+Bridges: the road runs along X underneath and the span along Z; `HALF` is the model distance from
+the centre to the inner pier face. The runtime scales Z so that this face stands 3.5 m outside
+the road edge and never scales Y.
 
 ## Shapes (`kit/shapes.py`)
 
@@ -184,8 +199,8 @@ gloss), a warm key sun, cool fill, rim, a cream ground with soft shadows, livery
 ## Pack and status
 
 - `ui/3d/aura-drift/v1/` holds 20 GLBs (eight cars, `items`, `track`, `animals`, `shared`, eight
-  biome scenery kits): 9 179 600 bytes (8.75 MiB) in total, including the six polish and six
-  weather props above.
+  biome scenery kits): 12 872 836 bytes (12.28 MiB) in total, including the polish, weather,
+  structure and life props above (the pack limit is 18 MiB).
   `manifest.json` records each file's size, hash and car measurements, and `LICENSE.txt` the licence.
   `shared.glb` may use up to 1.75 MiB; all other per-file budgets stay as the validator lists them.
 - The sound pack is generated from `scripts/build-aura-drift-audio.mjs` into `ui/3d/aura-drift/audio/`;

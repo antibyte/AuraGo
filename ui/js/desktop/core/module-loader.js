@@ -106,6 +106,7 @@
                 '/js/desktop/apps/aura-drift-terrain.js',
                 '/js/desktop/apps/aura-drift-road.js',
                 '/js/desktop/apps/aura-drift-sky.js',
+                '/js/desktop/apps/aura-drift-bridges.js',
                 '/js/desktop/apps/aura-drift-props.js',
                 '/js/desktop/apps/aura-drift-env-fx.js',
                 '/js/desktop/apps/aura-drift-pet-decor.js',
