@@ -29,6 +29,7 @@
         const signal = lifetime.signal;
         let status, layerlingPolicy, model, latest, viewer, listRead, modelRead, queryTimer, jobTimer, jobID;
         let page = 0, pageCount = 0, busy = false, jobSelection = 0, selection = 0;
+        let draftSequence = 0, previewRequest = 0;
         let desktopReadonly = context.readonly === true;
         let previewReady = false, view = 'perspective', grid = true, wireframe = false;
         const drafts = new Map();
@@ -125,7 +126,7 @@
         const dialog = find('dialog');
         const list = find('models');
         const viewport = find('viewport');
-        const fallback = find('fallback');
+        let fallback = find('fallback');
         const viewTools = root.querySelector('.forma-view-tools');
         const search = find('search');
 
@@ -163,15 +164,15 @@
             const write = writable(), current = model && model.revision === latest;
             action('generate').disabled = !write;
             for (const name of ['change', 'rename', 'delete']) action(name).disabled = !current || !write;
-            for (const name of ['history', 'export']) action(name).disabled = !model;
+            for (const name of ['history', 'export']) action(name).disabled = !model || draftSequence > 0;
             for (const name of ['open-layerling', 'open-layerling-parts']) {
                 const layerling = action(name);
                 layerling.hidden = !context.openApp || !layerlingPolicy?.enabled;
-                layerling.disabled = !model || busy || !canOpenLayerling();
+                layerling.disabled = !model || draftSequence > 0 || busy || !canOpenLayerling();
                 layerling.title = desktopReadonly || layerlingPolicy?.readonly ? t('forma.readonly') : '';
             }
             find('more').hidden = !current || !write;
-            action('restore').hidden = !model || current;
+            action('restore').hidden = !model || current || draftSequence > 0;
             action('restore').disabled = !write;
             action('cancel-job').hidden = !jobID;
             action('cancel-job').disabled = busy;
@@ -210,7 +211,7 @@
                 action('previous').disabled = page === 0;
                 action('next').disabled = pageCount < pageSize;
                 markSelected();
-                if (openFirst && !model && !modelRead && models.length) await openModel(models[0].id);
+                if (openFirst && !model && !modelRead && !draftSequence && models.length) await openModel(models[0].id);
             } catch (error) {
                 if (!requestSignal.aborted) find('library-note').textContent = errorText(error);
             }
@@ -236,9 +237,14 @@
             }).join('');
         }
 
-        function showModel(next, currentRevision = next?.revision) {
-            viewer?.dispose();
+        function showModel(next, currentRevision = next?.revision, keepView = false) {
+            if (!keepView || !next) {
+                viewer?.dispose();
+                viewer = null;
+            }
+            draftSequence = 0;
             previewReady = false;
+            viewport.style.visibility = 'hidden';
             model = next;
             latest = currentRevision;
             find('name').textContent = model?.name || t('forma.title');
@@ -250,28 +256,79 @@
             markSelected();
             controls();
             if (!model) {
+                ++previewRequest;
                 fallback.hidden = true;
                 fallback.removeAttribute('src');
                 return;
             }
             fallback.hidden = false;
             fallback.alt = model.name;
-            fallback.src = artifact(model, 'png');
-            viewer = window.FormaStudioViewer.mount(viewport, {
-                url: artifact(model, 'glb'), label: model.name,
+            const png = artifact(model, 'png');
+            fallback.src = png;
+            renderPreview(artifact(model, 'glb'), png, model.name);
+        }
+
+        function showDraft(id, preview) {
+            const previousSequence = draftSequence;
+            draftSequence = preview.sequence;
+            const label = t('forma.live_preview');
+            const path = base + '/jobs/' + encodeURIComponent(id) + '/preview/';
+            const query = '?sequence=' + encodeURIComponent(draftSequence);
+            renderPreview(path + 'glb' + query, path + 'png' + query, label, () => {
+                find('name').textContent = t('forma.title');
+                find('revision').hidden = false;
+                find('revision').textContent = label;
+                find('empty').hidden = true;
+                showInspection(preview.inspection);
+            }, () => {
+                draftSequence = previousSequence;
+                controls();
+            });
+            controls();
+        }
+
+        function renderPreview(url, png, label, shown, unavailable) {
+            const ticket = ++previewRequest;
+            const current = () => !signal.aborted && ticket === previewRequest;
+            const options = {
+                url, label,
                 onReady: () => {
-                    if (previewReady) return;
+                    if (!current()) return;
                     previewReady = true;
+                    viewport.style.visibility = '';
                     fallback.hidden = true;
+                    find('fallback-note').hidden = true;
+                    shown?.();
                     controls();
                 },
-                onFallback: () => {
+                onFallback: async () => {
+                    if (!current()) return;
+                    if (fallback.getAttribute('src') !== png) {
+                        const image = new Image();
+                        image.src = png;
+                        try {
+                            await image.decode();
+                        } catch {
+                            if (current()) unavailable?.();
+                            return;
+                        }
+                        if (!current()) return;
+                        image.className = fallback.className;
+                        image.dataset.formaFallback = '';
+                        image.alt = label;
+                        fallback.replaceWith(image);
+                        fallback = image;
+                    }
                     previewReady = false;
+                    viewport.style.visibility = 'hidden';
                     fallback.hidden = false;
                     find('fallback-note').hidden = false;
+                    shown?.();
                     controls();
                 }
-            });
+            };
+            if (viewer?.replace(options)) return;
+            viewer = window.FormaStudioViewer.mount(viewport, options);
             viewer.showView(view);
             viewer.setGrid(grid);
             viewer.setWireframe(wireframe);
@@ -282,6 +339,7 @@
             modelRead = new AbortController();
             const requestSignal = AbortSignal.any([signal, modelRead.signal]);
             const epoch = ++selection;
+            if (draftSequence) showModel(model, latest);
             try {
                 const next = await request(modelPath(id) + (revision ? '?revision=' + encodeURIComponent(revision) : ''), { requestSignal });
                 if (requestSignal.aborted || epoch !== selection || !stillWanted()) return false;
@@ -367,16 +425,27 @@
             say(failed ? detail : [phase, detail].filter(Boolean).join(' · '), failed ? 'error' : '');
             if (isFinal) {
                 if (job.status === 'completed' && job.model) {
-                    if (jobSelection === selection) showModel(job.model);
+                    if (jobSelection === selection) showModel(job.model, job.model.revision, draftSequence > 0);
                     void readLibrary();
                 }
-                forgetJob(id);
-                jobID = null;
-                controls();
+                endJob(id);
                 return;
+            }
+            if (jobSelection === selection && !desktopReadonly && !status?.read_only && job.preview?.sequence > draftSequence) {
+                showDraft(id, job.preview);
+            } else if (draftSequence && !job.preview) {
+                showModel(model, latest);
             }
             clearTimeout(jobTimer);
             jobTimer = setTimeout(pollJob, 1100);
+        }
+
+        function endJob(id) {
+            clearTimeout(jobTimer);
+            forgetJob(id);
+            jobID = null;
+            if (draftSequence) showModel(model, latest);
+            controls();
         }
 
         async function pollJob() {
@@ -387,10 +456,8 @@
             } catch (error) {
                 if (signal.aborted || jobID !== id) return;
                 if ([401, 403, 404].includes(error.status)) {
-                    forgetJob(id);
-                    jobID = null;
+                    endJob(id);
                     say(errorText(error), 'error');
-                    controls();
                     return;
                 }
                 say(t('forma.reconnecting'), 'error');
@@ -570,6 +637,7 @@
             try {
                 status = await request('/status');
                 if (signal.aborted) return;
+                if (draftSequence && (status.read_only || !status.enabled || status.studio_available === false)) showModel(model, latest);
                 if (!status.enabled || status.studio_available === false) {
                     layerlingPolicy = null;
                     say(t('forma.disabled'));
@@ -603,7 +671,8 @@
             wireframe: () => { wireframe = !wireframe; viewer?.setWireframe(wireframe); action('wireframe').setAttribute('aria-pressed', String(wireframe)); },
             'cancel-job': async () => {
                 const id = jobID;
-                await mutate(() => request('/jobs/' + encodeURIComponent(id), { method: 'DELETE' }));
+                const job = await mutate(() => request('/jobs/' + encodeURIComponent(id), { method: 'DELETE' }));
+                if (job) applyJob(job, id);
             }
         };
         action('grid').setAttribute('aria-pressed', 'true');
@@ -629,6 +698,7 @@
             const policy = event.detail;
             const next = policy?.readonly ?? policy?.read_only;
             if (typeof next === 'boolean') desktopReadonly = next;
+            if (desktopReadonly && draftSequence) showModel(model, latest);
             controls();
         }, { signal });
         window.addEventListener(jobEvent, event => {

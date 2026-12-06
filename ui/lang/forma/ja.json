@@ -32,6 +32,7 @@
   "forma.grid": "グリッド",
   "forma.wireframe": "ワイヤーフレーム",
   "forma.png_preview": "PNG プレビュー",
+  "forma.live_preview": "作成中のモデル",
   "forma.dimensions": "X × Y × Z",
   "forma.triangles": "三角形",
   "forma.parts": "パーツ",

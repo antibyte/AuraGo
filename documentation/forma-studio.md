@@ -65,9 +65,12 @@ existing model to create a revised version with those colours.
 
 1. Start a new model. Include dimensions, units, materials and the intended
    use in your request. You can stop a running request.
-2. Rotate, pan and zoom the preview. Check the dimensions and triangle count.
-   Use the grid, wireframe or a side view to check alignment. If WebGL is
-   unavailable, use the rendered image.
+2. Follow the **Live draft** as the agent builds and checks sections of the model.
+   For a car, you may see the body first and the wheels and trim in later stages.
+   You can rotate, pan and zoom while the draft changes. A failed stage leaves
+   the last checked preview visible during repair. If WebGL is unavailable,
+   Studio shows the matching rendered image. Models without tool calling can
+   show an initial sketch for new requests when the first stage builds in time.
 3. Describe a change in the same project. Successful edits create versions.
    An interrupted or invalid edit leaves the previous version available.
 4. Find a model by name in the library, select a previous revision to inspect it
@@ -75,6 +78,10 @@ existing model to create a revised version with those colours.
    model removes its history from the library.
 5. Export the selected version to a browser download or save it through the
    Desktop file manager. Saving to the Desktop requires Desktop write access.
+
+The library receives the completed revision. While viewing a live draft, the
+export and Layerling actions become available once the revision is saved. Click
+a library model to return to a saved version during a running request.
 
 | File | When to use it |
 | --- | --- |
@@ -110,7 +117,7 @@ Reload the model and apply the change to the current version. If the model
 finishes without a valid build, Studio checks a complete source reply or makes
 one repair request using the latest build feedback. It saves only geometry
 that passes validation. If the language model reaches a token limit, Forma
-saves the current validated draft when available. Otherwise it can retry once
+saves a current validated final build when available. Otherwise it can retry once
 with less context. For an overly
 complex model, reduce repeated details or use fewer curve segments and retry.
 The engine accepts up to 64 KiB of self-contained source, 64 parts and

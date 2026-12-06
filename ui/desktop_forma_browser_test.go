@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"aurago/internal/forma"
 	"github.com/go-rod/rod/lib/launcher"
@@ -42,19 +43,28 @@ func TestDesktopFormaStudioBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer engine.Close(context.Background())
-	build, err := engine.Build(t.Context(), `units("cm")
+	const source = `units("cm")
 top = box(64, 46, 3) | move(0, 0, 45) | color(0.66, 0.39, 0.22)
 shelf = box(55, 37, 2.5) | move(0, 0, 14) | color(0.52, 0.29, 0.15)
 front_left = box(4, 4, 44) | move(-28, -19, 22) | color(0.24, 0.18, 0.14)
 front_right = box(4, 4, 44) | move(28, -19, 22) | color(0.24, 0.18, 0.14)
 back_left = box(4, 4, 44) | move(-28, 19, 22) | color(0.24, 0.18, 0.14)
-back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
+back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`
+	build, err := engine.Build(t.Context(), source)
 	if err != nil {
 		t.Fatalf("build browser fixture: %v: %+v", err, build.Inspection)
 	}
+	firstStage, _, _ := strings.Cut(source, "\nshelf")
+	sketch, err := engine.Build(t.Context(), firstStage)
+	if err != nil {
+		t.Fatalf("build first stage: %v: %+v", err, sketch.Inspection)
+	}
 	const invalidPart = "A part has an open edge near <rim>."
 	var jobStarts atomic.Int32
+	var sequence atomic.Int32
 	var jobCancelled, failWebGL, saved atomic.Bool
+	var repairing, finished atomic.Bool
+	sequence.Store(1)
 	var formaReadonly, layerlingEnabled, layerlingReadonly atomic.Bool
 	layerlingEnabled.Store(true)
 	var current atomic.Int32
@@ -77,6 +87,12 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 			send := func(v any) { _ = json.NewEncoder(w).Encode(v) }
 			model := func(revision int) map[string]any {
 				return map[string]any{"id": "test-table", "revision": revision, "name": name.Load(), "inspection": build.Inspection}
+			}
+			draft := func(sequence int32) forma.BuildResult {
+				if sequence == 1 {
+					return sketch
+				}
+				return build
 			}
 			switch r.Method + " " + r.URL.Path {
 			case "GET /api/forma/status":
@@ -139,15 +155,47 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 					fmt.Fprint(w, `{"id":"test-job","status":"queued","stage":"queued"}`)
 				case 2:
 					fmt.Fprint(w, `{"id":"test-failure","status":"queued","stage":"queued"}`)
+				case 3:
+					fmt.Fprint(w, `{"id":"test-success","status":"queued","stage":"queued"}`)
 				default:
 					http.Error(w, "unexpected job", http.StatusBadRequest)
 				}
-			case "GET /api/forma/jobs/test-job":
-				if jobCancelled.Load() {
+			case "GET /api/forma/jobs/test-job", "GET /api/forma/jobs/test-success":
+				id := strings.TrimPrefix(r.URL.Path, "/api/forma/jobs/")
+				if id == "test-job" && jobCancelled.Load() {
 					fmt.Fprint(w, `{"id":"test-job","status":"cancelled","stage":"cancelled"}`)
+				} else if id == "test-success" && finished.Load() {
+					send(map[string]any{"id": id, "status": "completed", "stage": "completed", "model": model(int(current.Load()))})
 				} else {
-					fmt.Fprint(w, `{"id":"test-job","status":"running","stage":"building"}`)
+					stage := "generating"
+					if repairing.Load() {
+						stage = "building"
+					}
+					latest := sequence.Load()
+					send(map[string]any{"id": id, "status": "running", "stage": stage,
+						"preview": map[string]any{"sequence": latest, "inspection": draft(latest).Inspection}})
 				}
+			case "GET /api/forma/jobs/test-job/preview/glb", "GET /api/forma/jobs/test-job/preview/png",
+				"GET /api/forma/jobs/test-success/preview/glb", "GET /api/forma/jobs/test-success/preview/png":
+				var latest int32
+				_, _ = fmt.Sscan(r.URL.Query().Get("sequence"), &latest)
+				if latest <= 0 || latest != sequence.Load() || strings.Contains(r.URL.Path, "/test-job/") && jobCancelled.Load() ||
+					strings.Contains(r.URL.Path, "/test-success/") && finished.Load() {
+					http.NotFound(w, r)
+					return
+				}
+				fixture := draft(latest)
+				if strings.HasSuffix(r.URL.Path, "/png") {
+					w.Header().Set("Content-Type", "image/png")
+					_, _ = w.Write(fixture.PNG)
+					return
+				}
+				if latest == 3 {
+					http.Error(w, "unavailable", http.StatusServiceUnavailable)
+					return
+				}
+				w.Header().Set("Content-Type", "model/gltf-binary")
+				_, _ = w.Write(fixture.GLB)
 			case "DELETE /api/forma/jobs/test-job":
 				jobCancelled.Store(true)
 				fmt.Fprint(w, `{"id":"test-job","status":"cancelled","stage":"cancelled"}`)
@@ -161,7 +209,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 		}),
 	}, func(l *launcher.Launcher) {
 		l.Delete("disable-gpu").Set("use-angle", "swiftshader").Set("enable-unsafe-swiftshader")
-	})
+	}).CancelTimeout().Timeout(90 * time.Second)
 	page.MustEval(`words => Object.assign(window.fixtureWords, JSON.parse(words))`, readDesktopAssetText(t, "lang/forma/de.json"))
 	page.MustEval(`() => auditTest.openApp('forma-studio')`)
 	page.MustWait(`() => document.querySelector('.forma-viewport canvas') && document.querySelector('[data-forma-fallback]').hidden`)
@@ -294,10 +342,41 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 	page.MustElement(`[data-forma-dialog] textarea`).MustInput("Mach die Platte etwas dicker.")
 	page.MustElement(`[data-forma-dialog] [type="submit"]`).MustClick()
 	page.MustWait(`() => document.querySelector('[data-forma-request-text]').textContent.includes('Platte')`)
+	page.MustWait(`() => {
+		const draft = document.querySelector('[data-forma-revision]');
+		return draft.textContent === 'Live-Entwurf' &&
+			[...document.querySelectorAll('[data-forma-inspection] dd')].at(-1)?.textContent === '1' &&
+			document.querySelector('[data-forma-fallback]').hidden;
+	}`)
+	page.MustEval(`() => { window.liveFormaCanvas = document.querySelector('.forma-viewport canvas'); }`)
+	page.MustElement(`[data-forma-action="wireframe"]`).MustClick()
+	if !page.MustEval(`() => ['export', 'open-layerling', 'open-layerling-parts'].every(action =>
+		document.querySelector('[data-forma-action="' + action + '"]').disabled)`).Bool() {
+		t.Fatal("Forma allowed export or Layerling import of a live draft")
+	}
+	repairing.Store(true)
+	page.MustWait(`() => document.querySelector('[data-forma-status]').textContent === 'Geometrie wird erstellt …'`)
+	if !page.MustEval(`() => document.querySelector('.forma-viewport canvas') === liveFormaCanvas &&
+		[...document.querySelectorAll('[data-forma-inspection] dd')].at(-1).textContent === '1'`).Bool() {
+		t.Fatal("a build in progress replaced the last checked preview")
+	}
+	sequence.Store(2)
+	repairing.Store(false)
+	page.MustWait(`() => [...document.querySelectorAll('[data-forma-inspection] dd')].at(-1).textContent === '6'`)
+	if !page.MustEval(`() => document.querySelector('.forma-viewport canvas') === liveFormaCanvas &&
+		document.querySelector('[data-forma-action="wireframe"]').getAttribute('aria-pressed') === 'true'`).Bool() {
+		t.Fatal("a checked update remounted the live viewer or reset its controls")
+	}
+	sequence.Store(3)
+	page.MustWait(`() => {
+		const image = document.querySelector('[data-forma-fallback]');
+		return !image.hidden && image.src.endsWith('/preview/png?sequence=3') && image.naturalWidth > 0;
+	}`)
 	page.MustEval(`() => auditTest.openApp('forma-studio', {forceNew:true})`)
 	page.MustWait(`() => [...document.querySelectorAll('[data-forma-action="cancel-job"]')].filter(el => !el.hidden).length === 2`)
 	page.MustElements(`[data-forma-action="cancel-job"]`)[1].MustClick()
 	page.MustWait(`() => [...document.querySelectorAll('[data-forma-action="cancel-job"]')].every(el => el.hidden)`)
+	page.MustWait(`() => [...document.querySelectorAll('[data-forma-revision]')].every(el => el.textContent === 'Revision 3')`)
 	if jobStarts.Load() != 1 || !jobCancelled.Load() {
 		t.Fatal("Forma job creation or cancellation was missing")
 	}
@@ -312,6 +391,21 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 			document.querySelector('[data-forma-progress]').hidden &&
 			!document.querySelector('[data-forma-action="generate"]').disabled;
 	}`, "Forma konnte nach den Prüfungen kein gültiges Modell erstellen. Beschreibe zuerst die Grundform und fordere danach die Details an. · "+invalidPart)
+	sequence.Store(1)
+	failWebGL.Store(false)
+	page.MustElement(`[data-forma-action="change"]`).MustClick()
+	page.MustElement(`[data-forma-dialog] textarea`).MustSelectAllText().MustInput("Mach die Beine breiter.")
+	page.MustElement(`[data-forma-dialog] [type="submit"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-revision]').textContent === 'Live-Entwurf'`)
+	page.MustEval(`() => { window.liveFormaCanvas = document.querySelector('.forma-viewport canvas'); }`)
+	current.Store(4)
+	finished.Store(true)
+	page.MustWait(`() => document.querySelector('[data-forma-revision]').textContent === 'Revision 4' &&
+		document.querySelector('[data-forma-fallback]').hidden`)
+	if !page.MustEval(`() => document.querySelector('.forma-viewport canvas') === liveFormaCanvas &&
+		!document.querySelector('[data-forma-action="export"]').disabled`).Bool() {
+		t.Fatal("completion did not replace the draft with the saved revision in the existing viewer")
+	}
 	page.MustElement(`[data-forma-search]`).MustInput("no match")
 	page.MustWait(`() => document.querySelectorAll('[data-forma-id]').length === 0`)
 	page.MustElement(`[data-forma-search]`).MustSelectAllText().MustInput("Beistelltisch")

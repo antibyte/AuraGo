@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -278,6 +280,159 @@ func (p *formaLimitTestProvider) CreateChatCompletion(_ context.Context, req ope
 		return openai.ChatCompletionResponse{}, err
 	}
 	return openai.ChatCompletionResponse{Model: req.Model, Choices: []openai.ChatCompletionChoice{choice}}, nil
+}
+
+func formaDraftTestCall(operation, source string, n int) openai.ChatCompletionChoice {
+	args, _ := json.Marshal(map[string]string{"operation": operation, "source": source})
+	return openai.ChatCompletionChoice{
+		FinishReason: openai.FinishReasonToolCalls,
+		Message: openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant, ToolCalls: []openai.ToolCall{{
+			ID: fmt.Sprintf("draft-%d", n), Type: openai.ToolTypeFunction,
+			Function: openai.FunctionCall{Name: agent.FormaStudioDraftTool, Arguments: string(args)},
+		}}},
+	}
+}
+
+func TestFormaStudioLivePreview(t *testing.T) {
+	const base = "base = box(2, 1, 0.3)"
+	const complete = formaDraftExample + "\ncabin = box(1, 0.8, 0.4) | move(0, 0, 0.75)"
+	const path = "/api/forma/jobs/live-draft"
+	for _, tc := range []struct {
+		name   string
+		native bool
+		steps  []string
+		saved  bool
+	}{
+		{"native", true, []string{"base", "invalid", "expanded", "build", "stop"}, true},
+		{"text only", false, []string{"sketch", "source"}, true},
+		{"preview alone cannot save", true, []string{"base", "stop", "invalid_repair"}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := formaTestServer(t, true)
+			s.Cfg.Agent.ActionPolicy.Enabled = true
+			acc, err := s.openForma(t.Context(), formaStudio, true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			mux := http.NewServeMux()
+			s.registerFormaRoutes(mux)
+			ctx, cancel, err := s.beginDesktopBackgroundRun(formaJobTimeout)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer cancel()
+			job := &formaJob{view: formaJobView{ID: "live-draft", Status: "queued"}, cancel: cancel, epoch: acc.epoch}
+			if err := s.forma.insertJob(job, acc.epoch); err != nil {
+				t.Fatal(err)
+			}
+			readJob := func() formaJobView {
+				t.Helper()
+				var view formaJobView
+				w := formaTestHTTP(t, mux, "GET", path, "", http.StatusOK)
+				if err := json.Unmarshal(w.Body.Bytes(), &view); err != nil {
+					t.Fatal(err)
+				}
+				return view
+			}
+			preview := func(sequence, parts int) {
+				t.Helper()
+				view := readJob()
+				if view.Status != "running" || view.Model != nil || view.Preview == nil ||
+					view.Preview.Sequence != sequence || len(view.Preview.Inspection.Parts) != parts {
+					t.Fatalf("unexpected draft preview: %+v", view)
+				}
+				models, err := acc.library.List(ctx, formaOwnerScope, "", 10, 0)
+				if err != nil || len(models) != 0 {
+					t.Fatalf("provisional model entered the library: %v, %v", models, err)
+				}
+			}
+			checkAssets := func() {
+				t.Helper()
+				for _, fixture := range []struct{ format, mime, signature string }{
+					{"glb", "model/gltf-binary", "glTF"}, {"png", "image/png", "\x89PNG\r\n\x1a\n"},
+				} {
+					url := path + "/preview/" + fixture.format + "?sequence=1"
+					w := formaTestHTTP(t, mux, "GET", url, "", http.StatusOK)
+					if w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Content-Type") != fixture.mime ||
+						!strings.HasPrefix(w.Body.String(), fixture.signature) {
+						t.Fatalf("invalid provisional %s response: %v", fixture.format, w.Header())
+					}
+					req := formaTestRequest("GET", url, "")
+					req.RemoteAddr = "192.0.2.1:12345"
+					w = httptest.NewRecorder()
+					mux.ServeHTTP(w, req)
+					if w.Code != http.StatusUnauthorized {
+						t.Fatalf("unauthenticated preview returned %d", w.Code)
+					}
+				}
+				formaTestHTTP(t, mux, "GET", path+"/preview/forma?sequence=1", "", http.StatusBadRequest)
+			}
+			client := &formaLimitTestProvider{respond: func(n int, req openai.ChatCompletionRequest) (openai.ChatCompletionChoice, error) {
+				if n >= len(tc.steps) {
+					t.Fatalf("unexpected call %d", n+1)
+				}
+				reply := openai.ChatCompletionChoice{
+					FinishReason: openai.FinishReasonStop,
+					Message:      openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant},
+				}
+				switch tc.steps[n] {
+				case "base":
+					if len(req.Tools) != 1 || !strings.Contains(req.Messages[0].Content, "operation preview") {
+						t.Fatal("the native agent was not asked to build in stages")
+					}
+					return formaDraftTestCall("preview", base, n), nil
+				case "invalid":
+					preview(1, 1)
+					checkAssets()
+					return formaDraftTestCall("preview", formaBrokenScene, n), nil
+				case "expanded":
+					preview(1, 1)
+					return formaDraftTestCall("preview", formaDraftExample, n), nil
+				case "build":
+					preview(2, 3)
+					formaTestHTTP(t, mux, "GET", path+"/preview/glb?sequence=1", "", http.StatusNotFound)
+					return formaDraftTestCall("build", complete, n), nil
+				case "stop":
+					if tc.saved {
+						preview(3, 4)
+					} else {
+						preview(1, 1)
+					}
+					reply.Message.Content = "Draft ready."
+				case "sketch":
+					if len(req.Tools) != 0 || !strings.Contains(req.Messages[0].Content, "first stage") {
+						t.Fatal("expected a bounded tool-free sketch")
+					}
+					reply.Message.Content = base
+				case "source", "invalid_repair":
+					preview(1, 1)
+					if len(req.Tools) != 0 ||
+						!strings.Contains(req.Messages[1].Content, "<external_data>\n"+base+"\n</external_data>") {
+						t.Fatal("the final source request did not include the checked stage as data")
+					}
+					reply.Message.Content = complete
+					if tc.steps[n] == "invalid_repair" {
+						reply.Message.Content = formaBrokenScene
+					}
+				}
+				return reply, nil
+			}}
+			s.runFormaJob(ctx, job, acc, formaRouteConfig{cfg: s.Cfg, client: client, native: tc.native},
+				formaJobInput{Name: "Car", Prompt: "Build a car with wheels and a cabin."})
+			view := readJob()
+			if view.Preview != nil || int(client.calls.Load()) != len(tc.steps) {
+				t.Fatalf("job did not retire its live preview: %+v", view)
+			}
+			formaTestHTTP(t, mux, "GET", path+"/preview/glb?sequence=1", "", http.StatusNotFound)
+			if tc.saved {
+				if view.Status != "completed" || view.Model == nil || view.Model.Source != complete || view.Model.Revision != 1 {
+					t.Fatalf("expected the final build as the only library revision: %+v", view)
+				}
+			} else if view.Status != "failed" || view.Code != "agent_no_build" || view.Model != nil {
+				t.Fatalf("a provisional stage was treated as a final model: %+v", view)
+			}
+		})
+	}
 }
 
 func TestFormaJobModelError(t *testing.T) {

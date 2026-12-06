@@ -32,6 +32,7 @@
   "forma.grid": "Grid",
   "forma.wireframe": "Wireframe",
   "forma.png_preview": "PNG preview",
+  "forma.live_preview": "Live draft",
   "forma.dimensions": "X × Y × Z",
   "forma.triangles": "Triangles",
   "forma.parts": "Parts",

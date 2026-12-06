@@ -23,15 +23,21 @@
   The localized shell name is `desktop.app_forma_studio`.
   The app-owned cube artwork in `img/desktop-icons/forma-studio.svg` keeps a
   distinct launcher, title and taskbar identity across both Desktop themes.
-- Pin a model and revision for each preview, download and Desktop export.
-  Keep the last confirmed model visible during edits. Use revision-bound
+- Pin a model and revision for library previews, downloads and Desktop exports.
+  Keep the saved selection while a live draft is displayed and disable its
+  export and Layerling actions in that view. Use revision-bound
   mutations and explicit shell confirmations for delete and restore.
   Browser downloads use the artifact route. Desktop exports use the shared
   folder picker and report the returned workspace-relative path.
-- The viewer renders on changes, uses the PNG artifact when GLB or WebGL fails,
-  and disposes observers, controls, scene assets and the renderer on model
-  change or window close. The job survives window close. Reopening resumes
-  observation by the stored job ID without resubmitting its prompt.
+- The job poll loads the latest checked live draft into the existing viewer.
+  Preserve orbit, pan, zoom and view controls as the geometry grows. Discard
+  stale loads on selection changes, cancellation and window close. A failed
+  stage keeps the last checked preview visible. Restore the saved selection on
+  a stopped or failed job. A successful job selects its saved revision.
+  The viewer renders on changes and uses the matching PNG when GLB or WebGL
+  fails. Dispose observers, controls, scene assets and the renderer on library
+  selection change or window close. Reopening resumes observation by the stored
+  job ID without resubmitting its prompt.
 - Translate known generation errors by API code and use the server message for
   other codes. Append unique inspection diagnostics as text. A terminal
   failure reports its reason once.

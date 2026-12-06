@@ -32,6 +32,7 @@
   "forma.grid": "Grelha",
   "forma.wireframe": "Armação de arame",
   "forma.png_preview": "Pré-visualização PNG",
+  "forma.live_preview": "Pré-visualização do rascunho em tempo real",
   "forma.dimensions": "X × Y × Z",
   "forma.triangles": "Triângulos",
   "forma.parts": "Peças",

@@ -32,6 +32,7 @@
   "forma.grid": "Raster",
   "forma.wireframe": "Draadmodel",
   "forma.png_preview": "PNG-voorbeeld",
+  "forma.live_preview": "Livevoorbeeld van het ontwerp",
   "forma.dimensions": "X × Y × Z",
   "forma.triangles": "Driehoeken",
   "forma.parts": "Onderdelen",

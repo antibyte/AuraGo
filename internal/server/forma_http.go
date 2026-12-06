@@ -206,6 +206,7 @@ func (s *Server) registerFormaRoutes(mux *http.ServeMux) {
 	write("POST /api/forma/models/{id}/save", s.handleFormaDesktopSave)
 	write("POST /api/forma/jobs", s.handleFormaJobStart)
 	route("GET /api/forma/jobs/{id}", s.handleFormaJobRead)
+	route("GET /api/forma/jobs/{id}/preview/{format}", s.handleFormaJobPreview)
 	route("DELETE /api/forma/jobs/{id}", s.handleFormaJobCancel)
 }
 

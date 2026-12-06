@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+	"time"
 
 	"aurago/internal/agent"
 	"aurago/internal/budget"
@@ -78,17 +79,18 @@ func (s *Server) resolveFormaRoute() (formaRouteConfig, error) {
 }
 
 type formaDraft struct {
-	server       *Server
-	job          *formaJob
-	access       formaAccess
-	cfg          *config.Config
-	source       string
-	failedSource string
-	build        forma.BuildResult
-	inspection   forma.Inspection
+	server        *Server
+	job           *formaJob
+	access        formaAccess
+	cfg           *config.Config
+	source        string
+	previewSource string
+	failedSource  string
+	build         forma.BuildResult
+	inspection    forma.Inspection
 }
 
-func (d *formaDraft) compile(ctx context.Context, source string) error {
+func (d *formaDraft) compile(ctx context.Context, source string, previewOnly bool) error {
 	d.source, d.failedSource = "", ""
 	d.build, d.inspection = forma.BuildResult{}, forma.Inspection{}
 	if err := d.access.check(ctx); err != nil {
@@ -100,28 +102,39 @@ func (d *formaDraft) compile(ctx context.Context, source string) error {
 	d.server.forma.jobStage(d.job, "building")
 	build, err := d.access.engine.Build(ctx, source)
 	d.inspection = build.Inspection
-	if err == nil {
-		d.source, d.build = source, build
-	} else if len(source) <= forma.MaxSourceBytes && (errors.Is(err, forma.ErrInvalidSource) || errors.Is(err, forma.ErrLimit)) {
-		d.failedSource = source
+	if err != nil {
+		if len(source) <= forma.MaxSourceBytes && (errors.Is(err, forma.ErrInvalidSource) || errors.Is(err, forma.ErrLimit)) {
+			d.failedSource = source
+		}
+		d.server.forma.jobStage(d.job, "generating")
+		return err
 	}
-	d.server.forma.jobStage(d.job, "generating")
-	return err
+	if err := d.access.publish(ctx, func() error { return d.server.forma.jobPreview(d.job, build) }); err != nil {
+		d.server.forma.jobStage(d.job, "generating")
+		return err
+	}
+	d.build = build
+	if previewOnly {
+		d.previewSource = source
+	} else {
+		d.source = source
+	}
+	return nil
 }
 
 func formaDraftTool(visual bool) openai.Tool {
-	ops := []string{"reference", "build"}
+	ops := []string{"reference", "preview", "build"}
 	if visual {
 		ops = append(ops, "review_preview")
 	}
 	return openai.Tool{Type: openai.ToolTypeFunction, Function: &openai.FunctionDefinition{
-		Name: agent.FormaStudioDraftTool, Description: "Read the local Forma-Pipe reference, validate a complete draft source, or request visual observations of the successful draft preview.",
+		Name: agent.FormaStudioDraftTool, Description: "Read the local Forma-Pipe reference, build an intermediate live preview, validate the final model, or review the current build visually.",
 		Parameters: map[string]any{
 			"type": "object", "required": []string{"operation"}, "additionalProperties": false,
 			"properties": map[string]any{
 				"operation": map[string]any{"type": "string", "enum": ops},
 				"topic":     map[string]string{"type": "string", "description": "Optional reference topic"},
-				"source":    map[string]string{"type": "string", "description": "Complete Forma-Pipe source to build"},
+				"source":    map[string]string{"type": "string", "description": "Complete runnable Forma-Pipe source for the cumulative preview or final model"},
 			},
 		},
 	}}
@@ -150,9 +163,9 @@ func (d *formaDraft) draftToolResult(ctx context.Context, tc agent.ToolCall, vis
 			return formaChatFailure(err, nil)
 		}
 		return map[string]any{"status": "ok", "reference": agent.Truncate(ref, 9000), "example": formaDraftExample}
-	case "build":
+	case "preview", "build":
 		source, _ := tc.Params["source"].(string)
-		if err := d.compile(ctx, source); err != nil {
+		if err := d.compile(ctx, source, tc.Operation == "preview"); err != nil {
 			return formaChatFailure(err, &d.inspection)
 		}
 		return map[string]any{"status": "ok", "inspection": compactFormaInspection(d.inspection)}
@@ -189,6 +202,9 @@ func (d *formaDraft) generate(ctx context.Context, route formaRouteConfig, input
 	dc := &agent.DispatchContext{Cfg: route.cfg, BudgetTracker: d.server.BudgetTracker, ToolScopeRestricted: true, MessageSource: "forma_studio"}
 	opts := agent.MinimalLoopOptions{MaxOutputTokens: formaDraftOutputTokens, BudgetCategory: "forma"}
 	if !route.native {
+		if input.Source == "" {
+			d.previewText(ctx, route, user, dc, opts)
+		}
 		return d.generateText(ctx, route, system, user, dc, opts, 3)
 	}
 	vision, _ := gameVisualRoute(route.cfg)
@@ -197,7 +213,9 @@ func (d *formaDraft) generate(ctx context.Context, route formaRouteConfig, input
 	dc.AllowedTools = map[string]struct{}{tool.Function.Name: {}}
 	dc.ExecutionHooks = &agent.ExecutionHooks{HandleTool: d.handleTool(visual)}
 	opts.MaxToolCalls, opts.MaxToolRounds, opts.ReturnOnToolLimit = formaDraftToolLimit, formaDraftToolLimit, true
-	nativePrompt := system + "\nUse forma_studio_draft to build the entire scene on each attempt. Every build replaces the draft, including failed builds. Avoid isolated syntax probes. Correct errors in the complete model within eight tool calls. Return a short summary only after a successful complete build. If you have to return source directly, put the entire runnable script in a single Forma-Pipe code block."
+	nativePrompt := system + `
+For a multi-part request, use forma_studio_draft with operation preview early to show the main structure at the intended scale. Add further named parts in one more preview when useful. Each preview takes the entire runnable source built so far. For edits, retain unrelated parts. Use one geometry call per turn so each checked step can appear in the live viewer.
+Use operation build for the complete requested model. Only a successful build can be saved. Any subsequent preview or build attempt supersedes the last build candidate. Avoid isolated syntax probes and correct errors within eight tool calls. Return a short summary only after a successful final build. If you have to return source directly, put the entire runnable script in a single Forma-Pipe code block.`
 	result, _, err := agent.ExecuteMinimalLoop(ctx, route.client, route.cfg.LLM.Model, nativePrompt, user, []openai.Tool{tool}, dc, nil, d.server.Logger, &opts)
 	if err != nil {
 		failure := formaJobModelError(ctx, err)
@@ -216,7 +234,7 @@ func (d *formaDraft) generate(ctx context.Context, route formaRouteConfig, input
 		return nil
 	}
 	if source, fenced := formaCompletionSource(result.Response); fenced && source != "" {
-		if err := d.compile(ctx, source); err == nil {
+		if err := d.compile(ctx, source, false); err == nil {
 			return nil
 		} else if !errors.Is(err, forma.ErrInvalidSource) && !errors.Is(err, forma.ErrLimit) {
 			return err
@@ -276,6 +294,20 @@ func formaJobModelError(ctx context.Context, err error) error {
 	return errFormaModelRequest
 }
 
+func (d *formaDraft) previewText(ctx context.Context, route formaRouteConfig, user string, dc *agent.DispatchContext, opts agent.MinimalLoopOptions) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	opts.MaxOutputTokens = 2048
+	system := formaDraftPrompt + "\nReturn only a small runnable first stage for the live preview. Build the main shape at its intended scale. Leave secondary parts and detail for the final model."
+	result, _, err := agent.ExecuteMinimalLoop(ctx, route.client, route.cfg.LLM.Model, system, user, nil, dc, nil, d.server.Logger, &opts)
+	if err == nil {
+		source, _ := formaCompletionSource(result.Response)
+		if d.compile(ctx, source, true) != nil {
+			d.failedSource, d.inspection = "", forma.Inspection{}
+		}
+	}
+}
+
 func (d *formaDraft) generateText(ctx context.Context, route formaRouteConfig, system, user string, dc *agent.DispatchContext, opts agent.MinimalLoopOptions, attempts int) error {
 	const sourceOnly = "\nReturn only complete Forma-Pipe source for the full request, without prose. Correct any reported errors, preserving all requested details."
 	opts.MaxToolRounds = 0
@@ -286,6 +318,8 @@ func (d *formaDraft) generateText(ctx context.Context, route formaRouteConfig, s
 		request := user
 		if d.failedSource != "" {
 			request += "\n\nLast failed draft (may be a fragment):\n" + security.IsolateSourceData(d.failedSource)
+		} else if d.previewSource != "" && len(d.previewSource) <= 12000 && system != formaDraftPrompt {
+			request += "\n\nLast checked intermediate draft. Extend it to fulfill the full request.\n" + security.IsolateSourceData(d.previewSource)
 		}
 		if d.failedSource != "" || len(d.inspection.Diagnostics) > 0 {
 			report, _ := json.Marshal(compactFormaInspection(d.inspection))
@@ -302,7 +336,7 @@ func (d *formaDraft) generateText(ctx context.Context, route formaRouteConfig, s
 			return failure
 		}
 		source, _ := formaCompletionSource(result.Response)
-		if err := d.compile(ctx, source); err == nil {
+		if err := d.compile(ctx, source, false); err == nil {
 			return nil
 		} else if !errors.Is(err, forma.ErrInvalidSource) && !errors.Is(err, forma.ErrLimit) {
 			return err

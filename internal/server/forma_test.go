@@ -201,9 +201,17 @@ type formaLateProvider struct {
 }
 
 func (p *formaLateProvider) CreateChatCompletion(_ context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
+	n := int(p.calls.Add(1))
+	if n == 1 {
+		return openai.ChatCompletionResponse{Model: req.Model, Choices: []openai.ChatCompletionChoice{
+			formaDraftTestCall("preview", formaSmokeSource, n),
+		}}, nil
+	}
 	close(p.started)
 	<-p.release
-	return p.formaTestProvider.CreateChatCompletion(context.Background(), req)
+	return openai.ChatCompletionResponse{Model: req.Model, Choices: []openai.ChatCompletionChoice{
+		formaDraftTestCall("build", formaSmokeSource, n),
+	}}, nil
 }
 
 func TestFormaStudioRejectsPublicationAfterStopOrRevocation(t *testing.T) {
@@ -239,13 +247,17 @@ func TestFormaStudioRejectsPublicationAfterStopOrRevocation(t *testing.T) {
 			select {
 			case <-client.started:
 			case <-time.After(15 * time.Second):
-				t.Fatal("model was not called")
+				t.Fatal("model did not reach the second stage")
 			}
+			path := "/api/forma/jobs/" + view.ID
+			formaTestHTTP(t, mux, "GET", path+"/preview/glb?sequence=1", "", http.StatusOK)
 			switch action {
 			case "stop":
-				formaTestHTTP(t, mux, "DELETE", "/api/forma/jobs/"+view.ID, "", http.StatusOK)
+				formaTestHTTP(t, mux, "DELETE", path, "", http.StatusOK)
+				formaTestHTTP(t, mux, "GET", path+"/preview/glb?sequence=1", "", http.StatusNotFound)
 			case "revoke":
 				formaTestUpdate(s, func(cfg *config.Config) { cfg.Forma.ReadOnly = true })
+				formaTestHTTP(t, mux, "GET", path+"/preview/glb?sequence=1", "", http.StatusForbidden)
 			}
 			close(client.release)
 			finished := false
@@ -260,7 +272,7 @@ func TestFormaStudioRejectsPublicationAfterStopOrRevocation(t *testing.T) {
 				}
 				time.Sleep(20 * time.Millisecond)
 			}
-			if !finished || view.Status != "cancelled" || view.Model != nil {
+			if !finished || view.Status != "cancelled" || view.Model != nil || view.Preview != nil {
 				t.Fatalf("job did not terminate without a model: %+v", view)
 			}
 			var latest forma.Revision

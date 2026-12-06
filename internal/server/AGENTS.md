@@ -677,16 +677,25 @@ Server-owned HTTP and cross-component integration contracts.
   Desktop save generates the basename, uses the rooted Desktop file service,
   and refuses an existing destination.
 - Studio prompt jobs outlive HTTP requests and windows. Restrict each job to
-  one draft and the bounded local Forma reference, build and optional preview
-  feedback operations. Use the existing model provider and budget machinery.
+  one draft and the bounded local Forma reference, intermediate preview, final
+  build and optional visual feedback operations. Use the existing provider and
+  budget machinery. Ask native models to build cumulative named parts. For a
+  new model on a tool-free route, try one small first stage within 15 seconds
+  before the normal complete-source generation and repair attempts.
   Cancel active jobs on shutdown or relevant config change. Cancellation and
   CAS revision publication share a fence, so a stopped job cannot save later.
+- Polling returns the latest successful preview's sequence and inspection.
+  GET `/api/forma/jobs/{id}/preview/{format}?sequence=N` serves only its GLB or
+  PNG under the current Studio policy and existing Desktop read scope. Keep
+  one immutable preview per active job in memory. A failed build keeps the
+  preview visible. Completion, failure, cancellation and revocation retire it.
+  A preview operation never becomes a candidate for library publication.
 - Give Studio the local Forma-Pipe reference and a tested multipart example.
-  At a normal stop or the eight-call cap, keep the current valid build.
+  At a normal stop or the eight-call cap, keep the current valid final build.
   Without one, validate any complete fenced script in the final reply.
   If a valid build is still missing, run one fresh tool-free completion with
   the bounded reference, original request, latest failed source and available
-  diagnostics. On a model limit, save the current valid build or retry once
+  diagnostics. On a model limit, save the current valid final build or retry once
   with the compact prompt within the existing call budget. Give truncation
   retries extra output room on capable routes and reduce the reserve for
   input limits. Discard partial replies and superseded builds. Reserve

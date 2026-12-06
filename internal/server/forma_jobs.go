@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -38,11 +39,20 @@ type formaJobView struct {
 	UpdatedAt  time.Time         `json:"updated_at"`
 	Model      *forma.Revision   `json:"model,omitempty"`
 	Inspection *forma.Inspection `json:"inspection,omitempty"`
+	Preview    *formaJobPreview  `json:"preview,omitempty"`
+}
+
+// A preview is immutable once published and held only while the job is active.
+type formaJobPreview struct {
+	Sequence   int              `json:"sequence"`
+	Inspection forma.Inspection `json:"inspection"`
+	glb, png   []byte
 }
 
 type formaJob struct {
 	view   formaJobView // guarded by formaRuntime.jobsMu
 	cancel context.CancelFunc
+	epoch  uint64
 	done   bool
 }
 
@@ -54,6 +64,7 @@ func (j *formaJob) stop() {
 	if j.active() {
 		j.cancel()
 		j.view.Status, j.view.Stage, j.view.UpdatedAt = "cancelled", "cancelled", time.Now().UTC()
+		j.view.Preview = nil
 	}
 }
 
@@ -107,6 +118,23 @@ func (r *formaRuntime) jobStage(job *formaJob, stage string) {
 	}
 }
 
+func (r *formaRuntime) jobPreview(job *formaJob, build forma.BuildResult) error {
+	r.jobsMu.Lock()
+	defer r.jobsMu.Unlock()
+	if !job.active() {
+		return context.Canceled
+	}
+	sequence := 1
+	if job.view.Preview != nil {
+		sequence = job.view.Preview.Sequence + 1
+	}
+	inspection := build.Inspection
+	inspection.Text, inspection.Diagnostics = "", nil
+	job.view.Preview = &formaJobPreview{Sequence: sequence, Inspection: inspection, glb: build.GLB, png: build.PNG}
+	job.view.Status, job.view.Stage, job.view.UpdatedAt = "running", "generating", time.Now().UTC()
+	return nil
+}
+
 func (r *formaRuntime) jobError(job *formaJob, err error, inspection *forma.Inspection) {
 	r.jobsMu.Lock()
 	defer r.jobsMu.Unlock()
@@ -119,6 +147,7 @@ func (r *formaRuntime) jobError(job *formaJob, err error, inspection *forma.Insp
 		job.view.Status, job.view.Stage = "cancelled", "cancelled"
 	}
 	job.view.Code, job.view.Error, job.view.UpdatedAt = code, message, time.Now().UTC()
+	job.view.Preview = nil
 	if inspection != nil && (code == "agent_no_build" || code == "invalid_source" || code == "resource_limit" ||
 		(code == "model_response_invalid" && !inspection.OK && len(inspection.Diagnostics) > 0)) {
 		job.view.Inspection = inspection
@@ -170,7 +199,7 @@ func (s *Server) handleFormaJobStart(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now().UTC()
 	view := formaJobView{ID: uid.New(), Status: "queued", Stage: "queued", CreatedAt: now, UpdatedAt: now}
-	job := &formaJob{view: view, cancel: cancel}
+	job := &formaJob{view: view, cancel: cancel, epoch: acc.epoch}
 	if err := s.forma.insertJob(job, acc.epoch); err != nil {
 		cancel()
 		writeFormaError(w, err, nil)
@@ -216,6 +245,7 @@ func (s *Server) runFormaJob(ctx context.Context, job *formaJob, acc formaAccess
 		model.GLB, model.PNG = nil, nil
 		job.view.Status, job.view.Stage, job.view.UpdatedAt = "completed", "completed", time.Now().UTC()
 		job.view.Model = &model
+		job.view.Preview = nil
 		return nil
 	})
 	if err != nil {
@@ -244,9 +274,46 @@ func (s *Server) serveFormaJob(w http.ResponseWriter, req *http.Request, stop bo
 		job.stop()
 	}
 	view := job.view
+	epoch := job.epoch
 	r.jobsMu.Unlock()
-	if formaPolicy(s.ConfigSnapshot(), formaStudio, false) != nil {
+	cfg := s.ConfigSnapshot()
+	if formaPolicy(cfg, formaStudio, false) != nil {
 		view.Model, view.Inspection = nil, nil
 	}
+	if epoch != r.epoch.Load() || formaPolicy(cfg, formaStudio, true) != nil {
+		view.Preview = nil
+	}
 	writeFormaJSON(w, http.StatusOK, view)
+}
+
+func (s *Server) handleFormaJobPreview(w http.ResponseWriter, req *http.Request) {
+	format, contentType := formaFormat(req.PathValue("format"))
+	sequence, err := formaQueryInt(req, "sequence", 0, 1<<31-1)
+	if (format != "glb" && format != "png") || err != nil || sequence < 1 {
+		writeFormaError(w, errFormaRequest, nil)
+		return
+	}
+	if err := formaPolicy(s.ConfigSnapshot(), formaStudio, true); err != nil {
+		writeFormaError(w, err, nil)
+		return
+	}
+	r := &s.forma
+	r.jobsMu.Lock()
+	var data []byte
+	if job := r.jobs[req.PathValue("id")]; job != nil && job.epoch == r.epoch.Load() && job.active() {
+		if preview := job.view.Preview; preview != nil && preview.Sequence == sequence {
+			data = preview.glb
+			if format == "png" {
+				data = preview.png
+			}
+		}
+	}
+	r.jobsMu.Unlock()
+	if len(data) == 0 {
+		writeFormaError(w, forma.ErrNotFound, nil)
+		return
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	http.ServeContent(w, req, "", time.Time{}, bytes.NewReader(data))
 }

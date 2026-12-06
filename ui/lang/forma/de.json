@@ -32,6 +32,7 @@
   "forma.grid": "Raster",
   "forma.wireframe": "Drahtgitter",
   "forma.png_preview": "PNG-Vorschau",
+  "forma.live_preview": "Live-Entwurf",
   "forma.dimensions": "X × Y × Z",
   "forma.triangles": "Dreiecke",
   "forma.parts": "Teile",
