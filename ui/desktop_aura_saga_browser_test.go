@@ -485,6 +485,8 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 		t.Fatalf("resize to the narrow layout: %v", err)
 	}
 	b.wait(10*time.Second, "narrow layout", `()=>document.querySelector('.sg-app')?.dataset.sgLayout==='narrow'`)
+	// Desktop chrome leaves different content heights on different runners.
+	page.MustEval(`()=>{document.querySelector('.sg-app').style.maxHeight='431px'}`)
 	b.sleep(600 * time.Millisecond)
 	const narrowJS = `()=>{const q=s=>document.querySelector(s),r=s=>{const e=q(s);if(!e)return null;const b=e.getBoundingClientRect();return {x:b.x,y:b.y,w:b.width,h:b.height,b:b.bottom}};
 		const open=Array.from(document.querySelectorAll('.sg-panel')).filter(p=>getComputedStyle(p).display!=='none').length;
@@ -527,6 +529,7 @@ func TestDesktopAuraSagaBrowser(t *testing.T) {
 		t.Fatalf("narrow layout: Esc must close the drawer and nothing else (open panels %d)", nb.Open)
 	}
 	b.check("narrow layout")
+	page.MustEval(`()=>document.querySelector('.sg-app').style.removeProperty('max-height')`)
 
 	// 9. Reduced motion: the idle stage draws no frames. With full motion the app may animate (the jetty has mist).
 	page.MustEval(`()=>{document.body.dataset.animations='true'}`)

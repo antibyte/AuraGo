@@ -172,7 +172,9 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 - `ui/css/desktop-app-aura-saga.css` scopes every selector under `.sg-app`, has no `@import` and no remote `url(`, and reads
   the desktop material tokens (`--vd-mat-*`). Mind that `--vd-mat-card-color` and the like are *background* colours; text
   uses `--vd-text` or the `*-text` tokens (`TestAuraSagaStylesheetScoped`).
-  The narrow layout reserves at least 80px for the canvas inside its frame (`TestDesktopAuraSagaBrowser`).
+  The narrow layout reserves at least 80px for the canvas inside its frame. Short windows compact the controls
+  while preserving four log lines. The main column scrolls when the content needs more space.
+  `TestDesktopAuraSagaBrowser` checks the narrow layout with 431px of content height.
 
 ## Phase 3: the AI storyteller and the narrator
 

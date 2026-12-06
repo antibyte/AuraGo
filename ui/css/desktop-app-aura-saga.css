@@ -468,6 +468,19 @@
 /* closed until the player presses a tab (the wide layout always shows the open panel) */
 .sg-app[data-sg-layout=narrow] .sg-panels[data-sg-drawer=open] .sg-panel:not([hidden]) { display: block; }
 
+@container sg (max-height: 460px) {
+    .sg-app[data-sg-layout=narrow] .sg-main { overflow-y: auto; overscroll-behavior: contain; }
+    .sg-app[data-sg-layout=narrow] .sg-stage-wrap { margin-bottom: 3px; }
+    .sg-app[data-sg-layout=narrow] .sg-log { --sg-log-min: calc(var(--sg-text-size) * 1.55 * 4 + 4px); }
+    .sg-app[data-sg-layout=narrow] .sg-log-scroll { padding-block: 2px; }
+    .sg-app[data-sg-layout=narrow] .sg-chips { min-height: 32px; padding-block: 2px; }
+    .sg-app[data-sg-layout=narrow] .sg-cmd { min-height: 40px; }
+    .sg-app[data-sg-layout=narrow] .sg-compass { padding-block: 1px; }
+    .sg-app[data-sg-layout=narrow] .sg-compass > * { min-height: 36px; }
+    .sg-app[data-sg-layout=narrow] .sg-verbs,
+    .sg-app[data-sg-layout=narrow] .sg-verbs-story { padding-bottom: 2px; }
+}
+
 /* ---- pulse and flash: a class the flow sets for a moment; the outline is static ------------------ */
 .sg-app .sg-chip, .sg-app .sg-exit, .sg-app .sg-compass-look, .sg-app .sg-verb, .sg-app .sg-tab { outline: 2px solid transparent; outline-offset: 2px; }
 .sg-app .sg-pulse { outline-color: var(--sg-focus); }
