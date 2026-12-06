@@ -100,7 +100,9 @@ the game export.
 
 The versioned library lives in `forma.db` in the configured data directory.
 Include it in backups. An edit based on an obsolete revision is rejected.
-Reload the model and apply the change to the current version. For an overly
+Reload the model and apply the change to the current version. If the language
+model reaches a token limit, Forma saves the current validated draft when
+available. Otherwise it can retry once with less context. For an overly
 complex model, reduce repeated details or use fewer curve segments and retry.
 The engine accepts up to 64 KiB of self-contained source, 64 parts and
 250,000 triangles per build. Each isolated WebAssembly instance has a 12-second

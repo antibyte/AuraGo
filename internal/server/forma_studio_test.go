@@ -10,6 +10,7 @@ import (
 
 	"aurago/internal/agent"
 	"aurago/internal/budget"
+	"aurago/internal/config"
 	"aurago/internal/llm"
 
 	"github.com/sashabaranov/go-openai"
@@ -105,6 +106,103 @@ func TestFormaStudioRepairAfterToolLimit(t *testing.T) {
 	if view := run(valid, "A detailed car ready at the limit"); view.Status != "completed" || view.Model == nil || view.Model.Source != car || valid.calls.Load() != 8 {
 		t.Fatalf("valid final build required extra work: %+v", view)
 	}
+}
+
+func TestFormaStudioRecoversModelLimit(t *testing.T) {
+	s := formaTestServer(t, true)
+	s.Cfg.LLM.Provider = "fixture"
+	s.Cfg.Providers = []config.ProviderEntry{{
+		ID: "fixture", Type: s.Cfg.LLM.ProviderType, BaseURL: s.Cfg.LLM.BaseURL, Model: s.Cfg.LLM.Model,
+		ContextWindow: 65536, MaxOutputTokens: 32768,
+	}}
+	acc, err := s.openForma(t.Context(), formaStudio, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const prompt = "Ein sehr detailliertes Auto"
+	const base = "old = box(1, 1, 1)"
+	const model = formaDraftExample + "\ncabin = box(1,0.8,0.4) | move(0,0,0.75)"
+	for _, tc := range []struct {
+		name        string
+		native      bool
+		steps       []string
+		wantSource  string
+		wantReserve int
+	}{
+		{"keep verified build when summary is truncated", true, []string{"build", "length"}, model, 0},
+		{"retry native generation after truncation", true, []string{"length", "retry"}, model, 24576},
+		{"retry without accumulated tools after context limit", true, []string{"invalid", "context", "retry"}, model, 4096},
+		{"retry tool-free generation after truncation", false, []string{"length", "retry"}, model, 24576},
+		{"reject stale build and repeated truncation", true, []string{"build", "invalid", "length", "length"}, "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := &formaLimitTestProvider{respond: func(n int, req openai.ChatCompletionRequest) (openai.ChatCompletionChoice, error) {
+				if n >= len(tc.steps) {
+					t.Fatalf("unexpected call %d", n+1)
+				}
+				choice := openai.ChatCompletionChoice{Message: openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant}}
+				switch step := tc.steps[n]; step {
+				case "build", "invalid":
+					source := model
+					if step == "invalid" {
+						source = formaBrokenScene
+					}
+					args, _ := json.Marshal(map[string]string{"operation": "build", "source": source})
+					choice.FinishReason = openai.FinishReasonToolCalls
+					choice.Message.ToolCalls = []openai.ToolCall{{
+						ID: fmt.Sprintf("build-%d", n), Type: openai.ToolTypeFunction,
+						Function: openai.FunctionCall{Name: agent.FormaStudioDraftTool, Arguments: string(args)},
+					}}
+				case "context":
+					return choice, &agent.ContextBudgetExceededError{}
+				case "length":
+					choice.FinishReason = openai.FinishReasonLength
+					choice.Message.Content = "partial = box(1, 1, 1)"
+				case "retry":
+					if len(req.Tools) != 0 || len(req.Messages) != 2 || req.MaxTokens != tc.wantReserve ||
+						strings.Contains(req.Messages[0].Content, "Local reference:") {
+						t.Fatalf("retry was not an isolated source request with reserve %d (got %d)", tc.wantReserve, req.MaxTokens)
+					}
+					user := req.Messages[1].Content
+					if !strings.Contains(user, prompt) || !strings.Contains(user, base) ||
+						(tc.steps[0] == "invalid" && (!strings.Contains(user, "scene = body | cabin") || !strings.Contains(user, "FORMA_SOURCE"))) {
+						t.Fatal("retry lost the task, editable source or latest diagnostics")
+					}
+					choice.FinishReason = openai.FinishReasonStop
+					choice.Message.Content = model
+				}
+				return choice, nil
+			}}
+			ctx, cancel := context.WithCancel(t.Context())
+			job := &formaJob{view: formaJobView{Status: "queued"}, cancel: cancel}
+			s.runFormaJob(ctx, job, acc, formaRouteConfig{cfg: s.Cfg, client: client, native: tc.native}, formaJobInput{
+				Name: tc.name, Prompt: prompt, Source: base,
+			})
+			if tc.wantSource == "" {
+				if job.view.Status != "failed" || job.view.Code != "model_limit" || job.view.Model != nil {
+					t.Fatalf("incomplete model must fail: %+v", job.view)
+				}
+			} else if job.view.Status != "completed" || job.view.Model == nil || job.view.Model.Source != tc.wantSource {
+				t.Fatalf("valid model was not saved: %+v", job.view)
+			}
+			if got := int(client.calls.Load()); got != len(tc.steps) {
+				t.Fatalf("attempts = %d, want %d", got, len(tc.steps))
+			}
+		})
+	}
+}
+
+type formaLimitTestProvider struct {
+	formaTestProvider
+	respond func(int, openai.ChatCompletionRequest) (openai.ChatCompletionChoice, error)
+}
+
+func (p *formaLimitTestProvider) CreateChatCompletion(_ context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
+	choice, err := p.respond(int(p.calls.Add(1))-1, req)
+	if err != nil {
+		return openai.ChatCompletionResponse{}, err
+	}
+	return openai.ChatCompletionResponse{Model: req.Model, Choices: []openai.ChatCompletionChoice{choice}}, nil
 }
 
 func TestFormaJobModelError(t *testing.T) {

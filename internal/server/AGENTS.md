@@ -680,9 +680,12 @@ Server-owned HTTP and cross-component integration contracts.
   Cancel active jobs on shutdown or relevant config change. Cancellation and
   CAS revision publication share a fence, so a stopped job cannot save later.
 - Give Studio the local Forma-Pipe reference and a tested multipart example.
-  At eight native calls, keep only the current build. If it failed validation,
-  use the summary slot for one tool-free repair with isolated source and
-  diagnostics. Validate the entire replacement before saving. Reserve
+  At eight native calls, keep the current valid build or use the summary slot
+  for one tool-free repair with isolated source and diagnostics. On a model
+  limit, save the current valid build or retry once with the compact prompt
+  within the existing call budget. Give truncation retries extra output room
+  on capable routes and reduce the reserve for input limits. Discard partial
+  replies and superseded builds. Reserve
   `provider_unavailable` for route selection failures and return safe codes
   for response, token limit, provider request and geometry failures.
 - Trusted private chat uses the same owner library and independent grants even
