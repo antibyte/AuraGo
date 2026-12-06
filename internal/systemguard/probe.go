@@ -7,6 +7,8 @@ import (
 	"os"
 	"os/exec"
 	"time"
+
+	"aurago/internal/sandbox"
 )
 
 const maxProbeOutput = 1 << 20
@@ -26,7 +28,7 @@ func probe(ctx context.Context, exe string, environment []string, args ...string
 		return nil, err
 	}
 	cmd := exec.CommandContext(ctx, exe, args...)
-	cmd.Env = append(os.Environ(), environment...)
+	cmd.Env = append(sandbox.FilterEnv(os.Environ()), environment...)
 	cmd.WaitDelay = time.Second
 	var output probeOutput
 	cmd.Stdout = &output

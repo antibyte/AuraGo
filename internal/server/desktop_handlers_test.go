@@ -384,8 +384,10 @@ func TestDesktopChatHandlersUseDirectAgentLoopForStreaming(t *testing.T) {
 		source += string(sourceBytes)
 	}
 	for _, marker := range []string{
-		"runDesktopAgentChat(r.Context(), s, body.Message, body.Context)",
-		"prepareDesktopAgentTurn(r.Context(), s, body.Message, body.Context, true)",
+		"ctx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))",
+		"runDesktopAgentChat(ctx, s, body.Message, body.Context)",
+		"ownerCtx := context.WithValue(r.Context(), formaDesktopOwnerKey{}, s.formaChatOwner(r, desktopScopeAdmin))",
+		"prepareDesktopAgentTurn(ownerCtx, s, body.Message, body.Context, true)",
 		"agent.ExecuteAgentLoop(llmCtx, turn.req, turn.runCfg, true, combinedBroker)",
 		"agent.ExecuteAgentLoop(ctx, turn.req, turn.runCfg, false, broker)",
 		"context.WithTimeout(ctx, desktopChatAgentTurnTimeout)",

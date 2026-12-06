@@ -25,7 +25,7 @@ func TestSVGMagicStatusAndAccess(t *testing.T) {
 	mux := http.NewServeMux()
 	s.registerSVGMagic(mux)
 	request := func(method, path string, origin bool) *httptest.ResponseRecorder {
-		r := httptest.NewRequest(method, "https://aura.example"+svgMagicRoute+path, nil)
+		r := httptest.NewRequest(method, "https://aura.example/api/desktop/svg-magic/"+path, nil)
 		if origin {
 			r.Header.Set("Origin", "https://aura.example")
 		}
