@@ -5,6 +5,7 @@
   "forma.history": "Revisjonshistorikk",
   "forma.export": "Eksporter",
   "forma.open_layerling": "Åpne i Layerling",
+  "forma.open_layerling_parts": "Åpne enkeltdeler i Layerling",
   "forma.layerling_unavailable": "Layerling er ikke tilgjengelig. Sjekk at Forma Studio og Layerling er slått på, og at skrivebordet tillater endringer.",
   "forma.manage": "Administrer",
   "forma.rename": "Endre navn",

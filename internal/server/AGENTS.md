@@ -659,8 +659,10 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Forma Studio and owner chat
 
-- The STL artifact route accepts `unit=mm` for Layerling. Derive the scale
-  from the requested revision. Other downloads preserve the authored units.
+- The STL and 3MF artifact routes accept `unit=mm` for Layerling. The 3MF
+  variant carries the selected revision's part colors and accepts paired
+  `max_width` and `max_depth` in millimetres. Return the actual assembly
+  factor in `X-Forma-Fit-Scale`. Ordinary downloads preserve source units.
 
 - `forma_runtime.go` opens the bounded Forma engine and the protected library
   on first authorized use. `config.FormaDBPath` registers `forma.db` in the

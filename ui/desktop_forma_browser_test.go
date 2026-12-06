@@ -212,15 +212,19 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 	page.MustElement(`[data-forma-history-version="1"]`).MustClick()
 	page.MustWait(`() => !document.querySelector('[data-forma-fallback-note]').hidden && document.querySelector('[data-forma-revision]').textContent === 'Revision 1'`)
 	openLayerling := page.MustElement(`[data-forma-action="open-layerling"]`)
+	openParts := page.MustElement(`[data-forma-action="open-layerling-parts"]`)
 	layerlingEnabled.Store(false)
 	page.MustElement(`[data-forma-action="reload"]`).MustClick()
-	page.MustWait(`() => document.querySelector('[data-forma-action="open-layerling"]').hidden`)
+	page.MustWait(`() => ['open-layerling', 'open-layerling-parts'].every(action =>
+		document.querySelector('[data-forma-action="' + action + '"]').hidden)`)
 	layerlingEnabled.Store(true)
 	layerlingReadonly.Store(true)
 	page.MustElement(`[data-forma-action="reload"]`).MustClick()
 	page.MustWait(`() => {
-		const button = document.querySelector('[data-forma-action="open-layerling"]');
-		return !button.hidden && button.disabled;
+		return ['open-layerling', 'open-layerling-parts'].every(action => {
+			const button = document.querySelector('[data-forma-action="' + action + '"]');
+			return !button.hidden && button.disabled;
+		});
 	}`)
 	layerlingReadonly.Store(false)
 	formaReadonly.Store(true)
@@ -245,9 +249,23 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 		const [existing, imported] = layerlingLaunches;
 		return existing.id !== imported.id && existing.path === 'Documents/Layerling/existing.lyl' &&
 			!existing.formaImport && !imported.path && imported.formaImport?.modelId === 'test-table' &&
-			imported.formaImport?.revision === 1;
+			imported.formaImport?.revision === 1 && imported.formaImport?.format === 'stl';
 	}`).Bool() {
 		t.Fatal("Forma did not open the selected historical revision in a new Layerling window")
+	}
+	page.MustEval(`() => auditTest.openApp('forma-studio')`)
+	if openParts.MustText() != "Einzelteile in Layerling öffnen" {
+		t.Fatal("missing localized parts button")
+	}
+	openParts.MustClick()
+	page.MustWait(`() => layerlingLaunches.length === 3`)
+	if !page.MustEval(`() => {
+		const imported = layerlingLaunches[2];
+		return !imported.path && imported.formaImport?.modelId === 'test-table' &&
+			imported.formaImport?.revision === 1 && imported.formaImport?.format === '3mf' &&
+			layerlingLaunches.slice(0, 2).every(other => other.id !== imported.id);
+	}`).Bool() {
+		t.Fatal("parts button did not open the selected historical revision as 3MF")
 	}
 	formaReadonly.Store(false)
 	page.MustEval(`async () => {

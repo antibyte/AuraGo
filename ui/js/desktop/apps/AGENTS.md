@@ -9,6 +9,11 @@
   centered placement. Show the scale for the unsaved copy. Keep the edit
   undoable and leave slicing and saving to the user. Normal downloads
   preserve source units. Verify `TestLayerlingDesktopBrowser`.
+- **Open parts in Layerling** sends the selected revision to the same
+  isolated editor through the millimetre 3MF path. Fit the whole model to
+  the workspace dimensions with room for Layerling's 10 mm import offset.
+  Import its named bodies with the saved base colors in one editor operation.
+  Verify both launch paths in `TestDesktopFormaStudioBrowser`.
 
 - `forma-studio.js` owns the native model library, prompt/change dialog, job
   progress, inspection, revision selection and exports. The `forma-studio`

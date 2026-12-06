@@ -26,7 +26,10 @@ for the source pin and distribution terms.
   metres with +Y up, and the reported bounds and triangle count match that
   GLB. 3MF declares the source unit and STL preserves raw model-unit values.
   `MillimeterSTL` scales only binary STL vertex coordinates for Layerling
-  using the selected revision's inspected unit. .forma exports the UTF-8 input script.
+  using the selected revision's inspected unit. `Layerling3MF` adds millimetre
+  build transforms and the GLB base color of each named part to a separate
+  copy of the native 3MF. Apply one fit factor to the whole assembly and
+  retain its indexed meshes. .forma exports the UTF-8 input script.
 - The library takes a trusted owner scope from its caller. A save accepts a
   successful build of the exact source. The SQLite schema stores SHA-256
   checksums for source, inspection, GLB and PNG. Read artifacts through their

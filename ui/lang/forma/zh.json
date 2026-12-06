@@ -5,6 +5,7 @@
   "forma.history": "版本历史",
   "forma.export": "导出",
   "forma.open_layerling": "在 Layerling 中打开",
+  "forma.open_layerling_parts": "在 Layerling 中打开独立零件",
   "forma.layerling_unavailable": "Layerling 不可用。请确认 Forma Studio 和 Layerling 均已启用，并且桌面允许修改。",
   "forma.manage": "管理",
   "forma.rename": "重命名",

@@ -50,12 +50,16 @@ With the Storymaker agent enabled you can also ask it to build props for the
 current project. Both actions require a writable project. They leave the
 owner's library unchanged.
 
-To prepare a print, select a saved revision in Forma Studio and choose
-**Open in Layerling**. Enable Layerling and allow Desktop writes first.
-The new window receives the complete geometry in millimetres. Oversized
-copies are scaled proportionally to fit Layerling's workplane. Layerling
-shows the applied scale. STL omits colours and materials. Check size and
-placement before slicing or saving.
+Enable Layerling and allow Desktop writes. Select a saved revision and use
+**Open parts in Layerling** to edit the named parts individually. The 3MF
+transfer carries their arrangement and base colours into a new window.
+**Open in Layerling** opens the complete scene as one STL body. Both actions
+use millimetres and fit oversized copies to the workplane. Layerling displays
+the applied scale. Check size and placement before slicing or saving.
+
+Ask Forma to colour parts by name or purpose, for example "Make the body
+dark blue, the tyres black and the rims silver." Ask for a change on the
+existing model to create a revised version with those colours.
 
 ## Work with a model
 

@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"math"
 	"mime"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -89,10 +91,22 @@ func (a formaAccess) artifact(ctx context.Context, id string, revision int, form
 func (s *Server) handleFormaDownload(w http.ResponseWriter, r *http.Request) {
 	format, contentType := formaFormat(r.PathValue("format"))
 	revision, err := formaRevisionQuery(r)
-	unit := r.URL.Query().Get("unit")
-	if format == "" || err != nil || unit != "" && (format != "stl" || unit != "mm") {
+	query := r.URL.Query()
+	unit := query.Get("unit")
+	if format == "" || err != nil || unit != "" && (unit != "mm" || format != "stl" && format != "3mf") {
 		writeFormaError(w, errFormaRequest, nil)
 		return
+	}
+	var widthMM, depthMM float64
+	if query.Has("max_width") || query.Has("max_depth") {
+		var widthErr, depthErr error
+		widthMM, widthErr = strconv.ParseFloat(query.Get("max_width"), 64)
+		depthMM, depthErr = strconv.ParseFloat(query.Get("max_depth"), 64)
+		if format != "3mf" || unit != "mm" || widthErr != nil || depthErr != nil ||
+			!(widthMM > 0 && depthMM > 0) || math.IsInf(widthMM, 0) || math.IsInf(depthMM, 0) {
+			writeFormaError(w, errFormaRequest, nil)
+			return
+		}
 	}
 	ctx := r.Context()
 	acc, err := s.openForma(ctx, formaDownload, false)
@@ -101,8 +115,17 @@ func (s *Server) handleFormaDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data, model, err := acc.artifact(ctx, r.PathValue("id"), revision, format)
-	if err == nil && unit == "mm" {
+	if err == nil && unit == "mm" && format == "stl" {
 		data, err = forma.MillimeterSTL(data, model.Inspection.Unit)
+	} else if err == nil && unit == "mm" && format == "3mf" {
+		var scale float64
+		data, scale, err = forma.Layerling3MF(ctx, data, model, widthMM, depthMM)
+		if err == nil {
+			err = acc.check(ctx)
+		}
+		if err == nil {
+			w.Header().Set("X-Forma-Fit-Scale", strconv.FormatFloat(scale, 'g', -1, 64))
+		}
 	}
 	if err != nil {
 		writeFormaError(w, err, nil)

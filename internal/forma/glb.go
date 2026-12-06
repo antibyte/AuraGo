@@ -61,6 +61,7 @@ type glbDocument struct {
 			Attributes map[string]int
 			Indices    *int
 			Mode       *int
+			Material   *int
 		}
 	}
 	Accessors   []glbAccessor

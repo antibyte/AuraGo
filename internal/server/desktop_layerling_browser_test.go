@@ -109,6 +109,19 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	const coloredSource = `units("m")
+chassis = box(4.5, 1.01, 0.5) | move(0, 0, 0.25) | color(0, 0, 1)
+roof = box(1.2, 0.8, 0.45) | move(0.4, 0, 0.725) | color(1, 0, 0)`
+	coloredBuild, err := formaAccess.engine.Build(ctx, coloredSource)
+	if err != nil {
+		t.Fatal(err)
+	}
+	colored, err := formaAccess.library.Save(ctx, formaOwnerScope, forma.SaveRequest{
+		Name: "Colored Forma parts", Source: coloredSource, Build: coloredBuild,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	mux.Handle("/", http.FileServer(http.FS(ui.Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -235,6 +248,50 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 		}
 		page.MustEval(`async id=>{await cadTest.closeWindow(id);}`, formaWindow)
 	}
+	page.MustEval(`(modelId,revision)=>cadTest.openApp('layerling',{forceNew:true,formaImport:{modelId,revision,format:'3mf'}})`, colored.ID, colored.Revision)
+	page.MustWait(`()=>[...cadTest.state.windows.values()].some(w=>w.context?.formaImport?.format==='3mf' && LayerlingApp.editorId(w.id))`)
+	partsWindow := page.MustEval(`()=>[...cadTest.state.windows.values()].find(w=>w.context?.formaImport?.format==='3mf').id`).Str()
+	id = page.MustEval(`id=>LayerlingApp.editorId(id)`, partsWindow).Str()
+	readParts := func() map[string]map[string]interface{} {
+		t.Helper()
+		view := scene()
+		shapes, ok := view["shapes"].([]interface{})
+		if !ok || len(shapes) != 2 {
+			status := page.MustEval(`id=>cadTest.state.windows.get(id).element.querySelector('.vd-layerling-status').textContent`, partsWindow).Str()
+			t.Fatalf("expected two named 3MF bodies: %v, status %q", view, status)
+		}
+		parts := make(map[string]map[string]interface{})
+		for _, raw := range shapes {
+			part := raw.(map[string]interface{})
+			name := part["name"].(string)
+			for _, suffix := range []string{"chassis", "roof"} {
+				if strings.HasSuffix(name, " "+suffix) {
+					parts[suffix] = part
+				}
+			}
+		}
+		if len(parts) != 2 {
+			t.Fatalf("the 3MF part names were lost: %v", shapes)
+		}
+		return parts
+	}
+	parts := readParts()
+	if parts["chassis"]["color"] != "#0000ff" || parts["roof"]["color"] != "#ff0000" {
+		t.Fatalf("the 3MF parts lost their Forma colors: %+v", parts)
+	}
+	basePos := parts["chassis"]["position"].(map[string]interface{})
+	roofPos := parts["roof"]["position"].(map[string]interface{})
+	if width := parts["chassis"]["dimensions"].(map[string]interface{})["width"].(float64); math.Abs(width-180) > 0.01 ||
+		math.Abs(roofPos["x"].(float64)-basePos["x"].(float64)-16) > 0.01 ||
+		math.Abs(roofPos["elevation"].(float64)-20) > 0.01 {
+		t.Fatalf("the 3MF fit changed the relative placement or expected size: %+v", parts)
+	}
+	command("update_object", map[string]interface{}{"id": parts["roof"]["id"], "color": "#00ff00"})
+	parts = readParts()
+	if parts["roof"]["color"] != "#00ff00" || parts["chassis"]["color"] != "#0000ff" {
+		t.Fatalf("the Layerling agent could not recolor the roof independently: %+v", parts)
+	}
+	page.MustEval(`async id=>{await cadTest.closeWindow(id);}`, partsWindow)
 	id = firstID
 	if scene()["shapeCount"] != float64(0) {
 		t.Fatal("Forma import changed the existing editor")

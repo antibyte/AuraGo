@@ -167,39 +167,64 @@
             return /\.lyl$/i.test(result.path) ? load(result.path) : importModel(result.path);
         }
         async function importModel(path) {if(s.readonly)throw Error(t('readonly'));if(!/\.(stl|obj|3mf|step|stp|svg)$/i.test(path))throw Error(t('file_error'));const file=await read(path);await s.request('import_model',{bytes:file.bytes,name:path.split('/').pop()});s.changed();return {path};}
-        async function importForma({ modelId, revision }) {
+        async function importForma({ modelId, revision, format = 'stl' }) {
             if (s.readonly) throw Error(t('readonly'));
             const documentEpoch = s.sessionDocumentEpoch;
             const editRevision = s.sessionEditRevision;
             if (typeof modelId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(modelId)
-                || !Number.isInteger(revision) || revision < 1 || revision > 0x7fffffff) {
+                || !Number.isInteger(revision) || revision < 1 || revision > 0x7fffffff
+                || (format !== 'stl' && format !== '3mf')) {
                 throw Error(t('file_error'));
             }
             const readFormaPolicy = () => ctx.api('/api/forma/status', { signal });
             const available = policy => policy.enabled && policy.studio_available;
             if (!available(await readFormaPolicy())) throw Error(t('file_error'));
-            const url = '/api/forma/models/' + modelId + '/artifacts/stl?revision=' + revision + '&unit=mm';
+            const scene = await s.request('get_scene');
+            const { width: workWidth, depth: workDepth } = scene.workspace || {};
+            if (![workWidth, workDepth].every(value => Number.isFinite(value) && value > 0)) throw Error(t('file_error'));
+            const query = new URLSearchParams({ revision: String(revision), unit: 'mm' });
+            if (format === '3mf') {
+                // Layerling places the imported assembly 10 mm off center on each axis.
+                query.set('max_width', String(workWidth - 20));
+                query.set('max_depth', String(workDepth - 20));
+            }
+            const url = '/api/forma/models/' + modelId + '/artifacts/' + format + '?' + query;
             const response = await fetch(url, { signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error' });
             const type = response.headers.get('Content-Type')?.split(';')[0].trim();
-            if (!response.ok || type !== 'model/stl' || Number(response.headers.get('Content-Length')) > maxFormaArtifactBytes) {
+            if (!response.ok || type !== 'model/' + format || Number(response.headers.get('Content-Length')) > maxFormaArtifactBytes) {
                 throw Error(t('file_error'));
             }
             const bytes = await response.arrayBuffer();
-            if (bytes.byteLength < 134 || bytes.byteLength > maxFormaArtifactBytes
-                || bytes.byteLength !== 84 + 50 * new DataView(bytes).getUint32(80, true)) {
+            if (bytes.byteLength < 4 || bytes.byteLength > maxFormaArtifactBytes) throw Error(t('file_error'));
+            const header = new DataView(bytes);
+            if (format === 'stl' && (bytes.byteLength < 134 || bytes.byteLength !== 84 + 50 * header.getUint32(80, true))
+                || format === '3mf' && header.getUint32(0, true) !== 0x04034b50) {
                 throw Error(t('file_error'));
             }
-            const [forma, layerling, scene] = await Promise.all([
-                readFormaPolicy(), ctx.api(API + 'state', { signal }), s.request('get_scene')
-            ]);
+            const [forma, layerling] = await Promise.all([readFormaPolicy(), ctx.api(API + 'state', { signal })]);
             if (!available(forma) || !layerling.enabled) throw Error(t('file_error'));
             if (s.readonly || layerling.readonly) throw Error(t('readonly'));
             if (s.loading || s.sessionDocumentEpoch !== documentEpoch || s.sessionEditRevision !== editRevision) {
                 throw Error(t('unsaved'));
             }
-            const { width: workWidth, depth: workDepth } = scene.workspace || {};
-            if (![workWidth, workDepth].every(value => Number.isFinite(value) && value > 0)) throw Error(t('file_error'));
-            const { imported } = await s.request('import_model', { bytes, name: 'Forma-' + modelId + '-r' + revision + '.stl' });
+            let scale = 1;
+            if (format === '3mf') {
+                scale = Number(response.headers.get('X-Forma-Fit-Scale'));
+                if (!(scale > 0 && scale <= 1)) throw Error(t('file_error'));
+            }
+            const name = format === '3mf' ? 'Forma.3mf' : 'Forma-' + modelId + '-r' + revision + '.stl';
+            const { imported } = await s.request('import_model', { bytes, name });
+            if (format === 'stl') scale = await fitFormaBody(imported, workWidth, workDepth, documentEpoch);
+            if (signal.aborted || s.loading || s.sessionDocumentEpoch !== documentEpoch) return;
+            if (scale < 1) {
+                const percent = new Intl.NumberFormat(document.documentElement.lang || 'en', {
+                    style: 'percent', maximumSignificantDigits: 3
+                }).format(scale);
+                formaFitNotice = ctx.t('layerling.forma_fitted', { percent });
+            }
+            s.changed();
+        }
+        async function fitFormaBody(imported, workWidth, workDepth, documentEpoch) {
             const part = imported?.length === 1 ? imported[0] : null;
             if (!part?.id || ![part.width, part.depth, part.height].every(value => Number.isFinite(value) && value > 0)
                 || ![part.x, part.z].every(Number.isFinite)) {
@@ -219,13 +244,7 @@
                 }
                 await s.request('update_object', transform);
             }
-            if (scale < 1 && !signal.aborted) {
-                const percent = new Intl.NumberFormat(document.documentElement.lang || 'en', {
-                    style: 'percent', maximumSignificantDigits: 3
-                }).format(scale);
-                formaFitNotice = ctx.t('layerling.forma_fitted', { percent });
-            }
-            s.changed();
+            return scale;
         }
         async function exportModel(path,format,interactive=true) {
             if(s.readonly) throw Error(t('readonly'));

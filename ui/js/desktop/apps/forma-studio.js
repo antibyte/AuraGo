@@ -61,6 +61,7 @@
                     ${button('history', t('forma.history'))}
                     ${button('export', t('forma.export'))}
                     ${button('open-layerling', t('forma.open_layerling'))}
+                    ${button('open-layerling-parts', t('forma.open_layerling_parts'))}
                     <details data-forma-more><summary>${esc(t('forma.manage'))}</summary><div>
                         ${button('rename', t('forma.rename'))}
                         ${button('delete', t('forma.delete'))}
@@ -163,10 +164,12 @@
             action('generate').disabled = !write;
             for (const name of ['change', 'rename', 'delete']) action(name).disabled = !current || !write;
             for (const name of ['history', 'export']) action(name).disabled = !model;
-            const layerling = action('open-layerling');
-            layerling.hidden = !context.openApp || !layerlingPolicy?.enabled;
-            layerling.disabled = !model || busy || !canOpenLayerling();
-            layerling.title = desktopReadonly || layerlingPolicy?.readonly ? t('forma.readonly') : '';
+            for (const name of ['open-layerling', 'open-layerling-parts']) {
+                const layerling = action(name);
+                layerling.hidden = !context.openApp || !layerlingPolicy?.enabled;
+                layerling.disabled = !model || busy || !canOpenLayerling();
+                layerling.title = desktopReadonly || layerlingPolicy?.readonly ? t('forma.readonly') : '';
+            }
             find('more').hidden = !current || !write;
             action('restore').hidden = !model || current;
             action('restore').disabled = !write;
@@ -549,7 +552,7 @@
             return context.openApp ? context.api('/api/desktop/layerling/state', { signal }).catch(() => null) : null;
         }
 
-        async function openLayerling() {
+        async function openLayerling(format) {
             const selected = model;
             if (!selected || !canOpenLayerling()) return;
             await mutate(async () => {
@@ -558,7 +561,7 @@
                 if (!canOpenLayerling()) throw new Error(t('forma.layerling_unavailable'));
                 context.openApp('layerling', {
                     forceNew: true,
-                    formaImport: { modelId: selected.id, revision: selected.revision }
+                    formaImport: { modelId: selected.id, revision: selected.revision, format }
                 });
             });
         }
@@ -591,7 +594,8 @@
 
         const handlers = {
             generate: () => generate(false), change: () => generate(true), history: showHistory, export: exportModel, rename,
-            'open-layerling': openLayerling,
+            'open-layerling': () => openLayerling('stl'),
+            'open-layerling-parts': () => openLayerling('3mf'),
             delete: () => deleteOrRestore(false), restore: () => deleteOrRestore(true), reload: refresh,
             previous: () => readLibrary(Math.max(0, page - 1)), next: () => readLibrary(page + 1),
             frame: () => viewer?.showView(view),

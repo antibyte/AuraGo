@@ -14,11 +14,13 @@ File dialogs remain available. Use **Exit fullscreen** or **Esc** to return.
 
 ## Files
 
-In Forma Studio, select a saved revision and choose **Open in Layerling**.
-The model opens in its own window in millimetres. Layerling fits oversized
-copies to the workplane's width and depth with uniform scaling and reports
-the applied percentage. Use Undo in the editor to return to the original
-dimensions. Review the print setup and save when ready.
+In Forma Studio, select a saved revision. **Open parts in Layerling** imports
+separate named bodies with their base colours and arrangement. **Open in
+Layerling** imports one STL body and lets you undo its resize in the editor.
+Both open a new project in millimetres and fit oversized models to the
+workplane. The parts import allows for the editor's placement offset.
+Layerling displays the applied percentage. Review the print setup and save
+when ready.
 
 Save projects as `.lyl`; this is the unchanged Layerling project format.
 The suggested folder is `Documents/Layerling`, created on the first save.
@@ -45,6 +47,10 @@ The default is **Off**, independently of the integration's activation switch.
 edits and Desktop file writes. Desktop agent access and readonly remain upper
 bounds. Window AI chat supplies the exact connected editor ID. General Desktop
 chat can list eligible editors; it must choose explicitly when ambiguous.
+
+In the editor's AI chat, ask for a colour change by part name or selection.
+With write access, the agent can inspect the loaded bodies and set each
+body's colour with `update_object`.
 
 Connections and commands belong to the authenticated Desktop session and a
 single editor document. Navigation/closing revokes its channel. Disconnection,
