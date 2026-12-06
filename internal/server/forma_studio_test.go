@@ -192,6 +192,81 @@ func TestFormaStudioRecoversModelLimit(t *testing.T) {
 	}
 }
 
+func TestFormaStudioFinishesDraftAfterNormalStop(t *testing.T) {
+	s := formaTestServer(t, true)
+	acc, err := s.openForma(t.Context(), formaStudio, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const prompt = "A highly detailed car"
+	const car = formaDraftExample + "\ncabin = box(1, 0.8, 0.4) | move(0, 0, 0.75)"
+	for _, tc := range []struct {
+		name  string
+		steps []string
+		want  string
+	}{
+		{"complete fenced source from native model", []string{"source"}, car},
+		{"summary without a build", []string{"stop", "repair"}, car},
+		{"summary after an invalid build", []string{"invalid", "stop", "repair"}, car},
+		{"repair still invalid", []string{"invalid", "stop", "broken_repair"}, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := &formaLimitTestProvider{respond: func(n int, req openai.ChatCompletionRequest) (openai.ChatCompletionChoice, error) {
+				if n >= len(tc.steps) {
+					t.Fatalf("unexpected call %d", n+1)
+				}
+				reply := openai.ChatCompletionChoice{
+					FinishReason: openai.FinishReasonStop,
+					Message:      openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant},
+				}
+				switch tc.steps[n] {
+				case "source":
+					reply.Message.Content = "```forma-pipe\n" + car + "\n```"
+				case "stop":
+					reply.Message.Content = "I designed the model."
+				case "invalid":
+					args, _ := json.Marshal(map[string]string{"operation": "build", "source": formaBrokenScene})
+					reply.FinishReason = openai.FinishReasonToolCalls
+					reply.Message.ToolCalls = []openai.ToolCall{{
+						ID: "broken-car", Type: openai.ToolTypeFunction,
+						Function: openai.FunctionCall{Name: agent.FormaStudioDraftTool, Arguments: string(args)},
+					}}
+				case "repair", "broken_repair":
+					if len(req.Tools) != 0 || len(req.Messages) != 2 || !strings.Contains(req.Messages[0].Content, "Local reference:") {
+						t.Fatal("repair needs one independent source-only request with the local grammar")
+					}
+					user := req.Messages[1].Content
+					if !strings.Contains(user, prompt) || strings.Contains(user, "I designed the model.") ||
+						(tc.steps[0] == "invalid" && (!strings.Contains(user, "scene = body | cabin") || !strings.Contains(user, "FORMA_SOURCE"))) {
+						t.Fatal("repair must use the original request and the current build feedback")
+					}
+					reply.Message.Content = car
+					if tc.steps[n] == "broken_repair" {
+						reply.Message.Content = formaBrokenScene
+					}
+				}
+				return reply, nil
+			}}
+			ctx, cancel := context.WithCancel(t.Context())
+			job := &formaJob{view: formaJobView{Status: "queued"}, cancel: cancel}
+			s.runFormaJob(ctx, job, acc, formaRouteConfig{cfg: s.Cfg, client: client, native: true},
+				formaJobInput{Name: "Car", Prompt: prompt})
+			if int(client.calls.Load()) != len(tc.steps) {
+				t.Fatalf("provider calls = %d, want %d", client.calls.Load(), len(tc.steps))
+			}
+			if tc.want == "" {
+				if job.view.Code != "agent_no_build" || job.view.Model != nil ||
+					job.view.Inspection == nil || len(job.view.Inspection.Diagnostics) == 0 {
+					t.Fatalf("invalid repair was saved or lost diagnostics: %+v", job.view)
+				}
+			} else if job.view.Status != "completed" || job.view.Model == nil ||
+				job.view.Model.Source != tc.want || len(job.view.Model.Inspection.Parts) != 4 {
+				t.Fatalf("complete source was not built and saved: %+v", job.view)
+			}
+		})
+	}
+}
+
 type formaLimitTestProvider struct {
 	formaTestProvider
 	respond func(int, openai.ChatCompletionRequest) (openai.ChatCompletionChoice, error)

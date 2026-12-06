@@ -197,7 +197,7 @@ func (d *formaDraft) generate(ctx context.Context, route formaRouteConfig, input
 	dc.AllowedTools = map[string]struct{}{tool.Function.Name: {}}
 	dc.ExecutionHooks = &agent.ExecutionHooks{HandleTool: d.handleTool(visual)}
 	opts.MaxToolCalls, opts.MaxToolRounds, opts.ReturnOnToolLimit = formaDraftToolLimit, formaDraftToolLimit, true
-	nativePrompt := system + "\nUse forma_studio_draft to build the entire scene on each attempt. Every build replaces the draft, including failed builds. Avoid isolated syntax probes. Correct errors in the complete model within eight tool calls. Once the current build is valid and complete, return a short summary."
+	nativePrompt := system + "\nUse forma_studio_draft to build the entire scene on each attempt. Every build replaces the draft, including failed builds. Avoid isolated syntax probes. Correct errors in the complete model within eight tool calls. Return a short summary only after a successful complete build. If you have to return source directly, put the entire runnable script in a single Forma-Pipe code block."
 	result, _, err := agent.ExecuteMinimalLoop(ctx, route.client, route.cfg.LLM.Model, nativePrompt, user, []openai.Tool{tool}, dc, nil, d.server.Logger, &opts)
 	if err != nil {
 		failure := formaJobModelError(ctx, err)
@@ -212,16 +212,29 @@ func (d *formaDraft) generate(ctx context.Context, route formaRouteConfig, input
 		opts.MaxOutputTokens = formaLimitRetryOutput(route.cfg, err)
 		return d.generateText(ctx, route, formaDraftPrompt, user, dc, opts, 1)
 	}
-	if result.ToolCalls == formaDraftToolLimit && d.failedSource != "" {
-		// Spend the former summary request on one isolated repair. Older
-		// successful probes are never candidates for publication.
-		opts.MaxOutputTokens = formaSourceOutputTokens(route.cfg)
-		return d.generateText(ctx, route, formaDraftPrompt, user, dc, opts, 1)
+	if d.source != "" {
+		return nil
 	}
-	if d.source == "" {
-		return errFormaNoBuild
+	if source, fenced := formaCompletionSource(result.Response); fenced && source != "" {
+		if err := d.compile(ctx, source); err == nil {
+			return nil
+		} else if !errors.Is(err, forma.ErrInvalidSource) && !errors.Is(err, forma.ErrLimit) {
+			return err
+		}
 	}
-	return nil
+	// A normal stop or the tool cap can leave an empty or invalid draft.
+	// Use a single fresh completion without replaying previous tool rounds.
+	opts.MaxOutputTokens = formaSourceOutputTokens(route.cfg)
+	return d.generateText(ctx, route, system, user, dc, opts, 1)
+}
+
+func formaCompletionSource(response string) (source string, fenced bool) {
+	source = strings.TrimSpace(response)
+	if !strings.HasPrefix(source, "```") || !strings.HasSuffix(source, "```") {
+		return source, false
+	}
+	_, body, found := strings.Cut(strings.TrimSuffix(source, "```"), "\n")
+	return strings.TrimSpace(body), found
 }
 
 func formaSourceOutputTokens(cfg *config.Config) int {
@@ -272,9 +285,11 @@ func (d *formaDraft) generateText(ctx context.Context, route formaRouteConfig, s
 		}
 		request := user
 		if d.failedSource != "" {
+			request += "\n\nLast failed draft (may be a fragment):\n" + security.IsolateSourceData(d.failedSource)
+		}
+		if d.failedSource != "" || len(d.inspection.Diagnostics) > 0 {
 			report, _ := json.Marshal(compactFormaInspection(d.inspection))
-			request += "\n\nLast failed draft (may be a fragment):\n" + security.IsolateSourceData(d.failedSource) +
-				"\nBuild observations:\n" + security.IsolateExternalData(string(report))
+			request += "\n\nBuild observations:\n" + security.IsolateExternalData(string(report))
 		}
 		result, _, err := agent.ExecuteMinimalLoop(ctx, route.client, route.cfg.LLM.Model, system+sourceOnly, request, nil, dc, nil, d.server.Logger, &opts)
 		if err != nil {
@@ -286,11 +301,7 @@ func (d *formaDraft) generateText(ctx context.Context, route formaRouteConfig, s
 			}
 			return failure
 		}
-		source := strings.TrimSpace(result.Response)
-		if strings.HasPrefix(source, "```") && strings.HasSuffix(source, "```") {
-			_, source, _ = strings.Cut(strings.TrimSuffix(source, "```"), "\n")
-			source = strings.TrimSpace(source)
-		}
+		source, _ := formaCompletionSource(result.Response)
 		if err := d.compile(ctx, source); err == nil {
 			return nil
 		} else if !errors.Is(err, forma.ErrInvalidSource) && !errors.Is(err, forma.ErrLimit) {

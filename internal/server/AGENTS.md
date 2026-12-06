@@ -682,12 +682,14 @@ Server-owned HTTP and cross-component integration contracts.
   Cancel active jobs on shutdown or relevant config change. Cancellation and
   CAS revision publication share a fence, so a stopped job cannot save later.
 - Give Studio the local Forma-Pipe reference and a tested multipart example.
-  At eight native calls, keep the current valid build or use the summary slot
-  for one tool-free repair with isolated source and diagnostics. On a model
-  limit, save the current valid build or retry once with the compact prompt
-  within the existing call budget. Give truncation retries extra output room
-  on capable routes and reduce the reserve for input limits. Discard partial
-  replies and superseded builds. Reserve
+  At a normal stop or the eight-call cap, keep the current valid build.
+  Without one, validate any complete fenced script in the final reply.
+  If a valid build is still missing, run one fresh tool-free completion with
+  the bounded reference, original request, latest failed source and available
+  diagnostics. On a model limit, save the current valid build or retry once
+  with the compact prompt within the existing call budget. Give truncation
+  retries extra output room on capable routes and reduce the reserve for
+  input limits. Discard partial replies and superseded builds. Reserve
   `provider_unavailable` for route selection failures and return safe codes
   for response, token limit, provider request and geometry failures.
 - Trusted private chat uses the same owner library and independent grants even
