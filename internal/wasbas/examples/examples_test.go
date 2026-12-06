@@ -30,10 +30,10 @@ import (
 var update = flag.Bool("update", false, "rewrite expect.out, expect.screen and expect.log from the L1 interpreter run")
 
 // galleryIDs is the order of the demo gallery (Part 0 section 9.1).
-var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight"}
+var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger"}
 
 // wantDemos is the size of the gallery (Part 0 section 9.3).
-const wantDemos = 17
+const wantDemos = 18
 
 // pendingDemos are gallery demos whose folders a later task of the P3 Part E
 // plan adds; the gallery checks skip them. E3 leaves this map empty.
@@ -585,5 +585,24 @@ func TestExamplesAPI(t *testing.T) {
 	list[0].Tags[0] = "changed"
 	if List("en")[0].Tags[0] == "changed" {
 		t.Error("List shares its Tags slices with the package")
+	}
+}
+
+// TestGlowdiggerEmulatorCopies keeps the emulator modules of the glowdigger
+// demo byte-identical to the zxspectrum demo they are copied from.
+func TestGlowdiggerEmulatorCopies(t *testing.T) {
+	for _, m := range []string{"beeper", "memory", "z80regs", "z80alu", "z80xy", "z80cb", "z80ed", "z80ld", "z80", "ula", "keys"} {
+		name := m + ".bas"
+		want, err := os.ReadFile(filepath.Join("zxspectrum", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.ReadFile(filepath.Join("glowdigger", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("glowdigger/%s differs from zxspectrum/%s; copy the file from zxspectrum/", name, name)
+		}
 	}
 }

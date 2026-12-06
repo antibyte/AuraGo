@@ -1,0 +1,13 @@
+{
+  "id": "glowdigger",
+  "order": 18,
+  "tags": ["game", "retro", "emulator"],
+  "title": {
+    "en": "Glowdigger",
+    "de": "Glowdigger"
+  },
+  "description": {
+    "en": "An original ZX Spectrum 48K platform game in hand-written Z80 machine code: guide Pip the lamp robot through 12 caverns, collect every glow crystal before the battery runs out. It runs on the Z80 emulator written in WasBas, with beeper music. O/P or arrows move, SPACE jumps, M toggles music, F2 restarts.",
+    "de": "Ein originales ZX-Spectrum-48K-Plattformspiel in handgeschriebenem Z80-Maschinencode: Führe den Lampenroboter Pip durch 12 Höhlen und sammle jeden Leuchtkristall, bevor die Batterie leer ist. Es läuft auf dem in WasBas geschriebenen Z80-Emulator, mit Beeper-Musik. O/P oder Pfeiltasten bewegen, LEERTASTE springt, M schaltet die Musik um, F2 startet neu."
+  }
+}
