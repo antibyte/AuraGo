@@ -12,15 +12,12 @@ Public Dim mipOff(5) As Integer
 Dim mipQ(5) As Integer
 Dim mi0, mi1, mi2, mi3, mw0, mw1, mw2, mw3 As Integer
 
-' Avg2 is the per-channel floor of the mean of two packed colours (the low
-' bit of every channel is split off first, so no channel borrows from its neighbour).
-Function Avg2(a As Integer, b As Integer) As Integer
-    Return (a And b) + (((a Xor b) And &HFEFEFE) \ 2)
-End Function
-
-' MipBuild averages levels 1 to 4 down from the map.
+' MipBuild averages levels 1 to 4 down from the map. The packed colour mean of two
+' values p, q is (p And q) + (((p Xor q) And &HFEFEFE) \ 2): the low bit of every
+' channel is split off first, so no channel borrows from its neighbour. It is
+' written out in the loop because this runs 22,000 times.
 Public Sub MipBuild()
-    Dim l, n, x, y, s, d, a, b As Integer
+    Dim l, n, x, y, s, d, a, b, p, q, u, v As Integer
     mipOff(0) = 0
     mipOff(1) = 65536
     mipOff(2) = 81920
@@ -36,11 +33,20 @@ Public Sub MipBuild()
         For y = 0 To n - 1
             d = mipOff(l) + y * n
             s = mipOff(l - 1) + y * n * 4
+            a = s
+            b = s + n * 2
             For x = 0 To n - 1
-                a = s + x * 2
-                b = a + n * 2
-                hgt(d + x) = (hgt(a) + hgt(a + 1) + hgt(b) + hgt(b + 1) + 2) \ 4
-                cmap(d + x) = Avg2(Avg2(cmap(a), cmap(a + 1)), Avg2(cmap(b), cmap(b + 1)))
+                hgt(d) = (hgt(a) + hgt(a + 1) + hgt(b) + hgt(b + 1) + 2) \ 4
+                p = cmap(a)
+                q = cmap(a + 1)
+                u = (p And q) + (((p Xor q) And &HFEFEFE) \ 2)
+                p = cmap(b)
+                q = cmap(b + 1)
+                v = (p And q) + (((p Xor q) And &HFEFEFE) \ 2)
+                cmap(d) = (u And v) + (((u Xor v) And &HFEFEFE) \ 2)
+                a += 2
+                b += 2
+                d += 1
             Next
         Next
         n = n \ 2

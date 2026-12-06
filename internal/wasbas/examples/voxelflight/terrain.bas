@@ -25,7 +25,7 @@ End Function
 ' written out in the loops (no helper calls) because this runs 65,000 times.
 Sub Fractal(amp0 As Double, rough As Double, minS As Integer)
     Dim s, half, x, y, x1, y0, y1, ym, yu As Integer
-    Dim amp, k As Double
+    Dim amp, k, v0, vc As Double
     amp = amp0
     For y = 0 To 255 Step 64
         For x = 0 To 255 Step 64
@@ -54,9 +54,11 @@ Sub Fractal(amp0 As Double, rough As Double, minS As Integer)
             For x = 0 To 255 Step s
                 x1 = (x + s) And 255
                 terSeed = terSeed * 1103515245 + 12345
-                mp((x + half) + y0) = (mp(x + y0) + mp(x1 + y0) + mp((x + half) + yu) + mp((x + half) + ym)) * 0.25 + ((terSeed And &H7FFFFFFF) \ 65536) * k - amp
+                v0 = mp(x + y0)
+                vc = mp((x + half) + ym)
+                mp((x + half) + y0) = (v0 + mp(x1 + y0) + mp((x + half) + yu) + vc) * 0.25 + ((terSeed And &H7FFFFFFF) \ 65536) * k - amp
                 terSeed = terSeed * 1103515245 + 12345
-                mp(x + ym) = (mp(x + y0) + mp(x + y1) + mp(((x - half) And 255) + ym) + mp((x + half) + ym)) * 0.25 + ((terSeed And &H7FFFFFFF) \ 65536) * k - amp
+                mp(x + ym) = (v0 + mp(x + y1) + mp(((x - half) And 255) + ym) + vc) * 0.25 + ((terSeed And &H7FFFFFFF) \ 65536) * k - amp
             Next
         Next
         amp = amp * rough
@@ -69,12 +71,14 @@ Dim mapLo, mapHi As Double
 
 Sub MapRange(st As Integer)
     Dim x, y As Integer
+    Dim v As Double
     mapLo = mp(0)
     mapHi = mp(0)
     For y = 0 To 255 Step st
         For x = 0 To 255 Step st
-            If mp(x + y * 256) < mapLo Then mapLo = mp(x + y * 256)
-            If mp(x + y * 256) > mapHi Then mapHi = mp(x + y * 256)
+            v = mp(x + y * 256)
+            If v < mapLo Then mapLo = v
+            If v > mapHi Then mapHi = v
         Next
     Next
 End Sub
@@ -97,23 +101,29 @@ Public Sub BuildTerrain()
     For y = 0 To 254 Step 2
         yn = ((y + 2) And 255) * 256
         o = y * 256
+        a = mp(o) - mapLo
+        c = mp(yn) - mapLo
         For x = 0 To 254 Step 2
             xn = (x + 2) And 255
-            a = mp(x + o) - mapLo
             b = mp(xn + o) - mapLo
-            c = mp(x + yn) - mapLo
             d = mp(xn + yn) - mapLo
             hgt(x + o) = shape(CInt(a * sc))
             hgt(x + 1 + o) = shape(CInt((a + b) * 0.5 * sc))
             hgt(x + o + 256) = shape(CInt((a + c) * 0.5 * sc))
             hgt(x + 1 + o + 256) = shape(CInt((a + b + c + d) * 0.25 * sc))
+            a = b
+            c = d
         Next
     Next
     Fractal 100, 0.66, 4
     MapRange 4
     sc = 255 / (mapHi - mapLo)
-    For j = 0 To 4095
-        veg(j) = CInt(Int((mp((j And 63) * 4 + (j \ 64) * 1024) - mapLo) * sc))
+    j = 0
+    For y = 0 To 1023 Step 16
+        For x = 0 To 63
+            veg(j) = CInt(Int((mp(x * 4 + y * 64) - mapLo) * sc))
+            j += 1
+        Next
     Next
 End Sub
 

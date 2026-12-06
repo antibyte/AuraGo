@@ -66,55 +66,65 @@ Sub ForestMix(m As Integer)
     colB = colB + (48 - colB) * m \ 256
 End Sub
 
+' (Only light levels 6 to 25 occur: the shade table runs 120 .. 400, so m \ 16 stays in that span.)
 ' BuildColours colours every cell and flattens the water in hgt. Band colours
 ' come from lookup tables built once: a colour per (height or height + 256 for
 ' forest, light level) pair, already multiplied and clamped, and one per
 ' water depth.
 Public Sub BuildColours()
-    Dim i, h, d, diff, m, rn, k, q, r, g, b, f As Integer
+    Dim i, x, y, vb, h, d, diff, m, rn, k, q, r, g, b, f As Integer
     Dim lutPack(14335) As Integer
     Dim wPack(70) As Integer
     Dim shadeLut(511) As Integer
     InitStops
     For h = WATERLEVEL + 1 To 255
+        k = 0
+        If h > WATERLEVEL + 9 And h < 150 Then
+            k = Min(256, (h - WATERLEVEL - 9) * 24) * Min(256, (150 - h) * 12) \ 256
+        End If
         For f = 0 To 1
-            StopColour 0, 8, h
-            If f = 1 Then
-                k = 0
-                If h > WATERLEVEL + 9 And h < 150 Then
-                    k = Min(256, (h - WATERLEVEL - 9) * 24) * Min(256, (150 - h) * 12) \ 256
-                End If
-                ForestMix k
+            If f = 1 And k = 0 Then
+                For q = 6 To 25
+                    lutPack(h * 28 + 7168 + q) = lutPack(h * 28 + q)
+                Next
+            Else
+                StopColour 0, 8, h
+                If f = 1 Then ForestMix k
+                For q = 6 To 25
+                    m = q * 16 + 8
+                    r = Min(255, colR * m \ 256)
+                    g = Min(255, colG * m \ 256)
+                    b = Min(255, colB * m \ 256)
+                    lutPack(h * 28 + f * 7168 + q) = r * 65536 + g * 256 + b
+                Next
             End If
-            For q = 0 To 27
-                m = q * 16 + 8
-                r = Min(255, colR * m \ 256)
-                g = Min(255, colG * m \ 256)
-                b = Min(255, colB * m \ 256)
-                lutPack(h * 28 + f * 7168 + q) = r * 65536 + g * 256 + b
-            Next
         Next
     Next
-    For d = 0 To 70
+    For d = 0 To WATERLEVEL
         StopColour 10, 13, d
         wPack(d) = colR * 65536 + colG * 256 + colB
     Next
     For i = 0 To 510
         shadeLut(i) = Max(120, Min(400, 256 + (i - 255) * 12))
     Next
-    For i = 0 To 65535
-        h = hgt(i)
-        colSeed = colSeed * 1103515245 + 12345
-        rn = (colSeed And &H7FFFFFFF) \ 65536
-        If h <= WATERLEVEL Then
-            cmap(i) = wPack(Min(70, WATERLEVEL - h)) + ((rn And 7) - 3) * 65793
-            hgt(i) = WATERLEVEL
-        Else
-            k = h * 28
-            If veg((i And 255) \ 4 + (i \ 1024) * 64) + ((rn \ 32) And 63) > 178 Then k += 7168
-            diff = hgt((i - 257) And 65535) - hgt((i + 257) And 65535)
-            m = (232 + (rn And 31)) * shadeLut(diff + 255) \ 256
-            cmap(i) = lutPack(k + m \ 16)
-        End If
+    i = 0
+    For y = 0 To 255
+        vb = (y \ 4) * 64
+        For x = 0 To 255
+            h = hgt(i)
+            colSeed = colSeed * 1103515245 + 12345
+            rn = (colSeed And &H7FFFFFFF) \ 65536
+            If h <= WATERLEVEL Then
+                cmap(i) = wPack(WATERLEVEL - h) + ((rn And 7) - 3) * 65793
+                hgt(i) = WATERLEVEL
+            Else
+                k = h * 28
+                If veg(x \ 4 + vb) + ((rn \ 32) And 63) > 178 Then k += 7168
+                diff = hgt((i - 257) And 65535) - hgt((i + 257) And 65535)
+                m = (232 + (rn And 31)) * shadeLut(diff + 255) \ 256
+                cmap(i) = lutPack(k + m \ 16)
+            End If
+            i += 1
+        Next
     Next
 End Sub

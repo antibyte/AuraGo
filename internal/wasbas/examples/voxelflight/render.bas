@@ -149,7 +149,8 @@ Sub SkyColumn(c As Integer, ytop As Integer, sx As Integer, sy As Integer, sunOn
                 If d2 < 36 Then
                     col = RGB(255, 252, 232)
                 Else
-                    g = (2500 - d2) * (2500 - d2) \ 40000
+                    g = 2500 - d2
+                    g = g * g \ 40000
                     col = RGB(Min(255, skyR(y) + g), Min(255, skyG(y) + g * 7 \ 8), Min(255, skyB(y) + g * 5 \ 8))
                 End If
                 SetPixel view, c, y, col
@@ -219,19 +220,20 @@ Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor
         dy = CInt(-z * fx * 2 * FIXED / resW)
         For c = 0 To resW - 1
             ix = (px \ dI) And mask
-            iy = ((py \ dI) And mask) * dm
             jx = (ix + 1) And mask
-            jy = (((py \ dI) + 1) And mask) * dm
+            iy = py \ dI
+            jy = off + ((iy + 1) And mask) * dm
+            iy = off + (iy And mask) * dm
             fxq = (px \ dF) And 63
             fyq = (py \ dF) And 63
             w3 = fxq * fyq
-            w2 = (64 - fxq) * fyq
-            w1 = fxq * (64 - fyq)
-            w0 = (64 - fxq) * (64 - fyq)
-            idx = off + ix + iy
-            c1 = off + jx + iy
-            c2 = off + ix + jy
-            c3 = off + jx + jy
+            w2 = fyq * 64 - w3
+            w1 = fxq * 64 - w3
+            w0 = 4096 - (fxq + fyq) * 64 + w3
+            idx = ix + iy
+            c1 = jx + iy
+            c2 = ix + jy
+            c3 = jx + jy
             hh16 = (hgt(idx) * w0 + hgt(c1) * w1 + hgt(c2) * w2 + hgt(c3) * w3) \ 256
             If bt > 0 Then hh16 += (MipH(px + bias, py + bias, lv + 1) - hh16) * bt \ 64
             yt = CInt(hor + (cz16 - hh16) * inv)
@@ -250,7 +252,7 @@ Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor
                     b += ((c0 And 255) - b) * bt \ 64
                 End If
                 If sh > 0 And hh16 = WATERLEVEL * 16 Then
-                    ph = shim((((ix + (iy \ dm) * 2) * q) \ 4 + frame \ 3) And 31) * sh \ 16
+                    ph = shim((((ix + ((iy - off) \ dm) * 2) * q) \ 4 + frame \ 3) And 31) * sh \ 16
                     r = Clamp255(r + ph)
                     g = Clamp255(g + ph)
                     b = Clamp255(b + ph * 3 \ 2)
