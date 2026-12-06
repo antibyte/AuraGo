@@ -100,8 +100,9 @@ func hasListedName(output, name string) bool {
 }
 
 func hasRequiredRenderFilters(output string) bool {
+	present := ffmpegFilterNames(output)
 	for _, name := range [...]string{"xfade", "amix", "afade", "tpad", "premultiply", "unpremultiply"} {
-		if !hasListedName(output, name) {
+		if !present[name] {
 			return false
 		}
 	}
@@ -128,9 +129,6 @@ func resolveProbeBinary(ffmpegPath string) (string, error) {
 	probeBase := strings.Replace(strings.ToLower(base), "ffmpeg", "ffprobe", 1)
 	if probeBase != strings.ToLower(base) {
 		candidate := filepath.Join(filepath.Dir(ffmpegPath), probeBase)
-		if runtime.GOOS == "windows" {
-			candidate = filepath.Join(filepath.Dir(ffmpegPath), probeBase)
-		}
 		if info, err := os.Stat(candidate); err == nil && info.Mode().IsRegular() {
 			return candidate, nil
 		}

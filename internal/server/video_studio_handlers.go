@@ -21,6 +21,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/desktop"
+	"aurago/internal/phonon"
 	"aurago/internal/tools"
 	"aurago/internal/uid"
 	"aurago/internal/videostudio"
@@ -244,6 +245,13 @@ func handleVideoStudioStatus(s *Server, w http.ResponseWriter, r *http.Request) 
 		// own 15-second limit.
 		encoder = videoStudioEncoder(context.WithoutCancel(r.Context()), cfg)
 	}
+	voiceProvider := videoStudioVoiceoverProvider(cfg)
+	voiceReady := runtime.Ready && tools.TTSReady(cfg, videoStudioPlanTTSRoute)
+	if voiceReady && voiceProvider == "phonon" {
+		root := phonon.Root()
+		_, voiceErr := phonon.VoicePath(root, cfg.Directories.DataDir, videoStudioConfiguredVoice(r.Context(), cfg, voiceProvider))
+		voiceReady = phonon.Ready(root) == nil && voiceErr == nil
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeVideoStudioJSON(w, http.StatusOK, map[string]interface{}{
 		"enabled":         cfg.VideoStudio.Enabled,
@@ -259,8 +267,8 @@ func handleVideoStudioStatus(s *Server, w http.ResponseWriter, r *http.Request) 
 		"encoder":         encoder,
 		"plan":            videoStudioPlanAvailabilityFor(cfg, videoStudioGenerationProfile(cfg, "")),
 		"voiceover": map[string]interface{}{
-			"available": runtime.Ready && tools.TTSReady(cfg, videoStudioPlanTTSRoute),
-			"provider":  videoStudioVoiceoverProvider(cfg),
+			"available": voiceReady,
+			"provider":  voiceProvider,
 		},
 	})
 }
@@ -353,7 +361,7 @@ func handleVideoStudioProjects(s *Server, w http.ResponseWriter, r *http.Request
 			NTSC   bool   `json:"ntsc"`
 		}
 		if err := decodeVideoStudioJSON(w, r, &body, desktopSmallJSONBodyLimit); err != nil {
-			writeVideoStudioError(w, http.StatusBadRequest, "invalid_request", "Project settings are invalid.")
+			writeVideoStudioJSONDecodeError(w, err, "invalid_request", "Project settings are invalid.")
 			return
 		}
 		project := videostudio.Project{Version: videostudio.CurrentVersion, Name: strings.TrimSpace(body.Name), Width: body.Width, Height: body.Height, FPS: body.FPS, NTSC: body.NTSC, Assets: []videostudio.Asset{}, Tracks: []videostudio.Track{}}
@@ -382,7 +390,9 @@ func handleVideoStudioProjects(s *Server, w http.ResponseWriter, r *http.Request
 			return
 		}
 		if err := svc.CreateDirectory(r.Context(), projectPath+"/exports", desktop.SourceUser); err != nil {
-			_ = svc.DeletePath(r.Context(), projectPath, desktop.SourceUser)
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+			_ = svc.DeletePath(cleanupCtx, projectPath, desktop.SourceUser)
+			cancel()
 			writeVideoStudioError(w, http.StatusInternalServerError, "project_create_failed", "Project export storage could not be created.")
 			return
 		}
@@ -394,7 +404,9 @@ func handleVideoStudioProjects(s *Server, w http.ResponseWriter, r *http.Request
 			return nil
 		})
 		if err != nil {
-			_ = svc.DeletePath(r.Context(), projectPath, desktop.SourceUser)
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+			_ = svc.DeletePath(cleanupCtx, projectPath, desktop.SourceUser)
+			cancel()
 			writeVideoStudioError(w, http.StatusInternalServerError, "project_create_failed", "Project settings could not be saved.")
 			return
 		}
@@ -458,7 +470,7 @@ func handleVideoStudioProject(s *Server, w http.ResponseWriter, r *http.Request,
 		}
 		var project videostudio.Project
 		if err := decodeVideoStudioJSON(w, r, &project, videoStudioJSONLimit); err != nil {
-			writeVideoStudioError(w, http.StatusBadRequest, "invalid_project", "Project document is invalid or too large.")
+			writeVideoStudioJSONDecodeError(w, err, "invalid_project", "Project document is invalid or too large.")
 			return
 		}
 		project, err = videostudio.Upgrade(project)
@@ -540,6 +552,7 @@ func handleVideoStudioProject(s *Server, w http.ResponseWriter, r *http.Request,
 		// lands between the delete and the cancellation.
 		err := svc.DeletePath(r.Context(), videoStudioProjectPath(id), desktop.SourceUser)
 		if err == nil {
+			s.videoStudioPlanAgents().CancelProject(id)
 			manager.cancelProject(id)
 			manager.removeProject(id)
 		}
@@ -648,6 +661,9 @@ func handleVideoStudioMedia(s *Server, w http.ResponseWriter, r *http.Request, p
 			Folder     string `json:"folder"`
 		}
 		if err := decodeVideoStudioJSON(w, r, &body, desktopSmallJSONBodyLimit); err != nil || strings.TrimSpace(body.SourcePath) == "" {
+			if err != nil && writeVideoStudioJSONDecodeError(w, err, "invalid_import", "A Desktop source_path is required.") {
+				return
+			}
 			writeVideoStudioError(w, http.StatusBadRequest, "invalid_import", "A Desktop source_path is required.")
 			return
 		}
@@ -730,8 +746,88 @@ func handleVideoStudioMedia(s *Server, w http.ResponseWriter, r *http.Request, p
 	mediaPath := "media/" + assetID + "_" + name
 	projectLock := manager.projectLock(projectID)
 	projectLock.Lock()
-	defer projectLock.Unlock()
 	used, err := manager.projectStorageSize(r.Context(), svc, projectID)
+	if err != nil {
+		projectLock.Unlock()
+		writeVideoStudioError(w, http.StatusNotFound, "project_not_found", "Project not found.")
+		return
+	}
+	if len(manager.mediaForProject(projectID)) >= videostudio.MaxAssetsPerProject {
+		projectLock.Unlock()
+		writeVideoStudioError(w, http.StatusRequestEntityTooLarge, "asset_count_limit", "Project already contains the maximum number of media assets.")
+		return
+	}
+	if isLUT && videoStudioLUTCount(manager.mediaForProject(projectID)) >= videostudio.MaxLUTAssetsPerProject {
+		projectLock.Unlock()
+		writeVideoStudioError(w, http.StatusConflict, "lut_count_limit", "Project already contains the maximum number of LUTs.")
+		return
+	}
+	remaining := int64(cfg.VideoStudio.MaxProjectSizeMB)<<20 - used
+	if remaining <= 0 {
+		projectLock.Unlock()
+		writeVideoStudioError(w, http.StatusRequestEntityTooLarge, "project_size_limit", "Project storage is full.")
+		return
+	}
+	if remaining < maxAsset {
+		maxAsset = remaining
+	}
+	if expectedSize > maxAsset {
+		projectLock.Unlock()
+		writeVideoStudioError(w, http.StatusRequestEntityTooLarge, "project_size_limit", "Media file exceeds the remaining project storage limit.")
+		return
+	}
+	projectLock.Unlock()
+
+	// Stream and hash upload outside projectLock so slow HTTP uploads never stall metadata reads or saves.
+	stageDir, stageCleanup, err := manager.newStageDir("upload-" + assetID)
+	if err != nil {
+		writeVideoStudioError(w, http.StatusInternalServerError, "media_store_failed", "Media file could not be stored.")
+		return
+	}
+	defer stageCleanup()
+	stagedPath := filepath.Join(stageDir, "upload.bin")
+	stagedOut, err := os.OpenFile(stagedPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		writeVideoStudioError(w, http.StatusInternalServerError, "media_store_failed", "Media file could not be stored.")
+		return
+	}
+	hasher := sha256.New()
+	counted := &videoStudioUploadSource{reader: source}
+	writtenSize, copyErr := io.Copy(io.MultiWriter(stagedOut, hasher), io.LimitReader(counted, maxAsset+1))
+	syncErr := stagedOut.Sync()
+	closeErr := stagedOut.Close()
+	if copyErr == nil {
+		copyErr = syncErr
+	}
+	if copyErr == nil {
+		copyErr = closeErr
+	}
+	if copyErr != nil || writtenSize > maxAsset || counted.err != nil {
+		if copyErr == nil && writtenSize > maxAsset {
+			copyErr = fmt.Errorf("upload exceeds limit")
+		} else if copyErr == nil {
+			copyErr = counted.err
+		}
+		writeVideoStudioUploadError(w, r, copyErr, counted, maxAsset, assetLimit, uploadPart != nil)
+		return
+	}
+	if uploadPart != nil {
+		_ = uploadPart.Close()
+		if _, extraErr := multipartReader.NextPart(); extraErr != io.EOF {
+			writeVideoStudioError(w, http.StatusBadRequest, "invalid_upload", "Upload must contain exactly one file.")
+			return
+		}
+	}
+	digest := hex.EncodeToString(hasher.Sum(nil))
+	cleanupDelete := func() {
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+		_ = svc.DeletePath(cleanupCtx, videoStudioProjectPath(projectID)+"/"+mediaPath, desktop.SourceUser)
+		cancel()
+	}
+
+	projectLock.Lock()
+	defer projectLock.Unlock()
+	used, err = manager.projectStorageSize(r.Context(), svc, projectID)
 	if err != nil {
 		writeVideoStudioError(w, http.StatusNotFound, "project_not_found", "Project not found.")
 		return
@@ -744,38 +840,26 @@ func handleVideoStudioMedia(s *Server, w http.ResponseWriter, r *http.Request, p
 		writeVideoStudioError(w, http.StatusConflict, "lut_count_limit", "Project already contains the maximum number of LUTs.")
 		return
 	}
-	remaining := int64(cfg.VideoStudio.MaxProjectSizeMB)<<20 - used
-	if remaining <= 0 {
-		writeVideoStudioError(w, http.StatusRequestEntityTooLarge, "project_size_limit", "Project storage is full.")
-		return
-	}
-	if remaining < maxAsset {
-		maxAsset = remaining
-	}
-	if expectedSize > maxAsset {
+	remaining = int64(cfg.VideoStudio.MaxProjectSizeMB)<<20 - used
+	if remaining <= 0 || writtenSize > remaining {
 		writeVideoStudioError(w, http.StatusRequestEntityTooLarge, "project_size_limit", "Media file exceeds the remaining project storage limit.")
 		return
 	}
 	_ = svc.CreateDirectory(r.Context(), videoStudioProjectPath(projectID)+"/media", desktop.SourceUser)
-	hasher := sha256.New()
-	counted := &videoStudioUploadSource{reader: source}
-	_, err = svc.WriteFileStreamConditional(r.Context(), videoStudioProjectPath(projectID)+"/"+mediaPath, io.TeeReader(counted, hasher), maxAsset, desktop.SourceUser, nil)
+	stagedIn, err := os.Open(stagedPath)
 	if err != nil {
-		writeVideoStudioUploadError(w, r, err, counted, maxAsset, assetLimit, uploadPart != nil)
+		writeVideoStudioError(w, http.StatusInternalServerError, "media_store_failed", "Media file could not be stored.")
 		return
 	}
-	if uploadPart != nil {
-		_ = uploadPart.Close()
-		if _, extraErr := multipartReader.NextPart(); extraErr != io.EOF {
-			_ = svc.DeletePath(r.Context(), videoStudioProjectPath(projectID)+"/"+mediaPath, desktop.SourceUser)
-			writeVideoStudioError(w, http.StatusBadRequest, "invalid_upload", "Upload must contain exactly one file.")
-			return
-		}
+	_, err = svc.WriteFileStreamConditional(r.Context(), videoStudioProjectPath(projectID)+"/"+mediaPath, stagedIn, max(writtenSize, 1), desktop.SourceUser, nil)
+	_ = stagedIn.Close()
+	if err != nil {
+		writeVideoStudioUploadError(w, r, err, counted, maxAsset, assetLimit, false)
+		return
 	}
-	digest := hex.EncodeToString(hasher.Sum(nil))
 	record := videoStudioMediaRecord{ProjectID: projectID, Asset: videostudio.Asset{ID: assetID, Name: name, Folder: folder, Path: mediaPath}, Path: mediaPath, SHA256: digest, CreatedAt: time.Now().UTC()}
 	if err := manager.recordMedia(record); err != nil {
-		_ = svc.DeletePath(r.Context(), videoStudioProjectPath(projectID)+"/"+mediaPath, desktop.SourceUser)
+		cleanupDelete()
 		writeVideoStudioError(w, http.StatusInternalServerError, "media_manifest_failed", "Media metadata could not be recorded.")
 		return
 	}
@@ -787,7 +871,7 @@ func handleVideoStudioMedia(s *Server, w http.ResponseWriter, r *http.Request, p
 			writeVideoStudioError(w, http.StatusInternalServerError, "media_cleanup_failed", "The media import failed and its cleanup could not be recorded safely.")
 			return
 		}
-		_ = svc.DeletePath(r.Context(), videoStudioProjectPath(projectID)+"/"+mediaPath, desktop.SourceUser)
+		cleanupDelete()
 		writeVideoStudioEnqueueError(w, err)
 		return
 	}
@@ -796,14 +880,68 @@ func handleVideoStudioMedia(s *Server, w http.ResponseWriter, r *http.Request, p
 			writeVideoStudioError(w, http.StatusInternalServerError, "media_cleanup_failed", "The duplicate media import could not be cleaned up safely.")
 			return
 		}
-		_ = svc.DeletePath(r.Context(), videoStudioProjectPath(projectID)+"/"+mediaPath, desktop.SourceUser)
+		cleanupDelete()
 		if existingAsset := manager.jobAsset(job.ID); existingAsset != nil {
 			if existingRecord, exists := manager.mediaRecord(projectID, existingAsset.ID); exists {
+				record = existingRecord
+			}
+		} else if existingID := manager.workAssetID(job.ID); existingID != "" {
+			if existingRecord, exists := manager.mediaRecord(projectID, existingID); exists {
 				record = existingRecord
 			}
 		}
 	}
 	writeVideoStudioJSON(w, http.StatusAccepted, map[string]interface{}{"asset": videoStudioAssetAtRate(record.Asset, uploadRate), "media_url": fmt.Sprintf("%s/projects/%s/media/%s", videoStudioAPIBase, projectID, record.Asset.ID), "job": job})
+}
+
+func videoStudioSafeMediaContentType(kind videostudio.AssetKind, filename string) (string, bool) {
+	ext := strings.ToLower(filepath.Ext(filename))
+	switch kind {
+	case videostudio.AssetVideo:
+		switch ext {
+		case ".mp4", ".m4v":
+			return "video/mp4", false
+		case ".webm":
+			return "video/webm", false
+		case ".mov":
+			return "video/quicktime", false
+		case ".mkv":
+			return "video/x-matroska", false
+		case ".ogv":
+			return "video/ogg", false
+		}
+	case videostudio.AssetAudio:
+		switch ext {
+		case ".mp3":
+			return "audio/mpeg", false
+		case ".m4a":
+			return "audio/mp4", false
+		case ".wav":
+			return "audio/wav", false
+		case ".ogg", ".oga", ".opus":
+			return "audio/ogg", false
+		case ".flac":
+			return "audio/flac", false
+		case ".aac":
+			return "audio/aac", false
+		case ".weba":
+			return "audio/webm", false
+		}
+	case videostudio.AssetImage:
+		switch ext {
+		case ".png":
+			return "image/png", false
+		case ".jpg", ".jpeg":
+			return "image/jpeg", false
+		case ".webp":
+			return "image/webp", false
+		case ".gif":
+			return "image/gif", false
+		}
+	case videostudio.AssetLUT:
+		return "text/plain; charset=utf-8", true
+	}
+	return "application/octet-stream", true
 }
 
 func handleVideoStudioMediaFile(s *Server, w http.ResponseWriter, r *http.Request, projectID, assetID string) {
@@ -828,15 +966,21 @@ func handleVideoStudioMediaFile(s *Server, w http.ResponseWriter, r *http.Reques
 		writeVideoStudioError(w, http.StatusNotFound, "media_not_found", "Media not found.")
 		return
 	}
-	file, entry, contentType, err := svc.OpenPreviewFile(r.Context(), videoStudioProjectPath(projectID)+"/"+record.Path)
+	file, entry, _, err := svc.OpenPreviewFile(r.Context(), videoStudioProjectPath(projectID)+"/"+record.Path)
 	if err != nil {
 		writeVideoStudioError(w, http.StatusNotFound, "media_not_found", "Media not found.")
 		return
 	}
 	defer file.Close()
+	safeType, forceAttachment := videoStudioSafeMediaContentType(record.Asset.Kind, record.Asset.Name)
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Header().Set("Content-Type", safeType)
+	if forceAttachment {
+		safeName := safeVideoStudioFilename(record.Asset.Name)
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": safeName}))
+	}
 	http.ServeContent(w, r, record.Asset.Name, entry.ModTime, file)
 }
 
@@ -881,12 +1025,16 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 		Text              string            `json:"text,omitempty"`
 		Voice             string            `json:"voice,omitempty"`
 		SceneID           string            `json:"scene_id,omitempty"`
+		Quality           string            `json:"quality,omitempty"`
+		AudioBitrate      string            `json:"audio_bitrate,omitempty"`
+		NormalizeAudio    bool              `json:"normalize_audio,omitempty"`
+		AudioOnly         bool              `json:"audio_only,omitempty"`
 	}
 	if err := decodeVideoStudioJSON(w, r, &body, desktopSmallJSONBodyLimit); err != nil {
-		writeVideoStudioError(w, http.StatusBadRequest, "invalid_job", "Job request is invalid.")
+		writeVideoStudioJSONDecodeError(w, err, "invalid_job", "Job request is invalid.")
 		return
 	}
-	request = videoStudioJobRequest{AssetID: body.AssetID, Prompt: body.Prompt, NegativePrompt: body.NegativePrompt, DurationSeconds: body.DurationSeconds, Resolution: body.Resolution, AspectRatio: body.AspectRatio, FirstFrameAssetID: body.FirstFrameAssetID, LastFrameAssetID: body.LastFrameAssetID, ReferenceAssetIDs: body.ReferenceAssetIDs, IdempotencyKey: body.IdempotencyKey, Offset: body.Offset, Duration: body.Duration, Frame: body.Frame, ClipFrame: body.ClipFrame, Speed: body.Speed, Purpose: body.Purpose, Name: strings.TrimSpace(body.Name), Range: body.Range, Text: body.Text, Voice: strings.TrimSpace(body.Voice), SceneID: strings.TrimSpace(body.SceneID)}
+	request = videoStudioJobRequest{AssetID: body.AssetID, Prompt: body.Prompt, NegativePrompt: body.NegativePrompt, DurationSeconds: body.DurationSeconds, Resolution: body.Resolution, AspectRatio: body.AspectRatio, FirstFrameAssetID: body.FirstFrameAssetID, LastFrameAssetID: body.LastFrameAssetID, ReferenceAssetIDs: body.ReferenceAssetIDs, IdempotencyKey: body.IdempotencyKey, Offset: body.Offset, Duration: body.Duration, Frame: body.Frame, ClipFrame: body.ClipFrame, Speed: body.Speed, Purpose: body.Purpose, Name: strings.TrimSpace(body.Name), Range: body.Range, Text: body.Text, Voice: strings.TrimSpace(body.Voice), SceneID: strings.TrimSpace(body.SceneID), Quality: strings.ToLower(strings.TrimSpace(body.Quality)), AudioBitrate: strings.ToLower(strings.TrimSpace(body.AudioBitrate)), NormalizeAudio: body.NormalizeAudio, AudioOnly: body.AudioOnly}
 	if request.IdempotencyKey == "" {
 		request.IdempotencyKey = r.Header.Get("Idempotency-Key")
 	}
@@ -896,9 +1044,27 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 		return
 	}
 	kind := strings.ToLower(strings.TrimSpace(body.Kind))
-	if kind != "render" && kind != "preview" && kind != "probe" && kind != "generate" && kind != "reverse" && kind != "still" && kind != "duplicate" && kind != "range_render" && kind != "voiceover" {
-		writeVideoStudioError(w, http.StatusBadRequest, "invalid_job_kind", "Supported jobs are probe, preview, render, range_render, generate, reverse, still, duplicate, and voiceover.")
+	if kind != "render" && kind != "preview" && kind != "probe" && kind != "generate" && kind != "reverse" && kind != "still" && kind != "frame_export" && kind != "duplicate" && kind != "range_render" && kind != "voiceover" {
+		writeVideoStudioError(w, http.StatusBadRequest, "invalid_job_kind", "Supported jobs are probe, preview, render, range_render, generate, reverse, still, frame_export, duplicate, and voiceover.")
 		return
+	}
+	if kind != "render" && (request.Quality != "" || request.AudioBitrate != "" || request.NormalizeAudio || request.AudioOnly) {
+		writeVideoStudioError(w, http.StatusBadRequest, "invalid_job", "Export quality and audio options apply only to render jobs.")
+		return
+	}
+	if kind == "render" {
+		switch request.Quality {
+		case "", "draft", "standard", "high", "master":
+		default:
+			writeVideoStudioError(w, http.StatusBadRequest, "invalid_job", "Render quality must be draft, standard, high, or master.")
+			return
+		}
+		switch request.AudioBitrate {
+		case "", "128k", "192k", "256k", "320k":
+		default:
+			writeVideoStudioError(w, http.StatusBadRequest, "invalid_job", "Audio bitrate must be 128k, 192k, 256k, or 320k.")
+			return
+		}
 	}
 	if kind == "generate" && !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
 		return
@@ -925,8 +1091,14 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 			return
 		}
 		// Cloud speech bills per use: admin scope, as for generate.
-		if videoStudioVoiceoverIsCloud(videoStudioVoiceoverProvider(cfg)) && !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
-			return
+		if videoStudioVoiceoverIsCloud(videoStudioVoiceoverProvider(cfg)) {
+			if !authenticateDesktopPermission(s, w, r, desktopScopeAdmin) {
+				return
+			}
+			if s.BudgetTracker != nil && s.BudgetTracker.IsBlocked("tts") {
+				writeVideoStudioError(w, http.StatusTooManyRequests, "budget_blocked", "Voice synthesis is blocked by the current budget policy.")
+				return
+			}
 		}
 		// Cheap text checks first, so an invalid request never asks piper or supertonic for a list.
 		if request.SceneID == "" {
@@ -942,7 +1114,7 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 	}
 	var renderPrecondition desktop.FileWritePrecondition
 	// A range check renders the saved project like an export, so it binds to the saved ETag the same way.
-	if kind == "render" || kind == "range_render" {
+	if kind == "render" || kind == "range_render" || kind == "frame_export" {
 		if strings.TrimSpace(r.Header.Get("If-Match")) == "" {
 			writeVideoStudioError(w, http.StatusPreconditionRequired, "precondition_required", "Render requires the current saved project ETag in If-Match.")
 			return
@@ -1130,6 +1302,13 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 			}
 		}
 	}
+	if kind == "frame_export" {
+		enabled := videostudio.EnabledDuration(project)
+		if enabled <= 0 || request.Frame < 0 || request.Frame >= enabled {
+			writeVideoStudioError(w, http.StatusBadRequest, "invalid_range", "The frame is outside the timeline.")
+			return
+		}
+	}
 	work := &videoStudioWork{project: project, revision: revision, request: request}
 	work.admittedConfig = admittedConfig
 	work.admittedEpoch = manager.admissionEpoch()
@@ -1140,11 +1319,15 @@ func handleVideoStudioJobCreate(s *Server, w http.ResponseWriter, r *http.Reques
 	}
 	keyFree := request
 	keyFree.IdempotencyKey = ""
+	fingerprintRevision := ""
+	if kind == "render" || kind == "range_render" || kind == "duplicate" || kind == "frame_export" {
+		fingerprintRevision = revision
+	}
 	canonicalRequest, _ := json.Marshal(struct {
 		Kind     string                `json:"kind"`
-		Revision string                `json:"revision"`
+		Revision string                `json:"revision,omitempty"`
 		Request  videoStudioJobRequest `json:"request"`
-	}{kind, revision, keyFree})
+	}{kind, fingerprintRevision, keyFree})
 	fingerprint := videoStudioHash(string(canonicalRequest))
 	job, _, err := manager.enqueue(projectID, kind, fingerprint, key, work)
 	if err != nil {
@@ -1170,7 +1353,7 @@ func handleVideoStudioJobList(s *Server, w http.ResponseWriter, r *http.Request,
 		writeVideoStudioError(w, http.StatusBadRequest, "invalid_project_id", "Project id is invalid.")
 		return
 	}
-	var jobs []*videoStudioJob
+	jobs := make([]*videoStudioJob, 0)
 	if projectID == "" {
 		manager.mu.Lock()
 		for _, job := range manager.jobs {
@@ -1213,6 +1396,18 @@ func handleVideoStudioJobCancel(s *Server, w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if !requireDesktopOperation(s, w, r, desktopScopeWrite, desktopStop) {
+		return
+	}
+	cfg, err := normalizedVideoStudioConfig(s)
+	if err != nil {
+		writeVideoStudioError(w, 500, "configuration_invalid", "Video Studio configuration is invalid.")
+		return
+	}
+	s.videoStudioMu.Lock()
+	existing := s.videoStudio
+	s.videoStudioMu.Unlock()
+	if !cfg.VideoStudio.Enabled && existing == nil {
+		writeVideoStudioError(w, http.StatusNotFound, "job_not_found", "Job not found.")
 		return
 	}
 	manager, err := s.videoStudioManager()
@@ -1298,7 +1493,13 @@ func handleVideoStudioExportFile(s *Server, w http.ResponseWriter, r *http.Reque
 		writeVideoStudioError(w, 503, "desktop_unavailable", "Virtual Desktop storage is unavailable.")
 		return
 	}
-	file, entry, contentType, err := svc.OpenPreviewFile(r.Context(), videoStudioProjectPath(projectID)+"/"+job.Artifact.Path)
+	exportType := "video/mp4"
+	if suffix == ".png" {
+		exportType = "image/png"
+	} else if suffix == ".m4a" {
+		exportType = "audio/mp4"
+	}
+	file, entry, _, err := svc.OpenPreviewFile(r.Context(), videoStudioProjectPath(projectID)+"/"+job.Artifact.Path)
 	if err != nil {
 		writeVideoStudioError(w, http.StatusNotFound, "export_not_found", "Export not found.")
 		return
@@ -1306,24 +1507,32 @@ func handleVideoStudioExportFile(s *Server, w http.ResponseWriter, r *http.Reque
 	defer file.Close()
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Header().Set("Content-Type", exportType)
 	http.ServeContent(w, r, job.Artifact.Name, entry.ModTime, file)
 }
 
 func serveVideoStudioLocalFile(w http.ResponseWriter, r *http.Request, path, contentType, name string) {
-	file, err := os.Open(path)
+	root, err := os.OpenRoot(filepath.Dir(path))
+	if err != nil {
+		writeVideoStudioError(w, http.StatusNotFound, "preview_not_found", "Preview not found.")
+		return
+	}
+	defer root.Close()
+	file, err := root.Open(filepath.Base(path))
 	if err != nil {
 		writeVideoStudioError(w, http.StatusNotFound, "preview_not_found", "Preview not found.")
 		return
 	}
 	defer file.Close()
 	info, err := file.Stat()
-	if err != nil || !info.Mode().IsRegular() {
+	if err != nil || info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() {
 		writeVideoStudioError(w, http.StatusNotFound, "preview_not_found", "Preview not found.")
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	w.Header().Set("Content-Type", contentType)
 	http.ServeContent(w, r, name, info.ModTime(), file)
 }
@@ -1522,16 +1731,32 @@ func writeVideoStudioMethodError(w http.ResponseWriter) {
 	writeVideoStudioError(w, http.StatusMethodNotAllowed, "method_not_allowed", "Method is not allowed for this endpoint.")
 }
 
+func writeVideoStudioJSONDecodeError(w http.ResponseWriter, err error, code, message string) bool {
+	var maxErr *http.MaxBytesError
+	if errors.As(err, &maxErr) {
+		writeVideoStudioError(w, http.StatusRequestEntityTooLarge, "request_too_large", "Request body exceeds the allowed size limit.")
+		return true
+	}
+	writeVideoStudioError(w, http.StatusBadRequest, code, message)
+	return true
+}
+
 func writeVideoStudioJSON(w http.ResponseWriter, status int, payload interface{}) {
+	data, err := json.Marshal(payload)
+	if err != nil {
+		writeVideoStudioError(w, http.StatusInternalServerError, "encode_failed", "Response could not be encoded.")
+		return
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(payload)
+	_, _ = w.Write(data)
 }
 
 func writeVideoStudioError(w http.ResponseWriter, status int, code, message string) {
+	data, _ := json.Marshal(map[string]string{"error": code, "code": code, "message": message})
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": code, "code": code, "message": message})
+	_, _ = w.Write(data)
 }
 
 // writeVideoStudioErrorFields writes an error body like writeVideoStudioError, with extra keys (plan 2c: "field" of a
@@ -1542,7 +1767,12 @@ func writeVideoStudioErrorFields(w http.ResponseWriter, status int, code, messag
 		body[key] = value
 	}
 	body["error"], body["code"], body["message"] = code, code, message
+	data, err := json.Marshal(body)
+	if err != nil {
+		writeVideoStudioError(w, status, code, message)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(body)
+	_, _ = w.Write(data)
 }

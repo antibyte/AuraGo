@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"time"
 
 	"aurago/internal/config"
 	"aurago/internal/desktop"
@@ -148,13 +149,6 @@ func (m *videoStudioManager) snapshotDuplicateSource(ctx context.Context, svc *d
 	return snap, nil
 }
 
-// videoStudioStagingContext lets writes into a folder that is not a project yet bypass the job's publication gate:
-// they publish nothing, so they must not mark the job committed (which would make it impossible to cancel).
-// Cancelling the job still stops them, because the gate's commit checks the context first.
-func videoStudioStagingContext(ctx context.Context) context.Context {
-	return fileutil.WithPublicationGate(ctx, func(commit func() error) error { return commit() })
-}
-
 // copyVideoStudioProjectFile streams one file into the copy. The snapshot size is the budget: a file that grew,
 // shrank or vanished since the snapshot fails the copy.
 func copyVideoStudioProjectFile(ctx context.Context, svc *desktop.Service, from, to string, size int64) error {
@@ -265,24 +259,34 @@ func (m *videoStudioManager) cleanupInterruptedDuplicates() {
 	if len(pending) == 0 {
 		return
 	}
-	svc, _, err := m.server.getDesktopService(m.ctx)
+	cfg, err := normalizedVideoStudioConfig(m.server)
+	if err != nil || !videoStudioUpkeepAllowed(cfg) {
+		return
+	}
+	cleanupCtx, cancel, err := m.server.beginDesktopBackgroundRun(2 * time.Minute)
+	if err != nil {
+		return
+	}
+	defer cancel()
+	cleanupCtx = m.publicationContext(cleanupCtx, "")
+	svc, _, err := m.server.getDesktopService(cleanupCtx)
 	if err != nil {
 		videoStudioLog(m.server.Logger, "Video Studio could not check the folders of interrupted duplicates", "error", err)
 		return
 	}
 	for _, item := range pending {
-		if m.ctx.Err() != nil {
+		if m.ctx.Err() != nil || cleanupCtx.Err() != nil {
 			return
 		}
 		if validVideoStudioProjectID(item.copyID) {
 			folder := videoStudioProjectPath(item.copyID)
-			files, err := videoStudioDirFiles(m.ctx, svc, folder)
+			files, err := videoStudioDirFiles(cleanupCtx, svc, folder)
 			if err != nil {
 				videoStudioLog(m.server.Logger, "Video Studio could not check an interrupted duplicate", "job_id", item.jobID, "project_id", item.copyID, "error", err)
 				continue
 			}
 			if _, complete := files["project.json"]; !complete {
-				if err := svc.DeletePath(m.ctx, folder, desktop.SourceUser); err != nil {
+				if err := svc.DeletePath(cleanupCtx, folder, desktop.SourceUser); err != nil {
 					videoStudioLog(m.server.Logger, "Video Studio could not remove an interrupted duplicate", "job_id", item.jobID, "project_id", item.copyID, "error", err)
 					continue
 				}
@@ -305,7 +309,7 @@ func (m *videoStudioManager) cleanupInterruptedDuplicates() {
 func (m *videoStudioManager) copyDuplicate(ctx context.Context, svc *desktop.Service, jobID, sourceID string, snap duplicateSnapshot) (map[string]interface{}, error) {
 	copyID := uid.New()
 	destination := videoStudioProjectPath(copyID)
-	staging := videoStudioStagingContext(ctx)
+	staging := m.stagingContext(ctx, jobID)
 	if jobID != "" {
 		if err := m.setDuplicateCopy(jobID, copyID); err != nil {
 			return nil, err
@@ -336,7 +340,7 @@ func (m *videoStudioManager) copyDuplicate(ctx context.Context, svc *desktop.Ser
 			m.updateProgress(jobID, float64(copied)/float64(snap.size))
 		}
 	}
-	if err := verifyDuplicateCopy(ctx, svc, destination, snap); err != nil {
+	if err := verifyDuplicateCopy(staging, svc, destination, snap); err != nil {
 		return fail(err)
 	}
 	records := make([]videoStudioMediaRecord, 0, len(snap.records))

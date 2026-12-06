@@ -195,9 +195,11 @@ func videoStudioPlanUnavailableTransitions(ctx context.Context, ffmpegPath strin
 	}
 	ffmpeg := videoStudioPlanRuntimeCheck(ctx, ffmpegPath)
 	unavailable := videoStudioUnavailableJSON(videostudio.EffectRegistry().Unavailable(ffmpeg.Missing)).Transitions
-	videoStudioPlanRuntimeCache.Lock()
-	videoStudioPlanRuntimeCache.byPath[ffmpegPath] = videoStudioPlanRuntimeEntry{unavailable: slices.Clone(unavailable), expires: now.Add(videoStudioPlanRuntimeTTL)}
-	videoStudioPlanRuntimeCache.Unlock()
+	if ctx.Err() == nil {
+		videoStudioPlanRuntimeCache.Lock()
+		videoStudioPlanRuntimeCache.byPath[ffmpegPath] = videoStudioPlanRuntimeEntry{unavailable: slices.Clone(unavailable), expires: now.Add(videoStudioPlanRuntimeTTL)}
+		videoStudioPlanRuntimeCache.Unlock()
+	}
 	return unavailable
 }
 
@@ -284,11 +286,29 @@ func mergeVideoStudioPlanServerFields(stored, incoming storyplan.Plan) storyplan
 		scene.Cost = previous.Cost
 		scene.Error = previous.Error
 		videoStudioPlanKeepNarration(&scene.Narration, previous.Narration)
-		if strings.TrimSpace(scene.Keyframe.Source) != storyplan.KeyframeLibrary {
-			scene.Keyframe.AssetID = ""
-			if previous.Keyframe.Source != storyplan.KeyframeLibrary {
-				scene.Keyframe.AssetID = previous.Keyframe.AssetID
+		src := strings.ToLower(strings.TrimSpace(scene.Keyframe.Source))
+		prevSrc := strings.ToLower(strings.TrimSpace(previous.Keyframe.Source))
+		prompt := strings.TrimSpace(scene.Keyframe.ImagePrompt)
+		prevPrompt := strings.TrimSpace(previous.Keyframe.ImagePrompt)
+		switch src {
+		case storyplan.KeyframeLibrary:
+			// User-chosen library asset ID stays on incoming.
+		case storyplan.KeyframeBridge:
+			// A bridge with an image_prompt uses a server-generated keyframe asset; without one it holds a user pick.
+			if prompt != "" {
+				scene.Keyframe.AssetID = ""
+				if prevSrc == storyplan.KeyframeBridge && prompt == prevPrompt {
+					scene.Keyframe.AssetID = previous.Keyframe.AssetID
+				}
 			}
+		case storyplan.KeyframeGenerated:
+			if prevSrc == storyplan.KeyframeGenerated && prompt == prevPrompt {
+				scene.Keyframe.AssetID = previous.Keyframe.AssetID
+			} else {
+				scene.Keyframe.AssetID = ""
+			}
+		default:
+			scene.Keyframe.AssetID = ""
 		}
 		merged.Scenes[i] = scene
 	}

@@ -37,8 +37,11 @@ preview generation, runtime readiness checks, and bounded FFmpeg rendering.
   the cap fails with `ErrTooManyLUTs`, which wraps `ErrTooManyInputs` (server code `render_too_many_luts`; too many
   clips at one instant keep `ErrTooManyInputs` and `render_too_many_inputs`). Every clip gets its own `-ss`-seeked
   input; a clip past the decodable video seeks one second before its end and `tpad` holds the last frame. Ranges that
-  start or end inside a transition
-  or fade get pre-roll (`expandRange`) and are trimmed back.
+  start or end inside a transition or fade get pre-roll (`expandRange`) and are trimmed back. `RenderOptions` also
+  supports `Quality` (`draft`, `standard`, `high`, `master`), `AudioBitrate` (`128k`, `192k`, `256k`, `320k`),
+  `NormalizeAudio` (EBU R128 `loudnorm=I=-14:TP=-1.5:LRA=11`, gated via `ffmpegSupportsFilter`) and `AudioOnly`
+  (writes AAC `.m4a` via `muxAudioOnly`, returning `ErrNoAudioToRender` when no audible audio plays in range).
+  `storyplan.Validate` guards non-finite floats and subtracts blend transitions cleanly (`checkBlend`).
 - Video segments run with `-copyts -start_at_zero`: video inputs seek about one second early and `fps` samples
   absolute source timestamps, so sources at another rate than the project keep the single pass's cadence in every
   segmentation. A first decoded frame later than the wanted position (video starting after its container) is
@@ -182,9 +185,11 @@ The 2f export benchmark `TestEffectsExportBenchmarkOptIn` is described in the 2f
   `segment_graph.go` keeps segment, layer, gap, transition and audio assembly. The 2a chain is byte-identical to the
   former `buildVisualClipFilter` (snapshot test). Later slices extend a stage, never the assembly.
   `buildVideoSegmentWith(…, videoTail)` takes the output tail; `videoTail{rgb: true}` ends in `format=rgb24`.
-- Golden frames: `RenderFrame` (`frame.go`) writes one timeline frame as an 8-bit RGB PNG through the export graph,
-  before any YUV conversion; its output path goes through `validateNewOutput`. `goldenframe` (imported only by tests)
-  holds `SSIM`, the thresholds (geometry 0.98, colour 0.97, transition 0.96, detail 0.95), `MakeMedia` (BT.709-tagged
+- Golden frames: `RenderFrame` (`frame.go`) checks `ProbeCapabilities` / `CheckProjectCapabilities`, writes one composited
+  timeline frame as an 8-bit RGB PNG through the export graph before YUV conversion, and validates its output path with
+  `validateNewOutput`. `alphaBelowFull()` preserves alpha for `blur` and `vignette` following an enabled `chroma_key`,
+  and `coverBoundForPicture` / `coverClampMinSide` bound static cover crop canvases. `ffmpegFilterNames` matches exact
+  filter tokens rather than substrings. `goldenframe` (imported only by tests) holds `SSIM`, the thresholds (geometry 0.98, colour 0.97, transition 0.96, detail 0.95), `MakeMedia` (BT.709-tagged
   all-intra H.264 and Go-written PNGs; nothing binary is committed) and the case sets; later slices register cases in
   their own `cases_2x.go`. `MakeMedia` sets the BT.709 tags with `setparams` in the filter chain as well as the encoder
   flags: on FFmpeg 8 the encoder flags alone left primaries and transfer unknown. The browser side is

@@ -70,18 +70,19 @@ func validVideoAspect(width, height int) bool {
 	return width > 0 && height > 0 && int64(max(width, height)) <= MaxVideoAspect*int64(min(width, height))
 }
 
-// checkSourceAspects refuses a render of the timeline range [start, end) that shows a video asset beyond the aspect rule.
-// The asset sizes come from the project, so the check runs before any source is probed or any FFmpeg process starts.
-// Disabled clips, audio tracks, hidden tracks and clips outside the range do not count, and Validate keeps accepting the
-// project: the asset stays in the library and the rest of the timeline exports.
+// checkSourceAspects refuses a render of the timeline range [start, end) (expanded across any overlapping
+// transition window, as segments do) that shows a video asset beyond the aspect rule. The asset sizes come from the
+// project, so the check runs before any source is probed or any FFmpeg process starts. Disabled clips, audio tracks,
+// hidden tracks and clips outside the expanded range do not count, and Validate keeps accepting the project.
 func checkSourceAspects(project Project, start, end int) error {
+	expanded := expandRange(Segment{Start: start, End: end}, videoForbiddenSpans(project))
 	assets := assetMap(project)
 	for _, track := range project.Tracks {
 		if !visualClip(track) {
 			continue
 		}
 		for _, clip := range track.Clips {
-			if clip.Disabled || clip.Start >= end || clip.Start+clip.Duration <= start {
+			if clip.Disabled || clip.Start >= expanded.End || clip.Start+clip.Duration <= expanded.Start {
 				continue
 			}
 			asset, ok := assets[clip.AssetID]

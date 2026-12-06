@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -242,6 +243,7 @@ func (st *videoStudioPlanStudio) write(ctx context.Context, params map[string]an
 		if err := json.Unmarshal(parts.Audio, &merged); err != nil {
 			return videoStudioPlanStudioError("invalid_arguments", "The audio could not be read: "+videoStudioPlanStudioReason(err))
 		}
+		merged.Voice = st.plan.Audio.Voice
 		merged.Music.AssetID = st.plan.Audio.Music.AssetID
 		next.Audio = merged
 	}
@@ -323,11 +325,19 @@ func (st *videoStudioPlanStudio) save(ctx context.Context, next storyplan.Plan) 
 func (st *videoStudioPlanStudio) saveError(err error) []byte {
 	var conflict *desktopFileConflict
 	switch {
-	case errors.As(err, &conflict) && conflict.Status == http.StatusPreconditionFailed, errors.Is(err, errVideoStudioPlanNotFound):
+	case errors.As(err, &conflict) && conflict.Status == http.StatusPreconditionFailed,
+		errors.Is(err, errVideoStudioPlanNotFound),
+		errors.Is(err, os.ErrNotExist),
+		errors.Is(err, context.Canceled):
 		st.conflict = true
-		return videoStudioPlanStudioError("plan_conflict", "The plan changed outside this job, so the job ends. Do not call more tools.")
+		return videoStudioPlanStudioError("plan_conflict", "The plan changed or is unavailable, so the job ends. Do not call more tools.")
 	case errors.Is(err, errVideoStudioProjectSizeLimit):
 		return videoStudioPlanStudioError("project_size_limit", "The project has no room for this plan. Shorten the texts.")
+	}
+	msg := err.Error()
+	if strings.Contains(msg, "read-only") || strings.Contains(msg, "disabled") {
+		st.conflict = true
+		return videoStudioPlanStudioError("plan_conflict", "The plan can no longer be edited, so the job ends. Do not call more tools.")
 	}
 	return videoStudioPlanStudioError("save_failed", "The plan could not be saved. Shorten long texts and try once more.")
 }
@@ -375,11 +385,20 @@ func videoStudioPlanStudioAdopt(scene *storyplan.Scene, stored *storyplan.Scene)
 	scene.State = keep.State
 	scene.ClipAssetID, scene.StillAssetID, scene.TimelineClipID = keep.ClipAssetID, keep.StillAssetID, keep.TimelineClipID
 	scene.Cost, scene.Error = keep.Cost, keep.Error
-	// Same rule as the PUT merge: the asset stays only when the stored and the written keyframe are of the same kind,
-	// a library pick (never set by the agent) or a server-made keyframe. A switch between the two clears it.
+	// Same rule as the PUT merge: the asset stays only when the stored and written keyframe source agree cleanly
+	// (keeping user library/bridge picks or server-generated keyframes while clearing stale assets on source/prompt change).
 	scene.Keyframe.AssetID = ""
-	if (keep.Keyframe.Source == storyplan.KeyframeLibrary) == (strings.TrimSpace(scene.Keyframe.Source) == storyplan.KeyframeLibrary) {
-		scene.Keyframe.AssetID = keep.Keyframe.AssetID
+	src := strings.ToLower(strings.TrimSpace(scene.Keyframe.Source))
+	prevSrc := strings.ToLower(strings.TrimSpace(keep.Keyframe.Source))
+	switch src {
+	case storyplan.KeyframeLibrary, storyplan.KeyframeBridge:
+		if src == prevSrc {
+			scene.Keyframe.AssetID = keep.Keyframe.AssetID
+		}
+	case storyplan.KeyframeGenerated:
+		if prevSrc == storyplan.KeyframeGenerated && strings.TrimSpace(scene.Keyframe.ImagePrompt) == strings.TrimSpace(keep.Keyframe.ImagePrompt) {
+			scene.Keyframe.AssetID = keep.Keyframe.AssetID
+		}
 	}
 	videoStudioPlanKeepNarration(&scene.Narration, keep.Narration)
 }

@@ -94,7 +94,8 @@
         const value = control ? Number(control.value) : Number(stored != null ? stored : param.default);
         const frozen = !!kf && !kf.inside && !!control && control.animated;
         const lock = frozen ? ` disabled title="${v.esc(v.tr('keyframeOutside', 'Move the playhead into the clip to set keyframes.'))}"` : '';
-        const slider = `<label class="vs-slider vs-fx-slider vs-fx-p-${v.esc(param.id)}${extra || ''}"><span>${v.esc(label)}</span><input type="range" data-fx-param="${v.esc(param.id)}" min="${param.min}" max="${param.max}" step="${param.step || 0.01}" value="${value}"${lock}><output>${v.esc(formatValue(param, value, v.locale))}</output></label>`;
+        const defVal = param.default != null ? param.default : value;
+        const slider = `<label class="vs-slider vs-fx-slider vs-fx-p-${v.esc(param.id)}${extra || ''}"><span>${v.esc(label)}</span><input type="range" data-fx-param="${v.esc(param.id)}" min="${param.min}" max="${param.max}" step="${param.step || 0.01}" value="${value}" data-default="${defVal}"${lock}><output>${v.esc(formatValue(param, value, v.locale))}</output></label>`;
         return `<div class="vs-kf-line vs-fx-line">${slider}${param.keyframable ? I().keyframeTools(v, path, label) : ''}</div>`;
     }
     // The color entry (spec §8.1, §8.3) is drawn as follows:
@@ -567,6 +568,15 @@
             moveEntry(s, from, dropIndex(from, hit.index, hit.after));
         }, { signal });
         host.addEventListener('dragend', () => { s.fxDrag = null; clear(['is-drop-before', 'is-drop-after', 'is-dragging']); }, { signal });
+        host.addEventListener('dblclick', event => {
+            const input = event.target && event.target.closest ? event.target.closest('input[type="range"][data-default]') : null;
+            if (!input || input.disabled || s.readonly) return;
+            const def = String(input.dataset.default);
+            if (input.value === def) return;
+            input.value = def;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }, { signal });
         if (window.VideoStudioColorWheel) window.VideoStudioColorWheel.wire(host, { live: (el, x, y) => liveWheel(s, el, x, y), commit: (el, cancelled) => commitWheel(s, el, cancelled), change: (el, x, y) => changeWheel(s, el, x, y) }, signal);
     }
     // Keeps the effect sliders and the crop fields on the playhead while it moves (paused), like the box fields. Called by

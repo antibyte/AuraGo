@@ -59,18 +59,52 @@
         if (!ok && reason && FOLDER_NOTICES[reason]) showNotice(s, FOLDER_NOTICES[reason][0], FOLDER_NOTICES[reason][1], true);
         return ok;
     }
-    // Marks the selected item in the bin without redrawing it (a redraw between the two clicks of a double-click would
+    // Marks the selected item(s) in the bin without redrawing it (a redraw between the two clicks of a double-click would
     // replace the card under the pointer).
+    function selectedAssetList(s) {
+        const set = s.selectedAssets instanceof Set ? s.selectedAssets : null;
+        if (set && set.size) return Array.from(set).filter(id => !!assetOf(s, id));
+        return s.selectedAssetId && assetOf(s, s.selectedAssetId) ? [s.selectedAssetId] : [];
+    }
     function markLibrarySelection(s) {
-        s.host.querySelectorAll('[data-assets] [data-asset-id]').forEach(card => card.classList.toggle('is-selected', card.dataset.assetId === s.selectedAssetId));
+        const set = s.selectedAssets instanceof Set ? s.selectedAssets : null;
+        s.host.querySelectorAll('[data-assets] [data-asset-id]').forEach(card => {
+            const id = card.dataset.assetId;
+            card.classList.toggle('is-selected', id === s.selectedAssetId || !!(set && set.has(id)));
+        });
     }
     // Selecting a library item shows its metadata in the inspector. Timeline clips are deselected so that the inspector
     // and the clip shortcuts (Delete, Ctrl+C) never act on clips the user no longer sees as selected.
-    function selectLibraryAsset(s, id) {
-        s.selectedAssetId = id || '';
+    function selectLibraryAsset(s, id, event) {
+        s.selectedAssets = s.selectedAssets instanceof Set ? s.selectedAssets : new Set();
+        const hadMulti = s.selectedAssets.size > 1;
+        if (!id) {
+            s.selectedAssetId = '';
+            s.selectedAssets.clear();
+            s.lastAssetId = '';
+        } else if (event && event.shiftKey && s.lastAssetId) {
+            const visible = Array.from(s.host.querySelectorAll('[data-assets] [data-asset-id]')).map(el => el.dataset.assetId);
+            const a = visible.indexOf(s.lastAssetId), b = visible.indexOf(id);
+            if (a >= 0 && b >= 0) {
+                if (!(event.ctrlKey || event.metaKey)) s.selectedAssets.clear();
+                for (let i = Math.min(a, b); i <= Math.max(a, b); i++) s.selectedAssets.add(visible[i]);
+            } else s.selectedAssets.add(id);
+            s.selectedAssetId = id;
+        } else if (event && (event.ctrlKey || event.metaKey)) {
+            if (s.selectedAssetId && !s.selectedAssets.size) s.selectedAssets.add(s.selectedAssetId);
+            if (s.selectedAssets.has(id)) s.selectedAssets.delete(id); else s.selectedAssets.add(id);
+            s.selectedAssetId = s.selectedAssets.has(id) ? id : (Array.from(s.selectedAssets).pop() || '');
+            s.lastAssetId = id;
+        } else {
+            s.selectedAssets.clear();
+            s.selectedAssets.add(id);
+            s.selectedAssetId = id;
+            s.lastAssetId = id;
+        }
         if (s.selectedAssetId && P.selectedIds(s).length) { setSelection(s, [], ''); renderTimeline(s); }
         else renderInspector(s);
         markLibrarySelection(s);
+        if (hadMulti || s.selectedAssets.size > 1) P.renderMediaBar(s);
     }
     function moveAssetsTo(s, ids, folder) {
         folderEdit(s, 'move media', project => F().moveAssets(project, ids, folder));
@@ -88,13 +122,13 @@
         const current = mode === 'rename' ? F().nameOf(path) : '';
         const hint = mode === 'rename' ? '' : `<p class="vs-hint">${esc(s, tr(s, 'folderNameHint', 'Use / for subfolders, up to four levels.'))}</p>`;
         const host = openModal(s, `<form class="vs-modal" data-folder-form role="dialog" aria-modal="true" aria-labelledby="vs-folder-title-${id}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('folder', 22)}</span><h2 id="vs-folder-title-${id}">${esc(s, title)}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'folderName', 'Folder name'))}</span><input type="text" data-folder-name maxlength="255" required spellcheck="false" value="${esc(s, current)}"></label>${hint}<div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
-        const input = host.querySelector('[data-folder-name]');
+        const epoch = s.projectEpoch, projectId = s.projectId, input = host.querySelector('[data-folder-name]');
         input.select();
         host.querySelector('[data-folder-form]').addEventListener('submit', event => {
             event.preventDefault();
             const value = input.value;
             closeDialog(s, host);
-            if (s.disposed || s.readonly || !s.project) return;
+            if (s.disposed || s.readonly || !s.project || epoch !== s.projectEpoch || projectId !== s.projectId) return;
             if (mode === 'rename') {
                 const target = value.includes('/') ? null : F().joinFolder(F().parentOf(path), value);
                 if (!target) { showNotice(s, 'folderInvalid', FOLDER_NOTICES.folder_invalid[1], true); return; }
@@ -123,13 +157,14 @@
     function openRenameAsset(s, id) {
         const asset = assetOf(s, id);
         if (!asset || s.readonly) return;
+        const epoch = s.projectEpoch, projectId = s.projectId;
         const host = openModal(s, `<form class="vs-modal" data-rename-asset-form role="dialog" aria-modal="true" aria-labelledby="vs-rename-asset-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('film', 22)}</span><h2 id="vs-rename-asset-title-${esc(s, s.id)}">${esc(s, tr(s, 'assetRename', 'Rename media'))}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'colName', 'Name'))}</span><input type="text" data-asset-name maxlength="255" required spellcheck="false" value="${esc(s, asset.name)}"></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
         host.querySelector('[data-asset-name]').select();
         host.querySelector('[data-rename-asset-form]').addEventListener('submit', event => {
             event.preventDefault();
             const value = host.querySelector('[data-asset-name]').value;
             closeDialog(s, host);
-            if (s.disposed) return;
+            if (s.disposed || s.readonly || !s.project || epoch !== s.projectEpoch || projectId !== s.projectId) return;
             folderEdit(s, 'rename media', project => F().renameAsset(project, id, value));
             renderAssets(s);
         });
@@ -137,6 +172,7 @@
     // Chooses a folder for the given media; the top level is offered too.
     function openMoveDialog(s, ids) {
         if (s.readonly || !s.project) return;
+        const epoch = s.projectEpoch, projectId = s.projectId;
         const current = ids.length === 1 ? ((assetOf(s, ids[0]) || {}).folder || '') : '';
         const options = [''].concat(F().folderPaths(s.project)).map(path => `<option value="${esc(s, path)}" ${path === current ? 'selected' : ''}>${esc(s, path || tr(s, 'rootFolder', 'Media (top level)'))}</option>`).join('');
         const host = openModal(s, `<form class="vs-modal" data-move-form role="dialog" aria-modal="true" aria-labelledby="vs-move-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('folder', 22)}</span><h2 id="vs-move-title-${esc(s, s.id)}">${esc(s, tr(s, 'moveToFolderTitle', 'Move to folder'))}</h2><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'moveFolderLabel', 'Folder'))}</span><select data-move-folder>${options}</select></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${esc(s, tr(s, 'apply', 'Apply'))}</button></div></form>`);
@@ -144,7 +180,7 @@
             event.preventDefault();
             const target = host.querySelector('[data-move-folder]').value;
             closeDialog(s, host);
-            if (s.disposed) return;
+            if (s.disposed || s.readonly || !s.project || epoch !== s.projectEpoch || projectId !== s.projectId) return;
             moveAssetsTo(s, ids, target);
         });
     }
@@ -191,6 +227,7 @@
         }, () => []);
         if (!ok) return false;
         if (ids.includes(s.selectedAssetId)) s.selectedAssetId = '';
+        if (s.selectedAssets instanceof Set) ids.forEach(id => s.selectedAssets.delete(id));
         renderAssets(s);
         renderInspector(s);
         const projectId = s.projectId, epoch = s.projectEpoch;
@@ -269,17 +306,18 @@
     function openLibraryMenu(s, assetId, x, y) {
         const asset = assetOf(s, assetId);
         if (!asset) return null;
-        selectLibraryAsset(s, assetId);
+        if (!(s.selectedAssets instanceof Set && s.selectedAssets.size > 1 && s.selectedAssets.has(assetId))) selectLibraryAsset(s, assetId);
+        const targetIds = s.selectedAssets instanceof Set && s.selectedAssets.size > 1 && s.selectedAssets.has(assetId) ? selectedAssetList(s) : [assetId];
         const ro = !!s.readonly, clips = clipsOf(s.project, [assetId]).length + L().lutRefs(s.project, [assetId]).length;
         const items = [
             { label: tr(s, 'openInSource', 'Open in source monitor'), icon: 'film', disabled: !asset.kind || asset.kind === 'lut', run: () => P.openSource(s, assetId) },
             { label: tr(s, 'assetRename', 'Rename media'), icon: 'edit', disabled: ro, run: () => openRenameAsset(s, assetId) },
-            { label: tr(s, 'moveToFolder', 'Move to folder…'), icon: 'folder', disabled: ro, run: () => openMoveDialog(s, [assetId]) },
+            { label: tr(s, 'moveToFolder', 'Move to folder…'), icon: 'folder', disabled: ro, run: () => openMoveDialog(s, targetIds) },
             { label: tr(s, 'showInTimeline', 'Show in timeline'), disabled: !clips, run: () => showInTimeline(s, assetId) },
             // Media imported before proxies existed gets one on request; there is no automatic backfill.
             ...(asset.kind === 'video' ? [{ label: tr(s, 'createProxy', 'Create preview proxy'), disabled: ro || ['queued', 'running', 'ready'].includes(P.proxyState(s, assetId)), run: () => P.queueProxy(s, assetId) }] : []),
             { separator: true },
-            { label: tr(s, 'removeMedia', 'Remove media…'), icon: 'trash', disabled: ro, run: () => removeAssets(s, [assetId], false) }
+            { label: tr(s, 'removeMedia', 'Remove media…'), icon: 'trash', disabled: ro, run: () => removeAssets(s, targetIds, false) }
         ];
         return openMenu(s, x, y, items, tr(s, 'libraryMenu', 'Media actions'), () => s.q(`[data-assets] [data-asset-id="${CSS.escape(assetId)}"]`));
     }
@@ -327,12 +365,19 @@
         }
         const view = event.target.closest('[data-action="media-view"]');
         if (view) { s.mediaView = view.dataset.view === 'list' ? 'list' : 'grid'; writeMediaPrefs(s); renderAssets(s); return true; }
-        if (s.readonly && event.target.closest('[data-action="new-folder"], [data-action="remove-unused"]')) return false;
+        if (s.readonly && event.target.closest('[data-action="new-folder"], [data-action="remove-unused"], [data-action="media-batch-add"], [data-action="media-batch-move"], [data-action="media-batch-remove"]')) return false;
         if (event.target.closest('[data-action="new-folder"]')) { openFolderDialog(s, 'create'); return true; }
         if (event.target.closest('[data-action="remove-unused"]')) { removeUnused(s); return true; }
+        if (event.target.closest('[data-action="media-batch-clear"]')) { selectLibraryAsset(s, ''); return true; }
+        if (event.target.closest('[data-action="media-batch-move"]')) { const ids = selectedAssetList(s); if (ids.length) openMoveDialog(s, ids); return true; }
+        if (event.target.closest('[data-action="media-batch-remove"]')) { const ids = selectedAssetList(s); if (ids.length) removeAssets(s, ids, false); return true; }
+        if (event.target.closest('[data-action="media-batch-add"]')) {
+            selectedAssetList(s).forEach(id => P.addAssetToTrack(s, id, '', s.frame));
+            return true;
+        }
         const card = event.target.closest('[data-asset-id]');
-        if (card && inBin) { selectLibraryAsset(s, card.dataset.assetId); return true; }
-        if (inBin && !event.target.closest('[data-upload-key]') && s.selectedAssetId) { selectLibraryAsset(s, ''); return true; }
+        if (card && inBin) { selectLibraryAsset(s, card.dataset.assetId, event); return true; }
+        if (inBin && !event.target.closest('[data-upload-key]') && (s.selectedAssetId || (s.selectedAssets && s.selectedAssets.size))) { selectLibraryAsset(s, ''); return true; }
         return false;
     }
     // Context menus on items, folders and empty space (right-click, the context-menu key and Shift+F10), and drops of
@@ -383,6 +428,15 @@
             }, { signal });
         });
         window.addEventListener('dragend', clearDrop, { signal });
+        bin.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || s.readonly) return;
+            if (event.target.closest('button')) return;
+            const card = event.target.closest('[data-asset-id]');
+            const add = card && card.querySelector('[data-place-asset]');
+            if (!add || add.disabled) return;
+            event.preventDefault();
+            add.click();
+        }, { signal });
     }
     // The selected library item's metadata rows for the inspector, or null while clips are selected or nothing is selected.
     function libraryAssetInfo(s) {

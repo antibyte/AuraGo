@@ -9,6 +9,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/desktop"
 	"aurago/internal/videostudio"
+	"aurago/internal/videostudio/storyplan"
 )
 
 // posterPath is the project-relative location of an asset's poster.
@@ -102,6 +103,7 @@ func handleVideoStudioPoster(s *Server, w http.ResponseWriter, r *http.Request, 
 	defer file.Close()
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
 	w.Header().Set("Content-Type", "image/jpeg")
 	http.ServeContent(w, r, "poster.jpg", entry.ModTime, file)
 }
@@ -135,7 +137,16 @@ func handleVideoStudioMediaDelete(s *Server, w http.ResponseWriter, r *http.Requ
 			writeVideoStudioError(w, http.StatusNotFound, "project_not_found", "Project not found.")
 			return
 		}
-		if videoStudioProjectUsesAsset(project, assetID) || manager.projectHasActiveJobs(projectID, "render", "preview", "probe", "reverse", "still", "duplicate", "range_render") {
+		inUse := videoStudioProjectUsesAsset(project, assetID) ||
+			manager.projectHasActiveJobs(projectID, "render", "preview", "probe", "reverse", "still", "duplicate", "range_render", "frame_export") ||
+			manager.activeGenerateUsesAsset(projectID, assetID) ||
+			s.videoStudioPlanAgents().Running(projectID)
+		if !inUse {
+			if plan, _, _, planErr := readVideoStudioPlan(r.Context(), svc, projectID); planErr == nil && videoStudioPlanUsesAsset(plan, assetID) {
+				inUse = true
+			}
+		}
+		if inUse {
 			writeVideoStudioError(w, http.StatusConflict, "media_in_use", "This media is still in use. Save the project and try again.")
 			return
 		}
@@ -193,6 +204,46 @@ func (m *videoStudioManager) projectHasActiveJobs(projectID string, kinds ...str
 			if job.Kind == kind {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+func (m *videoStudioManager) activeGenerateUsesAsset(projectID, assetID string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for id, job := range m.jobs {
+		if job.ProjectID != projectID || job.Kind != "generate" || (job.Status != "queued" && job.Status != "running") {
+			continue
+		}
+		work := m.works[id]
+		if work == nil {
+			continue
+		}
+		if work.request.FirstFrameAssetID == assetID || work.request.LastFrameAssetID == assetID {
+			return true
+		}
+		for _, ref := range work.request.ReferenceAssetIDs {
+			if ref == assetID {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func videoStudioPlanUsesAsset(plan storyplan.Plan, assetID string) bool {
+	if plan.Audio.Music.AssetID == assetID {
+		return true
+	}
+	for _, c := range plan.Characters {
+		if c.ReferenceAssetID == assetID {
+			return true
+		}
+	}
+	for _, s := range plan.Scenes {
+		if s.Keyframe.AssetID == assetID || s.Narration.AssetID == assetID || s.ClipAssetID == assetID || s.StillAssetID == assetID {
+			return true
 		}
 	}
 	return false

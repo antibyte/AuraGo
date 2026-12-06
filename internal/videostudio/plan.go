@@ -157,7 +157,10 @@ func videoForbiddenSpans(project Project) []span {
 		}
 		clips := sortedClips(track.Clips)
 		for i, clip := range clips {
-			if clip.Transition != nil && i+1 < len(clips) {
+			if clip.Disabled || i+1 >= len(clips) || clips[i+1].Disabled {
+				continue
+			}
+			if clip.Transition != nil {
 				spans = append(spans, span{clips[i+1].Start, clip.Start + clip.Duration})
 			}
 		}
@@ -245,7 +248,7 @@ func visualClip(track Track) bool { return track.Kind != TrackAudio && !track.Hi
 // silent, and a video clip whose audio was detached is silent here: its audio clip plays the sound. The linked audio of
 // a ramped video-track clip is muted too (index §4.18); detached audio keeps playing.
 func audibleClip(track Track, clip Clip, asset Asset) bool {
-	if clip.Disabled || track.Hidden || track.Muted || track.Kind == TrackOverlay || clip.Volume <= 0 || !asset.HasAudio {
+	if clip.Disabled || track.Hidden || track.Muted || track.Kind == TrackOverlay || clip.Volume <= 0 || !asset.HasAudio || ClipSpeed(clip) > 4 {
 		return false
 	}
 	if track.Kind == TrackVideo && (clip.AudioDetached || len(clip.Ramp) > 0) {

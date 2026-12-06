@@ -37,6 +37,8 @@ var (
 	ErrTooManyLUTs = fmt.Errorf("%w: too many simultaneous LUT effects", ErrTooManyInputs)
 	// ErrOutputLimit reports an export that reached RenderOptions.MaxOutputBytes.
 	ErrOutputLimit = errors.New("rendered output reached the size limit")
+	// ErrNoAudioToRender reports an audio-only export whose timeline range has no audible sound.
+	ErrNoAudioToRender = errors.New("project has no audible audio to export")
 )
 
 // SegmentError identifies the render segment that failed.
@@ -81,6 +83,14 @@ type RenderOptions struct {
 	// MaxOutputBytes bounds the final file; 0 means 2 GiB.
 	MaxOutputBytes int64
 	Encoder        Encoder
+	// Quality selects a CRF preset ("draft", "standard", "high", "master"); "" keeps Encoder settings.
+	Quality string
+	// AudioBitrate sets the AAC output bitrate ("128k", "192k", "256k", "320k"); "" defaults to "192k".
+	AudioBitrate string
+	// NormalizeAudio applies EBU R128 loudness normalization (-14 LUFS) during final audio encoding.
+	NormalizeAudio bool
+	// AudioOnly skips video rendering and exports an AAC .m4a file.
+	AudioOnly bool
 	// OnEncoderFallback is called when a hardware encoder failed and the render restarts with libx264.
 	OnEncoderFallback func(error)
 	Progress          func(float64)
@@ -98,7 +108,7 @@ func RenderWithOptions(ctx context.Context, opts RenderOptions) error {
 	opts.Progress = monotonicProgress(opts.Progress)
 	err := renderOnce(ctx, opts)
 	var segment *SegmentError
-	if err == nil || !opts.Encoder.Hardware() || ctx.Err() != nil || !errors.As(err, &segment) || segment.Audio {
+	if err == nil || opts.AudioOnly || !opts.Encoder.Hardware() || ctx.Err() != nil || !errors.As(err, &segment) || segment.Audio {
 		return err
 	}
 	if opts.OnEncoderFallback != nil {
@@ -120,15 +130,25 @@ func renderOnce(ctx context.Context, opts RenderOptions) error {
 	if err != nil {
 		return err
 	}
-	// A project that needs a filter or xfade transition this FFmpeg lacks fails here, before any staging. A probe that
-	// cannot run leaves the check to FFmpeg itself, except for a feature FFmpeg gets wrong without an error: a fadegrays
-	// transition is refused then, because its self-test could not run (index §4.3).
-	if missing, probeErr := ProbeCapabilities(ctx, ffmpeg); probeErr == nil {
-		if err := CheckProjectCapabilities(project, missing); err != nil {
+	encoder, err := applyRenderQuality(opts.Encoder, opts.Quality)
+	if err != nil {
+		return err
+	}
+	audioBitrate, err := normalizeRenderAudioBitrate(opts.AudioBitrate)
+	if err != nil {
+		return err
+	}
+	if !opts.AudioOnly {
+		// A project that needs a filter or xfade transition this FFmpeg lacks fails here, before any staging. A probe that
+		// cannot run leaves the check to FFmpeg itself, except for a feature FFmpeg gets wrong without an error: a fadegrays
+		// transition is refused then, because its self-test could not run (index §4.3).
+		if missing, probeErr := ProbeCapabilities(ctx, ffmpeg); probeErr == nil {
+			if err := CheckProjectCapabilities(project, missing); err != nil {
+				return err
+			}
+		} else if err := checkProjectUnverified(project, probeErr); err != nil {
 			return err
 		}
-	} else if err := checkProjectUnverified(project, probeErr); err != nil {
-		return err
 	}
 	outputPath, err := validateRenderOutput(opts.Output)
 	if err != nil {
@@ -145,16 +165,18 @@ func renderOnce(ctx context.Context, opts RenderOptions) error {
 	if start < 0 || end <= start || end > duration {
 		return fmt.Errorf("render range %d–%d is outside the timeline", start, end)
 	}
-	// A video asset that is too wide or too tall (imported before the import rule) would make gigabyte cover-fit
-	// frames: refuse it from the project's own asset sizes, before any source is probed or FFmpeg renders.
-	if err := checkSourceAspects(project, start, end); err != nil {
-		return err
+	if !opts.AudioOnly {
+		// A video asset that is too wide or too tall (imported before the import rule) would make gigabyte cover-fit
+		// frames: refuse it from the project's own asset sizes, before any source is probed or FFmpeg renders.
+		if err := checkSourceAspects(project, start, end); err != nil {
+			return err
+		}
 	}
 	width, height := opts.Width, opts.Height
 	if width == 0 && height == 0 {
 		width, height = project.Width, project.Height
 	}
-	if width < 2 || height < 2 || width%2 != 0 || height%2 != 0 || width > MaxSourceDimension || height > MaxSourceDimension {
+	if !opts.AudioOnly && (width < 2 || height < 2 || width%2 != 0 || height%2 != 0 || width > MaxSourceDimension || height > MaxSourceDimension) {
 		return fmt.Errorf("render size %dx%d is not supported", width, height)
 	}
 	maxOutput := opts.MaxOutputBytes
@@ -178,11 +200,23 @@ func renderOnce(ctx context.Context, opts RenderOptions) error {
 			return fmt.Errorf("output must not overwrite an input asset")
 		}
 	}
-	videoSegments, err := PlanVideoSegments(project, start, end, target)
-	if err != nil {
-		return err
-	}
 	hasAudio := rangeHasAudio(project, sources, start, end)
+	if opts.AudioOnly && !hasAudio {
+		return ErrNoAudioToRender
+	}
+	audioFilter := "alimiter=limit=0.95"
+	if opts.NormalizeAudio && hasAudio {
+		if !ffmpegSupportsFilter(renderCtx, ffmpeg, "loudnorm") {
+			return &CapabilityError{Feature: "audio:loudnorm", Missing: "filter:loudnorm"}
+		}
+		audioFilter = "loudnorm=I=-14:TP=-1.5:LRA=11," + audioFilter
+	}
+	var videoSegments []Segment
+	if !opts.AudioOnly {
+		if videoSegments, err = PlanVideoSegments(project, start, end, target); err != nil {
+			return err
+		}
+	}
 	var audioSegments []Segment
 	if hasAudio {
 		if audioSegments, err = PlanAudioSegments(project, start, end, target); err != nil {
@@ -195,7 +229,7 @@ func renderOnce(ctx context.Context, opts RenderOptions) error {
 		return fmt.Errorf("create render segment directory: %w", err)
 	}
 	defer os.RemoveAll(workDir)
-	if err := checkRenderSpace(workDir, rate, end-start, width, height, hasAudio); err != nil {
+	if err := checkRenderSpaceWithOptions(workDir, rate, end-start, width, height, !opts.AudioOnly, hasAudio); err != nil {
 		return err
 	}
 
@@ -205,7 +239,7 @@ func renderOnce(ctx context.Context, opts RenderOptions) error {
 	for i, seg := range videoSegments {
 		videoNames[i] = fmt.Sprintf("v%04d.ts", i)
 		base, span := float64(seg.Start-start), float64(seg.End-seg.Start)
-		err := renderVideoSegment(renderCtx, ffmpeg, project, seg, sources, rate, width, height, opts.Encoder, filepath.Join(workDir, videoNames[i]), func(p float64) {
+		err := renderVideoSegment(renderCtx, ffmpeg, project, seg, sources, rate, width, height, encoder, filepath.Join(workDir, videoNames[i]), func(p float64) {
 			report(0.85 * (base + p*span) / total)
 		})
 		if err != nil {
@@ -213,22 +247,32 @@ func renderOnce(ctx context.Context, opts RenderOptions) error {
 		}
 	}
 	audioNames := make([]string, len(audioSegments))
+	audioBase, audioSpan := 0.85, 0.10
+	if opts.AudioOnly {
+		audioBase, audioSpan = 0.0, 0.90
+	}
 	for i, seg := range audioSegments {
 		audioNames[i] = fmt.Sprintf("a%04d.wav", i)
 		base, span := float64(seg.Start-start), float64(seg.End-seg.Start)
 		err := renderAudioSegment(renderCtx, ffmpeg, project, seg, sources, rate, filepath.Join(workDir, audioNames[i]), func(p float64) {
-			report(0.85 + 0.10*(base+p*span)/total)
+			report(audioBase + audioSpan*(base+p*span)/total)
 		})
 		if err != nil {
 			return segmentFailure(ctx, renderCtx, err, i, seg, rate, true)
 		}
 	}
-	if err := muxSegments(renderCtx, ffmpeg, workDir, videoNames, videoSegments, audioNames, audioSegments, rate, outputPath, maxOutput, func(p float64) { report(0.95 + 0.05*p) }); err != nil {
+	var muxErr error
+	if opts.AudioOnly {
+		muxErr = muxAudioOnly(renderCtx, ffmpeg, workDir, audioNames, audioSegments, rate, outputPath, maxOutput, audioBitrate, audioFilter, func(p float64) { report(0.90 + 0.10*p) })
+	} else {
+		muxErr = muxSegmentsWithOptions(renderCtx, ffmpeg, workDir, videoNames, videoSegments, audioNames, audioSegments, rate, outputPath, maxOutput, audioBitrate, audioFilter, func(p float64) { report(0.95 + 0.05*p) })
+	}
+	if muxErr != nil {
 		_ = os.Remove(outputPath)
 		if ctxErr := renderCtx.Err(); ctxErr != nil {
 			return ctxErr
 		}
-		return err
+		return muxErr
 	}
 	// -fs stops writing once the file reaches the limit and FFmpeg still exits successfully (some versions only
 	// check it between larger writes), so a file at or above the limit is a truncated or oversized export.
@@ -247,7 +291,12 @@ func renderOnce(ctx context.Context, opts RenderOptions) error {
 	}
 	expectedUs := rate.Seconds(end-start) * 1e6
 	tolerance := math.Max(2*1e6*float64(rate.Den)/float64(rate.Num), 50_000)
-	if verified.Kind != AssetVideo || verified.Width != width || verified.Height != height || math.Abs(float64(verified.DurationUs)-expectedUs) > tolerance || verified.HasAudio != hasAudio {
+	if opts.AudioOnly {
+		if verified.Kind != AssetAudio || !verified.HasAudio || math.Abs(float64(verified.DurationUs)-expectedUs) > tolerance {
+			_ = os.Remove(outputPath)
+			return fmt.Errorf("rendered audio metadata does not match the project timeline")
+		}
+	} else if verified.Kind != AssetVideo || verified.Width != width || verified.Height != height || math.Abs(float64(verified.DurationUs)-expectedUs) > tolerance || verified.HasAudio != hasAudio {
 		_ = os.Remove(outputPath)
 		return fmt.Errorf("rendered output metadata does not match the project timeline")
 	}
@@ -375,7 +424,67 @@ func renderAudioSegment(ctx context.Context, ffmpeg string, project Project, seg
 	return runFFmpeg(ctx, ffmpeg, args, rate.Seconds(seg.End-seg.Start), progress, inputPaths(inputs), output)
 }
 
+func applyRenderQuality(encoder Encoder, quality string) (Encoder, error) {
+	switch strings.ToLower(strings.TrimSpace(quality)) {
+	case "":
+		return encoder, nil
+	case "draft":
+		encoder.Quality, encoder.Lossless = 28, false
+	case "standard":
+		encoder.Quality, encoder.Lossless = 23, false
+	case "high":
+		encoder.Quality, encoder.Lossless = 18, false
+	case "master":
+		encoder.Quality, encoder.Lossless = 14, false
+	default:
+		return encoder, fmt.Errorf("unsupported render quality %q", quality)
+	}
+	return encoder, nil
+}
+
+func normalizeRenderAudioBitrate(bitrate string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(bitrate)) {
+	case "":
+		return "192k", nil
+	case "128k", "192k", "256k", "320k":
+		return strings.ToLower(strings.TrimSpace(bitrate)), nil
+	default:
+		return "", fmt.Errorf("unsupported audio bitrate %q", bitrate)
+	}
+}
+
+func ffmpegSupportsFilter(ctx context.Context, ffmpeg, name string) bool {
+	probeCtx, cancel := context.WithTimeout(ctx, capabilityProbeTimeout)
+	defer cancel()
+	listing, err := capabilityCommand(probeCtx, ffmpeg, "-hide_banner", "-filters")
+	if err != nil {
+		return false
+	}
+	return ffmpegFilterNames(string(listing))[name]
+}
+
+func muxAudioOnly(ctx context.Context, ffmpeg, dir string, audioNames []string, audioSegments []Segment, rate Rate, output string, maxOutput int64, bitrate, audioFilter string, progress func(float64)) error {
+	audioList := filepath.Join(dir, "audio.ffconcat")
+	if err := writeConcatList(audioList, audioNames, audioSegments, rate); err != nil {
+		return err
+	}
+	frames := 0
+	for _, seg := range audioSegments {
+		frames += seg.End - seg.Start
+	}
+	args := []string{"-hide_banner", "-nostdin", "-loglevel", "error",
+		"-protocol_whitelist", allowedProtocols, "-format_whitelist", intermediateDemuxers, "-f", "concat", "-safe", "1", "-i", audioList,
+		"-map", "0:a:0", "-vn", "-af", audioFilter, "-c:a", "aac", "-b:a", bitrate, "-ar", strconv.Itoa(AudioSampleRate), "-ac", "2",
+		"-map_metadata", "-1", "-movflags", "+faststart", "-fs", strconv.FormatInt(maxOutput, 10),
+		"-progress", "pipe:1", "-nostats", "-f", "mp4", output}
+	return runFFmpeg(ctx, ffmpeg, args, rate.Seconds(frames), progress, nil, output)
+}
+
 func muxSegments(ctx context.Context, ffmpeg, dir string, videoNames []string, videoSegments []Segment, audioNames []string, audioSegments []Segment, rate Rate, output string, maxOutput int64, progress func(float64)) error {
+	return muxSegmentsWithOptions(ctx, ffmpeg, dir, videoNames, videoSegments, audioNames, audioSegments, rate, output, maxOutput, "192k", "alimiter=limit=0.95", progress)
+}
+
+func muxSegmentsWithOptions(ctx context.Context, ffmpeg, dir string, videoNames []string, videoSegments []Segment, audioNames []string, audioSegments []Segment, rate Rate, output string, maxOutput int64, bitrate, audioFilter string, progress func(float64)) error {
 	videoList := filepath.Join(dir, "video.ffconcat")
 	if err := writeConcatList(videoList, videoNames, videoSegments, rate); err != nil {
 		return err
@@ -391,7 +500,7 @@ func muxSegments(ctx context.Context, ffmpeg, dir string, videoNames []string, v
 	}
 	args = append(args, "-map", "0:v:0", "-c:v", "copy")
 	if len(audioNames) > 0 {
-		args = append(args, "-map", "1:a:0", "-af", "alimiter=limit=0.95", "-c:a", "aac", "-b:a", "192k", "-ar", strconv.Itoa(AudioSampleRate), "-ac", "2")
+		args = append(args, "-map", "1:a:0", "-af", audioFilter, "-c:a", "aac", "-b:a", bitrate, "-ar", strconv.Itoa(AudioSampleRate), "-ac", "2")
 	} else {
 		args = append(args, "-an")
 	}
@@ -660,13 +769,20 @@ func segmentFailure(parent, renderCtx context.Context, err error, index int, seg
 // checkRenderSpace fails early when the staging volume cannot hold the video segments, the final copy and the
 // float PCM audio. An unknown amount of free space never blocks a render.
 func checkRenderSpace(dir string, rate Rate, frames, width, height int, audio bool) error {
+	return checkRenderSpaceWithOptions(dir, rate, frames, width, height, true, audio)
+}
+
+func checkRenderSpaceWithOptions(dir string, rate Rate, frames, width, height int, video, audio bool) error {
 	free, err := fileutil.FreeDiskBytes(dir)
 	if err != nil {
 		return nil
 	}
 	seconds := rate.Seconds(frames)
-	pixelsPerSecond := float64(width) * float64(height) * float64(rate.Num) / float64(rate.Den)
-	need := 2 * seconds * pixelsPerSecond * 0.15 / 8
+	need := 0.0
+	if video {
+		pixelsPerSecond := float64(width) * float64(height) * float64(rate.Num) / float64(rate.Den)
+		need += 2 * seconds * pixelsPerSecond * 0.15 / 8
+	}
 	if audio {
 		need += float64(rate.SampleAt(frames)) * 8
 	}

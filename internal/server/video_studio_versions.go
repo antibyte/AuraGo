@@ -243,7 +243,7 @@ func handleVideoStudioVersions(s *Server, w http.ResponseWriter, r *http.Request
 		}
 		// An empty body saves an unlabelled version.
 		if err := decodeVideoStudioJSON(w, r, &body, desktopSmallJSONBodyLimit); err != nil && !errors.Is(err, io.EOF) {
-			writeVideoStudioError(w, http.StatusBadRequest, "invalid_request", "Version request is invalid.")
+			writeVideoStudioJSONDecodeError(w, err, "invalid_request", "Version request is invalid.")
 			return
 		}
 		label, ok := videoStudioVersionLabel(body.Label)

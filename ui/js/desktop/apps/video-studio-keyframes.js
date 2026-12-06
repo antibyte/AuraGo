@@ -559,11 +559,16 @@
             suppressClick = false;
             if (rampKeys(event)) return;
             const button = event.target.closest && event.target.closest('[data-kf-strip] [data-kf-key]');
-            // Alt+K and Alt+↑/↓ belong to P.handleKeyframeKeys; Ctrl/Cmd keys stay with the editor.
-            if (!button || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
             const found = current();
             if (!found) return;
-            const id = button.dataset.kfKey, key = event.key;
+            const id = button ? button.dataset.kfKey : '', key = event.key;
+            if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+                if (event.code === 'KeyC' && stripKeys(s).length) { event.preventDefault(); event.stopPropagation(); copyKeys(found); }
+                else if (event.code === 'KeyV' && s.kfBoard && editable(found)) { event.preventDefault(); event.stopPropagation(); pasteKeys(found); }
+                return;
+            }
+            // Alt+K and Alt+↑/↓ belong to P.handleKeyframeKeys; Ctrl/Cmd keys stay with the editor.
+            if (!button || event.defaultPrevented || event.altKey) return;
             if (key === 'Enter' || key === ' ') { select(found, button, event.shiftKey); syncPressed(found); }
             else if (key === 'ArrowLeft' || key === 'ArrowRight') {
                 if (!editable(found)) return;

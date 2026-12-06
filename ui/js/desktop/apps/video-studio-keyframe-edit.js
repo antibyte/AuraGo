@@ -243,7 +243,8 @@
         for (const path of keyedPaths(clip)) {
             const next = listOf(clip, path).map(key => {
                 if (!wanted.has(keyId(path, key.f))) return key;
-                const f = Math.round(Fx().sourceAt(clip, Fx().timelineAt(clip, key.f) + d));
+                let f = Math.round(Fx().sourceAt(clip, Fx().timelineAt(clip, key.f) + d));
+                if (f === key.f && d !== 0) f = Math.max(0, key.f + (d > 0 ? 1 : -1));
                 if (f !== key.f) changed = true;
                 return { f, v: key.v, e: key.e };
             }).sort((a, b) => a.f - b.f);

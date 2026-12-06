@@ -120,12 +120,17 @@
         if (track.locked) { showNotice(s, 'trackLockedDelete', 'Unlock the track before deleting it.', true); return false; }
         if (track.clips.length) {
             const copy = trCount(s, 'deleteTrackCopy', track.clips.length, 'The track holds 1 clip. It is removed too; you can undo this.', 'The track holds {{count}} clips. They are removed too; you can undo this.');
-            const projectId = s.projectId, confirmed = await s.ctx.confirmDialog(tr(s, 'deleteTrackTitle', 'Delete this track?'), copy);
-            // The answer only counts for the project and track it was asked about.
-            if (!confirmed || s.disposed || s.projectId !== projectId || !trackOf(s, trackId)) return false;
+            const projectId = s.projectId, epoch = s.projectEpoch, confirmed = await s.ctx.confirmDialog(tr(s, 'deleteTrackTitle', 'Delete this track?'), copy);
+            // The answer only counts for the project, epoch and track it was asked about.
+            if (!confirmed || s.disposed || s.projectId !== projectId || epoch !== s.projectEpoch || !trackOf(s, trackId)) return false;
             if (trackOf(s, trackId).locked) { showNotice(s, 'trackLockedDelete', 'Unlock the track before deleting it.', true); return false; }
         }
-        const removed = mutate(s, 'remove track', project => { project.tracks = project.tracks.filter(item => item.id !== trackId); });
+        const removed = mutate(s, 'remove track', project => {
+            project.tracks = project.tracks.filter(item => item.id !== trackId);
+            const counts = new Map();
+            project.tracks.forEach(t => t.clips.forEach(c => { if (c.link) counts.set(c.link, (counts.get(c.link) || 0) + 1); }));
+            project.tracks.forEach(t => { if (!t.locked) t.clips.forEach(c => { if (c.link && counts.get(c.link) < 2) delete c.link; }); });
+        });
         if (removed && s.selectedClipId && !T().clipFor(s.project, s.selectedClipId)) P.setSelection(s, [], '');
         return removed;
     }

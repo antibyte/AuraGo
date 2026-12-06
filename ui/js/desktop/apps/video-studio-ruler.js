@@ -82,7 +82,7 @@
             }
             gesture = Object.assign(p, { mode: edge ? 'zoom' : 'pan', edge: edge ? edge.dataset.overviewEdge : '', x: event.clientX });
             event.preventDefault();
-            try { p.strip.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
+            try { root.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
         }
         function move(event) {
             if (!gesture) return;
@@ -100,15 +100,19 @@
         }
         function up() { gesture = null; }
         root.addEventListener('pointerdown', down);
+        root.addEventListener('lostpointercapture', up);
         window.addEventListener('pointermove', move);
         window.addEventListener('pointerup', up);
         window.addEventListener('pointercancel', up);
+        window.addEventListener('blur', up);
         return function detach() {
             gesture = null;
             root.removeEventListener('pointerdown', down);
+            root.removeEventListener('lostpointercapture', up);
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
             window.removeEventListener('pointercancel', up);
+            window.removeEventListener('blur', up);
         };
     }
 

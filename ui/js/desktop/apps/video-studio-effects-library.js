@@ -108,24 +108,39 @@
     function renderEffectsLibrary(s) {
         const host = s.q && s.q('[data-effects-library]');
         if (!host) return;
-        const off = !!s.readonly || !s.project;
+        const searchPrompt = tr(s, 'effectsSearch', 'Search effects & transitions');
+        const head = `<p class="vs-panel-intro">${esc(s, tr(s, 'effectsLibraryIntro', 'Drag an effect onto a clip, or a transition onto the cut between two clips. Double-click adds it to the selected clip.'))}</p><label class="vs-search vs-fxlib-search">${icon('search', 15)}<input type="search" data-effects-search placeholder="${esc(s, searchPrompt)}" aria-label="${esc(s, searchPrompt)}" value="${esc(s, s.fxSearch || '')}"></label>`;
+        let groupsHost = typeof host.querySelector === 'function' ? host.querySelector('[data-effects-groups]') : null;
+        if (!groupsHost) {
+            host.innerHTML = head + '<div data-effects-groups></div>';
+            groupsHost = typeof host.querySelector === 'function' ? host.querySelector('[data-effects-groups]') : null;
+        }
+        const query = String(s.fxSearch || '').trim().toLowerCase(), off = !!s.readonly || !s.project;
         const groups = Lib.model().map(group => {
             const transitions = group.kind === 'transition', reason = transitions ? TRANSITION_UNAVAILABLE : UNAVAILABLE, unavailable = tr(s, reason[0], reason[1]);
             const heading = 'vs-fxlib-' + s.id + '-' + (transitions ? 'tx-' : '') + group.category;
-            const items = group.items.map(entry => {
+            const catName = tr(s, group.label_key, group.category);
+            const matched = group.items.filter(entry => {
+                if (!query) return true;
+                const name = tr(s, entry.label_key, entry.key).toLowerCase();
+                return name.includes(query) || entry.key.toLowerCase().includes(query) || catName.toLowerCase().includes(query);
+            });
+            if (!matched.length) return '';
+            const items = matched.map(entry => {
                 const name = tr(s, entry.label_key, entry.key), disabled = off || !entry.available;
                 const glyph = entry.transition ? transitionIcon(entry.transition) : icon(entry.effect === 'lut' ? 'lut' : entry.effect === 'color' ? 'sliders' : entry.effect === 'chroma_key' ? 'key' : 'effects', 16);
                 return `<li><button type="button" class="vs-fxlib-item${entry.transition ? ' vs-fxlib-transition' : ''}" data-effect-item="${esc(s, entry.key)}" draggable="${!disabled}" aria-disabled="${disabled}" title="${esc(s, entry.available ? name : name + ' (' + unavailable + ')')}">${glyph}<span>${esc(s, name)}</span></button></li>`;
             }).join('');
-            return `<section class="vs-fxlib-group" aria-labelledby="${esc(s, heading)}"><h3 id="${esc(s, heading)}">${esc(s, tr(s, group.label_key, group.category))}</h3><ul class="vs-fxlib-list">${items}</ul></section>`;
-        }).join('');
-        const markup = `<p class="vs-panel-intro">${esc(s, tr(s, 'effectsLibraryIntro', 'Drag an effect onto a clip, or a transition onto the cut between two clips. Double-click adds it to the selected clip.'))}</p>${groups}`;
+            return `<section class="vs-fxlib-group" aria-labelledby="${esc(s, heading)}"><h3 id="${esc(s, heading)}">${esc(s, catName)}</h3><ul class="vs-fxlib-list">${items}</ul></section>`;
+        }).filter(Boolean).join('');
+        const markup = groups || `<p class="vs-hint">${esc(s, tr(s, 'noMatches', 'Nothing matches'))}</p>`;
         // renderUI calls this after every edit; unchanged markup is not redrawn, so focus and hover stay.
-        if (host._vsMarkup === markup) return;
-        const active = typeof document !== 'undefined' && host.contains(document.activeElement) ? document.activeElement.dataset.effectItem : '';
-        host._vsMarkup = markup;
-        host.innerHTML = markup;
-        if (active) host.querySelector(`[data-effect-item="${CSS.escape(active)}"]`)?.focus({ preventScroll: true });
+        const target = groupsHost || host, next = groupsHost ? markup : head + markup;
+        if (target._vsMarkup === next) return;
+        const active = typeof document !== 'undefined' && typeof target.contains === 'function' && target.contains(document.activeElement) ? document.activeElement.dataset.effectItem : '';
+        target._vsMarkup = next;
+        target.innerHTML = next;
+        if (active && typeof target.querySelector === 'function') target.querySelector(`[data-effect-item="${CSS.escape(active)}"]`)?.focus({ preventScroll: true });
     }
     function dropTarget(s, clipId) {
         const found = s.project && clipId ? T().clipFor(s.project, clipId) : null;
@@ -194,6 +209,7 @@
         const panel = s.q('[data-effects-library]'), timeline = s.q('[data-timeline]'), signal = s.abort.signal;
         if (!panel || !timeline) return;
         renderEffectsLibrary(s);
+        panel.addEventListener('input', event => { if (event.target.matches('[data-effects-search]')) { s.fxSearch = event.target.value; renderEffectsLibrary(s); } }, { signal });
         const itemEl = event => (event.target && typeof event.target.closest === 'function' ? event.target.closest('[data-effect-item]') : null);
         const clipEl = event => (event.target && typeof event.target.closest === 'function' ? event.target.closest('[data-clip-id]') : null);
         panel.addEventListener('dragstart', event => {

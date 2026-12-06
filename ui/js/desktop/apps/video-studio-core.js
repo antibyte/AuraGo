@@ -322,7 +322,7 @@
         if (!s.project || s.readonly || s.timelineDragging || s.mediaRemoving) return false;
         flushTextBefore(s);
         // The multi-selection is restored too: edits set it inside fn and a refusal must not keep it.
-        const before = snapshot(s), selection = [s.selectedClipId, s.selectionRevision, s.selectionSet, s.selectionPrimary];
+        const before = snapshot(s), selection = [s.selectedClipId, s.selectionRevision, s.selectionSet ? new Set(s.selectionSet) : new Set(), s.selectionPrimary];
         const restore = () => { s.project = hydrateProject(s, before); [s.selectedClipId, s.selectionRevision, s.selectionSet, s.selectionPrimary] = selection; };
         const stack = s.kfStrip && Array.isArray(s.kfStrip.selected) && s.kfStrip.selected.some(isEffectKey) ? stripStack(s) : null;
         if (fn(s.project) === false) { restore(); return false; }
@@ -340,9 +340,6 @@
         s.history.push(before);
         if (s.history.length > 50) s.history.shift();
         s.redo = [];
-        s.dirty = true;
-        s.revision++;
-        persistDraft(s);
         scheduleSave(s);
         renderUI(s);
         if (s.preview) s.preview.seek(s.frame);
@@ -362,8 +359,7 @@
         if (s.selectedClipId && !T().clipFor(s.project, s.selectedClipId)) s.selectedClipId = '';
         dropEffectKeySelection(s);
         P.resyncArtwork(s);
-        s.dirty = true; s.revision++;
-        persistDraft(s); scheduleSave(s); renderUI(s); s.preview.seek(s.frame);
+        scheduleSave(s); renderUI(s); if (s.preview) s.preview.seek(s.frame);
     }
     function totalClipCount(project) { return project.tracks.reduce((n, track) => n + track.clips.length, 0); }
     function nextStart(track) { return Math.max(0, ...track.clips.map(clip => clip.start + clip.duration)); }
@@ -437,7 +433,7 @@
                     s.conflict = true; await showConflict(s);
                     return !s.dirty && !s.conflict;
                 }
-                s.saveError = error.message; showNotice(s, error.status === 403 ? 'readonly' : 'saveFailed', error.status === 403 ? 'Read-only mode prevents editing.' : 'Changes could not be saved. Check your connection and try again.', true);
+                s.saveError = error.message || 'save_failed'; showNotice(s, error.status === 403 ? 'readonly' : 'saveFailed', error.status === 403 ? 'Read-only mode prevents editing.' : 'Changes could not be saved. Check your connection and try again.', true);
                 return false;
             } finally {
                 if (s.saveToken === token) {
@@ -445,7 +441,7 @@
                     s.saving = false; s.savePromise = null;
                     if (!s.disposed && epoch === s.projectEpoch && projectId === s.projectId) {
                         renderToolbar(s);
-                        if (s.dirty && !s.conflict) scheduleSave(s);
+                        if (s.dirty && !s.conflict && (!s.saveError || revision !== s.revision)) scheduleSave(s);
                     }
                 }
             }
@@ -501,6 +497,8 @@
         const before = key(s.project);
         stripAssets(s.project, ids);
         if (s.selectedClipId && !T().clipFor(s.project, s.selectedClipId)) s.selectedClipId = '';
+        dropEffectKeySelection(s);
+        s.textBefore = null;
         const dedupe = list => {
             let neighbour = key(s.project);
             for (let i = list.length - 1; i >= 0; i--) {
@@ -546,46 +544,66 @@
         return true;
     }
     async function showConflict(s) {
-        const host = s.q('[data-conflict-host]');
-        if (!host) return;
-        host.innerHTML = `<div class="vs-modal-backdrop"><section class="vs-modal" role="dialog" aria-modal="true" aria-labelledby="vs-conflict-title-${esc(s, s.id)}"><span class="vs-modal-icon">${icon('alert', 22)}</span><h2 id="vs-conflict-title-${esc(s, s.id)}">${esc(s, tr(s, 'conflictTitle', 'This project changed elsewhere'))}</h2><p>${esc(s, tr(s, 'conflictCopy', 'Choose which version to keep before continuing.'))}</p><div class="vs-modal-actions vs-modal-actions-stack"><button type="button" data-conflict="reload">${esc(s, tr(s, 'reloadServer', 'Load server version'))}</button><button type="button" data-conflict="replace">${esc(s, tr(s, 'replaceServer', 'Replace the latest version'))}</button><button type="button" class="vs-primary" data-conflict="keep">${esc(s, tr(s, 'keepEditing', 'Keep editing'))}</button></div></section></div>`;
-        host.querySelector('[data-conflict="keep"]')?.focus();
-        const choice = await new Promise(resolve => {
-            const handler = event => {
-                const button = event.target.closest('[data-conflict]'); if (!button) return;
-                host.removeEventListener('click', handler); host.replaceChildren(); resolve(button.dataset.conflict);
-            };
-            host.addEventListener('click', handler);
-        });
-        s.conflict = choice === 'keep';
-        if (choice === 'reload') {
-            // The local version is given up, so its draft is too: reopening must not offer it again.
-            await clearDraft(s);
-            try { await loadProject(s, s.projectId); clearNotice(s); }
-            catch (_) { showNotice(s, 'loadFailed', 'Could not load the current server version.', true); }
-        } else if (choice === 'replace') {
-            const projectId = s.projectId, epoch = s.projectEpoch;
-            try {
-                const fresh = await request(API + '/projects/' + encodeURIComponent(projectId), { signal: s.abort.signal });
-                // Media deleted elsewhere cannot be part of the replacement: it leaves this version (and its undo
-                // history) with the clips that use it, as it did in the window that removed it.
-                const serverIds = await serverMediaIds(s, projectId);
-                if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
-                const gone = serverIds ? removedIds(s.project, serverIds) : new Set();
-                const droppedClips = gone.size > 0 && clipsUse(s.project, gone);
-                forgetMedia(s, gone);
-                const local = canonicalProject(s.project), revision = s.revision;
-                const replaced = await request(API + '/projects/' + encodeURIComponent(projectId), { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': fresh.etag }, body: JSON.stringify(local) });
-                if (s.disposed || epoch !== s.projectEpoch) return;
-                s.etag = replaced.etag || fresh.etag;
-                s.savedProject = local;
-                s.dirty = revision !== s.revision;
-                if (!s.dirty) await clearDraft(s);
-                if (gone.size) renderUI(s); else renderToolbar(s);
-                if (droppedClips) showNotice(s, 'conflictMediaDropped', 'Media deleted in another window was left out, with the clips that used it.', false);
-                else clearNotice(s);
-            } catch (_) { s.conflict = true; showNotice(s, 'conflictAgain', 'The project changed again. Review the conflict and try again.', true); }
-        } else renderToolbar(s);
+        if (s.conflictPromise) return s.conflictPromise;
+        s.conflictPromise = (async () => {
+            const host = s.q('[data-conflict-host]');
+            if (!host) return;
+            const epoch = s.projectEpoch, projectId = s.projectId, previousFocus = document.activeElement;
+            host.innerHTML = `<div class="vs-modal-backdrop"><section class="vs-modal" role="dialog" aria-modal="true" aria-labelledby="vs-conflict-title-${esc(s, s.id)}"><span class="vs-modal-icon">${icon('alert', 22)}</span><h2 id="vs-conflict-title-${esc(s, s.id)}">${esc(s, tr(s, 'conflictTitle', 'This project changed elsewhere'))}</h2><p>${esc(s, tr(s, 'conflictCopy', 'Choose which version to keep before continuing.'))}</p><div class="vs-modal-actions vs-modal-actions-stack"><button type="button" data-conflict="reload">${esc(s, tr(s, 'reloadServer', 'Load server version'))}</button><button type="button" data-conflict="replace">${esc(s, tr(s, 'replaceServer', 'Replace the latest version'))}</button><button type="button" class="vs-primary" data-conflict="keep">${esc(s, tr(s, 'keepEditing', 'Keep editing'))}</button></div></section></div>`;
+            host.querySelector('[data-conflict="keep"]')?.focus();
+            const choice = await new Promise(resolve => {
+                const signal = s.abort && s.abort.signal;
+                const cleanup = () => {
+                    host.removeEventListener('click', handler);
+                    if (signal) signal.removeEventListener('abort', onAbort);
+                };
+                const handler = event => {
+                    const button = event.target.closest('[data-conflict]'); if (!button) return;
+                    cleanup(); host.replaceChildren(); resolve(button.dataset.conflict);
+                };
+                const onAbort = () => { cleanup(); host.replaceChildren(); resolve(''); };
+                host.addEventListener('click', handler);
+                if (signal && signal.aborted) { onAbort(); return; }
+                if (signal) signal.addEventListener('abort', onAbort, { once: true });
+            });
+            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId || !choice) return;
+            s.conflict = choice === 'keep';
+            if (choice === 'reload') {
+                // The local version is given up, so its draft is too: reopening must not offer it again.
+                await clearDraft(s);
+                try { await loadProject(s, projectId); clearNotice(s); }
+                catch (_) { showNotice(s, 'loadFailed', 'Could not load the current server version.', true); }
+            } else if (choice === 'replace') {
+                try {
+                    const fresh = await request(API + '/projects/' + encodeURIComponent(projectId), { signal: s.abort.signal });
+                    // Media deleted elsewhere cannot be part of the replacement: it leaves this version (and its undo
+                    // history) with the clips that use it, as it did in the window that removed it.
+                    const serverIds = await serverMediaIds(s, projectId);
+                    if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
+                    const gone = serverIds ? removedIds(s.project, serverIds) : new Set();
+                    const droppedClips = gone.size > 0 && clipsUse(s.project, gone);
+                    forgetMedia(s, gone);
+                    const local = canonicalProject(s.project), revision = s.revision;
+                    const replaced = await request(API + '/projects/' + encodeURIComponent(projectId), { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': fresh.etag }, body: JSON.stringify(local) });
+                    if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
+                    s.etag = replaced.etag || fresh.etag;
+                    s.savedProject = local;
+                    s.dirty = revision !== s.revision;
+                    if (!s.dirty) await clearDraft(s);
+                    if (gone.size) renderUI(s); else renderToolbar(s);
+                    if (droppedClips) showNotice(s, 'conflictMediaDropped', 'Media deleted in another window was left out, with the clips that used it.', false);
+                    else clearNotice(s);
+                } catch (_) {
+                    if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
+                    s.conflict = true; showNotice(s, 'conflictAgain', 'The project changed again. Review the conflict and try again.', true);
+                }
+            } else renderToolbar(s);
+            if (!s.disposed && epoch === s.projectEpoch && projectId === s.projectId) {
+                if (previousFocus && typeof previousFocus.focus === 'function' && s.app && s.app.contains(previousFocus)) previousFocus.focus();
+                else if (s.app && typeof s.app.focus === 'function') s.app.focus();
+            }
+        })().finally(() => { s.conflictPromise = null; });
+        return s.conflictPromise;
     }
     async function saveUntilClean(s) {
         const projectId = s.projectId, epoch = s.projectEpoch;
@@ -613,28 +631,45 @@
         if (!raw) return false;
         try {
             const draft = JSON.parse(raw);
-            const shouldRecover = draft.project && Date.now() - Number(draft.saved_at || 0) < 7 * 86400000 && await s.ctx.confirmDialog(tr(s, 'recoverTitle', 'Recover local draft?'), tr(s, 'recoverCopy', 'A recent local draft is available. Restore it over the saved project?'));
-            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
-            if (shouldRecover) {
-                const saved = clone(s.project), recovered = hydrateProject(s, draft.project);
-                // The server may hold newer media than the draft; keep every asset the server knows.
-                const known = new Set(recovered.assets.map(asset => asset.id));
-                recovered.assets = recovered.assets.concat(saved.assets.filter(asset => !known.has(asset.id)).map(asset => assetAtProjectRate(asset, recovered)));
-                // It may also have lost media the draft lists (removed in another window): unused, it leaves the draft;
-                // used by a clip, the draft is kept as it is and the conflict is surfaced.
-                const serverIds = await serverMediaIds(s, projectId);
-                if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
-                if (serverIds) saved.assets.forEach(asset => serverIds.add(asset.id));
-                const usesRemoved = !!serverIds && !dropRemovedMedia(s, recovered, serverIds, false);
-                s.project = recovered; s.dirty = true; s.history = [saved]; s.redo = [];
-                if (usesRemoved) s.conflict = true;
-                // A draft title whose words or style differ from the saved copy still shows the saved PNG.
-                recovered.tracks.forEach(track => track.clips.forEach(clip => {
-                    const previous = clip.text && T().clipFor(saved, clip.id);
-                    if (previous && previous.clip.asset_id === clip.asset_id && (previous.clip.text !== clip.text || P.textStyleKey(previous.clip.text_style || {}) !== P.textStyleKey(clip.text_style || {}))) P.markTextStale(s, clip.id);
-                }));
-                return usesRemoved;
+            if (!draft || !draft.project || Date.now() - Number(draft.saved_at || 0) >= 7 * 86400000) {
+                try { localStorage.removeItem('video-studio-draft:' + projectId); } catch (_) {}
+                return false;
             }
+            const shouldRecover = await s.ctx.confirmDialog(tr(s, 'recoverTitle', 'Recover local draft?'), tr(s, 'recoverCopy', 'A recent local draft is available. Restore it over the saved project?'));
+            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
+            if (!shouldRecover) {
+                try { localStorage.removeItem('video-studio-draft:' + projectId); } catch (_) {}
+                return false;
+            }
+            const saved = clone(s.project), recovered = hydrateProject(s, draft.project);
+            // Refresh server-probed metadata onto recovered assets, and keep any newer server assets.
+            const savedById = new Map(saved.assets.map(asset => [asset.id, asset]));
+            recovered.assets.forEach(asset => {
+                const srv = savedById.get(asset.id);
+                if (!srv) return;
+                const rated = assetAtProjectRate(srv, recovered);
+                ['kind', 'media_url', 'proxy_url', 'poster_url', 'width', 'height', 'has_audio', 'lut_size', 'size_bytes'].forEach(field => {
+                    if (srv[field] !== undefined) asset[field] = srv[field];
+                });
+                if (rated.duration_frames > 0) asset.duration_frames = rated.duration_frames;
+            });
+            const known = new Set(recovered.assets.map(asset => asset.id));
+            recovered.assets = recovered.assets.concat(saved.assets.filter(asset => !known.has(asset.id)).map(asset => assetAtProjectRate(asset, recovered)));
+            // It may also have lost media the draft lists (removed in another window): unused, it leaves the draft;
+            // used by a clip, the draft is kept as it is and the conflict is surfaced.
+            const serverIds = await serverMediaIds(s, projectId);
+            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
+            if (serverIds) saved.assets.forEach(asset => serverIds.add(asset.id));
+            const usesRemoved = !!serverIds && !dropRemovedMedia(s, recovered, serverIds, false);
+            s.project = recovered; s.dirty = true; s.history = [saved]; s.redo = [];
+            if (usesRemoved) s.conflict = true;
+            // A draft title whose words or style differ from the saved copy still shows the saved PNG.
+            recovered.tracks.forEach(track => track.clips.forEach(clip => {
+                const previous = clip.text && T().clipFor(saved, clip.id);
+                if (previous && previous.clip.asset_id === clip.asset_id && (previous.clip.text !== clip.text || P.textStyleKey(previous.clip.text_style || {}) !== P.textStyleKey(clip.text_style || {}))) P.markTextStale(s, clip.id);
+            }));
+            if (!usesRemoved) scheduleSave(s);
+            return usesRemoved;
         } catch (_) { /* malformed recovery data is ignored */ }
         return false;
     }

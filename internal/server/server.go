@@ -720,6 +720,9 @@ func (s *Server) replaceConfigSnapshot(cfg *config.Config) {
 		// run after a workspace change, but it must not publish into the new tree.
 		s.beginVideoStudioConfigChange()
 	}
+	if !cfg.VideoStudio.Enabled || cfg.VideoStudio.ReadOnly || !cfg.VideoStudio.Plan.Enabled || cfg.VirtualDesktop.ReadOnly || !cfg.VirtualDesktop.Enabled || (previous != nil && videoStudioConfigRootsChanged(previous, cfg)) {
+		s.cancelVideoStudioPlanAgents()
+	}
 	if cfg.VirtualDesktop.ReadOnly || !cfg.VirtualDesktop.Enabled {
 		s.revokeDesktopRuns()
 	}

@@ -73,7 +73,7 @@ func (e Encoder) videoArgs(rate Rate) []string {
 	var args []string
 	switch e.Codec {
 	case CodecVAAPI:
-		args = []string{"-c:v", CodecVAAPI, "-rc_mode", "CQP", "-qp", strconv.Itoa(e.quality() + 1)}
+		args = []string{"-c:v", CodecVAAPI, "-rc_mode", "CQP", "-qp", strconv.Itoa(min(e.quality()+1, 51))}
 	case CodecQSV:
 		args = []string{"-c:v", CodecQSV, "-global_quality", quality}
 	case CodecNVENC:

@@ -20,7 +20,7 @@ func (s *Service) WriteFileStreamConditional(ctx context.Context, rawPath string
 	if err := s.ensureReady(ctx); err != nil {
 		return FileEntry{}, err
 	}
-	if reader == nil || maxBytes <= 0 || maxBytes > 8<<30 {
+	if reader == nil || maxBytes <= 0 || maxBytes > 64<<30 {
 		return FileEntry{}, fmt.Errorf("invalid desktop stream size budget")
 	}
 	if s.Config().ReadOnly {

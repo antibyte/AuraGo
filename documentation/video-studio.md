@@ -136,9 +136,14 @@ L-cut), and imports a `(reversed)` media item in your language; reversing a reve
 name instead of a second suffix. The reversed clip keeps its place and its linked parts of the same media
 are mirrored around it, so picture and sound stay in sync (a J-cut becomes an L-cut); if a mirrored part would not fit
 on its track, Reverse is refused until you make room or unlink it; freeze frame inserts a two-second still at the playhead; the PNG download
-appears in the tasks list. Export frame as PNG saves the clip's original source frame at the playhead, without transform,
-crop, flips, effects or LUT. Exporting the graded frame is not offered yet. If the clip changes while the job runs (for example it is slipped so another frame sits at the
-playhead), the edit is not applied and the new media stays in the library. Video tracks take still images as well as videos.
+appears in the tasks list. Export frame as PNG on a video clip saves its original source frame at the playhead, while the
+composited **Export current frame (PNG)** button in the transport bar exports the full timeline composite (all active tracks,
+transform, text, masks, effects, and LUTs) via a `frame_export` job. `Ctrl+S` saves immediately, `Ctrl+Z` / `Ctrl+Y` (and
+`Ctrl+Shift+Z`) undo/redo (with up to 30 undo steps also available in Plan mode alongside an explicit Save button), double-clicking
+any inspector slider resets it to its default (`data-default`), linked `slide` trims move linked partners on separate tracks
+together, text clips support custom outline colour and width, the Effects library supports live search filtering, the stage
+offers safe-area & center snap guides, the comparison overlay offers an interactive split wipe, and the Media Bin supports
+`Ctrl`/`Shift` multi-select batch actions and `Enter` to insert at the playhead. Video tracks take still images as well as videos.
 
 Transitions (24 types, see Transitions and animation) belong to the outgoing clip. Adjacent clips overlap by exactly
 the transition duration; arbitrary overlap on the same track is rejected. Place simultaneous elements on separate
@@ -661,9 +666,10 @@ export stops early with a clear message when the space is missing. A failed expo
 timeline where it failed. `max_export_size_mb` limits one export file (at most the project limit); a bigger
 export stops with a message that names the export size limit or the project storage limit.
 
-Export produces H.264 / AAC MP4 in the Desktop project files, with a download
-link. Preview proxies, import probing, rendering, range checks, project duplication, and AI generation are background
-jobs; proxies and range checks show where they are used (the library and the preview), not in the job list. Closing an
+Export produces H.264 / AAC MP4 (or AAC-only `.m4a` when **Audio only** is enabled) in the Desktop project files, with a
+download link; optional presets select video quality (**Draft**, **Standard**, **High**, **Master**), AAC bitrate (`128k`–`320k`),
+and `-14 LUFS` EBU R128 loudness normalization, alongside composited PNG current-frame exports (`frame_export`). Preview proxies,
+import probing, rendering, range checks, project duplication, and AI generation are background jobs; proxies and range checks show where they are used (the library and the preview), not in the job list. Closing an
 app window does not cancel a job. Reopening the project reattaches to its status, and the job list offers explicit
 cancellation.
 

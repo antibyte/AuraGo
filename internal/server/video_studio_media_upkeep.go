@@ -82,15 +82,21 @@ func (m *videoStudioManager) runMaintenance(task videoStudioMaintenanceTask) {
 	if err != nil || !videoStudioUpkeepAllowed(cfg) {
 		return
 	}
-	svc, _, err := m.server.getDesktopService(m.ctx)
+	runCtx, cancel, err := m.server.beginDesktopBackgroundRun(2 * time.Minute)
+	if err != nil {
+		return
+	}
+	defer cancel()
+	runCtx = m.publicationContext(runCtx, "")
+	svc, _, err := m.server.getDesktopService(runCtx)
 	if err != nil {
 		return
 	}
 	switch task.kind {
 	case "sweep":
-		m.sweepProjectMedia(m.ctx, svc, task.projectID)
+		m.sweepProjectMedia(runCtx, svc, task.projectID)
 	case "poster":
-		m.backfillPoster(m.ctx, svc, cfg, task.projectID, task.assetID)
+		m.backfillPoster(runCtx, svc, cfg, task.projectID, task.assetID)
 	}
 }
 
@@ -270,16 +276,22 @@ func (m *videoStudioManager) finishInterruptedMediaRemovals() {
 	if cfg, err := normalizedVideoStudioConfig(m.server); err != nil || !videoStudioUpkeepAllowed(cfg) {
 		return
 	}
-	svc, _, err := m.server.getDesktopService(m.ctx)
+	cleanupCtx, cancel, err := m.server.beginDesktopBackgroundRun(2 * time.Minute)
+	if err != nil {
+		return
+	}
+	defer cancel()
+	cleanupCtx = m.publicationContext(cleanupCtx, "")
+	svc, _, err := m.server.getDesktopService(cleanupCtx)
 	if err != nil {
 		videoStudioLog(m.server.Logger, "Video Studio could not finish interrupted media removals", "error", err)
 		return
 	}
 	for _, record := range marked {
-		if m.ctx.Err() != nil {
+		if m.ctx.Err() != nil || cleanupCtx.Err() != nil {
 			return
 		}
-		m.finishMarkedRemoval(m.ctx, svc, record.ProjectID, record.Asset.ID)
+		m.finishMarkedRemoval(cleanupCtx, svc, record.ProjectID, record.Asset.ID)
 	}
 }
 

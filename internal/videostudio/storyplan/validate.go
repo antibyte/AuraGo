@@ -208,11 +208,11 @@ func (v *validator) checkPlan() {
 	}
 	if len(p.Scenes) > 0 {
 		total := TotalSeconds(p)
-		if total > MaxTotalSeconds+epsilon {
+		if math.IsNaN(total) || math.IsInf(total, 0) || total > MaxTotalSeconds+epsilon {
 			v.add(CodeTotalLengthTooLong, "", "scenes", fmt.Sprintf("The scenes run %.1f s; a plan holds at most %d s.", total, MaxTotalSeconds))
 		}
 		target := float64(p.TargetSeconds)
-		if targetValid && math.Abs(total-target) > lengthTolerance*target+epsilon {
+		if targetValid && (math.IsNaN(total) || math.IsInf(total, 0) || math.Abs(total-target) > lengthTolerance*target+epsilon) {
 			v.add(CodeTotalLengthMismatch, "", "target_seconds", fmt.Sprintf("The scenes run %.1f s (use_seconds minus blends); a target of %d s allows %.1f to %.1f s.",
 				total, p.TargetSeconds, target*(1-lengthTolerance), target*(1+lengthTolerance)))
 		}
@@ -286,7 +286,7 @@ func (v *validator) checkScene(i int) {
 	if !slices.Contains(v.env.Profile.DurationsSeconds, s.GenerateSeconds) {
 		v.add(CodeDurationUnsupported, s.ID, path+".generate_seconds", fmt.Sprintf("%s: generate_seconds %d is not offered by the provider (allowed: %s).", label, s.GenerateSeconds, joinInts(v.env.Profile.DurationsSeconds)))
 	}
-	if s.UseSeconds <= 0 || s.UseSeconds > float64(s.GenerateSeconds)+epsilon {
+	if math.IsNaN(s.UseSeconds) || math.IsInf(s.UseSeconds, 0) || s.UseSeconds <= 0 || s.UseSeconds > float64(s.GenerateSeconds)+epsilon {
 		v.add(CodeUseSecondsInvalid, s.ID, path+".use_seconds", fmt.Sprintf("%s: use_seconds %.2f must be above 0 and at most generate_seconds (%d).", label, s.UseSeconds, s.GenerateSeconds))
 	}
 	v.checkTransition(i, path, label)
@@ -345,8 +345,15 @@ func (v *validator) checkBlend(i int, path, label string) {
 	case slices.Contains(v.env.UnavailableTransitions, blendType):
 		v.add(CodeBlendTypeUnavailable, s.ID, typeField, fmt.Sprintf("%s: blend type %s is not available on this server.", label, quote(blendType)))
 	}
-	limit := math.Min(v.plan.Scenes[i-1].UseSeconds, s.UseSeconds) - blendMargin
-	if seconds := s.TransitionIn.Seconds; seconds < minBlendSeconds-epsilon || seconds > limit+epsilon {
+	prevAvailable := v.plan.Scenes[i-1].UseSeconds
+	if i >= 2 && v.plan.Scenes[i-1].TransitionIn.Kind == TransitionBlend {
+		prevIn := v.plan.Scenes[i-1].TransitionIn.Seconds
+		if !math.IsNaN(prevIn) && !math.IsInf(prevIn, 0) && prevIn > 0 {
+			prevAvailable -= prevIn
+		}
+	}
+	limit := math.Min(prevAvailable, s.UseSeconds) - blendMargin
+	if seconds := s.TransitionIn.Seconds; math.IsNaN(seconds) || math.IsInf(seconds, 0) || math.IsNaN(limit) || math.IsInf(limit, 0) || seconds < minBlendSeconds-epsilon || seconds > limit+epsilon {
 		v.add(CodeBlendOverlapInvalid, s.ID, path+".transition_in.seconds", fmt.Sprintf("%s: the blend lasts %.2f s; it must last %.1f to %.2f s (the shorter of both scenes minus %.1f s).",
 			label, seconds, minBlendSeconds, math.Max(limit, 0), blendMargin))
 	}
@@ -421,9 +428,9 @@ func (v *validator) checkNarration(i int, path, label string) {
 		v.add(CodeNarrationTooLong, s.ID, field, fmt.Sprintf("%s: the narration has %d characters; at most %d are allowed.", label, n, MaxNarrationChars))
 		return
 	}
-	if measured := s.Narration.MeasuredSeconds; measured > 0 {
+	if measured := s.Narration.MeasuredSeconds; !math.IsNaN(measured) && !math.IsInf(measured, 0) && measured > 0 {
 		// After the preview step the measured voice length replaces the word estimate (spec §8).
-		if narrationStartSeconds+measured > s.UseSeconds+narrationMaxSpillSeconds+epsilon {
+		if math.IsNaN(s.UseSeconds) || math.IsInf(s.UseSeconds, 0) || narrationStartSeconds+measured > s.UseSeconds+narrationMaxSpillSeconds+epsilon {
 			v.add(CodeNarrationTooLong, s.ID, field, fmt.Sprintf("%s: the narration lasts %.1f s and runs more than %.0f s into the next scene; shorten it.", label, measured, narrationMaxSpillSeconds))
 		}
 		return

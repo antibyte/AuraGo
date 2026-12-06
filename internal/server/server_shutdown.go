@@ -14,6 +14,7 @@ import (
 // service, so it is cancelled and drained first, and getDesktopService refuses
 // to reopen the service afterwards.
 func (s *Server) shutdownDesktopStorage() {
+	s.shutdownVideoStudioPlanAgents()
 	s.closeVideoStudioManager()
 	s.closeStorymaker()
 	s.revokeDesktopRuns()

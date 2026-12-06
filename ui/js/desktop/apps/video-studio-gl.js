@@ -6,7 +6,7 @@
     // flip; only the canvas, which shows row 0 at the bottom, is flipped on present (u_flipY) and on read.
     const ATTRIBUTES = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance' };
     const QUAD = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
-    const POOL_LIMIT = 4, LOSS_HISTORY = 16;
+    const MAX_POOL_TARGETS = 16, MAX_POOL_BYTES = 128 * 1024 * 1024, LOSS_HISTORY = 16;
     // readAsync (2f, index §4.26.1) polls on the next animation frame or after READ_POLL_MS and gives up after
     // READ_DEADLINE_MS (SwiftShader needs about 0.8 s for a frame).
     const READ_POLL_MS = 16, READ_DEADLINE_MS = 3000;
@@ -32,8 +32,8 @@
         let gl = null;
         try { gl = canvas.getContext('webgl2', ATTRIBUTES); } catch (_) { gl = null; }
         if (!gl) return null;
-        const programs = new Map(), failures = new Set(), textures = new Set(), luts = new Set(), pool = new Map(), losses = [];
-        let lost = false, disposed = false, generation = 0, quad = null;
+        const programs = new Map(), failures = new Set(), textures = new Set(), luts = new Set(), pool = [], leased = new Set(), losses = [];
+        let lost = false, disposed = false, generation = 0, quad = null, poolBytes = 0;
         // readAsync's PIXEL_PACK_BUFFER {handle, bytes, generation} and the read in flight ({cancel}), one at a time.
         let pack = null, reading = null;
 
@@ -193,13 +193,20 @@
             table.generation = generation;
         }
 
-        // Target: an RGBA8 framebuffer from a size-keyed pool; null when the framebuffer is incomplete or the context
-        // is lost.
+        // Target: an RGBA8 framebuffer from a size-keyed global LRU pool; null when the framebuffer is incomplete or
+        // the context is lost.
         function target(width, height) {
             if (disposed || isLost()) return null;
             const w = Math.max(1, Math.round(Number(width) || 1)), h = Math.max(1, Math.round(Number(height) || 1)), key = w + 'x' + h;
-            const free = pool.get(key);
-            if (free && free.length) return free.pop();
+            for (let i = pool.length - 1; i >= 0; i--) {
+                const candidate = pool[i];
+                if (candidate.key === key && candidate.generation === generation) {
+                    pool.splice(i, 1);
+                    poolBytes = Math.max(0, poolBytes - candidate.bytes);
+                    leased.add(candidate);
+                    return candidate;
+                }
+            }
             const tex = gl.createTexture();
             configure(tex);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
@@ -210,19 +217,25 @@
             gl.bindFramebuffer(gl.FRAMEBUFFER, null);
             if (!complete) { gl.deleteFramebuffer(fbo); gl.deleteTexture(tex); return null; }
             const made = {
-                fbo, texture: tex, width: w, height: h, key, generation,
+                fbo, texture: tex, width: w, height: h, key, bytes: w * h * 4, generation,
                 bind(unit) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, made.generation === generation ? tex : null); }
             };
+            leased.add(made);
             return made;
         }
 
         function release(t) {
-            if (!t || disposed || t.generation !== generation) return;
-            const free = pool.get(t.key) || [];
-            if (free.includes(t)) return;
-            if (free.length >= POOL_LIMIT) { gl.deleteFramebuffer(t.fbo); gl.deleteTexture(t.texture); return; }
-            free.push(t);
-            pool.set(t.key, free);
+            if (!t || !leased.has(t)) return;
+            leased.delete(t);
+            if (disposed || isLost() || t.generation !== generation) return;
+            pool.push(t);
+            poolBytes += t.bytes;
+            while (pool.length > MAX_POOL_TARGETS || poolBytes > MAX_POOL_BYTES) {
+                const evicted = pool.shift();
+                poolBytes = Math.max(0, poolBytes - evicted.bytes);
+                gl.deleteFramebuffer(evicted.fbo);
+                gl.deleteTexture(evicted.texture);
+            }
         }
 
         function bindTarget(t) {
@@ -359,7 +372,7 @@
             lost = true;
             generation++;
             quad = null;
-            programs.clear(); failures.clear(); pool.clear();
+            programs.clear(); failures.clear(); pool.length = 0; leased.clear(); poolBytes = 0;
             textures.forEach(tex => { tex.handle = null; tex.width = 0; tex.height = 0; });
             luts.forEach(table => { table.handle = null; });
             // The pack buffer and a fence in flight belong to the lost generation: the pending read resolves null.
@@ -385,12 +398,13 @@
                 programs.forEach(item => gl.deleteProgram(item.handle));
                 textures.forEach(tex => { if (tex.handle && tex.generation === generation) gl.deleteTexture(tex.handle); });
                 luts.forEach(table => { if (table.handle && table.generation === generation) gl.deleteTexture(table.handle); });
-                pool.forEach(list => list.forEach(item => { gl.deleteFramebuffer(item.fbo); gl.deleteTexture(item.texture); }));
+                pool.forEach(item => { if (item.generation === generation) { gl.deleteFramebuffer(item.fbo); gl.deleteTexture(item.texture); } });
+                leased.forEach(item => { if (item.generation === generation) { gl.deleteFramebuffer(item.fbo); gl.deleteTexture(item.texture); } });
                 if (quad) { gl.deleteVertexArray(quad.vao); gl.deleteBuffer(quad.buffer); }
                 if (pack && pack.generation === generation) gl.deleteBuffer(pack.handle);
             }
             disposed = true;
-            programs.clear(); textures.clear(); luts.clear(); pool.clear(); quad = null; pack = null;
+            programs.clear(); textures.clear(); luts.clear(); pool.length = 0; leased.clear(); poolBytes = 0; quad = null; pack = null;
             // The element is discarded with this helper: give the GPU context back at once (browsers cap live contexts).
             const lose = isLost() ? null : gl.getExtension('WEBGL_lose_context');
             if (lose) lose.loseContext();

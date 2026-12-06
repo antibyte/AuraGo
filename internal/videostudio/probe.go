@@ -316,7 +316,7 @@ func previewArgs(input, output string, encoder Encoder, rate Rate) []string {
 	if encoder.Hardware() {
 		proxy := encoder
 		proxy.Quality = 32
-		args = append(args, proxy.videoArgs(rate)...)
+		args = append(args, reverseVideoArgs(proxy, rate)...)
 	} else {
 		args = append(args, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "32", "-pix_fmt", "yuv420p")
 	}
@@ -433,7 +433,7 @@ func runPoster(ctx context.Context, ffmpeg, input, output, seek string) error {
 		"-ss", seek, "-i", input,
 		"-map", "0:V:0", "-frames:v", "1",
 		"-vf", fmt.Sprintf("scale=%d:%d:force_original_aspect_ratio=decrease:force_divisible_by=2", PosterLongestSide, PosterLongestSide),
-		"-q:v", "4", "-f", "image2", output,
+		"-q:v", "4", "-update", "1", "-f", "image2", output,
 	}
 	if _, err := runSmallCommand(posterCtx, ffmpeg, args, 1<<20); err != nil {
 		return err

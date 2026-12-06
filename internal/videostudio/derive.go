@@ -27,7 +27,9 @@ type ReverseOptions struct {
 	Width, Height  int // source size, used when the probe reports none; it picks the chunk length
 	Encoder        Encoder
 	MaxOutputBytes int64
-	Progress       func(float64)
+	// OnEncoderFallback is called when a hardware video encoder failed and the job restarts with libx264.
+	OnEncoderFallback func(error)
+	Progress          func(float64)
 }
 
 // MaxReverseFrames is the longest source range one reverse job accepts, in project frames.
@@ -66,19 +68,33 @@ func reverseChunkFrames(rate Rate, width, height int, budget int64) int {
 	return int(max(1, min(int64(frames), fit)))
 }
 
-// ReverseClip writes the source range backwards as an H.264/AAC MP4. A failed hardware encoder retries the whole job
-// with libx264, as previews do.
+// ReverseClip writes the source range backwards as an H.264/AAC MP4. A failed hardware video encoder retries the whole
+// job once with libx264, as renders do.
 func ReverseClip(ctx context.Context, opts ReverseOptions) error {
 	opts.Progress = monotonicProgress(opts.Progress)
 	err := reverseOnce(ctx, opts)
-	if err == nil || !opts.Encoder.Hardware() || ctx.Err() != nil || errors.Is(err, ErrReverseRangeTooLong) {
+	var videoErr *reverseVideoError
+	if err == nil || !opts.Encoder.Hardware() || ctx.Err() != nil || !errors.As(err, &videoErr) {
 		return err
+	}
+	if opts.OnEncoderFallback != nil {
+		opts.OnEncoderFallback(err)
 	}
 	opts.Encoder = Encoder{Quality: opts.Encoder.Quality}
 	return reverseOnce(ctx, opts)
 }
 
+type reverseVideoError struct{ err error }
+
+func (e *reverseVideoError) Error() string { return e.err.Error() }
+func (e *reverseVideoError) Unwrap() error { return e.err }
+
+func validRate(rate Rate) bool { return rate.Num > 0 && rate.Den > 0 }
+
 func reverseOnce(ctx context.Context, opts ReverseOptions) error {
+	if !validRate(opts.Rate) {
+		return fmt.Errorf("invalid frame rate %d/%d", opts.Rate.Num, opts.Rate.Den)
+	}
 	if opts.Offset < 0 || opts.Frames < 1 {
 		return fmt.Errorf("reverse range is empty")
 	}
@@ -97,7 +113,9 @@ func reverseOnce(ctx context.Context, opts ReverseOptions) error {
 	if err != nil {
 		return err
 	}
-	source, err := Probe(ctx, ffmpeg, inputPath)
+	reverseCtx, cancel := context.WithTimeout(ctx, renderTimeout)
+	defer cancel()
+	source, err := Probe(reverseCtx, ffmpeg, inputPath)
 	if err != nil {
 		return fmt.Errorf("inspect reverse source: %w", err)
 	}
@@ -137,6 +155,7 @@ func reverseOnce(ctx context.Context, opts ReverseOptions) error {
 	}
 	total := float64(position)
 	report := opts.Progress
+	videoEnd := float64(source.VideoDurationUs) / 1e6
 	videoNames := make([]string, len(playback))
 	var audioNames []string
 	var audioSegments []Segment
@@ -144,25 +163,29 @@ func reverseOnce(ctx context.Context, opts ReverseOptions) error {
 		chunkSource := sourceChunks[last-k]
 		videoNames[k] = fmt.Sprintf("v%04d.ts", k)
 		base, span := float64(seg.Start), float64(seg.End-seg.Start)
-		if err := renderReverseVideo(ctx, ffmpeg, inputPath, opts, chunkSource, filepath.Join(workDir, videoNames[k]), func(p float64) {
+		if err := renderReverseVideo(reverseCtx, ffmpeg, inputPath, videoEnd, opts, chunkSource, filepath.Join(workDir, videoNames[k]), func(p float64) {
 			report(0.9 * (base + p*span) / total)
 		}); err != nil {
-			return reverseErr(ctx, err)
+			err = reverseErr(ctx, reverseCtx, err)
+			if opts.Encoder.Hardware() && ctx.Err() == nil {
+				return &reverseVideoError{err: err}
+			}
+			return err
 		}
 		if source.HasAudio {
 			name := fmt.Sprintf("a%04d.wav", k)
-			if err := renderReverseAudio(ctx, ffmpeg, inputPath, opts, chunkSource, filepath.Join(workDir, name), nil); err != nil {
-				return reverseErr(ctx, err)
+			if err := renderReverseAudio(reverseCtx, ffmpeg, inputPath, opts, chunkSource, filepath.Join(workDir, name), nil); err != nil {
+				return reverseErr(ctx, reverseCtx, err)
 			}
 			audioNames = append(audioNames, name)
 			audioSegments = append(audioSegments, seg)
 		}
 	}
-	if err := muxSegments(ctx, ffmpeg, workDir, videoNames, playback, audioNames, audioSegments, rate, outputPath, maxOutput, func(p float64) {
+	if err := muxSegments(reverseCtx, ffmpeg, workDir, videoNames, playback, audioNames, audioSegments, rate, outputPath, maxOutput, func(p float64) {
 		report(0.9 + 0.1*p)
 	}); err != nil {
 		_ = os.Remove(outputPath)
-		return reverseErr(ctx, err)
+		return reverseErr(ctx, reverseCtx, err)
 	}
 	if info, err := os.Stat(outputPath); err == nil && info.Size() >= maxOutput {
 		_ = os.Remove(outputPath)
@@ -172,7 +195,7 @@ func reverseOnce(ctx context.Context, opts ReverseOptions) error {
 		_ = os.Remove(outputPath)
 		return err
 	}
-	verified, err := Probe(ctx, ffmpeg, outputPath)
+	verified, err := Probe(reverseCtx, ffmpeg, outputPath)
 	if err != nil {
 		_ = os.Remove(outputPath)
 		return fmt.Errorf("verify reversed output: %w", err)
@@ -187,10 +210,13 @@ func reverseOnce(ctx context.Context, opts ReverseOptions) error {
 	return nil
 }
 
-// reverseErr prefers the context's error: a cancelled job reports cancellation, not the FFmpeg it stopped.
-func reverseErr(ctx context.Context, err error) error {
+// reverseErr prefers the caller's or render deadline context error: a stopped job reports why it stopped.
+func reverseErr(ctx, reverseCtx context.Context, err error) error {
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
+	}
+	if rErr := reverseCtx.Err(); rErr != nil {
+		return rErr
 	}
 	return err
 }
@@ -200,17 +226,25 @@ func reverseSeekFrame(first int, rate Rate) int {
 	return max(0, first-int((rate.Num+rate.Den-1)/rate.Den))
 }
 
+func clampVideoSeekFrame(seekFrame int, videoEnd float64, rate Rate) int {
+	if videoEnd > 0 {
+		lastSafe := int(math.Floor((videoEnd - 1) * float64(rate.Num) / float64(rate.Den)))
+		seekFrame = min(seekFrame, max(0, lastSafe))
+	}
+	return seekFrame
+}
+
 // renderReverseVideo writes one source chunk, reversed, as MPEG-TS. Frames are picked by their absolute source
 // position, padded so the chunk always has its full length, trimmed to the chunk, converted to yuv420p (the output
 // format; converting before reverse keeps the buffered frames at reverseBytesPerPixel) and then reversed.
-func renderReverseVideo(ctx context.Context, ffmpeg, input string, opts ReverseOptions, chunk Segment, output string, progress func(float64)) error {
+func renderReverseVideo(ctx context.Context, ffmpeg, input string, videoEnd float64, opts ReverseOptions, chunk Segment, output string, progress func(float64)) error {
 	rate := opts.Rate
 	first, last := opts.Offset+chunk.Start, opts.Offset+chunk.End
 	frames := chunk.End - chunk.Start
-	seekFrame := reverseSeekFrame(first, rate)
+	seekFrame := clampVideoSeekFrame(reverseSeekFrame(first, rate), videoEnd, rate)
 	inputs := []segmentInput{{path: input, seek: rate.Seconds(seekFrame), limit: rate.SecondsFloat(float64(last-seekFrame)) + 1}}
-	graph := fmt.Sprintf("[0:V:0]fps=%s,tpad=stop_mode=clone:stop=%d,trim=start_pts=%d:end_pts=%d,setpts=PTS-STARTPTS,format=yuv420p,reverse,setpts=N/FRAME_RATE/TB%s[vs_video_out]",
-		rate, frames, first, last, opts.Encoder.filterTail())
+	graph := fmt.Sprintf("[0:V:0]fps=%s,setpts='max(PTS-%d,-%d)',tpad=stop_mode=clone:stop=%d,trim=start_pts=0:end_pts=%d,setpts=PTS-STARTPTS,format=yuv420p,reverse,setpts=N/FRAME_RATE/TB%s[vs_video_out]",
+		rate, first, frames, frames*2, frames, opts.Encoder.filterTail())
 	graphPath, err := writeGraph(filepath.Dir(output), graph)
 	if err != nil {
 		return err
@@ -284,6 +318,9 @@ type StillOptions struct {
 // clip frame n shows the last source frame at or before Offset + n·speed), and colours use the BT.709 matrix the
 // renderer assumes for HD sources.
 func ExtractStill(ctx context.Context, opts StillOptions) error {
+	if !validRate(opts.Rate) {
+		return fmt.Errorf("invalid frame rate %d/%d", opts.Rate.Num, opts.Rate.Den)
+	}
 	if opts.Offset < 0 || opts.Frame < 0 {
 		return fmt.Errorf("still frame must not be negative")
 	}
@@ -307,17 +344,24 @@ func ExtractStill(ctx context.Context, opts StillOptions) error {
 		return err
 	}
 	rate := opts.Rate
+	source, err := Probe(ctx, ffmpeg, inputPath)
+	if err != nil {
+		return fmt.Errorf("inspect still source: %w", err)
+	}
+	if source.Kind != AssetVideo {
+		return fmt.Errorf("still source must contain video")
+	}
 	// The renderer's window for this one frame: it starts at source position from, and fps frame first is the clip frame.
 	from := float64(opts.Offset) + float64(opts.Frame)*speed
 	first := opts.Offset + opts.Frame
-	seekFrame := reverseSeekFrame(int(math.Floor(from)), rate)
+	seekFrame := clampVideoSeekFrame(reverseSeekFrame(int(math.Floor(from)), rate), float64(source.VideoDurationUs)/1e6, rate)
 	limit := rate.SecondsFloat(from+speed-float64(seekFrame)) + 1
 	filter := videoResample(from, opts.Offset, speed, rate) +
-		fmt.Sprintf(",trim=start_pts=%d:end_pts=%d,setpts=N/FRAME_RATE/TB,scale=in_color_matrix=bt709:out_range=pc,format=rgb24", first, first+1)
+		fmt.Sprintf(",setpts='max(PTS-%d,-1)',tpad=stop_mode=clone:stop=2,trim=start_pts=0:end_pts=1,setpts=PTS-STARTPTS,scale=in_color_matrix=bt709:out_range=pc,format=rgb24", first)
 	args := []string{"-hide_banner", "-nostdin", "-loglevel", "error", "-copyts", "-start_at_zero",
 		"-protocol_whitelist", allowedProtocols, "-format_whitelist", allowedDemuxers,
 		"-ss", fmt.Sprintf("%.6f", rate.Seconds(seekFrame)), "-t", fmt.Sprintf("%.6f", limit),
-		"-i", inputPath, "-map", "0:V:0", "-vf", filter, "-frames:v", "1", "-an", "-c:v", "png", "-f", "image2", outputPath}
+		"-i", inputPath, "-map", "0:V:0", "-map_metadata", "-1", "-vf", filter, "-frames:v", "1", "-an", "-c:v", "png", "-update", "1", "-f", "image2", outputPath}
 	if _, err := runSmallCommand(ctx, ffmpeg, args, 1<<20); err != nil {
 		_ = os.Remove(outputPath)
 		return fmt.Errorf("capture still frame: %w", err)

@@ -151,6 +151,11 @@ type videoStudioJobRequest struct {
 	Text    string `json:"text,omitempty"`
 	Voice   string `json:"voice,omitempty"`
 	SceneID string `json:"scene_id,omitempty"`
+	// Quality, AudioBitrate, NormalizeAudio and AudioOnly configure render exports.
+	Quality        string `json:"quality,omitempty"`
+	AudioBitrate   string `json:"audio_bitrate,omitempty"`
+	NormalizeAudio bool   `json:"normalize_audio,omitempty"`
+	AudioOnly      bool   `json:"audio_only,omitempty"`
 }
 
 // videoStudioRange is a render range in timeline frames: [Start, End).
@@ -174,6 +179,7 @@ type videoStudioManager struct {
 	active         map[string]context.CancelFunc
 	projectMu      [videoStudioProjectLockStripeCount]sync.Mutex
 	queue          chan string
+	netQueue       chan string
 	closed         bool
 	configChanging bool
 	epoch          uint64
@@ -359,6 +365,7 @@ func newVideoStudioManager(s *Server, dataDir string) (*videoStudioManager, erro
 		idem: make(map[string]videoStudioIdempotency), works: make(map[string]*videoStudioWork),
 		active:      make(map[string]context.CancelFunc),
 		queue:       make(chan string, videoStudioQueueSize),
+		netQueue:    make(chan string, videoStudioQueueSize),
 		maintenance: make(chan videoStudioMaintenanceTask, videoStudioMaintenanceQueueSize), maintenanceQueued: make(map[string]bool),
 		sweptAt: make(map[string]time.Time), posterTried: make(map[string]bool),
 	}
@@ -366,8 +373,9 @@ func newVideoStudioManager(s *Server, dataDir string) (*videoStudioManager, erro
 		cancel()
 		return nil, err
 	}
-	m.wg.Add(2)
+	m.wg.Add(3)
 	go m.worker()
+	go m.netWorker()
 	go m.maintenanceWorker()
 	return m, nil
 }
@@ -490,20 +498,23 @@ func (m *videoStudioManager) enqueue(projectID, kind, fingerprint, key string, w
 			return &copyJob, true, nil
 		}
 	}
-	if kind == "generate" {
+	if videoStudioJobCreatesAsset(kind, work) {
 		projectAssets := len(m.media[projectID])
-		pendingGenerations := 0
-		for _, existing := range m.jobs {
-			if existing.ProjectID == projectID && existing.Kind == "generate" &&
-				(existing.Status == "queued" || existing.Status == "running") {
-				pendingGenerations++
+		pendingAssets := 0
+		for id, existing := range m.jobs {
+			if existing.ProjectID == projectID && (existing.Status == "queued" || existing.Status == "running") && videoStudioJobCreatesAsset(existing.Kind, m.works[id]) {
+				pendingAssets++
 			}
 		}
-		if projectAssets+pendingGenerations >= videostudio.MaxAssetsPerProject {
+		if projectAssets+pendingAssets >= videostudio.MaxAssetsPerProject {
 			return nil, false, fmt.Errorf("asset_count_limit")
 		}
 	}
-	if len(m.queue) >= cap(m.queue) {
+	targetQueue := m.queue
+	if (kind == "generate" || kind == "voiceover") && m.netQueue != nil {
+		targetQueue = m.netQueue
+	}
+	if len(targetQueue) >= cap(targetQueue) {
 		return nil, false, fmt.Errorf("video_studio_queue_full")
 	}
 	job := &videoStudioJob{
@@ -523,9 +534,28 @@ func (m *videoStudioManager) enqueue(projectID, kind, fingerprint, key string, w
 		delete(m.idem, idemKey)
 		return nil, false, err
 	}
-	m.queue <- job.ID
+	targetQueue <- job.ID
 	copyJob := *job
 	return &copyJob, false, nil
+}
+
+func videoStudioJobCreatesAsset(kind string, work *videoStudioWork) bool {
+	if kind == "generate" || kind == "voiceover" || kind == "reverse" {
+		return true
+	}
+	return kind == "still" && work != nil && work.request.Purpose == "freeze"
+}
+
+func (m *videoStudioManager) netWorker() {
+	defer m.wg.Done()
+	for {
+		select {
+		case <-m.ctx.Done():
+			return
+		case id := <-m.netQueue:
+			m.runJob(id)
+		}
+	}
 }
 
 func (m *videoStudioManager) worker() {
@@ -621,14 +651,21 @@ func (m *videoStudioManager) runJob(id string) {
 	m.finish(id, "succeeded", "", "", artifact, result)
 }
 
-func (m *videoStudioManager) publicationContext(ctx context.Context, jobID string) context.Context {
+type videoStudioBaseCtxKey struct{}
+
+func (m *videoStudioManager) gateContext(ctx context.Context, jobID string, markCommitted bool) context.Context {
+	base := ctx
+	if stored, ok := ctx.Value(videoStudioBaseCtxKey{}).(context.Context); ok && stored != nil {
+		base = stored
+	}
 	m.mu.Lock()
 	epoch := m.epoch
 	m.mu.Unlock()
-	return fileutil.WithPublicationGate(ctx, func(commit func() error) error {
+	withBase := context.WithValue(base, videoStudioBaseCtxKey{}, base)
+	return fileutil.WithPublicationGate(withBase, func(commit func() error) error {
 		m.mu.Lock()
 		defer m.mu.Unlock()
-		if m.closed || m.configChanging || m.server.videoStudioConfigRevoking.Load() || m.epoch != epoch || ctx.Err() != nil {
+		if m.closed || m.configChanging || m.server.videoStudioConfigRevoking.Load() || m.epoch != epoch || base.Err() != nil {
 			return context.Canceled
 		}
 		var job *videoStudioJob
@@ -642,14 +679,22 @@ func (m *videoStudioManager) publicationContext(ctx context.Context, jobID strin
 		if cfg == nil || !cfg.VideoStudio.Enabled || cfg.VideoStudio.ReadOnly || !cfg.VirtualDesktop.Enabled || cfg.VirtualDesktop.ReadOnly {
 			return context.Canceled
 		}
-		if err := fileutil.PublishContext(ctx, commit); err != nil {
+		if err := fileutil.PublishContext(base, commit); err != nil {
 			return err
 		}
-		if job != nil {
+		if markCommitted && job != nil {
 			job.committed = true
 		}
 		return nil
 	})
+}
+
+func (m *videoStudioManager) publicationContext(ctx context.Context, jobID string) context.Context {
+	return m.gateContext(ctx, jobID, true)
+}
+
+func (m *videoStudioManager) stagingContext(ctx context.Context, jobID string) context.Context {
+	return m.gateContext(ctx, jobID, false)
 }
 
 func (m *videoStudioManager) finish(id, status, code, message string, artifact *videoStudioArtifact, result map[string]interface{}) {
@@ -840,10 +885,19 @@ func (m *videoStudioManager) jobAsset(jobID string) *videostudio.Asset {
 	return &asset
 }
 
+func (m *videoStudioManager) workAssetID(jobID string) string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if work := m.works[jobID]; work != nil && work.assetID != "" {
+		return work.assetID
+	}
+	return ""
+}
+
 func (m *videoStudioManager) jobsForProject(projectID string) []*videoStudioJob {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	var out []*videoStudioJob
+	out := make([]*videoStudioJob, 0)
 	for _, job := range m.jobs {
 		if job.ProjectID == projectID {
 			copyJob := *job
@@ -992,6 +1046,13 @@ func (m *videoStudioManager) removeProject(projectID string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	delete(m.media, projectID)
+	delete(m.sweptAt, projectID)
+	prefix := projectID + "/"
+	for key := range m.posterTried {
+		if strings.HasPrefix(key, prefix) {
+			delete(m.posterTried, key)
+		}
+	}
 	_ = os.RemoveAll(filepath.Join(m.previewDir, projectID))
 	_ = m.persistLocked()
 }
@@ -1152,6 +1213,12 @@ func videoStudioJobFailure(kind string, err error, ctx context.Context) (string,
 	if errors.Is(err, errVideoStudioAssetSizeLimit) {
 		return "failed", "asset_size_limit", "The generated video exceeds the configured per-asset size limit."
 	}
+	if err.Error() == "asset_count_limit" {
+		return "failed", "asset_count_limit", "The project has reached its asset limit."
+	}
+	if err.Error() == "budget_blocked" {
+		return "failed", "budget_blocked", "Video Studio generation or voice synthesis is blocked by the current budget policy."
+	}
 	if errors.Is(err, videostudio.ErrInsufficientDiskSpace) {
 		return "failed", "insufficient_disk_space", "The server does not have enough free disk space for this export."
 	}
@@ -1176,6 +1243,9 @@ func videoStudioJobFailure(kind string, err error, ctx context.Context) (string,
 	if errors.Is(err, videostudio.ErrSourceAspect) {
 		return "failed", "source_aspect_extreme", fmt.Sprintf("A video is too wide or too tall: its longer side may be at most %d times its shorter side.", videostudio.MaxVideoAspect)
 	}
+	if errors.Is(err, videostudio.ErrNoAudioToRender) {
+		return "failed", "no_audio", "There is no audible audio to export."
+	}
 	var segment *videostudio.SegmentError
 	if (kind == "render" || kind == "range_render") && errors.As(err, &segment) {
 		return "failed", "render_segment_failed", "Rendering failed in " + segment.Location() + "."
@@ -1196,6 +1266,8 @@ func videoStudioJobFailure(kind string, err error, ctx context.Context) (string,
 		return "failed", "reverse_failed", "The clip could not be reversed."
 	case "still":
 		return "failed", "still_failed", "The frame could not be captured."
+	case "frame_export":
+		return "failed", "frame_export_failed", "The frame could not be exported."
 	case "duplicate":
 		return "failed", "duplicate_failed", "The project could not be copied."
 	case "generate":
@@ -1274,7 +1346,7 @@ func videoStudioMediaPathValid(value, assetID string) bool {
 }
 
 func safeVideoStudioFilename(raw string) string {
-	base := filepath.Base(strings.ReplaceAll(strings.TrimSpace(raw), `\\`, "/"))
+	base := filepath.Base(strings.ReplaceAll(strings.TrimSpace(raw), "\\", "/"))
 	if base == "." || base == "/" || base == "" {
 		base = "media"
 	}
@@ -1287,6 +1359,9 @@ func safeVideoStudioFilename(raw string) string {
 		}
 	}
 	value := out.String()
+	for strings.Contains(value, "..") {
+		value = strings.ReplaceAll(value, "..", ".")
+	}
 	// A long name is cut in its stem, so an extension of up to 12 bytes survives: the import decides by the .cube
 	// extension whether a file is a LUT (plan 2c, index §4.20).
 	if len(value) > 120 {

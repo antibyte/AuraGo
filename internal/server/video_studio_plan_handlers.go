@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"aurago/internal/agent"
@@ -221,7 +222,9 @@ func handleVideoStudioPlanAgent(s *Server, w http.ResponseWriter, r *http.Reques
 	}
 	var body videoStudioPlanAgentBody
 	if err := decodeVideoStudioJSON(w, r, &body, desktopSmallJSONBodyLimit); err != nil {
-		writeVideoStudioError(w, http.StatusBadRequest, "invalid_request", "Planning request is invalid or too large.")
+		if writeVideoStudioJSONDecodeError(w, err, "invalid_request", "Planning request is invalid or too large.") {
+			return
+		}
 		return
 	}
 	req, ok := videoStudioPlanAgentRequestFrom(w, id, body)
@@ -382,7 +385,9 @@ func videoStudioPlanAgentCreatePlan(w http.ResponseWriter, r *http.Request, svc 
 		return nil, false
 	}
 	undo := func() { // the caller still holds the project lock
-		_ = restoreVideoStudioPlan(r.Context(), svc, req.ProjectID, previous, written)
+		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
+		defer cancel()
+		_ = restoreVideoStudioPlan(cleanupCtx, svc, req.ProjectID, previous, written)
 	}
 	return undo, true
 }

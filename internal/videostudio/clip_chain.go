@@ -571,7 +571,8 @@ type wholeExtent struct {
 	low, high               float64
 }
 
-// extentOf reduces the box sizes of the clip's frames to the extent.
+// extentOf reduces the box sizes of the clip's frames to the extent. When the decoded picture size is known, the
+// cover bound also absorbs small-source integer/chroma rounding in aspectClampCrop so pad never under-bounds scale.
 func (c clipChain) extentOf(widths, heights []int, rotated bool) wholeExtent {
 	extent := wholeExtent{rotated: rotated}
 	for k := range widths {
@@ -579,6 +580,9 @@ func (c clipChain) extentOf(widths, heights []int, rotated bool) wholeExtent {
 	}
 	if c.item.whole.Fit == FitCover {
 		extent.boundWidth, extent.boundHeight, extent.low, extent.high = coverBound(widths, heights, c.item.sourceAspect)
+		if c.item.pictureWidth > 0 && c.item.pictureHeight > 0 {
+			extent.boundWidth, extent.boundHeight = coverBoundForPicture(widths, heights, extent.boundWidth, extent.boundHeight, extent.low, extent.high, c.item.pictureWidth, c.item.pictureHeight)
+		}
 	}
 	return extent
 }
@@ -610,7 +614,7 @@ func (c clipChain) wholeExtent() wholeExtent {
 		text := expr.String()
 		fmt.Fprintf(digest, "%d:%s|", len(text), text)
 	}
-	fmt.Fprintf(digest, "%d|%d/%d|%dx%d|%t|%x", whole.Duration, c.rate.Num, c.rate.Den, c.canvasWidth, c.canvasHeight, whole.Fit == FitCover, math.Float64bits(c.item.sourceAspect))
+	fmt.Fprintf(digest, "%d|%d/%d|%dx%d|%dx%d|%t|%x", whole.Duration, c.rate.Num, c.rate.Den, c.canvasWidth, c.canvasHeight, c.item.pictureWidth, c.item.pictureHeight, whole.Fit == FitCover, math.Float64bits(c.item.sourceAspect))
 	var key [sha256.Size]byte
 	copy(key[:], digest.Sum(nil))
 	wholeExtents.Lock()
@@ -656,8 +660,9 @@ func (c clipChain) animatedFit() string {
 		// constant canvas, without the aspect clamp, cover bound or crop@vs_crop of the 2b chain.
 		parts = append(parts, fmt.Sprintf("scale@vs_scale_%s=w='%s':h='%s':eval=frame", id, g.box.w.String(), g.box.h.String()))
 	} else if c.item.whole.Fit == FitCover {
+		minSide := coverClampMinSide(c.item.pictureWidth, c.item.pictureHeight, g.low, g.high)
 		parts = append(parts,
-			aspectClampCrop(g.low, g.high, 0),
+			aspectClampCrop(g.low, g.high, minSide),
 			fmt.Sprintf("scale@vs_scale_%s=w='%s':h='%s':force_original_aspect_ratio=increase:force_divisible_by=2:eval=frame", id, g.box.w.String(), g.box.h.String()),
 			pad("", g.boundWidth, g.boundHeight),
 			fmt.Sprintf("crop@vs_crop_%s=w=%d:h=%d", id, g.widths[0], g.heights[0]))
@@ -739,3 +744,48 @@ func coverBound(widths, heights []int, sourceAspect float64) (boundWidth, boundH
 
 // evenCeil rounds up to the next even whole number.
 func evenCeil(value float64) int { return int(math.Ceil(value/2)) * 2 }
+
+// coverClampMinSide returns minClampSide only when aspectClampCrop would shrink a small picture side below 4 px
+// (preventing 0-height chroma-rounded crops on tiny sources while keeping larger clip chains unchanged).
+func coverClampMinSide(pw, ph int, low, high float64) int {
+	if pw <= 0 || ph <= 0 || low <= 0 || high <= 0 {
+		return 0
+	}
+	for _, dims := range [2][2]int{{pw, ph}, {ph, pw}} {
+		w, h := float64(dims[0]), float64(dims[1])
+		if min(w, h*high) < 4 || min(h, w/low) < 4 {
+			return minClampSide
+		}
+	}
+	return 0
+}
+
+// coverBoundForPicture ensures the constant cover pad canvas stays at least as large as FFmpeg's post-crop
+// cover-scaled dimensions even when chroma subsampling or integer truncation rounds a small source crop down.
+func coverBoundForPicture(widths, heights []int, boundWidth, boundHeight int, low, high float64, pw, ph int) (int, int) {
+	if pw <= 0 || ph <= 0 || low <= 0 || high <= 0 {
+		return boundWidth, boundHeight
+	}
+	minSide := coverClampMinSide(pw, ph, low, high)
+	maxAspect, minAspect := 0.0, math.Inf(1)
+	for _, dims := range [2][2]int{{pw, ph}, {ph, pw}} {
+		w, h := float64(dims[0]), float64(dims[1])
+		cwExpr := min(w, max(h*high, float64(minSide)))
+		chExpr := min(h, max(w/low, float64(minSide)))
+		cwMax := max(1, int(math.Floor(cwExpr)))
+		chMax := max(1, int(math.Floor(chExpr)))
+		cwMin := max(1, cwMax&^1)
+		chMin := max(1, chMax&^1)
+		if minSide > 0 {
+			cwMin = max(cwMin, minSide)
+			chMin = max(chMin, minSide)
+		}
+		maxAspect = max(maxAspect, float64(cwMax)/float64(chMin))
+		minAspect = min(minAspect, float64(cwMin)/float64(chMax))
+	}
+	for k := range widths {
+		boundWidth = max(boundWidth, evenCeil(max(float64(widths[k]), float64(heights[k])*maxAspect)+4))
+		boundHeight = max(boundHeight, evenCeil(max(float64(heights[k]), float64(widths[k])/minAspect)+4))
+	}
+	return boundWidth, boundHeight
+}

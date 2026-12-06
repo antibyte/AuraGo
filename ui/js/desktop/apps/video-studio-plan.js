@@ -22,7 +22,9 @@
         plan_not_found: ['plan.changedElsewhere', 'The plan was changed elsewhere. The latest version is shown.'],
         scene_not_found: ['plan.changedElsewhere', 'The plan was changed elsewhere. The latest version is shown.'],
         plan_invalid: ['plan.damaged', 'The stored plan is damaged. Create a new plan to replace it.'],
-        project_size_limit: ['projectStorageFull', 'This project has reached its storage limit. Remove media or use another project.']
+        project_size_limit: ['projectStorageFull', 'This project has reached its storage limit. Remove media or use another project.'],
+        budget_blocked: ['budgetBlocked', 'Generation or voice synthesis is blocked by the current budget policy.'],
+        request_too_large: ['requestTooLarge', 'The request exceeds the server size limit.']
     };
     // After these refusals the stored plan differs from the board (another window planned, changed or damaged it): reload.
     const RELOAD_AFTER_START = new Set(['plan_agent_running', 'plan_exists', 'plan_not_found', 'scene_not_found', 'plan_invalid']);
@@ -49,9 +51,32 @@
         s.host.addEventListener('input', event => onInput(s, event), { signal });
         s.host.addEventListener('change', event => onChange(s, event), { signal });
         s.host.addEventListener('submit', event => onSubmit(s, event), { signal });
+        s.host.addEventListener('keydown', event => onKeyDown(s, event), { signal });
     }
     function freshState(s) {
-        return { projectId: s.projectId, data: null, etag: '', missing: false, damaged: false, error: false, loading: false, revision: 0, savedRevision: 0, saving: false, again: false, saveTimer: 0, savePromise: null, pollTimer: 0, settingsOpen: true, openNegative: new Set(), voices: null, voicesRequested: false, voicing: new Map(), voiceQueue: [], serverPlan: null, rebases: 0 };
+        return { projectId: s.projectId, data: null, etag: '', missing: false, damaged: false, error: false, loading: false, revision: 0, savedRevision: 0, saving: false, again: false, saveTimer: 0, savePromise: null, pollTimer: 0, settingsOpen: true, openNegative: new Set(), voices: null, voicesRequested: false, voicing: new Map(), voiceQueue: [], serverPlan: null, rebases: 0, history: [], redo: [], inputSnapKey: '' };
+    }
+    function pushHistory(ps, snap) {
+        if (!ps || !snap) return;
+        ps.history = ps.history || [];
+        ps.history.push(snap);
+        if (ps.history.length > 30) ps.history.shift();
+        ps.redo = [];
+    }
+    function undoPlan(s, redo) {
+        const ps = s.planState;
+        if (!ps || !ps.data || !ps.data.plan || s.readonly || busy(ps)) return false;
+        const from = redo ? ps.redo : ps.history, to = redo ? ps.history : ps.redo;
+        if (!from || !from.length) return false;
+        ps.inputSnapKey = '';
+        to.push(clone(ps.data.plan));
+        if (to.length > 30) to.shift();
+        const restored = normalize(from.pop());
+        takeNarration(restored, ps.serverPlan);
+        ps.data.plan = restored;
+        render(s);
+        edited(s);
+        return true;
     }
     function state(s) {
         if (!s.planState || s.planState.projectId !== s.projectId) {
@@ -184,6 +209,9 @@
         ps.missing = false;
         ps.damaged = false;
         ps.error = false;
+        ps.history = [];
+        ps.redo = [];
+        ps.inputSnapKey = '';
         clearTimeout(ps.saveTimer);
         ps.saveTimer = 0;
         ps.savedRevision = ps.revision;
@@ -234,6 +262,7 @@
         const revision = ps.revision;
         const body = JSON.stringify(ps.data.plan);
         ps.saving = true;
+        ps.inputSnapKey = '';
         if (current(s, ps) && s.planMode && B()) B().refresh(s, view(s));
         ps.savePromise = (async () => {
             let ok = false, reload = false;
@@ -291,10 +320,11 @@
     async function flush(s) {
         const ps = s.planState;
         for (let round = 0; ps && round < 5; round++) {
+            if (!current(s, ps)) return false;
             if (!ps.savePromise && !ps.saveTimer && ps.revision === ps.savedRevision) return true;
             if (!(await save(s, ps))) return false;
         }
-        return !ps || ps.revision === ps.savedRevision;
+        return !ps || (current(s, ps) && ps.revision === ps.savedRevision);
     }
     async function startAgent(s, body) {
         const ps = state(s);
@@ -381,6 +411,7 @@
             issues: (data && data.issues) || [], agent: (data && data.agent) || null,
             readonly: !!s.readonly, locked: !!s.readonly || phase !== 'review',
             saving: !!ps.saving, dirty: ps.revision !== ps.savedRevision,
+            canUndo: !!(ps.history && ps.history.length), canRedo: !!(ps.redo && ps.redo.length),
             total: totalSeconds(plan), maxPrompt: Number(profile.max_prompt_chars) || 2000, imageAssets: imageAssets(s),
             profileLine: [ref.provider, ref.model, ref.resolution].filter(Boolean).join(' · '),
             settingsOpen: ps.settingsOpen !== false, openNegative: ps.openNegative || new Set(), damaged: !!ps.damaged,
@@ -616,25 +647,45 @@
         if (s.readonly) return;
         const shown = view(s);
         if (shown.phase !== 'review' || !B()) return;
+        if (action === 'undo') { undoPlan(s, false); return; }
+        if (action === 'redo') { undoPlan(s, true); return; }
+        if (action === 'save') { save(s, ps); return; }
         if (action === 'voice') { voiceScene(s, button.dataset.planScene || ''); return; }
         if (action === 'voice-all') { voiceAll(s); return; }
         if (action === 'replan') { B().openStart(s, shown, values => startAgent(s, Object.assign({ mode: 'create', language: uiLanguage(), replace: true }, values))); return; }
         if (action === 'revise') { B().openRevise(s, shown, button.dataset.planScene || '', values => startAgent(s, Object.assign({ mode: 'revise' }, values))); return; }
-        if (edit(s, action, button.dataset.planScene || '', Number(button.dataset.planIndex))) { render(s); edited(s); }
+        const snap = ps.data && ps.data.plan ? clone(ps.data.plan) : null;
+        if (edit(s, action, button.dataset.planScene || '', Number(button.dataset.planIndex))) { ps.inputSnapKey = ''; pushHistory(ps, snap); render(s); edited(s); }
     }
     // Text and number fields write on input without a redraw (the caret stays); selects write on change.
     function onInput(s, event) {
         const el = boardField(s, event.target);
         if (!el || el.tagName === 'SELECT') return;
-        if (write(s, el)) edited(s);
+        const ps = s.planState, key = el.dataset.planKey || (el.dataset.planScene || '') + ':' + el.dataset.planField;
+        const snap = ps && ps.data && ps.data.plan && ps.inputSnapKey !== key ? clone(ps.data.plan) : null;
+        if (!write(s, el)) return;
+        if (snap) { ps.inputSnapKey = key; pushHistory(ps, snap); }
+        edited(s);
     }
     function onChange(s, event) {
         const el = boardField(s, event.target);
         if (!el || el.tagName !== 'SELECT') return;
+        const ps = s.planState, snap = ps && ps.data && ps.data.plan ? clone(ps.data.plan) : null;
         const result = write(s, el);
         if (!result) return;
+        ps.inputSnapKey = '';
+        pushHistory(ps, snap);
         if (result === 'render') render(s);
         edited(s);
+    }
+    function onKeyDown(s, event) {
+        if (!s.planMode || event.defaultPrevented || s.readonly || s.q('[data-modal-host] .vs-modal')) return;
+        const target = event.target;
+        if (!target || typeof target.closest !== 'function' || target.closest('input,textarea,select,[contenteditable="true"]')) return;
+        if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+        const k = event.key.toLowerCase();
+        if (k === 'z') { if (undoPlan(s, event.shiftKey)) event.preventDefault(); }
+        else if (k === 'y' && !event.shiftKey) { if (undoPlan(s, true)) event.preventDefault(); }
     }
     function onSubmit(s, event) {
         const form = event.target && typeof event.target.closest === 'function' ? event.target.closest('[data-plan-create-form]') : null;

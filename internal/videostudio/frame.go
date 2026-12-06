@@ -64,6 +64,13 @@ func RenderFrame(ctx context.Context, opts FrameOptions) error {
 	if err != nil {
 		return err
 	}
+	if missing, probeErr := ProbeCapabilities(ctx, ffmpeg); probeErr == nil {
+		if err := CheckProjectCapabilities(project, missing); err != nil {
+			return err
+		}
+	} else if err := checkProjectUnverified(project, probeErr); err != nil {
+		return err
+	}
 	frameCtx, cancel := context.WithTimeout(ctx, frameTimeout)
 	defer cancel()
 	sources, err := collectRenderSources(frameCtx, ffmpeg, project, opts.AssetPaths)

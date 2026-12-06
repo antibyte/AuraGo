@@ -141,6 +141,7 @@
                     // The preview samples the table the export stages, resampled onto the unit domain
                     // (VideoStudioPicture.unitDomain, Go unitDomainLUT; FFmpeg's lut3d ignores DOMAIN_MIN). So the pass's
                     // domain uniforms are always 0 and 1; they stay for 2d/2f.
+                    if (disposed || luts.get(key) !== entry) return;
                     const table = parsed ? Pic().unitDomain(parsed) : null;
                     const data = lutData(table);
                     const texture = data && !disposed ? ctx.lut(table.size, data) : null;
@@ -167,7 +168,10 @@
                 const sources = effect && S().effect(effect.id);
                 if (!sources || !Array.isArray(sources.passes) || !sources.passes.length) return;
                 const programs = sources.passes.map((source, index) => ctx.program('effect:' + effect.id + ':' + index, S().QUAD_VERTEX, source));
-                if (programs.some(program => !program)) { reportFailure('effect', effect.id); return; }
+                if (programs.some(program => !program)) {
+                    if (sources.passes.some((_, index) => ctx.failed('effect:' + effect.id + ':' + index))) reportFailure('effect', effect.id);
+                    return;
+                }
                 let values = effect.values || {}, textures = {};
                 if (effect.id === 'lut') {
                     const loaded = lutFor(values.lut);
@@ -400,7 +404,7 @@
                 if (program) ctx.draw(program, into, Object.assign({ u_size: [width, height] }, uniforms), { u_from: from, u_to: to }, { blend: 'normal' });
                 else {
                     // The shader did not compile: a hard cut at p >= 0.5, and the stage shows a notice.
-                    reportFailure('transition', transition.type);
+                    if (ctx.failed('transition:' + transition.type)) reportFailure('transition', transition.type);
                     ctx.draw(copyProgram(), into, { u_flipY: 0 }, { u_source: p >= 0.5 ? to : from }, { blend: 'normal' });
                 }
                 if (mixed) blendLayer(blend, mixed, target);
@@ -491,8 +495,16 @@
         }
         function handleRestored() {
             if (disposed) return;
+            reported.clear();
             if (!baseReady()) { giveUp('init_failed'); return; }
             if (typeof hooks.onRestored === 'function') hooks.onRestored();
+        }
+        function clearCustomLUTs() {
+            Array.from(luts.entries()).forEach(([key, entry]) => {
+                if (key.startsWith('builtin:')) return;
+                if (entry.texture) entry.texture.dispose();
+                luts.delete(key);
+            });
         }
         // The preview switches to the 2D painter in onFallback and disposes this painter.
         function giveUp(reason) { if (!disposed && typeof hooks.onFallback === 'function') hooks.onFallback(reason); }
@@ -517,7 +529,7 @@
             ctx.dispose();
         }
 
-        return { kind: 'gl', canvas, frame, read, readScaled, release, pending, dispose };
+        return { kind: 'gl', canvas, frame, read, readScaled, release, clearCustomLUTs, pending, dispose };
     }
 
     window.VideoStudioCompositor = api;

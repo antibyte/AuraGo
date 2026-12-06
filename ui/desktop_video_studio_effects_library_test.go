@@ -40,7 +40,7 @@ func TestVideoStudioEffectsLibraryModel(t *testing.T) {
 		return string(data)
 	}
 	app, library := read("video-studio.js"), read("video-studio-library.js")
-	for _, want := range []string{"tab('effects', 'effects', 'effectsTab', 'Effects')", `data-panel="effects"`, "<div data-effects-library></div>", "P.wireEffectsLibrary(s);", "P.renderEffectsLibrary(s);", "'shortcutEffectMove'", `accept="video/*,audio/*,image/png,image/webp,.cube"`, "if (asset.kind === 'lut') return P.dropLUTAsset(s, asset, trackId, at);"} {
+	for _, want := range []string{"tab('effects', 'effects', 'effectsTab', 'Effects')", `data-panel="effects"`, "<div data-effects-library></div>", "P.wireEffectsLibrary(s);", "P.renderEffectsLibrary(s);", "'shortcutEffectMove'", `accept="video/*,audio/*,image/png,image/jpeg,image/webp,image/gif,.cube"`, "if (asset.kind === 'lut') return P.dropLUTAsset(s, asset, trackId, at);"} {
 		if !strings.Contains(app, want) {
 			t.Errorf("video-studio.js lacks %s", want)
 		}

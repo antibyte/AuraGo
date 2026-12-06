@@ -64,8 +64,7 @@
         // Thumbnails and peaks are kept in seconds, so a frame-rate change keeps the cache valid.
         const rate = () => (typeof opts.rate === 'function' ? Number(opts.rate()) : 0) || 30;
         const thumbs = new Map(), peaks = new Map(), urls = new Set(), queue = [];
-        const abort = new AbortController();
-        let running = false, disposed = false, video = null;
+        let abort = new AbortController(), running = false, disposed = false, video = null, generation = 0;
 
         function notify(assetId) { if (!disposed && typeof opts.onUpdate === 'function') opts.onUpdate(assetId); }
 
@@ -102,14 +101,18 @@
                 const canvas = document.createElement('canvas');
                 canvas.width = THUMB_WIDTH; canvas.height = Math.max(1, Math.round(THUMB_WIDTH * vh / vw));
                 const ctx = canvas.getContext('2d');
-                for (const frame of thumbnailTimes(asset.duration_frames, THUMB_COUNT)) {
-                    if (disposed) return;
-                    el.currentTime = frame / rate();
-                    await once(el, 'seeked', 10000);
+                const frames = asset.duration_frames <= 16 && Number.isFinite(el.duration) && el.duration > 0 ? Math.max(1, Math.round(el.duration * rate())) : asset.duration_frames;
+                for (const frame of thumbnailTimes(frames, THUMB_COUNT)) {
+                    if (disposed || entry.gen !== generation) return;
+                    const targetTime = frame / rate();
+                    const waited = Math.abs((el.currentTime || 0) - targetTime) <= 0.002 ? null : once(el, 'seeked', 10000);
+                    el.currentTime = targetTime;
+                    if (waited) await waited;
+                    if (disposed || entry.gen !== generation) return;
                     ctx.drawImage(el, 0, 0, canvas.width, canvas.height);
                     const url = await canvasURL(canvas);
-                    if (!url) return;
-                    entry.list.push({ time: frame / rate(), url });
+                    if (!url || entry.gen !== generation) return;
+                    entry.list.push({ time: targetTime, url });
                     if (entry.list.length === 1) notify(asset.id);
                 }
                 entry.state = 'ready';
@@ -139,13 +142,14 @@
             running = true;
             while (queue.length && !disposed) {
                 const job = queue.shift();
+                if (job.entry.gen !== generation) continue;
                 try {
                     if (job.type === 'thumbs') await extractThumbs(job.asset, job.entry);
                     else await decodePeaks(job.asset, job.entry);
                 } catch (_) {
-                    job.entry.state = 'failed';
+                    if (job.entry.gen === generation) job.entry.state = 'failed';
                 }
-                notify(job.asset.id);
+                if (job.entry.gen === generation) notify(job.asset.id);
             }
             running = false;
         }
@@ -156,7 +160,7 @@
             if (asset.kind !== 'video') return [];
             let entry = thumbs.get(asset.id);
             if (!entry) {
-                entry = { state: 'pending', list: [] };
+                entry = { state: 'pending', list: [], gen: generation };
                 thumbs.set(asset.id, entry);
                 queue.unshift({ type: 'thumbs', asset, entry });
                 pump();
@@ -173,7 +177,7 @@
             if (!hasWaveform(asset) || !asset.media_url) return null;
             let entry = peaks.get(asset.id);
             if (!entry) {
-                entry = { state: 'pending', data: null };
+                entry = { state: 'pending', data: null, gen: generation };
                 peaks.set(asset.id, entry);
                 queue.push({ type: 'peaks', asset, entry });
                 pump();
@@ -181,9 +185,20 @@
             return entry.data;
         }
 
+        function clear() {
+            if (disposed) return;
+            generation++;
+            abort.abort();
+            abort = new AbortController();
+            queue.length = 0;
+            if (video) { try { video.removeAttribute('src'); video.load(); } catch (_) { /* released */ } }
+            urls.forEach(url => URL.revokeObjectURL(url));
+            urls.clear(); thumbs.clear(); peaks.clear();
+        }
         function dispose() {
             if (disposed) return;
             disposed = true;
+            generation++;
             abort.abort();
             queue.length = 0;
             if (video) { try { video.removeAttribute('src'); video.load(); } catch (_) { /* released */ } video = null; }
@@ -191,7 +206,7 @@
             urls.clear(); thumbs.clear(); peaks.clear();
         }
 
-        return { thumbs: thumbsFor, poster, peaks: peaksFor, dispose };
+        return { thumbs: thumbsFor, poster, peaks: peaksFor, clear, dispose };
     }
 
     window.VideoStudioMedia = { create, thumbnailTimes, peaksFromChannels, pickThumb, isArtwork, hasWaveform };

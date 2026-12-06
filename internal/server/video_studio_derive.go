@@ -38,7 +38,8 @@ func (m *videoStudioManager) processReverse(ctx context.Context, svc *desktop.Se
 		Offset: work.request.Offset, Frames: work.request.Duration, Rate: videostudio.ProjectRate(work.project),
 		Width: record.Asset.Width, Height: record.Asset.Height,
 		Encoder: videoStudioEncoder(ctx, cfg).Encoder, MaxOutputBytes: int64(cfg.VideoStudio.MaxAssetSizeMB) << 20,
-		Progress: func(progress float64) { m.updateProgress(job.ID, progress) },
+		OnEncoderFallback: func(error) { invalidateVideoStudioEncoder() },
+		Progress:          func(progress float64) { m.updateProgress(job.ID, progress) },
 	})
 	if err != nil {
 		_ = os.Remove(output)
@@ -140,7 +141,7 @@ func (m *videoStudioManager) publishStillExport(ctx context.Context, svc *deskto
 		return nil, nil, err
 	}
 	exportPath := videoStudioProjectPath(job.ProjectID) + "/exports/" + job.ID + ".png"
-	_, err = svc.WriteFileStreamConditional(ctx, exportPath, file, min64(exportLimit, remaining), desktop.SourceUser, nil)
+	_, err = svc.WriteFileStreamConditional(ctx, exportPath, file, info.Size(), desktop.SourceUser, nil)
 	_ = file.Close()
 	if err != nil {
 		return nil, nil, err
@@ -148,6 +149,39 @@ func (m *videoStudioManager) publishStillExport(ctx context.Context, svc *deskto
 	artifact := &videoStudioArtifact{Name: job.ID + ".png", Path: "exports/" + job.ID + ".png",
 		DownloadURL: fmt.Sprintf("/api/desktop/video-studio/projects/%s/exports/%s.png", job.ProjectID, job.ID), Size: info.Size()}
 	return artifact, map[string]interface{}{"purpose": "export"}, nil
+}
+
+// processFrameExport renders one composited timeline frame with RenderFrame and publishes it as a downloadable PNG.
+func (m *videoStudioManager) processFrameExport(ctx context.Context, svc *desktop.Service, job *videoStudioJob, work *videoStudioWork, cfg *config.Config) (*videoStudioArtifact, map[string]interface{}, error) {
+	stageDir, cleanup, err := m.newStageDir(job.ID)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer cleanup()
+	paths, err := m.stageRenderAssets(ctx, svc, cfg, job.ProjectID, work.project, stageDir)
+	if err != nil {
+		return nil, nil, err
+	}
+	m.updateProgress(job.ID, 0.25)
+	output := filepath.Join(stageDir, "frame.png")
+	err = videostudio.RenderFrame(ctx, videostudio.FrameOptions{
+		FFmpegPath: cfg.VideoStudio.FFmpegPath,
+		Project:    work.project,
+		AssetPaths: paths,
+		Frame:      work.request.Frame,
+		Output:     output,
+	})
+	if err != nil {
+		_ = os.Remove(output)
+		return nil, nil, err
+	}
+	m.updateProgress(job.ID, 0.85)
+	artifact, result, err := m.publishStillExport(ctx, svc, job, cfg, output)
+	if err != nil {
+		return nil, nil, err
+	}
+	result["frame"] = work.request.Frame
+	return artifact, result, nil
 }
 
 // importDerivedMedia stores a file a job produced as a new project asset, the way generated videos are stored: media
@@ -188,7 +222,8 @@ func (m *videoStudioManager) importDerivedMedia(ctx context.Context, svc *deskto
 		_ = input.Close()
 		return videostudio.Asset{}, errVideoStudioProjectSizeLimit
 	}
-	_, err = svc.WriteFileStreamConditional(ctx, desktopPath, input, min64(maxAsset, remaining), desktop.SourceUser, nil)
+	stagingCtx := m.stagingContext(ctx, job.ID)
+	_, err = svc.WriteFileStreamConditional(stagingCtx, desktopPath, input, info.Size(), desktop.SourceUser, nil)
 	_ = input.Close()
 	projectLock.Unlock()
 	if err != nil {
@@ -203,9 +238,11 @@ func (m *videoStudioManager) importDerivedMedia(ctx context.Context, svc *deskto
 			videoStudioLog(m.server.Logger, "Video Studio derived media cleanup could not update manifest", "job_id", job.ID, "error", removeErr)
 			return
 		}
-		if deleteErr := svc.DeletePath(context.Background(), desktopPath, desktop.SourceUser); deleteErr != nil {
+		cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		if deleteErr := svc.DeletePath(cleanupCtx, desktopPath, desktop.SourceUser); deleteErr != nil {
 			videoStudioLog(m.server.Logger, "Video Studio derived media file cleanup failed", "job_id", job.ID, "error", deleteErr)
 		}
+		cancel()
 	}()
 	stageDir, cleanup, err := m.newStageDir(job.ID + "-derived")
 	if err != nil {
@@ -223,7 +260,7 @@ func (m *videoStudioManager) importDerivedMedia(ctx context.Context, svc *deskto
 		return videostudio.Asset{}, err
 	}
 	asset.ID, asset.Name, asset.Path = assetID, name, mediaPath
-	m.attachPoster(ctx, svc, cfg, job.ProjectID, stageDir, staged, &asset)
+	m.attachPoster(stagingCtx, svc, cfg, job.ProjectID, stageDir, staged, &asset)
 	record.Asset = asset
 	if err := m.recordMedia(record); err != nil {
 		m.discardPoster(ctx, svc, job.ProjectID, asset)
@@ -291,7 +328,16 @@ func trimMediaExtension(name string) string {
 	return strings.TrimSuffix(name, ext)
 }
 
-// stillAssetName names a captured frame after its source: "<name> (frame N).png".
+// stillAssetName names a captured frame after its source: "<name> (frame N).png", bounded by MaxAssetNameRunes.
 func stillAssetName(source string, frame int) string {
-	return fmt.Sprintf("%s (frame %d).png", trimMediaExtension(source), frame)
+	suffix := fmt.Sprintf(" (frame %d).png", frame)
+	stem := trimMediaExtension(source)
+	maxStem := videostudio.MaxAssetNameRunes - utf8.RuneCountInString(suffix)
+	if maxStem <= 0 {
+		return strings.TrimSpace(suffix)
+	}
+	if runes := []rune(stem); len(runes) > maxStem {
+		stem = strings.TrimSpace(string(runes[:maxStem]))
+	}
+	return stem + suffix
 }

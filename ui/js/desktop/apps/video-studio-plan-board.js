@@ -266,8 +266,8 @@
     function bar(s, view) {
         if (view.phase === 'empty') return view.readonly ? '' : `<footer class="vs-plan-bar" data-plan-bar><div class="vs-plan-facts"></div><button type="submit" class="vs-primary" form="${esc(s, formId(s))}" data-plan-submit>${icon('sparkle', 16)}<span>${label(s, 'plan.create', 'Create plan')}</span></button></footer>`;
         if (!view.plan || (view.phase !== 'review' && view.phase !== 'planning')) return '';
-        const replan = view.locked ? '' : `<button type="button" class="vs-primary" data-plan-action="replan">${icon('sparkle', 16)}<span>${label(s, 'plan.replan', 'Plan again')}</span></button>`;
-        return `<footer class="vs-plan-bar" data-plan-bar><div class="vs-plan-facts" data-plan-facts>${facts(s, view)}</div>${replan}</footer>`;
+        const actions = view.locked ? '' : `<div class="vs-plan-bar-actions"><button type="button" class="vs-icon-button" data-plan-action="undo" title="${label(s, 'undo', 'Undo')}" aria-label="${label(s, 'undo', 'Undo')}"${view.canUndo ? '' : ' disabled'}>${icon('undo', 16)}</button><button type="button" class="vs-icon-button" data-plan-action="redo" title="${label(s, 'redo', 'Redo')}" aria-label="${label(s, 'redo', 'Redo')}"${view.canRedo ? '' : ' disabled'}>${icon('redo', 16)}</button><button type="button" class="vs-chip-button" data-plan-action="save"${!view.dirty || view.saving ? ' disabled' : ''}>${icon('save', 14)}<span>${label(s, 'plan.save', 'Save plan')}</span></button><button type="button" class="vs-primary" data-plan-action="replan">${icon('sparkle', 16)}<span>${label(s, 'plan.replan', 'Plan again')}</span></button></div>`;
+        return `<footer class="vs-plan-bar" data-plan-bar><div class="vs-plan-facts" data-plan-facts>${facts(s, view)}</div>${actions}</footer>`;
     }
     function facts(s, view) {
         const plan = view.plan;
@@ -284,6 +284,12 @@
         if (!host || !view.plan) return;
         const box = host.querySelector('[data-plan-facts]');
         if (box) box.innerHTML = facts(s, view);
+        const undoBtn = host.querySelector('[data-plan-action="undo"]');
+        if (undoBtn) undoBtn.disabled = !!view.locked || !view.canUndo;
+        const redoBtn = host.querySelector('[data-plan-action="redo"]');
+        if (redoBtn) redoBtn.disabled = !!view.locked || !view.canRedo;
+        const saveBtn = host.querySelector('[data-plan-action="save"]');
+        if (saveBtn) saveBtn.disabled = !!view.locked || !view.dirty || !!view.saving;
         (view.plan.scenes || []).forEach(scene => {
             const chip = host.querySelector(`[data-plan-duration="${CSS.escape(String(scene.id))}"]`);
             if (chip) chip.textContent = durationText(s, scene);

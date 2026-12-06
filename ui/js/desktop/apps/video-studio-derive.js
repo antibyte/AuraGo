@@ -120,10 +120,40 @@
         if (!found || s.readonly) return false;
         const asset = assetOf(s, found.clip);
         if (!asset || asset.kind !== 'video') return false;
-        if (!insidePlayhead(s, found.clip)) { showNotice(s, 'freezeOutside', 'Move the playhead inside the clip first.', true); return false; }
+        if (!(s.frame >= found.clip.start && s.frame < found.clip.start + found.clip.duration)) { showNotice(s, 'freezeOutside', 'Move the playhead inside the clip first.', true); return false; }
         start(s, stillPayload(s, found.clip, s.frame, 'export'), null);
         return true;
     }
 
+    // Export current composited timeline frame as PNG via frame_export server job.
+    async function exportCompositeFrame(s) {
+        if (!s.project || !s.projectId || s.readonly || s.disposed || !s.status || !s.status.ffmpeg_ready) return false;
+        const end = P.enabledEnd ? P.enabledEnd(s.project) : 0;
+        if (end <= 0 || s.frame < 0 || s.frame >= end) {
+            showNotice(s, 'frameOutsideTimeline', 'Move the playhead onto an active clip to export a frame.', true);
+            return false;
+        }
+        const projectId = s.projectId, epoch = s.projectEpoch, frame = Math.max(0, Math.round(s.frame));
+        await P.flushArtwork(s);
+        if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
+        if (!(await P.saveUntilClean(s))) return false;
+        if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return false;
+        const payload = { kind: 'frame_export', frame };
+        try {
+            try { await P.createJob(s, payload, projectId, epoch); }
+            catch (error) {
+                const resolved = (error.status === 412 || error.status === 428) && !s.conflict && !s.dirty && epoch === s.projectEpoch && projectId === s.projectId;
+                if (!resolved) throw error;
+                await P.createJob(s, payload, projectId, epoch);
+            }
+            if (epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'frameExportStarted', 'Frame export started.', false);
+            return true;
+        } catch (_) {
+            if (epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'frameExportFailed', 'The frame could not be exported.', true);
+            return false;
+        }
+    }
+
     Object.assign(P, { reverseClip, freezeFrame, exportFrame, reverseFits });
+    P.exportCompositeFrame = exportCompositeFrame;
 })();

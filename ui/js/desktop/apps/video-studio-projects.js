@@ -231,7 +231,10 @@
         if (s.sourceAssetId && P.closeSource) P.closeSource(s);
         clearDraft(s);
         P.cancelTextApplies(s);
-        Object.assign(s, { projectId: '', project: null, etag: '', desktopPath: '', savedProject: null, dirty: false, conflict: false, saveError: '', history: [], redo: [], textBefore: null, jobs: [], selectedClipId: '', selectedAssetId: '', mediaFolder: '', frame: 0 });
+        s.q('[data-conflict-host]')?.replaceChildren();
+        if (s.preview && typeof s.preview.resetProject === 'function') s.preview.resetProject();
+        if (s.media && typeof s.media.clear === 'function') s.media.clear();
+        Object.assign(s, { projectId: '', project: null, etag: '', desktopPath: '', savedProject: null, dirty: false, conflict: false, conflictPromise: null, saveError: '', history: [], redo: [], textBefore: null, jobs: [], selectedClipId: '', selectedAssetId: '', mediaFolder: '', frame: 0 });
         s.artworkRevision++;
     }
     // Opens the first remaining project, or shows the empty state when there is none (or it cannot be opened).

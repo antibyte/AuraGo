@@ -102,7 +102,13 @@
         }
         return false;
     }
+    function cleanLinks(project) {
+        const counts = new Map();
+        (project.tracks || []).forEach(track => track.clips.forEach(clip => { if (clip.link) counts.set(clip.link, (counts.get(clip.link) || 0) + 1); }));
+        (project.tracks || []).forEach(track => { if (!track.locked) track.clips.forEach(clip => { if (clip.link && (counts.get(clip.link) || 0) < 2) delete clip.link; }); });
+    }
     function finish(project) {
+        cleanLinks(project);
         T().repairTransitions(project);
         if (clipCount(project) > T().MAX_CLIPS) return REASON.limit;
         return linkLimitExceeded(project) ? REASON.link : true;
@@ -239,8 +245,7 @@
         if (!(duration > 0)) return REASON.nothing;
         const targets = new Set(targetIds);
         for (const track of project.tracks) {
-            if (!targets.has(track.id)) continue;
-            if (track.locked) return REASON.locked;
+            if (track.locked) { if (targets.has(track.id)) return REASON.locked; continue; }
             if (isCutInTransition(track, at)) return REASON.transition;
         }
         const rights = new Map();
@@ -386,31 +391,42 @@
         moving.forEach(({ clip }) => moveHead(clip, d));
         return finish(project);
     }
-    // Moves a clip between its neighbors: a joined left neighbor ends with it, a joined right neighbor starts
-    // with it (showing other frames). Without a joined neighbor the clip moves into the gap on that side.
-    function slide(project, clipId, delta) {
-        const found = T().clipFor(project, clipId);
-        if (!found) return REASON.nothing;
-        if (found.track.locked) return REASON.locked;
-        const { track, clip } = found, order = sorted(track), index = order.indexOf(clip);
-        const prev = order[index - 1], next = order[index + 1];
-        const leftJoined = !!prev && endOf(prev) >= clip.start, rightJoined = !!next && next.start <= endOf(clip);
-        let lo = leftJoined ? minDuration(track, prev) - prev.duration : (prev ? endOf(prev) : 0) - clip.start;
-        let hi = leftJoined ? maxDurationFrom(project, prev, prev.offset) - prev.duration : Infinity;
-        if (rightJoined) {
-            hi = Math.min(hi, next.duration - minDuration(track, next));
-            lo = Math.max(lo, -headroom(project, next));
-        } else hi = Math.min(hi, (next ? next.start : Time().maxFrames(project)) - endOf(clip));
+    // Moves one or more clips between their neighbors: a joined left neighbor ends with each clip, a joined right
+    // neighbor starts with it (showing other frames). Without a joined neighbor each clip moves into the gap on that side.
+    function slide(project, ids, delta) {
+        const list = Array.isArray(ids) ? ids : [ids];
+        const items = editable(project, list);
+        if (!items.length) return refusal(project, list);
+        const tracks = new Set();
+        for (const { track } of items) {
+            if (tracks.has(track.id)) return REASON.bounds;
+            tracks.add(track.id);
+        }
+        let lo = -Infinity, hi = Infinity;
+        const plan = items.map(({ track, clip }) => {
+            const order = sorted(track), index = order.indexOf(clip);
+            const prev = order[index - 1], next = order[index + 1];
+            const leftJoined = !!prev && endOf(prev) >= clip.start, rightJoined = !!next && next.start <= endOf(clip);
+            lo = Math.max(lo, leftJoined ? minDuration(track, prev) - prev.duration : (prev ? endOf(prev) : 0) - clip.start);
+            if (leftJoined) hi = Math.min(hi, maxDurationFrom(project, prev, prev.offset) - prev.duration);
+            if (rightJoined) {
+                hi = Math.min(hi, next.duration - minDuration(track, next));
+                lo = Math.max(lo, -headroom(project, next));
+            } else hi = Math.min(hi, (next ? next.start : Time().maxFrames(project)) - endOf(clip));
+            return { clip, prev: leftJoined ? prev : null, next: rightJoined ? next : null };
+        });
         const d = clampDelta(lo, hi, delta);
         if (d === null) return REASON.bounds;
         if (!d) return delta ? REASON.bounds : REASON.nothing;
-        clip.start += d;
-        if (leftJoined) { prev.duration += d; clampFades(prev); }
-        if (rightJoined) {
-            if (!isStill(project, next)) moveHead(next, d);
-            next.start += d; next.duration -= d;
-            clampFades(next);
-        }
+        plan.forEach(({ clip, prev, next }) => {
+            clip.start += d;
+            if (prev) { prev.duration += d; clampFades(prev); }
+            if (next) {
+                if (!isStill(project, next)) moveHead(next, d);
+                next.start += d; next.duration -= d;
+                clampFades(next);
+            }
+        });
         return finish(project);
     }
 

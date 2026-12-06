@@ -261,15 +261,15 @@ func lutMixExpr(in effectInput) ffExpr {
 
 // buildBlurEffect is the blur effect on gbrap: gblur with sigma = radius·H of the processed picture (blurSigma) and four
 // steps. The radius is not keyframable, because gblur's sigma does not follow commands reproducibly (spike 2026-10-17,
-// index risk 16). On a still the blur runs premultiplied (decision A2), so transparent pixels do not bleed their colour
-// into the edge. Radius 0 adds nothing.
+// index risk 16). When alpha may be below 255 (stills, or after an earlier chroma_key), the blur runs premultiplied
+// (decision A2), so transparent pixels do not bleed their colour into the edge. Radius 0 adds nothing.
 func buildBlurEffect(in effectInput) effectStage {
 	radius := in.value("radius", 0)
 	if radius <= 0 {
 		return effectStage{}
 	}
 	blur := "gblur=sigma=" + effectNum(blurSigma(radius, in.height)) + ":steps=4"
-	if in.image {
+	if in.alphaBelowFull() {
 		blur = "premultiply=inplace=1," + blur + ",unpremultiply=inplace=1"
 	}
 	return effectStage{input: "gbrap", output: "gbrap", parts: []chainStage{{filter: blur}}}
@@ -292,8 +292,9 @@ func buildSharpenEffect(in effectInput) effectStage {
 // vignetteAngle folds amount and size into.
 //   - Static values are constants evaluated once (eval=init). Keyframed ones are a t expression evaluated for every
 //     frame (eval=frame). That costs about 11–13x, so it is used only when keyframed.
-//   - vignette has no alpha formats. A video runs it on rgb24. A still splits its alpha off and merges it back
-//     (alphaextract/alphamerge); this two-input stage moves the commands of later parts to the next command group.
+//   - vignette has no alpha formats. An opaque video runs it on rgb24. Stills and video clips with an earlier chroma_key
+//     (in.alphaBelowFull) split alpha off and merge it back (alphaextract/alphamerge); this two-input stage moves the
+//     commands of later parts to the next command group.
 //   - Amount 0 adds nothing.
 func buildVignetteEffect(in effectInput) effectStage {
 	keyed := in.keyed("amount") || in.keyed("size")
@@ -304,7 +305,7 @@ func buildVignetteEffect(in effectInput) effectStage {
 	if keyed {
 		vignette = fmt.Sprintf("vignette=angle='%s':eval=frame:dither=0", vignetteAngleExpr(in).String())
 	}
-	if !in.image {
+	if !in.alphaBelowFull() {
 		return effectStage{input: "rgb24", output: "rgb24", parts: []chainStage{{filter: vignette}}}
 	}
 	colour, alpha, mask, shaded := in.label("rgb"), in.label("alpha"), in.label("mask"), in.label("shaded")

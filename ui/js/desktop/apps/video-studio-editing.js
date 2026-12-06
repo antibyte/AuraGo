@@ -273,6 +273,7 @@
         if (!found || s.readonly) return none;
         const clip = found.clip, asset = s.project.assets.find(item => item.id === clip.asset_id) || {};
         const inside = s.frame > clip.start && s.frame < clip.start + clip.duration;
+        const atClip = s.frame >= clip.start && s.frame < clip.start + clip.duration;
         const video = found.track.kind === 'video' && asset.kind === 'video' && !found.track.locked;
         return {
             linkable: selectedIds(s).length > 1 || !!clip.link,
@@ -284,7 +285,7 @@
             // of them may have a speed ramp (reverseClips refuses those).
             reversible: !!P.reverseClip && video && P.reverseFits(s, clip.id),
             freezable: !!P.freezeFrame && video && inside,
-            exportable: !!P.exportFrame && asset.kind === 'video' && inside
+            exportable: !!P.exportFrame && asset.kind === 'video' && atClip
         };
     }
     // Inspector and menu buttons: data-action="clip-<name>" (data-value for labels).

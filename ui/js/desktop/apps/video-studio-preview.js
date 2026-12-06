@@ -98,7 +98,7 @@
         function glHooks() {
             return {
                 onLost() {},
-                onRestored() { if (!disposed) paint(frame); },
+                onRestored() { if (!disposed) { programFailures = []; paint(frame); } },
                 onFallback(reason) { fallback(reason); },
                 onProgramFailed(kind, id) {
                     if (programFailures.some(item => item.kind === kind && item.id === id)) return;
@@ -145,7 +145,7 @@
         let painter = choosePainter();
         if (initialFallback) notifyPainter(initialFallback);
         const sourceNodes = new Map(), gainNodes = new Map();
-        let audioContext = null;
+        let audioContext = null, lutAbort = new AbortController();
         let frame = 0, playing = false, raf = 0, playStartAt = 0, playStartFrame = 0, disposed = false;
         // Shuttle and view state (never saved). rate is signed: 1 forward, negative backward; the JKL shuttle sets it.
         // loopRange is {start, end} or null. soloIds are the audio tracks that alone sound in the preview.
@@ -191,7 +191,7 @@
         function fetchLUT(ref) {
             const url = lutURL(ref);
             if (!url) return Promise.reject(new Error('lut_not_found'));
-            return fetch(url, { credentials: 'same-origin' }).then(response => {
+            return fetch(url, { credentials: 'same-origin', signal: lutAbort.signal }).then(response => {
                 if (!response.ok) throw new Error('lut_http_' + response.status);
                 return response.text();
             }).then(text => window.VideoStudioPicture.parseCube(text));
@@ -249,7 +249,16 @@
                     if (!asset || !el) return;
                     keep.add(clip.id);
                     if (near) {
-                        if (el instanceof HTMLMediaElement) { el.preload = 'metadata'; if (!el.paused) el.pause(); }
+                        if (el instanceof HTMLMediaElement) {
+                            el.preload = 'metadata';
+                            if (!el.paused) el.pause();
+                            if (el instanceof HTMLVideoElement && el.readyState >= 1) {
+                                const entryAt = sourcePosition(clip, clip.start);
+                                if (!el.seeking && Math.abs((el.currentTime || 0) - entryAt) > (forwardPlayback ? 0.2 : 0.05)) {
+                                    try { el.currentTime = entryAt; } catch (_) {}
+                                }
+                            }
+                        }
                         return;
                     }
                     active.add(clip.id);
@@ -264,8 +273,12 @@
                     const audible = audioAllowed(track, clip, asset) && soloed && !shuttleMuted();
                     const targetGain = audible ? clamp(Number(clip.volume == null ? 1 : clip.volume) * fadeIn * fadeOut, 0, 4) : 0;
                     const gain = ensureAudioNode(el);
-                    if (gain) { gain.gain.value = targetGain; el.volume = 1; el.muted = false; }
-                    else { el.volume = clamp(targetGain, 0, 1); if (asset.kind === 'video') el.muted = !audible; }
+                    if (gain) {
+                        if (typeof gain.gain.setTargetAtTime === 'function' && audioContext) {
+                            if (Math.abs((gain.gain.value || 0) - targetGain) > 1e-4) gain.gain.setTargetAtTime(targetGain, audioContext.currentTime || 0, 0.012);
+                        } else gain.gain.value = targetGain;
+                        el.volume = 1; el.muted = false;
+                    } else { el.volume = clamp(targetGain, 0, 1); if (asset.kind === 'video') el.muted = !audible; }
                     // The clip's speed at this frame scales the shuttle rate (rules.mediaRate). A ramp changes it on every paint.
                     const playRate = mediaRate(clip, at, forwardPlayback ? rate : 1);
                     if (el instanceof HTMLMediaElement && Math.abs(el.playbackRate - playRate) > 1e-6) el.playbackRate = playRate;
@@ -419,9 +432,17 @@
             const project = getProject();
             if (!disposed && project) syncMedia(project, frame, forward());
         }
+        function resetProject() {
+            lutAbort.abort();
+            lutAbort = new AbortController();
+            Array.from(media.entries()).forEach(([clipId, el]) => { release(clipId, el); painter.release(clipId); });
+            if (painter && typeof painter.clearCustomLUTs === 'function') painter.clearCustomLUTs();
+            programFailures = [];
+        }
         function dispose() {
             if (disposed) return;
             disposed = true; playing = false; cancelAnimationFrame(raf);
+            lutAbort.abort();
             Array.from(media.entries()).forEach(([clipId, el]) => release(clipId, el));
             sourceNodes.clear(); gainNodes.clear();
             if (audioContext) audioContext.close().catch(() => {});
@@ -475,7 +496,7 @@
             try { return Promise.resolve(painter.readScaled(width, height)); } catch (_) { return Promise.resolve(null); }
         }
         paint(Number(getFrame() || 0));
-        return { play, pause, seek, setRate, setLoop, setSolo, rate: () => rate, getFrame: () => Math.round(frame), isPlaying: () => playing, fallback, failedPrograms, mediaSize, dispose,
+        return { play, pause, seek, setRate, setLoop, setSolo, rate: () => rate, getFrame: () => Math.round(frame), isPlaying: () => playing, fallback, failedPrograms, mediaSize, resetProject, dispose,
             painterKind: () => painter.kind, capture, settle, readScaled };
     }
 

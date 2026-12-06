@@ -52,6 +52,9 @@ func (m *videoStudioManager) process(ctx context.Context, job *videoStudioJob, w
 	if work.kind == "still" {
 		return m.processStill(ctx, svc, job, work, cfg)
 	}
+	if work.kind == "frame_export" {
+		return m.processFrameExport(ctx, svc, job, work, cfg)
+	}
 	if work.kind == "duplicate" {
 		return m.processDuplicate(ctx, svc, job, work, cfg)
 	}
@@ -91,10 +94,19 @@ func (m *videoStudioManager) processProbe(ctx context.Context, svc *desktop.Serv
 		asset, err = videostudio.Probe(ctx, cfg.VideoStudio.FFmpegPath, staged)
 	}
 	if err != nil {
+		if ctx.Err() == nil && !errors.Is(err, context.Canceled) && !errors.Is(err, context.DeadlineExceeded) {
+			cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			lock := m.projectLock(work.projectID)
+			lock.Lock()
+			_ = svc.DeletePath(m.stagingContext(cleanupCtx, ""), videoStudioProjectPath(work.projectID)+"/"+work.mediaPath, desktop.SourceUser)
+			_ = m.removeMedia(work.projectID, work.assetID)
+			lock.Unlock()
+			cancel()
+		}
 		return nil, nil, err
 	}
 	asset.ID, asset.Name, asset.Path, asset.Folder = record.Asset.ID, record.Asset.Name, record.Path, record.Asset.Folder
-	m.attachPoster(ctx, svc, cfg, work.projectID, stageDir, staged, &asset)
+	m.attachPoster(m.stagingContext(ctx, job.ID), svc, cfg, work.projectID, stageDir, staged, &asset)
 	record.Asset = asset
 	record.CreatedAt = time.Now().UTC()
 	if err := m.recordMedia(record); err != nil {
@@ -248,7 +260,11 @@ func (m *videoStudioManager) processRender(ctx context.Context, svc *desktop.Ser
 	if maxProject-usedBefore <= 0 {
 		return nil, nil, errVideoStudioProjectSizeLimit
 	}
-	output := filepath.Join(stageDir, "render.mp4")
+	ext := ".mp4"
+	if work.request.AudioOnly {
+		ext = ".m4a"
+	}
+	output := filepath.Join(stageDir, "render"+ext)
 	encoder := videoStudioEncoder(ctx, cfg)
 	fallback := false
 	// A range export renders [start, end) of the timeline; 0, 0 renders the whole project.
@@ -263,6 +279,10 @@ func (m *videoStudioManager) processRender(ctx context.Context, svc *desktop.Ser
 		Width: width, Height: height,
 		MaxOutputBytes:    min64(exportLimit, maxProject-usedBefore),
 		Encoder:           encoder.Encoder,
+		Quality:           work.request.Quality,
+		AudioBitrate:      work.request.AudioBitrate,
+		NormalizeAudio:    work.request.NormalizeAudio,
+		AudioOnly:         work.request.AudioOnly,
 		OnEncoderFallback: func(error) { fallback = true; invalidateVideoStudioEncoder() },
 		Progress:          func(progress float64) { m.updateProgress(job.ID, progress) },
 		Start:             start,
@@ -297,13 +317,13 @@ func (m *videoStudioManager) processRender(ctx context.Context, svc *desktop.Ser
 	if err != nil {
 		return nil, nil, err
 	}
-	exportPath := projectPath + "/exports/" + job.ID + ".mp4"
-	_, err = svc.WriteFileStreamConditional(ctx, exportPath, file, maxOutput, desktop.SourceUser, nil)
+	exportPath := projectPath + "/exports/" + job.ID + ext
+	_, err = svc.WriteFileStreamConditional(ctx, exportPath, file, info.Size(), desktop.SourceUser, nil)
 	_ = file.Close()
 	if err != nil {
 		return nil, nil, err
 	}
-	artifact := &videoStudioArtifact{Name: job.ID + ".mp4", Path: "exports/" + job.ID + ".mp4", DownloadURL: fmt.Sprintf("/api/desktop/video-studio/projects/%s/exports/%s.mp4", job.ProjectID, job.ID), Size: info.Size()}
+	artifact := &videoStudioArtifact{Name: job.ID + ext, Path: "exports/" + job.ID + ext, DownloadURL: fmt.Sprintf("/api/desktop/video-studio/projects/%s/exports/%s%s", job.ProjectID, job.ID, ext), Size: info.Size()}
 	encoderName := encoder.Name
 	if fallback {
 		encoderName = videostudio.CodecX264
@@ -314,6 +334,18 @@ func (m *videoStudioManager) processRender(ctx context.Context, svc *desktop.Ser
 	}
 	result := map[string]interface{}{"duration_frames": frames, "width": width, "height": height,
 		"encoder": encoderName, "encoder_fallback": fallback}
+	if work.request.AudioOnly {
+		result["audio_only"] = true
+	}
+	if work.request.Quality != "" {
+		result["quality"] = work.request.Quality
+	}
+	if work.request.AudioBitrate != "" {
+		result["audio_bitrate"] = work.request.AudioBitrate
+	}
+	if work.request.NormalizeAudio {
+		result["normalize_audio"] = true
+	}
 	if work.request.Range != nil {
 		result["range"] = map[string]int{"start": start, "end": end}
 	}
@@ -681,8 +713,9 @@ func (m *videoStudioManager) processGenerate(ctx context.Context, svc *desktop.S
 	if remaining < maxAsset {
 		maxAsset = remaining
 	}
+	stagingCtx := m.stagingContext(ctx, job.ID)
 	desktopPath := videoStudioProjectPath(job.ProjectID) + "/" + mediaPath
-	_, err = svc.WriteFileStreamConditional(ctx, desktopPath, input, maxAsset, desktop.SourceUser, nil)
+	_, err = svc.WriteFileStreamConditional(stagingCtx, desktopPath, input, info.Size(), desktop.SourceUser, nil)
 	_ = input.Close()
 	projectLock.Unlock()
 	if err != nil {
@@ -695,9 +728,11 @@ func (m *videoStudioManager) processGenerate(ctx context.Context, svc *desktop.S
 				videoStudioLog(m.server.Logger, "Video Studio generated media cleanup could not update manifest", "job_id", job.ID, "error", removeErr)
 				return
 			}
-			if deleteErr := svc.DeletePath(context.Background(), desktopPath, desktop.SourceUser); deleteErr != nil {
+			cleanupCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			if deleteErr := svc.DeletePath(cleanupCtx, desktopPath, desktop.SourceUser); deleteErr != nil {
 				videoStudioLog(m.server.Logger, "Video Studio generated media file cleanup failed", "job_id", job.ID, "error", deleteErr)
 			}
+			cancel()
 		}
 	}()
 	assetRecord := videoStudioMediaRecord{ProjectID: job.ProjectID, Asset: videostudio.Asset{ID: assetID, Name: name, Path: mediaPath}, Path: mediaPath, SHA256: fileSHA256(resultAbs), CreatedAt: time.Now().UTC()}
@@ -715,7 +750,7 @@ func (m *videoStudioManager) processGenerate(ctx context.Context, svc *desktop.S
 		return nil, nil, err
 	}
 	asset.ID, asset.Name, asset.Path = assetID, name, mediaPath
-	m.attachPoster(ctx, svc, cfg, job.ProjectID, stageDir, staged, &asset)
+	m.attachPoster(stagingCtx, svc, cfg, job.ProjectID, stageDir, staged, &asset)
 	assetRecord.Asset = asset
 	if err := m.recordMedia(assetRecord); err != nil {
 		m.discardPoster(ctx, svc, job.ProjectID, asset)

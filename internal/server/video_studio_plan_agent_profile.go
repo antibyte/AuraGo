@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"aurago/internal/agent"
+	"aurago/internal/security"
 	"aurago/internal/videostudio/storyplan"
 )
 
@@ -183,10 +184,8 @@ func videoStudioPlanAgentIntent(phase string) string {
 	return "Revise the scene named in the data as the note asks, then finish the plan."
 }
 
-// videoStudioPlanAgentUserMessage is the only user message of a loop. encoding/json escapes angle brackets, so the
-// data cannot close the wrapper.
 func videoStudioPlanAgentUserMessage(phase string, data []byte) string {
-	return videoStudioPlanAgentIntent(phase) + "\n\nPlan data:\n<external_data>\n" + string(data) + "\n</external_data>"
+	return videoStudioPlanAgentIntent(phase) + "\n\nPlan data:\n" + security.IsolateExternalData(string(data))
 }
 
 // videoStudioPlanAgentPacketInput is what the data packet of one loop is built from.

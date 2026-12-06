@@ -162,7 +162,8 @@
         if (!track || track.kind === 'audio') return false;
         const ordered = track.clips.slice().sort((a, b) => a.start - b.start);
         const index = ordered.findIndex(clip => clip.id === clipId), clip = ordered[index], following = ordered[index + 1];
-        if (!clip || !following) return type === 'none' && !!clip && (clip.transition = null, true);
+        if (!clip || !following) return type === 'none' && !!clip && !!clip.transition && (clip.transition = null, true);
+        if (type === 'none' && !clip.transition) return false;
         const target = type === 'none' ? 0 : Math.max(1, Math.round(Number(duration) || 0));
         const shift = clip.start + clip.duration - target - following.start;
         ordered.slice(index + 1).forEach(item => { item.start += shift; });
@@ -408,21 +409,33 @@
             let lo = -Infinity, hi = Infinity;
             if (mode === 'start') {
                 members.forEach(item => {
-                    lo = Math.max(lo, media(item) ? Math.max(-item.start, -room(item)) : -item.start);
+                    const mTrack = clipFor(project, item.id)?.track;
+                    const ordered = mTrack ? mTrack.clips.slice().sort((a, b) => a.start - b.start) : [];
+                    const prev = ordered[ordered.indexOf(item) - 1];
+                    const minStart = prev ? (prev.transition ? prev.start + prev.duration - prev.transition.duration : prev.start + prev.duration) : 0;
+                    lo = Math.max(lo, minStart - item.start, media(item) ? -room(item) : -item.start);
                     hi = Math.min(hi, item.duration - 1);
                 });
             } else {
                 members.forEach(item => {
+                    const mTrack = clipFor(project, item.id)?.track;
+                    const ordered = mTrack ? mTrack.clips.slice().sort((a, b) => a.start - b.start) : [];
+                    const next = ordered[ordered.indexOf(item) + 1];
+                    const maxEnd = next ? (item.transition ? next.start + item.transition.duration : next.start) : max;
                     const a = media(item), speed = speedOf(item);
                     const sourceMax = !a ? max : FX.hasRamp(item) ? FX.maxDurationFor(item, Number(a.duration_frames), item.offset) : Math.floor((Number(a.duration_frames) - 1 - item.offset) / speed + 1e-9) + 1;
                     lo = Math.max(lo, 1 - item.duration);
-                    hi = Math.min(hi, Math.min(sourceMax, max - item.start) - item.duration);
+                    hi = Math.min(hi, maxEnd - (item.start + item.duration), Math.min(sourceMax, max - item.start) - item.duration);
                 });
             }
             const edge = mode === 'start' ? clip.start : clip.start + clip.duration;
             let actual = clamp(delta, lo, hi);
-            const snapped = extra.find(point => Math.abs(point - (edge + actual)) <= snapFrames);
-            if (snapped != null) actual = clamp(snapped - edge, lo, hi);
+            if (snapFrames > 0) {
+                const edges = project.tracks.flatMap(t => t.clips.filter(item => !members.includes(item)).flatMap(item => [item.start, item.start + item.duration]));
+                const nearby = [0, ...edges, ...extra].filter(point => Math.abs(point - (edge + actual)) <= snapFrames);
+                nearby.sort((a, b) => Math.abs(a - (edge + actual)) - Math.abs(b - (edge + actual)));
+                if (nearby.length) actual = clamp(nearby[0] - edge, lo, hi);
+            }
             members.forEach(item => {
                 if (mode === 'start') {
                     const head = media(item) ? FX.headShift(item, actual) : { offset: 0, ramp: null };
@@ -518,7 +531,8 @@
                 return { project, result, peek: right ? right.start : -1 };
             }
             if (drag.op === 'slip') return { project, result: E.slip(project, drag.group && drag.group.length ? drag.group : [anchor.id], delta), peek: anchor.start };
-            const result = E.slide(project, anchor.id, E.snapDelta([anchor.start, anchor.start + anchor.duration], delta, E.snapPoints(before, ownTrack, extra), range)), clip = settled(anchor.id);
+            const slideIds = drag.group && drag.group.length ? drag.group : [anchor.id];
+            const result = E.slide(project, slideIds, E.snapDelta([anchor.start, anchor.start + anchor.duration], delta, E.snapPoints(before, ownTrack.concat(slideIds), extra), range)), clip = settled(anchor.id);
             return { project, result, peek: clip ? clip.start : -1 };
         }
 
@@ -541,7 +555,11 @@
         }
 
         function pointerMove(event) {
-            if (scrub) { options.onFrame(frameAt(scrub.ruler, event.clientX)); return; }
+            if (scrub) {
+                const ruler = scrub.ruler && scrub.ruler.isConnected ? scrub.ruler : root.querySelector('[data-ruler]');
+                if (ruler) { scrub.ruler = ruler; options.onFrame(frameAt(ruler, event.clientX)); }
+                return;
+            }
             if (band) { moveBand(event); return; }
             if (!drag || s().readonly) return;
             if (drag.epoch !== s().projectEpoch || drag.projectId !== s().projectId) {
@@ -622,12 +640,18 @@
                 return;
             }
             if (moved) suppressClick = true;
-            if (event?.type === 'pointercancel' || s().readonly) s().project = before;
-            else if (JSON.stringify(before) !== JSON.stringify(s().project)) options.onChange(type === 'marker' ? 'marker' : 'timeline', before);
+            let changed = false;
+            if (event?.type === 'pointercancel' || s().readonly) {
+                s().project = before;
+                options.onPreviewChange();
+            } else if (JSON.stringify(before) !== JSON.stringify(s().project)) {
+                changed = true;
+                options.onChange(type === 'marker' ? 'marker' : 'timeline', before);
+            }
             // The click after a captured press never reaches the clip (the re-render replaces it), so a press
             // without movement on a clip of a multi-selection selects only that clip (its link group unless Alt) here.
             else if (type === 'move' && !moved && (ids.length > 1 || many)) options.onSelect(clipId, unlinked);
-            if (invalid && options.onInvalid) options.onInvalid(reason);
+            if (!changed && event?.type !== 'pointercancel' && invalid && options.onInvalid) options.onInvalid(reason);
             if (options.onDragEnd) options.onDragEnd();
             render(root, options);
         }

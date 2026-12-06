@@ -163,9 +163,10 @@
         clearTimeout(s.autosaveTimer);
         if (input.matches('[data-text-field="text"]')) found.clip.text = input.value;
         else {
-            const style = found.clip.text_style || (found.clip.text_style = {});
-            style[input.dataset.textStyle] = ['font_size', 'background_opacity'].includes(input.dataset.textStyle) ? Number(input.value) : input.value;
-            if (input.dataset.textStyle === 'background_opacity') updateOutput(input, percentText(Number(input.value) * 100));
+            const style = found.clip.text_style || (found.clip.text_style = {}), name = input.dataset.textStyle;
+            style[name] = ['font_size', 'background_opacity', 'outline_width'].includes(name) ? Number(input.value) : input.value;
+            if (name === 'background_opacity') updateOutput(input, percentText(Number(input.value) * 100));
+            else if (name === 'outline_width') { updateOutput(input, Math.round(Number(input.value)) + ' px'); if (Number(input.value) > 0 && !style.outline_color) style.outline_color = '#000000'; }
         }
         s.dirty = true; s.revision++;
         renderToolbar(s);
@@ -279,7 +280,7 @@
         handle.addEventListener('pointerdown', event => {
             if (event.button !== 0) return;
             start = { y: event.clientY, height: current() };
-            handle.setPointerCapture(event.pointerId);
+            try { handle.setPointerCapture(event.pointerId); } catch (_) { /* synthetic pointer */ }
             handle.classList.add('is-active');
             event.preventDefault();
         }, { signal: s.abort.signal });
@@ -287,6 +288,8 @@
         const end = () => { if (!start) return; start = null; handle.classList.remove('is-active'); writePref(PREF_TIMELINE, Math.round(current())); };
         handle.addEventListener('pointerup', end, { signal: s.abort.signal });
         handle.addEventListener('pointercancel', end, { signal: s.abort.signal });
+        handle.addEventListener('lostpointercapture', end, { signal: s.abort.signal });
+        window.addEventListener('blur', end, { signal: s.abort.signal });
         handle.addEventListener('keydown', event => {
             if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
             event.preventDefault();
@@ -355,9 +358,15 @@
             const found = T().clipFor(s.project, gesture.clipId);
             if (!found || gesture.epoch !== s.projectEpoch) return;
             const dx = (event.clientX - gesture.x) / gesture.w, dy = (event.clientY - gesture.y) / gesture.h, b = gesture.box;
-            let next;
-            if (!gesture.handle) next = I().clampBox({ x: b.x + dx, y: b.y + dy, width: b.width, height: b.height });
-            else {
+            let next, snapX = false, snapY = false;
+            if (!gesture.handle) {
+                let nx = b.x + dx, ny = b.y + dy;
+                if (!event.altKey) {
+                    if (Math.abs((nx + b.width / 2) - 0.5) <= 0.015) { nx = 0.5 - b.width / 2; snapX = true; }
+                    if (Math.abs((ny + b.height / 2) - 0.5) <= 0.015) { ny = 0.5 - b.height / 2; snapY = true; }
+                }
+                next = I().clampBox({ x: nx, y: ny, width: b.width, height: b.height });
+            } else {
                 const east = gesture.handle.includes('e'), south = gesture.handle.includes('s');
                 const ratio = b.height / b.width;
                 let width = clamp(b.width + (east ? dx : -dx), 0.03, 1);
@@ -365,6 +374,12 @@
                 width = Math.min(width, maxWidth);
                 const height = width * ratio;
                 next = I().clampBox({ x: east ? b.x : b.x + b.width - width, y: south ? b.y : b.y + b.height - height, width, height });
+            }
+            const guides = s.q('[data-stage-guides]');
+            if (guides) {
+                guides.hidden = !s.safeGuides && !snapX && !snapY;
+                guides.querySelector('[data-guide-cx]')?.classList.toggle('is-snap', snapX);
+                guides.querySelector('[data-guide-cy]')?.classList.toggle('is-snap', snapY);
             }
             liveValues(s, found, touchedBox(gesture, gesture.box, next), gesture);
             s.preview.seek(s.frame);
@@ -376,6 +391,12 @@
             gesture = null;
             s.timelineDragging = false; s.transformDrag = false;
             box.classList.remove('is-dragging');
+            const guides = s.q('[data-stage-guides]');
+            if (guides) {
+                guides.hidden = !s.safeGuides;
+                guides.querySelector('[data-guide-cx]')?.classList.remove('is-snap');
+                guides.querySelector('[data-guide-cy]')?.classList.remove('is-snap');
+            }
             if (epoch !== s.projectEpoch || projectId !== s.projectId) return;
             if (event.type === 'pointercancel') { s.project = hydrateProject(s, before); renderUI(s); }
             else if (JSON.stringify(before) !== JSON.stringify(s.project)) recordChange(s, 'transform', before);

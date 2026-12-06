@@ -4253,9 +4253,26 @@ buttons and menu popovers remain excluded from those gestures.
   optional sixth argument `onFailed(error, job)`, called when polling rejects (including a 404); the board passes `lost`
   to unlock the scene. Hiding the board (`board.hidden`) pauses its `<audio>` players. `renderJobs` calls
   `VideoStudioPlan.jobsChanged(s)` after every job list change, which runs `refreshNarration`; the 412 narration-only
-  rebase is in `save()`. Strings: `videoStudio.voiceover.*` and `videoStudio.plan.voice*`. Checks:
+  rebase is in `save()`. Plan mode also maintains a bounded undo/redo stack (up to 30 snapshots across structural edits,
+  selects, and coalesced field typing) with bar controls (`[data-plan-action="undo|redo|save"]`) and `Ctrl+S` immediate
+  flush. Strings: `videoStudio.voiceover.*` and `videoStudio.plan.*`. Checks:
   `go test ./ui -run '(?i)DesktopVideoStudioVoiceoverStrings' -count=1` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlanVoiceoverBrowser' -count=1 -timeout 15m`.
+- Audit hardening & studio UX additions:
+  - WebGL compositor uses a bounded global LRU target pool (`16` targets / `128 MiB`) and clears custom LUTs on restore;
+    preview sync ramps WebAudio gain via `setTargetAtTime` (falling back to direct `.gain.value` on test stubs) and
+    pre-seeks `near` video elements when ready.
+  - Export modal sends `quality` (`draft`..`master`), `audio_bitrate` (`128k`..`320k`), `normalize_audio` (`-14 LUFS`), and
+    `audio_only` (`.m4a` download); `P.exportCompositeFrame` (`[data-action="export-frame"]`) starts `frame_export` PNG renders;
+    error mapping includes `budget_blocked`, `request_too_large`, `no_audio`, and `frame_export_failed`.
+  - Text overlays support `outline_color`/`outline_width` in canonical `text_style` (`OutlineColor`/`OutlineWidth`); range
+    comparison adds interactive split wipe (`data-range-view="split"`, `[data-range-wipe]`); effects library adds live
+    search (`s.fxSearch`, updating `[data-effects-groups]` in live DOM and falling back to full host writes on stub DOMs);
+    stage adds toggleable safe-area/center snap guides (`[data-action="safe-guides"]`, `[data-stage-guides]`); sliders carry
+    `data-default` for double-click reset; `VideoStudioEdit.slide` accepts linked clip arrays across tracks; Media Bin adds
+    multi-select (`s.selectedAssets`, `[data-media-batch]`) and `Enter` key placement; shortcuts include `Ctrl+S` (save),
+    `Ctrl+Y` (redo), and keyframe strip `Ctrl+C`/`Ctrl+V`. Checks:
+    `go test ./ui -run '(?i)DesktopVideoStudio|TestVideoStudio' -count=1` and `node --check ui/js/desktop/apps/video-studio*.js`.
 
 ### Mission Control contract
 

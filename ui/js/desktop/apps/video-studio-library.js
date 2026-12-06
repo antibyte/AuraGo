@@ -138,7 +138,9 @@
             return `<button type="button" data-action="media-view" data-view="${view}" aria-pressed="${(s.mediaView === 'list') === (view === 'list')}" aria-label="${esc(s, label)}" title="${esc(s, label)}">${icon(view, 14)}<span>${esc(s, label)}</span></button>`;
         };
         const action = (name, iconName, key, fallback) => `<button type="button" class="vs-icon-button" data-action="${name}" title="${esc(s, tr(s, key, fallback))}" aria-label="${esc(s, tr(s, key, fallback))}" ${s.readonly ? 'disabled' : ''}>${icon(iconName, 15)}</button>`;
-        redraw(host, `<nav class="vs-breadcrumb" aria-label="${esc(s, root)}"><button type="button" data-folder="" ${trail.length ? '' : 'aria-current="page"'}>${esc(s, root)}</button>${crumbs}</nav><div class="vs-media-bar-actions"><div class="vs-segmented" role="group" aria-label="${esc(s, tr(s, 'mediaView', 'View'))}">${viewButton('grid')}${viewButton('list')}</div>${action('new-folder', 'folder', 'newFolder', 'New folder')}${action('remove-unused', 'trash', 'removeUnused', 'Remove unused media')}</div>`);
+        const selectedIds = s.selectedAssets instanceof Set ? Array.from(s.selectedAssets).filter(id => s.project.assets.some(a => a.id === id)) : [];
+        const batch = selectedIds.length > 1 ? `<div class="vs-media-batch" data-media-batch><span>${esc(s, trCount(s, 'mediaSelectedCount', selectedIds.length, '1 selected', '{{count}} selected'))}</span><button type="button" class="vs-chip-button" data-action="media-batch-add"${s.readonly ? ' disabled' : ''}>${icon('plus', 13)}<span>${esc(s, tr(s, 'addToTimeline', 'Add at the playhead'))}</span></button><button type="button" class="vs-chip-button" data-action="media-batch-move"${s.readonly ? ' disabled' : ''}>${icon('folder', 13)}<span>${esc(s, tr(s, 'moveToFolder', 'Move to folder…'))}</span></button><button type="button" class="vs-chip-button vs-danger" data-action="media-batch-remove"${s.readonly ? ' disabled' : ''}>${icon('trash', 13)}<span>${esc(s, tr(s, 'removeMedia', 'Remove media…'))}</span></button><button type="button" class="vs-icon-button" data-action="media-batch-clear" aria-label="${esc(s, tr(s, 'close', 'Close'))}" title="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 13)}</button></div>` : '';
+        redraw(host, `<nav class="vs-breadcrumb" aria-label="${esc(s, root)}"><button type="button" data-folder="" ${trail.length ? '' : 'aria-current="page"'}>${esc(s, root)}</button>${crumbs}</nav><div class="vs-media-bar-actions"><div class="vs-segmented" role="group" aria-label="${esc(s, tr(s, 'mediaView', 'View'))}">${viewButton('grid')}${viewButton('list')}</div>${action('new-folder', 'folder', 'newFolder', 'New folder')}${action('remove-unused', 'trash', 'removeUnused', 'Remove unused media')}</div>${batch}`);
     }
     // In the list view an upload is a table row: the progress thumbnail is decoration, name and state are its cells.
     function uploadCard(s, key, item, list) {
@@ -176,7 +178,7 @@
         const kindIcon = kindIconOf(asset);
         const duration = durationLabel(s, asset);
         const style = poster ? ` style="background-image:url('${esc(s, poster)}')"` : '';
-        const selected = s.selectedAssetId === asset.id ? ' is-selected' : '';
+        const selected = (s.selectedAssetId === asset.id || (s.selectedAssets instanceof Set && s.selectedAssets.has(asset.id))) ? ' is-selected' : '';
         return `<article class="vs-asset vs-asset-${esc(s, asset.kind || 'pending')}${used ? ' is-used' : ''}${selected}" draggable="${!s.readonly && ready}" data-asset-id="${esc(s, asset.id)}" tabindex="0" title="${esc(s, asset.name)}"><span class="vs-asset-thumb"${style}>${poster ? '' : icon(kindIcon, 22, 'vs-icon' + (ready ? '' : ' vs-spin'))}${duration ? `<span class="vs-asset-badge">${esc(s, duration)}</span>` : ''}${used ? `<span class="vs-asset-used" title="${esc(s, tr(s, 'inTimeline', 'In the timeline'))}">${icon('check', 11)}</span>` : ''}${proxyBadge(s, asset)}</span><span class="vs-asset-name">${esc(s, asset.name)}</span><span class="vs-asset-meta">${icon(kindIcon === 'spinner' ? 'clock' : kindIcon, 12)}${esc(s, assetKindLabel(s, asset))}</span>${addButton(s, asset, ready)}</article>`;
     }
     function listRow(s, asset, used, usage) {
@@ -185,7 +187,7 @@
         const style = poster ? ` style="background-image:url('${esc(s, poster)}')"` : '';
         const kindIcon = kindIconOf(asset);
         const cells = [asset.name, durationLabel(s, asset), resolutionLabel(asset), frameRateLabel(asset), asset.codec || '', formatBytes(asset.size_bytes, P.uiLocale()), String(usage.get(asset.id) || 0)];
-        const selected = s.selectedAssetId === asset.id ? ' is-selected' : '';
+        const selected = (s.selectedAssetId === asset.id || (s.selectedAssets instanceof Set && s.selectedAssets.has(asset.id))) ? ' is-selected' : '';
         return `<div class="vs-asset vs-asset-row vs-asset-${esc(s, asset.kind || 'pending')}${used ? ' is-used' : ''}${selected}" role="row" draggable="${!s.readonly && ready}" data-asset-id="${esc(s, asset.id)}" tabindex="0" title="${esc(s, asset.name)}"><span class="vs-asset-thumb vs-asset-thumb-small" aria-hidden="true"${style}>${poster ? '' : icon(kindIcon, 14, 'vs-icon' + (ready ? '' : ' vs-spin'))}</span>${cells.map((value, index) => `<span class="vs-asset-cell${index === 0 ? ' vs-asset-cell-name' : ''}" role="cell" data-column="${LIST_COLUMNS[index]}">${esc(s, value)}${index === 0 ? proxyBadge(s, asset) : ''}</span>`).join('')}<span class="vs-asset-cell-add" role="cell">${addButton(s, asset, ready)}</span></div>`;
     }
     // The list header row: one column header per sort column, each holding its sort button. Only the sorted column
@@ -213,6 +215,10 @@
         if (!root) return;
         renderFilters(s);
         if (s.project) s.mediaFolder = existingFolder(s);
+        if (s.selectedAssets instanceof Set) {
+            const valid = new Set(s.project ? s.project.assets.map(a => a.id) : []);
+            Array.from(s.selectedAssets).forEach(id => { if (!valid.has(id)) s.selectedAssets.delete(id); });
+        }
         renderMediaBar(s);
         if (!s.project) { root.innerHTML = `<div class="vs-empty-media">${icon('project', 28)}<strong>${esc(s, tr(s, 'noProject', 'No project'))}</strong><small>${esc(s, tr(s, 'createProjectFirst', 'Create a project before importing media.'))}</small></div>`; s.q('[data-asset-count]').textContent = ''; return; }
         const folders = F();

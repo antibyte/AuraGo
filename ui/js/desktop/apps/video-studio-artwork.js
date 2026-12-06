@@ -81,7 +81,9 @@
         const wrapped = String(text || ' ').split(/\r?\n/).slice(0, 8).flatMap(line => wrapCanvasText(measure, line, maxWidth));
         const lineHeight = size * 1.2;
         const background = Number(style.background_opacity || 0) > 0;
-        const padX = Math.round(size * (background ? 0.5 : 0.25)), padY = Math.round(size * (background ? 0.3 : 0.2));
+        const outlineWidth = clamp(Number(style.outline_width || 0), 0, 32);
+        const outlineColor = /^#[0-9a-f]{6}$/i.test(String(style.outline_color || '')) ? style.outline_color : '#000000';
+        const padX = Math.round(size * (background ? 0.5 : 0.25) + outlineWidth), padY = Math.round(size * (background ? 0.3 : 0.2) + outlineWidth);
         const textWidth = Math.max(1, ...wrapped.map(line => measure.measureText(line).width));
         const canvas = document.createElement('canvas');
         canvas.width = Math.ceil(Math.min(W, textWidth + padX * 2)); canvas.height = Math.ceil(Math.min(H, wrapped.length * lineHeight + padY * 2));
@@ -90,8 +92,22 @@
         ctx.font = font; ctx.textBaseline = 'middle';
         ctx.textAlign = ['left', 'right'].includes(style.alignment) ? style.alignment : 'center';
         const x = style.alignment === 'left' ? padX : style.alignment === 'right' ? canvas.width - padX : canvas.width / 2;
+        const maxDrawWidth = Math.max(1, canvas.width - padX * 2);
         ctx.fillStyle = style.color || '#fff'; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = Math.max(2, size * 0.08);
-        wrapped.forEach((line, index) => ctx.fillText(line, x, padY + lineHeight * (index + 0.5), canvas.width - padX * 2));
+        wrapped.forEach((line, index) => {
+            const y = padY + lineHeight * (index + 0.5);
+            if (outlineWidth > 0) {
+                ctx.save();
+                ctx.shadowColor = 'transparent';
+                ctx.lineJoin = 'round';
+                ctx.miterLimit = 2;
+                ctx.lineWidth = outlineWidth * 2;
+                ctx.strokeStyle = outlineColor;
+                ctx.strokeText(line, x, y, maxDrawWidth);
+                ctx.restore();
+            }
+            ctx.fillText(line, x, y, maxDrawWidth);
+        });
         return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve({ file: new File([blob], 'title-' + Date.now() + '.png', { type: 'image/png' }), width: canvas.width, height: canvas.height }) : reject(new Error('canvas_export_failed')), 'image/png'));
     }
     function wrapCanvasText(ctx, text, maxWidth) {

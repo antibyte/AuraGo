@@ -334,21 +334,21 @@ void main() {
     const BLUR = PASS_HEAD + `uniform vec2 u_direction;
 uniform float u_sigma;
 uniform int u_radius;
-vec4 premultiplied(vec2 uv) {
-    vec4 colour = texture(u_source, uv);
+vec4 premulFetch(ivec2 pos, ivec2 size) {
+    vec4 colour = texelFetch(u_source, clamp(pos, ivec2(0), size - 1), 0);
     return vec4(colour.rgb * colour.a, colour.a);
 }
 void main() {
     float k = -0.5 / (u_sigma * u_sigma);
-    vec4 sum = premultiplied(v_uv);
+    ivec2 size = textureSize(u_source, 0);
+    ivec2 coord = clamp(ivec2(floor(v_uv * vec2(size))), ivec2(0), size - 1);
+    ivec2 stepPx = ivec2(round(u_direction * vec2(size)));
+    vec4 sum = premulFetch(coord, size);
     float total = 1.0;
-    for (int i = 1; i <= 128; i += 2) {
+    for (int i = 1; i <= 128; i++) {
         if (i > u_radius) break;
-        float w0 = exp(k * float(i * i));
-        float w1 = i + 1 <= u_radius ? exp(k * float((i + 1) * (i + 1))) : 0.0;
-        float w = w0 + w1;
-        vec2 offset = u_direction * ((float(i) * w0 + float(i + 1) * w1) / w);
-        sum += (premultiplied(v_uv + offset) + premultiplied(v_uv - offset)) * w;
+        float w = exp(k * float(i * i));
+        sum += (premulFetch(coord + stepPx * i, size) + premulFetch(coord - stepPx * i, size)) * w;
         total += 2.0 * w;
     }
     vec4 blurred = sum / total;

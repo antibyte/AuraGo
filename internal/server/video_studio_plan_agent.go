@@ -15,6 +15,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/llm"
 	"aurago/internal/memory"
+	"aurago/internal/security"
 	"aurago/internal/tools"
 	"aurago/internal/uid"
 	"aurago/internal/videostudio/storyplan"
@@ -156,11 +157,27 @@ type videoStudioPlanAgents struct {
 	s   *Server
 	now func() time.Time
 
-	mu    sync.Mutex
-	jobs  map[string]*videoStudioPlanAgentJob
-	last  map[string]videoStudioPlanAgentStatus
-	day   string // local date of count
-	count int    // accepted starts on day
+	mu     sync.Mutex
+	jobs   map[string]*videoStudioPlanAgentJob
+	last   map[string]videoStudioPlanAgentStatus
+	day    string // local date of count
+	count  int    // accepted starts on day
+	closed bool
+	wg     sync.WaitGroup
+}
+
+func (s *Server) cancelVideoStudioPlanAgents() {
+	if s == nil {
+		return
+	}
+	s.videoStudioPlanAgents().CancelAll()
+}
+
+func (s *Server) shutdownVideoStudioPlanAgents() {
+	if s == nil {
+		return
+	}
+	s.videoStudioPlanAgents().Shutdown()
 }
 
 // videoStudioPlanAgents returns the job manager of the server, created on first use.
@@ -185,6 +202,9 @@ func (m *videoStudioPlanAgents) Start(req videoStudioPlanAgentRequest) (videoStu
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.closed {
+		return videoStudioPlanAgentStatus{}, errVideoStudioPlanAgentUnavailable
+	}
 	if m.jobs[req.ProjectID] != nil {
 		return videoStudioPlanAgentStatus{}, errVideoStudioPlanAgentBusy
 	}
@@ -213,6 +233,7 @@ func (m *videoStudioPlanAgents) Start(req videoStudioPlanAgentRequest) (videoStu
 	j := &videoStudioPlanAgentJob{m: m, req: req, id: uid.New(), route: route, cfg: cfg, logger: logger, cancel: cancel, status: status}
 	m.jobs[req.ProjectID] = j
 	m.count++
+	m.wg.Add(1)
 	go j.run(runCtx, jobCtx, release)
 	return status, nil
 }
@@ -248,6 +269,54 @@ func (m *videoStudioPlanAgents) Running(projectID string) bool {
 	return m.jobs[projectID] != nil
 }
 
+// CancelProject cancels any running job of projectID and forgets its stored status.
+func (m *videoStudioPlanAgents) CancelProject(projectID string) {
+	m.mu.Lock()
+	j := m.jobs[projectID]
+	delete(m.last, projectID)
+	m.mu.Unlock()
+	if j != nil {
+		j.deleted.Store(true)
+		j.stopped.Store(true)
+		j.cancel()
+	}
+}
+
+// CancelAll cancels all currently running plan agent jobs.
+func (m *videoStudioPlanAgents) CancelAll() {
+	m.mu.Lock()
+	running := make([]*videoStudioPlanAgentJob, 0, len(m.jobs))
+	for _, j := range m.jobs {
+		running = append(running, j)
+	}
+	m.mu.Unlock()
+	for _, j := range running {
+		j.stopped.Store(true)
+		j.cancel()
+	}
+}
+
+// Shutdown refuses new jobs, cancels all running jobs, and waits for them to unwind before Desktop storage closes.
+func (m *videoStudioPlanAgents) Shutdown() {
+	m.mu.Lock()
+	m.closed = true
+	running := make([]*videoStudioPlanAgentJob, 0, len(m.jobs))
+	for _, j := range m.jobs {
+		running = append(running, j)
+	}
+	m.mu.Unlock()
+	for _, j := range running {
+		j.stopped.Store(true)
+		j.cancel()
+	}
+	done := make(chan struct{})
+	go func() { m.wg.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+	}
+}
+
 // finish replaces the running job by its final status.
 func (m *videoStudioPlanAgents) finish(j *videoStudioPlanAgentJob, status videoStudioPlanAgentStatus) {
 	m.mu.Lock()
@@ -255,7 +324,9 @@ func (m *videoStudioPlanAgents) finish(j *videoStudioPlanAgentJob, status videoS
 	if m.jobs[j.req.ProjectID] == j {
 		delete(m.jobs, j.req.ProjectID)
 	}
-	m.last[j.req.ProjectID] = status
+	if !m.closed && !j.deleted.Load() {
+		m.last[j.req.ProjectID] = status
+	}
 }
 
 // videoStudioPlanAgentJob is one running planning job. Prose never leaves it: the broker withholds the model's
@@ -273,6 +344,7 @@ type videoStudioPlanAgentJob struct {
 	mem    *memory.SQLiteMemory
 
 	stopped atomic.Bool
+	deleted atomic.Bool
 
 	mu      sync.Mutex
 	status  videoStudioPlanAgentStatus
@@ -308,22 +380,27 @@ func (j *videoStudioPlanAgentJob) modelStatus() string {
 
 // run is the job goroutine. Whatever happens, the plan goes to review and the manager gets the final status.
 func (j *videoStudioPlanAgentJob) run(runCtx, jobCtx context.Context, release context.CancelFunc) {
+	defer j.m.wg.Done()
 	defer release()
 	defer j.cancel()
+	defer func() {
+		if j.mem != nil {
+			_ = j.mem.Close()
+		}
+		j.m.finish(j, j.close(runCtx, jobCtx))
+	}()
 	if err := j.open(jobCtx); err != nil {
 		if jobCtx.Err() == nil {
 			j.logger.Warn("[Video Studio] The plan agent could not open its plan", "project_id", j.req.ProjectID, "error", err)
 			j.noteFailure(videoStudioPlanAgentErrConflict)
 		}
-	} else {
-		if j.req.Mode == agent.VideoStudioPlanModeRevise {
-			j.requirePhase(jobCtx, agent.VideoStudioPlanPhaseRevise)
-		} else {
-			j.runCreate(jobCtx)
-		}
-		_ = j.mem.Close()
+		return
 	}
-	j.m.finish(j, j.close(runCtx, jobCtx))
+	if j.req.Mode == agent.VideoStudioPlanModeRevise {
+		j.requirePhase(jobCtx, agent.VideoStudioPlanPhaseRevise)
+	} else {
+		j.runCreate(jobCtx)
+	}
 }
 
 // open binds the studio to the project and marks the plan as being planned.
@@ -508,7 +585,7 @@ func (j *videoStudioPlanAgentJob) hooks() *agent.ExecutionHooks {
 			if !strings.HasPrefix(tc.Action, agent.VideoStudioPlanToolPrefix) {
 				return "", false
 			}
-			return "Tool Output: " + string(j.studio.Call(ctx, tc)), true
+			return "Tool Output: " + security.IsolateExternalData(string(j.studio.Call(ctx, tc))), true
 		},
 		AfterResponse: func(usage openai.Usage) error {
 			j.mu.Lock()

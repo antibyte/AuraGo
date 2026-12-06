@@ -18,7 +18,7 @@ const (
 // rate is 2.2 words per second for German, 2.5 for English and 2.3 for every other language. The language is matched
 // by its first two letters, case-insensitive ("de-AT" counts as German).
 func WordBudget(language string, useSeconds float64) int {
-	if useSeconds <= 0 {
+	if math.IsNaN(useSeconds) || math.IsInf(useSeconds, 0) || useSeconds <= 0 {
 		return 0
 	}
 	rate := wordsPerSecondOther
