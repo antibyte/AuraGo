@@ -5,14 +5,13 @@ Import mips
 Import trig
 
 Const MAXSTEPS = 255
-Const STEPGROW = 0.04
 Const MAXDIST = 450
 Const FOGSTART = 90
 Const VSCALE = 40
 Const FOGR = 184
 Const FOGG = 208
 Const FOGB = 230
-Const FIXED = 4096
+Const FIXED = MIPFIX
 
 ' The picture is either 320 x 200 (drawn at scale 2) or 640 x 400 (scale 1).
 Public Dim view As Integer
@@ -34,42 +33,67 @@ Dim stInv(255) As Double
 Dim stFog(255) As Integer
 Dim stLvl(255) As Integer
 Dim stQ(255) As Integer
+Dim gS(4) As Integer
+Dim gLvl(4) As Integer
+Dim gHi(4) As Integer
 Dim stShim(255) As Integer
+Dim stBlend(255) As Integer
 
-' InitRender makes the picture and precomputes the depth steps: their spacing
-' grows with distance (coarser far away), the fog fades to full at MAXDIST, and
-' each step gets the mip level whose cells are about as big as the step.
+' InitRender makes the pictures and the shimmer table.
 Public Sub InitRender()
-    Dim i, lv As Integer
-    Dim z, f, sp, q As Double
+    Dim i As Integer
     viewLo = CreateImage(320, 200)
     viewHi = CreateImage(640, 400)
     SetResolution 0
     For i = 0 To 31
         shim(i) = Abs(i - 16) - 8
     Next
+    For i = 0 To 4
+        gS(i) = 1
+        gLvl(i) = i
+    Next
+    gS(1) = 2
+    gS(2) = 4
+    gS(3) = 8
+    gS(4) = 16
+    gHi(0) = 20
+    gHi(1) = 48
+    gHi(2) = 104
+    gHi(3) = 216
+    gHi(4) = MAXDIST
+End Sub
+
+' BuildSteps lays out the depth steps for this frame. Five groups with spacing
+' 1, 2, 4, 8 and 16 cells, each on the mip level of its spacing. The steps sit
+' on multiples of the spacing in world distance (travel + z), so in straight
+' flight every step samples the same world points each frame and the shading
+' terraces stay on the land. The fog comes from each step's real z.
+Sub BuildSteps(travel As Double)
+    Dim g, i, m As Integer
+    Dim z, s, f As Double
     z = 1
     i = 0
-    Do While z < MAXDIST And i < MAXSTEPS
-        sp = 0.8 + z * STEPGROW
-        stZ(i) = z
-        stInv(i) = VSCALE / z
-        lv = 0
-        q = 1
-        Do While lv < 4 And q < sp * 0.75
-            lv += 1
-            q = q * 2
+    For g = 0 To 4
+        s = gS(g)
+        m = CInt(Int((travel + z) / s))
+        If m * s < travel + z Then m += 1
+        z = m * s - travel
+        Do While z < gHi(g) And i < MAXSTEPS
+            stZ(i) = z
+            stInv(i) = VSCALE / z
+            stLvl(i) = gLvl(g)
+            stQ(i) = gS(g)
+            stBlend(i) = 0
+            If g < 4 And z > gHi(g) * 0.85 Then stBlend(i) = CInt(64 * (z - gHi(g) * 0.85) / (gHi(g) * 0.15))
+            stShim(i) = Max(0, CInt(16 - z * 0.16))
+            f = (z - FOGSTART) / (MAXDIST * 0.92 - FOGSTART)
+            If f < 0 Then f = 0
+            If f > 1 Then f = 1
+            stFog(i) = CInt(Int(256 * f * (2 - f)))
+            z += s
+            i += 1
         Loop
-        stLvl(i) = lv
-        stQ(i) = CInt(q)
-        stShim(i) = Max(0, CInt(16 - z * 0.16))
-        f = (z - FOGSTART) / (MAXDIST * 0.92 - FOGSTART)
-        If f < 0 Then f = 0
-        If f > 1 Then f = 1
-        stFog(i) = CInt(Int(256 * f * (2 - f)))
-        z = z + sp
-        i += 1
-    Loop
+    Next
     stepCount = i
 End Sub
 
@@ -149,12 +173,13 @@ End Function
 ' DrawView renders one frame: camera (cx, cy) on the wrapping map, height cz,
 ' heading ang in radians, horizon row hor0 (a Double, in 320 x 200 rows) and a
 ' frame counter for the shimmer. Every pixel is written exactly once. Every
-' sample is bilinear (6-bit fractions) on the mip level of its depth step.
-Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor0 As Double, frame As Integer)
+' sample is bilinear (6-bit fractions) on the mip level of its depth step; near
+' the end of a group it fades into the next level (trilinear).
+Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor0 As Double, travel As Double, frame As Integer)
     Dim fx, fy, z, inv, sunF, sunR, cz16, hor As Double
     Dim k, c, y, idx, hh16, yt, col, r, g, b, fog, px, py, dx, dy, ph, sx, sy As Integer
     Dim ix, iy, jx, jy, fxq, fyq, w0, w1, w2, w3, c0, c1, c2, c3 As Integer
-    Dim lv, q, off, dm, mask, dI, dF, bias, sh As Integer
+    Dim lv, bt, q, off, dm, mask, dI, dF, bias, sh As Integer
     Dim sunOn As Boolean
     fx = Sine(ang)
     fy = Cosine(ang)
@@ -170,6 +195,7 @@ Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor
         sy = CInt(hor - 48 * rs / sunF)
     End If
     MakeSkyRows hor
+    BuildSteps travel
     For c = 0 To resW - 1
         yBuf(c) = resH
     Next
@@ -179,6 +205,7 @@ Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor
         fog = stFog(k)
         sh = stShim(k)
         lv = stLvl(k)
+        bt = stBlend(k)
         off = mipOff(lv)
         q = stQ(k)
         dm = 256 \ q
@@ -206,6 +233,7 @@ Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor
             c2 = off + ix + jy
             c3 = off + jx + jy
             hh16 = (hgt(idx) * w0 + hgt(c1) * w1 + hgt(c2) * w2 + hgt(c3) * w3) \ 256
+            If bt > 0 Then hh16 += (MipH(px + bias, py + bias, lv + 1) - hh16) * bt \ 64
             yt = CInt(hor + (cz16 - hh16) * inv)
             If yt < yBuf(c) Then
                 c0 = cmap(idx)
@@ -215,6 +243,12 @@ Public Sub DrawView(cx As Double, cy As Double, cz As Double, ang As Double, hor
                 r = ((c0 \ 65536) * w0 + (c1 \ 65536) * w1 + (c2 \ 65536) * w2 + (c3 \ 65536) * w3) \ 4096
                 g = (((c0 \ 256) And 255) * w0 + ((c1 \ 256) And 255) * w1 + ((c2 \ 256) And 255) * w2 + ((c3 \ 256) And 255) * w3) \ 4096
                 b = ((c0 And 255) * w0 + (c1 And 255) * w1 + (c2 And 255) * w2 + (c3 And 255) * w3) \ 4096
+                If bt > 0 Then
+                    c0 = MipColour()
+                    r += ((c0 \ 65536) - r) * bt \ 64
+                    g += (((c0 \ 256) And 255) - g) * bt \ 64
+                    b += ((c0 And 255) - b) * bt \ 64
+                End If
                 If sh > 0 And hh16 = WATERLEVEL * 16 Then
                     ph = shim((((ix + (iy \ dm) * 2) * q) \ 4 + frame \ 3) And 31) * sh \ 16
                     r = Clamp255(r + ph)

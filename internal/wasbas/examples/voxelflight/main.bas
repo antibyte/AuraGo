@@ -24,6 +24,7 @@ Dim groundSm As Double
 Dim horizon As Double = 96
 Dim lastZ As Double
 Dim vzSm As Double
+Dim travel As Double
 Dim frame As Integer
 Dim lastTick As Integer
 Dim fps As Double = 60
@@ -61,6 +62,7 @@ Sub Fly()
     If KeyDown(KEY_S) Then speed = Max(SPEEDMIN, speed - 0.02)
     fx = Sine(heading)
     fy = Cosine(heading)
+    travel += speed
     camX += fx * speed
     camY += fy * speed
     WrapCamera
@@ -113,7 +115,7 @@ Do
     If KeyHit(KEY_1) Then SetResolution 0
     If KeyHit(KEY_2) Then SetResolution 1
     Fly
-    DrawView camX, camY, camZ, heading, horizon, frame
+    DrawView camX, camY, camZ, heading, horizon, travel, frame
     DrawSprite view, 320, 200, 0, viewScale
     Hud
     frame += 1
