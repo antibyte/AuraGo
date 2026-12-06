@@ -168,6 +168,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 			auditTest.state.bootstrap.settings['appearance.theme'] = theme;
 			auditTest.applyDesktopSettings();
 			auditTest.refreshSpacesForViewport();
+			document.querySelector('.forma-workbench').scrollTop = 0;
 		}`, tc.theme)
 		page.MustWait(`() => {
 			const studio = document.querySelector('.forma-studio');

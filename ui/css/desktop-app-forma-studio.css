@@ -284,13 +284,14 @@ body[data-scheme="light"] .forma-empty { color: #293948; }
 .forma-history button { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
 
 @container forma-studio (max-width: 670px) {
-    .forma-workbench { display: flex; flex-direction: column-reverse; overflow: auto; }
+    .forma-workbench { display: flex; flex-direction: column; overflow: auto; }
     .forma-preview { flex: 1 0 295px; }
-    .forma-library { flex: none; padding: 8px; border-inline-end: 0; border-top: 1px solid var(--forma-line); }
+    .forma-library { order: 1; flex: none; padding: 8px; border-inline-end: 0; border-top: 1px solid var(--forma-line); }
     .forma-library-top { grid-template-columns: auto auto minmax(0, 1fr); }
     .forma-library input { grid-column: auto; }
     .forma-models { display: flex; overflow: auto; padding: 2px; }
     .forma-studio .forma-model-card { flex: 0 0 154px; }
+    .forma-materials { flex: 1 1 100%; flex-wrap: wrap; max-height: 60px; }
 }
 
 @container forma-studio (max-width: 375px) {
