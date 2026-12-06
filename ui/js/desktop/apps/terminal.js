@@ -13,12 +13,9 @@
     // C64 sessions (Contract C): black screen, cursor and border in C64 light blue (colour 14, the power-on text).
     const C64_THEME = { background: '#000000', cursor: '#706DEB', cursorAccent: '#000000' };
     const C64_BORDER = '#706DEB';
-    // Written once, right before the first board byte of a C64 call: the server's PETSCII engine owns the 40x25
-    // screen from then on and its model starts blank with the cursor at row 25, column 1. The coordinator writes its
-    // own lines (dial, CONNECT, key hint) only before this point and nothing during the call.
+    // Clear the 40x25 screen before the first board byte. The PETSCII engine then owns the screen.
     const C64_FRESH_SCREEN = '\x1b[0m\x1b[2J\x1b[25;1H';
-    // After CONNECT of a C64 call the Telnet notice and the key hint stay readable this long: board output waits
-    // (queued) until then, a key (also a colour key) or a full queue.
+    // Hold board output for the C64 hints until this delay, a key or a full queue ends the hold.
     const C64_HINT_HOLD_MS = 2000;
     // Normal screen buffer, then DECSTR (attributes, cursor, scroll region, wrap, insert, focus and paste
     // reporting) and mouse reporting off: after a session only real keys reach the result prompt.
@@ -59,14 +56,12 @@
         }).join('');
     }
 
-    // Retro-Net needs every module of Contracts C and E, including the shared TerminalText helpers and the geometry.
     function retroNetModulesLoaded() {
         return !!(window.TerminalText && window.TerminalModem && window.TerminalRetroNetDirectory &&
             window.TerminalRetroNetSession && window.TerminalRetroNetEntries && window.TerminalGeometry);
     }
 
-    // Interpolates {{name}} itself: ctx.t() is called without params, so `$` in server text (host-key type and
-    // fingerprint) is never a replacement pattern of the shared t().
+    // Interpolate literally so `$` in a server fingerprint is never a replacement pattern.
     function translate(ctx, key, params) {
         let text = String(ctx.t(key));
         Object.keys(params || {}).forEach(function (name) {
@@ -75,8 +70,6 @@
         return text;
     }
 
-    // Text the coordinator writes itself reaches xterm without control characters (Retro-Net only,
-    // so the shared TerminalText module is loaded whenever this runs).
     function plain(text) {
         return window.TerminalText.printable(text);
     }
@@ -196,8 +189,7 @@
             if (gridReadout && term) gridReadout.textContent = term.cols + '×' + term.rows;
         }
 
-        // Modern follows the desktop theme: its own dark background, accent cursor, and the same background behind
-        // the grid (the screen, and the bars around a pinned grid).
+        // Modern follows the desktop theme on the screen and around the pinned grid.
         function modernLook(live, force) {
             if (!term) return;
             if (root.getAttribute('data-terminal-style') !== 'modern') {
@@ -228,7 +220,6 @@
             return Object.assign({}, profile, { theme: Object.assign({}, profile.theme, { background: C64_BORDER }) });
         }
 
-        // The fit of the current geometry: the fit addon, or the pinned grid's font fit.
         function refitScreen() {
             if (geometry) geometry.refit();
             else if (fit && typeof fit.fit === 'function') fit.fit();
@@ -419,14 +410,12 @@
             }
         }
 
-        // The PTY starts at the server's default size and follows the xterm grid from here. The directory
-        // and Retro-Net sessions keep their own grids and never send a resize frame.
+        // Only the shell follows the xterm grid. Retro-Net keeps its own dimensions.
         function shellResize() {
             if (!term || mode !== 'shell' || !ws || ws.readyState !== WebSocket.OPEN) return;
             ws.send(JSON.stringify({ type: 'resize', cols: term.cols, rows: term.rows }));
         }
 
-        // Today's Code Studio shell socket; the only WebSocket this file creates.
         function openShell() {
             leaveDirectory();
             stopRetro();
@@ -454,7 +443,6 @@
                     return;
                 }
                 const text = String(event.data);
-                // The fallback's marker is protocol, not output: written into the screen it would read as garbage.
                 if (text === LINE_MODE_MESSAGE) return;
                 term.write(text);
             };
