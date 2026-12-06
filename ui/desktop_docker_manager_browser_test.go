@@ -449,13 +449,15 @@ func TestDesktopDockerManagerBrowser(t *testing.T) {
 
 	// Stacks section (the default): own stacks by name, the external project and the single containers, each group with its
 	// rows. A host that must be prepared explains itself in a card, one that cannot be reached in the banner above the list.
-	page.MustWait(`()=>document.querySelectorAll('.dm-srow-main[data-stack-key]').length===2`)
+	page.MustWait(`()=>document.querySelectorAll('.dm-srow-main[data-stack-key]').length===2
+		&& !!document.querySelector('[data-host-card="h_nas"] [data-action="prepare-host"]')
+		&& !document.querySelector('[data-host-card="h_edge"]')
+		&& document.querySelectorAll('.dm-banner').length===1
+		&& !!document.querySelector('.dm-banner [data-action="retry-host"][data-host-id="h_edge"]')
+		&& document.querySelector('[data-action="pick-section"][data-section="stacks"]')?.getAttribute('aria-current')==='page'`)
 	const groups = `()=>[...document.querySelectorAll('.dm-sgroup')].map(g=>g.dataset.sgroup+':'+[...g.querySelectorAll('.dm-name')].map(n=>n.textContent).join(',')).join('|')`
 	if got := page.MustEval(groups).String(); got != "stacks:blog,shop|external:legacy|singles:aurago-dm-op-1,tools" {
 		t.Fatalf("stack groups = %q, want own stacks, the external project and the single containers (helper container included)", got)
-	}
-	if !page.MustEval(`()=>!!document.querySelector('[data-host-card="h_nas"] [data-action="prepare-host"]') && !document.querySelector('[data-host-card="h_edge"]') && document.querySelectorAll('.dm-banner').length===1 && document.querySelector('[data-action="pick-section"][data-section="stacks"]').getAttribute('aria-current')==='page'`).Bool() {
-		t.Fatal("the unprepared host needs a card with Prepare host, the unreachable one only its banner, and the Stacks section must be the current one")
 	}
 	if got := page.MustEval(`()=>[...document.querySelectorAll('[data-action="pick-section"] .dm-count')].map(e=>e.textContent).join(',')`).String(); got != "3,5" {
 		t.Fatalf("section counts = %q, want 3 stacks and projects, 5 containers", got)

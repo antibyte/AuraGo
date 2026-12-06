@@ -172,6 +172,7 @@ Inside the test kit sandbox, `Math.random` and `Date.now` throw.
 - `ui/css/desktop-app-aura-saga.css` scopes every selector under `.sg-app`, has no `@import` and no remote `url(`, and reads
   the desktop material tokens (`--vd-mat-*`). Mind that `--vd-mat-card-color` and the like are *background* colours; text
   uses `--vd-text` or the `*-text` tokens (`TestAuraSagaStylesheetScoped`).
+  The narrow layout reserves at least 80px for the canvas inside its frame (`TestDesktopAuraSagaBrowser`).
 
 ## Phase 3: the AI storyteller and the narrator
 

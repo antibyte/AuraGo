@@ -94,9 +94,9 @@
     --sg-pad: 8px;
     padding-top: 4px;
 }
-/* The stage takes the column's width at 16:9 and gives up height first, down to 80px, so the log keeps four lines. */
+/* The stage gives up height first. The frame reserves 80px for the canvas at its minimum. */
 .sg-app[data-sg-layout=narrow] .sg-stage-wrap {
-    align-self: stretch; width: auto; height: auto; min-height: 80px; margin-bottom: 6px;
+    align-self: stretch; width: auto; height: auto; min-height: 82px; margin-bottom: 6px;
     flex: 0 1 calc((100cqw - 2 * var(--sg-pad)) * 9 / 16);
 }
 .sg-app[data-sg-layout=narrow] .sg-cmd { margin-bottom: 0; }
