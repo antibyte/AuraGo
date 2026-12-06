@@ -334,8 +334,8 @@ check('filter stays inside the tier radius (scaled by reach)', radiusBad.length 
     check('a medium window selects a few hundred props, not thousands', sel.length > 40 && sel.length <= 700, String(sel.length));
 }
 
-/* Source hygiene for the three 3D environment modules. */
-for (const name of ['sky', 'props', 'env-fx']) {
+/* Source hygiene for the four 3D environment modules. */
+for (const name of ['sky', 'props', 'env-fx', 'flora']) {
     const file = 'ui/js/desktop/apps/aura-drift-' + name + '.js';
     const text = readFileSync(path.join(root, file), 'utf8');
     check(name + '.js stays below 1000 lines', text.split('\n').length < 1000, String(text.split('\n').length));

@@ -11,6 +11,7 @@ import math
 from . import scenery_a_common as c
 from .bridges_a import harbour_bridge
 from .core import Model
+from .flora_a import harbour_planter_palm, harbour_reed_clump
 from .life_props_a import harbour_cargo_ship, harbour_crate_pile
 from .polish_props import signal_mast
 from .structures_a import harbour_tower
@@ -148,7 +149,8 @@ def build():
     model = Model("scenery-harbour")
     for name, piece in (("container_stack", container_stack()), ("crane", crane()), ("lighthouse", lighthouse()), ("fishing_boat", fishing_boat()), ("neon_sign", neon_sign()), ("tugboat", tugboat()), ("buoy_cluster", buoy_cluster()), ("signal_mast", signal_mast(c.Piece("signal_mast"))),
          ("storm_lantern", storm_lantern(c.Piece("storm_lantern"))), ("harbour_bridge", harbour_bridge(c.Piece("harbour_bridge"))), ("harbour_tower", harbour_tower(c.Piece("harbour_tower"))),
-         ("harbour_cargo_ship", harbour_cargo_ship(c.Piece("harbour_cargo_ship"))), ("harbour_crate_pile", harbour_crate_pile(c.Piece("harbour_crate_pile")))):
+         ("harbour_cargo_ship", harbour_cargo_ship(c.Piece("harbour_cargo_ship"))), ("harbour_crate_pile", harbour_crate_pile(c.Piece("harbour_crate_pile"))),
+         ("harbour_reed_clump", harbour_reed_clump(c.Piece("harbour_reed_clump"))), ("harbour_planter_palm", harbour_planter_palm(c.Piece("harbour_planter_palm")))):
         piece.bake(ao_height=2.6 if name != "crane" else 3.5)
         model.mesh("prop-" + name, piece.items())
     return model

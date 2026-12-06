@@ -10,6 +10,7 @@ import math
 from . import scenery_a_common as c
 from .bridges_a import alpine_bridge
 from .core import Model
+from .flora_a import alpine_dwarf_pine, alpine_meadow_clump
 from .life_props_a import alpine_campfire, alpine_signpost
 from .structures_a import summit_cross
 from .polish_props import trail_marker
@@ -223,7 +224,8 @@ def build():
     model = Model("scenery-alpine")
     for name, piece in (("pine_a", pine_a()), ("pine_b", pine_b()), ("rock_a", rock_a()), ("rock_b", rock_b()), ("chalet", chalet()), ("cablecar_pylon", cablecar_pylon()), ("flower_meadow", flower_meadow()), ("hay_barn", hay_barn()), ("trail_marker", trail_marker(c.Piece("trail_marker"))),
          ("snow_gauge", snow_gauge(c.Piece("snow_gauge"))), ("alpine_bridge", alpine_bridge(c.Piece("alpine_bridge"))), ("summit_cross", summit_cross(c.Piece("summit_cross"))),
-         ("alpine_campfire", alpine_campfire(c.Piece("alpine_campfire"))), ("alpine_signpost", alpine_signpost(c.Piece("alpine_signpost")))):
+         ("alpine_campfire", alpine_campfire(c.Piece("alpine_campfire"))), ("alpine_signpost", alpine_signpost(c.Piece("alpine_signpost"))),
+         ("alpine_meadow_clump", alpine_meadow_clump(c.Piece("alpine_meadow_clump"))), ("alpine_dwarf_pine", alpine_dwarf_pine(c.Piece("alpine_dwarf_pine")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
     return model

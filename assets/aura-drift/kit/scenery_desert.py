@@ -10,6 +10,7 @@ import math
 from . import scenery_a_common as c
 from .bridges_a import aqueduct
 from .core import Model
+from .flora_a import desert_grass_tussock, desert_sagebrush
 from .life_props_a import NORIA_HUB, desert_market_stall, desert_noria, noria_rotor
 from .polish_props import sunshade
 from .structures_a import adobe_house
@@ -205,7 +206,8 @@ def build():
     install_name_hook()   # two rotors in one file: "desert_noria|rotor" is exported as the node "rotor"
     model = Model("scenery-desert")
     for name, piece in (("cactus_a", cactus_a()), ("cactus_b", cactus_b()), ("boulder", boulder()), ("mesa_rock", mesa_rock()), ("water_tower", water_tower()), ("rock_arch", rock_arch()), ("palm_oasis", palm_oasis()), ("sunshade", sunshade(c.Piece("sunshade"))),
-         ("anemometer", anemometer(c.Piece("anemometer"))), ("aqueduct", aqueduct(c.Piece("aqueduct"))), ("adobe_house", adobe_house(c.Piece("adobe_house"))), ("desert_market_stall", desert_market_stall(c.Piece("desert_market_stall")))):
+         ("anemometer", anemometer(c.Piece("anemometer"))), ("aqueduct", aqueduct(c.Piece("aqueduct"))), ("adobe_house", adobe_house(c.Piece("adobe_house"))), ("desert_market_stall", desert_market_stall(c.Piece("desert_market_stall"))),
+         ("desert_grass_tussock", desert_grass_tussock(c.Piece("desert_grass_tussock"))), ("desert_sagebrush", desert_sagebrush(c.Piece("desert_sagebrush")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
     root = model.mesh("prop-windmill_pump", windmill_pump().bake().items())

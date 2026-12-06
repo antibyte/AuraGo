@@ -11,6 +11,7 @@ import math
 from . import scenery_b_common as c
 from .bridges_b import metro_viaduct
 from .core import Model
+from .flora_b import metro_hedge, metro_planter_grass
 from .life_props_b import metro_bus_stop, metro_steam_vent
 from .polish_props import holo_arrow
 from .scenery_metro_b import arcade_kiosk, metro_entrance
@@ -310,6 +311,8 @@ def build():
         ("ferris_wheel", ferris_wheel(c.Piece("ferris_wheel"))),
         ("metro_steam_vent", metro_steam_vent(c.Piece("metro_steam_vent"))),
         ("metro_bus_stop", metro_bus_stop(c.Piece("metro_bus_stop"))),
+        ("metro_planter_grass", metro_planter_grass(c.Piece("metro_planter_grass"))),
+        ("metro_hedge", metro_hedge(c.Piece("metro_hedge"))),
     ):
         piece.bake(ao_height=3.0 if name.startswith("skyscraper") else 2.2, strength=0.3)
         model.mesh("prop-" + name, piece.items())

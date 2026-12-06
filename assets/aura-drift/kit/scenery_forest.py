@@ -11,6 +11,7 @@ import math
 from . import scenery_b_common as c
 from .bridges_b import forest_bridge
 from .core import Model
+from .flora_b import forest_berry_bush, forest_sapling
 from .life_props_b import SAWMILL_HUB, forest_sawmill, forest_woodcart, sawmill_rotor
 from .structures_b import lookout_tower
 from .shapes import box, cylinder, cylinder_x, cylinder_z, ellipsoid, extrude_z, revolve, sphere, spline, strut, xf
@@ -250,7 +251,8 @@ def build():
     c.ensure_materials()
     model = Model("scenery-forest")
     for name, piece in (("oak", oak()), ("birch", birch()), ("mushroom_cluster", mushroom_cluster()), ("log_pile", log_pile()), ("hunting_hide", hunting_hide()), ("fern_glade", fern_glade()), ("watermill", watermill()),
-         ("forest_bridge", forest_bridge(c.Piece("forest_bridge"))), ("lookout_tower", lookout_tower(c.Piece("lookout_tower"))), ("forest_woodcart", forest_woodcart(c.Piece("forest_woodcart")))):
+         ("forest_bridge", forest_bridge(c.Piece("forest_bridge"))), ("lookout_tower", lookout_tower(c.Piece("lookout_tower"))), ("forest_woodcart", forest_woodcart(c.Piece("forest_woodcart"))),
+         ("forest_berry_bush", forest_berry_bush(c.Piece("forest_berry_bush"))), ("forest_sapling", forest_sapling(c.Piece("forest_sapling")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
     root = model.mesh("prop-forest_sawmill", forest_sawmill(c.Piece("forest_sawmill")).bake().items())

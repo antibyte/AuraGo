@@ -12,6 +12,7 @@ import math
 from . import scenery_b_common as c
 from .bridges_b import pipe_bridge
 from .core import Model
+from .flora_b import industry_shrub, industry_weed_patch
 from .life_props_b import MIXER_HUB, industry_barrel_stack, industry_mixer, mixer_rotor
 from .structures_b import gasometer
 from .shapes import box, cylinder, cylinder_x, ellipsoid, revolve, sphere, strut, torus, xf
@@ -241,7 +242,8 @@ def build():
     c.ensure_materials()
     model = Model("scenery-industry")
     for name, piece in (("silo", silo()), ("smokestack", smokestack()), ("pipes", pipes()), ("forklift", forklift()), ("pylon", pylon()), ("cooling_tower", cooling_tower()), ("chem_tank", chem_tank()),
-         ("pipe_bridge", pipe_bridge(c.Piece("pipe_bridge"))), ("gasometer", gasometer(c.Piece("gasometer"))), ("industry_barrel_stack", industry_barrel_stack(c.Piece("industry_barrel_stack")))):
+         ("pipe_bridge", pipe_bridge(c.Piece("pipe_bridge"))), ("gasometer", gasometer(c.Piece("gasometer"))), ("industry_barrel_stack", industry_barrel_stack(c.Piece("industry_barrel_stack"))),
+         ("industry_weed_patch", industry_weed_patch(c.Piece("industry_weed_patch"))), ("industry_shrub", industry_shrub(c.Piece("industry_shrub")))):
         piece.bake()
         model.mesh("prop-" + name, piece.items())
     root = model.mesh("prop-industry_mixer", industry_mixer(c.Piece("industry_mixer")).bake().items())

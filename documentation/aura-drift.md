@@ -331,7 +331,7 @@ weather motion are removed by reduced motion.
 
 - Runtime: `ui/js/vendor/aura-drift/three-runtime.js`, a three.js **0.186.1 (r186)** IIFE bundle
   (908 390 bytes, manifest and licence beside it in `ui/js/vendor/aura-drift/`).
-- Models: 20 GLB files, about 12.3 MiB in total (exact sizes in the manifest), under `ui/3d/aura-drift/v1`: eight cars, `items`,
+- Models: 20 GLB files, about 12.6 MiB in total (exact sizes in the manifest), under `ui/3d/aura-drift/v1`: eight cars, `items`,
   `track`, `animals`, `shared` props and eight biome scenery kits. `manifest.json` records
   per-file size, hash and car measurements; `LICENSE.txt` lists the licence. The models are made
   by `assets/aura-drift/generate.py` (Blender 5.2, deterministic output): chunky toy shapes with
@@ -362,6 +362,15 @@ weather motion are removed by reduced motion.
   child (water wheel, wind pump, saw blade, mixing drum), the flag markers sway in the wind, and the
   container ship floats, bobs and carries a wake. All sixteen are placed through `AD.SCATTER` bands;
   the ship also appears in the far backdrop.
+  The plant round added sixteen more from `kit/flora_a.py` and `kit/flora_b.py` (shared blades,
+  leaves and rosettes in `kit/flora_common.py`), two per biome: an alpine meadow clump and dwarf
+  pine, a desert grass tussock and sagebrush, a harbour reed clump and planter palm, a salt dry
+  tuft and samphire, a forest berry bush and sapling, an industrial weed patch and shrub, a
+  glacier snow grass and arctic willow, and a metro planter grass and hedge. Each stays under 450
+  triangles. `AD.SCATTER_PLANTS` in `aura-drift-look.js` places them in a second pass with a random
+  stream of its own, so every placement of the earlier rounds stays exactly where it was. Twelve
+  grow in patches and take a random turn and a size between 0.8 and 1.5; the four planted ones (palm,
+  weed patch, planter grass, hedge) are spaced evenly, scale between 0.94 and 1.16 and face the road.
 - Animated mascots: nine existing 3D pets decorate all eight environments, with six
   clear places per track. Pippin/Buddy greet racers in the Alps, Rexi/Zorbit in
   the desert, Punk/Purple Tentacle at the harbour, Zorbit/Purple Tentacle on the
@@ -409,6 +418,31 @@ weather motion are removed by reduced motion.
   vertices; car budgets are 30000 triangles/1.25 MiB each, within the unchanged 18 MiB pack cap.
   The complete selection and reproduction checks are in `assets/aura-drift/README.md`.
 - Look: biome-aware PMREM reflections and golden-hour/nocturnal diorama lighting (`sun`/`hemi`/IBL react dynamically to weather dimming, glare and lightning), a dual-layer cumulus + cirrus sky shader with biome palette, tinted twinkling stars and harbour wave-crest glints, shadow maps by tier, macro-blended hillside textures (eliminating 32 m tiling repetition), road micro-relief `bumpMap`s, 3D beveled kerbs, instanced outer-corner apex chevrons, reflective `MeshPhysicalMaterial` puddles, weather (rain, snow, fog, haze) drawn in the sky, terrain and props, start-gantry lamps sorted left-to-right in sync with the HUD countdown, twin front projector headlight beams, ruby rear brake-light road bounce, reverse lights, softeis roof beacon, road underglow pools, exhaust backfire pops and sleek off-car wind ribbons + wingtip aero streaks. When motion effects are enabled, the chase camera adds subtle corner banking, boost surge and landing suspension dip alongside horizon-aligned post radial blur, car idle/upshift chassis response and outer-rim HUD speed lines. The radial blur grows with the distance from the focus point, so the car and the road ahead stay readable while the scenery at the sides streaks. A quiet camera-relative mote layer gives each biome its own air (pollen, sand, sea spray, fireflies, embers, ice crystals, neon bokeh); it is scaled by the quality tier and switched off by reduced motion. Near misses, style banks, sector splits, cloak changes, bomb ticks and high-speed driving also have their own particle feedback. The weather round ties the effects to the conditions state: the sky shader crossfades between the two scheduled kinds, leans its precipitation with the gust, whitens the dome on a strike and briefly lifts the hemisphere light; the mote layer and the rain in the Canvas 2D view lean the same way, wet roads throw headlamp-lit spray and splash sounds, and a strike adds a full-screen flash plus a ground ring. Three further layers answer the player's own driving: rain leaves short-lived ripple rings, but only where `AD.sampleTrack` still finds tarmac around the camera; a drifting car carries a teal-to-turbo sigil on the road (radius follows the yaw rate, the palette the drift level, OVER_CORE the overdrive); a gust sweeps a broad wave of biome motes with leaves past the camera and hard braking above 30 units leaves glowing brake dust at the rear wheels.
+- Ground cover: `aura-drift-flora.js` grows a dense layer of grass beside the road, separate from the prop scatter.
+  Cells of 16 m are filled deterministically from their coordinates, cached per track and streamed around the
+  camera (a quarter of the tier's prop radius, at least 60 m). Every tuft is one instance of six blade meshes
+  (`grass`, `tall`, `flower`, `dry`, `reed`, `weed`), coloured per biome, lit like the ground under it and swaying
+  in the wind; reduced motion stops the wind. A tuft stands on the rendered terrain triangle or on the road
+  shoulder where that lies above the verge, and shrinks to nothing over the last 16 m before the radius, so
+  nothing pops in. The layer keeps clear of spectator stages, trackside furniture, mascots, landmarks and scatter
+  props (bridges and the start gantry grow over), leaves out steep ground and, in the harbour, everything but the
+  quay. The tier's triangle budget caps it at 15 %, counted at 12 triangles per tuft; when the cap binds, every
+  cell keeps the same share, so the cover thins evenly out to the rim instead of ending in a hard edge.
+  `scripts/test-aura-drift-flora.mjs` pins the fill, the root height, the clearances and the determinism, and
+  checks for all eight biomes that every tuft is drawn in the mesh of its own kind.
+
+  | Biome | Band beyond the road edge (m) | Tufts per m² near / far | Bare ground | Kinds |
+  | --- | --- | --- | --- | --- |
+  | Alps | 2.6 to 46 | 1.5 / 0.3 | 30 % | grass 50 %, tall 20 %, flower 30 % |
+  | Forest | 2.6 to 52 | 1.6 / 0.35 | 34 % | grass 45 %, tall 20 %, flower 20 %, weed 15 % |
+  | Desert | 2.8 to 40 | 0.42 / 0.07 | 55 % | dry 65 %, tall 35 % |
+  | Neon Harbour | 2.6 to 34 | 0.7 / 0.12 | 50 % | reed 60 %, grass 40 % |
+  | Salt Flats | 2.8 to 24 | 0.16 / 0.03 | 60 % | dry 60 %, weed 40 % |
+  | Industrial Zone | 2.6 to 38 | 0.7 / 0.14 | 50 % | weed 55 %, dry 45 % |
+  | Glacier | 2.8 to 26 | 0.22 / 0.04 | 60 % | dry 70 %, weed 30 % |
+  | Big City | 2.6 to 30 | 0.8 / 0.15 | 45 % | grass 50 %, weed 35 %, flower 15 % |
+
+  Salt flats and glacier stay sparse on purpose: bare ground is their identity.
 - The 3D view needs WebGL2. Without it the game falls back to the Canvas 2D view.
 - On `auto`, a software GL renderer (the renderer string matches SwiftShader, llvmpipe or
   software) is rejected and the 2D view is used. An explicit graphics tier still accepts it.
@@ -593,7 +627,9 @@ complaints without giving the rivals a different solver:
   500 style points. Shallow circuits skip this plate.
 - **Roadside plants.** White and gold daisies grow among the bent blades on the Alpine Pass.
   The forest has violet flower spikes, quays and city verges have reeds, and dry grass carries
-  seed heads in the desert and industrial grounds. The salt flats and glacier stay bare.
+  seed heads in the desert and industrial grounds. These groups are baked into the terrain mesh;
+  the salt flats and glacier carry none of them. The dense instanced cover that grows between
+  them is described under "Ground cover" in the 3D view.
   Sound the horn near a group of spectators to see them jump in turn. Reduced motion keeps their poses still.
 - **Replays.** The player's quantised input drives the time-trial ghost. Historical best times and
   their cars survive handling updates. The first complete run on the new handling supplies a
@@ -769,6 +805,7 @@ node scripts/test-aura-drift-modes.mjs
 node scripts/test-aura-drift-camera.mjs
 node scripts/test-aura-drift-world.mjs
 node scripts/test-aura-drift-props.mjs
+node scripts/test-aura-drift-flora.mjs
 node scripts/build-aura-drift-pets.mjs --check
 node scripts/test-aura-drift-pets.mjs
 node scripts/test-aura-drift-weather.mjs
@@ -807,6 +844,14 @@ What each group checks:
   bridges of its biome, that the piers stand outside the asphalt, that the deck keeps at least
   12 m above the road surface, that every foot is grounded, dry and clear of furniture, and that
   the bridges stay clear of the start line, curves, ramps, crossings and pads.
+- **Ground cover** (`scripts/test-aura-drift-flora.mjs`) checks the spec table of all eight biomes, the
+  deterministic cell fill (band, root height on the rendered triangle or the shoulder, no steep ground,
+  harbour quay only, clear of stages, furniture, mascots and landmarks, and only between the scatter props),
+  the density floor per biome with salt and glacier visibly sparser than the Alps and the forest, the cache
+  flush, the density option and the nearest-first streaming. A stubbed three.js pass checks the cap, the wind
+  shader, finite upright matrices, the fade at the rim, reduced motion, a lower tier, a rebuild with occupied
+  circles, an evenly thinned cover under a binding cap, dispose, and for every biome that each tuft is drawn
+  in the instanced mesh of its own kind.
 - **Weather** checks the conditions contract: strikes only inside rain and snow, a per-biome storm
   bias, identical replays for one seed and different ones for another, grip never above the dry
   base, wetness that lingers after the sky clears, observed crossfades, and gust cues far enough

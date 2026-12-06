@@ -12,6 +12,7 @@ import math
 from . import scenery_a_common as c
 from .bridges_a import salt_conveyor
 from .core import Model
+from .flora_a import salt_dry_tuft, salt_samphire
 from .life_props_a import WINDPUMP_HUB, salt_bag_stack, salt_windpump, windpump_rotor
 from .structures_a import wind_rotor, wind_turbine
 from .shapes import box, cylinder, cylinder_x, cylinder_z, ellipsoid, loft, revolve, sphere, strut, xf
@@ -169,7 +170,8 @@ def build():
     install_name_hook()   # two rotors in one file: "salt_windpump|rotor" is exported as the node "rotor"
     model = Model("scenery-salt")
     for name, piece in (("salt_crystal", salt_crystal()), ("ufo", ufo()), ("rover", rover()), ("flag", flag()), ("radar_dome", radar_dome()), ("geyser_pool", geyser_pool()),
-         ("salt_conveyor", salt_conveyor(c.Piece("salt_conveyor"))), ("salt_bag_stack", salt_bag_stack(c.Piece("salt_bag_stack")))):
+         ("salt_conveyor", salt_conveyor(c.Piece("salt_conveyor"))), ("salt_bag_stack", salt_bag_stack(c.Piece("salt_bag_stack"))),
+         ("salt_dry_tuft", salt_dry_tuft(c.Piece("salt_dry_tuft"))), ("salt_samphire", salt_samphire(c.Piece("salt_samphire")))):
         piece.bake(ao_height=2.4)
         root = model.mesh("prop-" + name, piece.items())
         if name == "ufo":

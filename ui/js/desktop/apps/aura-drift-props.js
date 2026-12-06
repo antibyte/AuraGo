@@ -631,7 +631,7 @@
                 if (nm !== 'face' && o.geometry.attributes.color) m.vertexColors = true;
                 if (m.emissiveIntensity && (m.emissive && m.emissive.getHex() !== 0)) m.emissiveIntensity *= look.glow || (night ? 1.5 : 1.1);
                 if (nm === 'crowd' || nm === 'crowd_arms') cheered(m, nm === 'crowd_arms');
-                else if (nm === '' && /^(pine|snow_pine|oak|birch|flag|windsock)/.test(name)) swayed(m, name === 'flag_markers' ? 0.005 : (name === 'flag' || name === 'windsock' ? 0.0028 : 0.0012));
+                else if (nm === '' && /^(pine|snow_pine|oak|birch|flag|windsock|alpine_meadow_clump|desert_grass_tussock|harbour_reed_clump|harbour_planter_palm|salt_dry_tuft|glacier_snow_grass|industry_weed_patch|metro_planter_grass)/.test(name)) swayed(m, name === 'harbour_planter_palm' ? 0.008 : /^(alpine_meadow_clump|desert_grass_tussock|harbour_reed_clump|salt_dry_tuft|glacier_snow_grass|industry_weed_patch|metro_planter_grass)$/.test(name) ? 0.02 : name === 'flag_markers' ? 0.005 : (name === 'flag' || name === 'windsock' ? 0.0028 : 0.0012));
                 owned.push(m);
                 const loc = inv.clone().multiply(o.matrixWorld);
                 if (o.geometry && o.geometry.computeBoundingBox) {

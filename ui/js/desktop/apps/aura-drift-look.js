@@ -104,6 +104,26 @@
         alpine: [{ name: 'alpine_campfire', min: 14, max: 80, want: 5 }],
         glacier: [{ name: 'glacier_hot_spring', min: 18, max: 120, want: 6 }]
     };
+    /* Ground plants: expected count per 100 m of track and side; min and max are metres beyond the road
+       edge, as in SCATTER. `even` plants (planters, slabs) skip the patchiness. */
+    const PLANT_SEG = 100;
+    function plant(min, max, rate, even) { return { min: min, max: max, rate: rate, grove: !even }; }
+    /* Patchiness along the track: 0.35 to 1.65, smooth over about 240 m, different per plant and side. */
+    function groveAt(k, side, name) {
+        const x = k * PLANT_SEG / 240 + (side > 0 ? 17 : 0), seed = AD.hashString(name), i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
+        const h = n => { let v = Math.imul((n | 0) ^ seed, 0x9e3779b1); v ^= v >>> 15; v = Math.imul(v, 0x85ebca6b); v ^= v >>> 13; return (v >>> 0) / 4294967296; };
+        return 0.35 + 1.3 * (h(i) + (h(i + 1) - h(i)) * u);
+    }
+    AD.SCATTER_PLANTS = {
+        alpine: { alpine_meadow_clump: plant(6.5, 60, 9), alpine_dwarf_pine: plant(8, 110, 3) },
+        desert: { desert_grass_tussock: plant(6.5, 80, 8), desert_sagebrush: plant(8, 120, 5) },
+        harbour: { harbour_reed_clump: plant(7, 55, 6), harbour_planter_palm: plant(8, 40, 1.6, true) },
+        salt: { salt_dry_tuft: plant(7, 70, 5.5), salt_samphire: plant(7, 60, 3.7) },
+        forest: { forest_berry_bush: plant(7, 100, 4.3), forest_sapling: plant(9, 120, 3.6) },
+        industry: { industry_weed_patch: plant(7, 60, 8.8, true), industry_shrub: plant(8, 100, 5.2) },
+        glacier: { glacier_snow_grass: plant(7, 60, 2.8), glacier_arctic_willow: plant(8, 80, 1.8) },
+        metro: { metro_planter_grass: plant(7, 34, 1.8, true), metro_hedge: plant(7.5, 26, 1, true) }
+    };
     AD.scatterExtra = function (track, biomeId, out, tryPlace) {
         for (const e of AD.SCATTER_EXTRA[biomeId] || []) {
             const lr = AD.rng(AD.hashString(track.id + '/extra/' + e.name + '/' + track.seed));
@@ -111,6 +131,18 @@
             for (let i = 0; i < 1500 && have < e.want; i++) {
                 const s = lr() * track.length, dist = e.min + (e.max - e.min) * Math.pow(lr(), 1.45), sd = lr() < 0.5 ? -1 : 1, p = AD.pointAt(track, s), o = sd * (p.halfWidth + dist);
                 if (tryPlace(e.name, s, sd, dist, p.x + p.nx * o, p.y + p.ny * o, { minDist: e.min, yawR: lr(), scR: lr(), tint: lr() })) have++;
+            }
+        }
+        /* Plants come last and draw from a stream of their own: the main scatter stream above stays
+           untouched, so a plant never moves a prop that was placed before. A plant yields where
+           something already stands. */
+        const plants = AD.SCATTER_PLANTS[biomeId] || {}, names = Object.keys(plants);
+        const prng = AD.rng(AD.hashString(track.id + '/plants/' + track.seed)), segs = Math.ceil(track.length / PLANT_SEG);
+        for (let k = 0; k < segs; k++) for (const side of [-1, 1]) for (const name of names) {
+            const b = plants[name], count = Math.floor(b.rate * (b.grove ? groveAt(k, side, name) : 1) + prng());
+            for (let i = 0; i < count; i++) {
+                const s = k * PLANT_SEG + prng() * PLANT_SEG, dist = b.min + (b.max - b.min) * Math.pow(prng(), 1.45), p = AD.pointAt(track, s), off = side * (p.halfWidth + dist);
+                tryPlace(name, s, side, dist, p.x + p.nx * off, p.y + p.ny * off, { minDist: b.min, yawR: prng(), scR: prng(), tint: prng() });
             }
         }
         return out;

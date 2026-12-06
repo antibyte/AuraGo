@@ -18,6 +18,8 @@ PROPS = {
         "lookout_tower": {"tags": ["hero", "tall", "far"]},
         "forest_sawmill": {"tags": ["hero", "tall"]},
         "forest_woodcart": {"tags": []},
+        "forest_berry_bush": {"tags": ["scatter"]},
+        "forest_sapling": {"tags": ["scatter"]},
     },
     "industry": {
         "silo": {"tags": ["hero", "tall"]},
@@ -31,6 +33,9 @@ PROPS = {
         "gasometer": {"tags": ["hero", "tall", "far"]},
         "industry_mixer": {"tags": ["hero"]},
         "industry_barrel_stack": {"tags": []},
+        # Slab and planters are man-made: no scatter tag, so the runtime aligns them to the road.
+        "industry_weed_patch": {"tags": []},
+        "industry_shrub": {"tags": ["scatter"]},
     },
     "glacier": {
         "ice_block": {"tags": ["scatter"]},
@@ -45,6 +50,8 @@ PROPS = {
         "radio_mast": {"tags": ["hero", "tall", "far"]},
         "glacier_hot_spring": {"tags": []},
         "flag_markers": {"tags": []},
+        "glacier_snow_grass": {"tags": ["scatter"]},
+        "glacier_arctic_willow": {"tags": ["scatter"]},
     },
     "metro": {
         "skyscraper_a": {"tags": ["tall"]},
@@ -61,5 +68,7 @@ PROPS = {
         "ferris_wheel": {"tags": ["hero", "tall", "far"]},
         "metro_steam_vent": {"tags": []},
         "metro_bus_stop": {"tags": []},
+        "metro_planter_grass": {"tags": []},
+        "metro_hedge": {"tags": []},
     },
 }

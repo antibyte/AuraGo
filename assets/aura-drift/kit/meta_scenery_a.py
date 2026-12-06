@@ -21,6 +21,8 @@ PROPS = {
         "summit_cross": {"tags": ["hero", "tall", "far"]},
         "alpine_campfire": {"tags": []},
         "alpine_signpost": {"tags": ["scatter"]},
+        "alpine_meadow_clump": {"tags": ["scatter"]},
+        "alpine_dwarf_pine": {"tags": ["scatter"]},
     },
     "desert": {
         "cactus_a": {"tags": ["scatter"]},
@@ -37,6 +39,8 @@ PROPS = {
         "adobe_house": {"tags": ["hero", "tall"]},
         "desert_noria": {"tags": ["hero", "tall"]},
         "desert_market_stall": {"tags": []},
+        "desert_grass_tussock": {"tags": ["scatter"]},
+        "desert_sagebrush": {"tags": ["scatter"]},
     },
     "harbour": {
         "container_stack": {"tags": ["hero"]},
@@ -52,6 +56,9 @@ PROPS = {
         "harbour_tower": {"tags": ["hero", "tall", "far"]},
         "harbour_cargo_ship": {"tags": ["hero", "tall", "far"]},
         "harbour_crate_pile": {"tags": []},
+        "harbour_reed_clump": {"tags": ["scatter"]},
+        # Man-made planter: no scatter tag, so the runtime aligns it to the road and keeps its size.
+        "harbour_planter_palm": {"tags": []},
     },
     "salt": {
         "salt_crystal": {"tags": ["scatter"]},
@@ -64,5 +71,7 @@ PROPS = {
         "wind_turbine": {"tags": ["hero", "tall", "far"]},
         "salt_windpump": {"tags": ["hero", "tall"]},
         "salt_bag_stack": {"tags": []},
+        "salt_dry_tuft": {"tags": ["scatter"]},
+        "salt_samphire": {"tags": ["scatter"]},
     },
 }
