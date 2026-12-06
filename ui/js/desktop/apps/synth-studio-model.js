@@ -939,15 +939,7 @@
         return validate(project);
     }
 
-    // The recomposed showcase: "Neon Sketch", a synthwave song in A minor at
-    // 112 BPM over 32 bars. The arrangement is built from composed four-bar
-    // phrases that follow the harmony bar by bar: Intro (Am | F | C | G sway
-    // from pads, keys and a heartbeat kick), Verse (backbeat groove with a
-    // syncopated octave bass and a call-and-response synth motif), Build
-    // (Dm | Em | F | E on the dominant with a snare roll and a G# lift),
-    // Chorus (four-on-the-floor drive, open-hat offbeats and an A5 hook that
-    // answers over C and G), Break (F | G | Em | Am strip-down with a reverb
-    // swell and one delayed breath) and the Finale (F | G | Am | Am ending).
+    // The showcase arranges composed four-bar phrases into a synthwave song.
     function demo() {
         const phrases = demoPhrases();
         return arrangement('Neon Sketch', 112, {

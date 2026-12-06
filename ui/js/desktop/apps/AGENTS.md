@@ -7247,6 +7247,8 @@ registration lives in `internal/desktop/types.go`.
 - `sysworld-foliage.js` - Runtime foliage: the leaf clumps, the bark material, the per-tree
   tone and scale, the kit v2 plants (garden conifers, glass garden leaves) and the model
   upgrade that replaces the kit's soft part with them.
+- `sysworld-foliage-textures.js` owns the procedural leaf atlas and far tile, their UV layout,
+  and texture disposal.
 - `sysworld-windows.js` - The shared `city.window` material: interior-mapped rooms, wall tones (`WINDOW_TONES`), the glass's own environment intensity (`WINDOW_ENV`) and the lit-room cap.
 - `sysworld-footing.js` - Pure footing: the critically damped height spring, the visitor's street hop (`HOP_SPEED`, `hopStep`), the two-bone leg solve, the stance weight and `adaptFeet` with the optional stair `snap`.
 - `sysworld-lobbies.js` - The lobby registry (podiums, stairs, halls, doors, wall and solid boxes) with `treadCentre` and `FOOT_HALF` for the feet on the flights.

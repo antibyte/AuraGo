@@ -211,7 +211,7 @@ const candidates = associations.resolveCandidates({ name: 'photo.png' }, {
     isViewerFile: () => false,
     isMediaFile: () => false
 });
-assert.deepEqual(Array.from(candidates, item => item.appId), ['gallery', 'viewer', 'code-studio']);
+assert.deepEqual(Array.from(candidates, item => item.appId), ['gallery', 'viewer', 'code-studio', 'svg-magic']);
 const rows = associations.list({ '.png': 'removed-app', txt: 'viewer' }, [{ id: 'viewer', name: 'Viewer' }], () => candidates);
 assert.equal(rows[0].extension, 'png');
 assert.equal(rows[0].available, false);
