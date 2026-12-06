@@ -5,6 +5,7 @@
 // Numbers: 123, $FF, 0xFF, #FF, 0FFh, %1010, 0b1010, 'A'. Operators: + - * / % & | ^ << >> ~ ( ) and $ (here).
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const R8 = { B: 0, C: 1, D: 2, E: 3, H: 4, L: 5, A: 7 };
 const IDXH = { IXH: [0xdd, 4], IXL: [0xdd, 5], IYH: [0xfd, 4], IYL: [0xfd, 5] };
@@ -485,7 +486,7 @@ export function assemble(mainFile, readFile = (f) => fs.readFileSync(f, 'utf8'))
   return { bin: out.slice(minAddr, maxAddr + 1), org: minAddr, symbols: sym };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = process.argv.slice(2);
   const main = a[0];
   const oi = a.indexOf('-o');

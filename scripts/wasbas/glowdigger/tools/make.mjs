@@ -35,7 +35,9 @@ try {
     if (gen.join() !== have.join()) { console.error(`make --check: files differ: generated [${gen}] committed [${have}]`); failed = true; }
     for (const f of gen) {
       if (!have.includes(f)) continue;
-      if (!fs.readFileSync(path.join(outDir, f)).equals(fs.readFileSync(path.join(demoDir, f)))) { console.error(`make --check: ${f} differs from the committed file`); failed = true; }
+      // Compare with line endings normalised: autocrlf checkouts hold CRLF, mkbas writes LF.
+      const lf = (p) => fs.readFileSync(p, 'latin1').replace(/\r\n/g, '\n');
+      if (lf(path.join(outDir, f)) !== lf(path.join(demoDir, f))) { console.error(`make --check: ${f} differs from the committed file`); failed = true; }
     }
     if (!failed) console.log('make --check: ok');
   } else {
