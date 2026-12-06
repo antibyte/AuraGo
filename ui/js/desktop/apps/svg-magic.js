@@ -147,7 +147,7 @@
         function feedback(code) {
             const key = 'state.' + (code || 'runtime_failed');
             const label = t(key);
-            status.textContent = label === 'svg_magic.' + key ? t('state.runtime_failed') : label;
+            status.textContent = label === 'svg_magic.' + key ? context.t('svg_magic.state.runtime_failed') : label;
             diagnostics.hidden = true;
         }
 
@@ -196,7 +196,7 @@
             original.placeholder.hidden = true;
             source = { file, path, type, name };
             resetResult();
-            if (runtime) showStatus(window.AuraSVGMagicStatus.describe(runtime, t));
+            if (runtime) showStatus(window.AuraSVGMagicStatus.describe(runtime, context.t));
             controls();
         }
 
@@ -224,7 +224,7 @@
                 if (typeof response?.enabled !== 'boolean') throw new Error('Invalid SVG status response');
                 runtime = response;
                 if (updateText && !active && !svg) {
-                    showStatus(window.AuraSVGMagicStatus.describe(runtime, t));
+                    showStatus(window.AuraSVGMagicStatus.describe(runtime, context.t));
                 }
                 if (runtime.enabled && runtime.desktop_enabled && !runtime.readonly && runtime.state !== 'ready') {
                     pollTimer = setTimeout(refreshStatus, 1500);
@@ -233,7 +233,7 @@
                 if (!life.signal.aborted && request === statusRequest) {
                     runtime = null;
                     if (updateText && !active && !svg) {
-                        showStatus({ title: window.AuraSVGMagicStatus.requestError(t, error.status, error.body?.error) });
+                        showStatus({ title: window.AuraSVGMagicStatus.requestError(context.t, error.status, error.body?.error) });
                     }
                     pollTimer = setTimeout(refreshStatus, 3000);
                 }

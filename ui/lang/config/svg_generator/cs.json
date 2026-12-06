@@ -1,5 +1,5 @@
 {
-  "config.section.svg_generator.desc": "Převeď obrázky na upravitelná SVG na serveru. Po zapnutí AuraGo automaticky stáhne prostředí i model.",
+  "config.section.svg_generator.desc": "Převáděj obrázky na upravitelná SVG s automatickou přípravou prostředí a modelu.",
   "config.svg_generator.enable": "Povolit generátor SVG",
   "config.svg_generator.vram": "Server AuraGo potřebuje alespoň 5 GB VRAM."
 }

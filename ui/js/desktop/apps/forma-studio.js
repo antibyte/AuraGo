@@ -87,7 +87,7 @@
                         <img data-forma-fallback class="forma-preview-image" alt="" hidden>
                         <span class="forma-fallback-note" data-forma-fallback-note hidden>${esc(t('forma.png_preview'))}</span>
                         <div class="forma-empty" data-forma-empty>
-                            <span aria-hidden="true">${context.iconMarkup('cube', '◇')}</span>
+                            <span aria-hidden="true">${context.iconMarkup('cube', '◇', '', 42)}</span>
                             <p>${esc(t('forma.pick_model'))}</p>
                         </div>
                     </div>

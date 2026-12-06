@@ -9,31 +9,31 @@
 
     function assetName(id, t) {
         if (!id) return '';
-        if (id.startsWith('unlimited-svg-mmproj')) return t('setup.asset.projector');
-        if (id.startsWith('unlimited-svg-q4')) return t('setup.asset.model');
-        if (id.endsWith('-libs')) return t('setup.asset.cuda_libraries');
-        return t('setup.asset.runtime');
+        if (id.startsWith('unlimited-svg-mmproj')) return t('svg_magic.setup.asset.projector');
+        if (id.startsWith('unlimited-svg-q4')) return t('svg_magic.setup.asset.model');
+        if (id.endsWith('-libs')) return t('svg_magic.setup.asset.cuda_libraries');
+        return t('svg_magic.setup.asset.runtime');
     }
 
     function describe(data, t) {
-        if (!data.enabled) return { title: t('state.disabled') };
-        if (!data.desktop_enabled) return { title: t('state.desktop_disabled') };
-        if (data.readonly) return { title: t('state.desktop_readonly') };
+        if (!data.enabled) return { title: t('svg_magic.state.disabled') };
+        if (!data.desktop_enabled) return { title: t('svg_magic.state.desktop_disabled') };
+        if (data.readonly) return { title: t('svg_magic.state.desktop_readonly') };
 
         const setup = data.setup || {};
         const device = data.device;
         const gpu = device?.name
-            ? [device.name, backendName(device.backend), format(t('setup.memory'), {
+            ? [device.name, backendName(device.backend), format(t('svg_magic.setup.memory'), {
                 free: number.format(device.free_mib),
                 total: number.format(device.total_mib)
             })].filter(Boolean).join(' · ')
             : '';
         if (!setupStates.has(data.state) && !setup.error) {
-            return { title: t('state.' + data.state), gpu };
+            return { title: t('svg_magic.state.' + data.state), gpu };
         }
 
         const phase = phases.has(setup.phase) ? setup.phase : data.state === 'model_missing' ? 'model' : 'waiting';
-        const step = t('setup.phase.' + phase);
+        const step = t('svg_magic.setup.phase.' + phase);
         const failure = setup.error || (!data.setup ? data.error : '');
         const download = data.download;
         const asset = assetName(download?.asset || setup.asset, t);
@@ -43,27 +43,27 @@
             ? {
                 total,
                 received,
-                label: format(t(received === total ? 'setup.verifying' : 'setup.transfer'), {
+                label: format(t(received === total ? 'svg_magic.setup.verifying' : 'svg_magic.setup.transfer'), {
                     asset, received: mib(received), total: mib(total), percent: Math.floor(100 * received / total)
                 })
             }
             : null;
         const seconds = Math.ceil((Date.parse(setup.retry_at) - Date.now()) / 1000);
         return {
-            title: failure ? t('setup.failed') : step,
+            title: failure ? t('svg_magic.setup.failed') : step,
             detail: [failure ? step : '', backendName(setup.backend), progress ? '' : asset].filter(Boolean).join(' · '),
-            error: failure ? t('state.' + failure) : '',
-            retry: seconds > 0 ? format(t('setup.retry'), { seconds }) : '',
+            error: failure ? t('svg_magic.state.' + failure) : '',
+            retry: seconds > 0 ? format(t('svg_magic.setup.retry'), { seconds }) : '',
             progress,
             gpu
         };
     }
 
     function requestError(t, status, code) {
-        if (code === 'desktop_disabled') return t('state.desktop_disabled');
-        if (status === 401 || status === 403) return t('setup.status_access');
-        if (status >= 400) return format(t('setup.status_http'), { status });
-        return t('setup.status_unreachable');
+        if (code === 'desktop_disabled') return t('svg_magic.state.desktop_disabled');
+        if (status === 401 || status === 403) return t('svg_magic.setup.status_access');
+        if (status >= 400) return format(t('svg_magic.setup.status_http'), { status });
+        return t('svg_magic.setup.status_unreachable');
     }
 
     window.AuraSVGMagicStatus = { describe, requestError };

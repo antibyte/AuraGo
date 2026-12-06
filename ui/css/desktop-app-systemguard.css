@@ -1,6 +1,6 @@
 .sg-window {
-    --sg-border: color-mix(in srgb, currentColor 15%, transparent);
-    --sg-panel: color-mix(in srgb, currentColor 5%, transparent);
+    --sg-border: var(--vd-mat-divider, color-mix(in srgb, currentColor 15%, transparent));
+    --sg-panel: var(--vd-mat-card-color, color-mix(in srgb, currentColor 5%, transparent));
     --sg-focus: var(--vd-accent, #30bca8);
     container-type: inline-size;
     color: var(--vd-text, inherit);

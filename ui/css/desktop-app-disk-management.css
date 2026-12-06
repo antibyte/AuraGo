@@ -1,6 +1,6 @@
 .dm-window {
-    --dm-border: color-mix(in srgb, currentColor 16%, transparent);
-    --dm-panel: color-mix(in srgb, currentColor 5%, transparent);
+    --dm-border: var(--vd-mat-divider, color-mix(in srgb, currentColor 16%, transparent));
+    --dm-panel: var(--vd-mat-card, color-mix(in srgb, currentColor 5%, transparent));
     --dm-accent: var(--vd-accent, #30bca8);
     container-type: inline-size;
     display: flex;
@@ -26,7 +26,7 @@
 .dm-toolbar [role="status"] { overflow-wrap: anywhere; }
 .dm-layout { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr); min-height: 0; flex: 1; }
 .dm-drives, .dm-detail { overflow: auto; padding: .8rem; }
-.dm-drives { background: var(--dm-panel); border-inline-end: 1px solid var(--dm-border); }
+.dm-drives { background: var(--vd-mat-side, var(--dm-panel)); border-inline-end: 1px solid var(--dm-border); }
 .dm-drives section + section { margin-top: 1rem; }
 .dm-disk-head, .dm-record-head, .dm-path { justify-content: space-between; }
 .dm-disk-head { padding: .3rem .4rem; overflow-wrap: anywhere; }

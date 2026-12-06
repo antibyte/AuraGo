@@ -1,5 +1,5 @@
 {
-  "config.section.svg_generator.desc": "Zmieniaj obrazy w edytowalne pliki SVG na serwerze. Po włączeniu AuraGo automatycznie pobiera środowisko wykonawcze i model.",
+  "config.section.svg_generator.desc": "Konwertuj obrazy na edytowalne SVG z automatyczną konfiguracją środowiska i modelu.",
   "config.svg_generator.enable": "Włącz generator SVG",
   "config.svg_generator.vram": "Serwer AuraGo wymaga co najmniej 5 GB VRAM."
 }

@@ -15,6 +15,7 @@
   manifest requires the `forma` Desktop capability. Its lazy loader reuses
   the pinned local Three.js, GLTFLoader and OrbitControls scripts, then loads
   `forma-studio-viewer.js` and the app. Copy uses all sixteen `lang/forma` locales.
+  The localized shell name is `desktop.app_forma_studio`.
   The app-owned cube artwork in `img/desktop-icons/forma-studio.svg` keeps a
   distinct launcher, title and taskbar identity across both Desktop themes.
 - Pin a model and revision for each preview, download and Desktop export.
@@ -239,7 +240,7 @@
 - Verify `go test ./ui -run '(?i)(storymaker|videostudio)' -count=1 -timeout 20m` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestStorymakerAppRealServerBrowser$' -count=1 -timeout 15m`. The track builder runs in Node against the Go validator in `ui/desktop_storymaker_handoff_test.go`, and the launch parameter in `ui/desktop_video_studio_open_project_test.go`.
 ## SVG Magic
 
-- Load `cfg/svg_magic_status.js` before `svg-magic.js` and use `desktop-app-svg-magic.css`. Poll automatic setup and show its current step, failure reason or file progress. After a VRAM error, refresh the diagnosis immediately and disable conversion until the server reports readiness. Accept one PNG or JPEG from the browser or a resolved Desktop path. Use the SVG Generator stream, preview the validated result through an image object URL, and save through the shared Desktop dialog. Cancel conversion on window disposal and revoke preview object URLs.
+- Load `js/shared/svg-magic-status.js` before `svg-magic.js` and use `desktop-app-svg-magic.css`. Poll automatic setup and show its current step, failure reason or file progress. After a VRAM error, refresh the diagnosis immediately and disable conversion until the server reports readiness. Accept one PNG or JPEG from the browser or a resolved Desktop path. Use the SVG Generator stream, preview the validated result through an image object URL, and save through the shared Desktop dialog. Cancel conversion on window disposal and revoke preview object URLs.
 
 ## Chibi Sensei
 

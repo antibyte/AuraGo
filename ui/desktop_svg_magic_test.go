@@ -59,7 +59,7 @@ func TestDesktopSVGMagicBrowser(t *testing.T) {
 const svgMagicBrowserFixture = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/css/desktop-app-svg-magic.css">
 <div id="host" style="height:600px"></div>
-<script src="/cfg/svg_magic_status.js"></script>
+<script src="/js/shared/svg-magic-status.js"></script>
 <script src="/js/desktop/apps/svg-magic.js"></script>
 <script>
 const plainFetch = fetch;
@@ -168,9 +168,9 @@ const svgGeneratorSettingsFixture = `<!doctype html><meta charset="utf-8"><html 
 <link rel="stylesheet" href="/css/config.css">
 <div id="content"></div>
 <script src="/cfg/form-builder.js"></script>
-<script src="/cfg/svg_magic_status.js"></script>
 <script src="/cfg/svg_generator.js"></script>
 <script>
+const CONFIG_ASSET_VERSION = 'dev';
 const plainFetch = fetch;
 window.setup = plainFetch('/lang/svg_magic/de.json').then(r => r.json()).then(messages => {
     window.t = key => messages[key] || key;
