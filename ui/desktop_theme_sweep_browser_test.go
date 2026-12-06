@@ -264,7 +264,8 @@ func newThemeSweepServer(t *testing.T) *themeSweepServer {
 	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(readDesktopAssetText(t, "desktop.html"), "")
 	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
 	words := readDesktopAssetText(t, "lang/desktop/de.json")
-	html = strings.Replace(html, "</body>", `<script>window.fixtureWords=`+words+`;window.t=(k,v)=>{let s=fixtureWords[k]||k;for(const [key,value] of Object.entries(v||{}))s=s.replaceAll('{{'+key+'}}',value).replaceAll('{'+key+'}',value);return s;};window.fixtureErrors=[];addEventListener('error',e=>fixtureErrors.push(e.message));addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));window.WebSocket=class extends EventTarget{close(){}};</script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><script src="/theme-sweep-shell.js"></script></body>`, 1)
+	// The rendering fixture keeps app sockets disconnected.
+	html = strings.Replace(html, "</body>", `<script>window.fixtureWords=`+words+`;window.t=(k,v)=>{let s=fixtureWords[k]||k;for(const [key,value] of Object.entries(v||{}))s=s.replaceAll('{{'+key+'}}',value).replaceAll('{'+key+'}',value);return s;};window.fixtureErrors=[];addEventListener('error',e=>fixtureErrors.push(e.message));addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));window.WebSocket=class extends EventTarget{static OPEN=1;static CLOSED=3;readyState=3;close(){}};</script><script src="/js/shared/lazy-assets.js"></script><script src="/js/desktop/core/module-loader.js"></script><script src="/theme-sweep-shell.js"></script></body>`, 1)
 
 	// The part lists come from the bundle script once; the part files are read on every request.
 	shellParts := desktopBundleParts(t, "ui/js/desktop/bundles/main.bundle.js")

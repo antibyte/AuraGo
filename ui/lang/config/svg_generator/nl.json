@@ -1,5 +1,5 @@
 {
-  "config.section.svg_generator.desc": "Zet afbeeldingen op de server om in bewerkbare SVG’s. Zodra je deze functie inschakelt, downloadt AuraGo de runtime en het model automatisch.",
+  "config.section.svg_generator.desc": "Zet afbeeldingen om naar bewerkbare SVG met automatische installatie van de runtime en het model.",
   "config.svg_generator.enable": "SVG-generator inschakelen",
   "config.svg_generator.vram": "De AuraGo-server heeft minstens 5 GB VRAM nodig."
 }

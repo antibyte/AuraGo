@@ -14,16 +14,14 @@ import (
 	"aurago/internal/svggen"
 )
 
-const svgMagicRoute = "/api/desktop/svg-magic/"
-
 func (s *Server) svgMagicEnabled() bool {
 	cfg := s.ConfigSnapshot()
 	return cfg != nil && cfg.SVGGenerator.Enabled && cfg.VirtualDesktop.Enabled
 }
 
 func (s *Server) registerSVGMagic(mux *http.ServeMux) {
-	mux.HandleFunc("GET "+svgMagicRoute+"status", s.handleSVGMagicStatus)
-	mux.HandleFunc("POST "+svgMagicRoute+"convert", s.handleSVGMagicConvert)
+	mux.HandleFunc("GET /api/desktop/svg-magic/status", s.handleSVGMagicStatus)
+	mux.HandleFunc("POST /api/desktop/svg-magic/convert", s.handleSVGMagicConvert)
 }
 
 func svgMagicJSON(w http.ResponseWriter, status int, value any) {

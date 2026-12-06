@@ -1,7 +1,6 @@
 function renderSVGGeneratorSection(section) {
     const form = window.AuraConfigForm;
     const prefix = '/api/desktop/svg-magic/';
-    const translated = key => t('svg_magic.' + key);
     const groups = [{ fields: [
         form.toggle({
             label: t('config.svg_generator.enable'),
@@ -55,14 +54,14 @@ function renderSVGGeneratorSection(section) {
             if (!panel.isConnected) return;
             const view = window.AuraSVGMagicStatus;
             if (!response.ok || !data || typeof data.enabled !== 'boolean') {
-                show({ title: view.requestError(translated, response.redirected ? 401 : response.status, data?.error) });
+                show({ title: view.requestError(t, response.redirected ? 401 : response.status, data?.error) });
                 return;
             }
             open.hidden = !data.enabled || !data.desktop_enabled;
             const unsavedEnable = !data.enabled && configData.svg_generator?.enabled === true;
-            show(unsavedEnable ? { title: translated('setup.save_to_start') } : view.describe(data, translated));
+            show(unsavedEnable ? { title: t('svg_magic.setup.save_to_start') } : view.describe(data, t));
         } catch (_) {
-            if (panel.isConnected) show({ title: translated('setup.status_unreachable') });
+            if (panel.isConnected) show({ title: t('svg_magic.setup.status_unreachable') });
         } finally {
             if (panel.isConnected) setTimeout(update, 1500);
         }
@@ -72,12 +71,17 @@ function renderSVGGeneratorSection(section) {
         .then(response => response.ok ? response.json() : null)
         .then(body => { if (body?.data) window.I18N = Object.assign({}, window.I18N, body.data); })
         .catch(() => {});
-    const statusModule = window.AuraSVGMagicStatus ? Promise.resolve() : loadModule('svg_magic_status');
+    const statusModule = (async () => {
+        if (window.AuraSVGMagicStatus) return;
+        const version = '?v=' + encodeURIComponent(CONFIG_ASSET_VERSION);
+        if (!window.AuraLazyAssets) await import('/js/shared/lazy-assets.js' + version);
+        await window.AuraLazyAssets.loadScript('/js/shared/svg-magic-status.js' + version);
+    })();
     Promise.all([locale, statusModule])
         .then(() => {
             if (!panel.isConnected) return;
-            show({ title: translated('state.checking') });
+            show({ title: t('svg_magic.state.checking') });
             update();
         })
-        .catch(() => { if (panel.isConnected) show({ title: translated('setup.status_unreachable') }); });
+        .catch(() => { if (panel.isConnected) show({ title: t('svg_magic.setup.status_unreachable') }); });
 }

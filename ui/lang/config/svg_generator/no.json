@@ -1,5 +1,5 @@
 {
-  "config.section.svg_generator.desc": "Gjør bilder om til redigerbare SVG-filer på serveren. Når du slår på funksjonen, laster AuraGo automatisk ned kjøremiljøet og modellen.",
+  "config.section.svg_generator.desc": "Konverter bilder til redigerbar SVG med automatisk oppsett av kjøremiljø og modell.",
   "config.svg_generator.enable": "Aktiver SVG-generatoren",
   "config.svg_generator.vram": "AuraGo-serveren trenger minst 5 GB VRAM."
 }

@@ -1,5 +1,5 @@
 {
-  "config.section.svg_generator.desc": "Turn images into editable SVG on the server. When enabled, AuraGo downloads the runtime and model automatically.",
+  "config.section.svg_generator.desc": "Convert images to editable SVG with automatic runtime and model setup.",
   "config.svg_generator.enable": "Enable SVG Generator",
   "config.svg_generator.vram": "At least 5 GB of VRAM is required on the AuraGo server."
 }

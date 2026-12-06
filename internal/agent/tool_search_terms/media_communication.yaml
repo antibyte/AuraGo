@@ -38,6 +38,9 @@ fetch_discord:
 fetch_email:
   en: ["check email", "read inbox", "fetch emails", "IMAP mailbox", "new mail", "unread emails", "incoming mail", "read my mail"]
   de: ["E-Mails abrufen", "Posteingang lesen", "neue Mails", "Mails checken", "ungelesene E-Mails", "IMAP Postfach", "E-Mail lesen", "Post abholen"]
+forma_model:
+  en: ["Forma-Pipe", "create Forma CAD model", "revise Forma model", "inspect CAD model bounds", "export Forma model as STL"]
+  de: ["Forma-Modell erstellen", "Forma-Modell überarbeiten", "CAD-Modellabmessungen prüfen", "Forma-Modell als STL exportieren", "Forma-Modellbibliothek öffnen"]
 generate_image:
   en: ["generate image", "create picture", "text to image", "AI image", "draw a picture", "DALL-E", "image from prompt", "Stability AI"]
   de: ["Bild generieren", "Bild erstellen", "KI-Bild", "Bild aus Text", "Bild malen", "Foto erzeugen lassen", "Illustration erstellen", "Bild nach Beschreibung"]

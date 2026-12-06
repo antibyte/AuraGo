@@ -4,7 +4,7 @@
 .ss-tk { position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; padding: 8px 10px 10px; color: var(--ss-ink); font-family: var(--ss-label-font); }
 .ss-tk [hidden] { display: none !important; }
 .ss-tk[data-tk-drop] { outline: 2px dashed var(--ss-phosphor); outline-offset: -4px; }
-.ss-tk-plate, .ss-tk-toolbar, .ss-tk-transport, .ss-tk-drawer { border-radius: 9px; background: var(--ss-screws), var(--ss-card); border: 1px solid var(--ss-card-border); box-shadow: var(--ss-edge); }
+.ss-tk-plate, .ss-tk-toolbar, .ss-tk-transport, .ss-tk-drawer { border-radius: var(--vd-mat-card-radius, 9px); background: var(--ss-screws), var(--ss-card); border: 1px solid var(--ss-card-border); box-shadow: var(--ss-edge); }
 .ss-tk-toolbar, .ss-tk-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; }
 .ss-tk-banner { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 7px; font-size: 12px; border: 1px solid color-mix(in srgb, var(--ss-amber) 45%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--ss-amber) 22%, transparent), color-mix(in srgb, var(--ss-amber) 7%, transparent)); }
 .ss-tk-banner[data-tk-tone="error"] { border-color: color-mix(in srgb, var(--ss-red) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--ss-red) 24%, transparent), color-mix(in srgb, var(--ss-red) 7%, transparent)); }

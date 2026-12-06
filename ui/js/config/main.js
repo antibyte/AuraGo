@@ -657,6 +657,7 @@ const CONFIG_SIDEBAR_ICON_SLOTS = Object.freeze({
     virtual_desktop: 34,
     game_maker: 108,
     forma: 130,
+    svg_generator: 131,
     cyd_creator: 123,
     chibi_sensei: 129,
     detective: 115,
@@ -755,6 +756,7 @@ const CONFIG_SIDEBAR_ICON_SLOTS = Object.freeze({
 const CONFIG_SIDEBAR_ICON_SYMBOL_PREFIX = 'config-sidebar-icon-';
 const CONFIG_SIDEBAR_ICON_SYMBOLS = Object.freeze({
     forma: '<path d="M64 17 102 39v50l-38 22-38-22V39z" fill="#27b6a9" opacity=".2"/><path d="M64 17 102 39v50l-38 22-38-22V39zm-38 22 38 22 38-22M64 61v50" fill="none" stroke="#27b6a9" stroke-width="6" stroke-linejoin="round"/>',
+    svg_generator: '<rect x="22" y="24" width="84" height="80" rx="9" fill="#35c7d3" opacity=".16"/><rect x="22" y="24" width="84" height="80" rx="9" fill="none" stroke="#35c7d3" stroke-width="6"/><path d="M37 87C51 87 49 41 78 41H91" fill="none" stroke="#f0b54a" stroke-width="6" stroke-linecap="round"/><circle cx="37" cy="87" r="6" fill="#ef6f78"/><circle cx="91" cy="41" r="6" fill="#ef6f78"/>',
     kaggle: "<rect x=\"30\" y=\"22\" width=\"68\" height=\"84\" rx=\"8\" fill=\"none\" stroke=\"#35c7d3\" stroke-width=\"6\"/><path d=\"M44 22v84M58 46v38M80 46 58 65 80 84\" fill=\"none\" stroke=\"#6fca8f\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
     whatsapp: '<path d="M64 24a38 38 0 0 0-33 57l-6 21 22-6a38 38 0 1 0 17-72z" fill="#25d366" opacity=".22"/><path d="M64 24a38 38 0 0 0-33 57l-6 21 22-6a38 38 0 1 0 17-72z" fill="none" stroke="#25d366" stroke-width="6" stroke-linejoin="round"/><path d="M50 46c-3 11 9 28 24 33l6-7-9-6-4 4c-5-2-10-7-12-12l4-4-6-9z" fill="#25d366"/>',
     decisions: "<path d=\"M64 17 86 39 64 61 42 39z\" fill=\"#35c7d3\" opacity=\".25\"/><path d=\"M64 17 86 39 64 61 42 39zM64 61v14M32 94V75h64v19\" fill=\"none\" stroke=\"#35c7d3\" stroke-width=\"6\" stroke-linejoin=\"round\"/><rect x=\"20\" y=\"91\" width=\"24\" height=\"22\" rx=\"5\" fill=\"#6fca8f\"/><rect x=\"84\" y=\"91\" width=\"24\" height=\"22\" rx=\"5\" fill=\"#7da3c8\"/>",

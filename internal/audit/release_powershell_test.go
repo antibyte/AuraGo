@@ -72,8 +72,12 @@ $assetArchive = 'fixture.tar.gz'
 ` + webAssetsDeclaration + `
 if ($webReleaseAssets.Count -ne 2 -or $webReleaseAssets[0] -ne 'deploy\fixture.tar.gz' -or $webReleaseAssets[1] -ne 'deploy\web-assets.json') { throw 'Web release assets must be two separate paths.' }
 New-Item -ItemType Directory -Path (Join-Path $scriptDir 'deploy') -Force | Out-Null
-foreach ($asset in @('resources.dat','install.sh','update.sh','fixture.tar.gz')) {
-    [IO.File]::WriteAllBytes((Join-Path $scriptDir ('deploy/' + $asset)), [byte[]]::new(2048))
+$diskServiceAssets = @(
+    'deploy\aurago-disk-service_linux_amd64', 'deploy\aurago-disk-service_linux_arm64',
+    'deploy\aurago-disk-service_windows_amd64.exe', 'deploy\aurago-disk-service_windows_arm64.exe'
+)
+foreach ($asset in (@('deploy\resources.dat','deploy\install.sh','deploy\update.sh','deploy\fixture.tar.gz') + $diskServiceAssets)) {
+    [IO.File]::WriteAllBytes((Join-Path $scriptDir $asset), [byte[]]::new(2048))
 }
 [IO.File]::WriteAllText((Join-Path $scriptDir 'deploy/web-assets.json'), ('{"asset_set_id":"' + ('a' * 64) + '"}'))
 ` + source[validationStart:validationEnd] + source[start:start+end] + `

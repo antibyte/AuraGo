@@ -1,5 +1,5 @@
 {
-  "config.section.svg_generator.desc": "सर्वर पर चित्रों को संपादन योग्य SVG में बदलें। चालू करने पर AuraGo रनटाइम और मॉडल अपने आप डाउनलोड करता है।",
+  "config.section.svg_generator.desc": "रनटाइम और मॉडल के स्वचालित सेटअप से छवियों को संपादन योग्य SVG में बदलें।",
   "config.svg_generator.enable": "SVG जनरेटर चालू करें",
   "config.svg_generator.vram": "AuraGo सर्वर पर कम से कम 5 GB VRAM चाहिए।"
 }

@@ -143,23 +143,31 @@ func TestDesktopInfraTopologyCurvesBrowser(t *testing.T) {
 		t.Fatalf("the Map view must draw its connections as splines: %s", got)
 	}
 	// Opening the inspector on the right leaves the map where it is unless the card would be covered (2.1): the leftmost card keeps its screen position.
-	page.MustEval(`()=>{const cards=[...document.querySelectorAll('[data-nodes] [data-node]')];cards.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left);cards.forEach(card=>card.removeAttribute('data-leftmost'));cards[0].setAttribute('data-leftmost','');}`)
-	beforeX, beforeY := infraPanelsCenter(page, "[data-leftmost]")
+	leftmost := page.MustEval(`()=>{
+		const cards=[...document.querySelectorAll('[data-nodes] [data-node]')];
+		return cards.sort((a,b)=>a.getBoundingClientRect().left-b.getBoundingClientRect().left)[0].dataset.node;
+	}`).Str()
+	leftmostCard := fmt.Sprintf(`[data-nodes] [data-node=%q]`, leftmost)
+	beforeX, beforeY := infraPanelsCenter(page, leftmostCard)
 	page.Mouse.MustMoveTo(beforeX, beforeY).MustClick(proto.InputMouseButtonLeft)
 	page.MustWait(`()=>document.querySelector('.infra-app').dataset.inspectorOpen==='true'`)
 	page.MustEval(`()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))`)
-	if afterX, afterY := infraPanelsCenter(page, "[data-leftmost]"); math.Abs(afterX-beforeX) > 1 || math.Abs(afterY-beforeY) > 1 {
+	if afterX, afterY := infraPanelsCenter(page, leftmostCard); math.Abs(afterX-beforeX) > 1 || math.Abs(afterY-beforeY) > 1 {
 		t.Fatalf("opening the inspector moved the map: card centre %.1f,%.1f -> %.1f,%.1f", beforeX, beforeY, afterX, afterY)
 	}
 	page.Keyboard.MustType(input.Escape)
 	page.MustWait(`()=>document.querySelector('.infra-app').dataset.inspectorOpen==='false'`)
 	// 2.1: the card nearest the right edge would sit under the inspector; the map pans so it stays in the uncovered stage with 24 px clearance.
-	page.MustEval(`()=>{const cards=[...document.querySelectorAll('[data-nodes] [data-node]')];cards.sort((a,b)=>b.getBoundingClientRect().right-a.getBoundingClientRect().right);cards.forEach(card=>card.removeAttribute('data-rightmost'));cards[0].setAttribute('data-rightmost','');}`)
-	rightX, rightY := infraPanelsCenter(page, "[data-rightmost]")
+	rightmost := page.MustEval(`()=>{
+		const cards=[...document.querySelectorAll('[data-nodes] [data-node]')];
+		return cards.sort((a,b)=>b.getBoundingClientRect().right-a.getBoundingClientRect().right)[0].dataset.node;
+	}`).Str()
+	rightmostCard := fmt.Sprintf(`[data-nodes] [data-node=%q]`, rightmost)
+	rightX, rightY := infraPanelsCenter(page, rightmostCard)
 	page.Mouse.MustMoveTo(rightX, rightY).MustClick(proto.InputMouseButtonLeft)
 	page.MustWait(`()=>document.querySelector('.infra-app').dataset.inspectorOpen==='true'`)
-	infraPanelsCenter(page, "[data-rightmost]")
-	if got := page.MustEval(`()=>{const r=document.querySelector('[data-rightmost]').getBoundingClientRect(),s=document.querySelector('[data-stage]').getBoundingClientRect();return r.right<=s.right-23&&r.left>=s.left;}`).Bool(); !got {
+	infraPanelsCenter(page, rightmostCard)
+	if got := page.MustEval(`selector=>{const r=document.querySelector(selector).getBoundingClientRect(),s=document.querySelector('[data-stage]').getBoundingClientRect();return r.right<=s.right-23&&r.left>=s.left;}`, rightmostCard).Bool(); !got {
 		t.Fatal("a selected card near the right edge must pan clear of the docked inspector (2.1)")
 	}
 	page.Keyboard.MustType(input.Escape)

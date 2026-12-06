@@ -16,8 +16,8 @@
     height: 100%;
     min-height: 0;
     overflow: hidden;
-    color: var(--tf-ink);
-    background: var(--tf-bg);
+    color: var(--vd-text, var(--tf-ink));
+    background: var(--vd-mat-canvas, var(--tf-bg));
 }
 
 .tf-body {
@@ -62,16 +62,16 @@
 }
 
 .tf p {
-    color: var(--tf-muted);
+    color: var(--vd-mat-label-color, var(--tf-muted));
     margin: 0;
     line-height: 1.45;
 }
 
 .tf-transport {
     flex-shrink: 0;
-    border: 1px solid var(--tf-line);
+    border: 1px solid var(--vd-mat-divider, var(--tf-line));
     border-radius: 6px;
-    color: var(--tf-muted);
+    color: var(--vd-mat-label-color, var(--tf-muted));
     font: 600 12px/1.2 ui-monospace, monospace;
     padding: 6px 8px;
 }
@@ -106,9 +106,9 @@
     min-width: 0;
     margin: 0;
     padding: 12px 13px 15px;
-    border: 1px solid var(--tf-line);
+    border: 1px solid var(--vd-mat-divider, var(--tf-line));
     border-radius: 10px;
-    background: var(--tf-panel);
+    background: var(--vd-mat-card, var(--tf-panel));
 }
 
 .tf legend {
@@ -133,10 +133,10 @@
 .tf button {
     min-width: 0;
     min-height: 34px;
-    border: 1px solid var(--tf-line);
+    border: 1px solid var(--vd-mat-divider, var(--tf-line));
     border-radius: 6px;
-    background: var(--tf-input);
-    color: var(--tf-ink);
+    background: var(--vd-mat-field, var(--tf-input));
+    color: var(--vd-text, var(--tf-ink));
     font: inherit;
 }
 
@@ -216,7 +216,7 @@
     font: 12px/1.55 ui-monospace, monospace;
     max-height: 112px;
     overflow: auto;
-    color: var(--tf-muted);
+    color: var(--vd-mat-label-color, var(--tf-muted));
 }
 
 .tf-run {
@@ -224,7 +224,7 @@
     gap: 10px;
     overflow: auto;
     padding: 12px clamp(14px, 3vw, 24px);
-    border-top: 1px solid var(--tf-line);
+    border-top: 1px solid var(--vd-mat-divider, var(--tf-line));
 }
 
 .tf-erase {

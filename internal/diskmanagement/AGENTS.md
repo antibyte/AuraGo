@@ -10,7 +10,7 @@ This package owns the typed host protocol, mount ledger, platform adapters and p
 
 ## Local Contracts
 
-- Use local authenticated IPC, a host-owned configuration and atomic state publication. The platform adapter independently revalidates the source, target and native ownership before mount mutations.
+- Use local authenticated IPC, a host-owned configuration and atomic state publication. The HTTP transport dials the fixed local socket or named pipe and refuses redirects. The platform adapter independently revalidates the source, target and native ownership before mount mutations.
 - A pending uncertain mount cannot acquire ownership from a matching path alone. External mounts can be published by exact path and stable volume identity. Native unmount requires a matching service receipt.
 - Mounted file access uses the ordinary AuraGo OS account. Verify a pinned root against the observed volume before file operations and check mounted identity at every descendant. Treat symbolic links, reparse points, nested mounts and special files as outside the provider.
 - File creates use native no-replace publication. Replacements and deletion require observed versions. Cross-location moves share the Desktop storage transfer contract.

@@ -159,7 +159,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   sources are owned by `js/desktop/apps/startrader/AGENTS.md`. Keep the loader list, `assets/startrader/modules.json` and the
   Go guard count in step. Verify `go test ./ui -run '(?i)startrader' -count=1` and `npm run test:startrader`.
 
-- SVG Generator settings and SVG Magic use `cfg/svg_magic_status.js` to show the setup phase, backend, known GPU memory, current file, transfer and next retry. A status request failure has its own message. `lang/config/svg_generator/` and `lang/svg_magic/` cover all 16 locales. Verify `TestSVGMagicLocaleCoverage` and `TestDesktopSVGMagicBrowser`.
+- SVG Generator settings and SVG Magic lazy-load `js/shared/svg-magic-status.js` to show the setup phase, backend, known GPU memory, current file, transfer and next retry. A status request failure has its own message. `lang/config/svg_generator/` and `lang/svg_magic/` cover all 16 locales. Verify `TestSVGMagicLocaleCoverage` and `TestDesktopSVGMagicBrowser`.
 - Chibi Sensei (`chibi-sensei`, category `ai`) is the small-model training studio; P1 ships projects, the Goal step and the dataset studio; P2 adds Kaggle training (preflight with admin enabling, license acceptance, confirmation with plan token, run monitor with loss chart, downloads); P3 adds the Test step (report card, evaluation examples, chat with the trained model and a side-by-side comparison with the base model in a local llama.cpp runtime the server supervises). Runtime: `js/desktop/apps/AGENTS.md` (Chibi Sensei); backend: `../internal/chibisensei/AGENTS.md`. Verify `go test ./ui -run '(?i)ChibiSensei'`, `node scripts/test-chibi-sensei-model.mjs` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run TestChibiSenseiAppRealServerBrowser -count=1 -timeout 15m`.
 
 - AgentMail exposes default-off `allow_delete` separately from readonly. Connection
@@ -936,7 +936,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   matching 128px cell in `img/config-sidebar-icons.svg` and `.json`, and a
   `.config-icon-slot-N` position in `config-workspace.css`. The sidebar draws the
   inline symbol, so a missing one renders blank; it must match the sprite cell.
-  The sprite has 11 columns and 12 rows (slots 0–131; `gog` 121, `ruview` 122, `cyd_creator` 123, `decisions` 124, `whatsapp` 128):
+  The sprite has 11 columns and 12 rows (slots 0–131; `forma` 130, `svg_generator` 131):
   x = column × 10 %, y = row × 100 / 11 %. A thirteenth row needs the same
   growth in `main.js`, the CSS, the SVG canvas, the metadata and the test
   constants. Keep all slot rules in one ordered CSS block and the sprite
@@ -1516,6 +1516,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; $env:AURAGO_BROWSER_ARTIFACT_DIR='../disposable/browser-artifacts'; go test -count=1 ./ui/... -run 'Precision.*Browser|Config.*Browser'`.
 - Browser discovery honors `CHROME_BIN`, then PATH and standard Windows/macOS locations. An explicit override must be executable; it never silently falls back. With `AURAGO_RUN_BROWSER_SMOKE=1`, missing browsers and launch failures fail the test. The central launcher requires this opt-in before discovery or process creation, including the shared EasyDrag browser. Security Gates partitions the full UI package into populated-config, config-layout, General A–M/remaining, four Desktop name ranges (`A-D`, `E-G`, `H-R`, `S-Z`), dedicated Aura Drift quality/controls and other flows, Leafy/Minigolf/Pinball/Orbit shards. Every test (including special names) belongs to exactly one shard; each has a 30-minute test and 60-minute job budget with fail-fast disabled.
 - The shared Rod browser helper disables its leakless wrapper on Windows because the wrapper can hang before publishing the child PID; it registers `launcher.Kill` for explicit process cleanup. Linux retains Rod's default leakless behavior.
+- Theme-sweep fixtures keep application WebSockets disconnected. Infra Topology geometry checks use stable node IDs across rerenders.
 - Config refresh browser coverage uses the real lazy renderers with local API
   fixtures, every section at five widths in both themes/densities, plus draft,
   failure, search, disclosure and dialog interactions. Run an individual matrix

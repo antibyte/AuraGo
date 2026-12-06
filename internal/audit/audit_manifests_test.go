@@ -139,6 +139,9 @@ func TestRouteContractManifestCoversRegisteredServerRoutes(t *testing.T) {
 	if !routeContractExists(contracts, "/api/ecalc/catalog", "session") {
 		t.Fatal("/api/ecalc/catalog must have an explicit session route contract")
 	}
+	if !routeContractExists(contracts, "/api/desktop/svg-magic/", "session-or-desktop-token") {
+		t.Fatal("SVG Magic must have an explicit Desktop route contract")
+	}
 	for _, contract := range contracts {
 		if contract.Pattern == "/api/ecalc/catalog" && !slices.Equal(contract.Methods, []string{"GET"}) {
 			t.Fatalf("/api/ecalc/catalog contract %+v must be GET only", contract)
@@ -2016,7 +2019,14 @@ func routeCanMutate(methods []string) bool {
 }
 
 func isRouteCovered(route string, contracts []RouteContract) bool {
+	var method string
+	if verb, path, ok := strings.Cut(route, " "); ok && strings.HasPrefix(path, "/") {
+		method, route = verb, path
+	}
 	for _, c := range contracts {
+		if method != "" && !slices.Contains(c.Methods, method) {
+			continue
+		}
 		if c.Pattern == route {
 			return true
 		}

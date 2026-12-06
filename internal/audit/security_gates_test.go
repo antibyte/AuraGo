@@ -62,17 +62,18 @@ func TestGoSecurityChecksRunIndependently(t *testing.T) {
 					}
 					for pkg, count := range packages {
 						want := 1
-						if pkg == "agent" {
+						if pkg == "agent" || pkg == "server" {
 							want = 2
 						}
 						if count != want {
 							t.Errorf("race package %s has %d shards, want %d", pkg, count, want)
 						}
 					}
-					for _, name := range topLevelGoTestNames(t, "internal/agent") {
-						matches := 0
+					for _, pkg := range []string{"agent", "server"} {
+						type selector struct{ run, skip *regexp.Regexp }
+						var selectors []selector
 						for _, shard := range job.Strategy.Matrix.Include {
-							if shard.Package != "agent" {
+							if shard.Package != pkg {
 								continue
 							}
 							run, err := regexp.Compile(shard.Run)
@@ -83,12 +84,18 @@ func TestGoSecurityChecksRunIndependently(t *testing.T) {
 							if err != nil {
 								t.Fatal(err)
 							}
-							if run.MatchString(name) && !skip.MatchString(name) {
-								matches++
-							}
+							selectors = append(selectors, selector{run, skip})
 						}
-						if matches != 1 {
-							t.Errorf("%s belongs to %d agent race shards, want exactly one", name, matches)
+						for _, name := range topLevelGoTestNames(t, "internal/"+pkg) {
+							matches := 0
+							for _, s := range selectors {
+								if s.run.MatchString(name) && !s.skip.MatchString(name) {
+									matches++
+								}
+							}
+							if matches != 1 {
+								t.Errorf("%s belongs to %d %s race shards, want exactly one", name, matches, pkg)
+							}
 						}
 					}
 					for _, pkg := range []string{"llm", "server", "memory", "tools", "telegram", "whatsapp", "agent", "flows", "invasion", "security", "discord", "dbutil"} {

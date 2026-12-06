@@ -282,10 +282,14 @@ jobs:
             package: llm
             run: '.'
             skip: '^$'
-          - name: server
+          - name: server A-G
+            package: server
+            run: '^Test[A-G]'
+            skip: '^$'
+          - name: server remaining
             package: server
             run: '.'
-            skip: '^$'
+            skip: '^Test[A-G]'
           - name: memory
             package: memory
             run: '.'
