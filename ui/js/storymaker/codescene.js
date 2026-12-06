@@ -219,7 +219,10 @@
                 return actorHandle(addEntity(a));
             }
             if (entry.kind === 'prop') {
-                if (entry.file) state.needs['catalog:' + entry.file] = true;
+                var key = SM.textures.propKey(entry);
+                if (key === null) throw new RangeError('Invalid prop "' + id + '".');
+                if (SM.textures.formaPath(entry)) throw new RangeError('Place Forma models in storyboard props or show beats.');
+                if (key) state.needs[key] = true;
                 return common(addEntity(S.createProp({ id: nextId('prop'), item: id, x: pos.x, y: pos.y, scale: o.scale, layer: o.layer })));
             }
             throw new RangeError('api.add takes a character or a prop, "' + id + '" is a ' + entry.kind + '.');

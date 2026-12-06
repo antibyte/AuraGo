@@ -9,8 +9,8 @@ successful models for later use.
 
 This package owns the pinned Forma WASM, confined wazero execution, validated
 geometry and artifacts, and SQLite revision storage. The server owns feature
-grants, scope identity, HTTP/job lifetime and artifact delivery. Game Maker
-owns its verified project-local copies. See [Third-party notices](../../licences/THIRD_PARTY_NOTICES.md#forma)
+grants, scope identity, HTTP/job lifetime and artifact delivery. Game Maker and
+Storymaker own their project copies. See [Third-party notices](../../licences/THIRD_PARTY_NOTICES.md#forma)
 for the source pin and distribution terms.
 
 ## Local Contracts
@@ -25,7 +25,8 @@ for the source pin and distribution terms.
 - Exports and previews cover the whole named scene. GLB is self-contained in
   metres with +Y up, and the reported bounds and triangle count match that
   GLB. 3MF declares the source unit and STL preserves raw model-unit values.
-  .forma exports the UTF-8 input script.
+  `MillimeterSTL` scales only binary STL vertex coordinates for Layerling
+  using the selected revision's inspected unit. .forma exports the UTF-8 input script.
 - The library takes a trusted owner scope from its caller. A save accepts a
   successful build of the exact source. The SQLite schema stores SHA-256
   checksums for source, inspection, GLB and PNG. Read artifacts through their

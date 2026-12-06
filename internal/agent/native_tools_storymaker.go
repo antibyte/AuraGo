@@ -9,10 +9,20 @@ import (
 	openai "github.com/sashabaranov/go-openai"
 )
 
-// StorymakerNames lists the catalog names a phase schema offers as enums. An
-// empty list leaves that field a plain string; Studio still validates the value.
+// StorymakerNames lists a phase's catalog names and optional Forma grant. An
+// empty list leaves that field a plain string for Studio to validate.
 type StorymakerNames struct {
 	Poses, Gestures, Expressions, Environments, Characters []string
+	FormaProps                                             bool // current job may author project-local props
+}
+
+// StorymakerFormaTool is scoped to an enabled catalog authoring phase.
+const StorymakerFormaTool = "storymaker_forma"
+
+// StorymakerFormaPhase reports which catalog phases can place project props.
+func StorymakerFormaPhase(mode, phase string) bool {
+	return storymaker.EffectiveMode(mode) == storymaker.ModeCatalog &&
+		(phase == storymaker.PhaseFill || phase == storymaker.PhaseRevise || phase == storymaker.PhaseCheck)
 }
 
 // storymakerSceneFields are the scene fields patch_scene can remove with null.
@@ -47,7 +57,22 @@ func StorymakerPhaseToolSchemasFor(mode, phase string, compact bool, names Story
 		}
 		out = append(out, definition)
 	}
+	if names.FormaProps && StorymakerFormaPhase(mode, phase) {
+		out = append(out, storymakerFormaToolSchema())
+	}
 	return out
+}
+
+func storymakerFormaToolSchema() openai.Tool {
+	definition := tool(StorymakerFormaTool,
+		"Read the local Forma-Pipe reference or generate a static prop for this Storymaker project. Place the returned item ID in props or a show beat.",
+		schema(map[string]interface{}{
+			"operation": storymakerEnum("reference", "generate"),
+			"source":    prop("string", "generate: complete Forma-Pipe source, for example part = box(1, 1, 1)"),
+			"name":      prop("string", "generate: optional prop display name"),
+		}, "operation"))
+	injectAdditionalPropertiesRec(definition.Function.Parameters.(map[string]interface{}))
+	return definition
 }
 
 // StorymakerViewToolSchema is the screenshot tool of a job whose model can see. It is offered in the check and revise

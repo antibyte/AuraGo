@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "De agent kan modellen maken en wijzigen wanneer de alleen-lezenmodus uitstaat. Met leesrechten kan de agent ook bestaande modellen inspecteren.",
   "config.forma.game_maker_enabled": "Forma toestaan in 3D-projecten van Game Maker",
   "config.forma.game_maker_enabled_help": "De Game Maker-agent kan modellen in het project genereren en de revisies importeren die je in de bibliotheek kiest.",
+  "config.forma.storymaker_enabled": "Forma toestaan in Story Maker",
+  "config.forma.storymaker_enabled_help": "Kopieer modellen als 3D-rekwisieten naar het project. De agent kan ook modellen in het project maken.",
   "config.forma.provider": "LLM-aanbieder",
   "config.forma.provider_main": "Hoofd-LLM",
   "config.forma.model": "Model-ID",

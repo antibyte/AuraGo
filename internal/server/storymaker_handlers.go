@@ -131,6 +131,8 @@ func handleStorymaker(s *Server) http.HandlerFunc {
 				handleStorymakerProject(s, w, r, id)
 			case len(parts) == 3 && parts[2] == "story":
 				handleStorymakerStory(s, w, r, id)
+			case (len(parts) == 3 || len(parts) == 4) && parts[2] == "forma":
+				handleStorymakerForma(s, w, r, id, parts[3:])
 			case len(parts) == 3 && parts[2] == "music":
 				handleStorymakerMusic(s, w, r, id)
 			case len(parts) == 3 && parts[2] == "render":
@@ -296,6 +298,7 @@ func handleStorymakerStatus(s *Server, w http.ResponseWriter, r *http.Request) {
 	}
 	status["transport"] = render.ChooseTransport(cfg.Storymaker.Render.Transport)
 	status["catalog_version"] = rt.catalog.Version()
+	status["forma_models"] = formaPolicy(cfg, formaStorymaker, false) == nil
 	status["agent"] = s.storymakerAgentStatus(cfg)
 	w.Header().Set("Cache-Control", "no-store")
 	writeStorymakerJSON(w, http.StatusOK, status)

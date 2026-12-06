@@ -126,9 +126,25 @@
             }
             case 'layout': {
                 if (!this.timeline) throw fail('code_error', 'layout before compile');
-                var ltl = this.timeline, lself = this;
+                var ltl = this.timeline, lself = this, lgen = this.graphicsGeneration;
+                var formaViews = Object.create(null), paths = new Set();
+                ltl.scenes.forEach(function (scene) {
+                    scene.entities.forEach(function (entity) {
+                        if (entity.type !== 'prop') return;
+                        var path = SM.textures.formaPath(ltl.cat.byId[entity.item]);
+                        if (path) paths.add(path);
+                    });
+                });
+                // Layout uses the exact raster framing without allocating a WebGL surface.
+                for (var path of paths) {
+                    var existing = this.modelAssets && this.modelAssets[path];
+                    var model = existing || await SM.models.load(this.catalog, path, this.textureData['model:' + path], function () { return lself.graphicsGeneration === lgen; });
+                    try { formaViews[path] = SM.modelRender.fitProp(model).viewbox; }
+                    finally { if (!existing) SM.models.dispose(model); }
+                }
                 var lassets = {
                     raster: null, bitmaps: this.bitmaps, rig: this.files[ltl.rigFile] || null, props: this.files, envs: this.files,
+                    formaViews: formaViews,
                     codeFrames: {}, codeErrors: {}, canvas: function (name, w, h) { return lself.canvas(name, w, h); }
                 };
                 return { payload: { layout: SM.layout.measure(ltl, lassets) } };

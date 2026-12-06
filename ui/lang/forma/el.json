@@ -4,6 +4,8 @@
   "forma.change": "Ζητήστε αλλαγές",
   "forma.history": "Ιστορικό εκδόσεων",
   "forma.export": "Εξαγωγή",
+  "forma.open_layerling": "Άνοιγμα στο Layerling",
+  "forma.layerling_unavailable": "Το Layerling δεν είναι διαθέσιμο. Βεβαιωθείτε ότι το Forma Studio και το Layerling είναι ενεργά και ότι η επιφάνεια εργασίας επιτρέπει αλλαγές.",
   "forma.manage": "Διαχείριση",
   "forma.rename": "Μετονομασία",
   "forma.delete": "Διαγραφή",

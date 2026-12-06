@@ -2167,7 +2167,7 @@ if (appId === 'pixel') {
                 return;
             }
             return window.FormaStudioApp.render(contentEl(id), id, {
-                esc, api, t, iconMarkup, readonly: desktopReadonly(), confirmDialog, ...desktopFileDialogContext()
+                esc, api, t, iconMarkup, openApp, readonly: desktopReadonly(), confirmDialog, ...desktopFileDialogContext()
             });
         }
         if (appId === 'cyd-creator') {

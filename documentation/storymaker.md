@@ -130,6 +130,19 @@ Delete a project in the list: the whole folder, exports included, goes away.
   cannot reach the network or the page.
 - **Issues.** The badge in the toolbar counts errors and warnings. An error blocks the export; the list says where.
 
+## Forma models
+
+Turn on Forma Studio and its Storymaker switch to use **Library → Forma models**
+in a catalog project. Click a saved model to place that version as a prop in
+the selected storyboard scene. The agent can also build props locally for
+this project when you ask it to create or revise a story. You can animate
+their placement with the same show and move beats as other props.
+
+Each project keeps up to 24 distinct models (32 MiB total, 8 MiB and 60,000
+triangles per model). Preview and export use the same verified project copies.
+Removing an item from a scene keeps it available for reuse. Disabling Forma
+stops new imports and builds. Free-mode projects use their own code scenes.
+
 ## Voice and narration
 
 - **Automatic character voices.** Storymaker always uses the bundled local Phonon engine, independently of the chat TTS provider or persona. Language and current character metadata select the voice: Hoodie and Professor use male voices, Punk uses a female voice. Scene `speaker` and dialogue `who` identify the cast member. Old character IDs resolve through the current catalog. Existing voice metadata is normalized when used.

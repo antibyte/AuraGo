@@ -724,6 +724,9 @@ func fallbackText(field string) string {
 
 // checkAsset validates an asset id field.
 func (v *validator) checkAsset(path, field, id string, role assetRole) {
+	if role.kind == "prop" && IsFormaItem(id) {
+		return // The project store resolves content-addressed props, independent of the static catalog.
+	}
 	if !assetIDPattern.MatchString(id) {
 		v.errorf(CodeUnknownAsset, path, fmt.Sprintf("%q is not an asset id.", clip(id, 60)), v.assetFix(field, id, role, "Use the full prefixed id."))
 		return

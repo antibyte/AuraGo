@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "L’agent peut créer et modifier des modèles lorsque le mode lecture seule est désactivé. Le droit de lecture lui permet aussi d’examiner les modèles existants.",
   "config.forma.game_maker_enabled": "Autoriser Forma dans les projets 3D de Game Maker",
   "config.forma.game_maker_enabled_help": "L’agent Game Maker peut générer des modèles dans le projet et importer les révisions précises que vous choisissez dans la bibliothèque.",
+  "config.forma.storymaker_enabled": "Autoriser Forma dans Story Maker",
+  "config.forma.storymaker_enabled_help": "Copiez des modèles dans le projet comme accessoires 3D. L’agent peut aussi y créer ses propres modèles.",
   "config.forma.provider": "Fournisseur LLM",
   "config.forma.provider_main": "LLM principal",
   "config.forma.model": "Identifiant du modèle",

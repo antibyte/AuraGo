@@ -37,6 +37,20 @@
         return Array.from(h, function (v) { return v.toString(16).padStart(8, '0'); }).join('');
     }
     function safePath(p) { return typeof p === 'string' && /^[A-Za-z0-9_./-]{1,230}$/.test(p) && p[0] !== '/' && p.split('/').every(function (s) { return s && s !== '.' && s !== '..'; }); }
+    function formaPath(entry) {
+        var id = entry && typeof entry.id === 'string' && /^prop\.forma-([a-f0-9]{64})$/.exec(entry.id);
+        var path = id && 'forma/' + id[1] + '.glb';
+        return path && entry.id === 'prop.forma-' + id[1] && entry.kind === 'prop' && entry.file === undefined && entry.forma_model === path ? path : '';
+    }
+    // Null means the entry cannot be used as a prop, and an empty string needs no file.
+    function propKey(entry) {
+        if (!entry || entry.kind !== 'prop') return null;
+        if (entry.forma_model !== undefined || String(entry.id).indexOf('prop.forma-') === 0) {
+            var path = formaPath(entry);
+            return path ? 'model:' + path : null;
+        }
+        return entry.file ? 'catalog:' + entry.file : '';
+    }
     function imageSize(data, type) {
         var b = new Uint8Array(data), v = new DataView(data);
         if (type === 'image/png' && b.length >= 33 && v.getUint32(0) === 0x89504e47 && v.getUint32(4) === 0x0d0a1a0a && v.getUint32(12) === 0x49484452) return [v.getUint32(16),v.getUint32(20)];
@@ -105,5 +119,5 @@
         } catch (err) { fresh.forEach(function (v) { v[1].close(); }); throw err; }
     }
     function dispose(bitmaps) { Object.keys(bitmaps).forEach(function (p) { bitmaps[p].close(); delete bitmaps[p]; }); }
-    SM.textures = { sha256: sha256, safePath: safePath, imageSize: imageSize, index: index, expand: expand, decode: decode, dispose: dispose, limit: LIMIT };
+    SM.textures = { sha256: sha256, safePath: safePath, formaPath: formaPath, propKey: propKey, imageSize: imageSize, index: index, expand: expand, decode: decode, dispose: dispose, limit: LIMIT };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -219,6 +219,7 @@ func (s *Server) handleFormaStatus(w http.ResponseWriter, _ *http.Request) {
 		status.AgentRead = formaPolicy(cfg, formaChat, false) == nil
 		status.AgentWrite = formaPolicy(cfg, formaChat, true) == nil
 		status.GameMakerEnabled = formaPolicy(cfg, formaGameMaker, false) == nil
+		status.StorymakerEnabled = formaPolicy(cfg, formaStorymaker, false) == nil
 	}
 	writeFormaJSON(w, http.StatusOK, struct {
 		config.FormaConfig

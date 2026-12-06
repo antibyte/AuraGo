@@ -1328,6 +1328,7 @@ forma:
     agent_read: false                                      # trusted private owner chat may use references, inspect and read existing models
     agent_write: false                                     # trusted private owner chat may create and revise library models
     game_maker_enabled: false                              # Game Maker may use Forma in the current draft with its own project permissions
+    storymaker_enabled: false                              # Import selected revisions and build 3D props inside writable Storymaker projects
     provider: ""                                           # empty selects the main LLM route
     model: ""                                              # empty uses the selected route's configured model
 

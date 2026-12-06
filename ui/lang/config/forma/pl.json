@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "Agent może tworzyć i zmieniać modele, gdy tryb tylko do odczytu jest wyłączony. Uprawnienie do odczytu pozwala mu także sprawdzać istniejące modele.",
   "config.forma.game_maker_enabled": "Zezwól na Forma w projektach 3D Game Makera",
   "config.forma.game_maker_enabled_help": "Agent Game Makera może generować modele w projekcie oraz importować wersje wybrane przez Ciebie z biblioteki.",
+  "config.forma.storymaker_enabled": "Zezwól na używanie Forma w Story Maker",
+  "config.forma.storymaker_enabled_help": "Kopiuj modele do projektu jako rekwizyty 3D. Agent może też tworzyć własne modele w projekcie.",
   "config.forma.provider": "Dostawca LLM",
   "config.forma.provider_main": "Główny LLM",
   "config.forma.model": "Identyfikator modelu",

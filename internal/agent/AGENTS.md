@@ -46,6 +46,13 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   remain writable. Do not claim that cancellation undoes completed tool effects.
 
 - Storymaker job schemas (`native_tools_storymaker.go`) follow `../storymaker/AGENTS.md`, stay outside the ordinary catalog/strict projection and bind no model-selected project. Compact schemas retain animation timing, easing, SFX, rhythm and revision-bound code access; avoid duplicate enums to meet the existing 900-token bound. The ordinary chat facade still delegates authoring to the isolated job.
+- `storymaker_forma` is a private catalog authoring tool for fill, revise and
+  writable check phases. Offer it in both native and text profiles only with
+  the Forma Storymaker grant. Bind reference and generation to the running
+  project in the server hook and check live policy again before dispatch.
+  Place exact generated or listed prop IDs in scene props and show beats.
+  Verify `TestStorymakerFormaSchemaStaysInsideCatalogAuthoring` and the
+  server's `TestStorymakerFormaAgent*` checks.
 
 - `forma_model` is a private owner chat tool. Grant the web and Desktop chat
   capability from authenticated server ingress, and use only the shared owner

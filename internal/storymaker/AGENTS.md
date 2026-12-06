@@ -9,6 +9,13 @@ JavaScript (`ui/js/storymaker/`); Go never recomputes the timeline.
 
 ## Ownership
 
+- `forma.go` stores project props under `assets/forma/<sha256>.glb` with a
+  matching JSON record published last. Only catalog projects can import.
+  Accept `prop.forma-<sha256>` in prop positions, verify actual GLB bytes
+  on delivery and reuse verified identical geometry. Limit each model to
+  8 MiB and 60,000 triangles, each project to 24 models and 32 MiB.
+  Existing copies require project access independently of Forma availability.
+
 - `model.go` types and JSON (polymorphic `Position` and `Duration` keep an unreadable value as `Invalid` so Validate reports
   it at the right path); `decode.go` `DecodeStory` and the field hints; `validate.go` + `issues.go` `Validate`,
   `CapIssues`; `defaults.go` `ApplyDefaults`; `catalog.go` + `catalog_files.go` + `catalog_models.go` the `storymaker-catalog/2` index and delivery validation (v1 fixtures remain supported); `codebundle.go`

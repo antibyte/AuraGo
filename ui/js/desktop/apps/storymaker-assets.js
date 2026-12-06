@@ -8,6 +8,20 @@
     'use strict';
 
     const S = window.StorymakerParts = window.StorymakerParts || {};
+    const FORMA_ITEM = /^prop\.forma-([0-9a-f]{64})$/;
+
+    function formaItems(story) {
+        const ids = new Set();
+        for (const scene of S.model.scenesOf(story)) {
+            for (const prop of (Array.isArray(scene?.props) ? scene.props : [])) {
+                if (FORMA_ITEM.test(prop?.item)) ids.add(prop.item);
+            }
+            for (const beat of (Array.isArray(scene?.beats) ? scene.beats : [])) {
+                if (beat?.do === 'show' && FORMA_ITEM.test(beat.item)) ids.add(beat.item);
+            }
+        }
+        return ids;
+    }
     const KEY_RE = /^(catalog|font|bundle|texture|model):(\S{1,230})$/;
     const FONT_FILE_RE = /^\/fonts\/(qr\/)?[A-Za-z0-9_.-]+$/;
 
@@ -15,6 +29,44 @@
         let catalogPromise = null;
         let current = null;           // {raw, index, paths}
         const cache = new Map();      // asset key -> parsed JSON or ArrayBuffer
+        let project = null;
+        let projectSequence = 0;
+
+        async function projectCatalog(raw, story, id, includeLibrary) {
+            const seq = ++projectSequence;
+            if (project && project.id !== id) project = null;
+            const used = formaItems(story);
+            if (!includeLibrary && !used.size) return { catalog: raw, index: current.index };
+            if (!project || [...used].some(key => !project.models.has(key))) {
+                let answer;
+                try {
+                    answer = await api.formaModels(id);
+                } catch (err) {
+                    if (used.size) throw err;
+                    return { catalog: raw, index: current.index };
+                }
+                if (seq !== projectSequence) return { catalog: raw, index: current.index };
+                const models = new Map();
+                for (const model of answer.models || []) {
+                    const match = FORMA_ITEM.exec(model.item);
+                    if (!match || !Number.isSafeInteger(model.bytes) || model.bytes < 1 || model.bytes > 8 * 1048576 || models.size >= 24) throw new Error('Invalid Forma model.');
+                    const file = { path: 'forma/' + match[1] + '.glb', sha256: match[1], type: 'model/gltf-binary', bytes: model.bytes };
+                    const entry = { id: model.item, name: model.name, kind: 'prop', forma_model: file.path, size: { h: 0.32 }, anchor: { x: 0.5, y: 1 } };
+                    models.set(model.item, { file, entry });
+                }
+                project = { id, models, cache: new Map() };
+            }
+            const entries = [], files = [];
+            for (const item of used) {
+                const model = project.models.get(item);
+                if (!model) throw new Error('Missing Forma model.');
+                entries.push(model.entry);
+                files.push(model.file);
+            }
+            const catalog = Object.assign({}, raw, { entries: raw.entries.concat(entries), files: (raw.files || []).concat(files) });
+            const all = Array.from(project.models.values(), m => m.entry);
+            return { catalog, index: S.model.indexCatalog(Object.assign({}, raw, { entries: raw.entries.concat(all) })) };
+        }
 
         function allowedPaths(raw) {
             const paths = new Set();
@@ -78,8 +130,9 @@
         }
 
         // prepare(story, projectId) -> the parts of the `load` message that do not depend on the story text
-        async function prepare(story, projectId) {
+        async function prepare(story, projectId, includeLibrary) {
             const { raw } = await loadCatalog();
+            const prepared = await projectCatalog(raw, story, projectId, includeLibrary);
             const assets = {};
             if (raw.rig && raw.rig.file) assets['catalog:' + raw.rig.file] = await cached('catalog:' + raw.rig.file, () => api.catalogJSON(raw.rig.file));
             const fonts = await fontsFor(raw, story);
@@ -90,7 +143,7 @@
                     if (typeof text === 'string') bundles[id] = text;
                 } catch (_) { /* the player reports the scene without a bundle */ }
             }));
-            return { catalog: raw, assets, fonts, code_bundles: bundles };
+            return { catalog: prepared.catalog, index: prepared.index, assets, fonts, code_bundles: bundles };
         }
 
         // resolve(keys, story, projectId) -> {assets, missing}
@@ -99,6 +152,8 @@
             const assets = {};
             const missing = [];
             const codeIds = new Set(codeSceneIds(story));
+            const used = formaItems(story);
+            const local = project && project.id === projectId ? project : null;
             await Promise.all((Array.isArray(keys) ? keys : []).map(async key => {
                 const m = typeof key === 'string' ? KEY_RE.exec(key) : null;
                 if (!m) { missing.push(String(key).slice(0, 240)); return; }
@@ -106,6 +161,13 @@
                     if (m[1] === 'catalog') {
                         if (!paths.has(m[2])) { missing.push(key); return; }
                         assets[key] = await cached(key, () => api.catalogJSON(m[2]));
+                    } else if (m[1] === 'model' && m[2].startsWith('forma/')) {
+                        const match = /^forma\/([0-9a-f]{64})\.glb$/.exec(m[2]);
+                        const item = match && 'prop.forma-' + match[1];
+                        const model = local && used.has(item) && local.models.get(item);
+                        if (!model) { missing.push(key); return; }
+                        if (!local.cache.has(item)) local.cache.set(item, await api.textureBuffer(model.file, projectId));
+                        assets[key] = local.cache.get(item);
                     } else if (m[1] === 'texture' || m[1] === 'model') {
                         const types = m[1] === 'model' ? ['model/gltf-binary'] : ['image/png','image/webp','image/jpeg'];
                         const file = (raw.files || []).find(file => file.path === m[2] && types.includes(file.type));

@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "Ο βοηθός μπορεί να δημιουργεί και να αλλάζει μοντέλα όταν η λειτουργία μόνο για ανάγνωση είναι απενεργοποιημένη. Το δικαίωμα ανάγνωσης επιτρέπει και τον έλεγχο υπαρχόντων μοντέλων.",
   "config.forma.game_maker_enabled": "Χρήση Forma σε τρισδιάστατα έργα του Game Maker",
   "config.forma.game_maker_enabled_help": "Ο βοηθός του Game Maker μπορεί να δημιουργεί μοντέλα μέσα στο έργο και να εισάγει εκδόσεις που επιλέγετε από τη βιβλιοθήκη.",
+  "config.forma.storymaker_enabled": "Να επιτρέπεται το Forma στο Story Maker",
+  "config.forma.storymaker_enabled_help": "Αντιγράψτε μοντέλα στο έργο ως τρισδιάστατα αντικείμενα σκηνής. Ο βοηθός μπορεί επίσης να δημιουργεί μοντέλα στο έργο.",
   "config.forma.provider": "Πάροχος LLM",
   "config.forma.provider_main": "Κύριο LLM",
   "config.forma.model": "Αναγνωριστικό μοντέλου",

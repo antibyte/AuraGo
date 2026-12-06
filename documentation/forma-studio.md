@@ -10,7 +10,7 @@ source and the local engine turns it into geometry.
 Enable Forma in Configuration and turn off read-only mode to create or revise
 models. Run the built-in test to check the local engine. Open Forma Studio
 on the Virtual Desktop. The following example also enables the optional
-owner chat and Game Maker tools.
+owner chat, Game Maker and Storymaker tools.
 
 ```yaml
 forma:
@@ -19,6 +19,7 @@ forma:
   agent_read: true
   agent_write: true
   game_maker_enabled: true
+  storymaker_enabled: true
   provider: ""
   model: ""
 ```
@@ -38,6 +39,21 @@ library. Agent read access allows inspection, source retrieval and exports.
 Agent write access permits new versions when the library is writable. Game
 Maker can copy selected versions and build assets in a writable 3D draft with
 its own grant, even if the model library is read-only.
+
+## Use a model in Storymaker or Layerling
+
+Enable Storymaker and the separate Storymaker switch in Forma Studio settings.
+In a catalog project, select a storyboard scene and open **Library → Forma models**.
+Select a model to copy the displayed version into the scene as a 3D prop. Its
+project copy survives changes to the original and remains usable offline.
+With the Storymaker agent enabled you can also ask it to build props for the
+current project. Both actions require a writable project. They leave the
+owner's library unchanged.
+
+To prepare a print, select a saved revision in Forma Studio and choose
+**Open in Layerling**. Enable Layerling and allow Desktop writes first.
+The new window receives the complete geometry in millimetres. STL omits
+colours and materials. Check size and placement before slicing or saving.
 
 ## Work with a model
 

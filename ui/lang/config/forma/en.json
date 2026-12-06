@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "The agent can create and revise library models when read-only mode is off. Grant read access as well to let it inspect existing models.",
   "config.forma.game_maker_enabled": "Allow Forma in 3D Game Maker projects",
   "config.forma.game_maker_enabled_help": "The Game Maker agent can generate project-local models and import individual library revisions you select.",
+  "config.forma.storymaker_enabled": "Allow Forma in Story Maker",
+  "config.forma.storymaker_enabled_help": "Copy models into the project as 3D props. The agent can also create models in the project.",
   "config.forma.provider": "LLM provider",
   "config.forma.provider_main": "Main LLM",
   "config.forma.model": "Model ID",

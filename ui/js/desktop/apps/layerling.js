@@ -1,6 +1,7 @@
 (function () {
     'use strict';
     const instances = new Map(), API = '/api/desktop/layerling/';
+    const maxFormaArtifactBytes = 16 * 1024 * 1024;
     const extensions = ['.lyl', '.stl', '.obj', '.3mf', '.step', '.stp', '.svg'];
     const readOperations = new Set(['get_scene', 'list_objects', 'list_edges', 'inspect_errors', 'capture_image', 'estimate_print', 'list_custom_shapes', 'list_reference_points']);
 
@@ -161,6 +162,37 @@
             return /\.lyl$/i.test(result.path) ? load(result.path) : importModel(result.path);
         }
         async function importModel(path) {if(s.readonly)throw Error(t('readonly'));if(!/\.(stl|obj|3mf|step|stp|svg)$/i.test(path))throw Error(t('file_error'));const file=await read(path);await s.request('import_model',{bytes:file.bytes,name:path.split('/').pop()});s.changed();return {path};}
+        async function importForma({ modelId, revision }) {
+            if (s.readonly) throw Error(t('readonly'));
+            const documentEpoch = s.sessionDocumentEpoch;
+            const editRevision = s.sessionEditRevision;
+            if (typeof modelId !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(modelId)
+                || !Number.isInteger(revision) || revision < 1 || revision > 0x7fffffff) {
+                throw Error(t('file_error'));
+            }
+            const readFormaPolicy = () => ctx.api('/api/forma/status', { signal });
+            const available = policy => policy.enabled && policy.studio_available;
+            if (!available(await readFormaPolicy())) throw Error(t('file_error'));
+            const url = '/api/forma/models/' + modelId + '/artifacts/stl?revision=' + revision + '&unit=mm';
+            const response = await fetch(url, { signal, credentials: 'same-origin', cache: 'no-store', redirect: 'error' });
+            const type = response.headers.get('Content-Type')?.split(';')[0].trim();
+            if (!response.ok || type !== 'model/stl' || Number(response.headers.get('Content-Length')) > maxFormaArtifactBytes) {
+                throw Error(t('file_error'));
+            }
+            const bytes = await response.arrayBuffer();
+            if (bytes.byteLength < 134 || bytes.byteLength > maxFormaArtifactBytes
+                || bytes.byteLength !== 84 + 50 * new DataView(bytes).getUint32(80, true)) {
+                throw Error(t('file_error'));
+            }
+            const [forma, layerling] = await Promise.all([readFormaPolicy(), ctx.api(API + 'state', { signal })]);
+            if (!available(forma) || !layerling.enabled) throw Error(t('file_error'));
+            if (s.readonly || layerling.readonly) throw Error(t('readonly'));
+            if (s.loading || s.sessionDocumentEpoch !== documentEpoch || s.sessionEditRevision !== editRevision) {
+                throw Error(t('unsaved'));
+            }
+            await s.request('import_model', { bytes, name: 'Forma-' + modelId + '-r' + revision + '.stl' });
+            s.changed();
+        }
         async function exportModel(path,format,interactive=true) {
             if(s.readonly) throw Error(t('readonly'));
             if(!new RegExp('\\.'+format+'$','i').test(path)) throw Error(t('file_error'));
@@ -183,7 +215,13 @@
             const policy=await ctx.api(API+'state',{signal});s.readonly=!!policy.readonly;
             await s.request('init',appearance());
             await s.request('policy',{readonly:s.readonly});
-            if(s.path && !/\.lyl$/i.test(s.path)) {const importing=s.path;setPath('');s.loading=false;await importModel(importing);} else await load(s.path,false);
+            if (ctx.formaImport && !s.path) {
+                await load('', false);
+                s.show(t('loading'));
+                try { await importForma(ctx.formaImport); } catch (error) {
+                    if (!signal.aborted) s.show(error.message, true);
+                }
+            } else if(s.path && !/\.lyl$/i.test(s.path)) {const importing=s.path;setPath('');s.loading=false;await importModel(importing);} else await load(s.path,false);
             const backup=await OfficeSession.draft('get',draftKey(),undefined,'layerling');
             if(backup?.bytes && await ctx.confirmDialog(t('recover'),t('recover_help'))) {
                 await restoreDraft(backup);

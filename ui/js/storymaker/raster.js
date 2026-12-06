@@ -20,7 +20,7 @@
         var entry = rc.cat.byId[state.character], descriptor = entry && owner.files[entry.file];
         if (!descriptor) throw new Error('Missing character artwork: ' + state.character);
         var rigState = SM.render.rigState(state, time, rc, rc.assets.rig);
-        if (descriptor.schema !== 'storymaker-character-3d/1') throw new Error('Unsupported character artwork');
+        if (descriptor.schema !== 'storymaker-character-3d/1' || String(descriptor.model).indexOf('forma/') === 0) throw new Error('Unsupported character artwork');
         return { descriptor: descriptor, state: rigState };
     }
     function required(owner, draws, rc) {
@@ -39,7 +39,9 @@
                 }
                 if (state.type === 'prop') {
                     var entry = rc.cat.byId[state.item], prop = entry && owner.files[entry.file];
-                    if (prop && prop.image) wanted.add(prop.image.file);
+                    var forma = SM.textures.formaPath(entry);
+                    if (forma) wanted.add(forma);
+                    else if (prop && prop.image) wanted.add(prop.image.file);
                 }
             });
         });
@@ -130,11 +132,11 @@
         if (this.models) this.models.prune(active);
         this.nodes.forEach(function (node, key) { if (!active.has(key.split(':')[0])) { node.destroy(); self.nodes.delete(key); } });
     };
-    Drawer.prototype.sprite = function (key, image, transform, box, alpha, z, clip) {
+    Drawer.prototype.sprite = function (key, image, transform, box, alpha, z, clip, suppliedTexture) {
         var sprite = this.nodes.get(key);
         if (!sprite) { sprite = new (V().Sprite)(); this.nodes.set(key, sprite); this.root.addChild(sprite); }
-        this.used.add(key); sprite.visible = true; sprite.texture = this.texture(image);
-        var r = image.rect, width = r ? r[2] : sprite.texture.width, height = r ? r[3] : sprite.texture.height;
+        this.used.add(key); sprite.visible = true; sprite.texture = suppliedTexture || this.texture(image);
+        var r = image && image.rect, width = r ? r[2] : sprite.texture.width, height = r ? r[3] : sprite.texture.height;
         var local = [box[2] / width, 0, 0, box[3] / height, box[0], box[1]];
         sprite.setFromMatrix(matrix(RG().mul(transform, local))); sprite.alpha = alpha; sprite.zIndex = z;
         var maskKey = key + ':cap', mask = this.nodes.get(maskKey), cap = clip && clip.shoulderCap, torso = clip && clip.torsoCap;
@@ -155,6 +157,10 @@
             this.used.add(maskKey); mask.visible = true;
         } else if (sprite.mask) sprite.mask = null;
         return sprite;
+    };
+    Drawer.prototype.formaViewbox = function (path) {
+        var model = this.owner.modelAssets && this.owner.modelAssets[path];
+        return model && SM.modelRender.fitProp(model).viewbox;
     };
     Drawer.prototype.draw = function (ctx, sc, time, rc) {
         var self = this, stage = SM.render.stageFor(sc, rc), cam = SM.camera.at(sc.camera, time);
@@ -183,6 +189,13 @@
         var states = sc.entities.map(function (e, i) { var s = SM.scene.evalEntity(e, time); s.k = i; s.entity = e; s.scale *= SM.render.pulseOf(s); return s; });
         function prop(state) {
             var entry = rc.cat.byId[state.item], part = entry && self.owner.files[entry.file];
+            var forma = SM.textures.formaPath(entry);
+            if (forma) {
+                if (!self.models) self.models = new SM.modelRender.Renderer(self.owner);
+                var still = self.models.still(forma);
+                self.sprite(sc.id + ':' + state.id, null, RG().mul(camera, dimensions(entry, still, state, stage)), still.viewbox, state.alpha, z++, null, still.texture);
+                return;
+            }
             if (!part || !part.image) throw new Error('Missing prop artwork: ' + state.item);
             self.sprite(sc.id + ':' + state.id, part.image, RG().mul(camera, dimensions(entry, part, state, stage)), part.viewbox || [0,0,100,100], state.alpha, z++);
         }

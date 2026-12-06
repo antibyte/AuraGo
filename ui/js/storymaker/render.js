@@ -200,8 +200,10 @@
         var depth = stage.depthScale(st.y, st.depth), h, w;
         if (st.type === 'prop') {
             var entry = rc.cat.byId[st.item], part = entry && rc.assets.props && rc.assets.props[entry.file];
-            if (!part) return null;
-            var vb = part.viewbox || [0, 0, 100, 100], anchor = entry.anchor || { x: 0.5, y: 1 };
+            var forma = SM.textures.formaPath(entry), raster = rc.assets.raster;
+            var vb = forma ? (rc.assets.formaViews && rc.assets.formaViews[forma]) || (raster && raster.formaViewbox(forma)) : part && (part.viewbox || [0, 0, 100, 100]);
+            if (!vb) return null;
+            var anchor = entry.anchor || { x: 0.5, y: 1 };
             h = (entry.size && entry.size.h > 0 ? entry.size.h : 0.15) * SM.stage.DESIGN_H * depth * st.scale;
             w = h * (vb[2] || 100) / (vb[3] || 100);
             return { x: st.x - anchor.x * w, y: st.y - anchor.y * h, w: w, h: h };

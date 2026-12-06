@@ -9,6 +9,10 @@ frame ingest, browser provisioning, the egress guard and the FFmpeg frame-input 
   start-up becomes `interrupted`; `<DataDir>/storymaker/staging/` is emptied at start. Progress is throttled (150 ms notification, 3 s
   persistence); state changes are announced and persisted at once. The request snapshot (`Plan`, built by `Runner.Prepare` at enqueue time) travels
   as the in-memory payload, so edits while a job waits change nothing.
+- `SnapshotForma` pins verified project GLBs used by props and show beats
+  during preparation, including compile checks. `addFormaAssets` extends
+  only the job's private catalog and includes the models in the asset budget.
+  Missing or modified geometry fails preparation. Verify `TestFormaSnapshotPinsOnlyReferencedGeometry`.
 - **Listener** (`listener.go`): binds `127.0.0.1:0`, plain HTTP, own timeouts, no logging of paths, a Host check, and answers 404 for everything
   outside `/<prefix>/`. The prefix is 128 bits from `crypto/rand`. Every response below the base carries `Access-Control-Allow-Origin: *`
   (the render page has an opaque origin and sends `Origin: null`); the render page is the only response with the CSP (`RenderCSP`). It serves only

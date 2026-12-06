@@ -121,14 +121,16 @@ type Deps struct {
 // Plan is the snapshot of a render request: the validated story after defaults and the bundles of
 // its code scenes, taken when the job is queued (so edits while it waits change nothing).
 type Plan struct {
-	ProjectID string
-	Story     storymaker.Story
-	StoryJSON []byte
-	Bundles   map[string][]byte
-	StoryETag string
-	Music     *storymaker.MusicRef // nil unless the key's file and meta exist; volume 0 has no key
-	Blocks    []storymaker.NarrationBlock
-	AudioInfo storymaker.AudioInfo
+	ProjectID   string
+	Story       storymaker.Story
+	StoryJSON   []byte
+	Bundles     map[string][]byte
+	FormaModels []storymaker.FormaModel
+	FormaFiles  map[string][]byte
+	StoryETag   string
+	Music       *storymaker.MusicRef // nil unless the key's file and meta exist; volume 0 has no key
+	Blocks      []storymaker.NarrationBlock
+	AudioInfo   storymaker.AudioInfo
 	// AudioJSON is AudioInfo marshalled once. boot.audio_info serves these bytes, so app and render compile the same input.
 	AudioJSON []byte
 	Options   RenderOptions
@@ -255,11 +257,15 @@ func (r *Runner) prepareCore(ctx context.Context, projectID, ifMatch string, st 
 		}
 		bundles[sc.ID] = b
 	}
+	models, files, err := r.deps.Projects.SnapshotForma(ctx, projectID, &story)
+	if err != nil {
+		return nil, &PrepareError{Code: CodeInvalidStory, Message: "A project Forma model is missing, damaged or too large."}
+	}
 	storyJSON, err := storymaker.CanonicalJSON(story)
 	if err != nil {
 		return nil, err
 	}
-	return &Plan{ProjectID: projectID, Story: story, StoryJSON: storyJSON, Bundles: bundles, StoryETag: etag, Music: answer.Music, Blocks: storymaker.Blocks(&story), AudioInfo: audioInfo, AudioJSON: audioJSON}, nil
+	return &Plan{ProjectID: projectID, Story: story, StoryJSON: storyJSON, Bundles: bundles, FormaModels: models, FormaFiles: files, StoryETag: etag, Music: answer.Music, Blocks: storymaker.Blocks(&story), AudioInfo: audioInfo, AudioJSON: audioJSON}, nil
 }
 
 // checkAudioGates refuses a story whose stored audio is not complete: narration first, then music. It reads nothing
@@ -488,7 +494,11 @@ func (run *renderRun) execute(ctx context.Context) (Output, error) {
 	workers := ChooseWorkers(run.transport, run.st.LogicalCPUs, run.st.FreeMemoryMB, run.width, run.height, parallelChunk,
 		storyUsesCJK(&run.plan.Story, r.deps.Catalog.Glyphs()), codeSceneCount(&run.plan.Story))
 	if r.deps.Catalog.Schema == storymaker.CatalogSchema {
-		workers = BoundRasterWorkers(workers, run.st.FreeMemoryMB, r.deps.Catalog.DeliveryFiles())
+		files := r.deps.Catalog.DeliveryFiles()
+		for _, m := range run.plan.FormaModels {
+			files = append(files, m.File())
+		}
+		workers = BoundRasterWorkers(workers, run.st.FreeMemoryMB, files)
 	}
 	run.ingest = NewIngest(IngestConfig{Width: run.width, Height: run.height, Transport: run.transport, FrameLimit: run.frameLimit})
 	listener, err := StartListener(prefix, snap, PageParams{Width: run.width, Height: run.height, FPS: run.fps, Transport: run.transport, FrameLimit: run.frameLimit, FrameDeadlineMS: frameDeadlineMS, Workers: workers, Chunk: parallelChunk, PreRoll: renderPreRoll, Token: token, AudioInfo: run.plan.AudioJSON},
@@ -902,6 +912,9 @@ func (run *renderRun) snapshot() (*Snapshot, error) {
 		} else if snap.CatalogFiles[rel], err = read("img/storymaker/" + rel); err != nil {
 			return nil, err
 		}
+	}
+	if err := run.plan.addFormaAssets(snap); err != nil {
+		return nil, err
 	}
 	readFont := func(file string) ([]byte, error) {
 		// The prefix is checked on the cleaned path, so "/fonts/../x" cannot pass as a font.

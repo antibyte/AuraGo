@@ -278,11 +278,16 @@ func (j *storymakerAgentJob) noteToolResult(ctx context.Context, tool string, re
 }
 
 // hooks closes over the job's Studio, so a model cannot choose which job a tool call reaches.
-func (j *storymakerAgentJob) hooks() *agent.ExecutionHooks {
+func (j *storymakerAgentJob) hooks(loop storymakerAgentLoop, formaAllowed bool) *agent.ExecutionHooks {
 	return &agent.ExecutionHooks{
 		HandleTool: func(ctx context.Context, tc agent.ToolCall) (string, bool) {
 			if !strings.HasPrefix(tc.Action, "storymaker_") {
 				return "", false
+			}
+			if tc.Action == agent.StorymakerFormaTool {
+				result := j.callFormaProp(ctx, tc, loop, formaAllowed)
+				j.emit(agentEventTool, map[string]any{"tool": tc.Action, "operation": result.Operation, "status": result.Status})
+				return "Tool Output: " + string(result.JSON), true
 			}
 			result := j.studio.Call(ctx, storymakerStudioCall(tc))
 			j.noteToolResult(ctx, tc.Action, result)
@@ -355,7 +360,8 @@ func (j *storymakerAgentJob) runConfig(cfg *config.Config, profile *agent.Prepar
 	for _, definition := range runCfg.NativeToolSchemas {
 		runCfg.AllowedTools = append(runCfg.AllowedTools, definition.Function.Name)
 	}
-	runCfg.ExecutionHooks = j.hooks()
+	formaAllowed := slices.Contains(runCfg.AllowedTools, agent.StorymakerFormaTool)
+	runCfg.ExecutionHooks = j.hooks(loop, formaAllowed)
 	runCfg.UserIntent = storymakerAgentIntentFor(j.studioJob.Mode, loop.phase)
 	runCfg.PreserveReasoning = true
 	runCfg.StableSystemPrompt = true
@@ -371,7 +377,11 @@ func (j *storymakerAgentJob) runConfig(cfg *config.Config, profile *agent.Prepar
 	if !loop.advice {
 		runCfg.RunComplete = j.studio.PhaseDone
 	}
-	runCfg.RecoveryNudge = storymakerRecoveryNudgeFor(j.studioJob.Mode, loop.phase)
+	var extraTools []string
+	if formaAllowed {
+		extraTools = []string{agent.StorymakerFormaTool}
+	}
+	runCfg.RecoveryNudge = storymakerRecoveryNudgeFor(j.studioJob.Mode, loop.phase, extraTools...)
 	return runCfg
 }
 
@@ -396,6 +406,7 @@ func (j *storymakerAgentJob) completePacket(ctx context.Context, packet map[stri
 	case storymaker.PhaseRevise:
 		packet["instruction"] = j.payload.Instruction
 	}
+	j.addFormaPropsToPacket(ctx, packet, phase)
 	return packet
 }
 
@@ -404,7 +415,11 @@ func (j *storymakerAgentJob) completePacket(ctx context.Context, packet map[stri
 func (j *storymakerAgentJob) runLoop(ctx context.Context, loop storymakerAgentLoop) (string, error) {
 	cfg := *j.route.cfg
 	cfg.LLM.Temperature = storymakerAgentTemperature(loop.phase)
-	profile, err := storymakerAgentProfileFor(j.studioJob.Mode, loop.phase, j.route.compact, j.route.text, j.route.vision, j.names)
+	names := j.names
+	live := j.s.ConfigSnapshot()
+	names.FormaProps = !loop.advice && cfg.Storymaker.Agent.Enabled && live != nil && live.Storymaker.Agent.Enabled &&
+		formaPolicy(&cfg, formaStorymaker, true) == nil && formaPolicy(live, formaStorymaker, true) == nil
+	profile, err := storymakerAgentProfileFor(j.studioJob.Mode, loop.phase, j.route.compact, j.route.text, j.route.vision, names)
 	if err != nil {
 		return "", err
 	}

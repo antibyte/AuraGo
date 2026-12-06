@@ -214,7 +214,7 @@
             }
         }
 
-        const off = [inst.bus.on('story', paint), inst.bus.on('selection', paint), inst.bus.on('readonly', paint)];
+        const off = [inst.bus.on('story', paint), inst.bus.on('selection', paint), inst.bus.on('readonly', paint), inst.bus.on('catalog', paint)];
         paint();
         return { el: root, paint, dispose() { off.forEach(fn => fn()); } };
     }
@@ -224,18 +224,57 @@
         const { el, icon } = S;
         const t = inst.t;
         const TABS = [['character', 'storymaker.library.people', 'user'], ['prop', 'storymaker.library.props', 'box'], ['environment', 'storymaker.library.environments', 'scenery']];
+        if (inst.status?.forma_models && inst.project?.mode !== 'free') TABS.push(['forma', 'storymaker.library.forma', 'box']);
+        let disposed = false, loading = false, importing = false, more = false, failed = false;
+        let pageSeq = 0, timer, models = [];
         let tab = 'character';
         let query = '';
         const search = el('input', { class: 'stm-input', type: 'search', id: inst.domId('library-search'), placeholder: t('storymaker.library.search'), ariaLabel: t('storymaker.library.search'), autocomplete: 'off', dataset: { stm: 'library-search' } });
         const tabs = el('div', { class: 'stm-tabs stm-tabs-small', role: 'tablist', ariaLabel: t('storymaker.library.title') },
             TABS.map(([kind, key, glyph]) => el('button', {
                 type: 'button', class: 'stm-tab', role: 'tab', id: inst.domId('lib-' + kind), dataset: { stm: 'library-tab', kind }, ariaSelected: String(kind === tab),
-                onClick: () => { tab = kind; paint(); }
+                onClick: () => { tab = kind; paint(); if (tab === 'forma') loadForma(false); }
             }, icon(glyph), el('span', { text: t(key) }))));
         const grid = el('ul', { class: 'stm-cards', dataset: { stm: 'library-grid' } });
         const empty = el('p', { class: 'stm-muted', hidden: true, text: t('storymaker.library.empty') });
+        const next = el('button', { type: 'button', class: 'stm-btn', hidden: true, dataset: { stm: 'forma-more' }, onClick: () => loadForma(true) });
         const root = el('section', { class: 'stm-library', ariaLabel: t('storymaker.library.title'), dataset: { stm: 'library' } },
-            el('h3', { class: 'stm-panel-title', text: t('storymaker.library.title') }), tabs, search, grid, empty);
+            el('h3', { class: 'stm-panel-title', text: t('storymaker.library.title') }), tabs, search, grid, empty, next);
+
+        async function loadForma(append) {
+            clearTimeout(timer);
+            const seq = ++pageSeq;
+            if (!append) models = [];
+            loading = true;
+            failed = false;
+            paint();
+            try {
+                const result = await inst.api.formaLibrary(query, models.length);
+                if (disposed || seq !== pageSeq) return;
+                more = result.models.length > 20;
+                models = models.concat(result.models.slice(0, 20));
+            } catch (err) {
+                if (!disposed && seq === pageSeq && !err.aborted) failed = true;
+            } finally {
+                if (!disposed && seq === pageSeq) { loading = false; paint(); }
+            }
+        }
+
+        async function importModel(model) {
+            const scene = S.model.scenesOf(inst.story)[inst.selected];
+            if (disposed || importing || inst.readonly || !scene || scene.kind === 'code') return;
+            importing = true;
+            paint();
+            try {
+                const saved = await inst.api.importForma(inst.projectId, model);
+                if (disposed || inst.readonly || S.model.scenesOf(inst.story)[inst.selected]?.id !== scene.id) return;
+                inst.addProp({ id: saved.item, name: saved.name, kind: 'prop' });
+            } catch (err) {
+                if (!disposed && !err.aborted) inst.notify(t('storymaker.library.forma_failed'), 'error');
+            } finally {
+                if (!disposed) { importing = false; paint(); }
+            }
+        }
 
         function matches(entry) {
             if (!query) return true;
@@ -248,15 +287,19 @@
             const name = S.catalogName(t, entry);
             const isCode = !scene || scene.kind === 'code';
             const present = entry.kind === 'character' ? inst.actorInScene(entry) : entry.kind === 'environment' ? !!scene && scene.environment === entry.id : false;
-            const disabled = inst.readonly || isCode;
-            const thumb = typeof entry.thumb === 'string' && THUMB_RE.test(entry.thumb) ? el('img', { class: 'stm-card-thumb', src: '/img/storymaker/' + entry.thumb, alt: '', width: '96', height: '96', loading: 'lazy', decoding: 'async' }) : icon('sparkle', 'stm-card-thumb');
+            const disabled = inst.readonly || isCode || (entry.kind === 'forma' && importing);
+            const src = entry.kind === 'forma'
+                ? '/api/forma/models/' + encodeURIComponent(entry.id) + '/artifacts/png?revision=' + encodeURIComponent(entry.revision)
+                : typeof entry.thumb === 'string' && THUMB_RE.test(entry.thumb) ? '/img/storymaker/' + entry.thumb : '';
+            const thumb = src ? el('img', { class: 'stm-card-thumb', src, alt: '', width: '96', height: '96', loading: 'lazy', decoding: 'async' }) : icon('box', 'stm-card-thumb');
             const action = entry.kind === 'environment' ? t('storymaker.library.use') : t('storymaker.library.add');
             return el('li', { class: 'stm-card-item' }, el('button', {
                 type: 'button', class: 'stm-card', dataset: { stm: 'library-card', id: entry.id, kind: entry.kind, present: String(present) }, disabled: disabled || null,
-                ariaLabel: action + ': ' + name, ariaPressed: entry.kind === 'prop' ? null : String(present),
+                ariaLabel: action + ': ' + name, ariaPressed: entry.kind === 'prop' || entry.kind === 'forma' ? null : String(present),
                 title: isCode ? t('storymaker.library.code_scene') : action,
                 onClick: () => {
-                    if (entry.kind === 'character') inst.addActor(entry);
+                    if (entry.kind === 'forma') importModel(entry);
+                    else if (entry.kind === 'character') inst.addActor(entry);
                     else if (entry.kind === 'prop') inst.addProp(entry);
                     else inst.setEnvironment(entry.id);
                 }
@@ -266,15 +309,30 @@
         function paint() {
             tabs.querySelectorAll('[data-kind]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.kind === tab)));
             S.clear(grid);
+            next.hidden = tab !== 'forma' || loading || (!more && !failed);
+            if (tab === 'forma') {
+                next.textContent = t(failed ? 'storymaker.retry' : 'storymaker.library.forma_more');
+                models.forEach(model => grid.appendChild(card({ ...model, kind: 'forma', name: model.name + ' · v' + model.revision })));
+                empty.hidden = models.length > 0 && !loading && !importing && !failed;
+                empty.textContent = t(failed ? 'storymaker.library.forma_failed' : loading || importing ? 'storymaker.loading' : 'storymaker.library.forma_empty');
+                return;
+            }
+            empty.textContent = t('storymaker.library.empty');
             const entries = S.model.entriesOf(inst.catalog, tab).filter(matches);
             entries.forEach(entry => grid.appendChild(card(entry)));
             empty.hidden = entries.length > 0;
         }
 
-        search.addEventListener('input', () => { query = search.value.trim().toLowerCase(); paint(); });
+        search.addEventListener('input', () => {
+            query = search.value.trim().toLowerCase();
+            clearTimeout(timer);
+            if (tab !== 'forma') { paint(); return; }
+            pageSeq++;
+            timer = setTimeout(() => loadForma(false), 220);
+        });
         const off = [inst.bus.on('story', paint), inst.bus.on('selection', paint), inst.bus.on('readonly', paint), inst.bus.on('catalog', paint)];
         paint();
-        return { el: root, paint, dispose() { off.forEach(fn => fn()); } };
+        return { el: root, paint, dispose() { disposed = true; clearTimeout(timer); off.forEach(fn => fn()); } };
     }
 
     S.createInspector = createInspector;

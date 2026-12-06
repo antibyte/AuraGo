@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "Agenten kan opprette og endre modeller når skrivebeskyttelsen er slått av. Med lesetilgang kan den også undersøke eksisterende modeller.",
   "config.forma.game_maker_enabled": "Tillat Forma i 3D-prosjekter i Game Maker",
   "config.forma.game_maker_enabled_help": "Game Maker-agenten kan opprette modeller i prosjektet og importere revisjonene du velger fra biblioteket.",
+  "config.forma.storymaker_enabled": "Tillat Forma i Story Maker",
+  "config.forma.storymaker_enabled_help": "Kopier modeller til prosjektet som 3D-rekvisitter. Agenten kan også lage modeller i prosjektet.",
   "config.forma.provider": "LLM-leverandør",
   "config.forma.provider_main": "Hoved-LLM",
   "config.forma.model": "Modell-ID",

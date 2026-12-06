@@ -4,6 +4,8 @@
   "forma.change": "Solicitar cambios",
   "forma.history": "Historial de revisiones",
   "forma.export": "Exportar",
+  "forma.open_layerling": "Abrir en Layerling",
+  "forma.layerling_unavailable": "Layerling no está disponible. Comprueba que Forma Studio y Layerling estén activados y que el escritorio permita cambios.",
   "forma.manage": "Gestionar",
   "forma.rename": "Cambiar nombre",
   "forma.delete": "Eliminar",

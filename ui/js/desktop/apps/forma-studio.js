@@ -27,7 +27,7 @@
         const { esc, t } = context;
         const lifetime = new AbortController();
         const signal = lifetime.signal;
-        let status, model, latest, viewer, listRead, modelRead, queryTimer, jobTimer, jobID;
+        let status, layerlingPolicy, model, latest, viewer, listRead, modelRead, queryTimer, jobTimer, jobID;
         let page = 0, pageCount = 0, busy = false, jobSelection = 0, selection = 0;
         let desktopReadonly = context.readonly === true;
         let previewReady = false, view = 'perspective', grid = true, wireframe = false;
@@ -60,6 +60,7 @@
                     ${button('change', t('forma.change'))}
                     ${button('history', t('forma.history'))}
                     ${button('export', t('forma.export'))}
+                    ${button('open-layerling', t('forma.open_layerling'))}
                     <details data-forma-more><summary>${esc(t('forma.manage'))}</summary><div>
                         ${button('rename', t('forma.rename'))}
                         ${button('delete', t('forma.delete'))}
@@ -152,11 +153,20 @@
                 && !desktopReadonly && !busy && !jobID && !activeJob && !startingJob;
         }
 
+        function canOpenLayerling() {
+            return status?.enabled && status.studio_available && layerlingPolicy?.enabled
+                && !layerlingPolicy.readonly && !desktopReadonly;
+        }
+
         function controls() {
             const write = writable(), current = model && model.revision === latest;
             action('generate').disabled = !write;
             for (const name of ['change', 'rename', 'delete']) action(name).disabled = !current || !write;
             for (const name of ['history', 'export']) action(name).disabled = !model;
+            const layerling = action('open-layerling');
+            layerling.hidden = !context.openApp || !layerlingPolicy?.enabled;
+            layerling.disabled = !model || busy || !canOpenLayerling();
+            layerling.title = desktopReadonly || layerlingPolicy?.readonly ? t('forma.readonly') : '';
             find('more').hidden = !current || !write;
             action('restore').hidden = !model || current;
             action('restore').disabled = !write;
@@ -535,16 +545,41 @@
             void readLibrary(page, !model);
         }
 
+        function readLayerlingPolicy() {
+            return context.openApp ? context.api('/api/desktop/layerling/state', { signal }).catch(() => null) : null;
+        }
+
+        async function openLayerling() {
+            const selected = model;
+            if (!selected || !canOpenLayerling()) return;
+            await mutate(async () => {
+                [status, layerlingPolicy] = await Promise.all([request('/status'), readLayerlingPolicy()]);
+                if (signal.aborted) return;
+                if (!canOpenLayerling()) throw new Error(t('forma.layerling_unavailable'));
+                context.openApp('layerling', {
+                    forceNew: true,
+                    formaImport: { modelId: selected.id, revision: selected.revision }
+                });
+            });
+        }
+
         async function refresh() {
             try {
                 status = await request('/status');
                 if (signal.aborted) return;
                 if (!status.enabled || status.studio_available === false) {
+                    layerlingPolicy = null;
                     say(t('forma.disabled'));
                     find('library-note').textContent = '';
                     return;
                 }
                 if (!jobID && !busy) say(status.read_only || desktopReadonly ? t('forma.readonly') : '');
+                const currentStatus = status;
+                readLayerlingPolicy()?.then(policy => {
+                    if (signal.aborted || status !== currentStatus) return;
+                    layerlingPolicy = policy;
+                    controls();
+                });
                 await readLibrary(page, true);
                 if (!jobID && !busy) observeJob(storedJob(), selection);
             } catch (error) {
@@ -556,6 +591,7 @@
 
         const handlers = {
             generate: () => generate(false), change: () => generate(true), history: showHistory, export: exportModel, rename,
+            'open-layerling': openLayerling,
             delete: () => deleteOrRestore(false), restore: () => deleteOrRestore(true), reload: refresh,
             previous: () => readLibrary(Math.max(0, page - 1)), next: () => readLibrary(page + 1),
             frame: () => viewer?.showView(view),

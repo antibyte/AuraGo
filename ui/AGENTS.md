@@ -28,7 +28,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 ## Ownership
 
 - Forma Studio Config (`cfg/forma.js`) uses the shared provider selector and
-  persists activation, read-only, main-agent read/write grants and Game Maker
+  persists activation, read-only, main-agent grants and separate Game Maker and Storymaker
   access through the normal configuration draft. Its offline geometry self-test
   runs against saved settings via `/api/forma/selftest`. Keep Config copy in all
   sixteen `lang/config/forma` locales. Verify `TestConfigFormaStudioBrowser`.

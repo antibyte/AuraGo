@@ -4,6 +4,8 @@
   "forma.change": "変更を依頼",
   "forma.history": "改版履歴",
   "forma.export": "エクスポート",
+  "forma.open_layerling": "Layerling で開く",
+  "forma.layerling_unavailable": "Layerling を利用できません。Forma Studio と Layerling が有効で、デスクトップで変更が許可されていることを確認してください。",
   "forma.manage": "管理",
   "forma.rename": "名前を変更",
   "forma.delete": "削除",

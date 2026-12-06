@@ -2,6 +2,11 @@
 
 ## Forma Studio
 
+- Open the selected saved revision in a fresh writable Layerling window
+  via the desktop app context. Fetch a bounded binary STL with `unit=mm`,
+  discard late responses after scene changes and leave slicing and saving
+  to the user. Normal downloads preserve source units.
+
 - `forma-studio.js` owns the native model library, prompt/change dialog, job
   progress, inspection, revision selection and exports. The `forma-studio`
   manifest requires the `forma` Desktop capability. Its lazy loader reuses
@@ -194,6 +199,13 @@
 - Open decision: the op-amp stays a triangle in both standards; IEC 60617 draws a rectangle, and the choice is the user's.
 
 ## Storymaker
+
+- In writable catalog scenes the optional Forma library tab imports an
+  exact revision, then inserts its returned project item. Only the editor
+  can query the owner library. Resolve player requests for project models
+  exclusively from current story references and verified project paths.
+  Preserve pre-existing copies when the import grant is off. Check
+  `TestStorymakerFormaPropBrowser` with real WebGL.
 
 - Catalog v2 uses three fixed 3D pets, PNG thumbnails and catalog-listed `texture:<path>` / `model:<path>` dependencies. Retired human IDs are lookup aliases only; the picker lists canonical characters. `storymaker-assets.js` caches original buffers per catalog version; `storymaker-api.js` bounds streaming image reads, and each worker receives its own copy. Artwork ownership: `assets/storymaker/AGENTS.md` and `ASSET-CONTRACT.md`. The story document, library editing, pending/error feedback and Video Studio handoff retain their existing contracts.
 

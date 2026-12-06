@@ -2,7 +2,7 @@
 (function (root) {
     'use strict';
     var SM = root.StorymakerCore || (root.StorymakerCore = {});
-    function glb(data) {
+    function glb(data, forma) {
         if (Object.prototype.toString.call(data) !== '[object ArrayBuffer]' || data.byteLength < 28 || data.byteLength > SM.textures.limit) throw new Error('Invalid model size');
         var v = new DataView(data), length = v.getUint32(12, true), start = 28 + length;
         if (v.getUint32(0, true) !== 0x46546c67 || v.getUint32(4, true) !== 2 || v.getUint32(8, true) !== data.byteLength || v.getUint32(16, true) !== 0x4e4f534a || length > 1048576 || start > data.byteLength || length % 4) throw new Error('Invalid GLB header');
@@ -18,7 +18,8 @@
                 if (item[key] && typeof item[key] === 'object') pending.push(item[key]);
             });
         }
-        if (!json.nodes || json.nodes.length > 128 || !json.meshes || json.meshes.length > 16 || !json.skins || json.skins.length > 4 || (json.images || []).length > 8 || (json.accessors || []).length > 512 || (json.bufferViews || []).length > 512) throw new Error('Model exceeds structural limits');
+        var skins = forma ? json.skins || [] : json.skins;
+        if (!json.nodes || json.nodes.length > 128 || !json.meshes || json.meshes.length > (forma ? 64 : 16) || !skins || skins.length > (forma ? 0 : 4) || (json.images || []).length > (forma ? 0 : 8) || (json.accessors || []).length > 512 || (json.bufferViews || []).length > 512) throw new Error('Model exceeds structural limits');
         json.bufferViews.forEach(function (b) {
             if (b.buffer !== 0 || !Number.isInteger(b.byteLength) || b.byteLength < 1 || !Number.isInteger(b.byteOffset || 0) || (b.byteOffset || 0) < 0 || (b.byteOffset || 0) + b.byteLength > binary.byteLength) throw new Error('Invalid model buffer view');
         });
@@ -49,14 +50,25 @@
             (json.nodes[index].children || []).forEach(function (child) { visit(child, next); }); marks.add(index);
         }
         json.nodes.forEach(function (_, i) { visit(i, new Set()); });
-        json.skins.forEach(function (skin) { if (!skin.joints || skin.joints.length > 72 || skin.joints.some(function (i) { return !json.nodes[i]; })) throw new Error('Invalid model skeleton'); });
+        skins.forEach(function (skin) { if (!skin.joints || skin.joints.length > 72 || skin.joints.some(function (i) { return !json.nodes[i]; })) throw new Error('Invalid model skeleton'); });
         var triangles = 0;
-        json.meshes.forEach(function (mesh) { mesh.primitives.forEach(function (p) {
-            var positions = json.accessors[p.attributes.POSITION], indices = json.accessors[p.indices];
-            if (!positions || positions.count > 90000 || p.mode !== undefined && p.mode !== 4 || (p.targets || []).length > 16) throw new Error('Invalid model primitive');
-            triangles += (indices ? indices.count : positions.count) / 3;
-        }); });
+        var meshTriangles = json.meshes.map(function (mesh) {
+            var count = 0;
+            mesh.primitives.forEach(function (p) {
+                var positions = json.accessors[p.attributes.POSITION], indices = json.accessors[p.indices];
+                if (!positions || positions.count > (forma ? 180000 : 90000) || p.mode !== undefined && p.mode !== 4 || (p.targets || []).length > (forma ? 0 : 16)) throw new Error('Invalid model primitive');
+                var tris = (indices ? indices.count : positions.count) / 3;
+                if (forma && (!Number.isInteger(tris) || positions.type !== 'VEC3' || positions.componentType !== 5126 ||
+                    positions.sparse || positions.bufferView === undefined || p.indices !== undefined && (!indices ||
+                    indices.type !== 'SCALAR' || ![5121,5123,5125].includes(indices.componentType) ||
+                    indices.sparse || indices.bufferView === undefined))) throw new Error('Invalid Forma model geometry');
+                count += tris;
+            });
+            triangles += count;
+            return count;
+        });
         if (triangles > 60000) throw new Error('Model triangle budget exceeded');
+        if (forma) staticScene(json, meshTriangles);
         (json.images || []).forEach(function (img) {
             var view = json.bufferViews[img.bufferView];
             if (!view || !['image/png','image/jpeg'].includes(img.mimeType)) throw new Error('Invalid embedded model image');
@@ -64,6 +76,27 @@
             if (size[0] < 1 || size[1] < 1 || size[0] > 1024 || size[1] > 1024) throw new Error('Embedded model texture exceeds 1024 pixels');
         });
         return { json: json, binary: binary };
+    }
+    function staticScene(json, meshTriangles) {
+        var allowed = ['KHR_materials_emissive_strength', 'KHR_materials_ior', 'KHR_materials_transmission'];
+        if (['animations','cameras','textures','samplers'].some(function (key) { return (json[key] || []).length; }) ||
+            (json.extensionsUsed || []).some(function (key) { return !allowed.includes(key); }) ||
+            !json.scenes || json.scenes.length !== 1 || (json.scene !== undefined && json.scene !== 0)) throw new Error('Unsupported Forma model resource');
+        var used = new Set(), meshes = 0, triangles = 0;
+        function visit(index) {
+            var node = json.nodes[index];
+            if (!Number.isInteger(index) || !node || used.has(index) || node.skin !== undefined ||
+                node.camera !== undefined || node.weights !== undefined || node.extensions) throw new Error('Invalid Forma model node');
+            used.add(index);
+            if (node.mesh !== undefined) {
+                if (!Number.isInteger(node.mesh) || !(meshTriangles[node.mesh] > 0)) throw new Error('Invalid Forma model mesh');
+                meshes++;
+                triangles += meshTriangles[node.mesh];
+            }
+            (node.children || []).forEach(visit);
+        }
+        (json.scenes[0].nodes || []).forEach(visit);
+        if (used.size !== json.nodes.length || meshes < 1 || meshes > 64 || triangles > 60000) throw new Error('Forma scene exceeds its mesh or triangle budget');
     }
     function dispose(model) {
         var geometries = new Set(), materials = new Set(), textures = new Set(), skeletons = new Set();
@@ -78,8 +111,11 @@
     }
     async function load(catalog, path, bytes, current) {
         var meta = SM.textures.index(catalog)[path];
-        if (!meta || meta.type !== 'model/gltf-binary' || !bytes || bytes.byteLength !== meta.bytes || SM.textures.sha256(bytes) !== meta.sha256) throw new Error('Model failed integrity verification: ' + path);
-        var parsed = glb(bytes), vendor = root.StorymakerVendor, T = vendor.THREE, bitmaps = [];
+        if (!meta || meta.type !== 'model/gltf-binary' || Object.prototype.toString.call(bytes) !== '[object ArrayBuffer]' || bytes.byteLength !== meta.bytes || SM.textures.sha256(bytes) !== meta.sha256) throw new Error('Model failed integrity verification: ' + path);
+        var forma = path.indexOf('forma/') === 0;
+        if (forma && (catalog.schema !== 'storymaker-catalog/2' || path !== 'forma/' + meta.sha256 + '.glb' ||
+            !(catalog.entries || []).some(function (entry) { return SM.textures.formaPath(entry) === path; }))) throw new Error('Unlisted Forma model');
+        var parsed = glb(bytes, forma), vendor = root.StorymakerVendor, T = vendor.THREE, bitmaps = [];
         var loader = new vendor.GLTFLoader();
         loader.register(function (parser) { return { name: 'STORYMAKER_EMBEDDED_IMAGES', loadTexture: async function (index) {
             var definition = parser.json.textures[index], img = parser.json.images[definition.source], view = parser.json.bufferViews[img.bufferView];

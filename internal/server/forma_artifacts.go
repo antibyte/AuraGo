@@ -89,7 +89,8 @@ func (a formaAccess) artifact(ctx context.Context, id string, revision int, form
 func (s *Server) handleFormaDownload(w http.ResponseWriter, r *http.Request) {
 	format, contentType := formaFormat(r.PathValue("format"))
 	revision, err := formaRevisionQuery(r)
-	if format == "" || err != nil {
+	unit := r.URL.Query().Get("unit")
+	if format == "" || err != nil || unit != "" && (format != "stl" || unit != "mm") {
 		writeFormaError(w, errFormaRequest, nil)
 		return
 	}
@@ -100,6 +101,9 @@ func (s *Server) handleFormaDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data, model, err := acc.artifact(ctx, r.PathValue("id"), revision, format)
+	if err == nil && unit == "mm" {
+		data, err = forma.MillimeterSTL(data, model.Inspection.Unit)
+	}
 	if err != nil {
 		writeFormaError(w, err, nil)
 		return

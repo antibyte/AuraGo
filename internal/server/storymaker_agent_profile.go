@@ -123,6 +123,9 @@ const storymakerViewGuide = `## Looking at the film
 // storymakerViewExample is the text-mode call of the screenshot tool.
 const storymakerViewExample = `{"action":"storymaker_view","operation":"screenshot","scene_ids":["s1"]}`
 
+const storymakerFormaGuide = `## Custom project props
+Use a fitting catalog asset or an exact item from project_props when available. For a requested custom solid object, use storymaker_forma reference to learn Forma-Pipe, then generate with the complete script and an optional prop name. Use the exact returned item ID in props[].item or a show beat's item. The result is a static prop scoped to this project. For a visual that needs custom drawing or movement, use the code-scene workflow.`
+
 // storymakerNoVoiceNote goes with the fill context only when voice_available is false. A profile has
 // no voice state, so the runner sends this text with the scene's user message.
 const storymakerNoVoiceNote = `No voice is ready, so viewers may read instead of listen. Still write the narration, and add one short show beat with text in each scene.`
@@ -205,6 +208,13 @@ func storymakerToolGuideFor(mode, phase string, vision bool, names agent.Storyma
 	if vision {
 		lines = append(lines, storymaker.ToolView+" operations: screenshot")
 	}
+	if names.FormaProps && agent.StorymakerFormaPhase(mode, phase) {
+		lines = append(lines,
+			`storymaker_forma operations: reference, generate`,
+			`{"action":"storymaker_forma","operation":"reference"}`,
+			`{"action":"storymaker_forma","operation":"generate","name":"Small box","source":"part = box(1, 1, 1)"}`,
+		)
+	}
 	if phase != storymaker.PhaseOutline {
 		lines = append(lines, `Reference example: {"action":"storymaker_catalog","operation":"reference","topic":"`+topic+`"}`)
 	}
@@ -254,6 +264,10 @@ func storymakerAgentProfileFor(mode, phase string, compact, text, vision bool, n
 		sections = append(sections, storymakerViewGuide)
 		tools = append(tools, agent.StorymakerViewToolSchema())
 	}
+	if names.FormaProps && agent.StorymakerFormaPhase(mode, phase) {
+		name += "/forma"
+		sections = append(sections, storymakerFormaGuide)
+	}
 	if text {
 		name += "/text"
 		sections = append(sections, storymakerToolGuideFor(mode, phase, vision, names))
@@ -267,8 +281,8 @@ func storymakerRecoveryNudge(phase string) func(native bool) string {
 }
 
 // storymakerRecoveryNudgeFor builds RunConfig.RecoveryNudge for one phase of a project of the given mode.
-func storymakerRecoveryNudgeFor(mode, phase string) func(native bool) string {
-	tools := strings.Join(storymaker.PhaseToolsFor(mode, phase), ", ")
+func storymakerRecoveryNudgeFor(mode, phase string, additionalTools ...string) func(native bool) string {
+	tools := strings.Join(append(storymaker.PhaseToolsFor(mode, phase), additionalTools...), ", ")
 	ending := storymakerPhaseEndings[phase]
 	examples := storymakerToolExamples[phase]
 	if storymaker.EffectiveMode(mode) == storymaker.ModeFree {

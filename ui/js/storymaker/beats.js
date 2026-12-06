@@ -94,7 +94,11 @@
             return null;
         }
 
-        function needFile(entry) { if (entry && entry.file) c.needs['catalog:' + entry.file] = true; }
+        function needFile(entry) {
+            var key = SM.textures.propKey(entry);
+            if (key) c.needs[key] = true;
+            return key !== null;
+        }
 
         // ---- actors and props that exist from the first frame
         var entering = {};
@@ -127,9 +131,8 @@
         (scene.props || []).forEach(function (p, k) {
             var path = '/scenes/' + index + '/props/' + k;
             var entry = cat.byId[p.item];
-            if (!entry || entry.kind !== 'prop') { warn('warning', path + '/item', 'unknown_asset', 'Unknown prop "' + p.item + '".'); return; }
+            if (!needFile(entry)) { warn('warning', path + '/item', 'unknown_asset', 'Unknown prop "' + p.item + '".'); return; }
             var pos = resolveAt(p.at, path + '/at', 'center');
-            needFile(entry);
             register(S.createProp({ id: instanceId(p.item, p.id), item: p.item, x: pos.x, y: pos.y, scale: p.scale, layer: p.layer, depth: pos.depth }), p.item);
         });
 
@@ -467,9 +470,8 @@
             }
             if (!b.item) { warn('warning', beatPath(j), 'missing_field', 'A show beat needs item, text, icon or chart.'); return null; }
             var entry = cat.byId[b.item];
-            if (!entry || entry.kind !== 'prop') { warn('warning', beatPath(j, 'item'), 'unknown_asset', 'Unknown prop "' + b.item + '".'); return null; }
+            if (!needFile(entry)) { warn('warning', beatPath(j, 'item'), 'unknown_asset', 'Unknown prop "' + b.item + '".'); return null; }
             var at = resolveAt(b.at, beatPath(j, 'at'), 'center');
-            needFile(entry);
             // composition v2: the first cue-bound prop of the scene is the hero; an explicit scale wins
             var isHero = !hero && !!b.cue, scale = b.scale;
             if (isHero && composeV2 && !(scale > 0)) scale = SM.compose.heroScale(entry, stage.depthScale(at.y, at.depth));

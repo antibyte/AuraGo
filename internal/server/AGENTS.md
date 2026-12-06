@@ -337,6 +337,13 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Storymaker export and handoff
 
+- `storymaker_forma.go` accepts an explicit model ID and positive revision
+  on POST to `projects/{id}/forma` with both owner Forma access and project
+  write permission. `forma.storymaker_enabled` gates imports and the bound
+  catalog agent's local builds. The agent cannot browse the owner library.
+  Project GETs serve metadata or one verified copy independently of that
+  grant. Verify `TestStorymakerFormaProjectIsolation` and `TestStorymakerFormaAgent`.
+
 - `storymaker_agent_profile.go` supplies versioned `storymaker/v5` normal/compact/native/text prompts. Plan meaningful visuals from semantically matching catalog assets; missing motifs use the embedded SVG-path example through the restricted code-source workflow. Preserve storyboard dialogue/lip-sync and use off-screen narration for custom illustration scenes. Visual phases require the embedded catalog references; custom code remains project/phase-bound through Studio, never general filesystem or raw PixiJS/GSAP access. `publishOutcome` merges source-only changes into revision scene lists. See `../storymaker/AGENTS.md`; verify profile and scripted code-create/revise tests in both tool modes.
 - Startup verifies the catalog v2 delivery inventory, exact hashes, byte sizes, encoded image dimensions and bounded self-contained GLB structure/textures before exposing the runtime. The opaque player CSP permits only the existing player path and exact local `js/vendor/storymaker/runtime.js` path, with `connect-src 'none'` retained. Asset bounds and source ownership belong to `../../assets/storymaker/ASSET-CONTRACT.md`.
 - The agent job makes the browser ready before each check round (`ensureBrowser`) and logs a failure with the browser's status text; the `check` event carries `compile_reason` (a closed code) and the `browser` event reports a download.
@@ -651,6 +658,9 @@ Server-owned HTTP and cross-component integration contracts.
   tools. Verify `TestBuildDesktopAgentPromptMapsCodeStudioWorkspacePaths`.
 
 ### Forma Studio and owner chat
+
+- The STL artifact route accepts `unit=mm` for Layerling. Derive the scale
+  from the requested revision. Other downloads preserve the authored units.
 
 - `forma_runtime.go` opens the bounded Forma engine and the protected library
   on first authorized use. `config.FormaDBPath` registers `forma.db` in the

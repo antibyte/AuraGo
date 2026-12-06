@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "Agent může vytvářet a měnit modely, pokud je režim jen pro čtení vypnutý. Oprávnění ke čtení mu navíc umožní kontrolovat stávající modely.",
   "config.forma.game_maker_enabled": "Povolit Forma ve 3D projektech Game Makeru",
   "config.forma.game_maker_enabled_help": "Agent Game Makeru může vytvářet modely přímo v projektu a importovat vybrané revize z knihovny.",
+  "config.forma.storymaker_enabled": "Povolit Formu ve Story Makeru",
+  "config.forma.storymaker_enabled_help": "Modely můžete zkopírovat do projektu jako 3D rekvizity. Agent může v projektu vytvářet vlastní modely.",
   "config.forma.provider": "Poskytovatel LLM",
   "config.forma.provider_main": "Hlavní LLM",
   "config.forma.model": "ID modelu",

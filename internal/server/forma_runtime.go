@@ -31,6 +31,7 @@ const (
 	formaStudio formaUse = iota
 	formaChat
 	formaGameMaker
+	formaStorymaker
 	formaDownload
 	formaSelftest
 )
@@ -72,6 +73,15 @@ func formaPolicy(cfg *config.Config, use formaUse, write bool) error {
 		}
 		// Generation and imports only update the writable game draft.
 		return nil
+	case formaStorymaker:
+		if !cfg.Forma.StorymakerEnabled || !cfg.VirtualDesktop.Enabled || !cfg.Storymaker.Enabled {
+			return errFormaDisabled
+		}
+		if write && cfg.VirtualDesktop.ReadOnly {
+			return errFormaReadonly
+		}
+		// Only the active project receives a copy. The owner library is read-only here.
+		return nil
 	case formaDownload:
 		// A browser owner can download an immutable chat export with the
 		// Desktop disabled. This route never exposes the library index.
@@ -94,6 +104,7 @@ func (s *Server) updateFormaPolicy(previous, cfg *config.Config) {
 		previous.GameMaker.Enabled == cfg.GameMaker.Enabled &&
 		previous.GameMaker.ReadOnly == cfg.GameMaker.ReadOnly &&
 		previous.GameMaker.AllowEdit == cfg.GameMaker.AllowEdit &&
+		previous.Storymaker.Enabled == cfg.Storymaker.Enabled &&
 		previous.Directories.DataDir == cfg.Directories.DataDir {
 		return
 	}

@@ -55,12 +55,23 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 	const invalidPart = "A part has an open edge near <rim>."
 	var jobStarts atomic.Int32
 	var jobCancelled, failWebGL, saved atomic.Bool
+	var formaReadonly, layerlingEnabled, layerlingReadonly atomic.Bool
+	layerlingEnabled.Store(true)
 	var current atomic.Int32
 	current.Store(2)
 	var name atomic.Value
 	name.Store("Beistelltisch aus Eiche")
 	var deleted atomic.Bool
 	page := desktopAuditBrowserWith(t, map[string]http.Handler{
+		"/api/desktop/layerling/state": http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if !layerlingEnabled.Load() {
+				w.WriteHeader(http.StatusForbidden)
+				fmt.Fprint(w, `{"error":"layerling_disabled"}`)
+				return
+			}
+			fmt.Fprintf(w, `{"enabled":true,"readonly":%t}`, layerlingReadonly.Load())
+		}),
 		"/api/forma/": http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			send := func(v any) { _ = json.NewEncoder(w).Encode(v) }
@@ -69,7 +80,7 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 			}
 			switch r.Method + " " + r.URL.Path {
 			case "GET /api/forma/status":
-				fmt.Fprint(w, `{"enabled":true,"studio_available":true,"read_only":false}`)
+				fmt.Fprintf(w, `{"enabled":true,"studio_available":true,"read_only":%t}`, formaReadonly.Load())
 			case "GET /api/forma/models":
 				if deleted.Load() || !strings.Contains(strings.ToLower(name.Load().(string)), strings.ToLower(r.URL.Query().Get("q"))) {
 					fmt.Fprint(w, `{"models":[]}`)
@@ -200,6 +211,51 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 	failWebGL.Store(true)
 	page.MustElement(`[data-forma-history-version="1"]`).MustClick()
 	page.MustWait(`() => !document.querySelector('[data-forma-fallback-note]').hidden && document.querySelector('[data-forma-revision]').textContent === 'Revision 1'`)
+	openLayerling := page.MustElement(`[data-forma-action="open-layerling"]`)
+	layerlingEnabled.Store(false)
+	page.MustElement(`[data-forma-action="reload"]`).MustClick()
+	page.MustWait(`() => document.querySelector('[data-forma-action="open-layerling"]').hidden`)
+	layerlingEnabled.Store(true)
+	layerlingReadonly.Store(true)
+	page.MustElement(`[data-forma-action="reload"]`).MustClick()
+	page.MustWait(`() => {
+		const button = document.querySelector('[data-forma-action="open-layerling"]');
+		return !button.hidden && button.disabled;
+	}`)
+	layerlingReadonly.Store(false)
+	formaReadonly.Store(true)
+	page.MustElement(`[data-forma-action="reload"]`).MustClick()
+	page.MustWait(`() => {
+		const button = document.querySelector('[data-forma-action="open-layerling"]');
+		return !button.hidden && !button.disabled && document.querySelector('[data-forma-status]').textContent.includes('Schreibgeschützter Modus');
+	}`)
+	page.MustEval(`async () => {
+		await AuraDesktopModules.loadAppScript('layerling');
+		window.layerlingLaunches = [];
+		LayerlingApp.render = (_, id, context) => {
+			layerlingLaunches.push({ id, path: context.path, formaImport: context.formaImport });
+		};
+		auditTest.openApp('layerling', { path: 'Documents/Layerling/existing.lyl' });
+		auditTest.openApp('forma-studio');
+	}`)
+	page.MustWait(`() => layerlingLaunches.length === 1`)
+	openLayerling.MustClick()
+	page.MustWait(`() => layerlingLaunches.length === 2`)
+	if !page.MustEval(`() => {
+		const [existing, imported] = layerlingLaunches;
+		return existing.id !== imported.id && existing.path === 'Documents/Layerling/existing.lyl' &&
+			!existing.formaImport && !imported.path && imported.formaImport?.modelId === 'test-table' &&
+			imported.formaImport?.revision === 1;
+	}`).Bool() {
+		t.Fatal("Forma did not open the selected historical revision in a new Layerling window")
+	}
+	formaReadonly.Store(false)
+	page.MustEval(`async () => {
+		for (const { id } of layerlingLaunches) await auditTest.closeWindow(id);
+		auditTest.openApp('forma-studio');
+	}`)
+	page.MustElement(`[data-forma-action="reload"]`).MustClick()
+	page.MustWait(`() => !document.querySelector('[data-forma-action="restore"]').disabled`)
 	page.MustElement(`[data-forma-action="restore"]`).MustClick()
 	page.MustElement(`.vd-modal [type="submit"]`).MustClick()
 	page.MustWait(`() => document.querySelector('[data-forma-revision]').textContent === 'Revision 3'`)

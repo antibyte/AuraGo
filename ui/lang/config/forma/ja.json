@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "読み取り専用モードが無効な場合にモデルを作成、変更できます。読み取り権限も付与すると既存のモデルを確認できます。",
   "config.forma.game_maker_enabled": "Game Maker の 3D プロジェクトで Forma を許可",
   "config.forma.game_maker_enabled_help": "Game Maker のエージェントがプロジェクト内でモデルを生成し、ライブラリから選択した個別の版を取り込めます。",
+  "config.forma.storymaker_enabled": "Story Maker で Forma を許可",
+  "config.forma.storymaker_enabled_help": "モデルを 3D 小道具としてプロジェクトにコピーできます。エージェントもプロジェクト内でモデルを作成できます。",
   "config.forma.provider": "LLM プロバイダー",
   "config.forma.provider_main": "メイン LLM",
   "config.forma.model": "モデル ID",

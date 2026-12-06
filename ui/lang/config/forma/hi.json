@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "केवल पढ़ने का मोड बंद होने पर एजेंट मॉडल बना और बदल सकता है। पढ़ने की अनुमति मिलने पर वह मौजूदा मॉडल की जाँच भी कर सकता है।",
   "config.forma.game_maker_enabled": "Game Maker के 3D प्रोजेक्ट में Forma की अनुमति दें",
   "config.forma.game_maker_enabled_help": "Game Maker एजेंट प्रोजेक्ट में मॉडल बना सकता है और संग्रह से आपके चुने हुए संशोधन आयात कर सकता है।",
+  "config.forma.storymaker_enabled": "Story Maker में Forma की अनुमति दें",
+  "config.forma.storymaker_enabled_help": "मॉडल को 3D वस्तुओं के रूप में प्रोजेक्ट में कॉपी करें। एजेंट भी प्रोजेक्ट में अपने मॉडल बना सकता है।",
   "config.forma.provider": "LLM प्रदाता",
   "config.forma.provider_main": "मुख्य LLM",
   "config.forma.model": "मॉडल आईडी",

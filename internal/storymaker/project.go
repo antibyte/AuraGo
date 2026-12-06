@@ -103,7 +103,8 @@ type ProjectStore struct {
 	newID func() string
 	// codeMu serialises SaveCodeScene, so two saves cannot leave a bundle that belongs to
 	// the other save's source.
-	codeMu sync.Mutex
+	codeMu  sync.Mutex
+	formaMu sync.Mutex // serialize the project asset limit and create-only publication
 }
 
 // NewProjectStore returns a store rooted at root, for example "Documents/Storymaker".

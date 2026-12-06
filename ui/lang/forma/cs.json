@@ -4,6 +4,8 @@
   "forma.change": "Požádat o změny",
   "forma.history": "Historie revizí",
   "forma.export": "Exportovat",
+  "forma.open_layerling": "Otevřít v Layerlingu",
+  "forma.layerling_unavailable": "Layerling je nedostupný. Zkontrolujte, že jsou Forma Studio i Layerling zapnuté a plocha povoluje změny.",
   "forma.manage": "Spravovat",
   "forma.rename": "Přejmenovat",
   "forma.delete": "Smazat",

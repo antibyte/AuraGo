@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"aurago/internal/forma"
 	"aurago/internal/i18n"
 	"aurago/internal/layerling"
 	"aurago/ui"
@@ -54,6 +56,9 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 	s.Cfg.VirtualDesktop.Layerling.AgentAccess = "write"
 	s.Cfg.VirtualDesktop.AllowAgentControl = true
 	s.Cfg.Tools.VirtualDesktop.Enabled = true
+	s.Cfg.Forma.Enabled = true
+	s.Cfg.Forma.ReadOnly = true
+	t.Cleanup(s.closeForma)
 	i18n.Load(ui.Content, slog.Default())
 	read := func(p string) string {
 		b, e := ui.Content.ReadFile(p)
@@ -75,6 +80,33 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 	mux := http.NewServeMux()
 	h := registerLayerlingRoutes(mux, s)
 	h.assets = os.DirFS("../../ui/js/vendor/layerling")
+	s.registerFormaRoutes(mux)
+	formaAccess, err := s.openForma(ctx, formaStudio, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	formaCases := []struct {
+		unit, box string
+		mm        [3]float64
+	}{
+		{"mm", "7, 11, 13", [3]float64{7, 11, 13}},
+		{"cm", "3.2, 2, 1", [3]float64{32, 20, 10}},
+		{"m", "0.065, 0.034, 0.022", [3]float64{65, 34, 22}},
+	}
+	var formaModel forma.Revision
+	for _, tc := range formaCases {
+		source := fmt.Sprintf("units(%q)\npart = box(%s)", tc.unit, tc.box)
+		build, err := formaAccess.engine.Build(ctx, source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		formaModel, err = formaAccess.library.Save(ctx, formaOwnerScope, forma.SaveRequest{
+			ID: formaModel.ID, ExpectedRevision: formaModel.Revision, Name: "Forma handoff", Source: source, Build: build,
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
 	mux.Handle("/", http.FileServer(http.FS(ui.Content)))
 	mux.HandleFunc("/fixture", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -152,6 +184,37 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 	scene := func() map[string]interface{} { return command("get_scene", map[string]interface{}{}) }
 	if scene()["shapeCount"] != float64(0) {
 		t.Fatal("new editor not empty")
+	}
+	for index, tc := range formaCases {
+		page.MustEval(`(modelId,revision)=>cadTest.openApp('layerling',{forceNew:true,formaImport:{modelId,revision}})`, formaModel.ID, index+1)
+		page.MustWait(`()=>[...cadTest.state.windows.values()].some(w=>w.context?.formaImport && LayerlingApp.editorId(w.id))`)
+		formaWindow := page.MustEval(`()=>[...cadTest.state.windows.values()].find(w=>w.context?.formaImport).id`).Str()
+		id = page.MustEval(`id=>LayerlingApp.editorId(id)`, formaWindow).Str()
+		imported := scene()
+		shapes, ok := imported["shapes"].([]interface{})
+		if !ok || len(shapes) != 1 {
+			t.Fatalf("expected one Forma mesh from %s in the new editor: %+v", tc.unit, imported)
+		}
+		part, _ := shapes[0].(map[string]interface{})
+		dimensions, _ := part["dimensions"].(map[string]interface{})
+		for axis, key := range []string{"width", "depth", "height"} {
+			size, ok := dimensions[key].(float64)
+			if !ok || math.Abs(size-tc.mm[axis]) > 0.001 {
+				t.Fatalf("Forma import from %s must preserve %v mm: %+v", tc.unit, tc.mm, dimensions)
+			}
+		}
+		if !page.MustEval(`async id=>{
+			const target = cadTest.state.windows.get(id);
+			const files = await (await fetch('/api/desktop/layerling/files?path=Documents/Layerling')).json();
+			return !target.context.path && files.files.length === 0;
+		}`, formaWindow).Bool() {
+			t.Fatal("Forma transfer created a workspace file")
+		}
+		page.MustEval(`async id=>{await cadTest.closeWindow(id);}`, formaWindow)
+	}
+	id = firstID
+	if scene()["shapeCount"] != float64(0) {
+		t.Fatal("Forma import changed the existing editor")
 	}
 	fullscreen := page.MustElement(`[data-action="fullscreen"]`)
 	page.MustEval(`()=>document.querySelector('.vd-layerling').requestFullscreen=()=>Promise.reject(new Error('fixture denial'))`)
@@ -380,6 +443,6 @@ func TestLayerlingDesktopBrowser(t *testing.T) {
 
 const layerlingBrowserFixture = `
 window.cadErrors=[];addEventListener('error',e=>cadErrors.push(e.message));addEventListener('unhandledrejection',e=>cadErrors.push(String(e.reason)));
-const realFetch=window.fetch.bind(window);window.fetch=(url,options)=>String(url).startsWith('/api/')&&!String(url).startsWith('/api/desktop/layerling/')&&!String(url).startsWith('/api/i18n?')?Promise.resolve(new Response('{}')):realFetch(url,options);
+const realFetch=window.fetch.bind(window);window.fetch=(url,options)=>String(url).startsWith('/api/')&&!String(url).startsWith('/api/desktop/layerling/')&&!String(url).startsWith('/api/forma/')&&!String(url).startsWith('/api/i18n?')?Promise.resolve(new Response('{}')):realFetch(url,options);
 (async()=>{document.documentElement.lang='de';cadTest.state.bootstrap={enabled:true,builtin_apps:[{id:'layerling',name:'Layerling',icon:'layerling',metadata:{open_maximized:'true'}}],apps:[],widgets:[],shortcuts:[],desktop_files:[],settings:{'appearance.theme':'standard','windows.restore_session':false}};document.body.dataset.theme='standard';document.body.dataset.animations='false';document.getElementById('vd-disabled').hidden=true;await cadTest.loadIconManifest();cadTest.openApp('layerling');})();
 `

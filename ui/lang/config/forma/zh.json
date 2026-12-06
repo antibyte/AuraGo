@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "只读模式关闭时，智能体可以创建和修改模型。授予读取权限后，它还可以检查已有模型。",
   "config.forma.game_maker_enabled": "允许在 Game Maker 的 3D 项目中使用 Forma",
   "config.forma.game_maker_enabled_help": "Game Maker 智能体可在项目内生成模型，也可导入你从模型库中选定的单个版本。",
+  "config.forma.storymaker_enabled": "允许在 Story Maker 中使用 Forma",
+  "config.forma.storymaker_enabled_help": "可将模型作为 3D 道具复制到项目中。智能体也可以在项目中创建模型。",
   "config.forma.provider": "LLM 提供商",
   "config.forma.provider_main": "主 LLM",
   "config.forma.model": "模型 ID",

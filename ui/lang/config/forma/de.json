@@ -9,6 +9,8 @@
   "config.forma.agent_write_help": "Der Agent kann Modelle erstellen und ändern, wenn der Schreibschutz ausgeschaltet ist. Mit Leserechten kann er auch vorhandene Modelle prüfen.",
   "config.forma.game_maker_enabled": "Forma in 3D-Projekten im Game Maker erlauben",
   "config.forma.game_maker_enabled_help": "Der Game-Maker-Agent kann Modelle direkt im Projekt erstellen und einzelne von Dir ausgewählte Revisionen aus der Bibliothek importieren.",
+  "config.forma.storymaker_enabled": "Forma im Story Maker erlauben",
+  "config.forma.storymaker_enabled_help": "Du kannst Modelle als 3D-Requisiten ins Projekt kopieren. Der Agent kann dort eigene Modelle erstellen.",
   "config.forma.provider": "LLM-Anbieter",
   "config.forma.provider_main": "Haupt-LLM",
   "config.forma.model": "Modell-ID",

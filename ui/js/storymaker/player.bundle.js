@@ -42,6 +42,20 @@
         return Array.from(h, function (v) { return v.toString(16).padStart(8, '0'); }).join('');
     }
     function safePath(p) { return typeof p === 'string' && /^[A-Za-z0-9_./-]{1,230}$/.test(p) && p[0] !== '/' && p.split('/').every(function (s) { return s && s !== '.' && s !== '..'; }); }
+    function formaPath(entry) {
+        var id = entry && typeof entry.id === 'string' && /^prop\.forma-([a-f0-9]{64})$/.exec(entry.id);
+        var path = id && 'forma/' + id[1] + '.glb';
+        return path && entry.id === 'prop.forma-' + id[1] && entry.kind === 'prop' && entry.file === undefined && entry.forma_model === path ? path : '';
+    }
+    // Null means the entry cannot be used as a prop, and an empty string needs no file.
+    function propKey(entry) {
+        if (!entry || entry.kind !== 'prop') return null;
+        if (entry.forma_model !== undefined || String(entry.id).indexOf('prop.forma-') === 0) {
+            var path = formaPath(entry);
+            return path ? 'model:' + path : null;
+        }
+        return entry.file ? 'catalog:' + entry.file : '';
+    }
     function imageSize(data, type) {
         var b = new Uint8Array(data), v = new DataView(data);
         if (type === 'image/png' && b.length >= 33 && v.getUint32(0) === 0x89504e47 && v.getUint32(4) === 0x0d0a1a0a && v.getUint32(12) === 0x49484452) return [v.getUint32(16),v.getUint32(20)];
@@ -110,7 +124,7 @@
         } catch (err) { fresh.forEach(function (v) { v[1].close(); }); throw err; }
     }
     function dispose(bitmaps) { Object.keys(bitmaps).forEach(function (p) { bitmaps[p].close(); delete bitmaps[p]; }); }
-    SM.textures = { sha256: sha256, safePath: safePath, imageSize: imageSize, index: index, expand: expand, decode: decode, dispose: dispose, limit: LIMIT };
+    SM.textures = { sha256: sha256, safePath: safePath, formaPath: formaPath, propKey: propKey, imageSize: imageSize, index: index, expand: expand, decode: decode, dispose: dispose, limit: LIMIT };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
 
 ;
@@ -119,7 +133,7 @@
 (function (root) {
     'use strict';
     var SM = root.StorymakerCore || (root.StorymakerCore = {});
-    function glb(data) {
+    function glb(data, forma) {
         if (Object.prototype.toString.call(data) !== '[object ArrayBuffer]' || data.byteLength < 28 || data.byteLength > SM.textures.limit) throw new Error('Invalid model size');
         var v = new DataView(data), length = v.getUint32(12, true), start = 28 + length;
         if (v.getUint32(0, true) !== 0x46546c67 || v.getUint32(4, true) !== 2 || v.getUint32(8, true) !== data.byteLength || v.getUint32(16, true) !== 0x4e4f534a || length > 1048576 || start > data.byteLength || length % 4) throw new Error('Invalid GLB header');
@@ -135,7 +149,8 @@
                 if (item[key] && typeof item[key] === 'object') pending.push(item[key]);
             });
         }
-        if (!json.nodes || json.nodes.length > 128 || !json.meshes || json.meshes.length > 16 || !json.skins || json.skins.length > 4 || (json.images || []).length > 8 || (json.accessors || []).length > 512 || (json.bufferViews || []).length > 512) throw new Error('Model exceeds structural limits');
+        var skins = forma ? json.skins || [] : json.skins;
+        if (!json.nodes || json.nodes.length > 128 || !json.meshes || json.meshes.length > (forma ? 64 : 16) || !skins || skins.length > (forma ? 0 : 4) || (json.images || []).length > (forma ? 0 : 8) || (json.accessors || []).length > 512 || (json.bufferViews || []).length > 512) throw new Error('Model exceeds structural limits');
         json.bufferViews.forEach(function (b) {
             if (b.buffer !== 0 || !Number.isInteger(b.byteLength) || b.byteLength < 1 || !Number.isInteger(b.byteOffset || 0) || (b.byteOffset || 0) < 0 || (b.byteOffset || 0) + b.byteLength > binary.byteLength) throw new Error('Invalid model buffer view');
         });
@@ -166,14 +181,25 @@
             (json.nodes[index].children || []).forEach(function (child) { visit(child, next); }); marks.add(index);
         }
         json.nodes.forEach(function (_, i) { visit(i, new Set()); });
-        json.skins.forEach(function (skin) { if (!skin.joints || skin.joints.length > 72 || skin.joints.some(function (i) { return !json.nodes[i]; })) throw new Error('Invalid model skeleton'); });
+        skins.forEach(function (skin) { if (!skin.joints || skin.joints.length > 72 || skin.joints.some(function (i) { return !json.nodes[i]; })) throw new Error('Invalid model skeleton'); });
         var triangles = 0;
-        json.meshes.forEach(function (mesh) { mesh.primitives.forEach(function (p) {
-            var positions = json.accessors[p.attributes.POSITION], indices = json.accessors[p.indices];
-            if (!positions || positions.count > 90000 || p.mode !== undefined && p.mode !== 4 || (p.targets || []).length > 16) throw new Error('Invalid model primitive');
-            triangles += (indices ? indices.count : positions.count) / 3;
-        }); });
+        var meshTriangles = json.meshes.map(function (mesh) {
+            var count = 0;
+            mesh.primitives.forEach(function (p) {
+                var positions = json.accessors[p.attributes.POSITION], indices = json.accessors[p.indices];
+                if (!positions || positions.count > (forma ? 180000 : 90000) || p.mode !== undefined && p.mode !== 4 || (p.targets || []).length > (forma ? 0 : 16)) throw new Error('Invalid model primitive');
+                var tris = (indices ? indices.count : positions.count) / 3;
+                if (forma && (!Number.isInteger(tris) || positions.type !== 'VEC3' || positions.componentType !== 5126 ||
+                    positions.sparse || positions.bufferView === undefined || p.indices !== undefined && (!indices ||
+                    indices.type !== 'SCALAR' || ![5121,5123,5125].includes(indices.componentType) ||
+                    indices.sparse || indices.bufferView === undefined))) throw new Error('Invalid Forma model geometry');
+                count += tris;
+            });
+            triangles += count;
+            return count;
+        });
         if (triangles > 60000) throw new Error('Model triangle budget exceeded');
+        if (forma) staticScene(json, meshTriangles);
         (json.images || []).forEach(function (img) {
             var view = json.bufferViews[img.bufferView];
             if (!view || !['image/png','image/jpeg'].includes(img.mimeType)) throw new Error('Invalid embedded model image');
@@ -181,6 +207,27 @@
             if (size[0] < 1 || size[1] < 1 || size[0] > 1024 || size[1] > 1024) throw new Error('Embedded model texture exceeds 1024 pixels');
         });
         return { json: json, binary: binary };
+    }
+    function staticScene(json, meshTriangles) {
+        var allowed = ['KHR_materials_emissive_strength', 'KHR_materials_ior', 'KHR_materials_transmission'];
+        if (['animations','cameras','textures','samplers'].some(function (key) { return (json[key] || []).length; }) ||
+            (json.extensionsUsed || []).some(function (key) { return !allowed.includes(key); }) ||
+            !json.scenes || json.scenes.length !== 1 || (json.scene !== undefined && json.scene !== 0)) throw new Error('Unsupported Forma model resource');
+        var used = new Set(), meshes = 0, triangles = 0;
+        function visit(index) {
+            var node = json.nodes[index];
+            if (!Number.isInteger(index) || !node || used.has(index) || node.skin !== undefined ||
+                node.camera !== undefined || node.weights !== undefined || node.extensions) throw new Error('Invalid Forma model node');
+            used.add(index);
+            if (node.mesh !== undefined) {
+                if (!Number.isInteger(node.mesh) || !(meshTriangles[node.mesh] > 0)) throw new Error('Invalid Forma model mesh');
+                meshes++;
+                triangles += meshTriangles[node.mesh];
+            }
+            (node.children || []).forEach(visit);
+        }
+        (json.scenes[0].nodes || []).forEach(visit);
+        if (used.size !== json.nodes.length || meshes < 1 || meshes > 64 || triangles > 60000) throw new Error('Forma scene exceeds its mesh or triangle budget');
     }
     function dispose(model) {
         var geometries = new Set(), materials = new Set(), textures = new Set(), skeletons = new Set();
@@ -195,8 +242,11 @@
     }
     async function load(catalog, path, bytes, current) {
         var meta = SM.textures.index(catalog)[path];
-        if (!meta || meta.type !== 'model/gltf-binary' || !bytes || bytes.byteLength !== meta.bytes || SM.textures.sha256(bytes) !== meta.sha256) throw new Error('Model failed integrity verification: ' + path);
-        var parsed = glb(bytes), vendor = root.StorymakerVendor, T = vendor.THREE, bitmaps = [];
+        if (!meta || meta.type !== 'model/gltf-binary' || Object.prototype.toString.call(bytes) !== '[object ArrayBuffer]' || bytes.byteLength !== meta.bytes || SM.textures.sha256(bytes) !== meta.sha256) throw new Error('Model failed integrity verification: ' + path);
+        var forma = path.indexOf('forma/') === 0;
+        if (forma && (catalog.schema !== 'storymaker-catalog/2' || path !== 'forma/' + meta.sha256 + '.glb' ||
+            !(catalog.entries || []).some(function (entry) { return SM.textures.formaPath(entry) === path; }))) throw new Error('Unlisted Forma model');
+        var parsed = glb(bytes, forma), vendor = root.StorymakerVendor, T = vendor.THREE, bitmaps = [];
         var loader = new vendor.GLTFLoader();
         loader.register(function (parser) { return { name: 'STORYMAKER_EMBEDDED_IMAGES', loadTexture: async function (index) {
             var definition = parser.json.textures[index], img = parser.json.images[definition.source], view = parser.json.bufferViews[img.bufferView];
@@ -307,10 +357,46 @@
 
 ;
 /* ui/js/storymaker/model-render.js */
-// A shared Three.js drawing surface feeds persistent Pixi character layers in preview, thumbnails and export.
+// A shared Three.js drawing surface feeds persistent Pixi layers in preview, thumbnails and export.
 (function(root){
     'use strict';
     var SM=root.StorymakerCore||(root.StorymakerCore={});
+    var SIZE = 768, fittedProps = new WeakMap();
+    function fitProp(model) {
+        var existing = fittedProps.get(model);
+        if (existing) return existing;
+        var T = root.StorymakerVendor.THREE, box = new T.Box3().setFromObject(model, true);
+        var center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
+        var span = Math.max(size.x, size.y, size.z), scale = 1 / span;
+        if (!(span > 0) || !Number.isFinite(Math.fround(scale))) throw new Error('Invalid Forma model bounds');
+        var camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+        // Show the long side with a little of the front and top also visible.
+        camera.position.set(size.x >= size.z ? 0.48 : 1, 0.43, size.x >= size.z ? 1 : 0.48).normalize().multiplyScalar(3);
+        camera.lookAt(0, 0, 0);
+        camera.updateMatrixWorld(true);
+        var view = new T.Box3(), corner = new T.Vector3();
+        [box.min.x, box.max.x].forEach(function (x) {
+            [box.min.y, box.max.y].forEach(function (y) {
+                [box.min.z, box.max.z].forEach(function (z) {
+                    view.expandByPoint(corner.set(x, y, z).sub(center).multiplyScalar(scale).applyMatrix4(camera.matrixWorldInverse));
+                });
+            });
+        });
+        var middle = view.getCenter(new T.Vector3()), range = view.getSize(new T.Vector3());
+        var w = range.x * 1.1, h = range.y * 1.1;
+        if (!(w > 0 && h > 0) || !Number.isFinite(w + h)) throw new Error('Invalid Forma model view');
+        var pixel = Math.max(w, h) / SIZE;
+        var width = Math.min(SIZE, Math.max(1, Math.ceil(w / pixel)));
+        var height = Math.min(SIZE, Math.max(1, Math.ceil(h / pixel)));
+        camera.left = middle.x - width * pixel / 2;
+        camera.right = middle.x + width * pixel / 2;
+        camera.top = middle.y + height * pixel / 2;
+        camera.bottom = middle.y - height * pixel / 2;
+        camera.updateProjectionMatrix();
+        var fit = { viewbox: [0, 0, width, height], camera: camera, center: center, scale: scale };
+        fittedProps.set(model, fit);
+        return fit;
+    }
     function Renderer(owner){
         var T=root.StorymakerVendor.THREE;this.owner=owner;this.canvas=owner.env.makeCanvas(768,768);
         this.renderer=new T.WebGLRenderer({canvas:this.canvas,alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
@@ -321,6 +407,7 @@
         var key=new T.DirectionalLight(0xfff3e8,3);key.position.set(-2,3,4);this.scene.add(key);
         var rim=new T.DirectionalLight(0xdbe6ff,1.6);rim.position.set(2,3,-2);this.scene.add(rim);
         this.instances=new Map();
+        this.stills=new Map();
     }
     Renderer.prototype.instance=function(key,descriptor){
         var existing=this.instances.get(key);if(existing&&existing.path===descriptor.model)return existing;
@@ -345,15 +432,44 @@
         instance.ctx.clearRect(0,0,768,768);instance.ctx.drawImage(this.canvas,0,0);instance.texture.source.update();
         return instance;
     };
+    Renderer.prototype.still = function (path) {
+        var still = this.stills.get(path);
+        if (still) return still;
+        var V = root.StorymakerVendor, model = this.owner.modelAssets[path], fit = fitProp(model);
+        var w = fit.viewbox[2], h = fit.viewbox[3], canvas = this.owner.env.makeCanvas(w, h);
+        var group = new V.THREE.Group();
+        group.scale.setScalar(fit.scale);
+        group.position.copy(fit.center).multiplyScalar(-fit.scale);
+        group.add(model);
+        this.scene.add(group);
+        this.instances.forEach(function (instance) { instance.group.visible = false; });
+        try {
+            this.renderer.setSize(w, h, false);
+            this.renderer.render(this.scene, fit.camera);
+            canvas.getContext('2d').drawImage(this.canvas, 0, 0);
+        } finally {
+            group.remove(model);
+            this.scene.remove(group);
+            this.renderer.setSize(SIZE, SIZE, false);
+        }
+        var texture = new V.Texture({ source: new V.CanvasSource({ resource: canvas, autoGarbageCollect: false }) });
+        still = { canvas: canvas, texture: texture, viewbox: fit.viewbox };
+        this.stills.set(path, still);
+        return still;
+    };
     Renderer.prototype.drop=function(key){
         var v=this.instances.get(key);if(!v)return;
         v.model.traverse(function(o){if(o.skeleton)o.skeleton.dispose();});this.scene.remove(v.group);
         v.sprite.destroy();v.texture.destroy(true);v.canvas.width=v.canvas.height=1;this.instances.delete(key);
     };
     Renderer.prototype.prune=function(active){var self=this;this.instances.forEach(function(v,key){if(!active.has(key.split(':')[0]))self.drop(key);});};
-    Renderer.prototype.dropModel=function(path){var self=this;this.instances.forEach(function(v,key){if(v.path===path)self.drop(key);});};
-    Renderer.prototype.dispose=function(){var self=this;Array.from(this.instances.keys()).forEach(function(k){self.drop(k);});this.renderer.dispose();this.renderer.forceContextLoss();this.canvas.width=this.canvas.height=1;};
-    SM.modelRender={Renderer:Renderer};
+    Renderer.prototype.dropModel=function(path){
+        var self=this;this.instances.forEach(function(v,key){if(v.path===path)self.drop(key);});
+        var still=this.stills.get(path);
+        if(still){still.texture.destroy(true);still.canvas.width=still.canvas.height=1;this.stills.delete(path);}
+    };
+    Renderer.prototype.dispose=function(){var self=this;Array.from(this.instances.keys()).forEach(function(k){self.drop(k);});this.stills.forEach(function(v,p){self.dropModel(p);});this.renderer.dispose();this.renderer.forceContextLoss();this.canvas.width=this.canvas.height=1;};
+    SM.modelRender={Renderer:Renderer,fitProp:fitProp};
 })(typeof globalThis!=='undefined'?globalThis:self);
 
 ;
@@ -4595,7 +4711,11 @@
             return null;
         }
 
-        function needFile(entry) { if (entry && entry.file) c.needs['catalog:' + entry.file] = true; }
+        function needFile(entry) {
+            var key = SM.textures.propKey(entry);
+            if (key) c.needs[key] = true;
+            return key !== null;
+        }
 
         // ---- actors and props that exist from the first frame
         var entering = {};
@@ -4628,9 +4748,8 @@
         (scene.props || []).forEach(function (p, k) {
             var path = '/scenes/' + index + '/props/' + k;
             var entry = cat.byId[p.item];
-            if (!entry || entry.kind !== 'prop') { warn('warning', path + '/item', 'unknown_asset', 'Unknown prop "' + p.item + '".'); return; }
+            if (!needFile(entry)) { warn('warning', path + '/item', 'unknown_asset', 'Unknown prop "' + p.item + '".'); return; }
             var pos = resolveAt(p.at, path + '/at', 'center');
-            needFile(entry);
             register(S.createProp({ id: instanceId(p.item, p.id), item: p.item, x: pos.x, y: pos.y, scale: p.scale, layer: p.layer, depth: pos.depth }), p.item);
         });
 
@@ -4968,9 +5087,8 @@
             }
             if (!b.item) { warn('warning', beatPath(j), 'missing_field', 'A show beat needs item, text, icon or chart.'); return null; }
             var entry = cat.byId[b.item];
-            if (!entry || entry.kind !== 'prop') { warn('warning', beatPath(j, 'item'), 'unknown_asset', 'Unknown prop "' + b.item + '".'); return null; }
+            if (!needFile(entry)) { warn('warning', beatPath(j, 'item'), 'unknown_asset', 'Unknown prop "' + b.item + '".'); return null; }
             var at = resolveAt(b.at, beatPath(j, 'at'), 'center');
-            needFile(entry);
             // composition v2: the first cue-bound prop of the scene is the hero; an explicit scale wins
             var isHero = !hero && !!b.cue, scale = b.scale;
             if (isHero && composeV2 && !(scale > 0)) scale = SM.compose.heroScale(entry, stage.depthScale(at.y, at.depth));
@@ -5976,8 +6094,10 @@
         var depth = stage.depthScale(st.y, st.depth), h, w;
         if (st.type === 'prop') {
             var entry = rc.cat.byId[st.item], part = entry && rc.assets.props && rc.assets.props[entry.file];
-            if (!part) return null;
-            var vb = part.viewbox || [0, 0, 100, 100], anchor = entry.anchor || { x: 0.5, y: 1 };
+            var forma = SM.textures.formaPath(entry), raster = rc.assets.raster;
+            var vb = forma ? (rc.assets.formaViews && rc.assets.formaViews[forma]) || (raster && raster.formaViewbox(forma)) : part && (part.viewbox || [0, 0, 100, 100]);
+            if (!vb) return null;
+            var anchor = entry.anchor || { x: 0.5, y: 1 };
             h = (entry.size && entry.size.h > 0 ? entry.size.h : 0.15) * SM.stage.DESIGN_H * depth * st.scale;
             w = h * (vb[2] || 100) / (vb[3] || 100);
             return { x: st.x - anchor.x * w, y: st.y - anchor.y * h, w: w, h: h };
@@ -6367,7 +6487,7 @@
         var entry = rc.cat.byId[state.character], descriptor = entry && owner.files[entry.file];
         if (!descriptor) throw new Error('Missing character artwork: ' + state.character);
         var rigState = SM.render.rigState(state, time, rc, rc.assets.rig);
-        if (descriptor.schema !== 'storymaker-character-3d/1') throw new Error('Unsupported character artwork');
+        if (descriptor.schema !== 'storymaker-character-3d/1' || String(descriptor.model).indexOf('forma/') === 0) throw new Error('Unsupported character artwork');
         return { descriptor: descriptor, state: rigState };
     }
     function required(owner, draws, rc) {
@@ -6386,7 +6506,9 @@
                 }
                 if (state.type === 'prop') {
                     var entry = rc.cat.byId[state.item], prop = entry && owner.files[entry.file];
-                    if (prop && prop.image) wanted.add(prop.image.file);
+                    var forma = SM.textures.formaPath(entry);
+                    if (forma) wanted.add(forma);
+                    else if (prop && prop.image) wanted.add(prop.image.file);
                 }
             });
         });
@@ -6477,11 +6599,11 @@
         if (this.models) this.models.prune(active);
         this.nodes.forEach(function (node, key) { if (!active.has(key.split(':')[0])) { node.destroy(); self.nodes.delete(key); } });
     };
-    Drawer.prototype.sprite = function (key, image, transform, box, alpha, z, clip) {
+    Drawer.prototype.sprite = function (key, image, transform, box, alpha, z, clip, suppliedTexture) {
         var sprite = this.nodes.get(key);
         if (!sprite) { sprite = new (V().Sprite)(); this.nodes.set(key, sprite); this.root.addChild(sprite); }
-        this.used.add(key); sprite.visible = true; sprite.texture = this.texture(image);
-        var r = image.rect, width = r ? r[2] : sprite.texture.width, height = r ? r[3] : sprite.texture.height;
+        this.used.add(key); sprite.visible = true; sprite.texture = suppliedTexture || this.texture(image);
+        var r = image && image.rect, width = r ? r[2] : sprite.texture.width, height = r ? r[3] : sprite.texture.height;
         var local = [box[2] / width, 0, 0, box[3] / height, box[0], box[1]];
         sprite.setFromMatrix(matrix(RG().mul(transform, local))); sprite.alpha = alpha; sprite.zIndex = z;
         var maskKey = key + ':cap', mask = this.nodes.get(maskKey), cap = clip && clip.shoulderCap, torso = clip && clip.torsoCap;
@@ -6502,6 +6624,10 @@
             this.used.add(maskKey); mask.visible = true;
         } else if (sprite.mask) sprite.mask = null;
         return sprite;
+    };
+    Drawer.prototype.formaViewbox = function (path) {
+        var model = this.owner.modelAssets && this.owner.modelAssets[path];
+        return model && SM.modelRender.fitProp(model).viewbox;
     };
     Drawer.prototype.draw = function (ctx, sc, time, rc) {
         var self = this, stage = SM.render.stageFor(sc, rc), cam = SM.camera.at(sc.camera, time);
@@ -6530,6 +6656,13 @@
         var states = sc.entities.map(function (e, i) { var s = SM.scene.evalEntity(e, time); s.k = i; s.entity = e; s.scale *= SM.render.pulseOf(s); return s; });
         function prop(state) {
             var entry = rc.cat.byId[state.item], part = entry && self.owner.files[entry.file];
+            var forma = SM.textures.formaPath(entry);
+            if (forma) {
+                if (!self.models) self.models = new SM.modelRender.Renderer(self.owner);
+                var still = self.models.still(forma);
+                self.sprite(sc.id + ':' + state.id, null, RG().mul(camera, dimensions(entry, still, state, stage)), still.viewbox, state.alpha, z++, null, still.texture);
+                return;
+            }
             if (!part || !part.image) throw new Error('Missing prop artwork: ' + state.item);
             self.sprite(sc.id + ':' + state.id, part.image, RG().mul(camera, dimensions(entry, part, state, stage)), part.viewbox || [0,0,100,100], state.alpha, z++);
         }
@@ -6837,7 +6970,10 @@
                 return actorHandle(addEntity(a));
             }
             if (entry.kind === 'prop') {
-                if (entry.file) state.needs['catalog:' + entry.file] = true;
+                var key = SM.textures.propKey(entry);
+                if (key === null) throw new RangeError('Invalid prop "' + id + '".');
+                if (SM.textures.formaPath(entry)) throw new RangeError('Place Forma models in storyboard props or show beats.');
+                if (key) state.needs[key] = true;
                 return common(addEntity(S.createProp({ id: nextId('prop'), item: id, x: pos.x, y: pos.y, scale: o.scale, layer: o.layer })));
             }
             throw new RangeError('api.add takes a character or a prop, "' + id + '" is a ' + entry.kind + '.');
@@ -7164,9 +7300,25 @@
             }
             case 'layout': {
                 if (!this.timeline) throw fail('code_error', 'layout before compile');
-                var ltl = this.timeline, lself = this;
+                var ltl = this.timeline, lself = this, lgen = this.graphicsGeneration;
+                var formaViews = Object.create(null), paths = new Set();
+                ltl.scenes.forEach(function (scene) {
+                    scene.entities.forEach(function (entity) {
+                        if (entity.type !== 'prop') return;
+                        var path = SM.textures.formaPath(ltl.cat.byId[entity.item]);
+                        if (path) paths.add(path);
+                    });
+                });
+                // Layout uses the exact raster framing without allocating a WebGL surface.
+                for (var path of paths) {
+                    var existing = this.modelAssets && this.modelAssets[path];
+                    var model = existing || await SM.models.load(this.catalog, path, this.textureData['model:' + path], function () { return lself.graphicsGeneration === lgen; });
+                    try { formaViews[path] = SM.modelRender.fitProp(model).viewbox; }
+                    finally { if (!existing) SM.models.dispose(model); }
+                }
                 var lassets = {
                     raster: null, bitmaps: this.bitmaps, rig: this.files[ltl.rigFile] || null, props: this.files, envs: this.files,
+                    formaViews: formaViews,
                     codeFrames: {}, codeErrors: {}, canvas: function (name, w, h) { return lself.canvas(name, w, h); }
                 };
                 return { payload: { layout: SM.layout.measure(ltl, lassets) } };

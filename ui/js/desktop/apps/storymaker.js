@@ -442,9 +442,9 @@
         if (inst.disposed || !inst.player || !inst.story) return;
         const seq = ++inst.loadSeq;
         try {
-            const prepared = await inst.assets.prepare(inst.story, inst.projectId);
+            const prepared = await inst.assets.prepare(inst.story, inst.projectId, inst.status?.forma_models && inst.project?.mode !== 'free');
             if (inst.disposed || seq !== inst.loadSeq) return;
-            if (!inst.catalog) { inst.catalog = inst.assets.index(); inst.bus.emit('catalog'); }
+            if (inst.catalog !== prepared.index) { inst.catalog = prepared.index; inst.bus.emit('catalog'); }
             const format = inst.story.format || {};
             const aspect = ['16:9', '9:16', '1:1'].indexOf(format.aspect) >= 0 ? format.aspect : '16:9';
             const fps = [24, 25, 30].indexOf(format.fps) >= 0 ? format.fps : 30;

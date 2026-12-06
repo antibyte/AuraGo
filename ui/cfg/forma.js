@@ -15,7 +15,8 @@ function renderFormaSection(section) {
             toggle('read_only', t('config.forma.read_only'), t('config.forma.read_only_help'), data.read_only !== false),
             toggle('agent_read', t('config.forma.agent_read'), t('config.forma.agent_read_help'), data.agent_read === true),
             toggle('agent_write', t('config.forma.agent_write'), t('config.forma.agent_write_help'), data.agent_write === true),
-            toggle('game_maker_enabled', t('config.forma.game_maker_enabled'), t('config.forma.game_maker_enabled_help'), data.game_maker_enabled === true)
+            toggle('game_maker_enabled', t('config.forma.game_maker_enabled'), t('config.forma.game_maker_enabled_help'), data.game_maker_enabled === true),
+            toggle('storymaker_enabled', t('config.forma.storymaker_enabled'), t('config.forma.storymaker_enabled_help'), data.storymaker_enabled === true)
         ] },
         { titleKey: 'config.refresh.settings', fields: [
             provider,

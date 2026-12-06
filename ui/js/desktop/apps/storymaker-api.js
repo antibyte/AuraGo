@@ -106,6 +106,15 @@
             playerUrl() { return BASE + '/player'; },
 
             status() { return json('GET', '/status'); },
+            formaLibrary(query, offset) {
+                return json('GET', '/api/forma/models?limit=21&offset=' + offset + '&q=' + encodeURIComponent(query), { raw: true });
+            },
+            formaModels(id) { return json('GET', '/projects/' + encodeURIComponent(id) + '/forma'); },
+            importForma(id, model) {
+                return json('POST', '/projects/' + encodeURIComponent(id) + '/forma', {
+                    headers: jsonHeaders(), body: JSON.stringify({ model_id: model.id, revision: model.revision })
+                });
+            },
             async listProjects() {
                 const body = await json('GET', '/projects');
                 return Array.isArray(body.projects) ? body.projects : [];
@@ -225,9 +234,12 @@
                 return JSON.parse(text);
             },
             // Read catalog bytes within their declared bound; the worker verifies integrity and dimensions.
-            async textureBuffer(file) {
+            async textureBuffer(file, projectId) {
                 if (!file || typeof file.path !== 'string' || !/^[A-Za-z0-9_./-]+$/.test(file.path) || file.path.split('/').some(s => !s || s === '.' || s === '..') || !Number.isSafeInteger(file.bytes) || file.bytes < 1 || file.bytes > 8 * 1048576) throw S.errors.normalize({ message: 'Invalid texture dependency.' });
-                const response = await request('GET', CATALOG_BASE + file.path, { raw: true });
+                const forma = projectId && /^forma\/([0-9a-f]{64})\.glb$/.exec(file.path);
+                const response = forma
+                    ? await request('GET', '/projects/' + encodeURIComponent(projectId) + '/forma/prop.forma-' + forma[1])
+                    : await request('GET', CATALOG_BASE + file.path, { raw: true });
                 const reader = response.body.getReader(), chunks = [];
                 let length = 0;
                 try {
