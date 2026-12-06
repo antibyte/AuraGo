@@ -43,6 +43,13 @@
             reviewing: t('forma.reviewing'), saving: t('forma.saving'), completed: t('forma.completed'),
             cancelled: t('forma.cancelled'), failed: t('forma.failed')
         };
+        const errorLabels = new Map([
+            ['agent_no_build', t('forma.error.agent_no_build')],
+            ['provider_unavailable', t('forma.error.provider_unavailable')],
+            ['model_response_invalid', t('forma.error.model_response_invalid')],
+            ['model_request_failed', t('forma.error.model_request_failed')],
+            ['model_limit', t('forma.error.model_limit')]
+        ]);
         const button = (action, label, classes = '') => `<button type="button" class="${classes}" data-forma-action="${action}">${esc(label)}</button>`;
 
         container.innerHTML = `<section class="forma-studio">
@@ -135,8 +142,9 @@
         }
 
         function errorText(error) {
-            return [error.message || t('forma.failed'), ...(error.body?.inspection?.diagnostics || []).map(item => item.message)]
-                .filter(Boolean).join(' · ');
+            const message = errorLabels.get(error.body?.code) || error.message || stageLabels.failed;
+            const diagnostics = (error.body?.inspection?.diagnostics || []).map(item => item.message);
+            return [...new Set([message, ...diagnostics].filter(Boolean))].join(' · ');
         }
 
         function writable() {
@@ -338,11 +346,12 @@
 
         function applyJob(job, id) {
             if (signal.aborted || jobID !== id) return;
-            const isFinal = ['completed', 'failed', 'cancelled'].includes(job.status);
+            const failed = job.status === 'failed';
+            const isFinal = failed || job.status === 'completed' || job.status === 'cancelled';
             showPrompt(job.prompt);
             const phase = stageLabels[job.stage] || stageLabels[job.status] || stageLabels.generating;
-            const failureDetail = job.error ? errorText({ message: job.error, body: job }) : '';
-            say(failureDetail ? phase + ' · ' + failureDetail : phase, job.status === 'failed' ? 'error' : '');
+            const detail = failed || job.error ? errorText({ message: job.error, body: job }) : '';
+            say(failed ? detail : [phase, detail].filter(Boolean).join(' · '), failed ? 'error' : '');
             if (isFinal) {
                 if (job.status === 'completed' && job.model) {
                     if (jobSelection === selection) showModel(job.model);

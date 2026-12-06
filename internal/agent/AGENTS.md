@@ -172,6 +172,10 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   without a tracker fails closed; reported usage is still booked once. Admission
   errors are terminal and remain budget outcomes in callers and self-tests.
   Verify `TestMinimalLoopBudget*` and server `TestMinimalLoopBudgetError*`.
+- `MinimalLoopOptions.ReturnOnToolLimit` is opt-in for callers that finalize
+  their own artifact. At the individual call cap it returns after the tool
+  batch with usage and history, without requesting a summary. Default callers
+  retain the tool-free final response. Verify `TestMinimalLoopReturnOnToolLimit`.
 
 - Stop cancels the registered run context, including provider waits and queued
   turns, without creating a privacy deletion fence. Serialize ingress history

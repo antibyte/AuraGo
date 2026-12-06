@@ -52,7 +52,9 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 	if err != nil {
 		t.Fatalf("build browser fixture: %v: %+v", err, build.Inspection)
 	}
-	var jobStarted, jobCancelled, failWebGL, saved atomic.Bool
+	const invalidPart = "A part has an open edge near <rim>."
+	var jobStarts atomic.Int32
+	var jobCancelled, failWebGL, saved atomic.Bool
 	var current atomic.Int32
 	current.Store(2)
 	var name atomic.Value
@@ -121,8 +123,14 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 				deleted.Store(true)
 				fmt.Fprint(w, `{"status":"ok"}`)
 			case "POST /api/forma/jobs":
-				jobStarted.Store(true)
-				fmt.Fprint(w, `{"id":"test-job","status":"queued","stage":"queued"}`)
+				switch jobStarts.Add(1) {
+				case 1:
+					fmt.Fprint(w, `{"id":"test-job","status":"queued","stage":"queued"}`)
+				case 2:
+					fmt.Fprint(w, `{"id":"test-failure","status":"queued","stage":"queued"}`)
+				default:
+					http.Error(w, "unexpected job", http.StatusBadRequest)
+				}
 			case "GET /api/forma/jobs/test-job":
 				if jobCancelled.Load() {
 					fmt.Fprint(w, `{"id":"test-job","status":"cancelled","stage":"cancelled"}`)
@@ -132,6 +140,10 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 			case "DELETE /api/forma/jobs/test-job":
 				jobCancelled.Store(true)
 				fmt.Fprint(w, `{"id":"test-job","status":"cancelled","stage":"cancelled"}`)
+			case "GET /api/forma/jobs/test-failure":
+				fmt.Fprintf(w, `{"id":"test-failure","status":"failed","stage":"failed","code":"agent_no_build",
+					"error":"The model did not produce a valid Forma build.",
+					"inspection":{"diagnostics":[{"message":%q},{"message":%q}]}}`, invalidPart, invalidPart)
 			default:
 				http.NotFound(w, r)
 			}
@@ -212,11 +224,20 @@ back_right = box(4, 4, 44) | move(28, 19, 22) | color(0.24, 0.18, 0.14)`)
 	page.MustWait(`() => [...document.querySelectorAll('[data-forma-action="cancel-job"]')].filter(el => !el.hidden).length === 2`)
 	page.MustElements(`[data-forma-action="cancel-job"]`)[1].MustClick()
 	page.MustWait(`() => [...document.querySelectorAll('[data-forma-action="cancel-job"]')].every(el => el.hidden)`)
-	if !jobStarted.Load() || !jobCancelled.Load() {
+	if jobStarts.Load() != 1 || !jobCancelled.Load() {
 		t.Fatal("Forma job creation or cancellation was missing")
 	}
 	page.MustEval(`() => auditTest.closeWindow(auditTest.state.activeWindowId)`)
 	page.MustWait(`() => document.querySelectorAll('.forma-studio').length === 1`)
+	page.MustElement(`[data-forma-action="generate"]`).MustClick()
+	page.MustElement(`[data-forma-dialog] textarea`).MustInput("Eine schlichte Ablage.")
+	page.MustElement(`[data-forma-dialog] [type="submit"]`).MustClick()
+	page.MustWait(`expected => {
+		const status = document.querySelector('[data-forma-status]');
+		return status.dataset.tone === 'error' && status.textContent === expected &&
+			document.querySelector('[data-forma-progress]').hidden &&
+			!document.querySelector('[data-forma-action="generate"]').disabled;
+	}`, "Forma konnte nach den Prüfungen kein gültiges Modell erstellen. Beschreibe zuerst die Grundform und fordere danach die Details an. · "+invalidPart)
 	page.MustElement(`[data-forma-search]`).MustInput("no match")
 	page.MustWait(`() => document.querySelectorAll('[data-forma-id]').length === 0`)
 	page.MustElement(`[data-forma-search]`).MustSelectAllText().MustInput("Beistelltisch")

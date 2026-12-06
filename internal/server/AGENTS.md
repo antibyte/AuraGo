@@ -669,6 +669,12 @@ Server-owned HTTP and cross-component integration contracts.
   feedback operations. Use the existing model provider and budget machinery.
   Cancel active jobs on shutdown or relevant config change. Cancellation and
   CAS revision publication share a fence, so a stopped job cannot save later.
+- Give Studio the local Forma-Pipe reference and a tested multipart example.
+  At eight native calls, keep only the current build. If it failed validation,
+  use the summary slot for one tool-free repair with isolated source and
+  diagnostics. Validate the entire replacement before saving. Reserve
+  `provider_unavailable` for route selection failures and return safe codes
+  for response, token limit, provider request and geometry failures.
 - Trusted private chat uses the same owner library and independent grants even
   with Desktop disabled. Explicit PNG feedback uses a compatible model route
   and the Vision budget. Game Maker uses its own opt-in and draft write policy;

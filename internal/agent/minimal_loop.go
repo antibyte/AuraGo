@@ -51,6 +51,9 @@ type MinimalLoopOptions struct {
 	MaxOutputTokens int
 	// MaxToolCalls limits individual calls including parallel batches; zero keeps the legacy limit.
 	MaxToolCalls int
+	// ReturnOnToolLimit lets artifact builders finalize the last tool result
+	// themselves. At MaxToolCalls the loop returns without a text summary.
+	ReturnOnToolLimit bool
 	// MaxToolRounds caps the number of tool-call follow-up rounds.
 	// 0 means "no tools at all" (the request is sent without tool schemas).
 	// -1 or unset defaults to 3.
@@ -69,6 +72,9 @@ const defaultMaxToolRounds = 3
 // Callers may inspect the rejected assistant message for their own bounded data
 // format, but must not dispatch it as a tool call.
 var ErrUnexpectedToolCallText = errors.New("unexpected tool-call text in llm response")
+
+// ErrUnexpectedToolCalls rejects native calls when the request forbids tools.
+var ErrUnexpectedToolCalls = errors.New("unexpected tool calls in a tool-free request")
 
 // ExecuteMinimalLoop runs a single-turn agent execution with tools but without
 // personality, memory, RAG, or other heavy agent-loop features. It is used by
@@ -323,7 +329,7 @@ func ExecuteMinimalLoop(
 		}
 		result.FinishReason = choice.FinishReason
 		if len(msg.ToolCalls) > 0 && (len(req.Tools) == 0 || req.ToolChoice == "none") {
-			return result, req.Messages, fmt.Errorf("unexpected tool calls in a tool-free request")
+			return result, req.Messages, ErrUnexpectedToolCalls
 		}
 
 		// Textual tool syntax is never an answer or an executable fallback.
@@ -391,6 +397,10 @@ func ExecuteMinimalLoop(
 			return result, req.Messages, nil
 		}
 		if opts != nil && opts.MaxToolCalls > 0 && result.ToolCalls >= opts.MaxToolCalls {
+			if opts.ReturnOnToolLimit {
+				result.Duration = time.Since(start)
+				return result, req.Messages, nil
+			}
 			if profile != nil {
 				req.ToolChoice = "none"
 			} else {

@@ -51,6 +51,12 @@ func formaError(err error) (int, string, string) {
 		return http.StatusBadRequest, "invalid_request", "Check the Forma arguments."
 	case errors.Is(err, errFormaRoute):
 		return http.StatusServiceUnavailable, "provider_unavailable", "The configured Forma model route is unavailable."
+	case errors.Is(err, errFormaModelLimit):
+		return http.StatusUnprocessableEntity, "model_limit", "The request or response exceeded the model's token limit."
+	case errors.Is(err, errFormaModelResponse):
+		return http.StatusBadGateway, "model_response_invalid", "The model did not return a usable, complete response."
+	case errors.Is(err, errFormaModelRequest):
+		return http.StatusBadGateway, "model_request_failed", "The request to the model provider failed."
 	case errors.Is(err, errFormaNoBuild):
 		return http.StatusUnprocessableEntity, "agent_no_build", "The model did not produce a valid Forma build."
 	case errors.Is(err, errFormaOffline):

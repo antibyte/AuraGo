@@ -119,7 +119,8 @@ func (r *formaRuntime) jobError(job *formaJob, err error, inspection *forma.Insp
 		job.view.Status, job.view.Stage = "cancelled", "cancelled"
 	}
 	job.view.Code, job.view.Error, job.view.UpdatedAt = code, message, time.Now().UTC()
-	if inspection != nil && (code == "agent_no_build" || code == "invalid_source" || code == "resource_limit") {
+	if inspection != nil && (code == "agent_no_build" || code == "invalid_source" || code == "resource_limit" ||
+		(code == "model_response_invalid" && !inspection.OK && len(inspection.Diagnostics) > 0)) {
 		job.view.Inspection = inspection
 	}
 }

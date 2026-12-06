@@ -376,6 +376,41 @@ func TestLastAssistantPlainTextStripsThinking(t *testing.T) {
 	}
 }
 
+func TestMinimalLoopReturnOnToolLimit(t *testing.T) {
+	for _, stop := range []bool{false, true} {
+		cfg := &config.Config{}
+		cfg.Agent.ContextWindow = 6000
+		tool := openai.Tool{Type: openai.ToolTypeFunction, Function: &openai.FunctionDefinition{Name: "test_tool", Parameters: map[string]any{"type": "object"}}}
+		client := &minimalLoopRouteClient{routes: minimalLoopTestRoutes()}
+		client.respond = func(req openai.ChatCompletionRequest, n int) (openai.ChatCompletionResponse, error) {
+			choice := openai.ChatCompletionChoice{FinishReason: openai.FinishReasonStop, Message: openai.ChatCompletionMessage{Role: "assistant", Content: "summary"}}
+			if n == 1 {
+				choice.FinishReason = openai.FinishReasonToolCalls
+				choice.Message.Content = ""
+				for _, id := range []string{"one", "two"} {
+					choice.Message.ToolCalls = append(choice.Message.ToolCalls, openai.ToolCall{ID: id, Type: openai.ToolTypeFunction, Function: openai.FunctionCall{Name: "test_tool", Arguments: `{}`}})
+				}
+			} else if len(req.Tools) != 0 {
+				t.Fatal("summary still has tools")
+			}
+			return openai.ChatCompletionResponse{Choices: []openai.ChatCompletionChoice{choice}, Usage: openai.Usage{PromptTokens: 20, CompletionTokens: 10, TotalTokens: 30}}, nil
+		}
+		dc := &DispatchContext{Cfg: cfg, ToolScopeRestricted: true, AllowedTools: map[string]struct{}{"test_tool": {}}}
+		opts := &MinimalLoopOptions{MaxToolCalls: 1, MaxToolRounds: 1, ReturnOnToolLimit: stop}
+		result, history, err := ExecuteMinimalLoop(t.Context(), client, "primary-model", "Build.", "Test", []openai.Tool{tool}, dc, nil, nil, opts)
+		wantRequests, wantText := 2, "summary"
+		if stop {
+			wantRequests, wantText = 1, ""
+		}
+		if err != nil || len(client.requests) != wantRequests || result.ToolCalls != 1 || result.TotalTokens != 30*wantRequests || result.Response != wantText {
+			t.Fatalf("stop=%v: requests=%d result=%+v err=%v", stop, len(client.requests), result, err)
+		}
+		if stop && (len(history) < 2 || history[len(history)-2].ToolCallID != "one" || history[len(history)-1].ToolCallID != "two" || !strings.Contains(history[len(history)-1].Content, "tool_call_limit")) {
+			t.Fatalf("incomplete batch at the limit: %+v", history)
+		}
+	}
+}
+
 func TestExecuteMinimalLoopNeverReturnsToolText(t *testing.T) {
 	for _, text := range []string{
 		`<tool_call> <function=brave_search> <parameter=query>Freifunk Mesh Netz Baden-Württemberg 2025</parameter> </function> </tool_call>`,

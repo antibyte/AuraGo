@@ -18,6 +18,9 @@
   and disposes observers, controls, scene assets and the renderer on model
   change or window close. The job survives window close. Reopening resumes
   observation by the stored job ID without resubmitting its prompt.
+- Translate known generation errors by API code and use the server message for
+  other codes. Append unique inspection diagnostics as text. A terminal
+  failure reports its reason once.
 - `game-maker-studio-forma.js` adds a Forma library filter to Assets for 3D
   projects when `capabilities.forma_models` is true. The new-game form reuses
   the same picker for 3D and Voxel. The picker sends at most eight explicitly
