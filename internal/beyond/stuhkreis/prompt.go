@@ -12,6 +12,10 @@ import (
 // MaxPromptRunes bounds the system and the user prompt of one turn together.
 const MaxPromptRunes = 24000
 
+// RetryReminder closes the user prompt of a retried call. It is fixed text: no model answer ever flows back
+// into a prompt.
+const RetryReminder = "Your previous answer could not be used. Answer again with the single JSON object and nothing else: no reasoning, no commentary, no markdown, and at most 70 words in the message."
+
 // minUserRunes is the room the user prompt keeps even when the personality text is very long.
 const minUserRunes = 600
 
@@ -36,12 +40,14 @@ type PromptInput struct {
 	TopicText string
 	Locale    string
 	Recent    []Turn
+	// Retry marks the second call of a contribution: the prompt ends with RetryReminder.
+	Retry bool
 }
 
 // Build returns the system and the user prompt of one turn. Together they never exceed
 // MaxPromptRunes: older contributions are shortened first and dropped only when that is not enough.
 // Everything that comes from outside the app (the topic text and the model contributions) is
-// isolated as external data.
+// isolated as external data. With Retry the user prompt ends with RetryReminder.
 func Build(in PromptInput) (system, user string) {
 	system = buildSystem(in)
 	budget := MaxPromptRunes - utf8.RuneCountInString(system)
@@ -112,6 +118,10 @@ func renderUser(in PromptInput, recent []Turn, limit int) string {
 		b.WriteString(security.IsolateExternalData(strings.Join(lines, "\n")))
 	}
 	b.WriteString("\n\nYou are next. Answer with the JSON object and nothing else.")
+	if in.Retry {
+		b.WriteString("\n")
+		b.WriteString(RetryReminder)
+	}
 	return b.String()
 }
 

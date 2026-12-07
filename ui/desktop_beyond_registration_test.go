@@ -310,11 +310,14 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	}
 	for _, reason := range []string{
 		beyond.ReasonLimit, beyond.ReasonStopped, beyond.ReasonRevoked, beyond.ReasonProvider, beyond.ReasonBudget,
-		beyond.ReasonDailyLimit, beyond.ReasonNoModel, beyond.ReasonNoTools, beyond.ReasonInvalid, beyond.ReasonDead,
-		beyond.ReasonGaveUp, beyond.ReasonTimeLimit,
+		beyond.ReasonDailyLimit, beyond.ReasonNoModel, beyond.ReasonNoTools, beyond.ReasonInvalid, beyond.ReasonCut,
+		beyond.ReasonUnusable, beyond.ReasonWithheld, beyond.ReasonContext, beyond.ReasonDead, beyond.ReasonGaveUp,
+		beyond.ReasonTimeLimit,
 	} {
 		dynamic("desktop.beyond_reason_" + reason)
 	}
+	// Robinson ends with its own text when the agent keeps trying steps the world refuses.
+	dynamic("desktop.beyond_robinson_reason_invalid")
 	// The reasons GET meta can report.
 	for _, reason := range []string{"disabled", "budget", "daily_limit", "no_model"} {
 		dynamic("desktop.beyond_unavailable_" + reason)

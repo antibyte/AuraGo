@@ -29,8 +29,12 @@ const (
 
 	beyondStuhkreisTemperature float32 = 0.85
 	beyondRobinsonTemperature  float32 = 0.7
-	beyondStuhkreisTokens              = 400
-	beyondRobinsonTokens               = 600
+	// beyondStuhkreisTokens is the output budget of one contribution. A model that thinks pays its reasoning
+	// from the same budget, so it has to hold more than the answer itself.
+	beyondStuhkreisTokens = 1200
+	// beyondStuhkreisRetryTokens is the budget of the retry after an answer that was cut off or unusable.
+	beyondStuhkreisRetryTokens = 2400
+	beyondRobinsonTokens       = 600
 )
 
 var (
@@ -280,24 +284,34 @@ func (s *Server) beyondCompleteTools(ctx context.Context, rt *beyondRoute, syste
 	return strings.TrimSpace(security.StripThinkingTags(message.Content)), message.ToolCalls, nil
 }
 
-// beyondCallMeta is what one model call is logged with: identifiers and numbers only.
+// beyondCallMeta is what one model call is logged with: identifiers and numbers only. Attempt and tokens are
+// zero for a loop that does not retry and does not name a budget; tokens is the answer budget the loop asked
+// for, which the route can still clamp.
 type beyondCallMeta struct {
-	run  string
-	kind beyond.Kind
-	step int
+	run     string
+	kind    beyond.Kind
+	step    int
+	attempt int
+	tokens  int
 }
 
 // beyondCall runs one model call with the accounting of the plan: the budget, one of the slots, one unit of the
 // daily counter and the route. It returns the reason a run has to end when the call did not succeed, and the
-// error for the log; an empty reason means success. A counter unit is reserved before the call and given back
-// only when no request reached the provider.
+// error for the log; an empty reason means success. The reason is precise (`withheld`, `context`, `cut`,
+// `unusable`, …) and is what the log line names as its code. A counter unit is reserved before the call and given
+// back only when no request reached the provider.
 func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.Config, meta beyondCallMeta, call func(context.Context, *beyondRoute) error) (string, error) {
 	start := time.Now()
 	code := "ok"
 	defer func() {
-		if s.Logger != nil {
-			s.Logger.Info("[Beyond] model call", "run", meta.run, "kind", string(meta.kind), "step", meta.step, "code", code, "duration_ms", time.Since(start).Milliseconds())
+		if s.Logger == nil {
+			return
 		}
+		args := []any{"run", meta.run, "kind", string(meta.kind), "step", meta.step, "code", code, "duration_ms", time.Since(start).Milliseconds()}
+		if meta.attempt > 0 {
+			args = append(args, "attempt", meta.attempt, "tokens", meta.tokens)
+		}
+		s.Logger.Info("[Beyond] model call", args...)
 	}()
 	if s.BudgetTracker != nil && s.BudgetTracker.IsBlocked(beyondBudgetCategory) {
 		code = beyond.ReasonBudget
@@ -339,18 +353,22 @@ func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.
 		code = "cancelled"
 		return "", ctx.Err()
 	case errors.Is(err, errBeyondWithheld):
-		code = "withheld"
-		return beyond.ReasonInvalid, err
+		code = beyond.ReasonWithheld
+		return beyond.ReasonWithheld, err
 	case errors.Is(err, errBeyondBudget):
 		code = beyond.ReasonBudget
 		return beyond.ReasonBudget, err
 	case errors.Is(err, errBeyondContext):
-		code = "context"
-		return beyond.ReasonInvalid, err
-	case errors.Is(err, errBeyondCut), errors.Is(err, errBeyondBad):
+		code = beyond.ReasonContext
+		return beyond.ReasonContext, err
+	case errors.Is(err, errBeyondCut):
 		reached = true
-		code = beyond.ReasonInvalid
-		return beyond.ReasonInvalid, err
+		code = beyond.ReasonCut
+		return beyond.ReasonCut, err
+	case errors.Is(err, errBeyondBad):
+		reached = true
+		code = beyond.ReasonUnusable
+		return beyond.ReasonUnusable, err
 	default:
 		reached = true
 		code = beyond.ReasonProvider

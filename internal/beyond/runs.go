@@ -39,10 +39,19 @@ const (
 	ReasonDailyLimit = "daily_limit"
 	ReasonNoModel    = "no_model"
 	ReasonNoTools    = "no_tools"
-	ReasonInvalid    = "invalid"
-	ReasonDead       = "dead"
-	ReasonGaveUp     = "gave_up"
-	ReasonTimeLimit  = "time_limit"
+	// ReasonInvalid is an answer that arrived but does not fit the required form.
+	ReasonInvalid = "invalid"
+	// ReasonCut is an answer the provider cut off at the token limit.
+	ReasonCut = "cut"
+	// ReasonUnusable is an answer that holds nothing the experiment can use.
+	ReasonUnusable = "unusable"
+	// ReasonWithheld is a prompt the injection scan kept from the provider.
+	ReasonWithheld = "withheld"
+	// ReasonContext is a prompt that does not fit the context of the model.
+	ReasonContext   = "context"
+	ReasonDead      = "dead"
+	ReasonGaveUp    = "gave_up"
+	ReasonTimeLimit = "time_limit"
 )
 
 const (

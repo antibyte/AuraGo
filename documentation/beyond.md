@@ -71,8 +71,20 @@ possible.
 Every contribution is one model call with the full personality text of the
 speaker as system prompt. Seat 0 opens; after that the person addressed by the
 last contribution speaks, otherwise the next seat. Nobody speaks twice in a
-row. The model answers in strict JSON (message, mood, addressed); one invalid
-answer is retried, a second one ends the run with "invalid".
+row. The model answers in strict JSON (message, mood, addressed) and gets one
+retry per contribution:
+
+| First answer | Retry |
+| --- | --- |
+| Does not fit the form | Without the strict schema, same answer budget |
+| Cut off at the token limit | Strict schema, twice the answer budget |
+| Nothing usable in it | Strict schema, twice the answer budget |
+
+A model that thinks pays its reasoning from the answer budget, so the first
+attempt asks for 1200 tokens and the retry for 2400. A second failure ends the
+run with the reason of the last call: `invalid` (form), `cut` (token limit),
+`unusable` (nothing usable), `withheld` (security scan), `context` (prompt too
+long), `provider`, `budget`, `daily_limit` or `no_model`.
 
 The discussion ends after `stuhkreis.max_turns` contributions, on **Stopp**, or
 when the model cannot be reached.
@@ -133,7 +145,8 @@ vitals are above 40. Night is 20:00–06:00. The run ends when health reaches 0.
 ## Costs, limits and safety
 
 - Every contribution and every step is one model call that counts against the
-  AuraGo budget (category `beyond`) and the daily limit.
+  AuraGo budget (category `beyond`) and the daily limit; a retried contribution
+  is a second call.
 - At most `max_parallel_runs` runs run at the same time; a further start is
   refused as "busy".
 - The castaway can only use the tools of the table. AuraGo's own tools are not
@@ -153,5 +166,10 @@ vitals are above 40. Night is 20:00–06:00. The run ends when health reaches 0.
 | A start is refused as "busy" | `max_parallel_runs` is reached | Stop a running experiment or raise the limit |
 | Robinson ends at once with "no tools" | The selected model cannot call tools | Pick a model with tool calling |
 | The discussion ends with "invalid" | The model did not answer in the required form twice | Try another model |
+| The discussion ends with "cut" | The model needed more answer tokens than the budget holds, twice — a thinking model pays its reasoning from it | Try a model that thinks less |
+| The discussion ends with "unusable" | The model answered with nothing the experiment can use, twice | Try another model |
+| The discussion ends with "withheld" | The security scan kept the prompt from the provider | Check the personality texts in `prompts/personalities/` |
+| The discussion ends with "context" | The prompt does not fit the context of the model | Pick a model with a larger context window |
+| Robinson ends with "invalid" | The agent tried a step the island does not allow three times in a row | Start again; a new island is drawn |
 | No island appears after a start | The seed produced no valid island | Start again; a new seed is drawn |
 | Nothing is animated | Reduced motion is switched on | Turn the animation setting of the system on |

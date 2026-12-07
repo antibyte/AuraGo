@@ -1,9 +1,11 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -20,6 +22,7 @@ import (
 	"github.com/sashabaranov/go-openai"
 
 	"aurago/internal/beyond"
+	"aurago/internal/beyond/stuhkreis"
 	"aurago/internal/budget"
 	"aurago/internal/config"
 	"aurago/internal/i18n"
@@ -28,18 +31,19 @@ import (
 )
 
 // beyondFakeLLM answers from respond and records every request. A non-nil wait blocks the call until the
-// channel is closed or the context ends.
+// channel is closed or the context ends; a non-nil fail answers that error instead of a response.
 type beyondFakeLLM struct {
 	mu       sync.Mutex
 	requests []openai.ChatCompletionRequest
 	respond  func(req openai.ChatCompletionRequest) openai.ChatCompletionResponse
 	wait     <-chan struct{}
+	fail     error
 }
 
 func (f *beyondFakeLLM) CreateChatCompletion(ctx context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
 	f.mu.Lock()
 	f.requests = append(f.requests, req)
-	respond, wait := f.respond, f.wait
+	respond, wait, fail := f.respond, f.wait, f.fail
 	f.mu.Unlock()
 	if wait != nil {
 		select {
@@ -47,6 +51,9 @@ func (f *beyondFakeLLM) CreateChatCompletion(ctx context.Context, req openai.Cha
 		case <-ctx.Done():
 			return openai.ChatCompletionResponse{}, ctx.Err()
 		}
+	}
+	if fail != nil {
+		return openai.ChatCompletionResponse{}, fail
 	}
 	if respond != nil {
 		return respond(req), nil
@@ -420,11 +427,169 @@ func TestBeyondStuhkreisInvalidReply(t *testing.T) {
 	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonInvalid {
 		t.Fatalf("run = %+v", ans)
 	}
+	requests := e.fake.seen()
+	if len(requests) != 2 {
+		t.Fatalf("%d model calls, want one and one retry", len(requests))
+	}
+	if requests[1].ResponseFormat == nil || requests[1].ResponseFormat.Type != openai.ChatCompletionResponseFormatTypeJSONObject {
+		t.Fatalf("the retry must ask for json_object: %+v", requests[1].ResponseFormat)
+	}
+	if !strings.HasSuffix(requests[1].Messages[1].Content, stuhkreis.RetryReminder) {
+		t.Fatalf("the retry must carry the reminder: %q", requests[1].Messages[1].Content)
+	}
+	if requests[1].MaxTokens != beyondStuhkreisTokens {
+		t.Fatalf("an answer that does not fit the schema keeps the budget: %d", requests[1].MaxTokens)
+	}
+}
+
+// A cut answer is the failure of a model that pays its reasoning from the answer budget: one retry with the
+// larger budget, and the precise reason when that one is cut off as well.
+func TestBeyondStuhkreisCutAnswer(t *testing.T) {
+	e := beyondFixture(t)
+	var log bytes.Buffer
+	e.s.Logger = slog.New(slog.NewTextHandler(&log, nil))
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		resp := beyondTextAnswer(`{"message":"Das sehe ich`)
+		resp.Choices[0].FinishReason = openai.FinishReasonLength
+		return resp
+	}
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"2","locale":"de"}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonCut {
+		t.Fatalf("run = %+v", ans)
+	}
+	requests := e.fake.seen()
+	if len(requests) != 2 {
+		t.Fatalf("%d model calls, want one and one retry", len(requests))
+	}
+	if requests[0].MaxTokens != beyondStuhkreisTokens || requests[1].MaxTokens != beyondStuhkreisRetryTokens {
+		t.Fatalf("token budgets = %d and %d, want %d and %d", requests[0].MaxTokens, requests[1].MaxTokens, beyondStuhkreisTokens, beyondStuhkreisRetryTokens)
+	}
+	if requests[1].ResponseFormat == nil || requests[1].ResponseFormat.Type != openai.ChatCompletionResponseFormatTypeJSONSchema {
+		t.Fatalf("the retry after a cut answer must keep the strict schema: %+v", requests[1].ResponseFormat)
+	}
+	if !strings.HasSuffix(requests[1].Messages[1].Content, stuhkreis.RetryReminder) {
+		t.Fatalf("the retry must carry the reminder: %q", requests[1].Messages[1].Content)
+	}
+	if strings.Contains(requests[0].Messages[1].Content, stuhkreis.RetryReminder) {
+		t.Fatal("the first call must not carry the reminder")
+	}
+	for _, want := range []string{"code=cut", "attempt=1", "attempt=2", "tokens=" + strconv.Itoa(beyondStuhkreisRetryTokens)} {
+		if !strings.Contains(log.String(), want) {
+			t.Errorf("the log lacks %q:\n%s", want, log.String())
+		}
+	}
+}
+
+// The retry after a cut answer saves the discussion: the run goes on with the next contribution.
+func TestBeyondStuhkreisRetriesACutAnswer(t *testing.T) {
+	e := beyondFixture(t)
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		if len(e.fake.seen()) == 1 { // only the first call of the run is cut off
+			resp := beyondTextAnswer(`{"message":"Das sehe ich`)
+			resp.Choices[0].FinishReason = openai.FinishReasonLength
+			return resp
+		}
+		return beyondTextAnswer(beyondReply)
+	}
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"2","locale":"de","max_turns":4}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFinished || ans.Reason != beyond.ReasonLimit {
+		t.Fatalf("run = %+v", ans)
+	}
+	if calls := len(e.fake.seen()); calls != 5 { // four contributions, one of them with a retry
+		t.Fatalf("%d model calls, want 5", calls)
+	}
+	turns := 0
+	for _, ev := range ans.Events {
+		if ev.Type == "turn" {
+			turns++
+		}
+	}
+	if turns != 4 {
+		t.Fatalf("%d contributions, want 4", turns)
+	}
+}
+
+func TestBeyondStuhkreisUnusableAnswer(t *testing.T) {
+	e := beyondFixture(t)
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		return beyondTextAnswer("")
+	}
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"2","locale":"de"}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonUnusable {
+		t.Fatalf("run = %+v", ans)
+	}
 	if calls := len(e.fake.seen()); calls != 2 {
 		t.Fatalf("%d model calls, want one and one retry", calls)
 	}
-	if e.fake.seen()[1].ResponseFormat == nil || e.fake.seen()[1].ResponseFormat.Type != openai.ChatCompletionResponseFormatTypeJSONObject {
-		t.Fatalf("the retry must ask for json_object: %+v", e.fake.seen()[1].ResponseFormat)
+}
+
+// A provider that fails is not retried: a second call would spend a counter unit on the same failure.
+func TestBeyondStuhkreisKeepsAProviderError(t *testing.T) {
+	e := beyondFixture(t)
+	var log bytes.Buffer
+	e.s.Logger = slog.New(slog.NewTextHandler(&log, nil))
+	e.fake.fail = errors.New("the provider is down")
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"2","locale":"de"}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonProvider {
+		t.Fatalf("run = %+v", ans)
+	}
+	if calls := len(e.fake.seen()); calls != 1 {
+		t.Fatalf("%d model calls, a provider error must not be retried", calls)
+	}
+	if !strings.Contains(log.String(), "code=provider") {
+		t.Errorf("the log lacks code=provider:\n%s", log.String())
+	}
+}
+
+// Every failure of a call ends in its own reason and its own log code, and only a call that reached the
+// provider uses up a unit of the daily counter.
+func TestBeyondCallReasons(t *testing.T) {
+	e := beyondFixture(t)
+	var log bytes.Buffer
+	e.s.Logger = slog.New(slog.NewTextHandler(&log, nil))
+	rt, err := e.s.acquireBeyond()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := e.s.ConfigSnapshot()
+	meta := beyondCallMeta{run: "run", kind: beyond.KindStuhkreis, step: 1, attempt: 1, tokens: beyondStuhkreisTokens}
+	providerErr := errors.New("the provider is down")
+	for _, tc := range []struct {
+		err      error
+		reason   string
+		consumed bool
+	}{
+		{errBeyondWithheld, beyond.ReasonWithheld, false},
+		{errBeyondContext, beyond.ReasonContext, false},
+		{errBeyondCut, beyond.ReasonCut, true},
+		{errBeyondBad, beyond.ReasonUnusable, true},
+		{errBeyondBudget, beyond.ReasonBudget, false},
+		{providerErr, beyond.ReasonProvider, true},
+	} {
+		before := rt.counter().Left(cfg.Beyond.MaxCallsPerDay)
+		reason, callErr := e.s.beyondCall(context.Background(), rt, cfg, meta, func(context.Context, *beyondRoute) error { return tc.err })
+		if reason != tc.reason || !errors.Is(callErr, tc.err) {
+			t.Fatalf("%v: reason = %q, error = %v, want %q", tc.err, reason, callErr, tc.reason)
+		}
+		if used := before - rt.counter().Left(cfg.Beyond.MaxCallsPerDay); (used == 1) != tc.consumed {
+			t.Fatalf("%v: the counter moved by %d, consumed = %v", tc.err, used, tc.consumed)
+		}
+	}
+	for _, want := range []string{
+		"code=withheld", "code=context", "code=cut", "code=unusable", "code=budget", "code=provider",
+		"attempt=1", "tokens=" + strconv.Itoa(beyondStuhkreisTokens),
+	} {
+		if !strings.Contains(log.String(), want) {
+			t.Errorf("the log lacks %q:\n%s", want, log.String())
+		}
 	}
 }
 

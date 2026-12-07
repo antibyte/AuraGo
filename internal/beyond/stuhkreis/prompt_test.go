@@ -85,6 +85,24 @@ func TestBuildWithoutTranscriptHasOneBlock(t *testing.T) {
 	}
 }
 
+func TestBuildRetryEndsWithTheReminder(t *testing.T) {
+	in := sampleInput()
+	in.Retry = true
+	system, user := Build(in)
+	if !strings.HasSuffix(user, RetryReminder) {
+		t.Fatalf("the retry prompt does not end with the reminder:\n%s", user)
+	}
+	if strings.Count(user, "<external_data>") != 2 || strings.Count(user, "</external_data>") != 2 {
+		t.Fatalf("the reminder must not add an isolated block:\n%s", user)
+	}
+	if strings.Contains(system, RetryReminder) {
+		t.Fatalf("the reminder belongs into the user prompt only:\n%s", system)
+	}
+	if total := utf8.RuneCountInString(system) + utf8.RuneCountInString(user); total > MaxPromptRunes {
+		t.Fatalf("the retry prompt has %d characters, limit is %d", total, MaxPromptRunes)
+	}
+}
+
 func TestBuildKeepsThePromptWithinTheLimit(t *testing.T) {
 	in := sampleInput()
 	long := strings.Repeat("wort ", 120) // 600 characters, the per-contribution limit
@@ -104,6 +122,16 @@ func TestBuildKeepsThePromptWithinTheLimit(t *testing.T) {
 	}
 	if !strings.Contains(user, "…") {
 		t.Error("no contribution was shortened")
+	}
+
+	// The reminder of a retry is part of the user prompt, so it cannot push the prompt over the limit.
+	in.Retry = true
+	system, user = Build(in)
+	if total := utf8.RuneCountInString(system) + utf8.RuneCountInString(user); total > MaxPromptRunes {
+		t.Fatalf("the retry prompt has %d characters, limit is %d", total, MaxPromptRunes)
+	}
+	if !strings.HasSuffix(user, RetryReminder) {
+		t.Error("the reminder was dropped while shortening")
 	}
 }
 
