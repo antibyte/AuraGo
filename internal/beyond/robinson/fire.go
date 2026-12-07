@@ -88,8 +88,8 @@ func (w *World) putOut(x, y int) {
 	}
 }
 
-// destroyOn burns what stands on a tile: the objects, a palm and a shelter, a wood pile or a rain
-// catcher. A campfire and a cairn of stones stay.
+// destroyOn burns what stands on a tile: the objects, a palm and a shelter, a wood pile, a rain
+// catcher or a hut. A campfire and a cairn of stones stay.
 func (w *World) destroyOn(x, y int) {
 	for _, o := range w.Objects {
 		if o.Removed || o.Carried || o.X != x || o.Y != y {
@@ -110,7 +110,7 @@ func (w *World) destroyOn(x, y int) {
 			continue
 		}
 		switch s.Kind {
-		case StructureShelter, StructureWoodPile, StructureRainCatcher:
+		case StructureShelter, StructureWoodPile, StructureRainCatcher, StructureHut:
 			w.removeStructure(s)
 			w.env.removeStructure(s)
 			w.react(ReactionDestroyed)
@@ -151,6 +151,25 @@ func (w *World) burnTiles(minutes int) {
 		}
 	}
 	w.Fires = kept
+}
+
+// burnHutsNear burns down the wooden huts that stand too close to a fire that was just lit. Only a
+// strong wind carries the flame from the fire to the hut.
+func (w *World) burnHutsNear(x, y int) {
+	if w.Weather().Wind < HutBurnWind {
+		return
+	}
+	for _, s := range w.Structures {
+		if s.Removed || s.Kind != StructureHut {
+			continue
+		}
+		if abs(s.X-x) > HutFireRange || abs(s.Y-y) > HutFireRange {
+			continue
+		}
+		w.removeStructure(s)
+		w.env.removeStructure(s)
+		w.react(ReactionDestroyed)
+	}
 }
 
 // igniteAround tries to set the four neighbours of a tile alight and reports whether one caught

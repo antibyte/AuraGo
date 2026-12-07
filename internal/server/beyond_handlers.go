@@ -38,6 +38,11 @@ const (
 	// beyondRunTimeout bounds one run. The context ends earlier when the desktop turns read-only, the
 	// configuration changes or the server stops.
 	beyondRunTimeout = 45 * time.Minute
+	// beyondRobinsonTimeout bounds one Robinson run. A run with many steps needs more time than a
+	// discussion.
+	beyondRobinsonTimeout = 4 * time.Hour
+	// beyondMaxRefillSteps is the most steps one call may add to a Robinson run.
+	beyondMaxRefillSteps = 5000
 	// beyondCallDeadline bounds one model call.
 	beyondCallDeadline = 60 * time.Second
 	// beyondMaxThinking is the number of steps without a tool call in a row before a run gives up.
@@ -86,6 +91,8 @@ func handleBeyond(s *Server) http.HandlerFunc {
 			handleBeyondRun(s, w, r, parts[1])
 		case len(parts) == 3 && parts[0] == "run" && parts[2] == "stop":
 			handleBeyondRunStop(s, w, r, parts[1])
+		case len(parts) == 3 && parts[0] == "run" && parts[2] == "steps":
+			handleBeyondRunSteps(s, w, r, parts[1])
 		case len(parts) == 4 && parts[0] == "run" && parts[2] == "speech":
 			handleBeyondSpeech(s, w, r, parts[1], parts[3])
 		default:
@@ -216,6 +223,9 @@ type beyondRuntime struct {
 	store *beyond.Store
 	casts *stuhkreis.CastStore
 	slots chan struct{}
+	// robinson holds the sessions of the Robinson runs that can go on: a run that ran out of steps
+	// keeps its island here until the run is dropped or the steps are filled up.
+	robinson map[string]*beyondRobinsonSession
 }
 
 var (
@@ -229,11 +239,45 @@ var (
 
 func newBeyondRuntime(dataDir string, maxParallel int) *beyondRuntime {
 	return &beyondRuntime{
-		dataDir: dataDir,
-		usage:   beyond.NewUsage(filepath.Join(dataDir, "beyond", "usage.json"), nil),
-		store:   beyond.NewStore(maxParallel, nil),
-		casts:   stuhkreis.NewCastStore(nil),
-		slots:   make(chan struct{}, beyondSlots),
+		dataDir:  dataDir,
+		usage:    beyond.NewUsage(filepath.Join(dataDir, "beyond", "usage.json"), nil),
+		store:    beyond.NewStore(maxParallel, nil),
+		casts:    stuhkreis.NewCastStore(nil),
+		slots:    make(chan struct{}, beyondSlots),
+		robinson: map[string]*beyondRobinsonSession{},
+	}
+}
+
+// robinsonSession returns the session of the Robinson run with the given identifier.
+func (rt *beyondRuntime) robinsonSession(id string) (*beyondRobinsonSession, bool) {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	sess, ok := rt.robinson[id]
+	return sess, ok
+}
+
+// setRobinsonSession keeps the session of a Robinson run.
+func (rt *beyondRuntime) setRobinsonSession(id string, sess *beyondRobinsonSession) {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	rt.robinson[id] = sess
+}
+
+// dropRobinsonSession forgets the session of a Robinson run.
+func (rt *beyondRuntime) dropRobinsonSession(id string) {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	delete(rt.robinson, id)
+}
+
+// sweepRobinson drops the sessions of the runs the store no longer keeps.
+func (rt *beyondRuntime) sweepRobinson() {
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	for id := range rt.robinson {
+		if _, ok := rt.store.Get(id); !ok {
+			delete(rt.robinson, id)
+		}
 	}
 }
 

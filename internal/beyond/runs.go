@@ -90,6 +90,8 @@ type Run struct {
 	created  time.Time
 	updated  time.Time
 	now      func() time.Time
+	// budget is the number of steps the run may take in all; it can grow while the run goes on.
+	budget int
 }
 
 // NewRun makes a run in the starting state. A nil clock means time.Now.
@@ -202,6 +204,42 @@ func (r *Run) SetSnapshot(snapshot map[string]any) {
 	defer r.mu.Unlock()
 	r.snapshot = snapshot
 	r.updated = r.now()
+}
+
+// SetStepBudget sets the number of steps the run may take in all.
+func (r *Run) SetStepBudget(n int) {
+	if n < 0 {
+		n = 0
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.budget = n
+}
+
+// StepBudget answers the number of steps the run may take in all.
+func (r *Run) StepBudget() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.budget
+}
+
+// AddSteps adds steps to the budget of the run and answers the new total.
+func (r *Run) AddSteps(n int) int {
+	if n < 0 {
+		n = 0
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.budget += n
+	return r.budget
+}
+
+// SetCancel replaces the function that ends the run. A run that goes on after a pause of its own
+// gets a new one, so that stopping it still works.
+func (r *Run) SetCancel(cancel context.CancelFunc) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.cancel = cancel
 }
 
 // Snapshot returns the state a resyncing client starts from. The map must not be modified.

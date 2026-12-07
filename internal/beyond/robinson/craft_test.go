@@ -46,6 +46,7 @@ func TestEveryRecipeMakesItsThing(t *testing.T) {
 		object bool
 		needs  []string
 		fire   bool
+		tool   string
 	}{
 		{name: "torch", makes: TypeTorch, object: true, needs: []string{TypeStick, TypePalmFrond, TypeVine}},
 		{name: "poultice", makes: TypePoultice, object: true, needs: []string{TypePalmFrond, TypeVine}},
@@ -53,6 +54,8 @@ func TestEveryRecipeMakesItsThing(t *testing.T) {
 		{name: "fish", makes: TypeFishCooked, object: true, needs: []string{TypeFish}, fire: true},
 		{name: "crab", makes: TypeCrabCooked, object: true, needs: []string{TypeCrab}, fire: true},
 		{name: "rain catcher", makes: StructureRainCatcher, object: false, needs: []string{TypePalmFrond, TypePalmFrond, TypePalmFrond, TypeStick, TypeStick}},
+		{name: "bandage", makes: TypeBandage, object: true, needs: []string{TypeCloth}},
+		{name: "hut", makes: StructureHut, object: false, needs: []string{TypePlank, TypePlank, TypePlank, TypeNails, TypeNails, TypeRope}, tool: TypeHammer},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -68,6 +71,9 @@ func TestEveryRecipeMakesItsThing(t *testing.T) {
 					o.Stunned = true
 				}
 				objects = append(objects, o)
+			}
+			if c.tool != "" {
+				carried(w, c.tool)
 			}
 			before := len(w.hand())
 			res := Dispatch(w, craftCall(objects...))
@@ -96,6 +102,26 @@ func TestEveryRecipeMakesItsThing(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestTheHutNeedsTheHammerInTheHand pins that the hut of the wreck is only built when the agent
+// holds the hammer.
+func TestTheHutNeedsTheHammerInTheHand(t *testing.T) {
+	w := testWorld(t)
+	planks := []*Object{carried(w, TypePlank), carried(w, TypePlank), carried(w, TypePlank)}
+	nails := []*Object{carried(w, TypeNails), carried(w, TypeNails)}
+	rope := carried(w, TypeRope)
+	wantFail(t, Dispatch(w, craftCall(append(planks, append(nails, rope)...)...)), ErrNoTool)
+	if countStructures(w, StructureHut) != 0 {
+		t.Fatal("the hut stands although the agent has no hammer")
+	}
+	// With the hammer in the hand the hut is built.
+	hammer := carried(w, TypeHammer)
+	res := Dispatch(w, craftCall(append(planks, append(nails, rope)...)...))
+	wantType(t, res, StructureHut)
+	if !hammer.Carried {
+		t.Fatal("the hammer was used up")
 	}
 }
 
@@ -308,8 +334,8 @@ func TestCraftIsDeterministic(t *testing.T) {
 }
 
 func TestRecipeTableAndNamesAreComplete(t *testing.T) {
-	if len(recipes) != 6 {
-		t.Fatalf("the table has %d recipes, want 6", len(recipes))
+	if len(recipes) != 8 {
+		t.Fatalf("the table has %d recipes, want 8", len(recipes))
 	}
 	names := map[string]bool{}
 	for _, r := range recipes {
@@ -334,6 +360,15 @@ func TestRecipeTableAndNamesAreComplete(t *testing.T) {
 			t.Fatalf("the recipe %s makes an unknown object type", r.Name)
 		}
 	}
+	// A recipe with a tool names a type the island knows.
+	for _, r := range recipes {
+		if r.Tool == "" {
+			continue
+		}
+		if _, ok := ObjectTypes[r.Tool]; !ok {
+			t.Fatalf("the recipe %s needs the unknown tool %s", r.Name, r.Tool)
+		}
+	}
 	// The prompt lists every recipe in full, so that the model knows what to combine.
 	system, _ := Build(PromptInput{World: testWorld(t)})
 	for _, r := range recipes {
@@ -344,7 +379,7 @@ func TestRecipeTableAndNamesAreComplete(t *testing.T) {
 	// A recipe only uses types the island knows, and a structure recipe only builds a structure.
 	structures := map[string]bool{
 		StructureCampfire: true, StructureWoodPile: true, StructureShelter: true,
-		StructureCairn: true, StructureRainCatcher: true,
+		StructureCairn: true, StructureRainCatcher: true, StructureHut: true,
 	}
 	for _, r := range recipes {
 		for typ := range r.Needs {

@@ -10,11 +10,13 @@
     // Procedural base colours of the eight terrains (deep water, shallow water, sand, grass, jungle, rock, cliff, spring).
     const BASE = Object.freeze(['#0c3b5e', '#1f7a9c', '#e6d3a1', '#74b24d', '#3f7f38', '#8d8d86', '#5f5a52', '#56b7dc']);
     const DECO_SIZE = Object.freeze({ palm: 2.3, bush: 1.15, boulder: 1.0, grass: 0.95, log: 1.15, flowers: 0.75 });
-    const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0, rain_catcher: 1.5 });
+    const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0, rain_catcher: 1.5, hut: 1.9, wreck: 2.2 });
     const OBJECT_SIZE = 0.82;
     const AGENT_SIZE = 1.7;
     const TILE_FIRE_SIZE = 1.25;
     const FIRE_FRAME_MS = 110;
+    // How far the sharks of the wreck reach from it, in tiles (internal/beyond/robinson/wreck.go).
+    const SHARK_RANGE = 3;
     // The most fires that light the night at once; beyond that the tiles still burn, but without their glow.
     const MAX_GLOWS = 48;
     // The view: the wheel zooms between 1x and 4x about the pointer, a drag moves the island, and a quarter of the
@@ -34,7 +36,9 @@
         const ctx = canvas.getContext('2d');
         const r = {
             canvas: canvas, world: null, tile: 0, tile0: 0, zoom: 1, panX: 0, panY: 0, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0,
-            layer: null, layerTile: 0, layerKey: '', seaKey: '', water: [], sea: null, zooming: false, zoomTimer: 0
+            layer: null, layerTile: 0, layerKey: '', seaKey: '', water: [], sea: null, zooming: false, zoomTimer: 0,
+            // The tile the agent stands on; a change of it moves the view while a zoom level is active.
+            agentX: -1, agentY: -1
         };
         const layer = root.document.createElement('canvas');
         const lctx = layer.getContext('2d');
@@ -240,6 +244,34 @@
             resize();
         }
 
+        // setZoom sets the zoom level and keeps the island where it is.
+        function setZoom(level) {
+            const w = r.world;
+            if (!w || !r.tile) return;
+            const next = core.clamp(level, MIN_ZOOM, MAX_ZOOM);
+            if (next === r.zoom) return;
+            r.zoom = next;
+            r.tile = Math.max(r.tile0, Math.round(r.tile0 * next));
+            stopZoomTimer();
+            resize();
+        }
+
+        // centerOnAgent puts the agent in the middle of the canvas. The pan is limited, so the agent
+        // stays as close to the middle as the island allows. Without a tile the agent stands on now
+        // it takes the one of the island.
+        function centerOnAgent(x, y) {
+            const w = r.world;
+            if (!w || !r.tile) return;
+            const tx = Number.isFinite(x) ? x : w.agent.x;
+            const ty = Number.isFinite(y) ? y : w.agent.y;
+            const baseX = Math.floor((r.cw - r.tile * w.width) / 2);
+            const baseY = Math.floor((r.ch - r.tile * w.height) / 2);
+            r.panX = Math.round(r.cw / 2 - (tx + 0.5) * r.tile - baseX);
+            r.panY = Math.round(r.ch / 2 - (ty + 1) * r.tile - baseY);
+            clampPan(baseX, baseY);
+            resize();
+        }
+
         function placeholder(cx, by, size, color) {
             const w = size * 0.5;
             ctx.fillStyle = color;
@@ -258,12 +290,15 @@
             torch: '#ffb347', poultice: '#8fbf6a', basket: '#b98a4e', fish_cooked: '#c98b52', crab_cooked: '#e07a4f'
         });
 
-        // The sheet and the frame of a type: the plan's own sheet first, the crafted one for what the agent makes.
+        // The sheet and the frame of a type: the plan's own sheet first, the crafted one for what the agent makes,
+        // the salvaged one for what the wreck holds.
         function typeSprite(table, sheetId, key) {
             const frame = frameOf(table, key);
             if (frame >= 0) return { id: sheetId, frame: frame };
             const crafted = frameOf(art.CRAFTED, key);
             if (crafted >= 0) return { id: 'crafted', frame: crafted };
+            const salvage = frameOf(art.SALVAGE, key);
+            if (salvage >= 0) return { id: 'salvage', frame: salvage };
             return null;
         }
 
@@ -296,6 +331,53 @@
                     ctx.fillStyle = '#ff9a3c';
                     ctx.beginPath();
                     ctx.ellipse(cx, by - size * 0.5, size * 0.25, size * 0.4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // The wreck of the ship: the hull lies in the water, bigger than a tile.
+        function drawWreck(s, cx, by) {
+            const size = r.tile * 2.2;
+            const frame = frameOf(art.WRECK, 'wreck');
+            if (frame >= 0 && art.drawSprite(ctx, 'wreck', frame, cx, by, size)) return;
+            // Without its sprite the hull is a dark shape on the water.
+            ctx.fillStyle = '#4a4238';
+            ctx.beginPath();
+            ctx.ellipse(cx, by - size * 0.16, size * 0.42, size * 0.16, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#6b5f4c';
+            ctx.fillRect(cx - size * 0.05, by - size * 0.5, size * 0.08, size * 0.36);
+        }
+
+        // The sharks around the wreck: a fin on the water of their range, circling slowly.
+        function drawSharks(now, still) {
+            const w = r.world;
+            let wreck = null;
+            w.structures.forEach(function (s) {
+                if (s.kind === 'wreck' && !wreck) wreck = s;
+            });
+            if (!wreck) return;
+            const frame = frameOf(art.WRECK, 'fin');
+            for (let dy = -SHARK_RANGE; dy <= SHARK_RANGE; dy++) {
+                for (let dx = -SHARK_RANGE; dx <= SHARK_RANGE; dx++) {
+                    const x = wreck.x + dx;
+                    const y = wreck.y + dy;
+                    if (world.terrainAt(w, x, y) !== TERRAIN.SHALLOW) continue;
+                    const h = core.hash3(w.seed, x, y);
+                    // Not every tile of the range carries a shark.
+                    if (h > 0.6) continue;
+                    const phase = now / 1400 + h * 6.283;
+                    const cx = px(x + 0.5 + Math.cos(phase) * 0.22);
+                    const cy = py(y + 0.5 + Math.sin(phase * 0.8) * 0.14);
+                    const size = r.tile * 0.75;
+                    if (frame >= 0 && art.drawSprite(ctx, 'wreck', frame, cx, cy, size)) continue;
+                    ctx.fillStyle = '#3d5566';
+                    ctx.beginPath();
+                    ctx.moveTo(cx - size * 0.26, cy);
+                    ctx.lineTo(cx, cy - size * 0.46);
+                    ctx.lineTo(cx + size * 0.26, cy);
+                    ctx.closePath();
                     ctx.fill();
                 }
             }
@@ -547,6 +629,9 @@
                 const size = (BUILD_SIZE[ref.kind] || 1) * r.tile;
                 const cx = px(ref.x);
                 const by = py(ref.y);
+                if (ref.kind === 'wreck') {
+                    return spriteBox('wreck', frameOf(art.WRECK, 'wreck'), cx, by, size) || ellipseBox(cx, by, size);
+                }
                 const sp = typeSprite(art.BUILD, 'builds', ref.kind);
                 return (sp && spriteBox(sp.id, sp.frame, cx, by, size)) || cairnBox(cx, by, size);
             }
@@ -602,6 +687,13 @@
             if (!w || !r.tile) return;
             const a = anim || {};
             const still = core.reducedMotion();
+            // While a zoom level is active, the agent stays in the middle of the canvas when he moves.
+            const agent = core.isObj(a.agent) ? a.agent : w.agent;
+            if (r.zoom > MIN_ZOOM && (agent.x !== r.agentX || agent.y !== r.agentY)) {
+                r.agentX = agent.x;
+                r.agentY = agent.y;
+                centerOnAgent(agent.x, agent.y);
+            }
             ctx.imageSmoothingEnabled = true;
             ctx.fillStyle = BASE[0];
             ctx.fillRect(0, 0, r.cw, r.ch);
@@ -615,6 +707,8 @@
             }
             ctx.drawImage(layer, r.ox, r.oy, r.tile * w.width, r.tile * w.height);
             drawWater(now, still);
+            // The sharks swim in the water of the wreck, under everything that stands on the island.
+            drawSharks(now, still);
 
             const items = collect(a);
             for (let i = 0; i < items.length; i++) {
@@ -633,7 +727,11 @@
                     drawObject(o, px(o.x), py(o.y) - lift, OBJECT_SIZE * r.tile);
                     ctx.globalAlpha = 1;
                 } else if (it.kind === 2) {
-                    drawStructure(it.ref, px(it.ref.x), py(it.ref.y), now);
+                    if (it.ref.kind === 'wreck') {
+                        drawWreck(it.ref, px(it.ref.x), py(it.ref.y));
+                    } else {
+                        drawStructure(it.ref, px(it.ref.x), py(it.ref.y), now);
+                    }
                 } else if (it.kind === 4) {
                     drawTileFire(it.ref, px(it.ref.x), py(it.ref.y), now);
                 } else {
@@ -663,7 +761,8 @@
 
         return {
             state: r, resize: resize, setWorld: setWorld, draw: draw,
-            zoomAt: zoomAt, panBy: panBy, resetView: resetView, pick: pick, agentAnchor: agentAnchor,
+            zoomAt: zoomAt, panBy: panBy, resetView: resetView, setZoom: setZoom, centerOnAgent: centerOnAgent,
+            pick: pick, agentAnchor: agentAnchor,
             destroy: stopZoomTimer,
             // The pixel position of a tile centre, for the caption.
             tileCenter: function (x, y) {

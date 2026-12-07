@@ -45,6 +45,28 @@
    "codexThread": "01a25166-6cd3-71c3-ae0d-159ce43b3aba"
   },
   {
+   "file": "salvage.webp",
+   "sha256": "3b5fc84acd2f2567fa1e3f464ae371bf7e00b756e44225a24031d02ac9cbb466",
+   "bytes": 45298,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game item sprite sheet for a top-down island survival game\nPrimary request: a 4x2 sprite sheet grid of eight small salvaged items from a shipwreck as single game icons, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.\nGrid: exactly 4 columns and 2 rows, 8 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: a small steel axe with a brown wooden handle, a neatly folded bolt of pale linen cloth, a coil of tan hemp rope, a dark green rum bottle with a cork and a paper label.\nRow 2, left to right: a small pile of rusty iron nails, a claw hammer with a wooden handle and a grey steel head, one weathered grey-brown wooden plank, a rolled white linen bandage.\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground shadow outside the object.\nConstraints: exactly one item per cell, item centered in its cell, each item fully inside its cell with empty margin, consistent scale across all eight items.",
+   "tool": "Codex CLI image generation",
+   "source": "salvage.png",
+   "sourceSha256": "67583f2051c3a5f4d7ac27ae40ce52babdc0b064a4314ddb0aac98a3b98ad35f",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a25212-a137-75b1-8fee-7a632ab85ddd"
+  },
+  {
+   "file": "wreck.webp",
+   "sha256": "22e53220b0a21b951ba724d7917ffa4ec72dcf25fa01861629183430fdf79e77",
+   "bytes": 26768,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game sprite sheet for a top-down island survival game\nPrimary request: a 3x1 sprite sheet row of three things in the sea around a shipwreck, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, cool sea palette.\nGrid: exactly 3 columns and 1 row, 3 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nLeft to right: the broken wreck of an old wooden sailing ship with a tilted mast and bleached grey planks, a grey-blue shark seen from above with a pale belly and a dorsal fin, a single dark grey-blue dorsal fin cutting through the water seen from above with a small ring of white foam around it.\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no sea surface, no ground shadow.\nConstraints: exactly one thing per cell, thing centered in its cell, each thing fully inside its cell with empty margin, the fin alone in the third cell.",
+   "tool": "Codex CLI image generation",
+   "source": "wreck.png",
+   "sourceSha256": "fab749818c76acb34072162446097f31a98e53ce6aa418df200bbec22f1c10d2",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a25214-4300-71f1-911f-d38e7f777e6c"
+  },
+  {
    "file": "fire.webp",
    "sha256": "ef6bc3fff08e99748307ed12a015b41c0cecf7e9ba980c8b7edc31c09192ffec",
    "bytes": 16860,
@@ -57,14 +79,14 @@
   },
   {
    "file": "builds.webp",
-   "sha256": "3e1d3a652133e2f037b7f3fd4c29ae3adaacaccf0abcd437c666b0919d2143bf",
-   "bytes": 24306,
-   "prompt": "Use case: stylized-concept\nAsset type: 2D game building sprite sheet for a top-down island survival game\nPrimary request: a 3x1 sprite sheet row of three small camp structures, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.\nGrid: exactly 3 columns and 1 row, 3 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nLeft to right: a ring of grey stones with crossed logs (unlit campfire base), a neat pile of brown sticks and driftwood, a simple lean-to shelter made of green palm fronds and two wooden poles.\nBackground: the picture is a PNG with an alpha channel and the area around the three structures is completely empty: every pixel that does not belong to a structure has alpha exactly 0. Do not paint any backdrop at all: no colour fill, no gradient, no vignette, no floor, no table, no paper, no checkerboard pattern, and nothing underneath or behind the structures.\nConstraints: exactly one structure per cell, structure centered in its cell, same scale across the three cells, nothing cut off at cell edges, each structure fully inside its own cell with empty margin on all four sides.",
+   "sha256": "07bc2bff38ad0444ac8421c4e4e6de66e14e4d45229d3a9c85cd085ed4053687",
+   "bytes": 33884,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game building sprite sheet for a top-down island survival game\nPrimary request: a 2x2 sprite sheet grid of four small camp structures, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.\nGrid: exactly 2 columns and 2 rows, 4 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nTop row, left to right: a ring of grey stones with crossed logs (unlit campfire base), a neat pile of brown sticks and driftwood.\nBottom row, left to right: a simple lean-to shelter made of green palm fronds and two wooden poles, a very simple wooden hut of four rough upright posts with a flat roof of brown boards.\nBackground: the picture is a PNG with an alpha channel and the area around the four structures is completely empty: every pixel that does not belong to a structure has alpha exactly 0. Do not paint any backdrop at all: no colour fill, no gradient, no vignette, no floor, no table, no paper, no checkerboard pattern, and nothing underneath or behind the structures.\nConstraints: exactly one structure per cell, structure centered in its cell, same scale across the four cells, nothing cut off at cell edges, each structure fully inside its own cell with empty margin on all four sides.",
    "tool": "Codex CLI image generation",
    "source": "builds.png",
-   "sourceSha256": "ce43ab5825f032130abb7a4bd084f8967bb7d5fe7076a6b7b20a4d44be6a05ce",
+   "sourceSha256": "41b26b8617eea5e0fd52ff5e0c2be4a47017e88ecf1a0d68da2eecdc7bae8c3d",
    "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
-   "codexThread": "01a24d3c-4aeb-73c0-9612-574c94594795"
+   "codexThread": "01a25215-63e9-7183-892f-eb9067c881da"
   },
   {
    "file": "deco.webp",

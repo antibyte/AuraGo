@@ -22,10 +22,10 @@ func loadBeyondYAML(t *testing.T, content string) (*Config, error) {
 func TestBeyondDefaultsAndExplicitZero(t *testing.T) {
 	want := BeyondConfig{
 		Enabled:         true,
-		MaxCallsPerDay:  400,
+		MaxCallsPerDay:  3000,
 		MaxParallelRuns: 2,
 		Stuhkreis:       BeyondStuhkreisConfig{MaxTurns: 24, TurnDelayMs: 1500},
-		Robinson:        BeyondRobinsonConfig{MaxSteps: 150, MaxDays: 7},
+		Robinson:        BeyondRobinsonConfig{MaxSteps: 2000, MaxDays: 7},
 	}
 	for name, content := range map[string]string{
 		"empty file":     "{}\n",
@@ -60,7 +60,7 @@ func TestNormalizeBeyondConfigRefusesBadValues(t *testing.T) {
 		MaxCallsPerDay:  100000,
 		MaxParallelRuns: 4,
 		Stuhkreis:       BeyondStuhkreisConfig{MaxTurns: 60, TurnDelayMs: 10000},
-		Robinson:        BeyondRobinsonConfig{MaxSteps: 300, MaxDays: 30},
+		Robinson:        BeyondRobinsonConfig{MaxSteps: 10000, MaxDays: 30},
 	}
 	if err := NormalizeBeyondConfig(&edge); err != nil {
 		t.Errorf("upper edge refused: %v", err)
@@ -86,7 +86,7 @@ func TestNormalizeBeyondConfigRefusesBadValues(t *testing.T) {
 		"turns low":    {BeyondConfig{MaxParallelRuns: 2, Stuhkreis: BeyondStuhkreisConfig{MaxTurns: 3}, Robinson: BeyondRobinsonConfig{MaxSteps: 80, MaxDays: 7}}, "stuhkreis.max_turns"},
 		"delay high":   {BeyondConfig{MaxParallelRuns: 2, Stuhkreis: BeyondStuhkreisConfig{MaxTurns: 24, TurnDelayMs: 10001}, Robinson: BeyondRobinsonConfig{MaxSteps: 80, MaxDays: 7}}, "stuhkreis.turn_delay_ms"},
 		"delay low":    {BeyondConfig{MaxParallelRuns: 2, Stuhkreis: BeyondStuhkreisConfig{MaxTurns: 24, TurnDelayMs: -1}, Robinson: BeyondRobinsonConfig{MaxSteps: 80, MaxDays: 7}}, "stuhkreis.turn_delay_ms"},
-		"steps high":   {BeyondConfig{MaxParallelRuns: 2, Stuhkreis: BeyondStuhkreisConfig{MaxTurns: 24}, Robinson: BeyondRobinsonConfig{MaxSteps: 301, MaxDays: 7}}, "robinson.max_steps"},
+		"steps high":   {BeyondConfig{MaxParallelRuns: 2, Stuhkreis: BeyondStuhkreisConfig{MaxTurns: 24}, Robinson: BeyondRobinsonConfig{MaxSteps: 10001, MaxDays: 7}}, "robinson.max_steps"},
 		"steps low":    {BeyondConfig{MaxParallelRuns: 2, Stuhkreis: BeyondStuhkreisConfig{MaxTurns: 24}, Robinson: BeyondRobinsonConfig{MaxSteps: 9, MaxDays: 7}}, "robinson.max_steps"},
 		"days high":    {BeyondConfig{MaxParallelRuns: 2, Stuhkreis: BeyondStuhkreisConfig{MaxTurns: 24}, Robinson: BeyondRobinsonConfig{MaxSteps: 80, MaxDays: 31}}, "robinson.max_days"},
 		"days low":     {BeyondConfig{MaxParallelRuns: 2, Stuhkreis: BeyondStuhkreisConfig{MaxTurns: 24}, Robinson: BeyondRobinsonConfig{MaxSteps: 80, MaxDays: 0}}, "robinson.max_days"},

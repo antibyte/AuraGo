@@ -743,7 +743,7 @@ func TestBeyondCallReasons(t *testing.T) {
 
 func TestBeyondRobinsonRun(t *testing.T) {
 	e := beyondFixture(t)
-	// max_steps is limited to 10..300 by the configuration, so the shortest run the configuration allows is ten.
+	// max_steps is limited to 10..10000 by the configuration, so the shortest run the configuration allows is ten.
 	e.s.Cfg.Beyond.Robinson.MaxSteps = 10
 	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
 		return beyondToolAnswer("Ich schaue mich um.", "look", `{"radius":4}`)
@@ -802,6 +802,75 @@ func TestBeyondRobinsonRun(t *testing.T) {
 		!strings.Contains(system, beyondPersonaTraits(e.s.Cfg, "servant")) {
 		t.Fatal("Robinson did not send the castaway's full profile and tendencies")
 	}
+}
+
+// TestBeyondRobinsonStepsCanBeFilledUp pins that the steps of a Robinson run can be filled up: a
+// run that ran out of steps keeps its island and goes on where it stopped.
+func TestBeyondRobinsonStepsCanBeFilledUp(t *testing.T) {
+	e := beyondFixture(t)
+	e.s.Cfg.Beyond.Robinson.MaxSteps = 10
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		return beyondToolAnswer("Ich schaue mich um.", "look", `{"radius":4}`)
+	}
+	runID := e.startRobinson(t, `{"locale":"de","persona":"servant","seed":7}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFinished || ans.Reason != beyond.ReasonLimit {
+		t.Fatalf("run = %+v", ans)
+	}
+	// The run knows how many steps it has and how many it may take.
+	if ans.Snapshot["steps"] != float64(10) || ans.Snapshot["budget"] != float64(10) {
+		t.Fatalf("snapshot = %+v", ans.Snapshot)
+	}
+	// A run without a name is not known.
+	w := e.do(e.write, http.MethodPost, "/run/nosuchrun/steps", `{"steps":5}`)
+	e.want(t, w, http.StatusNotFound, "unknown_run")
+	// A number of steps that makes no sense is refused.
+	w = e.do(e.write, http.MethodPost, "/run/"+runID+"/steps", `{"steps":0}`)
+	e.want(t, w, http.StatusBadRequest, "invalid_request")
+	w = e.do(e.write, http.MethodPost, "/run/"+runID+"/steps", `{"steps":999999}`)
+	e.want(t, w, http.StatusBadRequest, "invalid_request")
+	// The steps are filled up and the run goes on.
+	w = e.do(e.write, http.MethodPost, "/run/"+runID+"/steps", `{"steps":5}`)
+	e.want(t, w, http.StatusOK, "")
+	got := beyondDecodeBody[struct {
+		OK      bool `json:"ok"`
+		Steps   int  `json:"steps"`
+		Resumed bool `json:"resumed"`
+	}](t, w)
+	if !got.OK || got.Steps != 15 || !got.Resumed {
+		t.Fatalf("the answer = %+v", got)
+	}
+	ans = e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFinished || ans.Reason != beyond.ReasonLimit {
+		t.Fatalf("the second run = %+v", ans)
+	}
+	if ans.Snapshot["steps"] != float64(15) {
+		t.Fatalf("the second run took %v steps", ans.Snapshot["steps"])
+	}
+	if calls := len(e.fake.seen()); calls != 15 {
+		t.Fatalf("the model was called %d times, want 15", calls)
+	}
+}
+
+// TestBeyondRobinsonStepsNeedTheRunAndTheRightScope pins that only a Robinson run can be filled up
+// and that a reader alone may not.
+func TestBeyondRobinsonStepsNeedTheRunAndTheRightScope(t *testing.T) {
+	e := beyondFixture(t)
+	e.s.Cfg.Beyond.Robinson.MaxSteps = 10
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		return beyondToolAnswer("Ich schaue mich um.", "look", `{"radius":4}`)
+	}
+	// A reader alone may not fill up the steps.
+	runID := e.startRobinson(t, `{"locale":"en","seed":11}`)
+	w := e.do(e.read, http.MethodPost, "/run/"+runID+"/steps", `{"steps":5}`)
+	e.want(t, w, http.StatusForbidden, "")
+	e.waitRun(t, runID)
+	// A discussion has no steps to fill up.
+	castID := e.cast(t)
+	stuh := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"1","locale":"en"}`)
+	w = e.do(e.write, http.MethodPost, "/run/"+stuh+"/steps", `{"steps":5}`)
+	e.want(t, w, http.StatusBadRequest, "wrong_run")
+	e.waitRun(t, stuh)
 }
 
 func TestBeyondRobinsonCutAnswer(t *testing.T) {

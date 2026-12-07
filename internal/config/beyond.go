@@ -35,11 +35,11 @@ type BeyondRobinsonConfig struct {
 }
 
 const (
-	beyondDefaultMaxCallsPerDay  = 400
+	beyondDefaultMaxCallsPerDay  = 3000
 	beyondDefaultMaxParallelRuns = 2
 	beyondDefaultMaxTurns        = 24
 	beyondDefaultTurnDelayMs     = 1500
-	beyondDefaultMaxSteps        = 150
+	beyondDefaultMaxSteps        = 2000
 	beyondDefaultMaxDays         = 7
 
 	beyondMaxCallsPerDay  = 100000
@@ -49,7 +49,7 @@ const (
 	beyondMaxMaxTurns     = 60
 	beyondMaxTurnDelayMs  = 10000
 	beyondMinMaxSteps     = 10
-	beyondMaxMaxSteps     = 300
+	beyondMaxMaxSteps     = 10000
 	beyondMinMaxDays      = 1
 	beyondMaxMaxDays      = 30
 	beyondMaxNameRunes    = 200
@@ -57,7 +57,7 @@ const (
 
 // NormalizeBeyondConfig trims provider and model and rejects an over-long name (more than 200 runes), a
 // control character, and a number outside its range: max_calls_per_day 0 to 100000, max_parallel_runs 1
-// to 4, stuhkreis.max_turns 4 to 60, stuhkreis.turn_delay_ms 0 to 10000, robinson.max_steps 10 to 300,
+// to 4, stuhkreis.max_turns 4 to 60, stuhkreis.turn_delay_ms 0 to 10000, robinson.max_steps 10 to 10000,
 // robinson.max_days 1 to 30. Nothing is clamped and no zero is replaced by a default.
 func NormalizeBeyondConfig(c *BeyondConfig) error {
 	c.Provider = strings.TrimSpace(c.Provider)

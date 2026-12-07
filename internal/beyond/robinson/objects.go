@@ -23,6 +23,15 @@ const (
 	TypeBasket     = "basket"
 	TypeFishCooked = "fish_cooked"
 	TypeCrabCooked = "crab_cooked"
+	TypeBandage    = "bandage"
+	// What the agent finds in the shipwreck (internal/beyond/robinson/wreck.go).
+	TypeAxe    = "axe"
+	TypeCloth  = "cloth"
+	TypeRope   = "rope"
+	TypeRum    = "rum"
+	TypeNails  = "nails"
+	TypeHammer = "hammer"
+	TypePlank  = "plank"
 )
 
 // Structure kinds.
@@ -32,6 +41,8 @@ const (
 	StructureShelter     = "shelter"
 	StructureCairn       = "cairn"
 	StructureRainCatcher = "rain_catcher"
+	StructureHut         = "hut"
+	StructureWreck       = "wreck"
 )
 
 // FireBurnMinutes is how long a campfire burns after it has been lit.
@@ -62,8 +73,8 @@ var ObjectTypes = map[string]ObjectType{
 	TypeCoconut:     {Name: TypeCoconut},
 	TypeCoconutOpen: {Name: TypeCoconutOpen, Hunger: 25, Thirst: 15},
 	TypePalmFrond:   {Name: TypePalmFrond, Stackable: true},
-	TypeVine:        {Name: TypeVine},
-	TypeShell:       {Name: TypeShell},
+	TypeVine:        {Name: TypeVine, Stackable: true},
+	TypeShell:       {Name: TypeShell, Stackable: true},
 	TypeCrab:        {Name: TypeCrab, Hunger: 30},
 	TypeFish:        {Name: TypeFish, Hunger: 35},
 	TypeBerries:     {Name: TypeBerries, Hunger: 10},
@@ -75,6 +86,15 @@ var ObjectTypes = map[string]ObjectType{
 	// Cooked food is never poisonous and never makes the agent sick (internal/beyond/robinson/poison.go).
 	TypeFishCooked: {Name: TypeFishCooked, Hunger: 35},
 	TypeCrabCooked: {Name: TypeCrabCooked, Hunger: 30},
+	TypeBandage:    {Name: TypeBandage},
+	// The things of the shipwreck.
+	TypeAxe:    {Name: TypeAxe},
+	TypeCloth:  {Name: TypeCloth, Stackable: true},
+	TypeRope:   {Name: TypeRope, Stackable: true},
+	TypeRum:    {Name: TypeRum, Thirst: 15},
+	TypeNails:  {Name: TypeNails, Stackable: true},
+	TypeHammer: {Name: TypeHammer},
+	TypePlank:  {Name: TypePlank, Stackable: true},
 }
 
 // Object is one thing on the island. A carried object is in the agent's hand; a stacked object

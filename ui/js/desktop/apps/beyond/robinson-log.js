@@ -6,6 +6,7 @@
     const el = core.el;
     const TERRAIN_NAMES = Object.freeze(['deep_water', 'shallow_water', 'sand', 'grass', 'jungle', 'rock', 'cliff', 'spring']);
     const MAX_LOG_ITEMS = 300;
+    const MAX_JOURNAL_ITEMS = 60;
 
     // The tool errors of the server, grouped for the log.
     const ERROR_GROUP = Object.freeze({
@@ -13,7 +14,8 @@
         unreachable: 'unreachable', too_far: 'unreachable', bad_terrain: 'unreachable',
         hand_full: 'hand', not_carried: 'hand', already_carried: 'hand',
         stacked: 'stack', stack_full: 'stack', not_stackable: 'stack', same_object: 'stack', bad_target: 'stack', no_target: 'stack',
-        no_recipe: 'recipe', no_materials: 'recipe', not_wood_pile: 'recipe', no_water: 'recipe', not_edible: 'recipe', crab_alive: 'recipe',
+        no_recipe: 'recipe', no_materials: 'recipe', not_wood_pile: 'recipe', no_water: 'recipe', not_edible: 'recipe',
+        crab_alive: 'recipe', not_drinkable: 'recipe', no_tool: 'recipe',
         already_dug: 'terrain', not_burning: 'fire', no_fire: 'fire'
     });
 
@@ -51,7 +53,7 @@
     }
 
     // ---- HUD ------------------------------------------------------------------
-    function createHud(session) {
+    function createHud(session, handlers) {
         const T = session.T;
         const node = el('div', 'by-hud');
         const clockBox = el('div', 'by-hud-clock');
@@ -97,7 +99,19 @@
         hand.appendChild(handItems);
         node.appendChild(hand);
 
-        function update(world) {
+        // The steps of the run and the button that fills them up.
+        const stepsBox = el('div', 'by-hud-steps');
+        const stepsValue = el('span', 'by-hud-steps-value');
+        const refill = el('button', 'by-btn by-btn-small', T.t('desktop.beyond_robinson_refill'));
+        refill.type = 'button';
+        refill.addEventListener('click', function () {
+            if (handlers && typeof handlers.onRefill === 'function') handlers.onRefill();
+        });
+        stepsBox.appendChild(stepsValue);
+        stepsBox.appendChild(refill);
+        node.appendChild(stepsBox);
+
+        function update(world, run) {
             if (!world) return;
             day.textContent = T.t('desktop.beyond_robinson_day', { day: world.clock.day });
             time.textContent = core.clock(world.clock.minutes);
@@ -129,6 +143,14 @@
                 return o ? (T.pick('desktop.beyond_obj_', o.type) || o.type) : '';
             }).filter(Boolean);
             handItems.textContent = names.length ? names.join(', ') : T.t('desktop.beyond_robinson_hand_empty');
+            // The steps of the run: how many it has taken and how many it may take.
+            const steps = run && Number.isFinite(run.steps) ? run.steps : null;
+            const budget = run && Number.isFinite(run.budget) ? run.budget : null;
+            stepsBox.hidden = steps === null;
+            if (steps !== null) {
+                stepsValue.textContent = T.t('desktop.beyond_robinson_steps_count', { steps: steps, budget: budget === null ? steps : budget });
+            }
+            refill.disabled = !(run && run.canRefill);
         }
 
         return { node: node, update: update };
@@ -139,12 +161,22 @@
         const T = session.T;
         const node = el('aside', 'by-side');
 
+        // The diary: only the thoughts of the agent, above the log.
+        const journalBox = el('section', 'by-side-box by-side-journal');
+        journalBox.appendChild(el('h2', 'by-side-title', T.t('desktop.beyond_robinson_journal')));
+        const journal = el('ul', 'by-journal');
+        const journalEmpty = el('p', 'by-hint', T.t('desktop.beyond_robinson_empty_journal'));
+        journalBox.appendChild(journalEmpty);
+        journalBox.appendChild(journal);
+        node.appendChild(journalBox);
+
         const logBox = el('section', 'by-side-box by-side-log');
-        logBox.appendChild(el('h2', 'by-side-title', T.t('desktop.beyond_robinson_log')));
         const list = el('ul', 'by-log');
         const empty = el('p', 'by-hint', T.t('desktop.beyond_robinson_empty_log'));
-        logBox.appendChild(empty);
-        logBox.appendChild(list);
+        // The log of the actions is folded: the diary above it carries the thoughts.
+        const logBody = fold(logBox, T.t('desktop.beyond_robinson_log'));
+        logBody.appendChild(empty);
+        logBody.appendChild(list);
         node.appendChild(logBox);
 
         // A panel of the sidebar that is folded by default: its title is a button that shows and hides the body.
@@ -188,40 +220,42 @@
         function addEvent(ev) {
             const data = core.isObj(ev.data) ? ev.data : {};
             if (ev.type === 'thought') {
-                const item = el('li', 'by-log-item by-log-thought');
-                item.appendChild(el('span', 'by-log-kind', T.t('desktop.beyond_robinson_thought')));
-                item.appendChild(el('p', 'by-log-text', core.plain(data.text)));
-                list.appendChild(item);
-            } else if (ev.type === 'action') {
-                const item = el('li', 'by-log-item by-log-action');
-                item.classList.toggle('is-failed', data.ok !== true);
-                item.appendChild(el('span', 'by-log-kind', T.t('desktop.beyond_robinson_action')));
-                const tool = el('code', 'by-log-tool', String(data.tool || '') + '(' + argsText(data.args) + ')');
-                item.appendChild(tool);
-                const result = el('span', 'by-log-result');
-                result.appendChild(el('span', 'by-log-ok', data.ok === true ? T.t('desktop.beyond_robinson_ok') : T.t('desktop.beyond_robinson_failed')));
-                result.appendChild(el('span', 'by-log-minutes', T.t('desktop.beyond_robinson_minutes', { minutes: Number(data.minutes) || 0 })));
-                item.appendChild(result);
-                if (data.ok !== true && typeof data.error === 'string' && data.error !== '') {
-                    item.appendChild(el('span', 'by-log-error', errorText(T, data.error)));
-                }
-                const ignored = Number(data.ignored) || 0;
-                if (ignored > 0) item.appendChild(el('span', 'by-log-ignored', T.t('desktop.beyond_robinson_ignored', { count: ignored })));
-                // What the world did to the agent while the step ran.
-                const facts = el('ul', 'by-log-facts');
-                core.asArray(data.facts).forEach(function (f) {
-                    const text = factText(T, f);
-                    if (!text) return;
-                    const item = el('li', 'by-log-fact', text);
-                    // What the world did to the agent stands out from what the agent did.
-                    if (core.isObj(f) && f.kind === 'reaction') item.classList.add('by-log-fact-reaction');
-                    facts.appendChild(item);
-                });
-                if (facts.childNodes.length) item.appendChild(facts);
-                list.appendChild(item);
-            } else {
+                // A thought belongs to the diary, not to the log of the actions.
+                const item = el('li', 'by-journal-item');
+                item.appendChild(el('p', 'by-journal-text', core.plain(data.text)));
+                journal.appendChild(item);
+                journalEmpty.hidden = true;
+                while (journal.childNodes.length > MAX_JOURNAL_ITEMS) journal.removeChild(journal.firstChild);
+                journal.scrollTop = journal.scrollHeight;
                 return;
             }
+            if (ev.type !== 'action') return;
+            const item = el('li', 'by-log-item by-log-action');
+            item.classList.toggle('is-failed', data.ok !== true);
+            item.appendChild(el('span', 'by-log-kind', T.t('desktop.beyond_robinson_action')));
+            const tool = el('code', 'by-log-tool', String(data.tool || '') + '(' + argsText(data.args) + ')');
+            item.appendChild(tool);
+            const result = el('span', 'by-log-result');
+            result.appendChild(el('span', 'by-log-ok', data.ok === true ? T.t('desktop.beyond_robinson_ok') : T.t('desktop.beyond_robinson_failed')));
+            result.appendChild(el('span', 'by-log-minutes', T.t('desktop.beyond_robinson_minutes', { minutes: Number(data.minutes) || 0 })));
+            item.appendChild(result);
+            if (data.ok !== true && typeof data.error === 'string' && data.error !== '') {
+                item.appendChild(el('span', 'by-log-error', errorText(T, data.error)));
+            }
+            const ignored = Number(data.ignored) || 0;
+            if (ignored > 0) item.appendChild(el('span', 'by-log-ignored', T.t('desktop.beyond_robinson_ignored', { count: ignored })));
+            // What the world did to the agent while the step ran.
+            const facts = el('ul', 'by-log-facts');
+            core.asArray(data.facts).forEach(function (f) {
+                const text = factText(T, f);
+                if (!text) return;
+                const item2 = el('li', 'by-log-fact', text);
+                // What the world did to the agent stands out from what the agent did.
+                if (core.isObj(f) && f.kind === 'reaction') item2.classList.add('by-log-fact-reaction');
+                facts.appendChild(item2);
+            });
+            if (facts.childNodes.length) item.appendChild(facts);
+            list.appendChild(item);
             empty.hidden = true;
             while (list.childNodes.length > MAX_LOG_ITEMS) list.removeChild(list.firstChild);
             list.scrollTop = list.scrollHeight;
@@ -229,7 +263,9 @@
 
         function rebuild(events) {
             core.clear(list);
+            core.clear(journal);
             empty.hidden = false;
+            journalEmpty.hidden = false;
             core.asArray(events).forEach(addEvent);
         }
 

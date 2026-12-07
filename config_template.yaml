@@ -2493,13 +2493,13 @@ beyond:
     enabled: true                   # false switches both experiments off
     provider: ""                   # provider id for both experiments; empty = AuraGo's main model
     model: ""                      # model override; empty = the provider's model
-    max_calls_per_day: 400         # model calls per local day over both experiments (0-100000); 0 switches the AI off
+    max_calls_per_day: 3000        # model calls per local day over both experiments (0-100000); 0 switches the AI off
     max_parallel_runs: 2           # runs at the same time (1-4)
     stuhkreis:
         max_turns: 24              # contributions of one discussion (4-60)
         turn_delay_ms: 1500        # pause between two contributions (0-10000)
     robinson:
-        max_steps: 150             # steps of one survival run (10-300)
+        max_steps: 2000            # steps of one survival run (10-10000); the run can be refilled while it lasts
         max_days: 7                # island days before the run ends (1-30)
         seed: 0                    # fixed island seed; 0 draws a new island for every run
 

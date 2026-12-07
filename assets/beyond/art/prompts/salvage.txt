@@ -1,0 +1,8 @@
+Use case: stylized-concept
+Asset type: 2D game item sprite sheet for a top-down island survival game
+Primary request: a 4x2 sprite sheet grid of eight small salvaged items from a shipwreck as single game icons, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.
+Grid: exactly 4 columns and 2 rows, 8 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.
+Row 1, left to right: a small steel axe with a brown wooden handle, a neatly folded bolt of pale linen cloth, a coil of tan hemp rope, a dark green rum bottle with a cork and a paper label.
+Row 2, left to right: a small pile of rusty iron nails, a claw hammer with a wooden handle and a grey steel head, one weathered grey-brown wooden plank, a rolled white linen bandage.
+Background: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground shadow outside the object.
+Constraints: exactly one item per cell, item centered in its cell, each item fully inside its cell with empty margin, consistent scale across all eight items.

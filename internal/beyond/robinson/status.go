@@ -5,15 +5,20 @@ const (
 	StatusWet      = "wet"
 	StatusPoisoned = "poisoned"
 	StatusSick     = "sick"
+	StatusDrunk    = "drunk"
 )
 
 // StatusKinds lists the conditions; the user interface shows a name for each of them.
-var StatusKinds = []string{StatusWet, StatusPoisoned, StatusSick}
+var StatusKinds = []string{StatusWet, StatusPoisoned, StatusSick, StatusDrunk}
 
 // How long a condition lasts and how fast it fades.
 const (
 	WetMinutes    = 120 // how long the agent stays wet after the rain has stopped
 	WetFireFactor = 3   // a burning campfire dries the agent this much faster
+
+	DrunkMinutes       = 120 // how long the buzz of the rum lasts
+	DrunkRestFactor    = 1.5 // the agent rests deeper while it is drunk
+	DrunkHealthPerHour = 1   // what the hangover costs an hour
 )
 
 // Status is one condition of the agent and the minutes it still lasts.
@@ -74,4 +79,9 @@ func (w *World) endStatus(kind string) {
 		w.Agent.Status = append(w.Agent.Status[:i], w.Agent.Status[i+1:]...)
 		return
 	}
+}
+
+// updateDrunk lets the buzz of the rum run out.
+func (w *World) updateDrunk(minutes int) {
+	w.tickStatus(StatusDrunk, minutes)
 }

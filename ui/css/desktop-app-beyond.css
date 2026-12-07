@@ -210,6 +210,10 @@
 .by-app .by-vital-value { width: 28px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12.5px; }
 .by-app .by-hud-hand { display: inline-flex; gap: 6px; align-items: baseline; }
 .by-app .by-hud-hand-label { color: var(--vd-muted); font-size: 12.5px; }
+/* The steps of the run and the button that fills them up. */
+.by-app .by-hud-steps { display: inline-flex; gap: 8px; align-items: center; }
+.by-app .by-hud-steps-value { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.by-app .by-btn-small { min-height: 24px; padding: 2px 9px; font-size: 12px; }
 /* The weather, the felt temperature and the conditions of the agent: plain text chips, no icons. */
 .by-app .by-hud-conditions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .by-app .by-chip {
@@ -341,7 +345,8 @@
     border: 1px solid var(--vd-mat-card-border, var(--vd-border));
     border-radius: var(--vd-mat-card-radius, 10px);
 }
-.by-app .by-side-log { display: flex; flex-direction: column; flex: 1 1 260px; min-height: 200px; }
+.by-app .by-side-log { display: flex; flex-direction: column; flex: 0 0 auto; }
+.by-app .by-side-journal { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 120px; }
 .by-app .by-side-title { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--vd-muted); }
 /* A folded panel: its title is the button that shows and hides the body. */
 .by-app .by-side-toggle {
@@ -374,8 +379,12 @@
 }
 .by-app .by-side-toggle[aria-expanded="true"]::after { transform: rotate(90deg); }
 .by-app .by-side-body { margin-top: 6px; }
-.by-app .by-log, .by-app .by-tools, .by-app .by-legend, .by-app .by-places { margin: 0; padding: 0; list-style: none; }
+.by-app .by-log, .by-app .by-journal, .by-app .by-tools, .by-app .by-legend, .by-app .by-places { margin: 0; padding: 0; list-style: none; }
 .by-app .by-log { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow: auto; }
+/* The diary: the thoughts of the agent, one after the other. */
+.by-app .by-journal { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-height: 0; overflow: auto; }
+.by-app .by-journal-item { padding: 5px 8px; font-size: 12.5px; background: var(--vd-mat-well, rgba(0, 0, 0, .14)); border-radius: 6px; }
+.by-app .by-journal-text { margin: 0; overflow-wrap: anywhere; }
 .by-app .by-log-item {
     display: flex;
     flex-wrap: wrap;
@@ -413,7 +422,7 @@
     .by-app .by-robin-stage { flex: 1 0 auto; }
     .by-app .by-canvas-wrap { min-height: 210px; }
     .by-app .by-side { flex: 1 1 auto; width: 100%; max-height: 30%; }
-    .by-app .by-side-log { flex: 1 1 120px; min-height: 0; }
+    .by-app .by-side-journal { flex: 1 1 120px; min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
     .by-app .by-seat, .by-app .by-vital-fill { transition: none; }

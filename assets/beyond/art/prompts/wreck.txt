@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: 2D game sprite sheet for a top-down island survival game
+Primary request: a 3x1 sprite sheet row of three things in the sea around a shipwreck, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, cool sea palette.
+Grid: exactly 3 columns and 1 row, 3 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.
+Left to right: the broken wreck of an old wooden sailing ship with a tilted mast and bleached grey planks, a grey-blue shark seen from above with a pale belly and a dorsal fin, a single dark grey-blue dorsal fin cutting through the water seen from above with a small ring of white foam around it.
+Background: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no sea surface, no ground shadow.
+Constraints: exactly one thing per cell, thing centered in its cell, each thing fully inside its cell with empty margin, the fin alone in the third cell.

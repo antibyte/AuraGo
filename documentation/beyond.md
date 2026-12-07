@@ -18,13 +18,13 @@ beyond:
   enabled: true
   provider: ""            # empty = AuraGo's main model
   model: ""
-  max_calls_per_day: 400  # 0 switches the AI off
+  max_calls_per_day: 3000 # 0 switches the AI off
   max_parallel_runs: 2
   stuhkreis:
     max_turns: 24
     turn_delay_ms: 1500
   robinson:
-    max_steps: 150
+    max_steps: 2000
     max_days: 7
     seed: 0               # 0 = a new island for every run
 ```
@@ -37,7 +37,7 @@ beyond:
 | `max_parallel_runs` | 1–4 | Runs at the same time; a further start is refused as "busy". |
 | `stuhkreis.max_turns` | 4–60 | Contributions of one discussion. |
 | `stuhkreis.turn_delay_ms` | 0–10000 | Pause between two contributions. |
-| `robinson.max_steps` | 10–300 | Steps of one survival run. |
+| `robinson.max_steps` | 10–10000 | Steps of one survival run. |
 | `robinson.max_days` | 1–30 | Game days of one survival run. |
 | `robinson.seed` | any 64-bit number | Fixed island; 0 draws a new one for every run. |
 
@@ -105,15 +105,23 @@ and Portuguese. The text remains available in every interface language.
 3. Watch the top-down map: water, terrain, decoration, objects, structures and
    the agent, with a caption for the current action. The HUD shows day, clock,
    the four vitals, the weather, the felt temperature with its level, the
-   conditions of the agent and what it carries. A thought bubble over the figure
-   shows the latest thought of the agent for five seconds.
-4. The mouse wheel zooms the island between 1× and 4×, a drag moves it, and a
-   double click brings the whole island back. Hovering over a thing on the map
-   names it: objects, structures, decoration and the figure.
-5. The sidebar holds the log (thought, action, result and what the island did to
-   the agent), the tool list and the map legend with the places of the island.
-   The tool list and the legend are folded; their titles open them.
+   conditions of the agent, what it carries and the steps of the run with the
+   button that fills them up. A thought bubble over the figure shows the latest
+   thought of the agent for five seconds.
+4. With the first step of the agent the map jumps to the closest zoom (4×) and
+   keeps him in the middle as long as a zoom level is active. The mouse wheel
+   zooms the island between 1× and 4×, a drag moves it, and a double click
+   brings the whole island back. Hovering over a thing on the map names it:
+   objects, structures, decoration and the figure.
+5. The sidebar holds the diary (the thoughts of the agent), the log (action,
+   result and what the island did to the agent), the tool list and the map
+   legend with the places of the island. The log, the tool list and the legend
+   are folded; their titles open them.
 6. **Tempo** (1×, 2×, 4×) sets the animation speed; **Stopp** ends the run.
+
+The steps of the run are counted in the HUD. A run that has used them up ends
+with the reason "limit" and keeps its island: the button that fills the steps
+up asks the server for 500 more steps, and the run goes on where it stopped.
 
 The island is a 40×28 grid generated from the seed: deep water, shallow water,
 sand, grass, jungle, rock, cliffs and a fresh-water spring. Deep water and
@@ -137,15 +145,15 @@ fails, the run ends with the token-limit message.
 | `pick_up` | `object_id` | Takes an object into the hand (two fit, three with a basket) | 1 min |
 | `drop` | `object_id` | Puts a carried object down | 1 min |
 | `carry_to` | `object_id`, `x`, `y` | Fetches the object and brings it to the place | sum of its parts |
-| `use` | `object_id`, `target_id` | Fixed recipes: lighter on a wood pile, coconut on stone or rock, sticks and palm fronds for a shelter, a poultice on the agent | 5 min |
+| `use` | `object_id`, `target_id` | Fixed recipes: lighter on a wood pile, coconut on stone or rock, sticks and palm fronds for a shelter, a poultice on the agent, the axe on a palm, a bandage on the agent | 5 min |
 | `throw` | `object_id`, `x`, `y` | Throws up to six tiles; a hit palm drops a coconut, a hit crab is stunned, deep water loses the object | 2 min |
-| `stack` | `object_id`, `target_id` | Stacks on stones, sticks, driftwood or fronds | 3 min |
+| `stack` | `object_id`, `target_id` | Stacks on stones, sticks, driftwood, fronds, vines, shells, ropes, cloths, planks and nails — only within the same material | 3 min |
 | `dig` | `x`, `y` | Digs with the shovel: root, water or nothing | 20 min, energy −8 |
 | `light_fire` | `target_id` | Lights a wood pile with the lighter | 5 min |
 | `extinguish` | `x`, `y` | Beats out the fire on a tile within reach; a palm frond in the hand or within reach makes it faster | 15 min, 5 min with a frond |
-| `craft` | `object_ids` | Combines the named objects into one new thing (see below) | 5–20 min |
+| `craft` | `object_ids` | Combines the named objects into one new thing (see below) | 5–30 min |
 | `eat` | `object_id` | Eats an open coconut, crab, fish, berries, mushroom or root | 5 min |
-| `drink` | — | Drinks at the spring, from a rain catcher that holds water, or from an open coconut | 5 min |
+| `drink` | `object_id` (optional) | Drinks at the spring, from a rain catcher that holds water, from an open coconut or from the rum of the wreck | 5 min |
 | `rest` | `minutes` | Sleeps 30–480 minutes; a shelter restores more | — |
 | `wait` | `minutes` | Waits 10–120 minutes | — |
 
@@ -243,10 +251,35 @@ time. The ingredients are used up either way.
 | Cooked fish | fish at a burning campfire | +35 hunger, never poisonous and never sickening | 5 min |
 | Cooked crab | a stunned crab at a burning campfire | +30 hunger, never poisonous and never sickening | 5 min |
 | Rain catcher | 3 palm fronds + 2 sticks | A structure on the agent's tile that fills with rain and can be drunk from (45 thirst) | 20 min |
+| Bandage | cloth | `use` it: restores 10 health | 10 min |
+| Hut | 3 planks + 2 nails + a rope, with the hammer in the hand | A structure on the agent's tile: four posts and a roof of planks | 30 min |
 
 Cooking needs a burning campfire within reach and answers `no_fire` without one; a crab
-must be stunned first. The prompt lists all recipes, and the window draws the new things
+must be stunned first. The hut needs the hammer in the hand and answers `no_tool` without
+it. The prompt lists all recipes, and the window draws the new things
 from their own sprite sheet.
+
+### The shipwreck and the sharks
+
+One side of the island carries a shipwreck in the water, at least eight tiles away from
+the start beach. Its hold holds an axe, a hammer, three planks, two nails, a rope, a
+cloth and a bottle of rum. The things lie on the wreck and in the water around it, so the
+agent has to swim for them. The water within three tiles of the wreck is the water of the
+sharks: every ten minutes the agent spends there costs 10 health, and the log names the
+bite. The map shows the wreck as `w`.
+
+The axe of the wreck cuts down a palm: the palm leaves three fronds and a coconut behind.
+The rum is drunk, not eaten: it quenches 15 thirst and makes the agent drunk for two
+hours — a sleep then restores half as much energy again, and the headache costs 1 health
+an hour. The bandage is made of the cloth of the wreck and restores 10 health when it is
+used.
+
+### The hut
+
+The hut is the second shelter of the island: four posts and a roof of planks. The agent
+builds it from the wreck alone — three planks, two nails and a rope, with the hammer in
+the hand — and it stands on the agent's tile. A fire that is lit within two tiles burns
+the hut down, but only when the wind is 3 or more; with a calmer wind the hut stands.
 
 ### What a run costs
 
@@ -281,8 +314,9 @@ the limits of the server loop were measured before a campfire needed wind to spa
 - A routine with a camp at the water costs about 20 steps a day, measured before the
   wind rule. No scripted agent reached day 7, not even with 300 steps: the runs ended on
   day 3 or 4, most of them by cold or hunger, so the step limit was not what ended them.
-  The default `robinson.max_steps` is 150, about seven days of that routine; whether seven
-  days can be survived at all is not shown.
+  The default `robinson.max_steps` is 2000, about 100 days of that routine, and the
+  allowed range is 10 to 10000; the button in the HUD adds 500 steps to a run that used
+  them up. Whether a hundred days can be survived at all is not shown.
 
 ## Costs, limits and safety
 

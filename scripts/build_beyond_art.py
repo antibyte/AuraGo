@@ -38,8 +38,8 @@ TOTAL_CAP = 1572864      # 1.5 MB for all ui/img/beyond/*.webp
 MAX_UPSCALE = 1.25
 MIN_TRANSPARENT = 0.25   # share of fully transparent pixels every alpha sheet must reach
 
-SHEETS = ["agent", "agent-actions", "objects", "crafted", "fire", "builds", "deco", "terrain",
-          "logo", "icon", "stuhkreis-bg"]
+SHEETS = ["agent", "agent-actions", "objects", "crafted", "salvage", "wreck", "fire", "builds", "deco",
+          "terrain", "logo", "icon", "stuhkreis-bg"]
 
 # cols/rows: grid of the final sheet. cell: edge of one square cell in pixels. mode:
 #   sheet  - one shared scale for all cells, anchored bottom-centre (walk cycle, flames)
@@ -59,10 +59,14 @@ SPECS = {
                           cut=8, thr=24, q=88, floor=68, cap=170000),
     "crafted":       dict(kind="crafted", cols=3, rows=2, cell=128, alpha=True, mode="cell",
                           cut=8, thr=24, q=88, floor=68, cap=110000),
+    "salvage":       dict(kind="salvage", cols=4, rows=2, cell=128, alpha=True, mode="cell",
+                          cut=8, thr=24, q=88, floor=68, cap=170000),
+    "wreck":         dict(kind="wreck", cols=3, rows=1, cell=192, alpha=True, mode="cell",
+                          cut=8, thr=24, q=88, floor=68, cap=130000),
     "fire":          dict(kind="fire", cols=4, rows=1, cell=160, alpha=True, mode="sheet",
                           cut=2, thr=12, q=90, floor=72, cap=60000),
-    "builds":        dict(kind="build", cols=3, rows=1, cell=160, alpha=True, mode="cell",
-                          cut=8, thr=24, q=88, floor=68, cap=80000),
+    "builds":        dict(kind="build", cols=2, rows=2, cell=160, alpha=True, mode="cell",
+                          cut=8, thr=24, q=88, floor=68, cap=110000),
     "deco":          dict(kind="deco", cols=3, rows=2, cell=192, alpha=True, mode="cell",
                           cut=8, thr=24, q=88, floor=68, cap=170000),
     "terrain":       dict(kind="terrain", cols=4, rows=2, cell=256, alpha=False, mode="opaque",

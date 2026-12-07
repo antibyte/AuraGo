@@ -59,6 +59,9 @@
                     if (changed) emit('onStatus', s.status, s.reason);
                 }
                 if (TERMINAL[s.status]) {
+                    // The run is over and no poll waits for it: the timer is free again, so a run that
+                    // got more steps can go on with resume().
+                    s.timer = 0;
                     return;
                 }
                 s.timer = root.setTimeout(poll, BY.POLL_MS);
@@ -85,6 +88,13 @@
             stop: function () {
                 if (s.closed || !s.active || s.id === '') return Promise.resolve({ ok: false, status: 0, code: '' });
                 return BY.net.stop(ctx, s.id);
+            },
+            // resume starts the poll again after the run went on: the run filled up its steps and waits
+            // for the next one.
+            resume: function () {
+                if (s.closed || s.id === '') return;
+                s.active = true;
+                if (!s.timer) poll();
             },
             // close ends the polling without touching the server.
             close: function () {

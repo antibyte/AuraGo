@@ -52,6 +52,9 @@
         stop: function (ctx, id) {
             return request(ctx, 'POST', 'run/' + encodeURIComponent(id) + '/stop', {});
         },
+        addSteps: function (ctx, id, steps) {
+            return request(ctx, 'POST', 'run/' + encodeURIComponent(id) + '/steps', { steps: steps });
+        },
         speech: async function (id, seq, signal) {
             const response = await root.fetch(BASE + 'run/' + encodeURIComponent(id) + '/speech/' + String(seq), {
                 method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: signal,

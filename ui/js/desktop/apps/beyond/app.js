@@ -32,6 +32,8 @@
     const THOUGHT_MS = 5000;
     const THOUGHT_MAX = 160;
     const WHEEL_SCALE = 300;
+    // How many steps the button adds to a Robinson run.
+    const REFILL_STEPS = 500;
 
     function renderRobinson(session) {
         const T = session.T;
@@ -39,7 +41,8 @@
         const meta = session.meta || {};
         const st = {
             runId: '', store: null, world: null, queue: null, status: 'idle', reason: '', busy: false,
-            disposed: false, raf: 0, tempo: 1, note: '', seed: '', thoughtUntil: 0
+            disposed: false, raf: 0, tempo: 1, note: '', seed: '', thoughtUntil: 0,
+            steps: 0, budget: 0, zoomed: false
         };
 
         const node = el('div', 'by-robinson');
@@ -76,7 +79,7 @@
 
         const main = el('div', 'by-robin-main');
         const stage = el('div', 'by-robin-stage');
-        const hud = BY.robinsonLog.createHud(session);
+        const hud = BY.robinsonLog.createHud(session, { onRefill: refill });
         const wrap = el('div', 'by-canvas-wrap');
         const canvas = el('canvas', 'by-canvas');
         wrap.appendChild(canvas);
@@ -115,6 +118,40 @@
             return !!(st.store && st.store.isActive());
         }
 
+        // The steps of the run for the HUD: how many it has taken, how many it may take and whether
+        // they can be filled up.
+        function runInfo() {
+            if (!st.runId) return null;
+            return {
+                steps: st.steps,
+                budget: st.budget,
+                canRefill: !st.busy && (active() || (st.status === 'finished' && st.reason === 'limit'))
+            };
+        }
+
+        // refill asks the server for more steps. A run that ran out of them goes on where it stopped.
+        function refill() {
+            if (st.busy || !st.runId || !st.store) return;
+            if (!(active() || (st.status === 'finished' && st.reason === 'limit'))) return;
+            st.busy = true;
+            st.note = '';
+            sync();
+            BY.net.addSteps(ctx, st.runId, REFILL_STEPS).then(function (res) {
+                st.busy = false;
+                if (st.disposed) return;
+                if (!res.ok || !core.isObj(res.value)) {
+                    st.note = session.errorText(res);
+                    sync();
+                    return;
+                }
+                st.budget = Number(res.value.steps) || st.budget;
+                st.note = T.t('desktop.beyond_robinson_refill_done');
+                // The run went on: the poll starts again.
+                if (res.value.resumed === true && st.store) st.store.resume();
+                sync();
+            });
+        }
+
         function visible() {
             const doc = root.document;
             if (doc && doc.visibilityState === 'hidden') return false;
@@ -129,7 +166,7 @@
             if (visible()) {
                 st.queue.update(now);
                 renderer.draw(now, st.queue.anim);
-                hud.update(st.world);
+                hud.update(st.world, runInfo());
                 const tool = st.queue.tool();
                 caption.textContent = tool ? T.pick('desktop.beyond_tool_', tool) : (active() ? T.t('desktop.beyond_robinson_waiting') : '');
                 if (st.thoughtUntil) placeThought();
@@ -163,12 +200,16 @@
             idle.hidden = !!st.world;
             // The HUD belongs to an island: without one it would show start values that are not there.
             hud.node.hidden = !st.world;
+            if (st.world) hud.update(st.world, runInfo());
         }
 
         function resetView() {
             st.world = null;
             st.queue = null;
             st.seed = '';
+            st.zoomed = false;
+            st.steps = 0;
+            st.budget = 0;
             renderer.setWorld(null);
             log.rebuild([]);
             caption.textContent = '';
@@ -366,7 +407,10 @@
             st.seed = String(snapshot && snapshot.seed !== undefined ? snapshot.seed : st.world.seed);
             renderer.setWorld(st.world);
             log.setPlaces(st.world.places);
-            hud.update(st.world);
+            // The steps of the run travel in the snapshot of the server.
+            if (snapshot && Number.isFinite(Number(snapshot.steps))) st.steps = Number(snapshot.steps);
+            if (snapshot && Number.isFinite(Number(snapshot.budget))) st.budget = Number(snapshot.budget);
+            hud.update(st.world, runInfo());
             startLoop();
         }
 
@@ -376,7 +420,16 @@
                 log.addEvent(ev);
                 if (ev.type === 'snapshot' && data.seed !== undefined) st.seed = String(data.seed);
                 if (ev.type === 'thought') showThought(data.text);
-                if (ev.type === 'action' && st.world && st.queue) st.queue.push(ev);
+                if (ev.type !== 'action') return;
+                if (Number.isFinite(Number(data.steps))) st.steps = Number(data.steps);
+                if (Number.isFinite(Number(data.budget))) st.budget = Number(data.budget);
+                if (st.world && st.queue) st.queue.push(ev);
+                // The first step of the agent brings the map to the closest zoom and keeps him in the middle.
+                if (!st.zoomed) {
+                    st.zoomed = true;
+                    renderer.setZoom(BY.robinsonRender.MAX_ZOOM);
+                    renderer.centerOnAgent();
+                }
             },
             onStatus: function (status2, reason) {
                 st.status = status2;

@@ -13,7 +13,13 @@
     const CRAFTED = Object.freeze({
         torch: 0, poultice: 1, basket: 2, fish_cooked: 3, crab_cooked: 4, rain_catcher: 5
     });
-    const BUILD = Object.freeze({ campfire: 0, wood_pile: 1, shelter: 2 });
+    // The things of the shipwreck and the bandage that is made of its cloth (internal/beyond/robinson/wreck.go).
+    const SALVAGE = Object.freeze({
+        axe: 0, cloth: 1, rope: 2, rum: 3, nails: 4, hammer: 5, plank: 6, bandage: 7
+    });
+    // The wreck in the water, the shark and the fin it shows (internal/beyond/robinson/wreck.go).
+    const WRECK = Object.freeze({ wreck: 0, shark: 1, fin: 2 });
+    const BUILD = Object.freeze({ campfire: 0, wood_pile: 1, shelter: 2, hut: 3 });
     const DECO = Object.freeze({ palm: 0, bush: 1, boulder: 2, grass: 3, log: 4, flowers: 5 });
     const ACTION = Object.freeze({ dig: 0, throw: 1, carry: 2, fire: 3, sleep: 4, eat: 5 });
     // The agent sheet: rows are the facing, columns stand, step A, step B, work.
@@ -109,7 +115,8 @@
     }
 
     BY.art = {
-        BASE: BASE, OBJECT: OBJECT, CRAFTED: CRAFTED, BUILD: BUILD, DECO: DECO, ACTION: ACTION, AGENT_ROW: AGENT_ROW,
+        BASE: BASE, OBJECT: OBJECT, CRAFTED: CRAFTED, SALVAGE: SALVAGE, WRECK: WRECK, BUILD: BUILD, DECO: DECO,
+        ACTION: ACTION, AGENT_ROW: AGENT_ROW,
         AGENT_COL: AGENT_COL, FIRE_FRAMES: FIRE_FRAMES, TERRAIN_FRAMES: TERRAIN_FRAMES,
         load: load, sheet: sheet, frame: frame, drawSprite: drawSprite, drawCell: drawCell,
         agentFrame: agentFrame, ready: function () {

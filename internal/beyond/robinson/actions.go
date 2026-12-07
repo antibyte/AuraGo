@@ -49,6 +49,8 @@ const (
 	ErrNotWoodPile    = "not_wood_pile"
 	ErrNotBurning     = "not_burning"
 	ErrNoFire         = "no_fire"
+	ErrNotDrinkable   = "not_drinkable"
+	ErrNoTool         = "no_tool"
 )
 
 // Kinds of facts: what happened, in numbers and identifiers.
@@ -134,8 +136,8 @@ const (
 	ShelterSticks  = 2
 	StackSize      = 3
 	MaxStackHeight = 6
-	// MaxCraftObjects is the most objects one "craft" call may name; the longest recipe needs five.
-	MaxCraftObjects = 5
+	// MaxCraftObjects is the most objects one "craft" call may name; the longest recipe needs six.
+	MaxCraftObjects = 6
 	// BasketBonus is how many more objects the agent carries with a basket in the hand.
 	BasketBonus = 1
 	// PoulticeHealth is the health a poultice restores; it also ends poison and sickness.
@@ -468,7 +470,7 @@ func dispatchTool(w *World, call Call, cs *changes) Result {
 	case ToolEat:
 		return eat(w, call, cs)
 	case ToolDrink:
-		return drink(w, cs)
+		return drink(w, call, cs)
 	case ToolRest:
 		return rest(w, call)
 	case ToolWait:
@@ -524,15 +526,26 @@ func (w *World) materials(match func(string) bool) []*Object {
 
 func isWood(typ string) bool { return typ == TypeStick || typ == TypeDriftwood }
 
-// stackGroup returns the material group of a stackable type.
+// stackGroup returns the material group of a stackable type. Everything that can be piled on
+// something else has a group; the things of the same group stack on each other.
 func stackGroup(typ string) (string, bool) {
 	switch {
 	case isWood(typ):
 		return "wood", true
 	case typ == TypeStone:
 		return "stone", true
-	case typ == TypePalmFrond:
-		return "frond", true
+	case typ == TypePalmFrond || typ == TypeVine:
+		return "plant", true
+	case typ == TypeShell:
+		return "shell", true
+	case typ == TypeRope:
+		return "rope", true
+	case typ == TypeCloth:
+		return "cloth", true
+	case typ == TypePlank:
+		return "plank", true
+	case typ == TypeNails:
+		return "nails", true
 	default:
 		return "", false
 	}
@@ -824,6 +837,10 @@ func use(w *World, call Call, cs *changes) Result {
 		return openCoconut(w, o, cs)
 	case o.Type == TypePoultice:
 		return applyPoultice(w, o, cs)
+	case o.Type == TypeBandage:
+		return applyBandage(w, o, cs)
+	case o.Type == TypeAxe:
+		return fellPalm(w, o, call.Args.TargetID, cs)
 	case o.Type == TypeStone:
 		tid, ok := call.Args.target()
 		if !ok {
@@ -857,6 +874,60 @@ func use(w *World, call Call, cs *changes) Result {
 	default:
 		return fail(ErrNoRecipe)
 	}
+}
+
+// applyBandage wraps a wound with a bandage: it restores some health. The bandage is used up.
+func applyBandage(w *World, o *Object, cs *changes) Result {
+	w.removeObject(o)
+	cs.remove(o)
+	v := &w.Agent.Vitals
+	v.Health = clampVital(v.Health + BandageHealth)
+	w.advance(UseMinutes, false)
+	facts := []Fact{{Kind: FactHealed, Object: o.ID, Type: TypeBandage, N: BandageHealth}}
+	fx := []Effect{{Kind: FXUse, Object: o.ID, Type: TypeBandage}}
+	return okResult(UseMinutes, facts, fx)
+}
+
+// fellPalm cuts down the palm on a tile with an axe: the palm gives its fronds and its coconut,
+// which lie on the tile afterwards. The axe is not used up.
+func fellPalm(w *World, axe *Object, target *int, cs *changes) Result {
+	p := w.agentPoint()
+	if target != nil {
+		t, ok := w.ObjectByID(*target)
+		if !ok {
+			return fail(ErrUnknownTarget)
+		}
+		if !t.Carried && !w.inReach(t.X, t.Y) {
+			return fail(ErrTooFar)
+		}
+		p = Point{X: t.X, Y: t.Y}
+	}
+	felled := -1
+	for i, palm := range w.Palms {
+		if palm.X == p.X && palm.Y == p.Y {
+			felled = i
+			break
+		}
+	}
+	if felled < 0 {
+		return fail(ErrNoTarget)
+	}
+	w.Palms = append(w.Palms[:felled], w.Palms[felled+1:]...)
+	w.env.touchPalms()
+	facts := make([]Fact, 0, PalmFrondsFromFall+1)
+	for i := 0; i < PalmFrondsFromFall; i++ {
+		o := w.addObject(TypePalmFrond, p.X, p.Y)
+		w.known[o.ID] = true
+		cs.touch(o)
+		facts = append(facts, at(Fact{Kind: FactFound, Object: o.ID, Type: TypePalmFrond}, p))
+	}
+	c := w.addObject(TypeCoconut, p.X, p.Y)
+	w.known[c.ID] = true
+	cs.touch(c)
+	facts = append(facts, at(Fact{Kind: FactFound, Object: c.ID, Type: TypeCoconut}, p))
+	w.advance(UseMinutes, false)
+	fx := []Effect{{Kind: FXUse, Object: axe.ID, Type: TypeAxe, To: &p}}
+	return okResult(UseMinutes, facts, fx)
 }
 
 // stoneInReach reports whether a stone can be used as a tool right now: the given object, a stone
@@ -1105,6 +1176,7 @@ func lightFire(w *World, target *int, cs *changes) Result {
 	}
 	s.Burning = true
 	cs.touchStructure(s)
+	w.burnHutsNear(s.X, s.Y)
 	w.advance(LightFireMinutes, false)
 	p := Point{X: s.X, Y: s.Y}
 	facts := []Fact{at(Fact{Kind: FactFireLit, Object: s.ID, Type: StructureCampfire, N: s.Fuel}, p)}
@@ -1131,6 +1203,10 @@ func eat(w *World, call Call, cs *changes) Result {
 	if !known || (spec.Hunger <= 0 && spec.Thirst <= 0) {
 		return fail(ErrNotEdible)
 	}
+	if o.Type == TypeRum {
+		// The rum is drunk, not eaten.
+		return fail(ErrNotEdible)
+	}
 	if o.Type == TypeCrab && !o.Stunned && !o.Carried {
 		return fail(ErrCrabAlive)
 	}
@@ -1146,8 +1222,31 @@ func eat(w *World, call Call, cs *changes) Result {
 	return okResult(EatMinutes, facts, fx)
 }
 
-func drink(w *World, cs *changes) Result {
+func drink(w *World, call Call, cs *changes) Result {
 	v := &w.Agent.Vitals
+	// A bottle of rum from the wreck: the buzz and the long sleep that come with it.
+	if id, ok := call.Args.object(); ok {
+		o, found := w.ObjectByID(id)
+		if !found {
+			return fail(ErrUnknownObject)
+		}
+		if o.Type != TypeRum {
+			return fail(ErrNotDrinkable)
+		}
+		if !o.Carried && !w.inReach(o.X, o.Y) {
+			return fail(ErrTooFar)
+		}
+		w.removeObject(o)
+		cs.remove(o)
+		thirst := ObjectTypes[TypeRum].Thirst
+		v.Thirst = clampVital(v.Thirst + thirst)
+		w.setStatus(StatusDrunk, DrunkMinutes)
+		w.react(ReactionDrunk)
+		w.advance(DrinkMinutes, false)
+		facts := []Fact{{Kind: FactDrank, Object: o.ID, Type: TypeRum, N: int(thirst)}}
+		fx := []Effect{{Kind: FXDrink, Object: o.ID, Type: TypeRum}}
+		return okResult(DrinkMinutes, facts, fx)
+	}
 	if w.springInReach() {
 		v.Thirst = clampVital(v.Thirst + SpringThirst)
 		w.advance(DrinkMinutes, false)

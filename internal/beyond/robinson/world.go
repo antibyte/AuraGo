@@ -199,6 +199,8 @@ type World struct {
 	rolled    map[string]bool
 	// env is the change set of the running step, so that the world can record what it touches.
 	env *changes
+	// wreck is the tile the shipwreck lies on; it is empty when the island has no wreck.
+	wreck Point
 	// lastWeather and lastFelt are what the agent was last told about.
 	lastWeather string
 	lastFelt    int
@@ -253,6 +255,7 @@ func build(seed uint64) (*World, error) {
 		Hunger: StartHunger, Thirst: StartThirst, Energy: StartEnergy, Health: StartHealth,
 	}}
 	w.spawnWorld(seed, reach)
+	w.spawnWreck()
 	w.derivePlaces()
 	w.revealAround(sightRadius)
 	w.lastWeather = w.Weather().Kind
@@ -572,6 +575,9 @@ func (w *World) derivePlaces() {
 	if p, ok := centroid(func(t Terrain) bool { return t == ShallowWater }); ok {
 		add("lagoon", p, 3)
 	}
+	if w.wreck != (Point{}) {
+		add("shipwreck", w.wreck, 3)
+	}
 }
 
 // nearestTile returns the tile closest to the given point that matches, or the point itself.
@@ -690,6 +696,10 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 		if w.sheltered() {
 			gain += shelterRestBonus
 		}
+		if w.hasStatus(StatusDrunk) {
+			// The buzz of the rum: the agent sleeps deep and wakes tired.
+			gain *= DrunkRestFactor
+		}
 		v.Energy = clampVital(v.Energy + gain*hours)
 	} else {
 		v.Energy = clampVital(v.Energy - energyPerHour*hours)
@@ -697,6 +707,9 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 	health := 0.0
 	if v.Hunger <= 0 || v.Thirst <= 0 {
 		health -= healthStarve * hours
+	}
+	if w.hasStatus(StatusDrunk) {
+		health -= DrunkHealthPerHour * hours
 	}
 	// Cold costs energy and health, heat costs thirst and health; the stronger the level, the more.
 	if level := w.Agent.Felt; level < 0 {
@@ -714,6 +727,7 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 	v.Health = clampVital(v.Health + health)
 	w.burnFires(minutes)
 	w.burnTiles(minutes)
+	w.sharkBite(minutes)
 	w.campfireSparks()
 	w.douseCampfires(minutes)
 	w.fillRainCatchers(minutes)
@@ -747,7 +761,13 @@ func (w *World) warm() bool {
 // sheltered reports whether a shelter stands within one tile.
 func (w *World) sheltered() bool {
 	for _, s := range w.Structures {
-		if !s.Removed && s.Kind == StructureShelter && abs(s.X-w.Agent.X) <= 1 && abs(s.Y-w.Agent.Y) <= 1 {
+		if s.Removed {
+			continue
+		}
+		if s.Kind != StructureShelter && s.Kind != StructureHut {
+			continue
+		}
+		if abs(s.X-w.Agent.X) <= 1 && abs(s.Y-w.Agent.Y) <= 1 {
 			return true
 		}
 	}

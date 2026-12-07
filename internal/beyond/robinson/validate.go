@@ -133,10 +133,11 @@ func ToolSchemas() []ToolSchema {
 			Name: ToolUse,
 			Description: "Use one thing on another, 5 minutes. Recipes: the lighter (object_id 0) on a wood pile lights a campfire; " +
 				"a coconut with a stone or a rock tile opens it; sticks with palm fronds build a shelter from 3 fronds and 2 sticks within reach; " +
-				"a poultice on yourself ends poison and sickness and heals 25.",
+				"a poultice on yourself ends poison and sickness and heals 25; a bandage on yourself heals 10; " +
+				"an axe on a palm fells it, and the palm gives 3 palm fronds and a coconut.",
 			Parameters: objectSchema(map[string]any{
 				"object_id": idProp("id of the object, or 0 for the lighter"),
-				"target_id": idProp("id of the other object or structure; optional for the coconut"),
+				"target_id": idProp("id of the other object or structure; optional for the coconut and the axe"),
 			}, "object_id"),
 		},
 		{
@@ -176,6 +177,8 @@ func ToolSchemas() []ToolSchema {
 			Description: "Combine objects you carry or that lie within reach into one new thing. Recipes: " +
 				"torch = stick + palm_frond + vine (10 minutes); poultice = palm_frond + vine (10); basket = vine + 2 palm_frond (15); " +
 				"rain_catcher = 3 palm_frond + 2 stick (20, a structure that collects rain); " +
+				"bandage = cloth (10, it heals 10); " +
+				"hut = 3 plank + 2 nails + rope (30, a wooden shelter, with a hammer in your hand); " +
 				"fish_cooked = fish and crab_cooked = a stunned crab, both at a burning campfire within reach (5).",
 			Parameters: objectSchema(map[string]any{
 				"object_ids": map[string]any{
@@ -194,8 +197,10 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolDrink,
-			Description: fmt.Sprintf("Drink at the spring (stand on or next to it), from a rain catcher that holds water within reach (%d thirst), or from an open coconut you carry or that lies within reach. Takes 5 minutes.", RainCatcherThirst),
-			Parameters:  objectSchema(map[string]any{}),
+			Description: fmt.Sprintf("Drink at the spring (stand on or next to it), from a rain catcher that holds water within reach (%d thirst), or from an open coconut you carry or that lies within reach. A bottle of rum from the wreck is drunk with its object_id: it makes you drunk for two hours. Takes 5 minutes.", RainCatcherThirst),
+			Parameters: objectSchema(map[string]any{
+				"object_id": idProp("id of the bottle of rum; optional"),
+			}),
 		},
 		{
 			Name:        ToolRest,

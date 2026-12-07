@@ -4,7 +4,8 @@ import "sort"
 
 // A recipe is one thing the agent can make of what it finds on the island. The ingredients are
 // object types with their count; they are used up, whatever the agent carried or what lay within
-// reach. Fire is true when a burning campfire must stand within reach.
+// reach. Fire is true when a burning campfire must stand within reach. Tool names the object the
+// agent has to hold in its hand while it works.
 type recipe struct {
 	Name    string
 	Needs   map[string]int
@@ -12,6 +13,8 @@ type recipe struct {
 	Minutes int
 	// Structure is true when the recipe builds a structure instead of an object.
 	Structure bool
+	// Tool is the object the agent must carry in its hand; it is not used up.
+	Tool string
 }
 
 // recipes is the table of everything the agent can make. The first recipe whose ingredients the
@@ -23,6 +26,8 @@ var recipes = []recipe{
 	{Name: TypePoultice, Needs: map[string]int{TypePalmFrond: 1, TypeVine: 1}, Minutes: 10},
 	{Name: TypeBasket, Needs: map[string]int{TypeVine: 1, TypePalmFrond: 2}, Minutes: 15},
 	{Name: StructureRainCatcher, Needs: map[string]int{TypePalmFrond: 3, TypeStick: 2}, Minutes: 20, Structure: true},
+	{Name: TypeBandage, Needs: map[string]int{TypeCloth: 1}, Minutes: 10},
+	{Name: StructureHut, Needs: map[string]int{TypePlank: 3, TypeNails: 2, TypeRope: 1}, Minutes: 30, Structure: true, Tool: TypeHammer},
 }
 
 // recipeText renders one recipe for the prompt: "torch = stick + palm_frond + vine".
@@ -36,6 +41,9 @@ func recipeText(r recipe) string {
 	text := r.Name + " = " + joinPlus(parts)
 	if r.Fire {
 		text += " (at a burning campfire)"
+	}
+	if r.Tool != "" {
+		text += " (with a " + r.Tool + " in your hand)"
 	}
 	return text
 }
@@ -111,6 +119,9 @@ func craft(w *World, call Call, cs *changes) Result {
 	if found.Fire && !w.burningCampfireInReach() {
 		return fail(ErrNoFire)
 	}
+	if found.Tool != "" && !w.holdsTool(found.Tool) {
+		return fail(ErrNoTool)
+	}
 	for _, o := range chosen {
 		w.removeObject(o)
 		cs.remove(o)
@@ -156,6 +167,16 @@ func (w *World) burningCampfireInReach() bool {
 			continue
 		}
 		if w.inReach(s.X, s.Y) {
+			return true
+		}
+	}
+	return false
+}
+
+// holdsTool reports whether the agent carries the given tool in its hand.
+func (w *World) holdsTool(typ string) bool {
+	for _, o := range w.hand() {
+		if o.Type == typ {
 			return true
 		}
 	}

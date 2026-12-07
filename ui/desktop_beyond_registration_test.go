@@ -358,7 +358,10 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 		t.Error("robinson-log.js shows no text for the reactions of the world")
 	}
 	// What a thing on the map is called when the pointer is over it: the structures, a tile that burns and the decoration.
-	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn, robinson.StructureRainCatcher} {
+	for _, kind := range []string{
+		robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter,
+		robinson.StructureCairn, robinson.StructureRainCatcher, robinson.StructureHut, robinson.StructureWreck,
+	} {
 		dynamic("desktop.beyond_build_" + kind)
 	}
 	dynamic("desktop.beyond_fire_tile")
@@ -379,8 +382,8 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	for _, place := range world.Places {
 		places[place.ID] = true
 	}
-	if len(places) != 8 {
-		t.Fatalf("the island has %d places, want 8", len(places))
+	if len(places) != 9 {
+		t.Fatalf("the island has %d places, want 9", len(places))
 	}
 	for id := range places {
 		dynamic("desktop.beyond_place_" + id)
@@ -395,7 +398,7 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 		robinson.ErrBadTarget, robinson.ErrSameObject, robinson.ErrNoTarget, robinson.ErrNoRecipe,
 		robinson.ErrNoMaterials, robinson.ErrNoWater, robinson.ErrNotEdible, robinson.ErrCrabAlive,
 		robinson.ErrBadTerrain, robinson.ErrAlreadyDug, robinson.ErrNotWoodPile, robinson.ErrNotBurning,
-		robinson.ErrNoFire,
+		robinson.ErrNoFire, robinson.ErrNotDrinkable, robinson.ErrNoTool,
 	}
 	for _, code := range codes {
 		group, ok := groups[code]
@@ -449,8 +452,8 @@ func TestBeyondSpriteTables(t *testing.T) {
 		t.Errorf("atlas version is %d, want 1", atlas.Version)
 	}
 	want := map[string]int{
-		"agent": 16, "agent-actions": 6, "objects": 12, "crafted": 6, "fire": 4, "builds": 3,
-		"deco": 6, "terrain": 8, "logo": 1, "icon": 1, "stuhkreis-bg": 1,
+		"agent": 16, "agent-actions": 6, "objects": 12, "crafted": 6, "salvage": 8, "wreck": 3, "fire": 4,
+		"builds": 4, "deco": 6, "terrain": 8, "logo": 1, "icon": 1, "stuhkreis-bg": 1,
 	}
 	if len(atlas.Sheets) != len(want) {
 		t.Errorf("the atlas has %d sheets, want %d", len(atlas.Sheets), len(want))
@@ -499,6 +502,8 @@ func TestBeyondSpriteTables(t *testing.T) {
 	}
 	objects := check("OBJECT", want["objects"])
 	crafted := check("CRAFTED", want["crafted"])
+	salvage := check("SALVAGE", want["salvage"])
+	check("WRECK", want["wreck"])
 	check("BUILD", want["builds"])
 	check("DECO", want["deco"])
 	check("ACTION", want["agent-actions"])
@@ -519,14 +524,18 @@ func TestBeyondSpriteTables(t *testing.T) {
 		}
 	}
 
-	// The plan's object sheet carries twelve sprites and the crafted sheet six more; the root and the cairn have
-	// none, the renderer draws a placeholder for them. A new type without a sprite must be a deliberate decision.
+	// The plan's object sheet carries twelve sprites, the crafted sheet six more and the salvaged sheet
+	// eight more; the root and the cairn have none, the renderer draws a placeholder for them. A new type
+	// without a sprite must be a deliberate decision.
 	var withoutSprite []string
 	for typeName := range robinson.ObjectTypes {
 		if _, ok := objects[typeName]; ok {
 			continue
 		}
 		if _, ok := crafted[typeName]; ok {
+			continue
+		}
+		if _, ok := salvage[typeName]; ok {
 			continue
 		}
 		withoutSprite = append(withoutSprite, typeName)
@@ -536,12 +545,19 @@ func TestBeyondSpriteTables(t *testing.T) {
 		t.Errorf("object types without a sprite: %v, want [%s]", withoutSprite, robinson.TypeRoot)
 	}
 	builds := beyondRegPairs(t, art, "BUILD")
+	wrecks := beyondRegPairs(t, art, "WRECK")
 	var buildsWithoutSprite []string
-	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn, robinson.StructureRainCatcher} {
+	for _, kind := range []string{
+		robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter,
+		robinson.StructureCairn, robinson.StructureRainCatcher, robinson.StructureHut, robinson.StructureWreck,
+	} {
 		if _, ok := builds[kind]; ok {
 			continue
 		}
 		if _, ok := crafted[kind]; ok {
+			continue
+		}
+		if _, ok := wrecks[kind]; ok {
 			continue
 		}
 		buildsWithoutSprite = append(buildsWithoutSprite, kind)

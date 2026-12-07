@@ -47,6 +47,12 @@ const (
 	beyondBrowserModelBody = 4 << 10
 )
 
+// The steps a Robinson run may take and the steps one refill adds to them.
+const (
+	beyondBrowserStepBudget     = 2000
+	beyondBrowserMaxRefillSteps = 5000
+)
+
 // The contributions of the fixture's discussion: one line each, so that the client's plain() leaves them as they are.
 var beyondBrowserTurnTexts = []string{
 	"Ich habe heute den ganzen Tag darüber nachgedacht, warum wir uns eigentlich jeden Morgen vornehmen, vernünftig zu sein, und dann doch wieder mitten im Chaos landen. Vielleicht ist das gar kein Fehler, sondern die einzige Art, wie ein Mensch mit einer Welt umgeht, die sich nicht an unsere Pläne hält. Wer das nicht aushält, wird bitter oder langweilig, und beides will ich nicht sein.",
@@ -254,6 +260,7 @@ type beyondBrowserRun struct {
 	released int
 	snapshot map[string]any
 	stop     bool
+	budget   int
 }
 
 func beyondBrowserTerminal(status beyond.Status) bool {
@@ -526,8 +533,13 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 		t.Fatalf("robinson.Generate(%d): %v", seed, err)
 	}
 	s := &beyondBrowserScript{seed: world.Seed, persona: persona, world: world}
+	steps := 0
 	state := func() map[string]any {
-		return beyondBrowserMap(beyondBrowserRobinsonState{World: world.Snapshot(), Persona: persona, Seed: world.Seed})
+		m := beyondBrowserMap(beyondBrowserRobinsonState{World: world.Snapshot(), Persona: persona, Seed: world.Seed})
+		// The steps of the run travel with the island: how many it has taken and how many it may take.
+		m["steps"] = steps
+		m["budget"] = beyondBrowserStepBudget
+		return m
 	}
 	s.initial = state()
 	s.steps = append(s.steps, beyondBrowserStep{
@@ -539,9 +551,11 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 	apply := func(thought string, call robinson.Call, ignored int) robinson.Result {
 		res := robinson.Dispatch(world, call)
 		entry := robinson.NewEntry(world, call, res)
+		steps++
 		data := map[string]any{
 			"step": entry.Step, "tool": entry.Tool, "args": entry.Args, "ok": res.OK, "error": res.Error,
 			"minutes": res.Minutes, "facts": res.Facts, "fx": res.FX, "world": res.World, "ignored": ignored,
+			"steps": steps, "budget": beyondBrowserStepBudget,
 		}
 		s.steps = append(s.steps, beyondBrowserStep{
 			events: []beyond.Event{
@@ -923,6 +937,8 @@ func (f *beyondBrowserFixtures) ServeHTTP(w http.ResponseWriter, r *http.Request
 		f.run(w, r, parts[1])
 	case len(parts) == 3 && parts[0] == "run" && parts[2] == "stop" && r.Method == http.MethodPost:
 		f.stop(w, r, parts[1])
+	case len(parts) == 3 && parts[0] == "run" && parts[2] == "steps" && r.Method == http.MethodPost:
+		f.steps(w, r, parts[1])
 	case len(parts) == 4 && parts[0] == "run" && parts[2] == "speech" && r.Method == http.MethodPost:
 		f.speech(w, parts[1], parts[3])
 	default:
@@ -1202,7 +1218,7 @@ func (f *beyondBrowserFixtures) startRobinson(w http.ResponseWriter, r *http.Req
 	f.seedIndex++
 	f.runCount++
 	id := fmt.Sprintf("robinson-%d", f.runCount)
-	f.runs[id] = &beyondBrowserRun{id: id, kind: beyond.KindRobinson, status: beyond.StatusStarting, steps: script.steps, snapshot: script.initial}
+	f.runs[id] = &beyondBrowserRun{id: id, kind: beyond.KindRobinson, status: beyond.StatusStarting, steps: script.steps, snapshot: script.initial, budget: beyondBrowserStepBudget}
 	f.lastRuns[beyond.KindRobinson] = id
 	f.write(w, http.StatusOK, map[string]string{"run_id": id})
 }
@@ -1274,6 +1290,55 @@ func (f *beyondBrowserFixtures) run(w http.ResponseWriter, r *http.Request, id s
 		answer.Snapshot = run.snapshot
 	}
 	f.write(w, http.StatusOK, answer)
+}
+
+// steps answers POST run/{id}/steps: the run gets more steps and goes on where it stopped.
+func (f *beyondBrowserFixtures) steps(w http.ResponseWriter, r *http.Request, id string) {
+	var body struct {
+		Steps int `json:"steps"`
+	}
+	if !f.decode(w, r, &body, beyondBrowserStartBody) {
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls["run/steps"]++
+	run, ok := f.runs[strings.TrimSpace(id)]
+	if !ok {
+		f.fail(w, http.StatusNotFound, "unknown_run", "This run is not known.")
+		return
+	}
+	if run.kind != beyond.KindRobinson {
+		f.fail(w, http.StatusBadRequest, "wrong_run", "This run is not a Robinson run.")
+		return
+	}
+	if body.Steps < 1 || body.Steps > beyondBrowserMaxRefillSteps {
+		f.fail(w, http.StatusBadRequest, "invalid_request", "The number of steps is not valid.")
+		return
+	}
+	run.budget += body.Steps
+	resumed := beyondBrowserTerminal(run.status)
+	if resumed {
+		// The run goes on where it stopped: the fixture gives it the steps it needs.
+		run.status, run.reason = beyond.StatusRunning, ""
+		run.steps = append(run.steps, f.beyondSteps(run)...)
+	}
+	f.write(w, http.StatusOK, map[string]any{"ok": true, "steps": run.budget, "resumed": resumed})
+}
+
+// beyondSteps gives a Robinson run two more steps to take, so that the log grows after the refill.
+func (f *beyondBrowserFixtures) beyondSteps(run *beyondBrowserRun) []beyondBrowserStep {
+	out := make([]beyondBrowserStep, 0, 2)
+	for i := 0; i < 2; i++ {
+		out = append(out, beyondBrowserStep{
+			events: []beyond.Event{{Type: "action", Data: map[string]any{
+				"tool": "wait", "args": map[string]any{"minutes": 10}, "ok": true, "minutes": 10,
+				"steps": run.released + i + 1, "budget": run.budget,
+			}}},
+			snapshot: run.snapshot,
+		})
+	}
+	return out
 }
 
 func (f *beyondBrowserFixtures) stop(w http.ResponseWriter, r *http.Request, id string) {
@@ -1371,7 +1436,7 @@ func (b *beyondBrowser) check(label string) {
 
 // dump is the state of the view for a failure message.
 func (b *beyondBrowser) dump() string {
-	res, err := b.page.Eval(`()=>{const q=s=>document.querySelector(s);const app=q('.by-app');const txt=s=>{const n=q(s);return n?n.textContent:''};let art='';try{if(!window.Beyond){art='no Beyond';}else{const a=Beyond.art;const c=document.createElement('canvas');c.width=32;c.height=32;const g=c.getContext('2d');art='ready='+a.ready()+' '+['agent','agent-actions','objects','fire','builds','deco','terrain'].map(id=>{const s=a.sheet(id);const f=a.frame(id,0);return id+'='+(s?(a.drawSprite(g,id,0,16,24,24)?'drawn':(a.drawCell(g,id,0,0,0,24)?'cell':'none')):'no sheet')+(f?'':'(no frame)');}).join(' ');}}catch(e){art='error '+e;}return JSON.stringify({view:app?app.dataset.view:'',status:txt('.by-run-status'),thinking:txt('.by-thinking'),note:[...document.querySelectorAll('.by-hint')].map(n=>n.textContent).filter(Boolean),msgs:document.querySelectorAll('.by-msg').length,log:document.querySelectorAll('.by-log-item').length,caption:txt('.by-caption'),seed:txt('.by-seed'),day:txt('.by-hud-day'),time:txt('.by-hud-time'),hand:txt('.by-hud-hand-items'),caps:(window.__byCaps||[]).slice(-6),typed:(window.__byTyped||[]).slice(-6),art:art})}`)
+	res, err := b.page.Eval(`()=>{const q=s=>document.querySelector(s);const app=q('.by-app');const txt=s=>{const n=q(s);return n?n.textContent:''};let art='';try{if(!window.Beyond){art='no Beyond';}else{const a=Beyond.art;const c=document.createElement('canvas');c.width=32;c.height=32;const g=c.getContext('2d');art='ready='+a.ready()+' '+['agent','agent-actions','objects','fire','builds','deco','salvage','wreck','terrain'].map(id=>{const s=a.sheet(id);const f=a.frame(id,0);return id+'='+(s?(a.drawSprite(g,id,0,16,24,24)?'drawn':(a.drawCell(g,id,0,0,0,24)?'cell':'none')):'no sheet')+(f?'':'(no frame)');}).join(' ');}}catch(e){art='error '+e;}return JSON.stringify({view:app?app.dataset.view:'',status:txt('.by-run-status'),thinking:txt('.by-thinking'),note:[...document.querySelectorAll('.by-hint')].map(n=>n.textContent).filter(Boolean),msgs:document.querySelectorAll('.by-msg').length,log:document.querySelectorAll('.by-log-item').length,caption:txt('.by-caption'),seed:txt('.by-seed'),day:txt('.by-hud-day'),time:txt('.by-hud-time'),hand:txt('.by-hud-hand-items'),caps:(window.__byCaps||[]).slice(-6),typed:(window.__byTyped||[]).slice(-6),art:art})}`)
 	if err != nil || res == nil {
 		return fmt.Sprintf("(no state: %v)", err)
 	}
@@ -1565,7 +1630,7 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	// ---- 1. the start page ----------------------------------------------------
 	page.MustEval(`()=>{window.SYSTEM_LANG='de';document.documentElement.lang='de';}`)
 	b.open()
-	b.wait(30*time.Second, "the sprite sheets", `()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');return !!window.Beyond&&Beyond.art.ready()&&['agent','agent-actions','objects','fire','builds','deco'].every(id=>Beyond.art.drawSprite(g,id,0,32,60,60))&&Beyond.art.drawCell(g,'terrain',0,0,0,32);}`)
+	b.wait(30*time.Second, "the sprite sheets", `()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');return !!window.Beyond&&Beyond.art.ready()&&['agent','agent-actions','objects','fire','builds','deco','salvage','wreck'].every(id=>Beyond.art.drawSprite(g,id,0,32,60,60))&&Beyond.art.drawCell(g,'terrain',0,0,0,32);}`)
 	if got := page.MustEval(`()=>document.querySelector('.by-title').textContent`).Str(); got != word("desktop.beyond_title") {
 		t.Fatalf("start page: the title is %q", got)
 	}
@@ -1717,17 +1782,20 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		[]any{false, word("desktop.beyond_robinson_idle"), true, false, word("desktop.beyond_start"), "", tools, terrains, 0, len(beyond.Personas) + 1, 3, word("desktop.beyond_robinson_persona_random")})
 	b.shot("robinson-idle-1280x800")
 
-	// The tool list and the legend are folded; their titles are the buttons that open them.
+	// The diary stands above the log; the log, the tool list and the legend are folded, and their titles
+	// are the buttons that open them.
+	b.same("the diary above the log", `()=>{const side=document.querySelector('.by-robinson .by-side');const journal=side.querySelector('.by-side-journal'),log=side.querySelector('.by-side-log');return JSON.stringify([journal.querySelector('.by-side-title').textContent,log.querySelector('.by-side-toggle').textContent,journal.getBoundingClientRect().top<log.getBoundingClientRect().top]);}`,
+		[]any{word("desktop.beyond_robinson_journal"), word("desktop.beyond_robinson_log"), true})
 	b.same("the folded panels", `()=>{const t=[...document.querySelectorAll('.by-robinson .by-side-toggle')];return JSON.stringify(t.map(b=>[b.getAttribute('aria-expanded'),b.textContent,b.parentNode.querySelector('.by-side-body').hidden,getComputedStyle(b.parentNode.querySelector('.by-side-body')).display]));}`,
-		[][]any{{"false", word("desktop.beyond_robinson_tools"), true, "none"}, {"false", word("desktop.beyond_robinson_legend"), true, "none"}})
-	b.click(".by-robinson .by-side-toggle")
-	b.same("the open tool list", `()=>{const t=document.querySelector('.by-robinson .by-side-toggle');const body=t.parentNode.querySelector('.by-side-body');return JSON.stringify([t.getAttribute('aria-expanded'),body.hidden,getComputedStyle(body).display,body.querySelectorAll('.by-tool').length]);}`,
+		[][]any{{"false", word("desktop.beyond_robinson_log"), true, "none"}, {"false", word("desktop.beyond_robinson_tools"), true, "none"}, {"false", word("desktop.beyond_robinson_legend"), true, "none"}})
+	page.MustEval(`()=>{document.querySelectorAll('.by-robinson .by-side-toggle')[1].click();}`)
+	b.same("the open tool list", `()=>{const t=document.querySelectorAll('.by-robinson .by-side-toggle')[1];const body=t.parentNode.querySelector('.by-side-body');return JSON.stringify([t.getAttribute('aria-expanded'),body.hidden,getComputedStyle(body).display,body.querySelectorAll('.by-tool').length]);}`,
 		[]any{"true", false, "block", tools})
-	b.click(".by-robinson .by-side-toggle")
 	page.MustEval(`()=>{document.querySelectorAll('.by-robinson .by-side-toggle')[1].click();}`)
+	page.MustEval(`()=>{document.querySelectorAll('.by-robinson .by-side-toggle')[2].click();}`)
 	b.same("the panels after the clicks", `()=>{const t=[...document.querySelectorAll('.by-robinson .by-side-toggle')];return JSON.stringify(t.map(b=>[b.getAttribute('aria-expanded'),b.parentNode.querySelector('.by-side-body').hidden,getComputedStyle(b.parentNode.querySelector('.by-side-body')).display]));}`,
-		[][]any{{"false", true, "none"}, {"true", false, "block"}})
-	page.MustEval(`()=>{document.querySelectorAll('.by-robinson .by-side-toggle')[1].click();}`)
+		[][]any{{"false", true, "none"}, {"false", true, "none"}, {"true", false, "block"}})
+	page.MustEval(`()=>{document.querySelectorAll('.by-robinson .by-side-toggle')[2].click();}`)
 
 	page.MustEval(`(id)=>{const s=document.querySelector('.by-robinson .by-select');s.value=id;s.dispatchEvent(new Event('change'));}`, beyondBrowserPersona)
 	// The run is held before the step that beats the fire out, so that the burning tile can be looked at.
@@ -1758,12 +1826,13 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	b.wait(40*time.Second, "the hand is empty again", fmt.Sprintf(`()=>document.querySelector('.by-hud-hand-items').textContent===%s`, js(fx.hand(t, thrown.Hand))))
 
 	// The client fell behind: the island is rebuilt from the snapshot, the log from the events of the answer.
+	// The answer of the resync holds one step: its action in the log and its thought in the diary.
 	runID := fx.lastRun(beyond.KindRobinson)
 	fx.with(func(f *beyondBrowserFixtures) { f.resyncNext = true })
 	b.waitFixture(30*time.Second, "the resync answer", func(f *beyondBrowserFixtures) bool { return f.resyncStep(runID) > 0 })
 	resyncAt := fx.resyncStep(runID)
 	resynced := script.stateAt(resyncAt)
-	b.wait(30*time.Second, "the rebuilt island", fmt.Sprintf(`()=>document.querySelectorAll('.by-log-item').length===2&&document.querySelector('.by-hud-time').textContent===%s&&document.querySelector('.by-hud-hand-items').textContent===%s`,
+	b.wait(30*time.Second, "the rebuilt island", fmt.Sprintf(`()=>document.querySelectorAll('.by-log-item').length===1&&document.querySelectorAll('.by-journal-item').length===1&&document.querySelector('.by-hud-time').textContent===%s&&document.querySelector('.by-hud-hand-items').textContent===%s`,
 		js(beyondBrowserClock(resynced.Clock)), js(fx.hand(t, resynced.Hand))))
 	b.same("the vitals after the resync", `()=>JSON.stringify(['hunger','thirst','energy','health'].map(n=>document.querySelector('.by-vital[data-vital="'+n+'"] .by-vital-value').textContent))`,
 		[]string{beyondBrowserVital(resynced.Vitals.Hunger), beyondBrowserVital(resynced.Vitals.Thirst), beyondBrowserVital(resynced.Vitals.Energy), beyondBrowserVital(resynced.Vitals.Health)})
@@ -1771,12 +1840,17 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	// The wildfire: a tile next to the castaway burns, the tooltip names it, and the fire is gone once it is beaten out.
 	burning := script.stateAt(script.fireStep + 1)
 	b.wait(40*time.Second, "the burning tile", fmt.Sprintf(`()=>document.querySelector('.by-hud-time').textContent===%s`, js(beyondBrowserClock(burning.Clock))))
-	fireRect := page.MustEval(`()=>{const r=document.querySelector('canvas.by-canvas').getBoundingClientRect();return [r.left,r.top,r.width,r.height]}`).Arr()
-	fireSize := math.Max(6, math.Floor(math.Min(fireRect[2].Num()/float64(robinson.Width), fireRect[3].Num()/float64(robinson.Height))))
-	firePoint := proto.Point{
-		X: fireRect[0].Num() + math.Floor((fireRect[2].Num()-fireSize*float64(robinson.Width))/2) + (float64(script.fireTile.X)+0.5)*fireSize,
-		Y: fireRect[1].Num() + math.Floor((fireRect[3].Num()-fireSize*float64(robinson.Height))/2) + (float64(script.fireTile.Y)+1)*fireSize - 0.2*fireSize,
+	// The view is zoomed in on the castaway, so the pointer looks for the burning tile around him: the
+	// tip of the map names the tile under it.
+	fireAt := page.MustEval(`(want)=>{const canvas=document.querySelector('canvas.by-canvas');const rect=canvas.getBoundingClientRect();const tip=document.querySelector('.by-tip');const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;for(let y=cy-260;y<=cy+260;y+=13){for(let x=cx-260;x<=cx+260;x+=13){canvas.dispatchEvent(new PointerEvent('pointermove',{clientX:x,clientY:y,bubbles:true}));if(!tip.hidden&&tip.textContent===want)return JSON.stringify({x:x,y:y});}}return '';}`, word("desktop.beyond_fire_tile")).Str()
+	if fireAt == "" {
+		t.Fatalf("Robinson: the burning tile is nowhere under the pointer; view: %s", b.dump())
 	}
+	var fire struct{ X, Y float64 }
+	if err := json.Unmarshal([]byte(fireAt), &fire); err != nil {
+		t.Fatalf("Robinson: the position of the burning tile: %v; view: %s", err, b.dump())
+	}
+	firePoint := proto.Point{X: fire.X, Y: fire.Y}
 	if err := page.Mouse.MoveTo(firePoint); err != nil {
 		t.Fatalf("Robinson: move the pointer over the burning tile: %v; view: %s", err, b.dump())
 	}
@@ -1809,15 +1883,34 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		[]any{fx.weatherChip(t, final.Weather), tempText, tempLevel, len(final.Status) == 0})
 	b.wait(30*time.Second, "the failed action in the log", fmt.Sprintf(`()=>{const n=[...document.querySelectorAll('.by-log-item.by-log-action.is-failed')];return n.length===1&&n[0].querySelector('.by-log-tool').textContent.startsWith('walk_to(')&&n[0].querySelector('.by-log-error')?.textContent===%s&&n[0].querySelector('.by-log-ok')?.textContent===%s;}`,
 		js(word("desktop.beyond_err_unreachable")), js(word("desktop.beyond_robinson_failed"))))
-	wantLog := 2 * (len(script.steps) - resyncAt + 1)
-	if got := page.MustEval(`()=>document.querySelectorAll('.by-log-item').length`).Int(); got != wantLog {
-		t.Fatalf("Robinson: the log has %d entries after the resync at step %d, want %d", got, resyncAt, wantLog)
+	// The log holds what the agent did, the diary what it thought: both have one entry per step.
+	wantEntries := len(script.steps) - resyncAt + 1
+	if got := page.MustEval(`()=>document.querySelectorAll('.by-log-item').length`).Int(); got != wantEntries {
+		t.Fatalf("Robinson: the log has %d entries after the resync at step %d, want %d", got, resyncAt, wantEntries)
 	}
-	b.same("the last entries of the log", `()=>{const n=[...document.querySelectorAll('.by-log-item')];const last=n[n.length-1],prev=n[n.length-2];return JSON.stringify([prev.classList.contains('by-log-thought'),prev.querySelector('.by-log-text').textContent,last.querySelector('.by-log-tool').textContent,last.querySelector('.by-log-ok').textContent]);}`,
-		[]any{true, beyondBrowserThoughts[robinson.ToolRest], "rest(minutes=60)", word("desktop.beyond_robinson_ok")})
+	if got := page.MustEval(`()=>document.querySelectorAll('.by-journal-item').length`).Int(); got != wantEntries {
+		t.Fatalf("Robinson: the diary has %d thoughts after the resync at step %d, want %d", got, resyncAt, wantEntries)
+	}
+	b.same("the last entries of the log", `()=>{const n=[...document.querySelectorAll('.by-log-item')];const last=n[n.length-1],prev=n[n.length-2];return JSON.stringify([prev.querySelector('.by-log-tool').textContent.startsWith('walk_to('),prev.querySelector('.by-log-error')?.textContent,last.querySelector('.by-log-tool').textContent,last.querySelector('.by-log-ok').textContent]);}`,
+		[]any{true, word("desktop.beyond_err_unreachable"), "rest(minutes=60)", word("desktop.beyond_robinson_ok")})
+	b.same("the last thought of the diary", `()=>{const n=[...document.querySelectorAll('.by-journal-item')];const last=n[n.length-1];return JSON.stringify([last.querySelector('.by-journal-text').textContent]);}`,
+		[]any{beyondBrowserThoughts[robinson.ToolRest]})
 	b.same("the controls after the end", `()=>{const bar=document.querySelector('.by-robinson .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,bar.querySelector('.by-select').disabled]);}`,
 		[]any{false, word("desktop.beyond_start"), false})
 	b.check("Robinson finished")
+
+	// The steps of the run are counted in the head, and the button fills them up: the run goes on where
+	// it stopped.
+	b.same("the steps of the run", `()=>JSON.stringify([document.querySelector('.by-hud-steps-value').textContent,document.querySelector('.by-hud-steps .by-btn-small').disabled])`,
+		[]any{beyondBrowserFill(word("desktop.beyond_robinson_steps_count"), map[string]string{"steps": strconv.Itoa(len(script.steps) - 1), "budget": strconv.Itoa(beyondBrowserStepBudget)}), false})
+	entries := page.MustEval(`()=>document.querySelectorAll('.by-log-item').length`).Int()
+	b.click(".by-hud-steps .by-btn-small")
+	b.wait(30*time.Second, "the note of the refill", fmt.Sprintf(`()=>document.querySelector('.by-robinson > .by-hint').textContent===%s`, js(word("desktop.beyond_robinson_refill_done"))))
+	b.wait(30*time.Second, "the filled up steps", `()=>document.querySelector('.by-hud-steps-value').textContent.indexOf('/ 2500')>=0`)
+	b.wait(60*time.Second, "the run goes on", fmt.Sprintf(`()=>document.querySelectorAll('.by-log-item').length===%d`, entries+2))
+	b.wait(60*time.Second, "the end of the run again", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(robinsonStatus("finished", "limit"))))
+	b.shot("robinson-refill-1280x800")
+	b.check("Robinson refilled")
 
 	// ---- 4b. The renderer on its own: zoom, pan and what a pointer hits ----
 	// A second renderer on a canvas of its own, so that the geometry can be read without the view around it.
@@ -1990,6 +2083,8 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 
 	// ---- 4c. The map in the view: the tooltip, the wheel, the drag and the double click ----
 	// The run is over and the island is at rest: the figure stands on its last tile and nothing moves.
+	// A double click brings the whole island back, so every tile lies where the grid says it does.
+	page.MustEval(`()=>{document.querySelector('canvas.by-canvas').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));}`)
 	rect := page.MustEval(`()=>{const r=document.querySelector('canvas.by-canvas').getBoundingClientRect();return [r.left,r.top,r.width,r.height]}`).Arr()
 	if len(rect) != 4 {
 		t.Fatalf("Robinson: the canvas has no rectangle: %v", rect)

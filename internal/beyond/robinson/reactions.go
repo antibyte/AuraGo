@@ -21,12 +21,15 @@ const (
 	ReactionDestroyed  = "destroyed"
 	ReactionFireOut    = "fire_out"
 	ReactionLightning  = "lightning"
+	ReactionSharks     = "sharks"
+	ReactionDrunk      = "drunk"
 )
 
 // ReactionKinds lists the kinds of reactions; the user interface shows a sentence for each of them.
 var ReactionKinds = []string{
 	ReactionWet, ReactionDried, ReactionPoisoned, ReactionSick, ReactionVomited,
 	ReactionFireSpread, ReactionBurned, ReactionDestroyed, ReactionFireOut, ReactionLightning,
+	ReactionSharks, ReactionDrunk,
 }
 
 // feltUnknown is the level stored before the agent has felt a temperature for the first time.
@@ -67,6 +70,7 @@ func (w *World) reactToEnvironment(minutes int) {
 	w.noteTemperature()
 	w.updateWet(minutes)
 	w.updatePoison(minutes)
+	w.updateDrunk(minutes)
 }
 
 // noteWeather reports the weather when it has changed since the last look.
