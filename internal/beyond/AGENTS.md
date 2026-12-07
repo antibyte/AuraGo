@@ -1,0 +1,49 @@
+# Beyond — Child DOX Contract
+
+## Purpose
+
+Beyond ("Beyond normality") is the AuraGo Desktop app with two watch-only AI experiments: the Stuhkreis (four drawn personalities discuss a topic) and Robinson (one agent survives alone on a generated island). This package holds everything that is independent of HTTP and of the model client: the fixed tables, the run store with its event stream, the daily call counter and, in two sub-packages, the pure logic of the two experiments.
+
+## Ownership
+
+- `personas.go`, `topics.go`: the twelve built-in personalities and the ten topics in rising order. Topic texts are not stored here; the server reads them localised from the desktop table with `i18n.T(locale, Key)`.
+- `runs.go`: `Run` (status, reason, strictly monotone event sequence, ring buffer, snapshot) and `Store` (parallel limit, retention, sweep).
+- `usage.go`: the daily counter of model calls in `<data>/beyond/usage.json`.
+- `locale.go`: English language names, used by the prompts to name the language the model has to answer in.
+- `stuhkreis/`: drawing a cast, the order of speakers, the transcript, the prompt of one turn, the answer schema and the validation of a model answer.
+- `robinson/`: island generation, objects and structures, the agent's world tools, the ASCII map, the prompt of one step and the tool schemas.
+- The server owns HTTP, the model client and both run loops (`internal/server/beyond_*.go`), the configuration lives in `internal/config/beyond.go`, the Desktop app in `ui/js/desktop/apps/beyond/` and the art pipeline in `assets/beyond/`.
+
+## Local Contracts
+
+- Language-neutral data only. Events, facts, animation hints, error codes, statuses and end reasons are identifiers, numbers and types; the user interface translates them through `desktop.beyond_*`. No user-facing text is generated here.
+- A run is the only state holder. Clients poll `Run.Events(since)` and never keep game state of their own. `Events` answers `resync` when the client fell behind the buffer of `EventBuffer` (1000) events; the caller then sends `Run.Snapshot()` as well. A snapshot is the complete state, so the events of a resync answer must not be replayed on top of it.
+- Statuses are `starting`, `running`, `stopping`, `stopped`, `finished`, `failed`; the end reasons are `limit`, `stopped`, `revoked`, `provider`, `budget`, `daily_limit`, `no_model`, `no_tools`, `invalid`, `dead`, `gave_up`, `time_limit`.
+- The store allows `maxParallel` active runs (at least one) and answers `ErrBusy` beyond that. It keeps at most `MaxKeptRuns` (21) runs and drops finished runs after `RunRetention` (30 minutes). Runs live in memory only; a server restart loses them.
+- The counter fails closed: an unreadable or unparsable `usage.json` is renamed to `usage.bad.json` and blocks the rest of the day. `Reserve` writes before it reports success, `Release` never goes below zero and never unblocks a day, `Left` answers 0 when the day is blocked.
+- Stuhkreis: a cast is `Seats` (4) different personas drawn without modulo bias, startable once and valid for `CastTTL` (10 minutes). A contribution has 1 to `MaxMessageRunes` (600) characters, no control character except a line break, a mood from `Moods` and an addressed name of one of the other three seats. An invalid answer wraps `ErrInvalidReply`; the server retries once and then ends the run with `invalid`. Nobody speaks twice in a row: an address of the previous speaker falls back to the seat order.
+- Robinson: the island is `Width` × `Height` (40 × 28) tiles, generated from a seed and rejected when the land share is outside `MinLandShare`–`MaxLandShare` or the border is not water. `Dispatch` is the only way into the world: it takes a `Call` and answers a `Result` with facts, animation hints and a delta. Unknown tools and bad arguments never panic; `MaxErrorsInRow` (3) failed calls in a row end the run.
+- The world tools never reach the agent's tool system. Everything a model can do is one of the fourteen tools in `ToolNames`; there is no path from a Robinson call to `agent.DispatchToolCall`.
+
+## Work Guidance
+
+- Keep these packages free of HTTP, of the model client and of user-facing text; the server drives them.
+- Extend a table instead of special-casing: a new persona, topic, mood, tool, error code or fact is one entry plus a translation key in all sixteen locales.
+- A new world tool needs a `ToolSchemas` entry (the user interface list follows from it), a dispatcher case and a test in `actions_test.go`.
+- Model text is untrusted. The prompt builders wrap it through `security.IsolateExternalData`; the call to act stays outside the isolation block. Nothing of a model answer reaches an error message or a log line.
+
+## Verification
+
+- `go vet ./internal/beyond/...` and `go test ./internal/beyond/... -count=1`.
+- `go test ./internal/server -run Beyond -count=1` for the HTTP layer and both loops.
+- `go test ./ui -run 'TestBeyond|TestDesktopBeyondBrowser' -count=1`; the browser test needs `AURAGO_RUN_BROWSER_SMOKE=1`.
+- The tables are compared with their sources of truth: `personas_test.go` against `prompts/personalities/*.md` and `ui/img/personas/animated/catalog.json`, and the topic keys against the desktop locale tables.
+
+## Child DOX Index
+
+| Area | Guide |
+| --- | --- |
+| Art pipeline and sprite sheets | `assets/beyond/AGENTS.md` |
+| Desktop app modules | `ui/js/desktop/apps/AGENTS.md` |
+| HTTP routes, model client and run loops | `internal/server/AGENTS.md` |
+| Operator guide | `documentation/beyond.md` |

@@ -1,0 +1,213 @@
+package robinson
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// ErrInvalidCall marks tool arguments that cannot be decoded. The dispatcher answers such a call
+// with the error code "bad_args".
+var ErrInvalidCall = errors.New("robinson: invalid tool call")
+
+// ToolNames lists the tools of the agent in the order of the tool list.
+var ToolNames = []string{
+	ToolLook, ToolWalkTo, ToolPickUp, ToolDrop, ToolCarryTo, ToolUse, ToolThrow, ToolStack,
+	ToolDig, ToolLightFire, ToolEat, ToolDrink, ToolRest, ToolWait,
+}
+
+// KnownTool reports whether the name is one of the agent's tools.
+func KnownTool(name string) bool {
+	for _, n := range ToolNames {
+		if n == name {
+			return true
+		}
+	}
+	return false
+}
+
+// ParseCall decodes the arguments of a tool call. An empty argument string is an empty argument
+// set; unknown fields are ignored. Whether the arguments fit the tool is decided by the dispatcher.
+func ParseCall(name string, raw []byte) (Call, error) {
+	call := Call{Tool: strings.TrimSpace(name)}
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return call, nil
+	}
+	var args Args
+	if err := json.Unmarshal([]byte(trimmed), &args); err != nil {
+		return call, fmt.Errorf("%w: arguments are not an object of the expected types", ErrInvalidCall)
+	}
+	call.Args = args
+	return call, nil
+}
+
+// ToolSchema describes one tool for the model.
+type ToolSchema struct {
+	Name        string
+	Description string
+	Parameters  map[string]any
+}
+
+// ToolInfo is the short form of a tool for the user interface.
+type ToolInfo struct {
+	Name   string   `json:"name"`
+	Params []string `json:"params"`
+}
+
+func intProp(description string, min, max int) map[string]any {
+	p := map[string]any{"type": "integer", "description": description}
+	if min != 0 {
+		p["minimum"] = min
+	}
+	if max != 0 {
+		p["maximum"] = max
+	}
+	return p
+}
+
+func objectSchema(props map[string]any, required ...string) map[string]any {
+	s := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	if len(required) > 0 {
+		s["required"] = required
+	}
+	return s
+}
+
+func pointProps() map[string]any {
+	return map[string]any{
+		"x": intProp("column on the map, 0 to 39", 0, Width-1),
+		"y": intProp("row on the map, 0 to 27", 0, Height-1),
+	}
+}
+
+func withPoint(extra map[string]any) map[string]any {
+	props := pointProps()
+	for k, v := range extra {
+		props[k] = v
+	}
+	return props
+}
+
+// ToolSchemas returns the tools of the agent as function schemas.
+func ToolSchemas() []ToolSchema {
+	idProp := func(text string) map[string]any {
+		return map[string]any{"type": "integer", "description": text, "minimum": 0}
+	}
+	return []ToolSchema{
+		{
+			Name:        ToolLook,
+			Description: "Look around: lists the objects, places and terrain within the radius. Takes 2 minutes.",
+			Parameters: objectSchema(map[string]any{
+				"radius": intProp(fmt.Sprintf("how far to look, %d to %d tiles; default %d", LookMinRadius, LookMaxRadius, sightRadius), LookMinRadius, LookMaxRadius),
+			}),
+		},
+		{
+			Name:        ToolWalkTo,
+			Description: "Walk to a tile along the cheapest path. Deep water and cliffs cannot be entered. Takes 3 minutes per tile, 6 on jungle, rock and shallow water.",
+			Parameters:  objectSchema(pointProps(), "x", "y"),
+		},
+		{
+			Name:        ToolPickUp,
+			Description: fmt.Sprintf("Pick up an object within reach (your tile or a neighbour). You can carry at most %d objects. A crab must be stunned first. Takes 1 minute.", MaxCarried),
+			Parameters: objectSchema(map[string]any{
+				"object_id": idProp("id of the object"),
+			}, "object_id"),
+		},
+		{
+			Name:        ToolDrop,
+			Description: "Put down an object you carry on your tile. Takes 1 minute.",
+			Parameters: objectSchema(map[string]any{
+				"object_id": idProp("id of the carried object"),
+			}, "object_id"),
+		},
+		{
+			Name:        ToolCarryTo,
+			Description: "Walk to an object, pick it up and carry it to a tile. Takes the walking time plus one minute for picking up and one for putting down.",
+			Parameters: objectSchema(withPoint(map[string]any{
+				"object_id": idProp("id of the object"),
+			}), "object_id", "x", "y"),
+		},
+		{
+			Name: ToolUse,
+			Description: "Use one thing on another, 5 minutes. Recipes: the lighter (object_id 0) on a wood pile lights a campfire; " +
+				"a coconut with a stone or a rock tile opens it; sticks with palm fronds build a shelter from 3 fronds and 2 sticks within reach.",
+			Parameters: objectSchema(map[string]any{
+				"object_id": idProp("id of the object, or 0 for the lighter"),
+				"target_id": idProp("id of the other object or structure; optional for the coconut"),
+			}, "object_id"),
+		},
+		{
+			Name:        ToolThrow,
+			Description: fmt.Sprintf("Throw an object you carry to a tile up to %d tiles away, 2 minutes. A palm that is hit drops a coconut, a crab is stunned, deep water swallows the object.", ThrowRange),
+			Parameters: objectSchema(withPoint(map[string]any{
+				"object_id": idProp("id of the carried object"),
+			}), "object_id", "x", "y"),
+		},
+		{
+			Name:        ToolStack,
+			Description: "Put an object on top of another one of the same material within reach, 3 minutes. Three sticks or driftwood become a wood pile, three stones become a cairn.",
+			Parameters: objectSchema(map[string]any{
+				"object_id": idProp("id of the object to put on top"),
+				"target_id": idProp("id of the object it is stacked on"),
+			}, "object_id", "target_id"),
+		},
+		{
+			Name:        ToolDig,
+			Description: fmt.Sprintf("Dig with the shovel on your tile or a neighbouring tile of sand, grass, jungle or rock, %d minutes and %d energy. You may find a root, fresh water, or nothing.", DigMinutes, DigEnergyCost),
+			Parameters:  objectSchema(pointProps(), "x", "y"),
+		},
+		{
+			Name:        ToolLightFire,
+			Description: "Light a wood pile within reach with the lighter. The campfire burns for 8 hours, warms you and lights the night. Takes 5 minutes.",
+			Parameters: objectSchema(map[string]any{
+				"target_id": idProp("id of the wood pile"),
+			}, "target_id"),
+		},
+		{
+			Name:        ToolEat,
+			Description: "Eat an object you carry or that lies within reach: an open coconut, a crab, a fish, berries, a mushroom or a root. Takes 5 minutes.",
+			Parameters: objectSchema(map[string]any{
+				"object_id": idProp("id of the food"),
+			}, "object_id"),
+		},
+		{
+			Name:        ToolDrink,
+			Description: "Drink at the spring (stand on or next to it) or from an open coconut you carry or that lies within reach. Takes 5 minutes.",
+			Parameters:  objectSchema(map[string]any{}),
+		},
+		{
+			Name:        ToolRest,
+			Description: fmt.Sprintf("Sleep for %d to %d minutes. Energy returns, more in a shelter; hunger and thirst keep falling.", RestMinMinutes, RestMaxMinutes),
+			Parameters: objectSchema(map[string]any{
+				"minutes": intProp("how long to sleep", RestMinMinutes, RestMaxMinutes),
+			}, "minutes"),
+		},
+		{
+			Name:        ToolWait,
+			Description: fmt.Sprintf("Wait for %d to %d minutes without doing anything.", WaitMinMinutes, WaitMaxMinutes),
+			Parameters: objectSchema(map[string]any{
+				"minutes": intProp("how long to wait", WaitMinMinutes, WaitMaxMinutes),
+			}, "minutes"),
+		},
+	}
+}
+
+// ToolList returns the tools with their parameter names for the user interface.
+func ToolList() []ToolInfo {
+	schemas := ToolSchemas()
+	out := make([]ToolInfo, 0, len(schemas))
+	for _, s := range schemas {
+		info := ToolInfo{Name: s.Name, Params: []string{}}
+		if props, ok := s.Parameters["properties"].(map[string]any); ok {
+			for _, name := range []string{"x", "y", "object_id", "target_id", "radius", "minutes"} {
+				if _, ok := props[name]; ok {
+					info.Params = append(info.Params, name)
+				}
+			}
+		}
+		out = append(out, info)
+	}
+	return out
+}

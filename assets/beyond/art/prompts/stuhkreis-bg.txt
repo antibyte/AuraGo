@@ -1,0 +1,6 @@
+Use case: illustration-story
+Asset type: header background of a desktop app where four AI personas talk in a circle
+Primary request: a calm, atmospheric illustration of four empty wooden chairs standing in a circle on a wooden floor in a dim room, seen from a slightly elevated angle, warm lamp light from above, soft shadows, painterly game art, muted warm palette.
+Composition/framing: wide landscape, the circle of chairs is centered and leaves empty space at the top and bottom.
+Text: none. Do not draw any letters, words or numbers.
+Constraints: no people, no characters, no animals, no screens, no windows; the picture is opaque and fills the whole canvas edge to edge.

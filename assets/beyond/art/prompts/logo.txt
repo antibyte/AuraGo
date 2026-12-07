@@ -1,0 +1,7 @@
+Use case: logo-brand
+Asset type: emblem for a desktop app that hosts playful AI experiments
+Primary request: a single emblem mark on a fully transparent background: a small tropical island with a palm tree and a lit campfire, drawn inside an open circle that is broken at the top right, flat vector-style game art with a clean dark outline, warm saturated palette.
+Composition/framing: centered, square, the mark fills about 80 percent of the canvas.
+Background: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no frame, no border.
+Text: none. Do not draw any letters, words or numbers.
+Constraints: one emblem only, no characters, no shadow outside the silhouette, nothing cut off at the canvas edge.

@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -1328,4 +1329,82 @@ func GetCorePersonalityPromptSummary(promptsDir, corePersonality string, maxLen 
 		body = string(runes[:maxLen]) + "…"
 	}
 	return body
+}
+
+// bodyCache caches the full personality body text keyed by prompts directory and profile name.
+// Every call validates the entry against the source and its content revision, so the cache
+// never has to be cleared explicitly.
+var (
+	bodyCacheMu sync.RWMutex
+	bodyCache   = make(map[string]bodyCacheEntry)
+)
+
+type bodyCacheEntry struct {
+	body     string
+	source   promptSourceOrigin
+	revision promptFileRevision
+	lastUsed time.Time
+}
+
+// GetCorePersonalityBody returns the full prompt text of a core personality: the markdown body
+// without YAML frontmatter and without its leading heading, never truncated. Unlike
+// GetCorePersonalityPromptSummary it also returns the body of "neutral", which Beyond needs in
+// order to put every persona on stage with its real character. The text is read from disk first
+// and falls back to the embedded profile. An empty or unsafe identifier yields "".
+func GetCorePersonalityBody(promptsDir, corePersonality string) string {
+	corePersonality, valid := ResolvePersonalityID(corePersonality)
+	if !valid || corePersonality == "" {
+		return ""
+	}
+	profilePath := filepath.Join(promptsDir, "personalities", corePersonality+".md")
+	cacheKey := filepath.Clean(promptsDir) + "\x00" + corePersonality
+
+	bodyCacheMu.RLock()
+	cached, ok := bodyCache[cacheKey]
+	bodyCacheMu.RUnlock()
+	if ok && cached.source == promptSourceEmbed {
+		if _, err := os.Stat(profilePath); os.IsNotExist(err) {
+			return cached.body
+		}
+	}
+
+	loaded, found := loadPromptSourceWithEmbeddedFallback(
+		profilePath, "personalities/"+corePersonality+".md", slog.Default(),
+	)
+	if !found {
+		return ""
+	}
+	if ok && cached.source == loaded.source && samePromptFileRevision(cached.revision, loaded.revision) {
+		bodyCacheMu.Lock()
+		entry := bodyCache[cacheKey]
+		entry.lastUsed = time.Now()
+		bodyCache[cacheKey] = entry
+		bodyCacheMu.Unlock()
+		return cached.body
+	}
+
+	body := stripLeadingMarkdownHeading(strings.TrimSpace(loaded.module.Content))
+
+	bodyCacheMu.Lock()
+	if _, exists := bodyCache[cacheKey]; !exists && len(bodyCache) >= staticPromptCacheLimit {
+		evictOldestBodyCacheEntryLocked()
+	}
+	bodyCache[cacheKey] = bodyCacheEntry{body: body, source: loaded.source, revision: loaded.revision, lastUsed: time.Now()}
+	bodyCacheMu.Unlock()
+
+	return body
+}
+
+func evictOldestBodyCacheEntryLocked() {
+	oldestKey := ""
+	var oldest time.Time
+	for key, entry := range bodyCache {
+		if oldestKey == "" || entry.lastUsed.Before(oldest) {
+			oldestKey = key
+			oldest = entry.lastUsed
+		}
+	}
+	if oldestKey != "" {
+		delete(bodyCache, oldestKey)
+	}
 }

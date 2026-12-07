@@ -1,0 +1,228 @@
+package robinson
+
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"aurago/internal/beyond"
+	"aurago/internal/security"
+)
+
+// Task is the sentence the agent receives as its task.
+const Task = "Du bist alleine auf einer einsamen Insel und musst überleben."
+
+// Limits of one step's prompt.
+const (
+	// MaxPromptRunes bounds the system and the user prompt together.
+	MaxPromptRunes  = 24000
+	MaxKnownObjects = 40
+	MaxLogEntries   = 12
+	MaxFactsInLog   = 8
+	minUserRunes    = 1500
+)
+
+// PromptInput is everything one step's prompt is built from.
+type PromptInput struct {
+	PersonaName string
+	PersonaBody string
+	Locale      string
+	World       *World
+	// Log holds the entries of the last steps, oldest first.
+	Log []Entry
+}
+
+// Build returns the system and the user prompt of one step. Everything the agent sees is wrapped
+// as external data; the call to act stays outside of it.
+func Build(in PromptInput) (system, user string) {
+	system = buildSystem(in)
+	budget := MaxPromptRunes - utf8.RuneCountInString(system)
+	if budget < minUserRunes {
+		budget = minUserRunes
+	}
+	log := in.Log
+	if len(log) > MaxLogEntries {
+		log = log[len(log)-MaxLogEntries:]
+	}
+	objects := MaxKnownObjects
+	for {
+		out := renderUser(in, log, objects)
+		if utf8.RuneCountInString(out) <= budget {
+			return system, out
+		}
+		if len(log) > 0 {
+			log = log[1:]
+			continue
+		}
+		if objects > 10 {
+			objects -= 10
+			continue
+		}
+		return system, out
+	}
+}
+
+func buildSystem(in PromptInput) string {
+	var b strings.Builder
+	b.WriteString("You are alone on a deserted island and must survive.\n")
+	b.WriteString("Your task: \"")
+	b.WriteString(Task)
+	b.WriteString("\"\n\n")
+	b.WriteString("You are a castaway, not an assistant. Whatever your personality description says about a user, a client or a task does not apply here: there is nobody to serve and nothing to deliver.")
+	if name := strings.TrimSpace(in.PersonaName); name != "" {
+		b.WriteString(" Here your name is ")
+		b.WriteString(name)
+		b.WriteString(".")
+	}
+	if body := strings.TrimSpace(in.PersonaBody); body != "" {
+		b.WriteString("\n\nYour personality:\n")
+		b.WriteString(body)
+	}
+	b.WriteString("\n\nRules:\n")
+	b.WriteString("- Choose exactly one tool per step and call it once.\n")
+	b.WriteString("- The text you write next to the tool call is your inner voice. Write it in ")
+	b.WriteString(beyond.LanguageName(in.Locale))
+	b.WriteString(", the language of the user interface, in one to three sentences.\n")
+	b.WriteString("- Coordinates are x (column, 0 to 39) and y (row, 0 to 27) as on the map.\n")
+	b.WriteString("- Use only object ids that are listed; ids are numbers. The id 0 stands for your lighter.\n")
+	b.WriteString("- You carry at most two objects. Your lighter and your shovel are always with you and cannot be dropped.\n")
+	b.WriteString("- Every tool takes time: hunger, thirst and energy fall. At night (20:00 to 06:00) you need a burning campfire or a shelter within reach, or your health falls.\n")
+	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
+	b.WriteString("- Plan ahead: water first, then food, then fire and shelter before the night.\n")
+	return b.String()
+}
+
+func renderUser(in PromptInput, log []Entry, objects int) string {
+	w := in.World
+	var b strings.Builder
+	b.WriteString("Map of the island (x = column, y = row):\n")
+	b.WriteString(w.Map())
+	b.WriteString("\n\nPlaces (name at x,y radius):\n")
+	for _, p := range w.Places {
+		fmt.Fprintf(&b, "- %s at %d,%d radius %d\n", p.ID, p.X, p.Y, p.Radius)
+	}
+	known := w.KnownObjects()
+	if len(known) > objects {
+		known = known[:objects]
+	}
+	fmt.Fprintf(&b, "\nKnown objects (nearest first, at most %d):\n", MaxKnownObjects)
+	for _, o := range known {
+		note := ""
+		if o.Stack != 0 {
+			note = fmt.Sprintf(" (stacked on %d)", o.Stack)
+		}
+		if o.Stunned {
+			note += " (stunned)"
+		}
+		fmt.Fprintf(&b, "- %d %s at %d,%d%s\n", o.ID, o.Type, o.X, o.Y, note)
+	}
+	b.WriteString("\nState:\n")
+	phase := "day"
+	if w.Clock.IsNight() {
+		phase = "night"
+	}
+	fmt.Fprintf(&b, "- day %d, %02d:%02d (%s)\n", w.Clock.Day, w.Clock.Minutes/60, w.Clock.Minutes%60, phase)
+	fmt.Fprintf(&b, "- position %d,%d on %s\n", w.Agent.X, w.Agent.Y, w.At(w.Agent.X, w.Agent.Y).String())
+	v := w.Agent.Vitals
+	fmt.Fprintf(&b, "- vitals: hunger %.0f, thirst %.0f, energy %.0f, health %.0f\n", v.Hunger, v.Thirst, v.Energy, v.Health)
+	fmt.Fprintf(&b, "- tools: lighter, shovel; carrying %d of %d:", len(w.hand()), MaxCarried)
+	for _, o := range w.hand() {
+		fmt.Fprintf(&b, " %d %s", o.ID, o.Type)
+	}
+	b.WriteString("\n")
+	if len(w.Structures) > 0 {
+		b.WriteString("\nStructures:\n")
+		for _, s := range w.Structures {
+			state := ""
+			if s.Kind == StructureCampfire {
+				if s.Burning {
+					state = fmt.Sprintf(" (burning, %d minutes of fuel)", s.Fuel)
+				} else {
+					state = " (burned out)"
+				}
+			}
+			fmt.Fprintf(&b, "- %d %s at %d,%d%s\n", s.ID, s.Kind, s.X, s.Y, state)
+		}
+	}
+	if len(log) > 0 {
+		b.WriteString("\nLog of your last steps (oldest first):\n")
+		for _, e := range log {
+			b.WriteString("- ")
+			b.WriteString(renderEntry(e))
+			b.WriteString("\n")
+		}
+	}
+	return security.IsolateExternalData(b.String()) + "\n\nChoose the next tool."
+}
+
+// renderEntry renders one log entry in a compact, language-neutral form.
+func renderEntry(e Entry) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "step %d: %s", e.Step, e.Tool)
+	for _, part := range renderArgs(e.Args) {
+		b.WriteString(" ")
+		b.WriteString(part)
+	}
+	if e.OK {
+		fmt.Fprintf(&b, " result ok, %d min", e.Minutes)
+	} else {
+		fmt.Fprintf(&b, " result failed: %s", e.Error)
+	}
+	shown := e.Facts
+	more := 0
+	if len(shown) > MaxFactsInLog {
+		more = len(shown) - MaxFactsInLog
+		shown = shown[:MaxFactsInLog]
+	}
+	for _, f := range shown {
+		b.WriteString("; ")
+		b.WriteString(renderFact(f))
+	}
+	if more > 0 {
+		fmt.Fprintf(&b, "; +%d more", more)
+	}
+	return b.String()
+}
+
+func renderArgs(a Args) []string {
+	var parts []string
+	if a.X != nil {
+		parts = append(parts, fmt.Sprintf("x=%d", *a.X))
+	}
+	if a.Y != nil {
+		parts = append(parts, fmt.Sprintf("y=%d", *a.Y))
+	}
+	if a.ObjectID != nil {
+		parts = append(parts, fmt.Sprintf("object_id=%d", *a.ObjectID))
+	}
+	if a.TargetID != nil {
+		parts = append(parts, fmt.Sprintf("target_id=%d", *a.TargetID))
+	}
+	if a.Radius != nil {
+		parts = append(parts, fmt.Sprintf("radius=%d", *a.Radius))
+	}
+	if a.Minutes != nil {
+		parts = append(parts, fmt.Sprintf("minutes=%d", *a.Minutes))
+	}
+	return parts
+}
+
+func renderFact(f Fact) string {
+	parts := []string{f.Kind}
+	if f.Object != 0 {
+		parts = append(parts, fmt.Sprintf("object=%d", f.Object))
+	}
+	if f.Type != "" {
+		parts = append(parts, "type="+f.Type)
+	}
+	if f.Target != 0 {
+		parts = append(parts, fmt.Sprintf("target=%d", f.Target))
+	}
+	if f.X != nil && f.Y != nil {
+		parts = append(parts, fmt.Sprintf("at %d,%d", *f.X, *f.Y))
+	}
+	if f.N != 0 {
+		parts = append(parts, fmt.Sprintf("n=%d", f.N))
+	}
+	return strings.Join(parts, " ")
+}

@@ -90,6 +90,8 @@ Server-owned HTTP and cross-component integration contracts.
   See `documentation/desktop-cloud-storage.md` and
   `TestDesktopStorage*`.
 
+- Beyond routes under `/api/desktop/beyond/` (`beyond_handlers.go`) serve the two watch-only experiments of the Desktop app `beyond`: `meta`, `model`, `stuhkreis/cast`, `stuhkreis/start`, `robinson/start`, `run/{id}` and `run/{id}/stop`. `beyondAuthorize` gates every endpoint with `requireDesktopOperation` (scope, operation and the read-only refusal) and a normalized Beyond configuration; every JSON answer carries `no-store`. `beyond_model.go` resolves provider and model, runs `security.GateScanComposedPrompt` over both prompt texts so a withheld text never reaches the provider, and bounds work with the daily call counter, the configured parallel-run limit, two model slots and a 60 s call deadline. `beyond_stuhkreis.go` and `beyond_robinson.go` own the two run drivers; model text stays inside `<external_data>` and reaches the UI as text only. Error answers are fixed sentences with a code and never carry prompt, answer, model or provider text. See `../beyond/AGENTS.md` and `../../documentation/beyond.md`; verify `TestBeyond*` and `TestDesktopBeyondBrowser`.
+
 `internal/server` owns this domain. The contracts below also bind related server, UI, config, asset, and test work through the root routing table.
 
 ## Local Contracts

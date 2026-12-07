@@ -2488,6 +2488,21 @@ aura_saga:
         cache_mb: 200               # disk cache for spoken clips (0-5000); 0 keeps nothing
         max_daily_cloud_chars: 60000  # characters per local day sent to a cloud voice (0-5000000); 0 forbids cloud voices
 
+# Beyond: AI experiments on the virtual desktop. Stuhkreis lets four personas discuss a topic, Robinson lets one agent survive on a generated island.
+beyond:
+    enabled: true                   # false switches both experiments off
+    provider: ""                   # provider id for both experiments; empty = AuraGo's main model
+    model: ""                      # model override; empty = the provider's model
+    max_calls_per_day: 400         # model calls per local day over both experiments (0-100000); 0 switches the AI off
+    max_parallel_runs: 2           # runs at the same time (1-4)
+    stuhkreis:
+        max_turns: 24              # contributions of one discussion (4-60)
+        turn_delay_ms: 1500        # pause between two contributions (0-10000)
+    robinson:
+        max_steps: 80              # steps of one survival run (10-300)
+        max_days: 7                # island days before the run ends (1-30)
+        seed: 0                    # fixed island seed; 0 draws a new island for every run
+
 # HomeDash: dashboards for lights, switches, sensors and cameras from every connected source (desktop app and wall displays).
 homedash:
     enabled: true                   # nothing connects to a device until a dashboard is open

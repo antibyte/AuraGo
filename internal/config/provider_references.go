@@ -75,6 +75,7 @@ func (c *Config) ProviderReferences() []ProviderReference {
 	add("storymaker.agent.provider", "storymaker_agent", c.Storymaker.Agent.Provider)
 	add("forma.provider", "forma", c.Forma.Provider)
 	add("aura_saga.ai.provider", "aura_saga_ai", c.AuraSaga.AI.Provider)
+	add("beyond.provider", "beyond", c.Beyond.Provider)
 	add("video_studio.plan.agent_provider", "video_studio_plan_agent", c.VideoStudio.Plan.AgentProvider)
 	add("chibi_sensei.generator.provider", "chibi_sensei_generator", c.ChibiSensei.Generator.Provider)
 	add("image_generation.provider", "image_generation", c.ImageGeneration.Provider)

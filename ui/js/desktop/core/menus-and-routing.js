@@ -1999,6 +1999,19 @@ if (appId === 'pixel') {
                 focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); }
             }));
         }
+        if (appId === 'beyond') {
+            if (!window.BeyondApp) {
+                window.AuraDesktopModules.loadAppScript('beyond').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.BeyondApp.render(contentEl(id), id, Object.assign({}, context || {}, {
+                esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
+                lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
+                isActive: () => state.activeWindowId === id,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                focusWindow: winId => { if (state.windows.has(winId)) focusWindow(winId); }
+            }));
+        }
         if (appId === 'runenpfad') {
             if (!window.RunenpfadApp) {
                 window.AuraDesktopModules.loadAppScript('runenpfad').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

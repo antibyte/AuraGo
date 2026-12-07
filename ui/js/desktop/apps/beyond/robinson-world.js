@@ -1,0 +1,131 @@
+/* Beyond Robinson world: the client's copy of the island. It only mirrors the server; no game state lives here. DOM-free. */
+(function (root) {
+    'use strict';
+    const BY = root.Beyond = root.Beyond || {};
+    const core = BY.core;
+
+    const WIDTH = 40;
+    const HEIGHT = 28;
+    // The terrain numbers of the server (internal/beyond/robinson/world.go).
+    const TERRAIN = Object.freeze({ DEEP: 0, SHALLOW: 1, SAND: 2, GRASS: 3, JUNGLE: 4, ROCK: 5, CLIFF: 6, SPRING: 7 });
+    const NIGHT_START = 20 * 60;
+    const NIGHT_END = 6 * 60;
+
+    function normalizeAgent(a) {
+        const v = core.isObj(a) && core.isObj(a.vitals) ? a.vitals : {};
+        return {
+            x: Number(a && a.x) || 0,
+            y: Number(a && a.y) || 0,
+            vitals: {
+                hunger: Number(v.hunger) || 0, thirst: Number(v.thirst) || 0,
+                energy: Number(v.energy) || 0, health: Number(v.health) || 0
+            },
+            hand: core.asArray(a && a.hand).map(Number),
+            dead: !!(a && a.dead)
+        };
+    }
+
+    function normalizeClock(c) {
+        return { day: Number(c && c.day) || 1, minutes: Number(c && c.minutes) || 0 };
+    }
+
+    function terrainAt(world, x, y) {
+        if (x < 0 || y < 0 || x >= world.width || y >= world.height) return TERRAIN.DEEP;
+        return world.tiles[y * world.width + x] | 0;
+    }
+
+    function isNight(clock) {
+        const m = clock.minutes % 1440;
+        return m >= NIGHT_START || m < NIGHT_END;
+    }
+
+    // 0 by day, 1 in the night, with a soft ramp in the evening and in the morning.
+    function nightFactor(clock) {
+        const m = clock.minutes % 1440;
+        if (m >= NIGHT_START || m < NIGHT_END) return 1;
+        const evening = NIGHT_START - 120;
+        if (m >= evening) return (m - evening) / 120;
+        const morning = NIGHT_END + 120;
+        if (m < morning) return 1 - (m - NIGHT_END) / 120;
+        return 0;
+    }
+
+    // The decoration of the island: the server's palms and a seeded scatter that depends on the terrain.
+    function buildDeco(world) {
+        const out = [];
+        const seed = world.seed | 0;
+        core.asArray(world.palms).forEach(function (p) {
+            if (!core.isObj(p)) return;
+            out.push({ kind: 'palm', x: Number(p.x) | 0, y: Number(p.y) | 0, dx: 0, dy: 0, scale: 1 });
+        });
+        for (let y = 0; y < world.height; y++) {
+            for (let x = 0; x < world.width; x++) {
+                const terrain = terrainAt(world, x, y);
+                if (terrain < TERRAIN.SAND || terrain === TERRAIN.CLIFF || terrain === TERRAIN.SPRING) continue;
+                const r = core.hash3(seed, x, y);
+                const r2 = core.hash3(seed ^ 0x5bd1e995, x, y);
+                let kind = '';
+                if (terrain === TERRAIN.GRASS) kind = r < 0.10 ? 'grass' : (r < 0.14 ? 'bush' : (r < 0.17 ? 'flowers' : ''));
+                else if (terrain === TERRAIN.JUNGLE) kind = r < 0.22 ? 'bush' : (r < 0.34 ? 'grass' : '');
+                else if (terrain === TERRAIN.SAND) kind = r < 0.03 ? 'log' : (r < 0.05 ? 'boulder' : '');
+                else if (terrain === TERRAIN.ROCK) kind = r < 0.12 ? 'boulder' : '';
+                if (!kind) continue;
+                out.push({
+                    kind: kind, x: x, y: y,
+                    dx: (r2 - 0.5) * 0.5, dy: (core.hash3(seed ^ 0x27d4eb2f, x, y) - 0.5) * 0.4,
+                    scale: 0.8 + r2 * 0.3
+                });
+            }
+        }
+        return out;
+    }
+
+    // create(snapshot) builds the island from the run's snapshot ({world, persona, seed}).
+    function create(snapshot) {
+        const w = core.isObj(snapshot) && core.isObj(snapshot.world) ? snapshot.world : {};
+        const world = {
+            seed: Number(w.seed) || 0,
+            width: Number(w.width) || WIDTH,
+            height: Number(w.height) || HEIGHT,
+            tiles: core.b64ToBytes(w.tiles),
+            palms: core.asArray(w.palms),
+            places: core.asArray(w.places),
+            objects: new Map(),
+            structures: new Map(),
+            agent: normalizeAgent(w.agent),
+            clock: normalizeClock(w.clock),
+            steps: Number(w.steps) || 0,
+            persona: core.isObj(snapshot) ? snapshot.persona : null,
+            deco: []
+        };
+        core.asArray(w.objects).forEach(function (o) {
+            if (core.isObj(o) && typeof o.id === 'number') world.objects.set(o.id, o);
+        });
+        core.asArray(w.structures).forEach(function (s) {
+            if (core.isObj(s) && typeof s.id === 'number') world.structures.set(s.id, s);
+        });
+        world.deco = buildDeco(world);
+        return world;
+    }
+
+    // applyDelta writes what one action changed into the island.
+    function applyDelta(world, delta) {
+        if (!core.isObj(delta)) return;
+        if (core.isObj(delta.agent)) world.agent = normalizeAgent(delta.agent);
+        if (core.isObj(delta.clock)) world.clock = normalizeClock(delta.clock);
+        core.asArray(delta.objects).forEach(function (o) {
+            if (core.isObj(o) && typeof o.id === 'number') world.objects.set(o.id, o);
+        });
+        core.asArray(delta.structures).forEach(function (s) {
+            if (core.isObj(s) && typeof s.id === 'number') world.structures.set(s.id, s);
+        });
+        core.asArray(delta.removed).forEach(function (id) {
+            world.objects.delete(Number(id));
+        });
+    }
+
+    BY.robinsonWorld = {
+        WIDTH: WIDTH, HEIGHT: HEIGHT, TERRAIN: TERRAIN,
+        create: create, applyDelta: applyDelta, terrainAt: terrainAt, isNight: isNight, nightFactor: nightFactor
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

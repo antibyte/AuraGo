@@ -1,0 +1,56 @@
+/* Beyond net: every call to /api/desktop/beyond/ through the shell's api(). DOM-free. */
+(function (root) {
+    'use strict';
+    const BY = root.Beyond = root.Beyond || {};
+    const BASE = '/api/desktop/beyond/';
+
+    // One request. The answer is {ok:true, value} or {ok:false, status, code}; nothing throws into a view.
+    function request(ctx, method, path, body) {
+        const options = { method: method, headers: { Accept: 'application/json' } };
+        if (body !== undefined) {
+            options.headers['Content-Type'] = 'application/json';
+            options.body = JSON.stringify(body);
+        }
+        let promise;
+        try {
+            promise = ctx.api(BASE + path, options);
+        } catch (err) {
+            return Promise.resolve({ ok: false, status: 0, code: '' });
+        }
+        return Promise.resolve(promise).then(function (value) {
+            return { ok: true, status: 200, code: '', value: value };
+        }, function (err) {
+            const status = err && typeof err.status === 'number' ? err.status : 0;
+            const code = err && err.body && typeof err.body.code === 'string' ? err.body.code : '';
+            return { ok: false, status: status, code: code };
+        });
+    }
+
+    BY.net = {
+        BASE: BASE,
+        meta: function (ctx, locale) {
+            return request(ctx, 'GET', 'meta?locale=' + encodeURIComponent(locale));
+        },
+        models: function (ctx) {
+            return request(ctx, 'GET', 'model');
+        },
+        saveModel: function (ctx, provider, model) {
+            return request(ctx, 'PUT', 'model', { provider: provider, model: model });
+        },
+        cast: function (ctx) {
+            return request(ctx, 'POST', 'stuhkreis/cast', {});
+        },
+        startStuhkreis: function (ctx, body) {
+            return request(ctx, 'POST', 'stuhkreis/start', body);
+        },
+        startRobinson: function (ctx, body) {
+            return request(ctx, 'POST', 'robinson/start', body);
+        },
+        run: function (ctx, id, since) {
+            return request(ctx, 'GET', 'run/' + encodeURIComponent(id) + '?since=' + String(since));
+        },
+        stop: function (ctx, id) {
+            return request(ctx, 'POST', 'run/' + encodeURIComponent(id) + '/stop', {});
+        }
+    };
+})(typeof window !== 'undefined' ? window : globalThis);

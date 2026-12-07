@@ -267,6 +267,15 @@
                 '/js/desktop/apps/aura-saga/flow-ai.js', '/js/desktop/apps/aura-saga/flow-play.js', '/js/desktop/apps/aura-saga/flow.js', '/js/desktop/apps/aura-saga/app.js'
             ]
         },
+        beyond: {
+            styles: appStyles('/css/desktop-app-beyond.css'),
+            scripts: [
+                '/js/desktop/apps/beyond/core.js', '/js/desktop/apps/beyond/i18n.js', '/js/desktop/apps/beyond/net.js', '/js/desktop/apps/beyond/store.js',
+                '/js/desktop/apps/beyond/art.js', '/js/desktop/apps/beyond/home.js', '/js/desktop/apps/beyond/stuhkreis.js',
+                '/js/desktop/apps/beyond/robinson-world.js', '/js/desktop/apps/beyond/robinson-render.js', '/js/desktop/apps/beyond/robinson-anim.js',
+                '/js/desktop/apps/beyond/robinson-log.js', '/js/desktop/apps/beyond/app.js'
+            ]
+        },
         infra: { styles: appStyles('/css/desktop-app-infra.css', '/css/desktop-app-infra-canvas.css'), scripts: ['/js/desktop/apps/infra-model.js', '/js/desktop/apps/infra-lanes.js', '/js/desktop/apps/infra-store.js', '/js/desktop/apps/infra-picker.js', '/js/desktop/apps/infra-canvas.js', '/js/desktop/apps/infra-gestures.js', '/js/desktop/apps/infra-arrange.js', '/js/desktop/apps/infra-library.js', '/js/desktop/apps/infra-cleanup.js', '/js/desktop/apps/infra-inspector-forms.js', '/js/desktop/apps/infra-inspector.js', '/js/desktop/apps/infra-table.js', '/js/desktop/apps/infra-dialogs.js', '/js/desktop/apps/infra-import.js', '/js/desktop/apps/infra-menus.js', '/js/desktop/apps/infra.js'] },
         'ruview': { styles: appStyles('/css/ruview.css'), scripts: ['/js/desktop/apps/ruview-model.js', '/js/desktop/apps/ruview-store.js', '/js/desktop/apps/ruview-views.js', '/js/desktop/apps/ruview.js'] },
         'docker-manager': { styles: appStyles('/css/xterm.css', '/css/desktop-app-docker-manager.css'), scripts: ['/js/vendor/xterm.min.js', '/js/vendor/xterm-addon-fit.min.js', '/js/desktop/apps/docker-manager-model.js', '/js/desktop/apps/docker-manager-stack-model.js', '/js/desktop/apps/docker-manager-groups.js', '/js/desktop/apps/docker-manager-charts.js', '/js/desktop/apps/docker-manager-store.js', '/js/desktop/apps/docker-manager-live.js', '/js/desktop/apps/docker-manager-views.js', '/js/desktop/apps/docker-manager-stacks.js', '/js/desktop/apps/docker-manager-editor.js', '/js/desktop/apps/docker-manager-ops.js', '/js/desktop/apps/docker-manager-logs.js', '/js/desktop/apps/docker-manager-terminal.js', '/js/desktop/apps/docker-manager-panes.js', '/js/desktop/apps/docker-manager-palette.js', '/js/desktop/apps/docker-manager-dialogs.js', '/js/desktop/apps/docker-manager-newstack.js', '/js/desktop/apps/docker-manager.js'] },

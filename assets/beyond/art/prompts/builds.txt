@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: 2D game building sprite sheet for a top-down island survival game
+Primary request: a 3x1 sprite sheet row of three small camp structures, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.
+Grid: exactly 3 columns and 1 row, 3 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.
+Left to right: a ring of grey stones with crossed logs (unlit campfire base), a neat pile of brown sticks and driftwood, a simple lean-to shelter made of green palm fronds and two wooden poles.
+Background: the picture is a PNG with an alpha channel and the area around the three structures is completely empty: every pixel that does not belong to a structure has alpha exactly 0. Do not paint any backdrop at all: no colour fill, no gradient, no vignette, no floor, no table, no paper, no checkerboard pattern, and nothing underneath or behind the structures.
+Constraints: exactly one structure per cell, structure centered in its cell, same scale across the three cells, nothing cut off at cell edges, each structure fully inside its own cell with empty margin on all four sides.

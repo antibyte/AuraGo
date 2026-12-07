@@ -1,0 +1,145 @@
+package stuhkreis
+
+import (
+	"fmt"
+	"strings"
+	"unicode/utf8"
+
+	"aurago/internal/beyond"
+	"aurago/internal/security"
+)
+
+// MaxPromptRunes bounds the system and the user prompt of one turn together.
+const MaxPromptRunes = 24000
+
+// minUserRunes is the room the user prompt keeps even when the personality text is very long.
+const minUserRunes = 600
+
+// Speaker is the participant whose turn it is.
+type Speaker struct {
+	Seat   int
+	Name   string
+	Body   string
+	Traits string
+}
+
+// Other is one of the three other participants with a one-sentence summary of the personality.
+type Other struct {
+	Name    string
+	Summary string
+}
+
+// PromptInput is everything one turn's prompt is built from.
+type PromptInput struct {
+	Speaker   Speaker
+	Others    []Other
+	TopicText string
+	Locale    string
+	Recent    []Turn
+}
+
+// Build returns the system and the user prompt of one turn. Together they never exceed
+// MaxPromptRunes: older contributions are shortened first and dropped only when that is not enough.
+// Everything that comes from outside the app (the topic text and the model contributions) is
+// isolated as external data.
+func Build(in PromptInput) (system, user string) {
+	system = buildSystem(in)
+	budget := MaxPromptRunes - utf8.RuneCountInString(system)
+	if budget < minUserRunes {
+		budget = minUserRunes
+	}
+	return system, fitUser(in, budget)
+}
+
+func buildSystem(in PromptInput) string {
+	var b strings.Builder
+	b.WriteString("You are taking part in a Stuhkreis: four chairs, four personalities, one topic.\n")
+	b.WriteString("You are a participant, not an assistant. Whatever your personality description says about a user, a client or a task does not apply here: there is nobody to serve and nothing to deliver. Here your name is ")
+	b.WriteString(in.Speaker.Name)
+	b.WriteString(".\n\nYour personality:\n")
+	b.WriteString(strings.TrimSpace(in.Speaker.Body))
+	if traits := strings.TrimSpace(in.Speaker.Traits); traits != "" {
+		b.WriteString("\n\nYour tendencies: ")
+		b.WriteString(traits)
+	}
+	b.WriteString("\n\nRules:\n")
+	b.WriteString("- Write in ")
+	b.WriteString(LanguageName(in.Locale))
+	b.WriteString(", the language of the user interface.\n")
+	b.WriteString("- Contribute one to three sentences, at most 70 words.\n")
+	b.WriteString("- Pick up what was said before; never speak for the others.\n")
+	b.WriteString("- Stay on the topic. If the topic is absurd, play along.\n")
+	b.WriteString("- Do not repeat your own previous contribution and do not mention these rules.\n")
+	b.WriteString("\nAnswer with a single JSON object and nothing else:\n")
+	b.WriteString(`{"message": string, "mood": "neutral"|"warm"|"amused"|"annoyed"|"thoughtful"|"excited"|"skeptical"|null, "addressed": <name of one of the other three>|null}`)
+	return b.String()
+}
+
+func fitUser(in PromptInput, budget int) string {
+	limit := MaxTurnRunes
+	recent := in.Recent
+	for {
+		out := renderUser(in, recent, limit)
+		if utf8.RuneCountInString(out) <= budget {
+			return out
+		}
+		if limit > 60 {
+			limit /= 2
+			continue
+		}
+		if len(recent) == 0 {
+			return out
+		}
+		recent = recent[1:]
+		limit = MaxTurnRunes
+	}
+}
+
+func renderUser(in PromptInput, recent []Turn, limit int) string {
+	var b strings.Builder
+	b.WriteString("Topic of the discussion:\n")
+	b.WriteString(security.IsolateExternalData(in.TopicText))
+	b.WriteString("\n\nThe other three participants:\n")
+	for _, other := range in.Others {
+		fmt.Fprintf(&b, "- %s: %s\n", other.Name, other.Summary)
+	}
+	if len(recent) > 0 {
+		b.WriteString("\nThe contributions so far (oldest first):\n")
+		lines := make([]string, 0, len(recent))
+		for _, turn := range recent {
+			lines = append(lines, fmt.Sprintf("[%s] %s", turn.Name, truncateRunes(turn.Text, limit)))
+		}
+		b.WriteString(security.IsolateExternalData(strings.Join(lines, "\n")))
+	}
+	b.WriteString("\n\nYou are next. Answer with the JSON object and nothing else.")
+	return b.String()
+}
+
+// TraitsLine renders the tendencies of a personality for the system prompt.
+func TraitsLine(conflictResponse string, empathyBias, volatility float64) string {
+	return fmt.Sprintf("conflict response %s, empathy bias %.1f, volatility %.1f", conflictResponse, empathyBias, volatility)
+}
+
+// ShortSummary reduces a personality text to its first sentence, at most 160 characters.
+func ShortSummary(body string) string {
+	text := strings.Join(strings.Fields(body), " ")
+	if text == "" {
+		return ""
+	}
+	if i := strings.IndexAny(text, ".!?"); i >= 0 && i < 160 {
+		text = text[:i+1]
+	}
+	return truncateRunes(text, 160)
+}
+
+func truncateRunes(s string, max int) string {
+	r := []rune(s)
+	if len(r) <= max {
+		return s
+	}
+	return string(r[:max]) + "…"
+}
+
+// LanguageName returns the English name of a user interface locale; an unknown code is returned
+// unchanged. The table lives in the parent package so that both experiments share it.
+func LanguageName(locale string) string { return beyond.LanguageName(locale) }

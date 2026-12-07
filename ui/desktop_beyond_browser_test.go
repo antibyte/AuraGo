@@ -1,0 +1,1702 @@
+package ui
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"math"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"aurago/internal/beyond"
+	"aurago/internal/beyond/robinson"
+	"aurago/internal/beyond/stuhkreis"
+
+	"github.com/go-rod/rod"
+	"github.com/go-rod/rod/lib/proto"
+)
+
+// The browser contract of Beyond: the real desktop shell, the real modules, the real sprite atlas and the German
+// text table, with a fixture behind /api/desktop/beyond/ that answers with the documents of the server. The island
+// and every action of the fixture's castaway come from the real dispatcher; only the model is missing.
+
+const (
+	beyondBrowserSeedA uint64 = 20261206
+	beyondBrowserSeedB uint64 = 20261207
+	beyondBrowserSeedC uint64 = 20261208
+	beyondBrowserSeedD uint64 = 20261209
+
+	beyondBrowserCallsLeft   = 42
+	beyondBrowserMaxTurns    = 12
+	beyondBrowserMaxSteps    = 40
+	beyondBrowserMaxDays     = 3
+	beyondBrowserModel       = "fixture-model"
+	beyondBrowserProvider    = "openai"
+	beyondBrowserChosenModel = "gpt-fixture"
+	beyondBrowserPersona     = "thinker"
+
+	beyondBrowserCastBody  = 4 << 10
+	beyondBrowserStartBody = 8 << 10
+	beyondBrowserModelBody = 4 << 10
+)
+
+// The contributions of the fixture's discussion: one line each, so that the client's plain() leaves them as they are.
+var beyondBrowserTurnTexts = []string{
+	"Ich habe heute den ganzen Tag darüber nachgedacht, warum wir uns eigentlich jeden Morgen vornehmen, vernünftig zu sein, und dann doch wieder mitten im Chaos landen. Vielleicht ist das gar kein Fehler, sondern die einzige Art, wie ein Mensch mit einer Welt umgeht, die sich nicht an unsere Pläne hält. Wer das nicht aushält, wird bitter oder langweilig, und beides will ich nicht sein.",
+	"Vernünftig sein ist leicht, wenn nichts auf dem Spiel steht. Sobald es um etwas geht, das wir wirklich wollen, sind wir alle wieder kleine Kinder, die mit dem Löffel gegen den Topf schlagen.",
+	"Dann lasst uns doch einfach den Topf behalten und den Löffel wegwerfen. Ohne Widerstand kein Rhythmus, ohne Rhythmus keine Musik, und ohne Musik ist diese Runde hier nur ein Haufen Stühle.",
+}
+
+var beyondBrowserTurnMoods = []string{"amused", "skeptical", "excited"}
+
+// The inner voice of the fixture's castaway, one sentence per tool.
+var beyondBrowserThoughts = map[string]string{
+	robinson.ToolLook:   "Ich schaue mich erst einmal um.",
+	robinson.ToolWalkTo: "Ich gehe zu dem, was am nächsten liegt.",
+	robinson.ToolPickUp: "Ich hebe es auf.",
+	robinson.ToolThrow:  "Ich werfe es ein Stück weiter.",
+	robinson.ToolDrop:   "Ich lege es wieder ab.",
+	robinson.ToolDig:    "Ich grabe mit der Schaufel.",
+	robinson.ToolWait:   "Ich warte kurz.",
+	robinson.ToolRest:   "Ich ruhe mich aus.",
+}
+
+const beyondBrowserDrownThought = "Ich versuche, ins tiefe Wasser zu laufen."
+const beyondBrowserGroundThought = "Ich suche festen Boden für die Schaufel."
+
+// ---- small helpers ------------------------------------------------------------
+
+func beyondBrowserInt(v int) *int { return &v }
+
+// beyondBrowserJSON marshals without HTML escaping: the result is compared with what JSON.stringify produces.
+func beyondBrowserJSON(t *testing.T, v any) string {
+	t.Helper()
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		t.Fatalf("marshal %v: %v", v, err)
+	}
+	return strings.TrimRight(buf.String(), "\n")
+}
+
+func beyondBrowserJSString(s string) string {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(s); err != nil {
+		return `""`
+	}
+	return strings.TrimRight(buf.String(), "\n")
+}
+
+func beyondBrowserFill(text string, vars map[string]string) string {
+	for name, value := range vars {
+		text = strings.ReplaceAll(text, "{{"+name+"}}", value)
+		text = strings.ReplaceAll(text, "{"+name+"}", value)
+	}
+	return text
+}
+
+// beyondBrowserClock renders the island time the way the HUD does.
+func beyondBrowserClock(c robinson.Clock) string {
+	m := ((c.Minutes % 1440) + 1440) % 1440
+	return fmt.Sprintf("%02d:%02d", m/60, m%60)
+}
+
+func beyondBrowserVital(v float64) string {
+	n := int(math.Round(v))
+	if n < 0 {
+		n = 0
+	}
+	if n > 100 {
+		n = 100
+	}
+	return strconv.Itoa(n)
+}
+
+func beyondBrowserIsNight(c robinson.Clock) bool {
+	m := ((c.Minutes % 1440) + 1440) % 1440
+	return m >= 20*60 || m < 6*60
+}
+
+// beyondBrowserMap turns a state into the language-neutral map a client starts from.
+func beyondBrowserMap(v any) map[string]any {
+	data, err := json.Marshal(v)
+	if err != nil {
+		return map[string]any{}
+	}
+	var m map[string]any
+	if json.Unmarshal(data, &m) != nil {
+		return map[string]any{}
+	}
+	return m
+}
+
+// beyondBrowserLocale maps a locale of a request to a supported code; anything else is English.
+func beyondBrowserLocale(raw string) string {
+	code := strings.ToLower(strings.TrimSpace(raw))
+	if len(code) > 2 {
+		code = code[:2]
+	}
+	for _, l := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
+		if l == code {
+			return l
+		}
+	}
+	return "en"
+}
+
+// ---- the documents of the server ------------------------------------------------
+
+type beyondBrowserLimits struct {
+	MaxCallsPerDay  int `json:"max_calls_per_day"`
+	MaxParallelRuns int `json:"max_parallel_runs"`
+	MaxTurns        int `json:"max_turns"`
+	TurnDelayMs     int `json:"turn_delay_ms"`
+	MaxSteps        int `json:"max_steps"`
+	MaxDays         int `json:"max_days"`
+}
+
+type beyondBrowserTopic struct {
+	ID       string `json:"id"`
+	Level    int    `json:"level"`
+	Category string `json:"category"`
+	Text     string `json:"text"`
+}
+
+type beyondBrowserMeta struct {
+	Available bool                 `json:"available"`
+	Reason    string               `json:"reason"`
+	Model     string               `json:"model"`
+	Fallback  bool                 `json:"fallback"`
+	CallsLeft int                  `json:"calls_left"`
+	Admin     bool                 `json:"admin"`
+	Readonly  bool                 `json:"readonly"`
+	Limits    beyondBrowserLimits  `json:"limits"`
+	Personas  []beyond.Persona     `json:"personas"`
+	Topics    []beyondBrowserTopic `json:"topics"`
+	Tools     []robinson.ToolInfo  `json:"tools"`
+}
+
+type beyondBrowserChoice struct {
+	Provider string `json:"provider"`
+	Model    string `json:"model"`
+}
+
+type beyondBrowserModelProvider struct {
+	ID     string   `json:"id"`
+	Name   string   `json:"name"`
+	Model  string   `json:"model"`
+	Models []string `json:"models"`
+}
+
+type beyondBrowserModels struct {
+	Choice    beyondBrowserChoice          `json:"choice"`
+	Default   beyondBrowserChoice          `json:"default"`
+	Fallback  bool                         `json:"fallback"`
+	Providers []beyondBrowserModelProvider `json:"providers"`
+}
+
+type beyondBrowserStuhkreisState struct {
+	Cast   stuhkreis.Cast     `json:"cast"`
+	Topic  beyondBrowserTopic `json:"topic"`
+	Locale string             `json:"locale"`
+	Turns  []stuhkreis.Turn   `json:"turns"`
+}
+
+type beyondBrowserRobinsonState struct {
+	World   robinson.Snapshot `json:"world"`
+	Persona beyond.Persona    `json:"persona"`
+	Seed    uint64            `json:"seed"`
+}
+
+type beyondBrowserRunAnswer struct {
+	ID       string         `json:"id"`
+	Kind     beyond.Kind    `json:"kind"`
+	Status   beyond.Status  `json:"status"`
+	Reason   string         `json:"reason"`
+	Seq      int64          `json:"seq"`
+	Resync   bool           `json:"resync"`
+	Events   []beyond.Event `json:"events"`
+	Snapshot map[string]any `json:"snapshot,omitempty"`
+}
+
+// ---- the run of the fixture ----------------------------------------------------
+
+type beyondBrowserStep struct {
+	events   []beyond.Event
+	snapshot map[string]any
+}
+
+type beyondBrowserRun struct {
+	id       string
+	kind     beyond.Kind
+	status   beyond.Status
+	reason   string
+	seq      int64
+	events   []beyond.Event
+	steps    []beyondBrowserStep
+	released int
+	snapshot map[string]any
+	stop     bool
+}
+
+func beyondBrowserTerminal(status beyond.Status) bool {
+	return status == beyond.StatusFinished || status == beyond.StatusFailed || status == beyond.StatusStopped
+}
+
+// beyondBrowserStepInfo is the island as it is after one step of the script.
+type beyondBrowserStepInfo struct {
+	Tool   string
+	OK     bool
+	Error  string
+	Hand   []string
+	Clock  robinson.Clock
+	Vitals robinson.Vitals
+}
+
+// beyondBrowserScript is one island with the calls its castaway makes, all applied through the real dispatcher.
+type beyondBrowserScript struct {
+	seed    uint64
+	persona beyond.Persona
+	world   *robinson.World
+	initial map[string]any
+	steps   []beyondBrowserStep
+	info    []beyondBrowserStepInfo
+}
+
+// stateAt returns the island as it is after the given number of released steps.
+func (s *beyondBrowserScript) stateAt(released int) beyondBrowserStepInfo {
+	if released < 1 {
+		released = 1
+	}
+	if released > len(s.info) {
+		released = len(s.info)
+	}
+	return s.info[released-1]
+}
+
+// stepIndex returns the position in info of the first call with the tool and the outcome.
+func (s *beyondBrowserScript) stepIndex(tool string, ok bool) int {
+	for i, info := range s.info {
+		if i == 0 || info.Tool != tool || info.OK != ok {
+			continue
+		}
+		return i
+	}
+	return -1
+}
+
+func (s *beyondBrowserScript) after(tool string, ok bool) beyondBrowserStepInfo {
+	if i := s.stepIndex(tool, ok); i > 0 {
+		return s.info[i]
+	}
+	return s.info[0]
+}
+
+func (s *beyondBrowserScript) summary() string {
+	parts := make([]string, 0, len(s.info))
+	for i, info := range s.info {
+		if i == 0 {
+			continue
+		}
+		state := "ok"
+		if !info.OK {
+			state = info.Error
+		}
+		parts = append(parts, info.Tool+":"+state)
+	}
+	return strings.Join(parts, " ")
+}
+
+func beyondBrowserStateOf(w *robinson.World, tool string, ok bool, code string) beyondBrowserStepInfo {
+	hand := []string{}
+	for _, id := range w.Agent.Hand {
+		if o, found := w.ObjectByID(id); found {
+			hand = append(hand, o.Type)
+		}
+	}
+	return beyondBrowserStepInfo{Tool: tool, OK: ok, Error: code, Hand: hand, Clock: w.Clock, Vitals: w.Agent.Vitals}
+}
+
+func beyondBrowserHasOnTop(w *robinson.World, id int) bool {
+	for _, o := range w.Objects {
+		if !o.Removed && o.Stack == id {
+			return true
+		}
+	}
+	return false
+}
+
+// beyondBrowserNearestObject returns the thing the castaway can reach with the fewest steps.
+func beyondBrowserNearestObject(w *robinson.World) *robinson.Object {
+	var best *robinson.Object
+	bestLen := 0
+	from := robinson.Point{X: w.Agent.X, Y: w.Agent.Y}
+	for _, o := range w.Objects {
+		if o.Removed || o.Carried || o.Stack != 0 || o.Type == robinson.TypeCrab || beyondBrowserHasOnTop(w, o.ID) {
+			continue
+		}
+		path, _, ok := w.Path(from, robinson.Point{X: o.X, Y: o.Y})
+		if !ok || len(path) == 0 {
+			continue
+		}
+		if best == nil || len(path) < bestLen {
+			best, bestLen = o, len(path)
+		}
+	}
+	return best
+}
+
+func beyondBrowserThrowTarget(w *robinson.World) (robinson.Point, bool) {
+	offsets := []robinson.Point{
+		{X: 3, Y: 0}, {X: -3, Y: 0}, {X: 0, Y: 3}, {X: 0, Y: -3},
+		{X: 2, Y: 2}, {X: -2, Y: 2}, {X: 2, Y: -2}, {X: -2, Y: -2},
+		{X: 4, Y: 0}, {X: -4, Y: 0}, {X: 0, Y: 4}, {X: 0, Y: -4},
+	}
+	for _, d := range offsets {
+		if d.X*d.X+d.Y*d.Y > robinson.ThrowRange*robinson.ThrowRange {
+			continue
+		}
+		p := robinson.Point{X: w.Agent.X + d.X, Y: w.Agent.Y + d.Y}
+		if !w.InBounds(p.X, p.Y) || !w.At(p.X, p.Y).Passable() {
+			continue
+		}
+		return p, true
+	}
+	return robinson.Point{}, false
+}
+
+func beyondBrowserDigTarget(w *robinson.World) (robinson.Point, bool) {
+	diggable := func(x, y int) bool {
+		if !w.InBounds(x, y) {
+			return false
+		}
+		switch w.At(x, y) {
+		case robinson.Sand, robinson.Grass, robinson.Jungle, robinson.Rock:
+			return true
+		}
+		return false
+	}
+	if diggable(w.Agent.X, w.Agent.Y) {
+		return robinson.Point{X: w.Agent.X, Y: w.Agent.Y}, true
+	}
+	for dy := -1; dy <= 1; dy++ {
+		for dx := -1; dx <= 1; dx++ {
+			if diggable(w.Agent.X+dx, w.Agent.Y+dy) {
+				return robinson.Point{X: w.Agent.X + dx, Y: w.Agent.Y + dy}, true
+			}
+		}
+	}
+	return robinson.Point{}, false
+}
+
+// beyondBrowserNearestDiggable returns the diggable tile the castaway can reach with the fewest steps.
+func beyondBrowserNearestDiggable(w *robinson.World) (robinson.Point, bool) {
+	from := robinson.Point{X: w.Agent.X, Y: w.Agent.Y}
+	best := robinson.Point{}
+	bestLen := 0
+	found := false
+	for y := 0; y < robinson.Height; y++ {
+		for x := 0; x < robinson.Width; x++ {
+			switch w.At(x, y) {
+			case robinson.Sand, robinson.Grass, robinson.Jungle, robinson.Rock:
+			default:
+				continue
+			}
+			path, _, ok := w.Path(from, robinson.Point{X: x, Y: y})
+			if !ok || len(path) == 0 {
+				continue
+			}
+			if !found || len(path) < bestLen {
+				best, bestLen, found = robinson.Point{X: x, Y: y}, len(path), true
+			}
+		}
+	}
+	return best, found
+}
+
+func beyondBrowserWaterTile(w *robinson.World) (robinson.Point, bool) {
+	for y := 0; y < robinson.Height; y++ {
+		for x := 0; x < robinson.Width; x++ {
+			if w.At(x, y) == robinson.DeepWater {
+				return robinson.Point{X: x, Y: y}, true
+			}
+		}
+	}
+	return robinson.Point{}, false
+}
+
+// beyondBrowserRobinsonScript builds the island of a seed and plays the castaway's calls on it.
+func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Persona) *beyondBrowserScript {
+	t.Helper()
+	world, err := robinson.Generate(seed)
+	if err != nil {
+		t.Fatalf("robinson.Generate(%d): %v", seed, err)
+	}
+	s := &beyondBrowserScript{seed: world.Seed, persona: persona, world: world}
+	state := func() map[string]any {
+		return beyondBrowserMap(beyondBrowserRobinsonState{World: world.Snapshot(), Persona: persona, Seed: world.Seed})
+	}
+	s.initial = state()
+	s.steps = append(s.steps, beyondBrowserStep{
+		events:   []beyond.Event{{Type: "snapshot", Data: map[string]any{"seed": world.Seed}}},
+		snapshot: s.initial,
+	})
+	s.info = append(s.info, beyondBrowserStateOf(world, "", true, ""))
+
+	apply := func(thought string, call robinson.Call, ignored int) robinson.Result {
+		res := robinson.Dispatch(world, call)
+		entry := robinson.NewEntry(world, call, res)
+		data := map[string]any{
+			"step": entry.Step, "tool": entry.Tool, "args": entry.Args, "ok": res.OK, "error": res.Error,
+			"minutes": res.Minutes, "facts": res.Facts, "fx": res.FX, "world": res.World, "ignored": ignored,
+		}
+		s.steps = append(s.steps, beyondBrowserStep{
+			events: []beyond.Event{
+				{Type: "thought", Data: map[string]any{"step": entry.Step, "text": thought}},
+				{Type: "action", Data: data},
+			},
+			snapshot: state(),
+		})
+		s.info = append(s.info, beyondBrowserStateOf(world, call.Tool, res.OK, res.Error))
+		return res
+	}
+
+	apply(beyondBrowserThoughts[robinson.ToolLook], robinson.Call{Tool: robinson.ToolLook, Args: robinson.Args{Radius: beyondBrowserInt(4)}}, 0)
+	if obj := beyondBrowserNearestObject(world); obj != nil {
+		if obj.X != world.Agent.X || obj.Y != world.Agent.Y {
+			apply(beyondBrowserThoughts[robinson.ToolWalkTo], robinson.Call{
+				Tool: robinson.ToolWalkTo,
+				Args: robinson.Args{X: beyondBrowserInt(obj.X), Y: beyondBrowserInt(obj.Y)},
+			}, 0)
+		}
+		if res := apply(beyondBrowserThoughts[robinson.ToolPickUp], robinson.Call{
+			Tool: robinson.ToolPickUp,
+			Args: robinson.Args{ObjectID: beyondBrowserInt(obj.ID)},
+		}, 0); res.OK {
+			if target, ok := beyondBrowserThrowTarget(world); ok {
+				apply(beyondBrowserThoughts[robinson.ToolThrow], robinson.Call{
+					Tool: robinson.ToolThrow,
+					Args: robinson.Args{ObjectID: beyondBrowserInt(obj.ID), X: beyondBrowserInt(target.X), Y: beyondBrowserInt(target.Y)},
+				}, 1)
+			} else {
+				apply(beyondBrowserThoughts[robinson.ToolDrop], robinson.Call{
+					Tool: robinson.ToolDrop,
+					Args: robinson.Args{ObjectID: beyondBrowserInt(obj.ID)},
+				}, 0)
+			}
+		}
+	}
+	digTarget, diggable := beyondBrowserDigTarget(world)
+	if !diggable {
+		// Nothing to dig within reach: walk to the nearest ground that takes the shovel.
+		if p, ok := beyondBrowserNearestDiggable(world); ok {
+			apply(beyondBrowserGroundThought, robinson.Call{
+				Tool: robinson.ToolWalkTo,
+				Args: robinson.Args{X: beyondBrowserInt(p.X), Y: beyondBrowserInt(p.Y)},
+			}, 0)
+			digTarget, diggable = beyondBrowserDigTarget(world)
+		}
+	}
+	if diggable {
+		apply(beyondBrowserThoughts[robinson.ToolDig], robinson.Call{
+			Tool: robinson.ToolDig,
+			Args: robinson.Args{X: beyondBrowserInt(digTarget.X), Y: beyondBrowserInt(digTarget.Y)},
+		}, 0)
+	}
+	apply(beyondBrowserThoughts[robinson.ToolWait], robinson.Call{Tool: robinson.ToolWait, Args: robinson.Args{Minutes: beyondBrowserInt(30)}}, 0)
+	if p, ok := beyondBrowserWaterTile(world); ok {
+		apply(beyondBrowserDrownThought, robinson.Call{
+			Tool: robinson.ToolWalkTo,
+			Args: robinson.Args{X: beyondBrowserInt(p.X), Y: beyondBrowserInt(p.Y)},
+		}, 0)
+	}
+	apply(beyondBrowserThoughts[robinson.ToolRest], robinson.Call{Tool: robinson.ToolRest, Args: robinson.Args{Minutes: beyondBrowserInt(60)}}, 0)
+
+	for _, tool := range []struct {
+		name string
+		ok   bool
+	}{{robinson.ToolWalkTo, true}, {robinson.ToolPickUp, true}, {robinson.ToolThrow, true}, {robinson.ToolDig, true}, {robinson.ToolWait, true}, {robinson.ToolRest, true}, {robinson.ToolWalkTo, false}} {
+		if s.stepIndex(tool.name, tool.ok) < 0 {
+			t.Fatalf("seed %d: the planned calls lack %s (ok=%v): %s", seed, tool.name, tool.ok, s.summary())
+		}
+	}
+	return s
+}
+
+// ---- the fixture ---------------------------------------------------------------
+
+type beyondBrowserFixtures struct {
+	words map[string]string
+
+	mu        sync.Mutex
+	calls     map[string]int
+	unknown   []string
+	locales   []string
+	castCount int
+	casts     map[string]stuhkreis.Cast
+	lastCast  stuhkreis.Cast
+	runs      map[string]*beyondBrowserRun
+	runCount  int
+	lastRuns  map[beyond.Kind]string
+	resyncAt  map[string]int
+	polls     map[string]int
+	stops     []string
+	starts    map[string]map[string]any
+	modelPuts []map[string]string
+
+	// What the test switches between the phases.
+	admin       bool
+	enabled     bool
+	unavailable string
+	busyNext    bool
+	resyncNext  bool
+	// A gated run releases its next step only after the test armed it, so a check does not race the client's clock.
+	gated     bool
+	armed     int
+	turns     int
+	seedIndex int
+	modelName string
+	choice    beyondBrowserChoice
+	providers []beyondBrowserModelProvider
+
+	seeds   []uint64
+	scripts map[uint64]*beyondBrowserScript
+}
+
+func newBeyondBrowserFixtures(t *testing.T) *beyondBrowserFixtures {
+	t.Helper()
+	var words map[string]string
+	if err := json.Unmarshal([]byte(readDesktopAssetText(t, "lang/desktop/de.json")), &words); err != nil {
+		t.Fatalf("parse lang/desktop/de.json: %v", err)
+	}
+	persona, ok := beyond.PersonaByID(beyondBrowserPersona)
+	if !ok {
+		t.Fatalf("the persona %q is missing", beyondBrowserPersona)
+	}
+	f := &beyondBrowserFixtures{
+		words:     words,
+		calls:     map[string]int{},
+		casts:     map[string]stuhkreis.Cast{},
+		runs:      map[string]*beyondBrowserRun{},
+		lastRuns:  map[beyond.Kind]string{},
+		resyncAt:  map[string]int{},
+		polls:     map[string]int{},
+		starts:    map[string]map[string]any{},
+		enabled:   true,
+		turns:     3,
+		modelName: beyondBrowserModel,
+		seeds:     []uint64{beyondBrowserSeedA, beyondBrowserSeedB, beyondBrowserSeedC, beyondBrowserSeedD},
+		scripts:   map[uint64]*beyondBrowserScript{},
+		providers: []beyondBrowserModelProvider{{
+			ID: beyondBrowserProvider, Name: "OpenAI", Model: "gpt-fixture-default",
+			Models: []string{"gpt-fixture-default", "gpt-fixture-mini"},
+		}},
+	}
+	// The islands are built here, in the test's goroutine: the handlers only serve what is prepared.
+	for _, seed := range f.seeds {
+		script := beyondBrowserRobinsonScript(t, seed, persona)
+		world, _ := script.initial["world"].(map[string]any)
+		if tiles, isString := world["tiles"].(string); !isString || tiles == "" {
+			t.Fatalf("seed %d: the tiles of the island are not a base64 string", seed)
+		}
+		f.scripts[seed] = script
+	}
+	return f
+}
+
+func (f *beyondBrowserFixtures) word(t *testing.T, key string) string {
+	t.Helper()
+	text, ok := f.words[key]
+	if !ok || text == "" {
+		t.Fatalf("the German table has no text for %s", key)
+	}
+	return text
+}
+
+func (f *beyondBrowserFixtures) countKeys(prefix string) int {
+	n := 0
+	for key, value := range f.words {
+		if strings.HasPrefix(key, prefix) && value != "" {
+			n++
+		}
+	}
+	return n
+}
+
+func (f *beyondBrowserFixtures) day(t *testing.T, day int) string {
+	return beyondBrowserFill(f.word(t, "desktop.beyond_robinson_day"), map[string]string{"day": strconv.Itoa(day)})
+}
+
+func (f *beyondBrowserFixtures) hand(t *testing.T, types []string) string {
+	if len(types) == 0 {
+		return f.word(t, "desktop.beyond_robinson_hand_empty")
+	}
+	names := make([]string, 0, len(types))
+	for _, typ := range types {
+		if name := f.words["desktop.beyond_obj_"+typ]; name != "" {
+			names = append(names, name)
+		} else {
+			names = append(names, typ)
+		}
+	}
+	return strings.Join(names, ", ")
+}
+
+func (f *beyondBrowserFixtures) with(fn func(f *beyondBrowserFixtures)) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	fn(f)
+}
+
+// release arms the next n steps of a gated run.
+func (f *beyondBrowserFixtures) release(n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.armed += n
+}
+
+func (f *beyondBrowserFixtures) castTotal() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.castCount
+}
+
+func (f *beyondBrowserFixtures) castNames() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]string, 0, len(f.lastCast.Seats))
+	for _, s := range f.lastCast.Seats {
+		out = append(out, s.Name)
+	}
+	return out
+}
+
+func (f *beyondBrowserFixtures) seat(i int) stuhkreis.Seat {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.lastCast.Seats[i]
+}
+
+func (f *beyondBrowserFixtures) script(seed uint64) *beyondBrowserScript {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.scripts[seed]
+}
+
+func (f *beyondBrowserFixtures) lastRun(kind beyond.Kind) string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.lastRuns[kind]
+}
+
+func (f *beyondBrowserFixtures) resyncStep(id string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.resyncAt[id]
+}
+
+func (f *beyondBrowserFixtures) pollCount(id string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.polls[id]
+}
+
+func (f *beyondBrowserFixtures) hasStop(id string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, s := range f.stops {
+		if s == id {
+			return true
+		}
+	}
+	return false
+}
+
+func (f *beyondBrowserFixtures) puts() []map[string]string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]map[string]string, 0, len(f.modelPuts))
+	out = append(out, f.modelPuts...)
+	return out
+}
+
+func (f *beyondBrowserFixtures) lastLocale() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if len(f.locales) == 0 {
+		return ""
+	}
+	return f.locales[len(f.locales)-1]
+}
+
+func (f *beyondBrowserFixtures) unknownPaths() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	out := make([]string, 0, len(f.unknown))
+	out = append(out, f.unknown...)
+	return out
+}
+
+func (f *beyondBrowserFixtures) callCount(key string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls[key]
+}
+
+func (f *beyondBrowserFixtures) summary() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return fmt.Sprintf("calls=%v casts=%d runs=%d stops=%v unknown=%v", f.calls, f.castCount, len(f.runs), f.stops, f.unknown)
+}
+
+func (f *beyondBrowserFixtures) write(w http.ResponseWriter, status int, payload any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(payload)
+}
+
+func (f *beyondBrowserFixtures) fail(w http.ResponseWriter, status int, code, message string) {
+	f.write(w, status, map[string]string{"error": message, "code": code})
+}
+
+func (f *beyondBrowserFixtures) decode(w http.ResponseWriter, r *http.Request, dst any, limit int64) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	if err := d.Decode(dst); err != nil {
+		f.fail(w, http.StatusBadRequest, "invalid_request", "The request body is not valid for this endpoint.")
+		return false
+	}
+	return true
+}
+
+func (f *beyondBrowserFixtures) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/api/desktop/beyond"), "/"), "/")
+	switch {
+	case len(parts) == 1 && parts[0] == "meta" && r.Method == http.MethodGet:
+		f.meta(w, r)
+	case len(parts) == 1 && parts[0] == "model" && (r.Method == http.MethodGet || r.Method == http.MethodPut):
+		f.model(w, r)
+	case len(parts) == 2 && parts[0] == "stuhkreis" && parts[1] == "cast" && r.Method == http.MethodPost:
+		f.cast(w, r)
+	case len(parts) == 2 && parts[0] == "stuhkreis" && parts[1] == "start" && r.Method == http.MethodPost:
+		f.startStuhkreis(w, r)
+	case len(parts) == 2 && parts[0] == "robinson" && parts[1] == "start" && r.Method == http.MethodPost:
+		f.startRobinson(w, r)
+	case len(parts) == 2 && parts[0] == "run" && r.Method == http.MethodGet:
+		f.run(w, r, parts[1])
+	case len(parts) == 3 && parts[0] == "run" && parts[2] == "stop" && r.Method == http.MethodPost:
+		f.stop(w, r, parts[1])
+	default:
+		f.mu.Lock()
+		f.unknown = append(f.unknown, r.Method+" "+r.URL.Path)
+		f.mu.Unlock()
+		f.fail(w, http.StatusNotFound, "not_found", "Endpoint not found.")
+	}
+}
+
+func (f *beyondBrowserFixtures) topics() []beyondBrowserTopic {
+	out := make([]beyondBrowserTopic, 0, len(beyond.Topics))
+	for _, t := range beyond.Topics {
+		out = append(out, beyondBrowserTopic{ID: t.ID, Level: t.Level, Category: t.Category, Text: f.words[beyond.TopicKey(t.Level)]})
+	}
+	return out
+}
+
+func (f *beyondBrowserFixtures) topic(id string) (beyondBrowserTopic, bool) {
+	for _, t := range f.topics() {
+		if t.ID == strings.TrimSpace(id) {
+			return t, true
+		}
+	}
+	return beyondBrowserTopic{}, false
+}
+
+func (f *beyondBrowserFixtures) meta(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls["meta"]++
+	locale := beyondBrowserLocale(r.URL.Query().Get("locale"))
+	f.locales = append(f.locales, locale)
+	answer := beyondBrowserMeta{
+		CallsLeft: beyondBrowserCallsLeft,
+		Admin:     f.admin,
+		Limits: beyondBrowserLimits{
+			MaxCallsPerDay: 100, MaxParallelRuns: 2, MaxTurns: beyondBrowserMaxTurns,
+			TurnDelayMs: 0, MaxSteps: beyondBrowserMaxSteps, MaxDays: beyondBrowserMaxDays,
+		},
+		Personas: beyond.Personas,
+		Topics:   f.topics(),
+		Tools:    robinson.ToolList(),
+	}
+	switch {
+	case f.unavailable != "":
+		answer.Reason = f.unavailable
+	case f.enabled:
+		answer.Available, answer.Model = true, f.modelName
+	default:
+		answer.Reason = "disabled"
+	}
+	f.write(w, http.StatusOK, answer)
+}
+
+func (f *beyondBrowserFixtures) models() beyondBrowserModels {
+	return beyondBrowserModels{
+		Choice:    f.choice,
+		Default:   beyondBrowserChoice{Provider: beyondBrowserProvider, Model: beyondBrowserModel},
+		Providers: f.providers,
+	}
+}
+
+func (f *beyondBrowserFixtures) model(w http.ResponseWriter, r *http.Request) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls["model:"+r.Method]++
+	if !f.admin {
+		f.fail(w, http.StatusForbidden, "admin_required", "An administrator is required for this action.")
+		return
+	}
+	if r.Method == http.MethodGet {
+		f.write(w, http.StatusOK, f.models())
+		return
+	}
+	var choice beyondBrowserChoice
+	if !f.decode(w, r, &choice, beyondBrowserModelBody) {
+		return
+	}
+	choice.Provider, choice.Model = strings.TrimSpace(choice.Provider), strings.TrimSpace(choice.Model)
+	if choice.Provider != "" {
+		found := false
+		for _, p := range f.providers {
+			if p.ID == choice.Provider {
+				found = true
+			}
+		}
+		if !found {
+			f.fail(w, http.StatusUnprocessableEntity, "model_unavailable", "This provider is not available for Beyond.")
+			return
+		}
+	}
+	f.choice = choice
+	f.modelName = choice.Model
+	if choice.Model == "" {
+		f.modelName = beyondBrowserModel
+	}
+	f.modelPuts = append(f.modelPuts, map[string]string{"provider": choice.Provider, "model": choice.Model})
+	f.write(w, http.StatusOK, f.models())
+}
+
+func (f *beyondBrowserFixtures) cast(w http.ResponseWriter, r *http.Request) {
+	var body struct{}
+	if !f.decode(w, r, &body, beyondBrowserCastBody) {
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls["cast"]++
+	if !f.enabled {
+		f.fail(w, http.StatusForbidden, "disabled", "Beyond is switched off.")
+		return
+	}
+	f.castCount++
+	start := (f.castCount * 3) % len(beyond.Personas)
+	seats := make([]stuhkreis.Seat, 0, stuhkreis.Seats)
+	for i := 0; i < stuhkreis.Seats; i++ {
+		p := beyond.Personas[(start+i*2)%len(beyond.Personas)]
+		seats = append(seats, stuhkreis.Seat{Seat: i, Persona: p.ID, Name: p.Name, Poster: p.Poster})
+	}
+	cast := stuhkreis.Cast{ID: fmt.Sprintf("cast-%d", f.castCount), Seats: seats}
+	f.casts[cast.ID] = cast
+	f.lastCast = cast
+	f.write(w, http.StatusOK, cast)
+}
+
+// stuhkreisSteps builds the event list of a discussion: one poll releases one event.
+func (f *beyondBrowserFixtures) stuhkreisSteps(cast stuhkreis.Cast, topic beyondBrowserTopic, locale string, turns int) ([]beyondBrowserStep, map[string]any) {
+	state := func(soFar []stuhkreis.Turn) map[string]any {
+		if soFar == nil {
+			soFar = []stuhkreis.Turn{}
+		}
+		return beyondBrowserMap(beyondBrowserStuhkreisState{Cast: cast, Topic: topic, Locale: locale, Turns: soFar})
+	}
+	initial := state(nil)
+	steps := []beyondBrowserStep{{events: []beyond.Event{{Type: "thinking", Data: map[string]any{"seat": 0}}}, snapshot: initial}}
+	soFar := []stuhkreis.Turn{}
+	for i := 0; i < turns; i++ {
+		seat := cast.Seats[i%len(cast.Seats)]
+		addressed := ""
+		if i+1 < len(cast.Seats) {
+			addressed = cast.Seats[(i+1)%len(cast.Seats)].Name
+		}
+		turn := stuhkreis.Turn{
+			Seat: seat.Seat, Persona: seat.Persona, Name: seat.Name,
+			Text: beyondBrowserTurnTexts[i], Mood: beyondBrowserTurnMoods[i], Addressed: addressed,
+		}
+		soFar = append(soFar, turn)
+		steps = append(steps, beyondBrowserStep{events: []beyond.Event{{Type: "turn", Data: map[string]any{
+			"seat": turn.Seat, "persona": turn.Persona, "name": turn.Name,
+			"text": turn.Text, "mood": turn.Mood, "addressed": turn.Addressed,
+		}}}, snapshot: state(soFar)})
+		if i+1 < turns {
+			next := cast.Seats[(i+1)%len(cast.Seats)]
+			steps = append(steps, beyondBrowserStep{events: []beyond.Event{{Type: "thinking", Data: map[string]any{"seat": next.Seat}}}, snapshot: state(soFar)})
+		}
+	}
+	return steps, initial
+}
+
+func (f *beyondBrowserFixtures) startStuhkreis(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		CastID   string `json:"cast_id"`
+		TopicID  string `json:"topic_id"`
+		Locale   string `json:"locale"`
+		MaxTurns int    `json:"max_turns"`
+	}
+	if !f.decode(w, r, &body, beyondBrowserStartBody) {
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls["stuhkreis/start"]++
+	f.starts["stuhkreis"] = map[string]any{"cast_id": body.CastID, "topic_id": body.TopicID, "locale": body.Locale, "max_turns": body.MaxTurns}
+	if !f.enabled {
+		f.fail(w, http.StatusForbidden, "disabled", "Beyond is switched off.")
+		return
+	}
+	if f.busyNext {
+		f.busyNext = false
+		f.fail(w, http.StatusTooManyRequests, "busy", "Too many runs are active.")
+		return
+	}
+	cast, ok := f.casts[strings.TrimSpace(body.CastID)]
+	if !ok {
+		f.fail(w, http.StatusNotFound, "unknown_cast", "This cast is not known.")
+		return
+	}
+	topic, ok := f.topic(body.TopicID)
+	if !ok {
+		f.fail(w, http.StatusNotFound, "unknown_topic", "This topic is not known.")
+		return
+	}
+	turns := f.turns
+	if turns < 1 {
+		turns = 1
+	}
+	if turns > len(beyondBrowserTurnTexts) {
+		turns = len(beyondBrowserTurnTexts)
+	}
+	steps, snapshot := f.stuhkreisSteps(cast, topic, beyondBrowserLocale(body.Locale), turns)
+	f.runCount++
+	id := fmt.Sprintf("stuhkreis-%d", f.runCount)
+	f.runs[id] = &beyondBrowserRun{id: id, kind: beyond.KindStuhkreis, status: beyond.StatusStarting, steps: steps, snapshot: snapshot}
+	f.lastRuns[beyond.KindStuhkreis] = id
+	f.write(w, http.StatusOK, map[string]string{"run_id": id})
+}
+
+func (f *beyondBrowserFixtures) startRobinson(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Locale  string  `json:"locale"`
+		Persona string  `json:"persona,omitempty"`
+		Seed    *uint64 `json:"seed,omitempty"`
+	}
+	if !f.decode(w, r, &body, beyondBrowserStartBody) {
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls["robinson/start"]++
+	f.starts["robinson"] = map[string]any{"locale": body.Locale, "persona": body.Persona}
+	if !f.enabled {
+		f.fail(w, http.StatusForbidden, "disabled", "Beyond is switched off.")
+		return
+	}
+	if f.busyNext {
+		f.busyNext = false
+		f.fail(w, http.StatusTooManyRequests, "busy", "Too many runs are active.")
+		return
+	}
+	if id := strings.TrimSpace(body.Persona); id != "" {
+		if _, found := beyond.PersonaByID(id); !found {
+			f.fail(w, http.StatusBadRequest, "invalid_request", "This personality is not available.")
+			return
+		}
+	}
+	seed := f.seeds[f.seedIndex%len(f.seeds)]
+	if body.Seed != nil {
+		seed = *body.Seed
+	}
+	script, ok := f.scripts[seed]
+	if !ok {
+		f.fail(w, http.StatusServiceUnavailable, "island_failed", "No island could be generated for this seed.")
+		return
+	}
+	f.seedIndex++
+	f.runCount++
+	id := fmt.Sprintf("robinson-%d", f.runCount)
+	f.runs[id] = &beyondBrowserRun{id: id, kind: beyond.KindRobinson, status: beyond.StatusStarting, steps: script.steps, snapshot: script.initial}
+	f.lastRuns[beyond.KindRobinson] = id
+	f.write(w, http.StatusOK, map[string]string{"run_id": id})
+}
+
+// run answers GET run/{id}?since=N. Every poll releases the next step, so the client's own clock drives the run.
+func (f *beyondBrowserFixtures) run(w http.ResponseWriter, r *http.Request, id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls["run"]++
+	var since int64
+	if raw := strings.TrimSpace(r.URL.Query().Get("since")); raw != "" {
+		v, err := strconv.ParseInt(raw, 10, 64)
+		if err != nil || v < 0 {
+			f.fail(w, http.StatusBadRequest, "invalid_request", "The since parameter is not valid.")
+			return
+		}
+		since = v
+	}
+	run, ok := f.runs[strings.TrimSpace(id)]
+	if !ok {
+		f.fail(w, http.StatusNotFound, "unknown_run", "This run is not known.")
+		return
+	}
+	f.polls[run.id]++
+	switch {
+	case run.stop && !beyondBrowserTerminal(run.status):
+		run.status, run.reason = beyond.StatusStopped, beyond.ReasonStopped
+	case run.status == beyond.StatusStarting:
+		run.status = beyond.StatusRunning
+	case run.status == beyond.StatusRunning && run.released < len(run.steps):
+		if f.gated {
+			if f.armed <= 0 {
+				break
+			}
+			f.armed--
+		}
+		step := run.steps[run.released]
+		for _, ev := range step.events {
+			run.seq++
+			ev.Seq = run.seq
+			run.events = append(run.events, ev)
+		}
+		run.snapshot = step.snapshot
+		run.released++
+		if run.released >= len(run.steps) {
+			run.status, run.reason = beyond.StatusFinished, beyond.ReasonLimit
+		}
+	}
+	events := []beyond.Event{}
+	for _, ev := range run.events {
+		if ev.Seq > since {
+			events = append(events, ev)
+		}
+	}
+	resync := false
+	if f.resyncNext && !beyondBrowserTerminal(run.status) && run.released > 0 {
+		f.resyncNext = false
+		resync = true
+		f.resyncAt[run.id] = run.released
+	}
+	answer := beyondBrowserRunAnswer{
+		ID: run.id, Kind: run.kind, Status: run.status, Reason: run.reason,
+		Seq: run.seq, Resync: resync, Events: events,
+	}
+	if since == 0 || resync {
+		answer.Snapshot = run.snapshot
+	}
+	f.write(w, http.StatusOK, answer)
+}
+
+func (f *beyondBrowserFixtures) stop(w http.ResponseWriter, r *http.Request, id string) {
+	var body struct{}
+	if !f.decode(w, r, &body, beyondBrowserCastBody) {
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls["stop"]++
+	run, ok := f.runs[strings.TrimSpace(id)]
+	if !ok {
+		f.fail(w, http.StatusNotFound, "unknown_run", "This run is not known.")
+		return
+	}
+	f.stops = append(f.stops, run.id)
+	run.stop = true
+	f.write(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// ---- the browser ---------------------------------------------------------------
+
+type beyondBrowser struct {
+	t        *testing.T
+	page     *rod.Page
+	fx       *beyondBrowserFixtures
+	mu       sync.Mutex
+	problems []string
+	started  time.Time
+	shotDir  string
+	shotNo   int
+}
+
+func newBeyondBrowser(t *testing.T, width, height int) *beyondBrowser {
+	t.Helper()
+	fx := newBeyondBrowserFixtures(t)
+	page := desktopAuditBrowserWith(t, map[string]http.Handler{"/api/desktop/beyond/": fx}, nil).CancelTimeout().Timeout(5 * time.Minute)
+	page.MustSetViewport(width, height, 1, false)
+	b := &beyondBrowser{t: t, page: page, fx: fx, started: time.Now(), shotDir: os.Getenv("AURAGO_BEYOND_SCREENSHOTS")}
+	go page.EachEvent(func(e *proto.RuntimeExceptionThrown) {
+		text := ""
+		if e.ExceptionDetails.Exception != nil {
+			text = e.ExceptionDetails.Exception.Description
+		}
+		b.add(fmt.Sprintf("exception: %s %s", e.ExceptionDetails.Text, text))
+	}, func(e *proto.RuntimeConsoleAPICalled) {
+		if e.Type != proto.RuntimeConsoleAPICalledTypeError {
+			return
+		}
+		parts := make([]string, 0, len(e.Args))
+		for _, a := range e.Args {
+			parts = append(parts, a.Value.String())
+		}
+		b.add("console error: " + strings.Join(parts, " "))
+	}, func(e *proto.LogEntryAdded) {
+		if e.Entry.Level != proto.LogLogEntryLevelError {
+			return
+		}
+		text := e.Entry.Text
+		lower := strings.ToLower(text)
+		if strings.Contains(lower, "eventsource's response has a mime type") || strings.Contains(e.Entry.URL, "favicon") {
+			return
+		}
+		// The fixture refuses two requests on purpose: a busy start and a cast while Beyond is switched off.
+		if strings.Contains(e.Entry.URL, "/api/desktop/beyond/") && (strings.Contains(text, "429") || strings.Contains(text, "403")) {
+			return
+		}
+		b.add(fmt.Sprintf("log error: %s %s", text, e.Entry.URL))
+	})()
+	if err := (proto.LogEnable{}).Call(page); err != nil {
+		t.Fatalf("enable the log domain: %v", err)
+	}
+	return b
+}
+
+func (b *beyondBrowser) add(text string) {
+	b.mu.Lock()
+	b.problems = append(b.problems, text)
+	b.mu.Unlock()
+}
+
+// check fails when the page logged an exception or a console error since the start.
+func (b *beyondBrowser) check(label string) {
+	b.t.Helper()
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if fixture := b.page.MustEval(`()=>JSON.stringify(window.fixtureErrors||[])`).Str(); fixture != "[]" {
+		b.problems = append(b.problems, "fixture errors: "+fixture)
+	}
+	if len(b.problems) > 0 {
+		b.t.Fatalf("%s: %d page exception(s) or console error(s):\n%s", label, len(b.problems), strings.Join(b.problems, "\n"))
+	}
+	b.t.Logf("%6.1fs %s", time.Since(b.started).Seconds(), label)
+}
+
+// dump is the state of the view for a failure message.
+func (b *beyondBrowser) dump() string {
+	res, err := b.page.Eval(`()=>{const q=s=>document.querySelector(s);const app=q('.by-app');const txt=s=>{const n=q(s);return n?n.textContent:''};let art='';try{if(!window.Beyond){art='no Beyond';}else{const a=Beyond.art;const c=document.createElement('canvas');c.width=32;c.height=32;const g=c.getContext('2d');art='ready='+a.ready()+' '+['agent','agent-actions','objects','fire','builds','deco','terrain'].map(id=>{const s=a.sheet(id);const f=a.frame(id,0);return id+'='+(s?(a.drawSprite(g,id,0,16,24,24)?'drawn':(a.drawCell(g,id,0,0,0,24)?'cell':'none')):'no sheet')+(f?'':'(no frame)');}).join(' ');}}catch(e){art='error '+e;}return JSON.stringify({view:app?app.dataset.view:'',status:txt('.by-run-status'),thinking:txt('.by-thinking'),note:[...document.querySelectorAll('.by-hint')].map(n=>n.textContent).filter(Boolean),msgs:document.querySelectorAll('.by-msg').length,log:document.querySelectorAll('.by-log-item').length,caption:txt('.by-caption'),seed:txt('.by-seed'),day:txt('.by-hud-day'),time:txt('.by-hud-time'),hand:txt('.by-hud-hand-items'),caps:(window.__byCaps||[]).slice(-6),typed:(window.__byTyped||[]).slice(-6),art:art})}`)
+	if err != nil || res == nil {
+		return fmt.Sprintf("(no state: %v)", err)
+	}
+	return res.Value.Str()
+}
+
+func (b *beyondBrowser) wait(timeout time.Duration, label, condition string) {
+	b.t.Helper()
+	if err := b.page.Timeout(timeout).Wait(rod.Eval(condition)); err != nil {
+		b.t.Fatalf("%s: %v; view: %s; fixture: %s", label, err, b.dump(), b.fx.summary())
+	}
+}
+
+func (b *beyondBrowser) waitFixture(timeout time.Duration, label string, ok func(*beyondBrowserFixtures) bool) {
+	b.t.Helper()
+	deadline := time.Now().Add(timeout)
+	for !ok(b.fx) {
+		if time.Now().After(deadline) {
+			b.t.Fatalf("%s: not reached; fixture: %s; view: %s", label, b.fx.summary(), b.dump())
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// same reads a JSON string from the page and compares it with the marshalled want.
+func (b *beyondBrowser) same(label, js string, want any) {
+	b.t.Helper()
+	res, err := b.page.Eval(js)
+	if err != nil || res == nil {
+		b.t.Fatalf("%s: %v; view: %s", label, err, b.dump())
+	}
+	got := res.Value.Str()
+	if wantJSON := beyondBrowserJSON(b.t, want); got != wantJSON {
+		b.t.Fatalf("%s: got %s, want %s; view: %s", label, got, wantJSON, b.dump())
+	}
+}
+
+func (b *beyondBrowser) click(selector string) {
+	b.t.Helper()
+	if _, err := b.page.Eval(`(sel)=>{const n=document.querySelector(sel);if(!n){throw new Error('no element '+sel);}n.click();}`, selector); err != nil {
+		b.t.Fatalf("click %s: %v; view: %s", selector, err, b.dump())
+	}
+}
+
+func (b *beyondBrowser) clickText(selector, label string) {
+	b.t.Helper()
+	if _, err := b.page.Eval(`(sel,text)=>{const n=[...document.querySelectorAll(sel)].find(x=>x.textContent.trim()===text);if(!n){throw new Error('no element '+sel+' with the text '+text);}n.click();}`, selector, label); err != nil {
+		b.t.Fatalf("click %s %q: %v; view: %s", selector, label, err, b.dump())
+	}
+}
+
+// card opens the experiment card with the given title.
+func (b *beyondBrowser) card(title string) {
+	b.t.Helper()
+	if _, err := b.page.Eval(`(label)=>{const c=[...document.querySelectorAll('.by-card')].find(n=>n.querySelector('.by-card-title').textContent===label);if(!c){throw new Error('no card '+label);}c.querySelector('.by-btn-primary').click();}`, title); err != nil {
+		b.t.Fatalf("open the card %q: %v; view: %s", title, err, b.dump())
+	}
+}
+
+// watch records the captions of the Robinson stage and the length of the typed text while they change.
+func (b *beyondBrowser) watch() {
+	b.t.Helper()
+	b.page.MustEval(`()=>{window.__byCaps=[];window.__byTyped=[];const cap=document.querySelector('.by-caption');if(cap){new MutationObserver(()=>{const t=cap.textContent||'';if(t)window.__byCaps.push(t);}).observe(cap,{childList:true,characterData:true,subtree:true});}const log=document.querySelector('.by-chat-log');if(log){new MutationObserver(()=>{const items=log.querySelectorAll('.by-msg-text');if(!items.length)return;window.__byTyped.push((items[items.length-1].textContent||'').length);}).observe(log,{childList:true,characterData:true,subtree:true});}}`)
+}
+
+// open opens the app and waits for its start page.
+func (b *beyondBrowser) open() {
+	b.t.Helper()
+	b.page.MustEval(`()=>auditTest.openApp('beyond')`)
+	b.wait(30*time.Second, "the start page", `()=>!!document.querySelector('.by-app[data-view="home"]')`)
+	b.page.MustEval(`()=>{window.__byWin=auditTest.state.activeWindowId;}`)
+	if !b.page.MustEval(`()=>!!window.__byWin&&auditTest.state.activeWindowId===window.__byWin`).Bool() {
+		b.t.Fatal("the Beyond window is not the active window")
+	}
+}
+
+// reopen closes every window and opens the app again, so that it reads the fixture's meta anew.
+func (b *beyondBrowser) reopen() {
+	b.t.Helper()
+	b.page.MustEval(`async()=>{const a=auditTest;for(const id of [...a.state.windows.keys()]){await a.closeWindow(id);}}`)
+	b.wait(20*time.Second, "the windows are closed", `()=>auditTest.state.windows.size===0`)
+	b.open()
+}
+
+// shot saves a screenshot for a human look when AURAGO_BEYOND_SCREENSHOTS names a folder.
+func (b *beyondBrowser) shot(name string) {
+	b.t.Helper()
+	if b.shotDir == "" {
+		return
+	}
+	if err := os.MkdirAll(b.shotDir, 0o755); err != nil {
+		b.t.Fatal(err)
+	}
+	time.Sleep(250 * time.Millisecond)
+	b.shotNo++
+	file := filepath.Join(b.shotDir, fmt.Sprintf("beyond-%02d-%s.png", b.shotNo, name))
+	if err := os.WriteFile(file, b.page.MustScreenshot(), 0o644); err != nil {
+		b.t.Fatal(err)
+	}
+	b.t.Logf("screenshot %s", file)
+}
+
+func TestDesktopBeyondBrowser(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	b := newBeyondBrowser(t, 1280, 800)
+	page, fx := b.page, b.fx
+	// A page check that throws must still report the state of the view.
+	defer func() {
+		if r := recover(); r != nil {
+			t.Fatalf("a page check panicked: %v; view: %s; fixture: %s", r, b.dump(), fx.summary())
+		}
+	}()
+	// The host's animation setting turns prefers-reduced-motion on in rod browsers; the phases below need the
+	// normal animations, phase 8 emulates the reduced setting itself.
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
+		t.Fatalf("emulate the motion preference: %v", err)
+	}
+	word := func(key string) string { return fx.word(t, key) }
+	js := beyondBrowserJSString
+	status := func(name, reason string) string {
+		text := word("desktop.beyond_status_" + name)
+		if reason != "" {
+			text += " · " + word("desktop.beyond_reason_"+reason)
+		}
+		return text
+	}
+	// Robinson counts steps where the Stuhkreis counts turns, so it has its own text for the planned end.
+	robinsonStatus := func(name, reason string) string {
+		text := word("desktop.beyond_status_" + name)
+		if reason != "" {
+			text += " · " + word("desktop.beyond_robinson_reason_"+reason)
+		}
+		return text
+	}
+	full := len([]rune(beyondBrowserTurnTexts[0]))
+
+	// ---- 1. the start page ----------------------------------------------------
+	page.MustEval(`()=>{window.SYSTEM_LANG='de';document.documentElement.lang='de';}`)
+	b.open()
+	b.wait(30*time.Second, "the sprite sheets", `()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d');return !!window.Beyond&&Beyond.art.ready()&&['agent','agent-actions','objects','fire','builds','deco'].every(id=>Beyond.art.drawSprite(g,id,0,32,60,60))&&Beyond.art.drawCell(g,'terrain',0,0,0,32);}`)
+	if got := page.MustEval(`()=>document.querySelector('.by-title').textContent`).Str(); got != word("desktop.beyond_title") {
+		t.Fatalf("start page: the title is %q", got)
+	}
+	if got := page.MustEval(`()=>document.querySelector('.by-hero-sub').textContent`).Str(); got != word("desktop.beyond_subtitle") {
+		t.Fatalf("start page: the subtitle is %q", got)
+	}
+	b.same("the cards of the start page", `()=>JSON.stringify([...document.querySelectorAll('.by-card-title')].map(n=>n.textContent))`,
+		[]string{word("desktop.beyond_home_stuhkreis_title"), word("desktop.beyond_home_robinson_title")})
+	b.same("the facts of the start page", `()=>JSON.stringify([...document.querySelectorAll('.by-fact')].map(n=>{const l=n.querySelector('.by-fact-label'),v=n.querySelector('.by-fact-value');return [l?l.textContent:'',v?v.textContent:''];}))`,
+		[][]string{
+			{word("desktop.beyond_model"), beyondBrowserModel},
+			{beyondBrowserFill(word("desktop.beyond_calls_left"), map[string]string{"count": strconv.Itoa(beyondBrowserCallsLeft)}), ""},
+		})
+	if !page.MustEval(`()=>{const i=document.querySelector('.by-hero-logo');return !!i&&i.complete&&i.naturalWidth>0;}`).Bool() {
+		t.Fatal("start page: the logo is missing")
+	}
+	if page.MustHas(`.by-banner`) || page.MustHas(`.by-model`) {
+		t.Fatal("start page: a banner or the model box is shown without a reason")
+	}
+	if page.MustEval(`()=>{const b=document.querySelector('.by-header .by-btn-ghost');return !!b&&getComputedStyle(b).display!=='none';}`).Bool() {
+		t.Fatal("start page: the back button is shown")
+	}
+	if got := fx.lastLocale(); got != "de" {
+		t.Fatalf("start page: the meta request asked for the locale %q", got)
+	}
+	b.check("start page")
+	b.shot("home-1280x800")
+
+	// ---- 2. Stuhkreis: the cast, the controls, one stopped run ------------------
+	b.card(word("desktop.beyond_home_stuhkreis_title"))
+	b.wait(20*time.Second, "the Stuhkreis view", `()=>!!document.querySelector('.by-stuhkreis')`)
+	if page.MustEval(`()=>{const b=document.querySelector('.by-header .by-btn-ghost');return !b||getComputedStyle(b).display==='none';}`).Bool() {
+		t.Fatal("Stuhkreis: the back button is hidden")
+	}
+	b.watch()
+	b.wait(20*time.Second, "the cast", `()=>[...document.querySelectorAll('.by-seat-name')].filter(n=>n.textContent.trim()!=='').length===4`)
+	b.same("the seats of the cast", `()=>JSON.stringify([...document.querySelectorAll('.by-seat-name')].map(n=>n.textContent))`, fx.castNames())
+	b.wait(20*time.Second, "the posters", `()=>{const p=[...document.querySelectorAll('.by-seat-poster')];return p.length===4&&p.every(i=>i.complete&&i.naturalWidth>0);}`)
+	if !page.MustEval(`()=>{const s=document.querySelector('.by-select.by-topic');return !!s&&s.options.length===10&&[...s.options].every(o=>!o.disabled&&o.textContent.trim()!=='');}`).Bool() {
+		t.Fatalf("Stuhkreis: the topic list is not ten enabled entries: %s", b.dump())
+	}
+	first, _ := fx.topic("1")
+	firstOption := beyondBrowserFill(word("desktop.beyond_stuhkreis_level"), map[string]string{"level": "1"}) + " · " + word("desktop.beyond_topic_cat_"+first.Category) + " · " + first.Text
+	if got := page.MustEval(`()=>document.querySelector('.by-select.by-topic').options[0].textContent`).Str(); got != firstOption {
+		t.Fatalf("Stuhkreis: the first topic is %q, want %q", got, firstOption)
+	}
+	b.same("the idle controls", `()=>{const bar=document.querySelector('.by-stuhkreis .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,document.querySelector('.by-run-status').textContent,document.querySelectorAll('.by-tempo [data-tempo]').length,bar.querySelector('.by-tempo [data-tempo="1"]').getAttribute('aria-pressed'),document.querySelectorAll('.by-msg').length]);}`,
+		[]any{false, word("desktop.beyond_start"), "", 3, "true", 0})
+	b.check("Stuhkreis idle")
+	b.shot("stuhkreis-idle-1280x800")
+
+	// A new cast: four other names, an empty chat.
+	casts := fx.castTotal()
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn", word("desktop.beyond_stuhkreis_reshuffle"))
+	b.waitFixture(20*time.Second, "the second cast", func(f *beyondBrowserFixtures) bool { return f.castTotal() == casts+1 })
+	b.wait(20*time.Second, "the new seats", fmt.Sprintf(`()=>JSON.stringify([...document.querySelectorAll('.by-seat-name')].map(n=>n.textContent))===%s`, js(beyondBrowserJSON(t, fx.castNames()))))
+	if got := page.MustEval(`()=>document.querySelectorAll('.by-msg').length`).Int(); got != 0 {
+		t.Fatalf("Stuhkreis: the chat kept %d contributions of the old cast", got)
+	}
+	// A random topic is one of the ten.
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn", word("desktop.beyond_stuhkreis_topic_random"))
+	if !page.MustEval(`()=>{const s=document.querySelector('.by-select.by-topic');return s.value!==''&&[...s.options].some(o=>o.value===s.value);}`).Bool() {
+		t.Fatal("Stuhkreis: the random topic is not one of the list")
+	}
+
+	// A start that the server refuses: the note is a fixed sentence, the run does not begin.
+	fx.with(func(f *beyondBrowserFixtures) { f.busyNext = true })
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	b.wait(20*time.Second, "the busy note", fmt.Sprintf(`()=>document.querySelector('.by-stuhkreis > .by-hint').textContent===%s`, js(word("desktop.beyond_error_busy"))))
+	b.same("the controls after the refusal", `()=>{const bar=document.querySelector('.by-stuhkreis .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,document.querySelector('.by-run-status').textContent,document.querySelectorAll('.by-msg').length]);}`,
+		[]any{false, word("desktop.beyond_start"), "", 0})
+
+	// The first run: one speaker thinks, speaks, the next one thinks, then the user stops it. The fixture is
+	// gated, so every step waits for the test instead of the client's poll clock.
+	fx.with(func(f *beyondBrowserFixtures) { f.turns = 3; f.gated = true; f.armed = 0 })
+	seat0, seat1 := fx.seat(0), fx.seat(1)
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	fx.release(1)
+	b.wait(30*time.Second, "the first speaker thinks", fmt.Sprintf(`()=>document.querySelector('.by-thinking').textContent===%s&&document.querySelector('.by-seat[data-seat="0"]').classList.contains('is-active')&&document.querySelector('.by-run-status').textContent===%s`,
+		js(beyondBrowserFill(word("desktop.beyond_stuhkreis_thinking"), map[string]string{"name": seat0.Name})), js(status("running", ""))))
+	b.click(`.by-stuhkreis .by-tempo [data-tempo="4"]`)
+	fx.release(1)
+	if !page.MustEval(`()=>document.querySelector('.by-stuhkreis .by-tempo [data-tempo="4"]').getAttribute('aria-pressed')==='true'&&document.querySelector('.by-stuhkreis .by-tempo [data-tempo="1"]').getAttribute('aria-pressed')==='false'`).Bool() {
+		t.Fatal("Stuhkreis: the tempo did not switch to 4x")
+	}
+	b.wait(30*time.Second, "the first contribution", `()=>document.querySelectorAll('.by-msg').length===1`)
+	b.same("the head of the first contribution", `()=>{const m=document.querySelector('.by-msg');return JSON.stringify([m.dataset.seat,m.querySelector('.by-msg-name').textContent,m.querySelector('.by-msg-mood').textContent,m.querySelector('.by-msg-to').textContent]);}`,
+		[]string{"0", seat0.Name, word("desktop.beyond_mood_amused"), beyondBrowserFill(word("desktop.beyond_stuhkreis_addressed"), map[string]string{"name": seat1.Name})})
+	b.wait(20*time.Second, "the typing animation", fmt.Sprintf(`()=>window.__byTyped.some(n=>n>0&&n<%d)&&document.querySelector('.by-seat[data-seat="0"]').classList.contains('is-active')`, full))
+	b.wait(30*time.Second, "the finished text", fmt.Sprintf(`()=>document.querySelector('.by-msg-text').textContent.length===%d`, full))
+	if got := page.MustEval(`()=>document.querySelector('.by-msg-text').textContent`).Str(); got != beyondBrowserTurnTexts[0] {
+		t.Fatalf("Stuhkreis: the first contribution is %q", got)
+	}
+	b.same("the turn counter", `()=>JSON.stringify(document.querySelector('.by-turns').textContent)`,
+		beyondBrowserFill(word("desktop.beyond_stuhkreis_turns"), map[string]string{"count": "1", "max": strconv.Itoa(beyondBrowserMaxTurns)}))
+	b.same("the mood of the seat", `()=>JSON.stringify(document.querySelector('.by-seat[data-seat="0"] .by-seat-mood').textContent)`, word("desktop.beyond_mood_amused"))
+	fx.release(1)
+	b.wait(30*time.Second, "the second speaker thinks", fmt.Sprintf(`()=>document.querySelector('.by-thinking').textContent===%s&&document.querySelector('.by-seat[data-seat="1"]').classList.contains('is-active')`,
+		js(beyondBrowserFill(word("desktop.beyond_stuhkreis_thinking"), map[string]string{"name": seat1.Name}))))
+	b.shot("stuhkreis-running-1280x800")
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn-primary", word("desktop.beyond_stop"))
+	b.wait(30*time.Second, "the stopped run", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(status("stopped", "stopped"))))
+	fx.with(func(f *beyondBrowserFixtures) { f.gated = false; f.armed = 0 })
+	time.Sleep(2500 * time.Millisecond)
+	b.same("the Stuhkreis after the stop", `()=>{const bar=document.querySelector('.by-stuhkreis .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,bar.querySelector('.by-select').disabled,document.querySelector('.by-thinking').textContent,document.querySelectorAll('.by-seat.is-active').length,document.querySelectorAll('.by-msg').length]);}`,
+		[]any{false, word("desktop.beyond_start"), false, "", 0, 1})
+	b.check("Stuhkreis stopped")
+	b.shot("stuhkreis-stopped-1280x800")
+
+	// ---- 3. Stuhkreis: a second run that ends, with a resync in the middle -----
+	casts = fx.castTotal()
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn", word("desktop.beyond_stuhkreis_reshuffle"))
+	b.waitFixture(20*time.Second, "the third cast", func(f *beyondBrowserFixtures) bool { return f.castTotal() == casts+1 })
+	b.wait(20*time.Second, "the new seats", fmt.Sprintf(`()=>JSON.stringify([...document.querySelectorAll('.by-seat-name')].map(n=>n.textContent))===%s`, js(beyondBrowserJSON(t, fx.castNames()))))
+	fx.with(func(f *beyondBrowserFixtures) { f.turns = 2; f.gated = true; f.armed = 0 })
+	seat0, seat1 = fx.seat(0), fx.seat(1)
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	fx.release(2)
+	b.wait(40*time.Second, "the first contribution of the second run", `()=>document.querySelectorAll('.by-msg').length===1&&document.querySelectorAll('.by-msg-text')[0].textContent.length>0`)
+	// The client fell behind: the next answer carries resync and the snapshot.
+	fx.with(func(f *beyondBrowserFixtures) { f.resyncNext = true })
+	fx.release(1)
+	b.wait(40*time.Second, "the resync of the discussion", fmt.Sprintf(`()=>document.querySelectorAll('.by-msg').length===1&&document.querySelector('.by-thinking').textContent===%s&&document.querySelector('.by-turns').textContent===%s`,
+		js(beyondBrowserFill(word("desktop.beyond_stuhkreis_thinking"), map[string]string{"name": seat1.Name})),
+		js(beyondBrowserFill(word("desktop.beyond_stuhkreis_turns"), map[string]string{"count": "1", "max": strconv.Itoa(beyondBrowserMaxTurns)}))))
+	fx.with(func(f *beyondBrowserFixtures) { f.gated = false; f.armed = 0 })
+	b.wait(60*time.Second, "the end of the discussion", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(status("finished", "limit"))))
+	b.wait(30*time.Second, "both contributions", fmt.Sprintf(`()=>{const n=[...document.querySelectorAll('.by-msg-text')];return n.length===2&&n[0].textContent===%s&&n[1].textContent===%s;}`,
+		js(beyondBrowserTurnTexts[0]), js(beyondBrowserTurnTexts[1])))
+	b.same("the transcript of the second run", `()=>JSON.stringify([...document.querySelectorAll('.by-msg')].map(m=>[m.dataset.seat,m.querySelector('.by-msg-name').textContent,m.querySelector('.by-msg-mood').textContent]))`,
+		[][]string{{"0", seat0.Name, word("desktop.beyond_mood_amused")}, {"1", seat1.Name, word("desktop.beyond_mood_skeptical")}})
+	b.same("the Stuhkreis after the end", `()=>{const bar=document.querySelector('.by-stuhkreis .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,document.querySelector('.by-thinking').textContent,document.querySelectorAll('.by-seat.is-active').length,document.querySelector('.by-turns').textContent]);}`,
+		[]any{false, word("desktop.beyond_start"), "", 0, beyondBrowserFill(word("desktop.beyond_stuhkreis_turns"), map[string]string{"count": "2", "max": strconv.Itoa(beyondBrowserMaxTurns)})})
+	b.check("Stuhkreis finished")
+
+	// ---- 4. Robinson: the idle view and the first island -----------------------
+	b.clickText(".by-header .by-btn-ghost", word("desktop.beyond_back"))
+	b.wait(20*time.Second, "the start page again", `()=>!!document.querySelector('.by-app[data-view="home"]')`)
+	b.card(word("desktop.beyond_home_robinson_title"))
+	b.wait(20*time.Second, "the Robinson view", `()=>!!document.querySelector('.by-robinson')`)
+	b.watch()
+	script := fx.script(beyondBrowserSeedA)
+	tools := len(robinson.ToolNames)
+	terrains := fx.countKeys("desktop.beyond_terrain_")
+	if terrains != 8 {
+		t.Fatalf("Robinson: the table has %d terrain names, want 8", terrains)
+	}
+	b.same("the idle Robinson view", `()=>{const v=document.querySelector('.by-robinson');const idle=v.querySelector('.by-hint.by-idle');const bar=v.querySelector('.by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([idle.hidden,idle.textContent,v.querySelector('.by-hud').hidden,start.disabled,start.textContent,v.querySelector('.by-seed').textContent,document.querySelectorAll('.by-tools .by-tool').length,document.querySelectorAll('.by-legend .by-legend-item').length,document.querySelectorAll('.by-places .by-place').length,bar.querySelector('.by-select').options.length,document.querySelectorAll('.by-tempo [data-tempo]').length,bar.querySelector('.by-select').options[0].textContent]);}`,
+		[]any{false, word("desktop.beyond_robinson_idle"), true, false, word("desktop.beyond_start"), "", tools, terrains, 0, len(beyond.Personas) + 1, 3, word("desktop.beyond_robinson_persona_random")})
+	b.shot("robinson-idle-1280x800")
+
+	page.MustEval(`(id)=>{const s=document.querySelector('.by-robinson .by-select');s.value=id;s.dispatchEvent(new Event('change'));}`, beyondBrowserPersona)
+	b.clickText(".by-robinson .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	b.wait(40*time.Second, "the island", fmt.Sprintf(`()=>document.querySelector('.by-hint.by-idle').hidden&&document.querySelectorAll('.by-places .by-place').length===%d&&document.querySelector('.by-hud-time').textContent!==''&&document.querySelector('.by-run-status').textContent===%s`,
+		len(script.world.Places), js(status("running", ""))))
+	b.same("the seed label", `()=>JSON.stringify(document.querySelector('.by-seed').textContent)`, word("desktop.beyond_robinson_seed")+": "+strconv.FormatUint(script.seed, 10))
+	size := page.MustEval(`()=>{const c=document.querySelector('canvas.by-canvas');const r=c.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]}`).Arr()
+	if len(size) != 2 || size[0].Int() < 300 || size[1].Int() < 200 {
+		t.Fatalf("Robinson: the canvas is %v, want at least 300x200", size)
+	}
+	colours := page.MustEval(`()=>{const c=document.querySelector('canvas.by-canvas');const x=document.createElement('canvas');x.width=64;x.height=48;const g=x.getContext('2d');g.drawImage(c,0,0,64,48);const d=g.getImageData(0,0,64,48).data,seen=new Set();for(let i=0;i<d.length;i+=4)seen.add(d[i]+','+d[i+1]+','+d[i+2]);return seen.size}`).Int()
+	if colours < 8 {
+		t.Fatalf("Robinson: the island is blank (%d distinct colours in a 64x48 sample)", colours)
+	}
+	b.wait(40*time.Second, "the walk animation", fmt.Sprintf(`()=>window.__byCaps.includes(%s)`, js(word("desktop.beyond_tool_walk_to"))))
+	b.shot("robinson-walking-1280x800")
+	b.click(`.by-robinson .by-tempo [data-tempo="4"]`)
+	if !page.MustEval(`()=>document.querySelector('.by-robinson .by-tempo [data-tempo="4"]').getAttribute('aria-pressed')==='true'`).Bool() {
+		t.Fatal("Robinson: the tempo did not switch to 4x")
+	}
+	picked := script.after(robinson.ToolPickUp, true)
+	b.wait(40*time.Second, "the object in the hand", fmt.Sprintf(`()=>document.querySelector('.by-hud-hand-items').textContent===%s`, js(fx.hand(t, picked.Hand))))
+	b.wait(40*time.Second, "the throw in the log", fmt.Sprintf(`()=>{const n=[...document.querySelectorAll('.by-log-item.by-log-action')].find(x=>x.querySelector('.by-log-tool').textContent.startsWith('throw('));return !!n&&!n.classList.contains('is-failed')&&n.querySelector('.by-log-ok')?.textContent===%s&&n.querySelector('.by-log-ignored')?.textContent===%s;}`,
+		js(word("desktop.beyond_robinson_ok")), js(beyondBrowserFill(word("desktop.beyond_robinson_ignored"), map[string]string{"count": "1"}))))
+	thrown := script.after(robinson.ToolThrow, true)
+	b.wait(40*time.Second, "the hand is empty again", fmt.Sprintf(`()=>document.querySelector('.by-hud-hand-items').textContent===%s`, js(fx.hand(t, thrown.Hand))))
+
+	// The client fell behind: the island is rebuilt from the snapshot, the log from the events of the answer.
+	runID := fx.lastRun(beyond.KindRobinson)
+	fx.with(func(f *beyondBrowserFixtures) { f.resyncNext = true })
+	b.waitFixture(30*time.Second, "the resync answer", func(f *beyondBrowserFixtures) bool { return f.resyncStep(runID) > 0 })
+	resyncAt := fx.resyncStep(runID)
+	resynced := script.stateAt(resyncAt)
+	b.wait(30*time.Second, "the rebuilt island", fmt.Sprintf(`()=>document.querySelectorAll('.by-log-item').length===2&&document.querySelector('.by-hud-time').textContent===%s&&document.querySelector('.by-hud-hand-items').textContent===%s`,
+		js(beyondBrowserClock(resynced.Clock)), js(fx.hand(t, resynced.Hand))))
+	b.same("the vitals after the resync", `()=>JSON.stringify(['hunger','thirst','energy','health'].map(n=>document.querySelector('.by-vital[data-vital="'+n+'"] .by-vital-value').textContent))`,
+		[]string{beyondBrowserVital(resynced.Vitals.Hunger), beyondBrowserVital(resynced.Vitals.Thirst), beyondBrowserVital(resynced.Vitals.Energy), beyondBrowserVital(resynced.Vitals.Health)})
+
+	// The run ends by its limit; the last state of the island is on screen.
+	b.wait(120*time.Second, "the end of the run", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(robinsonStatus("finished", "limit"))))
+	final := script.stateAt(len(script.steps))
+	b.wait(40*time.Second, "the final island", fmt.Sprintf(`()=>document.querySelector('.by-hud-time').textContent===%s&&document.querySelector('.by-hud-day').textContent===%s&&document.querySelector('.by-hud-hand-items').textContent===%s&&document.querySelector('.by-caption').textContent===''&&document.querySelector('.by-hud-night').hidden===%v`,
+		js(beyondBrowserClock(final.Clock)), js(fx.day(t, final.Clock.Day)), js(fx.hand(t, final.Hand)), !beyondBrowserIsNight(final.Clock)))
+	b.same("the vitals at the end", `()=>JSON.stringify(['hunger','thirst','energy','health'].map(n=>document.querySelector('.by-vital[data-vital="'+n+'"] .by-vital-value').textContent))`,
+		[]string{beyondBrowserVital(final.Vitals.Hunger), beyondBrowserVital(final.Vitals.Thirst), beyondBrowserVital(final.Vitals.Energy), beyondBrowserVital(final.Vitals.Health)})
+	b.wait(30*time.Second, "the failed action in the log", fmt.Sprintf(`()=>{const n=[...document.querySelectorAll('.by-log-item.by-log-action.is-failed')];return n.length===1&&n[0].querySelector('.by-log-tool').textContent.startsWith('walk_to(')&&n[0].querySelector('.by-log-error')?.textContent===%s&&n[0].querySelector('.by-log-ok')?.textContent===%s;}`,
+		js(word("desktop.beyond_err_unreachable")), js(word("desktop.beyond_robinson_failed"))))
+	wantLog := 2 * (len(script.steps) - resyncAt + 1)
+	if got := page.MustEval(`()=>document.querySelectorAll('.by-log-item').length`).Int(); got != wantLog {
+		t.Fatalf("Robinson: the log has %d entries after the resync at step %d, want %d", got, resyncAt, wantLog)
+	}
+	b.same("the last entries of the log", `()=>{const n=[...document.querySelectorAll('.by-log-item')];const last=n[n.length-1],prev=n[n.length-2];return JSON.stringify([prev.classList.contains('by-log-thought'),prev.querySelector('.by-log-text').textContent,last.querySelector('.by-log-tool').textContent,last.querySelector('.by-log-ok').textContent]);}`,
+		[]any{true, beyondBrowserThoughts[robinson.ToolRest], "rest(minutes=60)", word("desktop.beyond_robinson_ok")})
+	b.same("the controls after the end", `()=>{const bar=document.querySelector('.by-robinson .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,bar.querySelector('.by-select').disabled]);}`,
+		[]any{false, word("desktop.beyond_start"), false})
+	b.check("Robinson finished")
+	b.shot("robinson-finished-1280x800")
+
+	// ---- 5. A new island, and closing the window stops its run -----------------
+	b.clickText(".by-robinson .by-toolbar .by-btn", word("desktop.beyond_robinson_new_island"))
+	scriptB := fx.script(beyondBrowserSeedB)
+	b.wait(40*time.Second, "the new island", fmt.Sprintf(`()=>document.querySelector('.by-seed').textContent===%s&&document.querySelector('.by-hint.by-idle').hidden&&document.querySelector('.by-run-status').textContent===%s`,
+		js(word("desktop.beyond_robinson_seed")+": "+strconv.FormatUint(scriptB.seed, 10)), js(status("running", ""))))
+	runB := fx.lastRun(beyond.KindRobinson)
+	page.MustEval(`async()=>{window.__byClose=await auditTest.closeWindow(window.__byWin);}`)
+	b.wait(20*time.Second, "the closed window", `()=>auditTest.state.windows.size===0`)
+	b.waitFixture(20*time.Second, "the stop of the closed run", func(f *beyondBrowserFixtures) bool { return f.hasStop(runB) })
+	time.Sleep(500 * time.Millisecond)
+	polls := fx.pollCount(runB)
+	if polls < 1 {
+		t.Fatalf("Robinson: the closed run was never polled")
+	}
+	time.Sleep(2500 * time.Millisecond)
+	if got := fx.pollCount(runB); got != polls {
+		t.Fatalf("Robinson: the closed window went on polling: %d polls, then %d", polls, got)
+	}
+	b.check("Robinson closed")
+
+	// ---- 6. No model: the banner, no start, a refused cast ---------------------
+	fx.with(func(f *beyondBrowserFixtures) { f.unavailable = "no_model" })
+	b.open()
+	b.wait(30*time.Second, "the warning", fmt.Sprintf(`()=>{const n=document.querySelector('.by-banner-warn');return !!n&&n.textContent===%s&&n.getAttribute('role')==='status';}`, js(word("desktop.beyond_unavailable_no_model"))))
+	b.same("the facts without a model", `()=>JSON.stringify([...document.querySelectorAll('.by-fact')].map(n=>n.querySelector('.by-fact-label').textContent))`,
+		[]string{beyondBrowserFill(word("desktop.beyond_calls_left"), map[string]string{"count": strconv.Itoa(beyondBrowserCallsLeft)})})
+	b.card(word("desktop.beyond_home_stuhkreis_title"))
+	b.wait(20*time.Second, "the Stuhkreis view", `()=>!!document.querySelector('.by-stuhkreis')`)
+	b.wait(20*time.Second, "the cast", `()=>[...document.querySelectorAll('.by-seat-name')].filter(n=>n.textContent.trim()!=='').length===4`)
+	if !page.MustEval(`()=>document.querySelector('.by-stuhkreis .by-toolbar .by-btn-primary').disabled`).Bool() {
+		t.Fatal("Stuhkreis: the start button is enabled without a model")
+	}
+	fx.with(func(f *beyondBrowserFixtures) { f.enabled = false })
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn", word("desktop.beyond_stuhkreis_reshuffle"))
+	b.wait(20*time.Second, "the refusal", fmt.Sprintf(`()=>document.querySelector('.by-stuhkreis > .by-hint').textContent===%s`, js(word("desktop.beyond_error_forbidden"))))
+	b.clickText(".by-header .by-btn-ghost", word("desktop.beyond_back"))
+	b.wait(20*time.Second, "the start page", `()=>!!document.querySelector('.by-app[data-view="home"]')`)
+	b.card(word("desktop.beyond_home_robinson_title"))
+	b.wait(20*time.Second, "the Robinson view", `()=>!!document.querySelector('.by-robinson')`)
+	if !page.MustEval(fmt.Sprintf(`()=>{const bar=document.querySelector('.by-robinson .by-toolbar');const island=[...bar.querySelectorAll('.by-btn')].find(n=>n.textContent===%s);return bar.querySelector('.by-btn-primary').disabled&&!!island&&island.disabled;}`, js(word("desktop.beyond_robinson_new_island")))).Bool() {
+		t.Fatal("Robinson: a start is offered without a model")
+	}
+	b.shot("no-model-1280x800")
+	b.check("no model")
+
+	// ---- 7. The administrator's model box --------------------------------------
+	fx.with(func(f *beyondBrowserFixtures) { f.unavailable = ""; f.enabled = true; f.admin = true })
+	b.reopen()
+	b.wait(20*time.Second, "the model box", `()=>document.querySelectorAll('.by-model .by-select option').length===2`)
+	page.MustEval(`()=>{const s=document.querySelector('.by-model .by-select');s.value='openai';s.dispatchEvent(new Event('change'));}`)
+	if got := page.MustEval(`()=>document.querySelectorAll('#by-model-list option').length`).Int(); got != 2 {
+		t.Fatalf("model box: the list of the provider has %d entries, want 2", got)
+	}
+	page.MustElement(".by-model .by-input").MustInput(beyondBrowserChosenModel)
+	b.clickText(".by-model .by-btn", word("desktop.beyond_model_save"))
+	b.wait(20*time.Second, "the saved model", fmt.Sprintf(`()=>document.querySelector('.by-model .by-hint').textContent===%s`, js(word("desktop.beyond_model_saved"))))
+	b.waitFixture(20*time.Second, "the saved choice", func(f *beyondBrowserFixtures) bool { return len(f.puts()) == 1 })
+	puts := fx.puts()
+	if puts[0]["provider"] != beyondBrowserProvider || puts[0]["model"] != beyondBrowserChosenModel {
+		t.Fatalf("model box: the saved choice is %v", puts[0])
+	}
+	b.wait(20*time.Second, "the new model in the facts", fmt.Sprintf(`()=>{const v=document.querySelector('.by-fact .by-fact-value');return !!v&&v.textContent===%s;}`, js(beyondBrowserChosenModel)))
+	b.shot("admin-model-1280x800")
+	b.check("model box")
+
+	// ---- 8. Reduced motion: no typing, no animation queue ----------------------
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}}).Call(page); err != nil {
+		t.Fatalf("emulate the motion preference: %v", err)
+	}
+	fx.with(func(f *beyondBrowserFixtures) { f.turns = 1 })
+	b.reopen()
+	b.card(word("desktop.beyond_home_stuhkreis_title"))
+	b.wait(20*time.Second, "the Stuhkreis view", `()=>!!document.querySelector('.by-stuhkreis')`)
+	b.watch()
+	b.wait(20*time.Second, "the cast", `()=>[...document.querySelectorAll('.by-seat-name')].filter(n=>n.textContent.trim()!=='').length===4`)
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	b.wait(60*time.Second, "the reduced-motion discussion", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s&&document.querySelectorAll('.by-msg').length===1`, js(status("finished", "limit"))))
+	b.wait(10*time.Second, "the contribution", fmt.Sprintf(`()=>document.querySelector('.by-msg-text').textContent.length===%d`, full))
+	if !page.MustEval(fmt.Sprintf(`()=>window.__byTyped.length>0&&window.__byTyped.every(n=>n===%d)`, full)).Bool() {
+		t.Fatalf("Stuhkreis: the text was typed although the motion preference asks for none: %v", page.MustEval(`()=>JSON.stringify(window.__byTyped)`).Str())
+	}
+	b.clickText(".by-header .by-btn-ghost", word("desktop.beyond_back"))
+	b.wait(20*time.Second, "the start page", `()=>!!document.querySelector('.by-app[data-view="home"]')`)
+	b.card(word("desktop.beyond_home_robinson_title"))
+	b.wait(20*time.Second, "the Robinson view", `()=>!!document.querySelector('.by-robinson')`)
+	b.watch()
+	b.clickText(".by-robinson .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	scriptC := fx.script(beyondBrowserSeedC)
+	b.wait(120*time.Second, "the reduced-motion island", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(robinsonStatus("finished", "limit"))))
+	finalC := scriptC.stateAt(len(scriptC.steps))
+	b.wait(30*time.Second, "the final state", fmt.Sprintf(`()=>document.querySelector('.by-hud-time').textContent===%s&&document.querySelector('.by-hud-hand-items').textContent===%s`,
+		js(beyondBrowserClock(finalC.Clock)), js(fx.hand(t, finalC.Hand))))
+	if !page.MustEval(fmt.Sprintf(`()=>window.__byCaps.length>0&&window.__byCaps.every(t=>t===%s)`, js(word("desktop.beyond_robinson_waiting")))).Bool() {
+		t.Fatalf("Robinson: an animation ran although the motion preference asks for none: %s", page.MustEval(`()=>JSON.stringify(window.__byCaps)`).Str())
+	}
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "no-preference"}}}).Call(page); err != nil {
+		t.Fatalf("reset the motion preference: %v", err)
+	}
+	b.check("reduced motion")
+
+	// ---- 9. The narrow window --------------------------------------------------
+	page.MustSetViewport(900, 620, 1, false)
+	page.MustEval(`()=>auditTest.refreshSpacesForViewport()`)
+	fx.with(func(f *beyondBrowserFixtures) { f.turns = 2 })
+	b.reopen()
+	if !page.MustEval(`()=>{const r=document.querySelector('.by-app').getBoundingClientRect();return r.width>=860&&r.right<=window.innerWidth+1&&document.documentElement.scrollWidth<=window.innerWidth+1;}`).Bool() {
+		t.Fatalf("narrow window: the start page does not fit: %s", b.dump())
+	}
+	b.shot("home-900x620")
+	b.card(word("desktop.beyond_home_stuhkreis_title"))
+	b.wait(20*time.Second, "the Stuhkreis view", `()=>!!document.querySelector('.by-stuhkreis')`)
+	b.watch()
+	b.wait(20*time.Second, "the cast", `()=>[...document.querySelectorAll('.by-seat-name')].filter(n=>n.textContent.trim()!=='').length===4`)
+	if !page.MustEval(`()=>{const seats=[...document.querySelectorAll('.by-seat')];return seats.length===4&&seats.every(s=>{const r=s.getBoundingClientRect();return r.width>=60&&r.left>=0&&r.right<=window.innerWidth+1;});}`).Bool() {
+		t.Fatalf("narrow window: the seats do not fit: %s", b.dump())
+	}
+	b.clickText(".by-stuhkreis .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	b.wait(60*time.Second, "the first contribution", fmt.Sprintf(`()=>document.querySelectorAll('.by-msg').length>=1&&document.querySelector('.by-msg-text').textContent.length===%d`, full))
+	if !page.MustEval(`()=>{const c=document.querySelector('.by-chat');const r=c.getBoundingClientRect();return r.height>=80&&r.bottom<=window.innerHeight+1;}`).Bool() {
+		t.Fatalf("narrow window: the chat is squeezed out: %s", b.dump())
+	}
+	b.shot("stuhkreis-900x620")
+	b.clickText(".by-header .by-btn-ghost", word("desktop.beyond_back"))
+	b.wait(20*time.Second, "the start page", `()=>!!document.querySelector('.by-app[data-view="home"]')`)
+	b.card(word("desktop.beyond_home_robinson_title"))
+	b.wait(20*time.Second, "the Robinson view", `()=>!!document.querySelector('.by-robinson')`)
+	b.watch()
+	b.clickText(".by-robinson .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
+	b.wait(40*time.Second, "the island", `()=>document.querySelector('.by-hint.by-idle').hidden&&document.querySelector('.by-hud-time').textContent!==''`)
+	if !page.MustEval(`()=>{const c=document.querySelector('canvas.by-canvas');const r=c.getBoundingClientRect();return r.width>=300&&r.height>=200&&r.right<=window.innerWidth+1&&document.documentElement.scrollWidth<=window.innerWidth+1;}`).Bool() {
+		t.Fatalf("narrow window: the island does not fit: %s; canvas: %s", b.dump(),
+			page.MustEval(`()=>{const c=document.querySelector('canvas.by-canvas');const r=c.getBoundingClientRect();const s=document.querySelector('.by-side').getBoundingClientRect();const m=document.querySelector('.by-robin-main').getBoundingClientRect();const h=document.querySelector('.by-hud').getBoundingClientRect();return JSON.stringify({canvas:[Math.round(r.width),Math.round(r.height),Math.round(r.top),Math.round(r.bottom)],side:[Math.round(s.width),Math.round(s.height),Math.round(s.top),Math.round(s.bottom)],main:[Math.round(m.width),Math.round(m.height)],hud:[Math.round(h.width),Math.round(h.height)],inner:[window.innerWidth,window.innerHeight],scroll:document.documentElement.scrollWidth});}`).Str())
+	}
+	b.shot("robinson-900x620")
+	b.check("narrow window")
+
+	// ---- 10. Nothing reached the fixture that it does not know -----------------
+	if unknown := fx.unknownPaths(); len(unknown) > 0 {
+		t.Fatalf("the app called endpoints the server does not have: %v", unknown)
+	}
+	b.check("everything")
+}

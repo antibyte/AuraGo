@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "tool": "Codex CLI image generation",
+ "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+ "files": [
+  {
+   "file": "agent.webp",
+   "sha256": "874d3bb48345f8d376fe9e09ef5a8668547b68972a76150fd64ae4e9759d1573",
+   "bytes": 98600,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game sprite sheet for a top-down island survival game\nPrimary request: a 4x4 sprite sheet grid of one small castaway character seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline.\nGrid: exactly 4 columns and 4 rows, 16 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nRows: row 1 facing down, row 2 facing up, row 3 facing left, row 4 facing right.\nColumns: column 1 standing, column 2 walk step A, column 3 walk step B, column 4 working (bending forward with a small tool).\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground shadow outside the figure.\nConstraints: identical character design in all 16 cells, same scale in every cell, figure centered in its cell, nothing cut off at cell edges.",
+   "tool": "Codex CLI image generation",
+   "source": "agent.png",
+   "sourceSha256": "4c9f9e3700554712cb7e0ffd52290648357c8183601975a42dc4bdc1fe06c5de",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "agent-actions.webp",
+   "sha256": "f2a51b79a4734a45651d9d931a2842c830754b17b4b4ac731e02f36876f2480d",
+   "bytes": 45740,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game sprite sheet for a top-down island survival game\nPrimary request: a 3x2 sprite sheet grid of the same small castaway character (shaggy brown hair, short beard, torn cream tank top, ragged brown shorts, bandage wraps on forearms, barefoot, chibi proportions, flat cel-shaded game art with a clean dark outline) seen from a 3/4 top-down view, performing six different actions.\nGrid: exactly 3 columns and 2 rows, 6 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: digging with a shovel, throwing an object forward, carrying a bundle of sticks in both arms.\nRow 2, left to right: kneeling and lighting a small fire with a lighter, sleeping curled up on the ground, drinking from an open coconut.\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground shadow outside the figure.\nConstraints: identical character design and same scale in all 6 cells, one figure per cell, figure centered in its cell, nothing cut off at cell edges.",
+   "tool": "Codex CLI image generation",
+   "source": "agent-actions.png",
+   "sourceSha256": "4a9b64a4130503aa416be5401a784a3da357d4a5bd807a2ecd74f0982879c54c",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "objects.webp",
+   "sha256": "7195e6f2edfbece1f8e68572688910643757c811129e93c666658db8bb44adcf",
+   "bytes": 66668,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game item sprite sheet for a top-down island survival game\nPrimary request: a 4x3 sprite sheet grid of twelve small island items as single game icons, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.\nGrid: exactly 4 columns and 3 rows, 12 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: a grey rounded stone, a thin brown stick, a weathered pale driftwood branch, a whole brown coconut.\nRow 2, left to right: a coconut cracked open showing white flesh, a green palm frond, a coiled green vine, a small pink spiral seashell.\nRow 3, left to right: a small red crab, a silver fish, a cluster of red berries with two green leaves, a brown mushroom with a pale stem.\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground shadow outside the object.\nConstraints: exactly one item per cell, item centered in its cell, each item fully inside its cell with empty margin, consistent scale across all twelve items.",
+   "tool": "Codex CLI image generation",
+   "source": "objects.png",
+   "sourceSha256": "35cb046b0f585da544236186db9d332073ec5992629d60914102ab98fae3b81f",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "fire.webp",
+   "sha256": "ef6bc3fff08e99748307ed12a015b41c0cecf7e9ba980c8b7edc31c09192ffec",
+   "bytes": 16860,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game animation frames for a top-down island survival game\nPrimary request: a 4x1 sprite sheet row of four consecutive frames of a small campfire flame, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, orange and yellow flame with a few rising sparks.\nGrid: exactly 4 columns and 1 row, 4 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nFrames: frame 1 small low flame, frame 2 taller flame leaning left, frame 3 tall flame with a spark, frame 4 medium flame leaning right; the four frames must loop smoothly.\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground, no logs, no stones.\nConstraints: one flame per cell, flame centered in its cell, same scale in all four cells, nothing cut off at cell edges.",
+   "tool": "Codex CLI image generation",
+   "source": "fire.png",
+   "sourceSha256": "5c28a391428e77230f8dd08ebafa801bc4fb03ff7028cfd82b92ce979c1c5cf7",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a24d39-882f-73c3-899b-f75f403eb1bf"
+  },
+  {
+   "file": "builds.webp",
+   "sha256": "3e1d3a652133e2f037b7f3fd4c29ae3adaacaccf0abcd437c666b0919d2143bf",
+   "bytes": 24306,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game building sprite sheet for a top-down island survival game\nPrimary request: a 3x1 sprite sheet row of three small camp structures, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.\nGrid: exactly 3 columns and 1 row, 3 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nLeft to right: a ring of grey stones with crossed logs (unlit campfire base), a neat pile of brown sticks and driftwood, a simple lean-to shelter made of green palm fronds and two wooden poles.\nBackground: the picture is a PNG with an alpha channel and the area around the three structures is completely empty: every pixel that does not belong to a structure has alpha exactly 0. Do not paint any backdrop at all: no colour fill, no gradient, no vignette, no floor, no table, no paper, no checkerboard pattern, and nothing underneath or behind the structures.\nConstraints: exactly one structure per cell, structure centered in its cell, same scale across the three cells, nothing cut off at cell edges, each structure fully inside its own cell with empty margin on all four sides.",
+   "tool": "Codex CLI image generation",
+   "source": "builds.png",
+   "sourceSha256": "ce43ab5825f032130abb7a4bd084f8967bb7d5fe7076a6b7b20a4d44be6a05ce",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a24d3c-4aeb-73c0-9612-574c94594795"
+  },
+  {
+   "file": "deco.webp",
+   "sha256": "1d8fbdcb91add515c26d08016e1e545be5d4bb6dbe02b4fad20eb40597d60249",
+   "bytes": 60892,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game decoration sprite sheet for a top-down island survival game\nPrimary request: a 3x2 sprite sheet grid of six island decorations, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.\nGrid: exactly 3 columns and 2 rows, 6 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: a tall palm tree with a curved trunk and green fronds, a round green bush, a large grey boulder.\nRow 2, left to right: a tuft of tall green grass, a weathered driftwood log, a small cluster of yellow and pink flowers.\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground shadow outside the object.\nConstraints: exactly one decoration per cell, decoration centered in its cell, same scale across the six cells, nothing cut off at cell edges.",
+   "tool": "Codex CLI image generation",
+   "source": "deco.png",
+   "sourceSha256": "3b71124bc56faf33263bac6d70c630b0283109e0ca879d51745da21a108cc9bd",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a24d39-8880-7252-9c2e-b375d449e226"
+  },
+  {
+   "file": "terrain.webp",
+   "sha256": "b1d77faab4eb025dcaab5df7c6d71f99136cba963b54c3acc91d4c5f224f0e14",
+   "bytes": 62586,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game terrain tiles for a top-down island survival game\nPrimary request: a 4x2 grid of eight square terrain tiles seen directly from above, painterly flat game art with soft hand-painted texture and no outlines.\nGrid: exactly 4 columns and 2 rows, 8 equal square tiles, no gutters, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: deep ocean water (dark blue with soft wave shapes), shallow lagoon water (light turquoise), beach sand (pale warm sand with fine grains), grass (fresh green meadow).\nRow 2, left to right: jungle floor (dark green with leaf litter), bare rock (grey stone with cracks), cliff rock (dark grey vertical rock face with strong shadows), spring pool (clear blue water with a stone rim).\nBackground: none. Every tile is opaque and fills its whole square edge to edge; no transparency anywhere in the image.\nConstraints: each tile is a uniform texture without objects, characters, plants or shadows cast from outside; the eight tiles have the same painterly style and brightness.",
+   "tool": "Codex CLI image generation",
+   "source": "terrain.png",
+   "sourceSha256": "27fafb3c68e1ae2ab0600175dbb03266282c240b35699764f9e14d943b05d464",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
+  },
+  {
+   "file": "logo.webp",
+   "sha256": "7d6426fbbd5f9b77a1a3fe2977bc099b3033777a9415a12b2a75d261a5302089",
+   "bytes": 184752,
+   "prompt": "Use case: logo-brand\nAsset type: emblem for a desktop app that hosts playful AI experiments\nPrimary request: a single emblem mark on a fully transparent background: a small tropical island with a palm tree and a lit campfire, drawn inside an open circle that is broken at the top right, flat vector-style game art with a clean dark outline, warm saturated palette.\nComposition/framing: centered, square, the mark fills about 80 percent of the canvas.\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no frame, no border.\nText: none. Do not draw any letters, words or numbers.\nConstraints: one emblem only, no characters, no shadow outside the silhouette, nothing cut off at the canvas edge.",
+   "tool": "Codex CLI image generation",
+   "source": "logo.png",
+   "sourceSha256": "e7c20c8b75a9705b0aff4ae9d9858102dd7cdff6c9002792cd5173e667cf17ac",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a24d3b-862d-7ee2-9adc-2e9f07e9cef1"
+  },
+  {
+   "file": "icon.webp",
+   "sha256": "49014f0a2871a1db4dd06751d9413edb11bd6b962e3ad97eb974249c7f616786",
+   "bytes": 39916,
+   "prompt": "Use case: logo-brand\nAsset type: app icon for a desktop app that hosts playful AI experiments\nPrimary request: a single app icon on a fully transparent background: a small tropical island with a palm tree and a lit campfire inside a rounded dark-teal badge, flat vector-style game art with a clean dark outline, warm saturated palette.\nComposition/framing: centered, square, the badge fills about 85 percent of the canvas.\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no frame.\nText: none. Do not draw any letters, words or numbers.\nConstraints: one icon only, no characters, no drop shadow outside the badge, nothing cut off at the canvas edge.",
+   "tool": "Codex CLI image generation",
+   "source": "icon.png",
+   "sourceSha256": "d7cedf6917cd9649c61ea44ade792f00acbd6af0b4230ac185e3bb99158a108a",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a24d3b-9981-73b1-ad8d-36a78d423989"
+  },
+  {
+   "file": "stuhkreis-bg.webp",
+   "sha256": "bca850fc7764341ce36a09bf89832e858c4d0702c8a2f9f932dfefe8d18fb062",
+   "bytes": 72296,
+   "prompt": "Use case: illustration-story\nAsset type: header background of a desktop app where four AI personas talk in a circle\nPrimary request: a calm, atmospheric illustration of four empty wooden chairs standing in a circle on a wooden floor in a dim room, seen from a slightly elevated angle, warm lamp light from above, soft shadows, painterly game art, muted warm palette.\nComposition/framing: wide landscape, the circle of chairs is centered and leaves empty space at the top and bottom.\nText: none. Do not draw any letters, words or numbers.\nConstraints: no people, no characters, no animals, no screens, no windows; the picture is opaque and fills the whole canvas edge to edge.",
+   "tool": "Codex CLI image generation",
+   "source": "stuhkreis-bg.png",
+   "sourceSha256": "7e993d162452d13ec1cddccba7d0f4ba0f0fefdfff8d787f0f37b10e2e7e57ef",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a24d3b-ae2d-7f52-a3a4-de3cd702d7da"
+  }
+ ]
+}

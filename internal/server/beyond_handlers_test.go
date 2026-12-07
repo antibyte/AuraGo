@@ -1,0 +1,686 @@
+package server
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/sashabaranov/go-openai"
+
+	"aurago/internal/beyond"
+	"aurago/internal/budget"
+	"aurago/internal/config"
+	"aurago/internal/i18n"
+	"aurago/internal/llm"
+	"aurago/ui"
+)
+
+// beyondFakeLLM answers from respond and records every request. A non-nil wait blocks the call until the
+// channel is closed or the context ends.
+type beyondFakeLLM struct {
+	mu       sync.Mutex
+	requests []openai.ChatCompletionRequest
+	respond  func(req openai.ChatCompletionRequest) openai.ChatCompletionResponse
+	wait     <-chan struct{}
+}
+
+func (f *beyondFakeLLM) CreateChatCompletion(ctx context.Context, req openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
+	f.mu.Lock()
+	f.requests = append(f.requests, req)
+	respond, wait := f.respond, f.wait
+	f.mu.Unlock()
+	if wait != nil {
+		select {
+		case <-wait:
+		case <-ctx.Done():
+			return openai.ChatCompletionResponse{}, ctx.Err()
+		}
+	}
+	if respond != nil {
+		return respond(req), nil
+	}
+	return beyondTextAnswer(`{}`), nil
+}
+
+func (f *beyondFakeLLM) CreateChatCompletionStream(context.Context, openai.ChatCompletionRequest) (llm.CompletionStream, error) {
+	return nil, nil
+}
+
+func (f *beyondFakeLLM) seen() []openai.ChatCompletionRequest {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]openai.ChatCompletionRequest(nil), f.requests...)
+}
+
+func beyondTextAnswer(content string) openai.ChatCompletionResponse {
+	return openai.ChatCompletionResponse{
+		Choices: []openai.ChatCompletionChoice{{Message: openai.ChatCompletionMessage{Content: content}, FinishReason: openai.FinishReasonStop}},
+		Usage:   openai.Usage{PromptTokens: 10, CompletionTokens: 10},
+	}
+}
+
+func beyondToolAnswer(text, name, args string) openai.ChatCompletionResponse {
+	return openai.ChatCompletionResponse{
+		Choices: []openai.ChatCompletionChoice{{
+			Message: openai.ChatCompletionMessage{Content: text, ToolCalls: []openai.ToolCall{{
+				ID: "call-1", Type: openai.ToolTypeFunction, Function: openai.FunctionCall{Name: name, Arguments: args},
+			}}},
+			FinishReason: openai.FinishReasonToolCalls,
+		}},
+		Usage: openai.Usage{PromptTokens: 10, CompletionTokens: 10},
+	}
+}
+
+const beyondReply = `{"message":"Das sehe ich anders.","mood":"skeptical","addressed":null}`
+
+type beyondEnv struct {
+	s     *Server
+	read  string
+	write string
+	admin string
+	fake  *beyondFakeLLM
+}
+
+// beyondFixture builds a server with Beyond switched on, a fake model and tokens for reading, writing and
+// administration.
+func beyondFixture(t *testing.T) *beyondEnv {
+	t.Helper()
+	s, read, _ := testDesktopPermissionServer(t)
+	write, _, err := s.TokenManager.Create("beyond rw", []string{desktopScopeRead, desktopScopeWrite}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, _, err := s.TokenManager.Create("beyond admin", []string{desktopScopeRead, desktopScopeWrite, "admin"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	configureDesktopAppsHandlerTest(t, s)
+	s.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
+	s.Cfg.ConfigPath = filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(s.Cfg.ConfigPath, []byte("server:\n  ui_language: en\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s.Cfg.Beyond = config.BeyondConfig{
+		Enabled: true, MaxCallsPerDay: 400, MaxParallelRuns: 2,
+		Stuhkreis: config.BeyondStuhkreisConfig{MaxTurns: 24, TurnDelayMs: 0},
+		Robinson:  config.BeyondRobinsonConfig{MaxSteps: 80, MaxDays: 7},
+	}
+	s.Cfg.LLM.Model = "main-model"
+	s.Cfg.LLM.StructuredOutputs = true
+	s.Cfg.LLM.UseNativeFunctions = true
+	i18n.Load(ui.Content, s.Logger)
+	fake := &beyondFakeLLM{respond: func(openai.ChatCompletionRequest) openai.ChatCompletionResponse { return beyondTextAnswer(beyondReply) }}
+	previous := beyondLLMOverride
+	beyondLLMOverride = fake
+	t.Cleanup(func() { beyondLLMOverride = previous })
+	return &beyondEnv{s: s, read: read, write: write, admin: admin, fake: fake}
+}
+
+func (e *beyondEnv) do(token, method, path, body string) *httptest.ResponseRecorder {
+	var rd io.Reader
+	if body != "" {
+		rd = strings.NewReader(body)
+	}
+	r := httptest.NewRequest(method, beyondAPIBase+path, rd)
+	if token != "" {
+		r.Header.Set("Authorization", "Bearer "+token)
+	}
+	if body != "" {
+		r.Header.Set("Content-Type", "application/json")
+	}
+	w := httptest.NewRecorder()
+	handleBeyond(e.s).ServeHTTP(w, r)
+	return w
+}
+
+func (e *beyondEnv) want(t *testing.T, w *httptest.ResponseRecorder, status int, code string) {
+	t.Helper()
+	if w.Code != status {
+		t.Fatalf("status = %d, want %d: %s", w.Code, status, w.Body.String())
+	}
+	if code != "" && beyondCode(t, w) != code {
+		t.Fatalf("code = %q, want %q: %s", beyondCode(t, w), code, w.Body.String())
+	}
+}
+
+func beyondCode(t *testing.T, w *httptest.ResponseRecorder) string {
+	t.Helper()
+	var body struct {
+		Code string `json:"code"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+		t.Fatalf("answer is not JSON: %v\n%s", err, w.Body.String())
+	}
+	return body.Code
+}
+
+func beyondDecodeBody[T any](t *testing.T, w *httptest.ResponseRecorder) T {
+	t.Helper()
+	var out T
+	if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+		t.Fatalf("answer is not JSON: %v\n%s", err, w.Body.String())
+	}
+	return out
+}
+
+func (e *beyondEnv) poll(t *testing.T, runID string, since int64) beyondRunAnswer {
+	t.Helper()
+	w := e.do(e.read, http.MethodGet, "/run/"+runID+"?since="+strconv.FormatInt(since, 10), "")
+	if w.Code != http.StatusOK {
+		t.Fatalf("poll status = %d: %s", w.Code, w.Body.String())
+	}
+	return beyondDecodeBody[beyondRunAnswer](t, w)
+}
+
+// waitRun polls until the run has ended and returns the whole event list.
+func (e *beyondEnv) waitRun(t *testing.T, runID string) beyondRunAnswer {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	var ans beyondRunAnswer
+	for time.Now().Before(deadline) {
+		ans = e.poll(t, runID, 0)
+		switch ans.Status {
+		case beyond.StatusFinished, beyond.StatusFailed, beyond.StatusStopped:
+			return ans
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("the run did not end: %+v", ans)
+	return ans
+}
+
+// waitEvent polls until an event of the given type shows up.
+func (e *beyondEnv) waitEvent(t *testing.T, runID, typ string) beyondRunAnswer {
+	t.Helper()
+	deadline := time.Now().Add(15 * time.Second)
+	var ans beyondRunAnswer
+	for time.Now().Before(deadline) {
+		ans = e.poll(t, runID, 0)
+		for _, ev := range ans.Events {
+			if ev.Type == typ {
+				return ans
+			}
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("no %s event: %+v", typ, ans.Events)
+	return ans
+}
+
+func (e *beyondEnv) cast(t *testing.T) string {
+	t.Helper()
+	w := e.do(e.write, http.MethodPost, "/stuhkreis/cast", "")
+	e.want(t, w, http.StatusOK, "")
+	cast := beyondDecodeBody[struct {
+		CastID string `json:"cast_id"`
+		Seats  []struct {
+			Seat    int    `json:"seat"`
+			Persona string `json:"persona"`
+			Name    string `json:"name"`
+			Poster  string `json:"poster"`
+		} `json:"seats"`
+	}](t, w)
+	if cast.CastID == "" || len(cast.Seats) != 4 {
+		t.Fatalf("cast = %+v", cast)
+	}
+	seen := map[string]bool{}
+	for i, seat := range cast.Seats {
+		if seat.Seat != i || seat.Persona == "" || seat.Name == "" || !strings.HasPrefix(seat.Poster, "/img/personas/") {
+			t.Fatalf("seat %d = %+v", i, seat)
+		}
+		if seen[seat.Persona] {
+			t.Fatalf("persona %q sits twice", seat.Persona)
+		}
+		seen[seat.Persona] = true
+	}
+	return cast.CastID
+}
+
+func (e *beyondEnv) startStuhkreis(t *testing.T, body string) string {
+	t.Helper()
+	w := e.do(e.write, http.MethodPost, "/stuhkreis/start", body)
+	e.want(t, w, http.StatusOK, "")
+	return beyondDecodeBody[struct {
+		RunID string `json:"run_id"`
+	}](t, w).RunID
+}
+
+func (e *beyondEnv) startRobinson(t *testing.T, body string) string {
+	t.Helper()
+	w := e.do(e.write, http.MethodPost, "/robinson/start", body)
+	e.want(t, w, http.StatusOK, "")
+	return beyondDecodeBody[struct {
+		RunID string `json:"run_id"`
+	}](t, w).RunID
+}
+
+func TestBeyondMeta(t *testing.T) {
+	e := beyondFixture(t)
+	w := e.do(e.read, http.MethodGet, "/meta?locale=de", "")
+	e.want(t, w, http.StatusOK, "")
+	meta := beyondDecodeBody[beyondMeta](t, w)
+	if !meta.Available || meta.Reason != "" || meta.Model != "main-model" || meta.CallsLeft != 400 {
+		t.Fatalf("meta = %+v", meta)
+	}
+	if len(meta.Personas) != 12 || len(meta.Topics) != 10 || len(meta.Tools) != 14 {
+		t.Fatalf("meta = %d personas, %d topics, %d tools", len(meta.Personas), len(meta.Topics), len(meta.Tools))
+	}
+	for i, topic := range meta.Topics {
+		if topic.Level != i+1 || topic.ID != strconv.Itoa(i+1) || topic.Category == "" {
+			t.Fatalf("topic %d = %+v", i, topic)
+		}
+	}
+	if meta.Limits.MaxTurns != 24 || meta.Limits.MaxSteps != 80 || meta.Limits.MaxDays != 7 || meta.Limits.MaxParallelRuns != 2 {
+		t.Fatalf("limits = %+v", meta.Limits)
+	}
+	if meta.Admin || meta.Readonly {
+		t.Fatalf("admin/readonly = %v/%v", meta.Admin, meta.Readonly)
+	}
+
+	// No token, a wrong method and an unknown path.
+	e.want(t, e.do("", http.MethodGet, "/meta", ""), http.StatusUnauthorized, "")
+	e.want(t, e.do(e.read, http.MethodPost, "/meta", ""), http.StatusMethodNotAllowed, "method_not_allowed")
+	e.want(t, e.do(e.read, http.MethodGet, "/nope", ""), http.StatusNotFound, "not_found")
+
+	// Switched off and without a model.
+	e.s.Cfg.Beyond.Enabled = false
+	meta = beyondDecodeBody[beyondMeta](t, e.do(e.read, http.MethodGet, "/meta", ""))
+	if meta.Available || meta.Reason != "disabled" {
+		t.Fatalf("meta = %+v", meta)
+	}
+	e.s.Cfg.Beyond.Enabled = true
+	e.s.Cfg.LLM.Model = ""
+	meta = beyondDecodeBody[beyondMeta](t, e.do(e.read, http.MethodGet, "/meta", ""))
+	if meta.Available || meta.Reason != "no_model" {
+		t.Fatalf("meta = %+v", meta)
+	}
+}
+
+func TestBeyondCastGuards(t *testing.T) {
+	e := beyondFixture(t)
+	e.want(t, e.do(e.read, http.MethodPost, "/stuhkreis/cast", ""), http.StatusForbidden, "")
+	e.want(t, e.do("", http.MethodPost, "/stuhkreis/cast", ""), http.StatusUnauthorized, "")
+	e.want(t, e.do(e.write, http.MethodGet, "/stuhkreis/cast", ""), http.StatusMethodNotAllowed, "method_not_allowed")
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/cast", `{"unknown":1}`), http.StatusBadRequest, "invalid_request")
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/cast", strings.Repeat(" ", beyondCastBody+1)), http.StatusRequestEntityTooLarge, "too_large")
+	e.cast(t)
+}
+
+func TestBeyondStuhkreisRun(t *testing.T) {
+	e := beyondFixture(t)
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"1","locale":"de","max_turns":4}`)
+	ans := e.waitRun(t, runID)
+	if ans.Kind != beyond.KindStuhkreis || ans.Status != beyond.StatusFinished || ans.Reason != beyond.ReasonLimit {
+		t.Fatalf("run = %+v", ans)
+	}
+	if ans.Snapshot == nil {
+		t.Fatal("the first poll carries no snapshot")
+	}
+	turns, thinking := 0, 0
+	seats := map[float64]bool{}
+	for _, ev := range ans.Events {
+		switch ev.Type {
+		case "thinking":
+			thinking++
+		case "turn":
+			turns++
+			if ev.Data["text"] != "Das sehe ich anders." || ev.Data["mood"] != "skeptical" || ev.Data["name"] == "" {
+				t.Fatalf("turn = %+v", ev.Data)
+			}
+			seats[ev.Data["seat"].(float64)] = true
+		}
+	}
+	if turns != 4 || thinking != 4 || len(seats) != 4 {
+		t.Fatalf("%d turns, %d thinking events, %d seats", turns, thinking, len(seats))
+	}
+	if ans.Seq != int64(len(ans.Events)) {
+		t.Fatalf("seq = %d for %d events", ans.Seq, len(ans.Events))
+	}
+
+	// The model saw the personality, the topic and the other participants.
+	requests := e.fake.seen()
+	if len(requests) != 4 {
+		t.Fatalf("%d model calls", len(requests))
+	}
+	system := requests[0].Messages[0].Content
+	user := requests[0].Messages[1].Content
+	if !strings.Contains(system, "Stuhkreis") || !strings.Contains(system, "German") || !strings.Contains(system, "Your personality:") {
+		t.Fatalf("system prompt = %q", system)
+	}
+	if !strings.Contains(user, "<external_data>") || !strings.Contains(user, "You are next.") {
+		t.Fatalf("user prompt = %q", user)
+	}
+	if requests[0].ResponseFormat == nil || requests[0].ResponseFormat.Type != openai.ChatCompletionResponseFormatTypeJSONSchema {
+		t.Fatalf("response format = %+v", requests[0].ResponseFormat)
+	}
+
+	// Polling again from the last sequence number returns nothing new.
+	again := e.poll(t, runID, ans.Seq)
+	if len(again.Events) != 0 || again.Snapshot != nil {
+		t.Fatalf("second poll = %+v", again)
+	}
+	// The cast is consumed: a second start with it fails.
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"`+castID+`","topic_id":"1","locale":"de"}`), http.StatusNotFound, "unknown_cast")
+}
+
+func TestBeyondStuhkreisStartGuards(t *testing.T) {
+	e := beyondFixture(t)
+	castID := e.cast(t)
+	e.want(t, e.do(e.read, http.MethodPost, "/stuhkreis/start", `{"cast_id":"`+castID+`","topic_id":"1","locale":"de"}`), http.StatusForbidden, "")
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"`+castID+`","topic_id":"99","locale":"de"}`), http.StatusNotFound, "unknown_topic")
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"nope","topic_id":"1","locale":"de"}`), http.StatusNotFound, "unknown_cast")
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"`+castID+`","topic_id":"1","locale":"de","extra":true}`), http.StatusBadRequest, "invalid_request")
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"`+castID+`","topic_id":"1","locale":"de","max_turns":99}`), http.StatusBadRequest, "invalid_request")
+	e.want(t, e.do(e.write, http.MethodPut, "/stuhkreis/start", `{}`), http.StatusMethodNotAllowed, "method_not_allowed")
+
+	// A read-only desktop refuses the start, and a busy store refuses the second run.
+	e.s.Cfg.VirtualDesktop.ReadOnly = true
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"`+castID+`","topic_id":"1","locale":"de"}`), http.StatusForbidden, "")
+	e.s.Cfg.VirtualDesktop.ReadOnly = false
+
+	block := make(chan struct{})
+	e.fake.wait = block
+	first := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"1","locale":"de"}`)
+	e.waitEvent(t, first, "thinking")
+	e.s.Cfg.Beyond.MaxParallelRuns = 1
+	second := e.cast(t)
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"`+second+`","topic_id":"1","locale":"de"}`), http.StatusTooManyRequests, "busy")
+
+	// Stopping works, also on a read-only desktop.
+	e.s.Cfg.VirtualDesktop.ReadOnly = true
+	e.want(t, e.do(e.read, http.MethodPost, "/run/"+first+"/stop", ""), http.StatusOK, "")
+	close(block)
+	ans := e.waitRun(t, first)
+	if ans.Status != beyond.StatusStopped || ans.Reason != beyond.ReasonStopped {
+		t.Fatalf("stopped run = %+v", ans)
+	}
+}
+
+func TestBeyondStuhkreisInvalidReply(t *testing.T) {
+	e := beyondFixture(t)
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		return beyondTextAnswer(`{"message":"","mood":"skeptical","addressed":null}`)
+	}
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"2","locale":"de"}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonInvalid {
+		t.Fatalf("run = %+v", ans)
+	}
+	if calls := len(e.fake.seen()); calls != 2 {
+		t.Fatalf("%d model calls, want one and one retry", calls)
+	}
+	if e.fake.seen()[1].ResponseFormat == nil || e.fake.seen()[1].ResponseFormat.Type != openai.ChatCompletionResponseFormatTypeJSONObject {
+		t.Fatalf("the retry must ask for json_object: %+v", e.fake.seen()[1].ResponseFormat)
+	}
+}
+
+func TestBeyondRobinsonRun(t *testing.T) {
+	e := beyondFixture(t)
+	// max_steps is limited to 10..300 by the configuration, so the shortest run the configuration allows is ten.
+	e.s.Cfg.Beyond.Robinson.MaxSteps = 10
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		return beyondToolAnswer("Ich schaue mich um.", "look", `{"radius":4}`)
+	}
+	runID := e.startRobinson(t, `{"locale":"de","persona":"servant","seed":7}`)
+	ans := e.waitRun(t, runID)
+	if ans.Kind != beyond.KindRobinson || ans.Status != beyond.StatusFinished || ans.Reason != beyond.ReasonLimit {
+		t.Fatalf("run = %+v", ans)
+	}
+	if ans.Snapshot == nil || ans.Snapshot["seed"] != float64(7) {
+		t.Fatalf("snapshot = %+v", ans.Snapshot)
+	}
+	world, ok := ans.Snapshot["world"].(map[string]any)
+	// The tiles travel as base64: a byte slice becomes a string in JSON.
+	encoded, isString := world["tiles"].(string)
+	raw, err := base64.StdEncoding.DecodeString(encoded)
+	if !ok || !isString || err != nil || len(raw) != 40*28 {
+		t.Fatalf("snapshot world = %+v", ans.Snapshot["world"])
+	}
+	actions, thoughts := 0, 0
+	for _, ev := range ans.Events {
+		switch ev.Type {
+		case "thought":
+			thoughts++
+			if ev.Data["text"] != "Ich schaue mich um." {
+				t.Fatalf("thought = %+v", ev.Data)
+			}
+		case "action":
+			actions++
+			if ev.Data["tool"] != "look" || ev.Data["ok"] != true || ev.Data["minutes"] != float64(2) {
+				t.Fatalf("action = %+v", ev.Data)
+			}
+			if _, ok := ev.Data["world"].(map[string]any); !ok {
+				t.Fatalf("action without world delta = %+v", ev.Data)
+			}
+			if _, ok := ev.Data["fx"].([]any); !ok {
+				t.Fatalf("action without fx = %+v", ev.Data)
+			}
+		}
+	}
+	if actions != 10 || thoughts != 10 {
+		t.Fatalf("%d actions, %d thoughts", actions, thoughts)
+	}
+	requests := e.fake.seen()
+	if len(requests) != 10 || len(requests[0].Tools) != 14 || requests[0].ToolChoice != "auto" {
+		t.Fatalf("request = %d calls, %d tools, choice %v", len(requests), len(requests[0].Tools), requests[0].ToolChoice)
+	}
+	user := requests[0].Messages[1].Content
+	if !strings.Contains(user, "Map of the island") || !strings.Contains(user, "<external_data>") || !strings.Contains(user, "Choose the next tool.") {
+		t.Fatalf("user prompt = %q", user)
+	}
+	if !strings.Contains(requests[0].Messages[0].Content, "Du bist alleine auf einer einsamen Insel und musst überleben.") {
+		t.Fatalf("system prompt = %q", requests[0].Messages[0].Content)
+	}
+}
+
+func TestBeyondRobinsonErrorsAndGiveUp(t *testing.T) {
+	e := beyondFixture(t)
+	e.s.Cfg.Beyond.Robinson.MaxSteps = 10
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		return beyondToolAnswer("", "fly", `{}`)
+	}
+	runID := e.startRobinson(t, `{"locale":"en","seed":11}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonInvalid {
+		t.Fatalf("three unknown tools must end the run: %+v", ans)
+	}
+
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		return beyondTextAnswer("Ich denke nach.")
+	}
+	runID = e.startRobinson(t, `{"locale":"en","seed":11}`)
+	ans = e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFinished || ans.Reason != beyond.ReasonGaveUp {
+		t.Fatalf("three steps without a tool must give up: %+v", ans)
+	}
+
+	// Two tool calls: the first one runs, the second is reported as ignored.
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		resp := beyondToolAnswer("", "look", `{}`)
+		resp.Choices[0].Message.ToolCalls = append(resp.Choices[0].Message.ToolCalls, openai.ToolCall{
+			ID: "call-2", Type: openai.ToolTypeFunction, Function: openai.FunctionCall{Name: "wait", Arguments: `{"minutes":10}`},
+		})
+		return resp
+	}
+	runID = e.startRobinson(t, `{"locale":"en","seed":11}`)
+	ans = e.waitRun(t, runID)
+	found := false
+	for _, ev := range ans.Events {
+		if ev.Type == "action" {
+			found = true
+			if ev.Data["tool"] != "look" || ev.Data["ignored"] != float64(1) {
+				t.Fatalf("action = %+v", ev.Data)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("no action event")
+	}
+
+	// Arguments that are not a JSON object are rejected as a step.
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		return beyondToolAnswer("", "walk_to", `not json`)
+	}
+	runID = e.startRobinson(t, `{"locale":"en","seed":11}`)
+	ans = e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonInvalid {
+		t.Fatalf("broken arguments must end the run: %+v", ans)
+	}
+	for _, ev := range ans.Events {
+		if ev.Type == "action" && ev.Data["error"] != "bad_args" {
+			t.Fatalf("action = %+v", ev.Data)
+		}
+	}
+}
+
+func TestBeyondRobinsonGuards(t *testing.T) {
+	e := beyondFixture(t)
+	e.want(t, e.do(e.read, http.MethodPost, "/robinson/start", `{"locale":"de"}`), http.StatusForbidden, "")
+	e.want(t, e.do(e.write, http.MethodPost, "/robinson/start", `{"locale":"de","persona":"nobody"}`), http.StatusBadRequest, "invalid_request")
+	e.want(t, e.do(e.write, http.MethodPost, "/robinson/start", `{"locale":"de","seed":1,"extra":1}`), http.StatusBadRequest, "invalid_request")
+	e.want(t, e.do(e.write, http.MethodPost, "/robinson/start", strings.Repeat(" ", beyondStartBody+1)), http.StatusRequestEntityTooLarge, "too_large")
+	e.want(t, e.do(e.write, http.MethodGet, "/robinson/start", ""), http.StatusMethodNotAllowed, "method_not_allowed")
+}
+
+func TestBeyondRobinsonNeedsToolCalling(t *testing.T) {
+	e := beyondFixture(t)
+	fake := e.fake
+	beyondLLMOverride = nil
+	e.s.LLMClient = fake
+	e.s.Cfg.LLM.UseNativeFunctions = false
+	runID := e.startRobinson(t, `{"locale":"en","seed":3}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonNoTools {
+		t.Fatalf("run = %+v", ans)
+	}
+	if len(fake.seen()) != 0 {
+		t.Fatal("a model without tool calling must not be called")
+	}
+}
+
+func TestBeyondRunWithoutModel(t *testing.T) {
+	e := beyondFixture(t)
+	e.s.Cfg.LLM.Model = ""
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"1","locale":"de"}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonNoModel {
+		t.Fatalf("run = %+v", ans)
+	}
+	if len(e.fake.seen()) != 0 {
+		t.Fatal("no model call may leave without a model")
+	}
+}
+
+func TestBeyondDailyLimit(t *testing.T) {
+	e := beyondFixture(t)
+	e.s.Cfg.Beyond.MaxCallsPerDay = 1
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"1","locale":"de","max_turns":4}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonDailyLimit {
+		t.Fatalf("run = %+v", ans)
+	}
+	if len(e.fake.seen()) != 1 {
+		t.Fatalf("%d model calls, want 1", len(e.fake.seen()))
+	}
+	meta := beyondDecodeBody[beyondMeta](t, e.do(e.read, http.MethodGet, "/meta", ""))
+	if meta.Available || meta.Reason != "daily_limit" || meta.CallsLeft != 0 {
+		t.Fatalf("meta = %+v", meta)
+	}
+}
+
+func TestBeyondBudget(t *testing.T) {
+	e := beyondFixture(t)
+	e.s.Cfg.Budget.Enabled = true
+	e.s.Cfg.Budget.DailyLimitUSD = 0.0001
+	e.s.Cfg.Budget.Enforcement = "full"
+	e.s.Cfg.Budget.DefaultCost.InputPerMillion = 1
+	e.s.BudgetTracker = budget.NewTracker(e.s.Cfg, e.s.Logger, t.TempDir())
+	t.Cleanup(e.s.BudgetTracker.Flush)
+	e.s.BudgetTracker.RecordForCategory("chat", "budget-model", 1000, 0)
+	if !e.s.BudgetTracker.IsBlocked(beyondBudgetCategory) {
+		t.Fatal("the test budget is not blocked")
+	}
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"1","locale":"de"}`)
+	ans := e.waitRun(t, runID)
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonBudget {
+		t.Fatalf("run = %+v", ans)
+	}
+	meta := beyondDecodeBody[beyondMeta](t, e.do(e.read, http.MethodGet, "/meta", ""))
+	if meta.Available || meta.Reason != "budget" {
+		t.Fatalf("meta = %+v", meta)
+	}
+}
+
+func TestBeyondRunGuards(t *testing.T) {
+	e := beyondFixture(t)
+	e.want(t, e.do(e.read, http.MethodGet, "/run/nope", ""), http.StatusNotFound, "unknown_run")
+	e.want(t, e.do(e.read, http.MethodPost, "/run/nope/stop", ""), http.StatusNotFound, "unknown_run")
+	e.want(t, e.do("", http.MethodGet, "/run/nope", ""), http.StatusUnauthorized, "")
+	e.want(t, e.do(e.read, http.MethodPost, "/run/nope", ""), http.StatusMethodNotAllowed, "method_not_allowed")
+	e.want(t, e.do(e.read, http.MethodGet, "/run/nope?since=abc", ""), http.StatusBadRequest, "invalid_request")
+
+	// The body limit and the unknown fields of the start endpoints. Whitespace after the document is fine and
+	// gets as far as the topic and the cast; a second document is a bad request.
+	w := e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"x","topic_id":"1","locale":"de","max_turns":4}`+"  ")
+	if code := beyondCode(t, w); code == "invalid_request" {
+		t.Fatalf("trailing whitespace must not be a bad request: %s", w.Body.String())
+	}
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"x","topic_id":"1","locale":"de","max_turns":4}`+`{"a":1}`), http.StatusBadRequest, "invalid_request")
+}
+
+func TestBeyondModelEndpoints(t *testing.T) {
+	e := beyondFixture(t)
+	e.want(t, e.do(e.write, http.MethodGet, "/model", ""), http.StatusForbidden, "admin_required")
+	e.want(t, e.do(e.admin, http.MethodPost, "/model", `{}`), http.StatusMethodNotAllowed, "method_not_allowed")
+	answer := beyondDecodeBody[beyondModels](t, e.do(e.admin, http.MethodGet, "/model", ""))
+	if answer.Default.Model != "main-model" || answer.Choice.Model != "" || answer.Fallback {
+		t.Fatalf("models = %+v", answer)
+	}
+	e.want(t, e.do(e.admin, http.MethodPut, "/model", `{"provider":"nope","model":"x"}`), http.StatusUnprocessableEntity, "model_unavailable")
+	e.want(t, e.do(e.admin, http.MethodPut, "/model", `{"provider":"","model":"`+strings.Repeat("x", 300)+`"}`), http.StatusBadRequest, "invalid_request")
+	e.want(t, e.do(e.admin, http.MethodPut, "/model", `{"provider":"","model":"other-model","extra":1}`), http.StatusBadRequest, "invalid_request")
+
+	e.want(t, e.do(e.admin, http.MethodPut, "/model", `{"provider":"","model":"other-model"}`), http.StatusOK, "")
+	if e.s.ConfigSnapshot().Beyond.Model != "other-model" {
+		t.Fatalf("the running configuration was not updated: %+v", e.s.ConfigSnapshot().Beyond)
+	}
+	data, err := os.ReadFile(e.s.Cfg.ConfigPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "other-model") {
+		t.Fatalf("the config file does not carry the model: %s", data)
+	}
+}
+
+func TestBeyondTopicWithoutText(t *testing.T) {
+	e := beyondFixture(t)
+	castID := e.cast(t)
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	i18n.Load(fstest.MapFS{
+		"lang/desktop/en.json": &fstest.MapFile{Data: []byte(`{"desktop.app_beyond":"Beyond"}`)},
+	}, logger)
+	t.Cleanup(func() { i18n.Load(ui.Content, logger) })
+	e.want(t, e.do(e.write, http.MethodPost, "/stuhkreis/start", `{"cast_id":"`+castID+`","topic_id":"1","locale":"de"}`), http.StatusNotFound, "unknown_topic")
+	meta := beyondDecodeBody[beyondMeta](t, e.do(e.read, http.MethodGet, "/meta?locale=de", ""))
+	if len(meta.Topics) != 10 || meta.Topics[0].Text != "" {
+		t.Fatalf("topics = %+v", meta.Topics[0])
+	}
+}

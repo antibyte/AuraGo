@@ -158,6 +158,7 @@ func validateDecisionsOnlyProviderReferences(cfg *Config) error {
 		{"cyd_creator.model", cfg.CYDCreator.Model},
 		{"storymaker.agent.provider", cfg.Storymaker.Agent.Provider},
 		{"aura_saga.ai.provider", cfg.AuraSaga.AI.Provider},
+		{"beyond.provider", cfg.Beyond.Provider},
 		{"video_studio.plan.agent_provider", cfg.VideoStudio.Plan.AgentProvider},
 		{"chibi_sensei.generator.provider", cfg.ChibiSensei.Generator.Provider},
 		{"image_generation.provider", cfg.ImageGeneration.Provider},

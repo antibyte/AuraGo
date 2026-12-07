@@ -63,6 +63,17 @@
 
 - `disk-management.js` renders host disk inventory, assignments and File Manager launches. Use server-issued volume and assignment IDs, scope pending fetches to the window and signal changes through `aurago:disk-mounts`. Verify `TestDesktopDiskManagementBrowser` in Standard and Fruity.
 
+## Beyond
+
+- `beyond/` holds the two watch-only experiments Stuhkreis and Robinson. `app.js` is the window entry (`window.BeyondApp = {render, dispose}`): one session per window, the header and the three views. The module-loader entry `beyond` loads `core`, `i18n`, `net`, `store`, `art`, `home`, `stuhkreis`, `robinson-world`, `robinson-render`, `robinson-anim`, `robinson-log` and `app`, with `css/desktop-app-beyond.css`. Registration: the `beyond` row in `BuiltinApps` (`internal/desktop/types.go`), icon `/img/beyond/icon.webp`.
+- The client keeps no experiment state of its own. `store.js` polls `GET run/{id}?since=N` every `POLL_MS` (1000 ms). An answer **with** a snapshot is a state rebuild (`onRebuild(snapshot, events)`): the snapshot is the whole state, so its events are not replayed; only answers without a snapshot deliver `onEvent`. The terminal status is stored before `onStatus` is emitted, so a view renders its idle controls at once.
+- A refreshed meta (`session.refreshMeta`) has to reach the view: `home.render` returns `{node, refresh, dispose}` and replaces its status block, so an administrator's saved model shows in the facts without losing the model box and its note.
+- Stuhkreis shows the four seats, the transcript and the controls Start/Stopp, Thema, Tempo (1×, 2×, 4×) and Neu mischen. The typing animation writes into `.by-msg-text` per animation frame and is skipped under `prefers-reduced-motion`; so is the Robinson animation queue.
+- Robinson draws the island on a 2D canvas from `atlas.json` and animates the queued actions; a rebuild from a snapshot draws the final state without animation. The area around the map is the same deep-water tile as a repeating pattern anchored at the map origin, so the island floats in open sea instead of ending at a dark band.
+- The seat frames scale with the window (`aspect-ratio: 2 / 1`, at most 150 px high) and stay in one row at every width, so the chat keeps its height in a narrow window. Below 980 px the Robinson side panel moves under the canvas as a fixed 30 % strip with its own scroll.
+- Model and island text is untrusted: it is only ever set with `textContent`, bounded and passed through `core.plain`. Error messages are fixed sentences chosen by HTTP status and code; no server message, prompt or model text is shown.
+- All copy uses `desktop.beyond_*` keys in all sixteen `lang/desktop` locales. Verify `node --check` for every `beyond/*.js`, rebuild and check the Desktop bundles, `go test ./ui -run 'TestBeyond' -count=1` and `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run 'TestDesktopBeyondBrowser' -count=1`. Contracts: `internal/beyond/AGENTS.md`, `assets/beyond/AGENTS.md`, operator guide `documentation/beyond.md`.
+
 ## App start logos
 
 - Chibi Sensei and HomeDash use versioned `ui/img/chibi-sensei-home.webp` and `ui/img/homedash-home.webp` artwork below their scrollable project or dashboard cards. HomeDash uses the same logo in its first-run art slot.

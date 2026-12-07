@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: 2D game animation frames for a top-down island survival game
+Primary request: a 4x1 sprite sheet row of four consecutive frames of a small campfire flame, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, orange and yellow flame with a few rising sparks.
+Grid: exactly 4 columns and 1 row, 4 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.
+Frames: frame 1 small low flame, frame 2 taller flame leaning left, frame 3 tall flame with a spark, frame 4 medium flame leaning right; the four frames must loop smoothly.
+Background: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground, no logs, no stones.
+Constraints: one flame per cell, flame centered in its cell, same scale in all four cells, nothing cut off at cell edges.

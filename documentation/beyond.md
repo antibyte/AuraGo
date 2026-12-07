@@ -1,0 +1,157 @@
+# Beyond (Beyond normality)
+
+Beyond is a Desktop app for two AI experiments that you watch instead of
+steering. **Stuhkreis** seats four of AuraGo's twelve built-in personalities in
+a circle and lets them discuss a topic; **Robinson** strands one agent on a
+randomly generated island and lets it try to survive with a lighter and a
+shovel. Both experiments run on the AuraGo host — the window only shows what
+happens.
+
+## Enable Beyond
+
+Open **Beyond** from the start menu (category AI). The start page shows the
+logo, the model in use and the calls left today. When something is missing, a
+banner names the reason and the start buttons stay disabled.
+
+```yaml
+beyond:
+  enabled: true
+  provider: ""            # empty = AuraGo's main model
+  model: ""
+  max_calls_per_day: 400  # 0 switches the AI off
+  max_parallel_runs: 2
+  stuhkreis:
+    max_turns: 24
+    turn_delay_ms: 1500
+  robinson:
+    max_steps: 80
+    max_days: 7
+    seed: 0               # 0 = a new island for every run
+```
+
+| Key | Allowed values | Meaning |
+| --- | --- | --- |
+| `enabled` | `true` / `false` | Switches the app off; starts are refused. |
+| `provider`, `model` | up to 200 characters, no control characters | Empty means AuraGo's main model. |
+| `max_calls_per_day` | 0–100000 | Model calls per day; 0 switches the AI off. |
+| `max_parallel_runs` | 1–4 | Runs at the same time; a further start is refused as "busy". |
+| `stuhkreis.max_turns` | 4–60 | Contributions of one discussion. |
+| `stuhkreis.turn_delay_ms` | 0–10000 | Pause between two contributions. |
+| `robinson.max_steps` | 10–300 | Steps of one survival run. |
+| `robinson.max_days` | 1–30 | Game days of one survival run. |
+| `robinson.seed` | any 64-bit number | Fixed island; 0 draws a new one for every run. |
+
+The defaults are set before the YAML is read, so an explicit `0` or `false`
+stays a real value. Nothing is clamped: a number outside its range makes the
+configuration invalid.
+
+Administrators pick provider and model on the start page; the choice is written
+to `config.yaml` as `beyond.provider` and `beyond.model`. An empty provider
+uses the main route.
+
+A start is refused when Beyond is switched off, no model is configured, the
+daily budget is used up or the daily call limit is reached. Robinson also needs
+a model that can call tools — otherwise the run ends at once with "no tools".
+
+A read-only desktop refuses every start; stopping a running experiment stays
+possible.
+
+## Stuhkreis
+
+1. Open **Stuhkreis**. Four personalities are drawn at random and shown with
+   their pictures. **Neu mischen** draws a new cast; a cast can be started for
+   ten minutes and is used up by the start.
+2. Choose one of the ten topics — they climb from everyday questions through
+   philosophy to the absurd. **Zufälliges Thema** picks one.
+3. **Start**. The active speaker is highlighted; every contribution appears in
+   the chat with name, mood and the person it addresses. You only watch.
+4. **Tempo** (1×, 2×, 4×) sets how fast a contribution is typed out.
+5. **Stopp** ends the discussion at once; the transcript stays visible.
+
+Every contribution is one model call with the full personality text of the
+speaker as system prompt. Seat 0 opens; after that the person addressed by the
+last contribution speaks, otherwise the next seat. Nobody speaks twice in a
+row. The model answers in strict JSON (message, mood, addressed); one invalid
+answer is retried, a second one ends the run with "invalid".
+
+The discussion ends after `stuhkreis.max_turns` contributions, on **Stopp**, or
+when the model cannot be reached.
+
+## Robinson
+
+1. Open **Robinson** and pick a personality; **Zufällig** is the default.
+2. **Start** generates an island. The seed is shown next to the controls; set
+   it as `robinson.seed` to get the same island again. **Neue Insel** starts
+   another run.
+3. Watch the top-down map: water, terrain, decoration, objects, structures and
+   the agent, with a caption for the current action. The HUD shows day, clock,
+   the four vitals and what the agent carries.
+4. The sidebar holds the log (thought, action, result), the tool list and the
+   map legend with the places of the island.
+5. **Tempo** (1×, 2×, 4×) sets the animation speed; **Stopp** ends the run.
+
+The island is a 40×28 grid generated from the seed: deep water, shallow water,
+sand, grass, jungle, rock, cliffs and a fresh-water spring. Deep water and
+cliffs cannot be crossed; shallow water, jungle and rock take twice as long.
+Every object can be reached from the start beach.
+
+One step is one model call. The agent receives the map, the known objects, its
+vitals and the last log entries, and answers with a thought and at most one tool
+call; further tool calls of the same answer are ignored and reported as such.
+
+### Tools of the castaway
+
+| Tool | Parameters | Effect | Time |
+| --- | --- | --- | --- |
+| `look` | `radius` | Describes the surroundings | 2 min |
+| `walk_to` | `x`, `y` | Walks along a path; fails when the target cannot be reached | 3 min per tile, 6 on slow ground |
+| `pick_up` | `object_id` | Takes an object into the hand (two fit) | 1 min |
+| `drop` | `object_id` | Puts a carried object down | 1 min |
+| `carry_to` | `object_id`, `x`, `y` | Fetches the object and brings it to the place | sum of its parts |
+| `use` | `object_id`, `target_id` | Fixed recipes: lighter on a wood pile, coconut on stone or rock, sticks and palm fronds for a shelter | 5 min |
+| `throw` | `object_id`, `x`, `y` | Throws up to six tiles; a hit palm drops a coconut, a hit crab is stunned, deep water loses the object | 2 min |
+| `stack` | `object_id`, `target_id` | Stacks on stones, sticks, driftwood or fronds | 3 min |
+| `dig` | `x`, `y` | Digs with the shovel: root, water or nothing | 20 min, energy −8 |
+| `light_fire` | `target_id` | Lights a wood pile with the lighter | 5 min |
+| `eat` | `object_id` | Eats an open coconut, crab, fish, berries, mushroom or root | 5 min |
+| `drink` | — | Drinks at the spring or from an open coconut | 5 min |
+| `rest` | `minutes` | Sleeps 30–480 minutes; a shelter restores more | — |
+| `wait` | `minutes` | Waits 10–120 minutes | — |
+
+The lighter and the shovel are always with the agent and cannot be dropped.
+Three failed calls in a row end the run with "invalid"; three answers in a row
+without a tool call end it with "gave up".
+
+### Vitals and time
+
+Hunger, thirst, energy and health run from 100 down to 0. Per game hour hunger
+falls by 4, thirst by 6 and energy by 5 while awake; resting restores 12, more in
+a shelter. Health falls by 3 per hour while hunger or thirst is 0 and by 4 per
+night hour without fire and shelter, and recovers by 1 per hour while all
+vitals are above 40. Night is 20:00–06:00. The run ends when health reaches 0.
+
+## Costs, limits and safety
+
+- Every contribution and every step is one model call that counts against the
+  AuraGo budget (category `beyond`) and the daily limit.
+- At most `max_parallel_runs` runs run at the same time; a further start is
+  refused as "busy".
+- The castaway can only use the tools of the table. AuraGo's own tools are not
+  reachable from an experiment.
+- Model texts are treated as untrusted data: they are wrapped as external data,
+  scanned before sending and shown as plain text only.
+- Closing the window stops the run, so no costs run on unattended. Runs and
+  transcripts live in memory only; a server restart loses them.
+- With the system setting for reduced motion, contributions appear at once and
+  the island is drawn without animation.
+
+## Troubleshooting
+
+| Symptom | Reason | What to do |
+| --- | --- | --- |
+| The start buttons stay disabled, a banner names the reason | Beyond off, no model, budget or daily limit | Check `beyond.enabled`, `max_calls_per_day`, the model route and the budget |
+| A start is refused as "busy" | `max_parallel_runs` is reached | Stop a running experiment or raise the limit |
+| Robinson ends at once with "no tools" | The selected model cannot call tools | Pick a model with tool calling |
+| The discussion ends with "invalid" | The model did not answer in the required form twice | Try another model |
+| No island appears after a start | The seed produced no valid island | Start again; a new seed is drawn |
+| Nothing is animated | Reduced motion is switched on | Turn the animation setting of the system on |

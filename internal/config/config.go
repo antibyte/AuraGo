@@ -624,6 +624,15 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 	cfg.AuraSaga.Narrator.CacheMB = auraSagaDefaultCacheMB
 	cfg.AuraSaga.Narrator.MaxDailyCloudChars = auraSagaDefaultMaxDailyCloudChars
 
+	// Beyond: both experiments are on; the daily counter and the parallel runs bound the cost.
+	cfg.Beyond.Enabled = true
+	cfg.Beyond.MaxCallsPerDay = beyondDefaultMaxCallsPerDay
+	cfg.Beyond.MaxParallelRuns = beyondDefaultMaxParallelRuns
+	cfg.Beyond.Stuhkreis.MaxTurns = beyondDefaultMaxTurns
+	cfg.Beyond.Stuhkreis.TurnDelayMs = beyondDefaultTurnDelayMs
+	cfg.Beyond.Robinson.MaxSteps = beyondDefaultMaxSteps
+	cfg.Beyond.Robinson.MaxDays = beyondDefaultMaxDays
+
 	// HomeDash is on by default: nothing connects until a dashboard is open; the kiosk stays off.
 	cfg.HomeDash.Enabled = true
 	cfg.HomeDash.Kiosk.AllowControl = true
@@ -1171,6 +1180,9 @@ func load(path string, diagnosticBackup bool) (*Config, error) {
 		return nil, err
 	}
 	if err := NormalizeAuraSagaConfig(&cfg.AuraSaga); err != nil {
+		return nil, err
+	}
+	if err := NormalizeBeyondConfig(&cfg.Beyond); err != nil {
 		return nil, err
 	}
 	if err := NormalizeHomeDashConfig(&cfg.HomeDash); err != nil {

@@ -1,0 +1,8 @@
+Use case: stylized-concept
+Asset type: 2D game sprite sheet for a top-down island survival game
+Primary request: a 3x2 sprite sheet grid of the same small castaway character (shaggy brown hair, short beard, torn cream tank top, ragged brown shorts, bandage wraps on forearms, barefoot, chibi proportions, flat cel-shaded game art with a clean dark outline) seen from a 3/4 top-down view, performing six different actions.
+Grid: exactly 3 columns and 2 rows, 6 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.
+Row 1, left to right: digging with a shovel, throwing an object forward, carrying a bundle of sticks in both arms.
+Row 2, left to right: kneeling and lighting a small fire with a lighter, sleeping curled up on the ground, drinking from an open coconut.
+Background: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground shadow outside the figure.
+Constraints: identical character design and same scale in all 6 cells, one figure per cell, figure centered in its cell, nothing cut off at cell edges.

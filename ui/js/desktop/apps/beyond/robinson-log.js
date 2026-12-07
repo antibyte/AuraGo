@@ -1,0 +1,194 @@
+/* Beyond Robinson log: the HUD, the log with thoughts and actions, the tool list and the map legend. DOM. */
+(function (root) {
+    'use strict';
+    const BY = root.Beyond = root.Beyond || {};
+    const core = BY.core;
+    const el = core.el;
+    const TERRAIN_NAMES = Object.freeze(['deep_water', 'shallow_water', 'sand', 'grass', 'jungle', 'rock', 'cliff', 'spring']);
+    const MAX_LOG_ITEMS = 300;
+
+    // The tool errors of the server, grouped for the log.
+    const ERROR_GROUP = Object.freeze({
+        unknown_tool: 'unknown', unknown_object: 'unknown', unknown_target: 'unknown', bad_args: 'unknown',
+        unreachable: 'unreachable', too_far: 'unreachable', bad_terrain: 'unreachable',
+        hand_full: 'hand', not_carried: 'hand', already_carried: 'hand',
+        stacked: 'stack', stack_full: 'stack', not_stackable: 'stack', same_object: 'stack', bad_target: 'stack', no_target: 'stack',
+        no_recipe: 'recipe', no_materials: 'recipe', not_wood_pile: 'recipe', no_water: 'recipe', not_edible: 'recipe', crab_alive: 'recipe',
+        already_dug: 'terrain'
+    });
+
+    function errorText(T, code) {
+        const group = Object.prototype.hasOwnProperty.call(ERROR_GROUP, code) ? ERROR_GROUP[code] : 'unknown';
+        return T.pick('desktop.beyond_err_', group);
+    }
+
+    function argsText(args) {
+        if (!core.isObj(args)) return '';
+        const parts = [];
+        Object.keys(args).forEach(function (k) {
+            const v = args[k];
+            if (v === undefined || v === null) return;
+            parts.push(k + '=' + String(v));
+        });
+        return parts.join(', ');
+    }
+
+    // ---- HUD ------------------------------------------------------------------
+    function createHud(session) {
+        const T = session.T;
+        const node = el('div', 'by-hud');
+        const clockBox = el('div', 'by-hud-clock');
+        const day = el('span', 'by-hud-day');
+        const time = el('span', 'by-hud-time');
+        const night = el('span', 'by-hud-night', T.t('desktop.beyond_robinson_night'));
+        clockBox.appendChild(day);
+        clockBox.appendChild(time);
+        clockBox.appendChild(night);
+        node.appendChild(clockBox);
+
+        const vitals = el('div', 'by-hud-vitals');
+        const bars = {};
+        ['hunger', 'thirst', 'energy', 'health'].forEach(function (name) {
+            const box = el('div', 'by-vital');
+            box.dataset.vital = name;
+            const label = el('span', 'by-vital-label', T.t('desktop.beyond_robinson_' + name));
+            const bar = el('span', 'by-vital-bar');
+            const fill = el('i', 'by-vital-fill');
+            bar.appendChild(fill);
+            const value = el('span', 'by-vital-value');
+            box.appendChild(label);
+            box.appendChild(bar);
+            box.appendChild(value);
+            vitals.appendChild(box);
+            bars[name] = { fill: fill, value: value };
+        });
+        node.appendChild(vitals);
+
+        const hand = el('div', 'by-hud-hand');
+        hand.appendChild(el('span', 'by-hud-hand-label', T.t('desktop.beyond_robinson_hand')));
+        const handItems = el('span', 'by-hud-hand-items');
+        hand.appendChild(handItems);
+        node.appendChild(hand);
+
+        function update(world) {
+            if (!world) return;
+            day.textContent = T.t('desktop.beyond_robinson_day', { day: world.clock.day });
+            time.textContent = core.clock(world.clock.minutes);
+            night.hidden = !BY.robinsonWorld.isNight(world.clock);
+            const v = world.agent.vitals;
+            ['hunger', 'thirst', 'energy', 'health'].forEach(function (name) {
+                const value = core.clamp(Math.round(v[name] || 0), 0, 100);
+                bars[name].fill.style.width = value + '%';
+                bars[name].value.textContent = String(value);
+                bars[name].fill.parentNode.parentNode.classList.toggle('is-low', value <= 25);
+            });
+            const names = core.asArray(world.agent.hand).map(function (id) {
+                const o = world.objects.get(id);
+                return o ? (T.pick('desktop.beyond_obj_', o.type) || o.type) : '';
+            }).filter(Boolean);
+            handItems.textContent = names.length ? names.join(', ') : T.t('desktop.beyond_robinson_hand_empty');
+        }
+
+        return { node: node, update: update };
+    }
+
+    // ---- sidebar --------------------------------------------------------------
+    function createLog(session) {
+        const T = session.T;
+        const node = el('aside', 'by-side');
+
+        const logBox = el('section', 'by-side-box by-side-log');
+        logBox.appendChild(el('h2', 'by-side-title', T.t('desktop.beyond_robinson_log')));
+        const list = el('ul', 'by-log');
+        const empty = el('p', 'by-hint', T.t('desktop.beyond_robinson_empty_log'));
+        logBox.appendChild(empty);
+        logBox.appendChild(list);
+        node.appendChild(logBox);
+
+        const toolBox = el('section', 'by-side-box');
+        toolBox.appendChild(el('h2', 'by-side-title', T.t('desktop.beyond_robinson_tools')));
+        const tools = el('ul', 'by-tools');
+        toolBox.appendChild(tools);
+        node.appendChild(toolBox);
+
+        const legendBox = el('section', 'by-side-box');
+        legendBox.appendChild(el('h2', 'by-side-title', T.t('desktop.beyond_robinson_legend')));
+        const legend = el('ul', 'by-legend');
+        TERRAIN_NAMES.forEach(function (name, index) {
+            const item = el('li', 'by-legend-item');
+            const swatch = el('span', 'by-legend-swatch');
+            swatch.style.background = BY.robinsonRender.BASE[index] || '#888';
+            item.appendChild(swatch);
+            item.appendChild(el('span', 'by-legend-label', T.pick('desktop.beyond_terrain_', name)));
+            legend.appendChild(item);
+        });
+        legendBox.appendChild(legend);
+        const places = el('ul', 'by-places');
+        legendBox.appendChild(places);
+        node.appendChild(legendBox);
+
+        function addEvent(ev) {
+            const data = core.isObj(ev.data) ? ev.data : {};
+            if (ev.type === 'thought') {
+                const item = el('li', 'by-log-item by-log-thought');
+                item.appendChild(el('span', 'by-log-kind', T.t('desktop.beyond_robinson_thought')));
+                item.appendChild(el('p', 'by-log-text', core.plain(data.text)));
+                list.appendChild(item);
+            } else if (ev.type === 'action') {
+                const item = el('li', 'by-log-item by-log-action');
+                item.classList.toggle('is-failed', data.ok !== true);
+                item.appendChild(el('span', 'by-log-kind', T.t('desktop.beyond_robinson_action')));
+                const tool = el('code', 'by-log-tool', String(data.tool || '') + '(' + argsText(data.args) + ')');
+                item.appendChild(tool);
+                const result = el('span', 'by-log-result');
+                result.appendChild(el('span', 'by-log-ok', data.ok === true ? T.t('desktop.beyond_robinson_ok') : T.t('desktop.beyond_robinson_failed')));
+                result.appendChild(el('span', 'by-log-minutes', T.t('desktop.beyond_robinson_minutes', { minutes: Number(data.minutes) || 0 })));
+                item.appendChild(result);
+                if (data.ok !== true && typeof data.error === 'string' && data.error !== '') {
+                    item.appendChild(el('span', 'by-log-error', errorText(T, data.error)));
+                }
+                const ignored = Number(data.ignored) || 0;
+                if (ignored > 0) item.appendChild(el('span', 'by-log-ignored', T.t('desktop.beyond_robinson_ignored', { count: ignored })));
+                list.appendChild(item);
+            } else {
+                return;
+            }
+            empty.hidden = true;
+            while (list.childNodes.length > MAX_LOG_ITEMS) list.removeChild(list.firstChild);
+            list.scrollTop = list.scrollHeight;
+        }
+
+        function rebuild(events) {
+            core.clear(list);
+            empty.hidden = false;
+            core.asArray(events).forEach(addEvent);
+        }
+
+        function setTools(list2) {
+            core.clear(tools);
+            core.asArray(list2).forEach(function (tool) {
+                if (!core.isObj(tool) || typeof tool.name !== 'string') return;
+                const item = el('li', 'by-tool');
+                item.appendChild(el('code', 'by-tool-name', tool.name + '(' + core.asArray(tool.params).join(', ') + ')'));
+                const label = T.pick('desktop.beyond_tool_', tool.name);
+                if (label) item.appendChild(el('span', 'by-tool-label', label));
+                tools.appendChild(item);
+            });
+        }
+
+        function setPlaces(list3) {
+            core.clear(places);
+            core.asArray(list3).forEach(function (place) {
+                if (!core.isObj(place) || typeof place.id !== 'string') return;
+                const item = el('li', 'by-place');
+                item.appendChild(el('span', 'by-place-name', T.pick('desktop.beyond_place_', place.id)));
+                item.appendChild(el('span', 'by-place-pos', Number(place.x) + ', ' + Number(place.y)));
+                places.appendChild(item);
+            });
+        }
+
+        return { node: node, addEvent: addEvent, rebuild: rebuild, setTools: setTools, setPlaces: setPlaces };
+    }
+
+    BY.robinsonLog = { createHud: createHud, createLog: createLog, errorText: errorText };
+})(typeof window !== 'undefined' ? window : globalThis);
