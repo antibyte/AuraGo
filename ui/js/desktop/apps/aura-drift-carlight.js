@@ -5,9 +5,10 @@
  *                               material. The constants are baked into the shader, so every car of a biome
  *                               shares one program and no uniform is touched per frame.
  * AD.createCarLights(T, scene, q, camera, look)
- *                               -> { update(race), setQuality(q), dispose() }: two instanced draws for all cars,
+ *                               -> { update(race, halfOf, lampsOf), setQuality(q), dispose() }: two instanced draws for all cars,
  *                               additive lamp and tail glows (billboards, they bloom) and a headlight pool on the
- *                               road at night. */
+ *                               road at night. halfOf(idx) is the half length of a car, lampsOf(idx) its lamp
+ *                               anchors in world space ({ head: [l, r], tail: [l, r] } or null). */
 (function () {
     'use strict';
     const AD = window.AuraDriftCore;
@@ -192,7 +193,7 @@
         }
 
         return {
-            update(race, halfOf) {
+            update(race, halfOf, lampsOf) {
                 let gi = 0, bi = 0;
                 const eye = camera.position;
                 const wetBase = look && look.wet ? look.wet : 0;
@@ -206,23 +207,37 @@
                     const half = halfOf ? halfOf(idx) : 2.2, wid = half * 0.24;
                     const braking = v.brake > 0.1 || v.handbrake || v.vx < -0.5;
                     const reversing = v.vx < -0.5;
+                    /* Only a frame that draws a glow needs the anchors. */
+                    const anchors = (night || braking || reversing) && lampsOf ? lampsOf(idx) : null;
                     const baseZ = (v.roadZ || 0) + v.z;
                     const lift = baseZ + 0.7;
                     /* Seen from the front the lamps glow, seen from behind the tail lights do. */
                     const fx = eye.x - v.x, fz = eye.z - v.y, fl = Math.hypot(fx, fz) || 1;
                     const facing = (fx * c + fz * s) / fl;
                     const headK2 = clamp((facing + 0.15) / 0.6, 0, 1), tailK = clamp((0.25 - facing) / 0.6, 0, 1);
-                    for (const side of [-1, 1]) {
-                        /* Lamps: left of the car is -z_local; in sim space the side vector is (-s, c). */
-                        const lx = -s * wid * side, lz = c * wid * side;
-                        if (night) put(glows, gi++, v.x + c * (half + 0.12) + lx, lift, v.y + s * (half + 0.12) + lz, camera.quaternion, 0.68, 0.68, 1, 1.8 * headK * headK2, 1.65 * headK * headK2, 1.3 * headK * headK2);
+                    /* The glows sit on the model's own lamp anchors, 0.12 m proud of the lens so the billboard is not
+                       cut by the bodywork. Without anchors (no rig) they fall back to an estimate from the car
+                       length: left of the car is -z_local; in sim space the side vector is (-s, c). */
+                    for (let k = 0; k < 2; k++) {
+                        const side = k ? 1 : -1;
+                        const h = anchors ? anchors.head[k] : null, t = anchors ? anchors.tail[k] : null;
+                        const hx = h ? h.x + c * 0.12 : v.x + c * (half + 0.12) - s * wid * side;
+                        const hz = h ? h.z + s * 0.12 : v.y + s * (half + 0.12) + c * wid * side;
+                        const tx = t ? t.x - c * 0.12 : v.x - c * (half + 0.1) - s * wid * side;
+                        const tz = t ? t.z - s * 0.12 : v.y - s * (half + 0.1) + c * wid * side;
+                        if (night) put(glows, gi++, hx, h ? h.y : lift, hz, camera.quaternion, 0.68, 0.68, 1, 1.8 * headK * headK2, 1.65 * headK * headK2, 1.3 * headK * headK2);
                         if (night || braking) {
                             const big = braking ? 0.9 : 0.52;
-                            put(glows, gi++, v.x - c * (half + 0.1) + lx, lift, v.y - s * (half + 0.1) + lz, camera.quaternion, big, big, 1, (braking ? 2.4 : 1.5) * tailK, (braking ? 0.18 : 0.09) * tailK, (braking ? 0.1 : 0.05) * tailK);
+                            put(glows, gi++, tx, t ? t.y : lift, tz, camera.quaternion, big, big, 1, (braking ? 2.4 : 1.5) * tailK, (braking ? 0.18 : 0.09) * tailK, (braking ? 0.1 : 0.05) * tailK);
                         }
-                        if (reversing && tailK > 0.05 && gi < MAX * 6) {
-                            put(glows, gi++, v.x - c * (half + 0.11) + lx * 0.55, lift - 0.04, v.y - s * (half + 0.11) + lz * 0.55, camera.quaternion, 0.42, 0.42, 1, 1.5 * tailK, 1.55 * tailK, 1.7 * tailK);
+                        if (!anchors && reversing && tailK > 0.05 && gi < MAX * 6) {
+                            put(glows, gi++, v.x - c * (half + 0.11) - s * wid * side * 0.55, lift - 0.04, v.y - s * (half + 0.11) + c * wid * side * 0.55, camera.quaternion, 0.42, 0.42, 1, 1.5 * tailK, 1.55 * tailK, 1.7 * tailK);
                         }
+                    }
+                    /* One reverse lamp between the tail lights. */
+                    if (anchors && reversing && tailK > 0.05 && gi < MAX * 6) {
+                        const a = anchors.tail[0], b = anchors.tail[1];
+                        put(glows, gi++, (a.x + b.x) / 2 - c * 0.11, (a.y + b.y) / 2 - 0.04, (a.z + b.z) / 2 - s * 0.11, camera.quaternion, 0.42, 0.42, 1, 1.5 * tailK, 1.55 * tailK, 1.7 * tailK);
                     }
                     if (car.carId === 'softeis' && (night || v.boost || v.overdrive > 0 || v.burst > 0) && gi < MAX * 6) {
                         const pulse = 0.65 + 0.35 * Math.sin((race.time || 0) * 14 + idx);

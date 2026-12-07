@@ -510,6 +510,7 @@
             const p = actors && actors.carPoints(i);
             return p ? Math.hypot(p.nose[0] - p.car[0], p.nose[2] - p.car[2]) : 2.2;
         };
+        const carLamps = i => (actors && actors.carLamps ? actors.carLamps(i) : null);
         const projectVec = new T.Vector3();
         function projectX(p) {
             projectVec.set(p[0], p[1], p[2]).project(camera);
@@ -619,7 +620,7 @@
                     buildTrack(); applySun();
                 }
                 actors.update(r, dt, pose, reduced);
-                if (carLights) carLights.update(r, carHalf);
+                if (carLights) carLights.update(r, carHalf, carLamps);
                 if (fallback) { fallback.dome.position.copy(camera.position); }
                 if (sky && sky.update) {
                     sky.setReduced?.(reduced);

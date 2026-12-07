@@ -107,6 +107,8 @@
         if (wInst) owned.push(wInst.mesh);
         rig.parts = { cone: pick('cone'), blade: pick('blade'), gnome: pick('gnome'), lamp: pick('lamp'), cushion: pick('cushion') };
         if (rig.parts.cushion) rig.parts.cushionY = rig.parts.cushion.position.y;
+        /* Lamp anchors of the template, [left, right] each: the centre of the head and tail lenses. */
+        rig.lamps = { head: [pick('anchor_head_l'), pick('anchor_head_r')], tail: [pick('anchor_tail_l'), pick('anchor_tail_r')] };
 
         /* Body-centre pivot and the true size, measured once. */
         root.updateMatrixWorld(true);
@@ -1068,6 +1070,17 @@
                 const v = s.actor.v, half = s.rig.size.l / 2;
                 const c = Math.cos(v.psi), n = Math.sin(v.psi), y = (v.roadZ || 0) + v.z + 0.7;
                 return { car: [v.x, y, v.y], nose: [v.x + c * half, y, v.y + n * half], tail: [v.x - c * half, y, v.y - n * half] };
+            },
+            /* World positions of the lamp anchors of car `slot`: { head: [Vector3, Vector3], tail: [Vector3, Vector3] }
+               ([left, right]), or null when its model carries no anchors. The vectors are reused between calls. */
+            carLamps(slot) {
+                const s = slots[slot || 0];
+                if (!s) return null;
+                const L = s.rig.lamps;
+                if (!L || !L.head[0] || !L.head[1] || !L.tail[0] || !L.tail[1]) return null;
+                const out = s.lampPts || (s.lampPts = { head: [new T.Vector3(), new T.Vector3()], tail: [new T.Vector3(), new T.Vector3()] });
+                for (let k = 0; k < 2; k++) { L.head[k].getWorldPosition(out.head[k]); L.tail[k].getWorldPosition(out.tail[k]); }
+                return out;
             },
             stats() {
                 let stand = 0, pooled = 0;
