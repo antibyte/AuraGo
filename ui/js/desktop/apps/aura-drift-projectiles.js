@@ -203,6 +203,42 @@
             landCow(race, p);
             return true;
         },
+        /* Stink bomb: lands as a cloud that stays for a while. */
+        stink_shot(race, p, dt) {
+            if (!lobStep(p, dt)) return false;
+            race.hazards.push({ type: 'stink', x: p.tx, y: p.ty, r: 9, ttl: 6.5, age: 0, owner: p.owner });
+            AD.emit(race, 'stink_burst', { x: p.tx, y: p.ty, r: 9, owner: p.owner });
+            return true;
+        },
+        /* Sticky bomb: homes in, sticks to the first car it touches and rides it until the fuse runs out. A
+           shield bounces it off; a car that is in the air when the bomb arrives is never touched. */
+        sticky(race, p, dt) {
+            if (p.stuck >= 0) {
+                const car = race.cars[p.stuck];
+                if (!car || car.v.out) return true;
+                p.x = car.v.x; p.y = car.v.y; p.z = (car.v.z || 0) + 0.9; p.psi = car.v.psi;
+                p.fuse -= dt;
+                if (p.fuse > 0) return false;
+                const landed = AD.applyHit(race, car, {
+                    by: p.owner, x: car.v.x, y: car.v.y, weapon: 'sticky_bomb', heavy: true, shock: true,
+                    damage: 16, speed: 0.5, launch: 7
+                });
+                AD.emit(race, 'sticky_blast', { x: car.v.x, y: car.v.y, car: car.index, by: p.owner, landed: landed });
+                return true;
+            }
+            const t = validTarget(race, p.target);
+            if (t) steer(p, t.v.x, t.v.y, 4.2, dt);
+            advance(p, dt);
+            const car = firstCar(race, p, 0);
+            if (!car) return false;
+            if (car.v.shield > 0) {
+                AD.emit(race, 'shield_block', { x: p.x, y: p.y, car: car.index, by: p.owner });
+                return true;
+            }
+            p.stuck = car.index; p.fuse = 1.1; p.speed = 0; p.ttl = 1.3;
+            AD.emit(race, 'sticky_stick', { x: p.x, y: p.y, car: car.index, by: p.owner });
+            return false;
+        },
         harpoon(race, p, dt) {
             const t = validTarget(race, p.target);
             if (t) p.psi = Math.atan2(t.v.y - p.y, t.v.x - p.x);
@@ -373,8 +409,8 @@
     }
 
     /* Horn: removes everything physical within r. The cow's shadow and charges stay. */
-    const CLEAR_PROJECTILES = { rocket: 1, bullet: 1, duck: 1, grenade: 1, hole_shot: 1, disco_shot: 1, harpoon: 1 };
-    const CLEAR_HAZARDS = { oil: 1, ice: 1, gnome_mine: 1, bubblegum: 1, black_hole: 1, disco: 1 };
+    const CLEAR_PROJECTILES = { rocket: 1, bullet: 1, duck: 1, grenade: 1, hole_shot: 1, disco_shot: 1, harpoon: 1, stink_shot: 1, sticky: 1 };
+    const CLEAR_HAZARDS = { oil: 1, ice: 1, gnome_mine: 1, bubblegum: 1, black_hole: 1, disco: 1, stink: 1 };
     AD.clearWeaponsIn = function (race, x, y, r) {
         let cleared = 0;
         for (let i = race.projectiles.length - 1; i >= 0; i--) {
@@ -453,6 +489,21 @@
                     const v = car.v;
                     if (car.index === h.owner || v.out || v.cloak > 0 || v.shield > 0) continue;
                     if (AD.distance(h.x, h.y, v.x, v.y) < h.r) v.steerWobble = Math.max(v.steerWobble, 0.5);
+                }
+            } else if (h.type === 'stink') {
+                /* The cloud blinds and chokes: the wheel wobbles, the nitro leaks away and the car is slowed.
+                   The owner, a shield and a cloak are immune. */
+                for (const car of race.cars) {
+                    const v = car.v;
+                    if (car.index === h.owner || v.out || v.cloak > 0 || v.shield > 0) continue;
+                    if (AD.distance(h.x, h.y, v.x, v.y) >= h.r) continue;
+                    v.steerWobble = Math.max(v.steerWobble, 0.9);
+                    v.nitro = Math.max(0, v.nitro - 0.35 * dt);
+                    if (!v.airborne && v.boost <= 0 && v.overdrive <= 0) v.vx *= Math.exp(-0.55 * dt);
+                    if (race.time - (car.stinkAt === undefined ? -9 : car.stinkAt) > 0.5) {
+                        car.stinkAt = race.time;
+                        AD.emit(race, 'stink_hit', { car: car.index, by: h.owner, x: v.x, y: v.y });
+                    }
                 }
             }
         }

@@ -504,6 +504,7 @@
             const rows = [];
             if (mode !== 'drift_attack') rows.push([labels.finish, AD.formatTime(result.time)]);
             if (isFinite(result.bestLap) && AD.modeRules(mode).laps !== 99) rows.push([labels.bestLap, AD.formatTime(result.bestLap)]);
+            if (tally.topSpeed > 1) rows.push([L('aura_drift.result.top_speed'), Math.round(tally.topSpeed * 3.6) + ' km/h']);
             if (result.style) {
                 if (mode !== 'drift_attack') rows.push([L('aura_drift.result.score'), Math.round(result.score || 0).toLocaleString()]);
                 rows.push([labels.bestCombo, 'x' + (result.style.maxMultiplier || 1) + ' · ' + (result.style.drifts || 0) + ' ' + labels.combo]);

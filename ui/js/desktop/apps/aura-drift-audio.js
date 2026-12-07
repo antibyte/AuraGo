@@ -41,7 +41,9 @@
         oil: 'weapon.oil', gnome_mine: 'weapon.mine_drop', emp: 'weapon.emp_charge', rocket: 'weapon.rocket_fire', mg: 'weapon.mg', shield: 'weapon.shield_on',
         ducks: 'weapon.duck_launch', railgun: 'weapon.rail_charge', frost: 'weapon.frost_throw', air_horn: 'weapon.horn_blast', disco: 'weapon.disco_on',
         glove: 'weapon.glove', harpoon: 'weapon.harpoon_fire', cow: 'weapon.cow_launch', cloak: 'weapon.cloak_on', overdrive: 'weapon.overdrive_on',
-        popcorn: 'weapon.glove', bubblegum: 'weapon.oil'
+        popcorn: 'weapon.glove', bubblegum: 'weapon.oil',
+        /* The three mean ones reuse bank groups: a hiss for the lob, a suction sweep for the hose, a zip for the bomb. */
+        stink_bomb: 'weapon.frost_throw', nitro_thief: 'weapon.cloak_on', sticky_bomb: 'weapon.harpoon_fire'
     };
     const PROP_GROUP = { hay: 'prop.hay', cone: 'prop.cone', barrel: 'prop.barrel', tyre: 'prop.tyres' };
     const REVERB = { harbour: 0.34, industry: 0.30, metro: 0.26, glacier: 0.22, alpine: 0.16, forest: 0.12, salt: 0.06, desert: 0.06 };
@@ -401,6 +403,11 @@
                 case 'cloak_on': P('weapon.cloak_on', sp || CENTER); P('sting.cloak', sp || CENTER, { gain: 0.75 }); break;
                 case 'cloak_off': if (evt.car === 0) P('sting.cloak', CENTER, { rate: 0.85, gain: 0.5 }); break;
                 case 'overdrive_on': P('weapon.overdrive_on', sp || CENTER); break;
+                case 'stink_burst': P('weapon.oil', sp, { rate: 0.6, gain: 0.9 }); break;
+                case 'stink_hit': if (fresh('stink_hit' + evt.car, 0.4)) P('weapon.oil', sp, { rate: 0.8, gain: 0.5 }); break;
+                case 'siphon': if (evt.blocked) P('weapon.shield_hit', sp); else if (evt.taken > 0) P('weapon.emp_charge', sp, { rate: 1.5, gain: 0.5 }); break;
+                case 'sticky_lock': if (evt.car === 0 || evt.target === 0) P('weapon.rocket_lock', CENTER); break;
+                case 'sticky_stick': P('weapon.harpoon_clank', sp || CENTER, { rate: 0.7, gain: 0.8 }); for (let i = 0; i < 3; i++) P('weapon.rocket_lock', sp || CENTER, { delay: 0.12 + i * 0.32, rate: 1.1 + i * 0.15, gain: 0.7 }); break;
                 case 'eliminated':
                     P('explosion.big', sp || CENTER);
                     if (evt.car === 0) P('crowd.aww', CENTER, { delay: 0.2 });

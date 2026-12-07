@@ -53,6 +53,90 @@
         const animalWarn = [];
         const stripGrad = new Map();
 
+        /* ---- time-trial delta -------------------------------------------------------
+           Presentation only: both traces are sampled from live state and never written back.
+           `pos` is the distance into the current lap (negative on the run to the first line),
+           `time` the race clock since that lap began. */
+        function makeTrace() { return { pos: new Float64Array(512), time: new Float64Array(512), n: 0, max: -Infinity }; }
+        function traceAdd(tr, pos, time) {
+            if (tr.n && pos <= tr.pos[tr.n - 1]) return;          /* keep it monotonic */
+            if (tr.n === tr.pos.length) {
+                const p = new Float64Array(tr.n * 2), t = new Float64Array(tr.n * 2);
+                p.set(tr.pos); t.set(tr.time); tr.pos = p; tr.time = t;
+            }
+            tr.pos[tr.n] = pos; tr.time[tr.n] = time; tr.n++;
+            if (pos > tr.max) tr.max = pos;
+        }
+        /* When the trace first reached `pos`, interpolated between the two samples around it. */
+        function traceTimeAt(tr, pos) {
+            if (!tr.n || pos > tr.max) return NaN;
+            let lo = 0, hi = tr.n - 1;
+            while (lo < hi) { const mid = (lo + hi) >> 1; if (tr.pos[mid] < pos) lo = mid + 1; else hi = mid; }
+            if (lo === 0) return tr.time[0];
+            const p0 = tr.pos[lo - 1], p1 = tr.pos[lo];
+            return tr.time[lo - 1] + (tr.time[lo] - tr.time[lo - 1]) * (p1 > p0 ? (pos - p0) / (p1 - p0) : 1);
+        }
+        function newDelta() {
+            return {
+                player: makeTrace(), best: makeTrace(), ghost: makeTrace(),
+                lap: -1, bestLap: Infinity, ghostLap: 0, ghostS: null, ghostLapStart: 0, value: NaN
+            };
+        }
+        let delta = newDelta();
+
+        /* Live gap to the reference lap in seconds: the ghost while one runs, otherwise the
+           player's own fastest lap of this race. */
+        function updateDelta(race, car) {
+            const d = delta;
+            if (race.mode !== 'time_trial' || race.state !== 'running') { d.value = NaN; return; }
+            const L = race.track.length, s = car.lastS;
+            /* car.progress counts whole laps only, so the first lap needs its own offset:
+               the grid sits behind the line and the lap itself starts at the crossing. */
+            const lapPos = car.lap === 0 ? (car.started ? s : s - L) : car.progress - car.lap * L;
+            const lapTime = race.time - car.lapStart;
+            if (car.lap !== d.lap) {
+                /* A completed lap becomes the reference as soon as it is the fastest one so far.
+                   car.lap only counts full laps, so the run from the grid to the first line
+                   stays part of lap one. */
+                if (car.lastLap > 0 && car.lastLap < d.bestLap && d.player.n > 8) { d.best = d.player; d.bestLap = car.lastLap; }
+                d.player = makeTrace();
+                d.lap = car.lap;
+            }
+            traceAdd(d.player, lapPos, lapTime);
+            const g = race.ghost;
+            if (g && g.active !== false && !g.v.out) {
+                const s = AD.sampleTrack(race.track, g.v.x, g.v.y).s;
+                if (d.ghostS !== null && s < d.ghostS - L * 0.5) { d.ghostLap++; d.ghostLapStart = race.time; d.ghost = makeTrace(); }
+                d.ghostS = s;
+                traceAdd(d.ghost, d.ghostLap ? s : s - L, race.time - d.ghostLapStart);
+            }
+            const ref = d.ghost.n > 8 ? d.ghost : (d.best.n > 8 ? d.best : null);
+            if (!ref || lapPos < 0) { d.value = NaN; return; }
+            /* Compare where both have been: at the player's position while the reference is still
+               ahead of it, otherwise at the furthest point the reference reached. Both sides are
+               measured from their own line crossing, so the standing start of lap one cancels. */
+            const at = Math.min(lapPos, ref.max);
+            const mine = at >= lapPos ? lapTime : traceTimeAt(d.player, at);
+            const theirs = traceTimeAt(ref, at);
+            const mineZero = traceTimeAt(d.player, 0), refZero = traceTimeAt(ref, 0);
+            if (!isFinite(mine) || !isFinite(theirs) || !isFinite(mineZero) || !isFinite(refZero)) { d.value = NaN; return; }
+            d.value = (mine - mineZero) - (theirs - refZero);
+        }
+
+        /* Green while ahead of the reference lap, red while behind it. */
+        function drawDelta(x, y) {
+            const v = delta.value, ahead = v <= 0, col = ahead ? '#8cff6b' : '#ff6b6b';
+            const labelW = compact ? 54 : 66, barW = compact ? 62 : 96;
+            kit.text(c, up(tr('hud.delta')), x + 2, y, 11, '#9fb9d8', { spacing: 2, weight: 800, sw: 2.5 });
+            kit.text(c, (ahead ? '-' : '+') + Math.abs(v).toFixed(2), x + labelW, y + 1, compact ? 17 : 21, col, { mono: true, weight: 900, sw: 3 });
+            const bx = x + labelW + (compact ? 62 : 84), mid = bx + barW / 2, f = clamp(Math.abs(v) / 1.5, 0, 1) * barW / 2;
+            kit.para(c, bx, y - 9, barW, 6, 3); c.fillStyle = 'rgba(255,255,255,0.14)'; c.fill();
+            c.fillStyle = col;
+            if (f > 0.5) {
+                kit.para(c, ahead ? mid - f : mid, y - 9, f, 6, 2); c.fill();
+            }
+        }
+
         function nameOf(race, slot) {
             const car = race.cars[slot];
             if (!car) return '';
@@ -254,9 +338,8 @@
             kit.para(c, x0, y0, g.SW, g.SH, 14);
             c.fillStyle = 'rgba(4,8,20,0.7)'; c.fill();
             if (ready) { c.lineWidth = 7; c.strokeStyle = col; c.globalAlpha = 0.28; c.stroke(); c.globalAlpha = 1; }
-            c.lineWidth = ready ? 3 : 2; c.strokeStyle = def ? col : 'rgba(150,170,210,0.5)';
-            if (!def) c.setLineDash([6, 5]);
-            c.stroke(); c.setLineDash([]);
+            c.lineWidth = ready ? 3 : 2; c.strokeStyle = def ? col : 'rgba(150,170,210,0.34)';
+            c.stroke();
             const gs = g.SH * 0.66;
             const cx = g.WX + 7, cy = g.WY;
             if (rolling) {
@@ -284,7 +367,16 @@
                 AD.drawWeaponGlyph(c, def.id, cx, cy, gs, dpr * k);
                 c.globalAlpha = 1;
             } else {
-                kit.text(c, '--', cx, cy + 10, 30, 'rgba(150,170,210,0.7)', { align: 'center', weight: 800, sw: 0 });
+                /* An empty slot is the normal state for most of a race, so it reads as a quiet
+                   "collect a crate" plate rather than as an unfinished placeholder. */
+                const r = g.SH * 0.27;
+                kit.para(c, cx - r, cy - r, r * 2, r * 2, 4);
+                c.fillStyle = 'rgba(150,170,210,0.14)'; c.fill();
+                c.lineWidth = 2; c.strokeStyle = 'rgba(175,195,235,0.55)'; c.stroke();
+                c.beginPath();
+                c.moveTo(cx - r * 0.62, cy - r * 0.34); c.lineTo(cx + r * 0.62, cy - r * 0.34);
+                c.moveTo(cx - r * 0.62, cy + r * 0.34); c.lineTo(cx + r * 0.62, cy + r * 0.34);
+                c.lineWidth = 1.5; c.strokeStyle = 'rgba(175,195,235,0.32)'; c.stroke();
             }
             c.restore();
             if (def && !rolling) {
@@ -405,6 +497,7 @@
                     kit.text(c, 'S' + (i + 1) + (s ? ' ' + s.text : ''), sx + 8, sy + 13, 11, s ? s.colour : '#9fb9d8', { weight: 800, sw: 0, mono: true });
                 }
             }
+            if (mode === 'time_trial' && isFinite(delta.value)) drawDelta(x, y + (compact ? 70 : 126));
         }
 
         function drawTower(race, car) {
@@ -656,6 +749,7 @@
             slingAt = -Infinity;
             for (let i = 0; i < 3; i++) { splits[i] = null; prevBest[i] = Infinity; }
             callouts.clear(); queue.length = 0; comms = null; animalWarn.length = 0;
+            delta = newDelta();
             posPulse = 0; slotPulse = 0; hitFlash = 0; goT = 0; clockBig = null; turboFlash = null; blast = 0; wrongWay = 0;
         }
 
@@ -669,6 +763,7 @@
                     !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
             }
             const car = race.cars[0], v = car.v;
+            updateDelta(race, car);
             posPulse = Math.max(0, posPulse - dt * 1.4);
             slotPulse = Math.max(0, slotPulse - dt * 3);
             hitFlash = Math.max(0, hitFlash - dt * 2.6);
@@ -851,6 +946,7 @@
             render: render,
             dispose() {
                 callouts.clear(); queue.length = 0; comms = null; animalWarn.length = 0; stripGrad.clear();
+                delta = newDelta();
                 layer = null; curRace = null;
             }
         };

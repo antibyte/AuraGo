@@ -4533,7 +4533,7 @@ buttons and menu popovers remain excluded from those gestures.
   render, terrain, road, sky, props, env-fx, pet-decor, actors, carlight, fx-resources, fx, post, render3d, hud, hud-fx,
   audio-bank, engine, audio, music, ui, ui-cards, woof-lines, woof, and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
-  `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 20, `TRICKS` 16, `MODES` 7,
+  `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 23, `TRICKS` 16, `MODES` 7,
   `QUALITY` tiers, `CAMERA_MODES` chase, high, drone, bumper, `CAR_VIEW` body heights).
 - Simulation: fixed 120 Hz via `AD.createScheduler` with a five-substep clamp. Only the seeded
   PRNG (`race.rng`, features rng) drives `AD.stepRace`, so input tapes replay identically at
@@ -4579,7 +4579,12 @@ buttons and menu popovers remain excluded from those gestures.
   racers; `emp_charge` and `rail_charge`/`rail_aim` track the live shooter during charge; `air_horn`
   and `glove` shove rivals ahead laterally instead of boosting them forward; `hit`-source launches
   land with `wobble`/`crash` and never award perfect-landing bursts, nitro or tricks; `'bubblegum'`
-  belongs in `aura-drift-actors.js` `POOLS` so 3D hazard meshes recycle. Guard:
+  belongs in `aura-drift-actors.js` `POOLS` so 3D hazard meshes recycle, as do the `stink`, `stinkShot`
+  and `sticky` meshes of the three mean weapons: `stink_bomb` (lobbed cloud, 9 m for 6.5 s: wobbly
+  steering, leaking nitro, slower; thrower, shield and cloak immune), `nitro_thief` (hose onto the car
+  ahead: up to 0.6 of its nitro and 12 % braking; shield blocks, cloak hides) and `sticky_bomb` (homes,
+  sticks to the first car it touches, 1.1 s fuse: 16 damage, half speed, launch; a shield bounces it, a
+  car in the air is never touched). Guard:
   `scripts/test-aura-drift-weapons.mjs` and `scripts/test-aura-drift-balance.mjs`.
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
@@ -4634,7 +4639,14 @@ buttons and menu popovers remain excluded from those gestures.
   `rear` clips and a procedural stand-in until the GLB is ready or when it fails. The simulation
   (`AD.spiderSpot`, the loop pose — a pure function of race time: along one road half, U-turn, back on
   the other half — the approach warning stepped by the trigger car, and `spiderStep` in
-  `aura-drift-features.js`) owns position, warning and collision. The renderer only follows it. Models, licence and budgets belong to
+  `aura-drift-features.js`) owns position, warning and collision. The renderer only follows it. The eight feet
+  (`AD.spiderFeet`, `AD.SPIDER_LEGS`) are solid: a foot column sets a car down beside it and stops it without
+  damage, disable or hit event (player, opponents and ghost alike), a foot lifted 1.6 m or more, a car 3.2 m up
+  and a cloaked car pass, and after a body hit the spider rears for 2 s with its two front leg pairs up so a
+  car fits under them. `AD.spiderApproach` plans the way past like a driver (candidate speeds `SPIDER_CAPS`,
+  strip between the leg reach and the far wall, grip-limited lateral hold, `SPIDER_HALT` short of the loop when
+  no way through is clear, never an overtake inside it); `AD.aiOverrates` lets a driver over-estimate the
+  spider (12 % of the laps, 30 % for a weak one). Models, licence and budgets belong to
   `../../../../assets/aura-drift/landmarks/AGENTS.md` and `../../../3d/aura-drift/landmarks-v1/AGENTS.md`.
   Verify `node scripts/test-aura-drift-landmarks.mjs` and `TestDesktopAuraDriftLandmarksBrowser`.
 - Zombie hazard: `aura-drift-zombie.js` owns the simulation: `AD.zombieSpot` (the spot on a straight),
@@ -4779,6 +4791,13 @@ buttons and menu popovers remain excluded from those gestures.
   disclosed 6% catch-up, overtaking line, handbrake slides where grip allows, reverse recovery
   and deterministic marshal respawn are unchanged; `scripts/test-aura-drift-balance.mjs` pins
   the ceiling against the physics solver and the field against a full-throttle reference car.
+  Drivers are imperfect on purpose: `AD.aiHubris` draws per driver and lap whether a corner is misjudged
+  (about one lap in five, one in two for a weak driver, 1.4 to 1.7 times the braking envelope, never two
+  corners on one lap), the wheel stays almost still past the turn-in point and the handbrake is not touched,
+  so the car runs wide until the wall speaks; `hubrisPaid` ends the mistake for that lap and `wallJolt` lifts
+  for a second. `AD.assignDriverForms` gives every race its form on its own rng stream (one weak driver with
+  up to three rivals, one or two with four or more: 86 to 93 % skill), so the seeded grid, liveries and lanes
+  never shift.
   `aura-drift-style.js` scores drift chains (multiplied up to x8, banked on exit), near misses
   and drift zones; `aura-drift-conditions.js` runs the seeded weather schedule, which changes
   grip for every driver equally.

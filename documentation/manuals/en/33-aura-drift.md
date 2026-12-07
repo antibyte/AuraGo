@@ -48,6 +48,11 @@ boost. Losing window focus pauses the race and releases every held key.
 Switch weapons off in the Setup tab if you prefer a clean race. Time trial and Drift Attack
 never use them.
 
+In time trial the HUD shows the gap to the reference lap in seconds under the sector boxes:
+green while you are ahead, red while you are behind. The reference is your ghost when one is
+on track, otherwise your fastest completed lap of the race, so lap one has no gap yet. The
+result panel also lists the fastest speed of the race.
+
 ## Cars
 
 Every car has one quirk. Power and grip are compared with the all-rounder, Vektor.

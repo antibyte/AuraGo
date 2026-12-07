@@ -204,20 +204,48 @@ its outer legs reach over the sea wall when it walks the water-side half):
   seconds. Its position is a fixed function of race time, so the ghost meets it exactly as the
   recorded run did.
 - The HUD warning slot shows "spider ahead" with the distance when the player approaches the loop,
-  once per lap. The AI steers to the free half when the spider is 20 to 90 m ahead.
+  once per lap. The AI treats the spider as a moving obstacle and plans its way past like a
+  driver: the strip between the legs and the far wall, on the side the spider is not on, at 45,
+  38, 30, 24, 18, 13 and 9 m/s. Every one of these is driven forward a fifth of a second at a time
+  with that driver's own pace model and checked against the spider's real future (its feet and its
+  body where they will stand 0.8 s early, on time and 0.8 s late); the first one that arrives
+  clear is the one he takes, so he times his arrival instead of stopping. The strip runs from the
+  reach of the legs to a band 0.7 m inside the wall contact line and he drives its middle, with
+  0.8 m added to every foot and the body - or half the strip where the road is too narrow for
+  that - so a lane he is given is one the touch test clears. In it he holds no more than 0.5 to
+  1.2 of his lateral grip (v²κ, by the width of the strip) and brakes for the pass with the grip
+  the bend ahead leaves him; a crest that would throw the car caps him at 32 m/s before it while
+  he still has to pass the spider. When no way through is clear he stops short of the loop (40 m
+  before its end, or short of the far sweep when he is already inside it), in the lane the best
+  way through needs, and waits for one to open. He does not overtake inside the loop, backs out
+  of a leg stop and is never respawned into the loop. A driver who overestimates the spider (12 %
+  of the laps, 30 % for a weak driver, seeded per driver and lap) sees a gap that is not there
+  and does not brake.
 - Driving into its body slows the car sharply (to about a third of its speed, or half for a heavy
   car), disables the car for about a second and spins it. The car is pushed clear, a popup shows
   "spider hit" and the camera shakes. A bubble shield absorbs the hit. Jumping over it is safe.
   The same car is not hit again for 1.6 s.
+- Its eight feet are solid. Each foot is a column of 0.35 m radius at the foot tip of the rig (a
+  foot in mid-step swings at most 1.1 m up and still stops a car), and a car that touches one is
+  set down beside the column and stopped: no damage, no disable, no "spider hit" popup, no result
+  line. The foot lifts on the next step and the car drives on. This holds for the player, the
+  opponents and the ghost alike. A car in the air (3.2 m or higher), a cloaked car and a foot
+  that is lifted 1.6 m or more are not stopped: after a body hit the spider rears for 2 s and its
+  two front leg pairs go up (about 6 m and 3 m), so a car can pass under them. Wherever the gap
+  between the body and a leg, or between two legs, is wider than the car, the car fits through.
 - A hit adds a "spider hits" line to the results.
 - The ghost car is braked by the spider exactly like the recorded run (same physics, so the
   replay stays true), but it makes no warning, sound or tally.
 - Landmarks keep clear of the spider's walking lane.
 - Modes that switch animals off also remove the spider.
-- With reduced motion the spider still walks its loop, but its legs stop animating.
+- With reduced motion the spider still walks its loop and its legs still step: the feet are solid,
+  so the drawn legs follow the simulated gait and the rear after a body hit instead of a
+  free-running animation.
 
 Landmarks are 3D only. If a model cannot load, it is left out; a missing spider model is replaced
-by a simple stand-in shape. The Canvas 2D view draws the spider as a top-down shape.
+by a simple stand-in shape. The stand-in and the Canvas 2D top-down view place the eight feet with
+`AD.spiderFeet` (a foot that is up is drawn pulled in); the model is posed at the same gait phase
+and at the same point of its rear clip, so the legs that stop a car are the legs on screen.
 
 ### The zombie
 
@@ -276,6 +304,9 @@ while Space is held.
 | Overdrive | `overdrive` | 1 | 1.2 | 0 | no | Three seconds of nearly double thrust |
 | Popcorn Cannon | `popcorn` | 2 | 0.7 | 24 | no | Pops grounded rivals in a forward cone into the air |
 | Bubblegum Trap | `bubblegum` | 1 | 0.9 | 4 | no | Drops a pink bubble behind the car. The first rival to burst it loses about half their speed |
+| Stink Bomb | `stink_bomb` | 1 | 1.3 | 40 | no | Lobs a green cloud to where the nearest rival will be. Whoever drives through it cannot steer straight, leaks nitro and is slowed; the thrower, a shield and a cloak are immune |
+| Nitro Thief | `nitro_thief` | 1 | 1.4 | 34 | no | Hooks a hose onto the car ahead: up to 0.6 of its nitro runs over and it is braked by 12 %. A shield blocks the hose, a cloak hides the car |
+| Sticky Bomb | `sticky_bomb` | 1 | 1.5 | 70 | no | Homes in, sticks to the first car it touches and goes off 1.1 s later: 16 damage, half speed, a launch. A shield bounces it; a car in the air is never touched |
 
 The gold parcel in every other crate row opens on contact, even when the weapon slot is full.
 Nitro Soda fills the tank and gives 1.2 seconds of overdrive. Bubble Shield gives 3.5 seconds
@@ -610,6 +641,15 @@ complaints without giving the rivals a different solver:
   smoothed steering and a brief recovery pause after barrier impacts, while a braking envelope
   over the track radius (rad/m) at fixed metre distances sets corner speeds from grip, car
   handling and driver skill. Grip never reduces straight-line speed.
+  Over-estimating a corner is seeded per driver and lap (`AD.aiHubris`): on about one lap in five
+  (one in two for a weak driver) one corner of the lap is misjudged, by 40 to 70 %. For that corner
+  the whole braking envelope is scaled up and the corridor cap dropped, the wheel stays almost still
+  for the first metres past the turn-in point and the handbrake is not touched, so the car arrives
+  too fast, turns in too late and runs wide until it touches the wall. That touch ends the mistake
+  for the lap, and the driver lifts for a second. Never more than one corner per lap goes wrong.
+  Every race also draws its form on a random stream of its own (`AD.assignDriverForms`): with four
+  or more opponents one or two of them drive with 86 to 93 % of their skill and misjudge a corner
+  on half of their laps instead of about one in five, with one to three opponents exactly one.
   Catch-up stays bounded and disclosed (at most 6 % target speed, never grip, in all sixteen
   languages), nitro is spent only on clean straights, and a two-stage recovery (brief reverse,
   then a deterministic marshal respawn) clears pinned cars.
@@ -867,7 +907,11 @@ What each group checks:
   placements on all eight authored tracks and four daily seeds (clear of the road, furniture and
   mascots; none on glacier and Big City; the serpent in the water), the spider spot, the pure pose,
   collision braking, the 1.6 s cooldown, jumping over, the shield, `rules.spider: false` and ghost
-  silence. `--sim-only` skips the pack contract while the pack is being built. The browser test
+  silence. It also binds the eight feet to the rig, plays the gait against the walk clip, and checks
+  that a leg stops a car without damage, disable or hit event (player, opponent and ghost), that a
+  jump, a cloak and the front legs while the spider rears let the car pass, that the gap between
+  body and leg is wide enough for a car, and that the AI holds its lane and its speed cap.
+  `--sim-only` skips the pack contract while the pack is being built. The browser test
   `TestDesktopAuraDriftLandmarksBrowser` runs the live race: the models load, the spider's clips
   advance and a real collision brakes the player. Run it with
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test ./ui -run '^TestDesktopAuraDriftLandmarksBrowser$' -count=1 -v`.

@@ -266,18 +266,154 @@ for (const track of authored) {
     AD.updateActorFeatures(away, b, away.features, AD.STEP);
     check('passing the legs at a distance is no hit', b.v.vx === 40);
 }
+/* ---- the legs ---------------------------------------------------------------------------- */
 {
+    /* The eight pillars are the rig's foot tips, moved by origin_shift_x, and the gait is the walk clip's. */
+    const rig = JSON.parse(readFileSync(path.join(AUTHORING, 'spider', 'rig.json'), 'utf8'));
+    const names = Object.keys(rig.legs).sort(), feet = AD.SPIDER_LEGS.feet, leg = AD.SPIDER_LEGS.leg;
+    const groupA = { 'leg1.L': true, 'leg2.R': true, 'leg3.L': true, 'leg4.R': true };
+    check('the eight pillars are the rig tips moved by origin_shift_x, with the tetrapod gait groups',
+        feet.length === 8 && names.every((n, i) => Math.abs(rig.legs[n].tip[0] + rig.origin_shift_x - feet[i].x) < 1e-6 &&
+            Math.abs(rig.legs[n].tip[1] - feet[i].y) < 1e-6 && feet[i].a === !!groupA[n]), names.join(','));
+    check('the gait matches the walk clip: a planted foot slides back at the clip speed',
+        leg.gaitSpeed === rig.walk_speed && Math.abs(leg.step / leg.duty - rig.walk_speed * rig.clips.walk) < 1e-9,
+        leg.gaitSpeed + ' m/s, ' + leg.step + ' m in ' + leg.duty);
+}
+/* The foot that stands farthest from the body and still well inside the road, from index `from` on. */
+function footOnRoad(track, sp, t, from) {
+    const feet = AD.spiderFeet(sp, t, []);
+    let pick = null;
+    for (let i = from || 0; i < feet.length; i++) {
+        const at = AD.sampleTrack(track, feet[i].x, feet[i].y);
+        if (Math.abs(at.offset) > at.halfWidth - 4) continue;
+        const d = Math.hypot(feet[i].x - sp.x, feet[i].y - sp.y);
+        if (!pick || d > pick.d) pick = { f: feet[i], i: i, d: d };
+    }
+    return pick;
+}
+{
+    /* A leg is a pillar at its foot: the car is put beside it and stopped dead, without damage or a disable. */
+    const track = authored[1], r = race(track), sp = atDist(r, r.features.spiders[0].Lh);
+    const pick = footOnRoad(track, sp, r.time);
+    const a = actor(pick.f.x, pick.f.y, { ai: {} }); r.cars = [a]; a.v.vx = 40; a.v.damage = 12;
+    AD.updateActorFeatures(r, a, r.features, AD.STEP);
+    const reach = AD.SPIDER_LEGS.leg.radius + a.v.car.radius * AD.SPIDER_LEGS.leg.half;
+    const at = AD.sampleTrack(track, a.v.x, a.v.y), dist = Math.hypot(a.v.x - pick.f.x, a.v.y - pick.f.y);
+    check('a leg stops a car dead beside the pillar: no damage, no disable, no hit event',
+        a.v.vx === 0 && a.v.vy === 0 && a.v.damage === 12 && !a.v.disabled && a.tally.spiderHits === 0 &&
+        !r.events.some(e => e.type === 'hit') && r.events.some(e => e.type === 'spider_leg' && e.leg === pick.i && e.car === 0), 'vx ' + a.v.vx);
+    check('the stopped car stands outside the pillar, inside the road corridor, and the AI is told to back out',
+        dist >= reach && Math.abs(at.offset) <= at.halfWidth - a.v.car.radius + 0.01 && a.ai.legStop === 0.3,
+        'dist ' + dist.toFixed(2) + ' reach ' + reach.toFixed(2) + ' offset ' + at.offset.toFixed(2));
+}
+{
+    /* The same code for a rival and for the ghost; a jump or a cloak clears the legs. */
+    const track = authored[1];
+    const run = (extra, tweak) => {
+        const r = race(track), sp = atDist(r, r.features.spiders[0].Lh);
+        const pick = footOnRoad(track, sp, r.time);
+        const a = actor(pick.f.x, pick.f.y, extra); r.cars = extra && extra.ghost ? [] : [a]; a.v.vx = 40;
+        if (tweak) tweak(a, sp, r);
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        return { a: a, vx: a.v.vx };
+    };
+    const rival = run({ ai: {} }), player = run(), ghost = run({ ghost: true, tally: null, style: null, isPlayer: false });
+    const air = run({}, a => { a.v.z = 4; }), cloak = run({}, a => { a.v.cloak = 3; });
+    check('a rival and the ghost are stopped by a leg exactly like the player',
+        rival.vx === 0 && ghost.vx === 0 && JSON.stringify(rival.a.v) === JSON.stringify(player.a.v) && JSON.stringify(ghost.a.v) === JSON.stringify(player.a.v));
+    check('jumping over or cloaking past the legs is not a stop', air.vx === 40 && cloak.vx === 40);
+    /* The rear clip lifts the two front leg pairs for two seconds; a foot above a car roof stops nothing. */
+    const L = AD.SPIDER_LEGS.leg;
+    const leg = (index, age) => {
+        const r = race(track), sp = atDist(r, r.features.spiders[0].Lh);
+        const f = AD.spiderFeet(sp, r.time, [])[index];
+        const a = actor(f.x, f.y); r.cars = [a]; a.v.vx = 40;
+        if (age !== null) sp.hitAt = r.time - age;
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        return a.v.vx;
+    };
+    const heights = age => {
+        const r = race(track), sp = atDist(r, r.features.spiders[0].Lh);
+        if (age !== null) sp.hitAt = r.time - age;
+        return AD.spiderFeetLocal(sp, r.time, []).map(f => f.z);
+    };
+    const rb = race(track), back = footOnRoad(track, atDist(rb, rb.features.spiders[0].Lh), rb.time, 4);
+    check('the two front leg pairs stop nothing while the spider rears, and are solid at the hit and after it',
+        leg(0, 1) === 40 && leg(2, 1) === 40 && leg(0, null) === 0 && leg(0, 0) === 0 && leg(0, 2) === 0 && !!back && leg(back.i, 1) === 0,
+        'rear leg on the road: ' + (back ? back.i : 'none'));
+    const up = heights(1), calm = heights(null), hit = heights(0), late = heights(2), edge = heights(0.1);
+    check('the lifted feet follow the rear clip: up mid-rear, still down at the hit, the rear legs and the walk stay low',
+        up.slice(0, 4).every(z => z > L.clear) && up.slice(4).every(z => z <= L.lift) && calm.every(z => z <= L.lift) && late.every(z => z <= L.lift) &&
+        hit.every(z => z <= L.lift) && edge.slice(0, 4).every(z => z < L.clear) && L.rear === 2 && L.rearLift.length === 2,
+        'mid ' + up.map(z => z.toFixed(2)).join(','));
+}
+{
+    /* Between the body and the second leg there is room for the car's centre: the legs are pillars, not a wall. */
+    const track = authored[1], r = race(track), sp = atDist(r, 0);
+    const car = actor(0, 0); r.cars = [car];
+    const gap = AD.SPIDER_LEGS.leg.radius + car.v.car.radius * AD.SPIDER_LEGS.leg.half;
+    const bodyReach = 2.93 + car.v.car.radius * 0.6;
+    const inner = sp.o - (bodyReach + (AD.SPIDER_LEGS.feet[2].y - gap)) / 2;
+    drive(r, car, 40, sp.Lh + 40, (2 * sp.Lh + 60) / 40, inner);
+    check('a car drives between the body and the legs without being stopped',
+        !r.events.some(e => e.type === 'spider_leg' || e.type === 'spider_hit') && car.v.vx === 40 && car.tally.spiderHits === 0,
+        'lateral ' + inner.toFixed(2) + ' events ' + r.events.map(e => e.type).join(','));
+}
+{
+    /* The AI plans around the whole footprint: clear of the body axis on a leg, and it stops short for the U-turn.
+       A driver who has not settled on a side yet (a fresh car) is asked at every phase of the spider. */
     const track = authored[0], r = race(track), sp = r.features.spiders[0];
-    const approach = AD.pointAt(track, sp.s - 50);
-    const car = { v: AD.createVehicle(approach.x, approach.y, 0, AD.carIndex('vektor')), ai: { targetSpeed: 40 } }; car.v.vx = 40;
-    let steered = 0, wrong = 0;
+    const approach = AD.pointAt(track, sp.s - 150);
+    const make = () => { const car = { v: AD.createVehicle(approach.x, approach.y, 0, AD.carIndex('vektor')), ai: { targetSpeed: 40 } }; car.v.vx = 40; return car; };
+    const sample = { s: sp.s - 150, offset: 0, halfWidth: approach.halfWidth };
+    let planned = 0, tight = 0, capped = 0, towards = 0;
     for (let k = 0; k < 24; k++) {
         r.time = k * sp.period / 24;
-        const bias = AD.featureLaneBias(r, car, { s: sp.s - 50, offset: 0, halfWidth: approach.halfWidth });
-        const there = AD.poseSpider(track, sp, r.time + 50 / 40, {}).lateral;
-        if (bias !== 0) { steered++; if (Math.sign(bias) === Math.sign(there)) wrong++; }
+        const a = AD.spiderApproach(r, make(), sample, 0, 5.5);
+        if (a.lane === null) continue;
+        planned++;
+        if (a.turn) { capped++; if (a.turn.dl !== 0 && Math.sign(a.lane) === Math.sign(a.turn.dl)) towards++; }
+        else if (Math.abs(a.lane - a.there.lateral) < AD.SPIDER_LEGS.clear - 0.01) tight++;
     }
-    check('AI lane bias steers away from where the spider will be, never towards it', steered > 0 && wrong === 0, steered + ' steered, ' + wrong + ' wrong');
+    check('the AI takes a lane clear of the whole footprint, or stops short while the spider turns',
+        planned === 24 && tight === 0 && capped > 0 && towards === 0, planned + ' planned, ' + tight + ' tight, ' + capped + ' capped, ' + towards + ' towards');
+    const past = AD.spiderApproach(r, make(), { s: sp.s + 400, offset: 0, halfWidth: approach.halfWidth }, 0, 5.5);
+    check('a car far past the spider gets no lane and no speed cap', past.lane === null && past.cap === Infinity);
+}
+{
+    /* An AI car drives the whole approach under the opponent controller, at every phase of the spider. */
+    const manifest = AD.trackById(authored[1].id);
+    const make = () => {
+        const r = AD.createRace({ track: AD.buildTrack(manifest, 90210), mode: 'quick', laps: 1, opponents: 1, weapons: false, seed: 90210, showGhost: false });
+        r.countdown = 0; r.state = 'running';
+        for (const c of r.cars) c.isPlayer = false;
+        const car = r.cars[1], sp = r.features.spiders[0], reach = sp.Lh + sp.o;
+        const start = sp.s - reach - 150, p = AD.pointAt(r.track, start);
+        car.v.x = p.x; car.v.y = p.y; car.v.psi = Math.atan2(p.ty, p.tx); car.v.vx = 40; car.v.vy = 0;
+        car.lastS = start; car.progress = start; car.started = true;
+        return r;
+    };
+    const run = t0 => {
+        const r = make(), car = r.cars[1], sp = r.features.spiders[0], reach = sp.Lh + sp.o, length = r.track.length;
+        r.time = t0;
+        let minSpeed = Infinity, legs = 0, hits = 0, passed = false;
+        for (let i = 0; i < 30 * 120 && !passed; i++) {
+            AD.stepRace(r, AD.STEP);
+            for (const e of r.events) { if (e.type === 'spider_leg') legs++; if (e.type === 'spider_hit') hits++; }
+            r.events.length = 0;
+            minSpeed = Math.min(minSpeed, car.v.vx);
+            const s = AD.sampleTrack(r.track, car.v.x, car.v.y).s;
+            passed = s > sp.s + reach + 30 && s < length * 0.75;
+        }
+        return { passed: passed, minSpeed: minSpeed, legs: legs, hits: hits };
+    };
+    const period = make().features.spiders[0].period, runs = [];
+    for (let k = 0; k < 12; k++) runs.push(run(k * period / 12));
+    const touched = runs.filter(x => x.legs + x.hits > 0 || !x.passed);
+    check('an AI car passes the spider at every phase without touching body or legs',
+        touched.length === 0, JSON.stringify(touched));
+    check('and it slows right down when the spider turns in its way',
+        runs.some(x => x.minSpeed < 25), runs.map(x => x.minSpeed.toFixed(1)).join(' '));
 }
 
 /* ghost parity and the corridor clamp */

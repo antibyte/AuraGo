@@ -304,6 +304,38 @@
             c.lineWidth = 0.13; c.strokeStyle = '#f8fafc'; c.lineCap = 'round'; c.lineJoin = 'round';
             c.beginPath(); c.moveTo(-0.22, 0.12); c.lineTo(0, 0.34); c.lineTo(0.22, 0.12); c.stroke();
             c.beginPath(); c.moveTo(-0.22, -0.14); c.lineTo(0, 0.08); c.lineTo(0.22, -0.14); c.stroke();
+        },
+        /* The three mean ones: a cloud you cannot see through, a hose for someone else's nitro, a bomb that rides along. */
+        stink_bomb(c) {
+            const blobs = [[-.36, -.18, .3], [.02, -.34, .36], [.4, -.16, .28]];
+            for (const b of blobs) { ell(c, b[0], b[1], b[2], b[2] * .86); ink(c, '#a3e635'); }
+            for (const b of blobs) { ell(c, b[0], b[1], b[2] - .05, b[2] * .86 - .05); c.fillStyle = '#a3e635'; c.fill(); }
+            c.lineWidth = .08; c.strokeStyle = '#4d7c0f'; c.lineCap = 'round';
+            for (const x of [-.42, .02, .46]) { c.beginPath(); c.moveTo(x, -.66); c.bezierCurveTo(x - .18, -.76, x + .18, -.88, x, -1.0); c.stroke(); }
+            c.beginPath(); c.rect(-.44, .2, .88, .2); ink(c, '#3f6212');
+            poly(c, [-.36, .4, .36, .4, .3, .96, -.3, .96]); ink(c, '#84cc16');
+            line(c, '#ecfccb', .07, -.16, .52, -.13, .84);
+        },
+        nitro_thief(c) {
+            c.beginPath(); c.rect(-.95, -.42, .56, .84); ink(c, '#0891b2');
+            c.beginPath(); c.rect(-.86, -.3, .38, .6); c.fillStyle = '#22d3ee'; c.fill();
+            c.beginPath(); c.rect(-.42, -.13, .16, .26); ink(c, '#475569');
+            c.lineWidth = .16; c.strokeStyle = '#0e7490'; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(-.28, 0); c.bezierCurveTo(.12, -.05, .08, -.5, .52, -.5); c.stroke();
+            c.lineWidth = .06; c.strokeStyle = '#a5f3fc';
+            c.beginPath(); c.moveTo(-.28, 0); c.bezierCurveTo(.12, -.05, .08, -.5, .52, -.5); c.stroke();
+            poly(c, [.5, -.8, .98, -.5, .5, -.2]); ink(c, '#22d3ee');
+            c.fillStyle = INK; ell(c, .68, -.5, .05, .05); c.fill();
+            star(c, -.67, -.66, .2, '#fde047');
+        },
+        sticky_bomb(c) {
+            c.beginPath(); c.arc(0, .12, .64, 0, TAU); ink(c, '#f43f5e');
+            ell(c, -.22, -.12, .2, .12, -.6); c.fillStyle = 'rgba(255,255,255,0.45)'; c.fill();
+            poly(c, [-.2, -.5, .2, -.5, .14, -.68, -.14, -.68]); ink(c, '#334155');
+            c.lineWidth = .1; c.strokeStyle = '#fde68a'; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(0, -.68); c.bezierCurveTo(.08, -.86, .36, -.78, .42, -.94); c.stroke();
+            star(c, .46, -.96, .2, '#fde047');
+            for (const [x, y, r] of [[-.4, .8, .15], [-.06, .88, .19], [.36, .82, .14]]) { ell(c, x, y, r, r * .8); ink(c, '#fb7185'); }
         }
     };
     kit.GLYPHS = GLYPHS;
@@ -431,7 +463,7 @@
         }
         return p;
     }
-    const HAZARD = { oil: '#1e1b4b', gnome_mine: '#f97316', bubblegum: '#ff82bd', ice: '#7dd3fc', black_hole: '#a855f7', disco: '#f472b6', cow_shadow: '#fde68a' };
+    const HAZARD = { oil: '#1e1b4b', gnome_mine: '#f97316', bubblegum: '#ff82bd', ice: '#7dd3fc', black_hole: '#a855f7', disco: '#f472b6', cow_shadow: '#fde68a', stink: '#84cc16' };
     const VIEW = 230;           /* metres from the centre to the rim */
 
     /* Circular, track-up minimap: the world rotates so the camera heading points up. */

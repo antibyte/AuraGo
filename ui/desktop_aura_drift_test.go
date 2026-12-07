@@ -211,7 +211,7 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 	weapons := []string{
 		"oil", "gnome_mine", "emp", "rocket", "mg", "shield", "ducks", "railgun", "flamethrower",
 		"frost", "air_horn", "black_hole", "disco", "glove", "harpoon", "cow", "cloak", "overdrive",
-		"popcorn", "bubblegum",
+		"popcorn", "bubblegum", "stink_bomb", "nitro_thief", "sticky_bomb",
 	}
 	modes := []string{"quick", "time_trial", "cup", "daily", "drift_attack", "elimination", "hot_potato"}
 	ids("mode.", ".desc", modes...)
@@ -237,7 +237,7 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 	ids("hud.", "",
 		"final_lap", "lap_of", "eliminated", "next_out", "bomb", "have_bomb", "pass_it", "clock", "score", "perfect_start",
 		"wheelspin", "slingshot", "drift1", "drift2", "drift3", "near_miss", "boost", "strike", "cow_bowling", "respawn",
-		"shield", "frozen", "toast", "disco", "cloak", "overdrive", "wrong_way", "sweeper")
+		"shield", "frozen", "toast", "disco", "cloak", "overdrive", "wrong_way", "sweeper", "delta")
 	ids("settings.", "",
 		"camera", "camera_chase", "camera_high", "camera_drone", "camera_bumper", "car", "livery", "tab_mode", "tab_car",
 		"tab_track", "tab_settings", "tab_controls", "loading_assets", "fallback_note", "credits", "reset_bests")
@@ -251,7 +251,7 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 		"free_hugs_ahead", "last_exit_pizza", "mind_the_gap", "drift_zone", "you_are_here", "turn_left_maybe", "wrong_way_fun",
 		"hold_my_nitro", "honk_for_cow")
 	ids("brand.", "", "wurstwerk", "muhmilch", "turbotoast", "sofaspeed", "gnombau", "nebelhorn", "entenbank", "plueschreifen")
-	ids("result.", "", "score", "tricks", "air_time", "animals", "smashed", "cup_total", "eliminated_at", "survived")
+	ids("result.", "", "score", "tricks", "air_time", "animals", "smashed", "cup_total", "eliminated_at", "survived", "top_speed")
 	ids("photo.", "", "label", "air", "drift", "speed", "duck", "cow")
 	for _, driver := range drivers {
 		ids("banter."+driver+".", "", "pass", "passed", "hit", "got_you", "wreck", "win", "style")

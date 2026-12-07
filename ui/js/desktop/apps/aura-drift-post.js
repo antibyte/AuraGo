@@ -49,7 +49,12 @@
         '  uv = lens(uv, uH1, core, ring);',
         '  vec3 c;',
         '  if (uBlur > 0.002) {',
-        '    vec2 dir = (uv - uBlurC) * uBlur;',
+        /* The streak grows with the distance from the focus point, so the car and the road ahead
+           stay readable and the speed lives in the scenery at the sides. A plain linear ramp
+           smeared the whole middle distance as well. */
+        '    vec2 bd = uv - uBlurC;',
+        '    float br = length(bd * vec2(uAspect, 1.0));',
+        '    vec2 dir = bd * uBlur * smoothstep(0.16, 0.72, br);',
         '    c = grab(uv) * 0.22;',
         '    c += grab(uv - dir * 0.2) * 0.2; c += grab(uv - dir * 0.4) * 0.17; c += grab(uv - dir * 0.6) * 0.15;',
         '    c += grab(uv - dir * 0.8) * 0.14; c += grab(uv - dir) * 0.12;',

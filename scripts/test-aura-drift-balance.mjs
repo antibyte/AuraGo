@@ -175,6 +175,160 @@ for (const id of ['neon-hafen', 'salzsee']) {
     check(id + ': weather is deterministic for a seed', a.weather === b.weather && a.grip === b.grip && a.maxIntensity === b.maxIntensity);
 }
 
+/* ---- Driver form and misjudged corners -------------------------------------- */
+
+console.log('Driver form and misjudged corners');
+{
+    /* Weak drivers: exactly one with up to three rivals, one or two with four or more. */
+    const track = AD.buildTrack(AD.trackById('alpenpass'), 90210);
+    const weak = {}, forms = [];
+    for (const opponents of [1, 2, 3, 4, 5, 7]) {
+        weak[opponents] = [];
+        for (let seed = 1; seed <= 40; seed++) {
+            const race = AD.createRace({ track: track, mode: 'quick', laps: 1, opponents: opponents, weapons: false, seed: seed, showGhost: false });
+            weak[opponents].push(race.cars.filter(c => c.ai && c.ai.weak).length);
+            if (opponents === 5) forms.push(race.cars.filter(c => c.driver).map(c => c.driver.id + ':' + c.ai.weak + ':' + c.ai.skill.toFixed(4)).join(' '));
+        }
+    }
+    const few = weak[1].concat(weak[2], weak[3]);
+    check('exactly one weak driver with one, two or three rivals', few.every(n => n === 1), few.join(','));
+    const many = weak[4].concat(weak[5], weak[7]);
+    check('one or two weak drivers with four or more rivals, and both counts occur',
+        many.every(n => n === 1 || n === 2) && many.includes(1) && many.includes(2), many.join(''));
+    /* The form is a function of the seed: the same seed draws the same form, another seed another one. */
+    const same = AD.createRace({ track: track, mode: 'quick', laps: 1, opponents: 5, weapons: false, seed: 1, showGhost: false });
+    check('the form of a race depends on the seed only',
+        forms[0] === same.cars.filter(c => c.driver).map(c => c.driver.id + ':' + c.ai.weak + ':' + c.ai.skill.toFixed(4)).join(' ') &&
+        forms.some(f => f !== forms[0]) && new Set(forms).size > 20, new Set(forms).size + ' distinct forms in 40 seeds');
+
+    /* Corners: every track has them, a corner that runs across the start line stays one corner, and every corner
+       has its turn-in point inside it. */
+    for (const manifest of AD.TRACKS) {
+        const t = AD.buildTrack(manifest, 90210);
+        AD.cornerAt(t, 0);
+        const n = t.curvature.length, ids = t.cornerZones.ids, turnIn = t.cornerZones.turnIn;
+        const zones = new Set(), peak = {};
+        for (let i = 0; i < n; i++) if (ids[i] >= 0) {
+            zones.add(ids[i]);
+            peak[ids[i]] = Math.max(peak[ids[i]] || 0, t.curvature[i]);
+        }
+        const wraps = ids[0] >= 0 && ids[n - 1] >= 0;
+        const turnOk = [...zones].every(z => turnIn[z] >= 0 && ids[turnIn[z]] === z && t.curvature[turnIn[z]] >= 0.5 * peak[z]);
+        check(manifest.id + ': at least three corners, none split by the start line, a turn-in point in each',
+            zones.size >= 3 && (!wraps || ids[0] === ids[n - 1]) && turnOk,
+            'corners ' + zones.size + ' wraps ' + wraps + ' turn-in ' + turnOk);
+    }
+
+    /* Draws: a driver misjudges one corner on about one lap in five, a weak one on about every other lap, never
+       two corners on one lap, and the draws of a lap are the same however often they are asked for. */
+    const laps = { normal: [0, 0], weak: [0, 0] };
+    let repeat = true, single = true, lo = 9, hi = 0;
+    for (const manifest of AD.TRACKS) for (let seed = 1; seed <= 25; seed++) {
+        const t = AD.buildTrack(manifest, seed);
+        const race = AD.createRace({ track: t, mode: 'quick', laps: 1, opponents: 5, weapons: false, seed: seed, showGhost: false });
+        const zones = new Set();
+        for (let i = 0; i < t.curvature.length; i++) if (AD.cornerAt(t, i) >= 0) zones.add(AD.cornerAt(t, i));
+        for (const car of race.cars) {
+            if (!car.driver) continue;
+            for (const z of zones) AD.aiHubris(race, car, t.cornerZones.turnIn[z]);
+            const levels = car.ai.hubrisDrawn.levels.slice();
+            const again = zones.size && AD.aiHubris(race, car, t.cornerZones.turnIn[[...zones][0]]) === levels[[...zones][0]];
+            repeat = repeat && again && JSON.stringify(car.ai.hubrisDrawn.levels) === JSON.stringify(levels);
+            const over = levels.filter(l => l > 1);
+            single = single && over.length <= 1;
+            for (const l of over) { lo = Math.min(lo, l); hi = Math.max(hi, l); }
+            const bucket = car.ai.weak ? laps.weak : laps.normal;
+            if (over.length) bucket[0]++;
+            bucket[1]++;
+        }
+    }
+    const normal = laps.normal[0] / laps.normal[1], weakRate = laps.weak[0] / laps.weak[1];
+    check('a driver misjudges a corner on 15 to 30 percent of the laps, a weak one on 40 to 60 percent',
+        normal >= 0.15 && normal <= 0.30 && weakRate >= 0.40 && weakRate <= 0.60,
+        (100 * normal).toFixed(1) + '% of ' + laps.normal[1] + ' laps, weak ' + (100 * weakRate).toFixed(1) + '% of ' + laps.weak[1]);
+    check('never more than one corner per lap, and by 40 to 70 percent', single && lo >= 1.4 && hi <= 1.7, lo.toFixed(3) + ' to ' + hi.toFixed(3));
+    check('the draws of a lap do not change when they are asked for again', repeat);
+
+    /* A corner that has cost a wall touch is judged right afterwards, for that lap only. */
+    let paid = null;
+    for (let seed = 1; seed < 200 && !paid; seed++) {
+        const t = AD.buildTrack(AD.trackById('wald-rallye'), seed);
+        const race = AD.createRace({ track: t, mode: 'quick', laps: 1, opponents: 5, weapons: false, seed: seed, showGhost: false });
+        for (const car of race.cars) {
+            if (!car.driver) continue;
+            for (let i = 0; i < t.curvature.length && !paid; i++) {
+                if (AD.cornerAt(t, i) >= 0 && AD.aiHubris(race, car, i) > 1) paid = { race: race, car: car, index: i, zone: AD.cornerAt(t, i) };
+            }
+            if (paid) break;
+        }
+    }
+    if (paid) {
+        const level = AD.aiHubris(paid.race, paid.car, paid.index);
+        paid.car.ai.hubrisPaid = paid.zone;                       /* lap 0 */
+        const after = AD.aiHubris(paid.race, paid.car, paid.index);
+        paid.car.lap = 1;
+        const next = AD.aiHubris(paid.race, paid.car, paid.index);
+        check('a corner that cost a wall touch is judged right for the rest of the lap, and drawn afresh next lap',
+            level > 1 && after === 1 && next >= 1 && paid.car.ai.hubrisDrawn.lap === 1, level.toFixed(3) + ' -> ' + after + ' -> ' + next.toFixed(3));
+    } else check('some driver misjudges a corner within 200 seeds', false);
+
+    /* A forced misjudgement of the tightest corner costs time: the same driver and seed, the spider taken off the
+       track so that only the corner is measured, and the time through the sector (150 m before the corner to
+       150 m after it) so that later events on the lap do not blur the result. */
+    function tightestZone(t) {
+        const n = t.curvature.length, spacing = t.length / n, first = {}, len = {}, peak = {};
+        for (let i = 0; i < n; i++) {
+            const z = AD.cornerAt(t, i);
+            if (z < 0) continue;
+            if (first[z] === undefined) first[z] = i;
+            len[z] = (len[z] || 0) + 1;
+            peak[z] = Math.max(peak[z] || 0, t.curvature[i]);
+        }
+        let best = -1;
+        for (const z of Object.keys(peak)) {
+            if (first[z] * spacing < 400 || (first[z] + len[z]) * spacing > t.length - 200) continue;
+            if (best < 0 || peak[z] > peak[best]) best = Number(z);
+        }
+        return { zone: best, from: first[best], to: first[best] + len[best] };
+    }
+    function cornerRun(t, seed, info, level) {
+        const race = AD.createRace({ track: t, mode: 'quick', laps: 1, opponents: 1, weapons: false, seed: seed, showGhost: false });
+        race.countdown = 0; race.state = 'running';
+        race.features.spiders.length = 0;
+        const car = race.cars[1], real = AD.aiHubris;
+        AD.aiHubris = level ? ((r, c, i) => ((c.lap || 0) === 0 && AD.cornerAt(t, i) === info.zone && c.ai.hubrisPaid !== info.zone ? level : 1)) : () => 1;
+        const spacing = t.length / t.curvature.length, from = info.from * spacing - 150, to = info.to * spacing + 150;
+        let sector = 0, contacts = 0, last = 0;
+        for (let steps = 0; steps < MAX_STEPS && !car.finished; steps++) {
+            AD.stepRace(race, AD.STEP);
+            race.events.length = 0;
+            const sm = AD.sampleTrack(t, car.v.x, car.v.y);
+            if ((car.lap || 0) === 0 && sm.s >= from && sm.s <= to) {
+                sector += AD.STEP;
+                if (car.v.wallContacts > last) contacts += car.v.wallContacts - last;
+            }
+            last = car.v.wallContacts;
+        }
+        AD.aiHubris = real;
+        return { sector: sector, contacts: contacts, time: car.finished ? car.finishTime : Infinity, respawns: car.ai.respawns };
+    }
+    let baseTouches = 0, forcedTouches = 0, delta = 0, runs = 0, dnf = 0, respawns = 0;
+    for (const manifest of AD.TRACKS) for (const seed of [90210, 777]) {
+        const t = AD.buildTrack(manifest, seed);
+        const info = tightestZone(t);
+        const base = cornerRun(t, seed, info, 0), forced = cornerRun(t, seed, info, 1.4);
+        if (base.contacts) baseTouches++;
+        if (forced.contacts) forcedTouches++;
+        if (!isFinite(base.time) || !isFinite(forced.time)) dnf++; else delta += forced.sector - base.sector;
+        respawns += forced.respawns - base.respawns;
+        runs++;
+    }
+    check('a corner misjudged by 40 percent: the wall is touched in at least half of the runs, more often than judged right',
+        forcedTouches >= runs / 2 && forcedTouches > baseTouches, forcedTouches + '/' + runs + ' against ' + baseTouches + '/' + runs);
+    check('a corner misjudged by 40 percent costs time in its sector on average, and nobody fails to finish',
+        delta / runs > 0.2 && dnf === 0, (delta / runs).toFixed(2) + ' s per run, DNF ' + dnf + ', extra respawns ' + respawns);
+}
+
 /* ---- 2. car parity ------------------------------------------------------------ */
 
 function parityRun(manifest, seed, carId) {
@@ -187,6 +341,7 @@ function parityRun(manifest, seed, carId) {
     race.state = 'running';
     for (const car of race.cars) {
         car.isPlayer = false;
+        if (car.ai) car.ai.weak = false;
         if (car.index !== 0) {
             /* A neutral Vektor field: same car, same driver tuning for everybody. */
             car.v.car = AD.CARS[0]; car.v.carIndex = 0;
@@ -199,6 +354,10 @@ function parityRun(manifest, seed, carId) {
 }
 
 console.log('Car parity: slot 0 against an all-Vektor field');
+/* The cars are the subject here, not the drivers: with a bad day and misjudged corners in the field, one
+   rival's wall touch in front of slot 0 decides the ratio. Driver form is measured in the field races above. */
+const realHubris = AD.aiHubris, realOverrates = AD.aiOverrates;
+AD.aiHubris = () => 1; AD.aiOverrates = () => false;
 const ratios = {};
 const parityTracks = AD.TRACKS;
 {
@@ -237,6 +396,8 @@ const parityTracks = AD.TRACKS;
     check('the funny cars are not strictly worse than the serious four',
         Math.min(...funny) <= Math.max(...funny) && funny.every(m => m < 1.08), funny.map(m => m.toFixed(3)).join(' '));
 }
+/* Driver form is back for the sections below: the drift bot and the opponent pace checks race the real drivers. */
+AD.aiHubris = realHubris; AD.aiOverrates = realOverrates;
 
 /* ---- 3. drift reference bot --------------------------------------------------- */
 

@@ -91,7 +91,7 @@ console.log('Aura Drift weapons');
 check('calm stretch found for scenes', Number.isFinite(S0));
 check('AD.LEGACY_WEAPON_POOL is gone', AD.LEGACY_WEAPON_POOL === undefined);
 /* The HUD reads locale keys (T5.1 dropped the old plain-name shim), so every weapon carries nameKey and hintKey. */
-check('20 weapons, each with locale name and hint keys derived from its id', AD.WEAPON_IDS.length === 20 &&
+check('23 weapons, each with locale name and hint keys derived from its id', AD.WEAPON_IDS.length === 23 &&
     AD.WEAPON_IDS.every(id => AD.WEAPONS[id].id === id && AD.WEAPONS[id].nameKey === 'aura_drift.weapon.' + id + '.name' &&
         AD.WEAPONS[id].hintKey === 'aura_drift.weapon.' + id + '.hint' && !Object.keys(AD.WEAPONS[id]).includes('name')));
 
@@ -452,6 +452,96 @@ for (const id of ['rocket', 'mg', 'railgun', 'emp', 'glove', 'ducks']) {
     check('cloak is immune to ' + id, v.damage === 0 && v.disabled === 0 && evs(race, 'hit').length === 0);
 }
 
+/* ---- the three mean ones: stink bomb, nitro thief, sticky bomb ---- */
+{
+    const r = scene(3), [owner, rival, shielded, cloaked] = r.cars;
+    place(owner, 0, 0, 20); place(rival, 30, 0, 20); place(shielded, 32, 4, 20); place(cloaked, 32, -4, 20);
+    rival.v.nitro = 0.5; shielded.v.shield = 9; cloaked.v.cloak = 9;
+    give(r, owner, 'stink_bomb'); AD.fireWeapon(r, owner);
+    check('stink bomb lobs a shot at the rival', r.projectiles.some(p => p.type === 'stink_shot') && evs(r, 'stink_throw').length === 1);
+    run(r, 1.0);
+    const cloud = r.hazards.find(h => h.type === 'stink');
+    check('stink bomb lands as a cloud owned by the thrower', !!cloud && cloud.r === 9 && cloud.owner === 0 && evs(r, 'stink_burst').length === 1);
+    check('the cloud wobbles, drains and slows the car that drives through it',
+        rival.v.steerWobble > 0.5 && rival.v.nitro < 0.5 && rival.v.vx < 20 && evs(r, 'stink_hit').some(e => e.car === 1 && e.by === 0),
+        JSON.stringify({ wobble: rival.v.steerWobble, nitro: rival.v.nitro, vx: rival.v.vx }));
+    check('a shield and a cloak are immune', shielded.v.vx === 20 && cloaked.v.vx === 20 && shielded.v.steerWobble === 0 && cloaked.v.steerWobble === 0 &&
+        !evs(r, 'stink_hit').some(e => e.car === 2 || e.car === 3));
+    AD.clearWeaponsIn(r, cloud.x, cloud.y, 18);
+    check('air horn clears the cloud', !r.hazards.some(h => h.type === 'stink'));
+}
+{
+    const r = scene(1), [owner, rival] = r.cars;
+    place(owner, 0, 0, 20); place(rival, -300, 0, 0);
+    give(r, owner, 'stink_bomb'); AD.fireWeapon(r, owner);
+    run(r, 2.0);
+    check('the thrower drives through their own cloud unharmed',
+        owner.v.vx === 20 && owner.v.steerWobble === 0 && evs(r, 'stink_hit').length === 0 && evs(r, 'stink_burst').length === 1);
+}
+{
+    const r = scene(2), [owner, rival, far] = r.cars;
+    place(owner, 0, 0, 20); place(rival, 20, 0, 20); place(far, 200, 0, 20);
+    owner.v.nitro = 0.1; rival.v.nitro = 0.8;
+    give(r, owner, 'nitro_thief'); AD.fireWeapon(r, owner);
+    const ev = evs(r, 'siphon')[0] || {};
+    check('nitro thief moves up to 0.6 of the tank and brakes the car ahead',
+        Math.abs(rival.v.nitro - 0.2) < 1e-9 && Math.abs(owner.v.nitro - 0.7) < 1e-9 && Math.abs(rival.v.vx - 17.6) < 1e-9 &&
+        ev.taken === 0.6 && ev.target === 1 && ev.blocked === false && owner.tally.hitsDealt === 1 &&
+        r.beams.some(b => b.type === 'siphon' && b.a === 0 && b.b === 1),
+        JSON.stringify({ rival: rival.v.nitro, owner: owner.v.nitro, vx: rival.v.vx, ev: ev }));
+    run(r, 0.7);
+    check('the hose is gone after its time', !r.beams.some(b => b.type === 'siphon'));
+}
+{
+    const r = scene(1), [owner, rival] = r.cars;
+    place(owner, 0, 0, 20); place(rival, 20, 0, 20); owner.v.nitro = 0; rival.v.nitro = 0.8; rival.v.shield = 2;
+    give(r, owner, 'nitro_thief'); AD.fireWeapon(r, owner);
+    check('a shield stops the hose', rival.v.nitro === 0.8 && owner.v.nitro === 0 && rival.v.vx === 20 &&
+        evs(r, 'siphon')[0].blocked === true && !r.beams.length && evs(r, 'shield_block').length === 1);
+    rival.v.shield = 0; rival.v.cloak = 2;
+    give(r, owner, 'nitro_thief'); AD.fireWeapon(r, owner);
+    check('a cloak hides the rival from the hose', rival.v.nitro === 0.8 && owner.v.nitro === 0 && evs(r, 'siphon')[1].target === -1 &&
+        evs(r, 'siphon')[1].blocked === false && !r.beams.length);
+    rival.v.cloak = 0; place(rival, -100, 0, 20);
+    give(r, owner, 'nitro_thief'); AD.fireWeapon(r, owner);
+    check('no rival in the cone: nothing happens', evs(r, 'siphon')[2].target === -1 && evs(r, 'siphon')[2].taken === 0 && rival.v.nitro === 0.8 && !r.beams.length);
+}
+{
+    const r = scene(2), [owner, rival, other] = r.cars, n0 = launches.length;
+    place(owner, 0, 0, 20); place(rival, 40, 0, 20); place(other, -300, 0, 0);
+    give(r, owner, 'sticky_bomb'); AD.fireWeapon(r, owner);
+    check('sticky bomb launches and locks on', r.projectiles.some(p => p.type === 'sticky' && p.target === 1) && evs(r, 'sticky_lock').length === 1);
+    run(r, 3, null, () => r.projectiles.some(p => p.stuck === 1));
+    check('it sticks to the first car it touches', evs(r, 'sticky_stick').length === 1 && evs(r, 'sticky_stick')[0].car === 1 &&
+        r.projectiles.some(p => p.type === 'sticky' && p.stuck === 1));
+    run(r, 1.4);
+    check('and goes off after the fuse: damage, half speed, a launch and a hit event',
+        evs(r, 'sticky_blast').length === 1 && evs(r, 'hit').some(e => e.weapon === 'sticky_bomb' && e.car === 1 && e.by === 0 && e.heavy) &&
+        rival.v.damage >= 16 && Math.abs(rival.v.vx - 10) < 1e-9 && launches.slice(n0).some(l => l.car === 1 && l.source === 'hit') &&
+        !r.projectiles.some(p => p.type === 'sticky'),
+        JSON.stringify({ damage: rival.v.damage, vx: rival.v.vx }));
+}
+{
+    const r = scene(1), [owner, rival] = r.cars;
+    place(owner, 0, 0, 20); place(rival, 40, 0, 20); rival.v.shield = 5;
+    give(r, owner, 'sticky_bomb'); AD.fireWeapon(r, owner);
+    run(r, 2);
+    check('a shield bounces the sticky bomb', evs(r, 'shield_block').length === 1 && !evs(r, 'sticky_stick').length &&
+        !r.projectiles.some(p => p.type === 'sticky') && rival.v.damage === 0);
+    rival.v.shield = 0; rival.v.z = 4;
+    give(r, owner, 'sticky_bomb'); AD.fireWeapon(r, owner);
+    run(r, 4);
+    check('a car in the air is never touched', !evs(r, 'sticky_stick').length && !evs(r, 'hit').length && rival.v.damage === 0 && !r.projectiles.length);
+    rival.v.z = 0; place(rival, -300, 0, 0);
+}
+{
+    const r = scene(1), [owner, rival] = r.cars;
+    place(owner, 0, 0, 20); place(rival, -300, 0, 0);
+    give(r, owner, 'sticky_bomb'); AD.fireWeapon(r, owner);
+    run(r, 4);
+    check('without a target it flies on and expires', !r.projectiles.length && !evs(r, 'hit').length && !evs(r, 'sticky_lock').length);
+}
+
 /* ---- AI predicates ---- */
 {
     const cases = {
@@ -469,7 +559,9 @@ for (const id of ['rocket', 'mg', 'railgun', 'emp', 'glove', 'ducks']) {
         disco: { yes: [{ at: 30 }], no: [{ at: -100 }] },
         glove: { yes: [{ at: 5 }], no: [{ at: 15 }] },
         harpoon: { yes: [{ at: 40 }], no: [{ at: 40, lat: 25 }] },
-        cow: { yes: [{ at: 120 }], no: [{ at: -120 }] }
+        cow: { yes: [{ at: 120 }], no: [{ at: -120 }] },
+        stink_bomb: { yes: [{ at: 25 }], no: [{ at: 60 }] },
+        sticky_bomb: { yes: [{ at: 40 }], no: [{ at: 90 }] }
     };
     function wants(id, spec, extra) {
         const race = scene(2);
@@ -492,6 +584,10 @@ for (const id of ['rocket', 'mg', 'railgun', 'emp', 'glove', 'ducks']) {
     check('AI cloak: fires on a threat', wants('cloak', [], rocketAtMe));
     check('AI cloak: calm race keeps it', !wants('cloak', []));
     check('AI overdrive: straight ahead', wants('overdrive', []));
+    /* The thief needs a tank worth stealing: the predicate looks at the rival's nitro, not only at the gap. */
+    check('AI nitro_thief: fires at a rival with nitro in the tank', wants('nitro_thief', [{ at: 20 }], r => { r.cars[1].v.nitro = 0.8; }));
+    check('AI nitro_thief: holds fire on an empty tank', !wants('nitro_thief', [{ at: 20 }], r => { r.cars[1].v.nitro = 0; }));
+    check('AI nitro_thief: holds fire out of the cone', !wants('nitro_thief', [{ at: 20, lat: 12 }], r => { r.cars[1].v.nitro = 0.8; }));
     const bend = track.curvature.findIndex((c, i) => i > 40 && c >= 0.01);
     const race = scene(1);
     const bp = AD.pointAt(track, track.samples[bend].s - 60);
@@ -672,8 +768,8 @@ function aiRace(seed, steps) {
 
     const actorsSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'js', 'desktop', 'apps', 'aura-drift-actors.js'), 'utf8');
     const poolsMatch = actorsSrc.match(/const POOLS = \[([^\]]+)\]/);
-    check('actors POOLS includes bubblegum so hazard meshes recycle cleanly',
-        !!poolsMatch && /'bubblegum'/.test(poolsMatch[1]));
+    check('actors POOLS includes every hazard and projectile mesh so pools recycle cleanly',
+        !!poolsMatch && ['bubblegum', 'stink', 'stinkShot', 'sticky'].every(n => poolsMatch[1].includes("'" + n + "'")));
 }
 
 AD.launch = realLaunch;

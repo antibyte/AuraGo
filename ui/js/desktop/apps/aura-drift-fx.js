@@ -41,6 +41,7 @@
         const PARTY = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'].map(h => col(h, 1.1));
         const GOLD = col('#ffd23c', 2.2), ICE0 = col('#d8f2ff', 1.4), ICE1 = col('#8cc8f0'), PURPLE = col('#b34cff', 2.4), PINK = col('#ff5ec4', 2.4);
         const TEAL = col('#5eead4', 2.2), ELEC = col('#9ad8ff', 3), STRAW0 = col('#e8c85c'), STRAW1 = col('#b58a2c'), WOOD = col('#a8743a');
+        const STINK0 = col('#d9f99d', 1.1), STINK1 = col('#65a30d'), SIPHON = col('#22d3ee', 2.2), STICKY = col('#fb7185', 2);
         const SURF = {};
         for (const key in surfaces) SURF[key] = Object.assign({}, surfaces[key], { c0: col(surfaces[key].c0), c1: col(surfaces[key].c1) });
 
@@ -579,8 +580,7 @@
             const eFloor = v && evt.x === undefined ? (v.roadZ || 0) : rzOf(race, ex, ey);
             curFloor = eFloor;
             switch (evt.type) {
-                case 'weapon':
-                    if (evt.id === 'popcorn' && v) {
+                case 'weapon': if (evt.id === 'popcorn' && v) {
                         const x = v.x + Math.cos(v.psi) * 2.5, z = v.y + Math.sin(v.psi) * 2.5;
                         for (let k = cnt(reduced ? 6 : 22); k > 0; k--) {
                             const a = v.psi + rr(-0.5, 0.5), speed = rr(13, 28);
@@ -627,8 +627,7 @@
                 case 'shield':
                     ring(evt.x, eFloor, evt.y, 0.5, 4.5, 0.5, TEAL, 0.7); sparkle(evt.x, evt.y, TEAL, 12, eFloor);
                     break;
-                case 'shield_block':
-                    ringBb(evt.x, eFloor + 1, evt.y, 1.5, evt.broken ? 9 : 6, 0.35, TEAL, 0.9);
+                case 'shield_block': ringBb(evt.x, eFloor + 1, evt.y, 1.5, evt.broken ? 9 : 6, 0.35, TEAL, 0.9);
                     for (let k = cnt(evt.broken ? 18 : 8); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 11); if (evt.broken) bit(F.HEX, evt.x, eFloor + 1, evt.y, Math.cos(an) * sp, rr(2, 7), Math.sin(an) * sp, 0.7, 0.7, TEAL, TEAL, 8, 0, 1.2, 1); else spark(evt.x, eFloor + 1, evt.y, Math.cos(an) * sp, rr(1, 5), Math.sin(an) * sp, 0.35, 0.3, TEAL, TEAL); }
                     break;
                 case 'emp_charge': ringBb(evt.x, eFloor + 1, evt.y, 9, 1, 0.28, ELEC, 0.8); break;
@@ -643,6 +642,8 @@
                 case 'toast': if (v) for (let k = cnt(10); k > 0; k--) puff(v.x + rr(-1, 1), carY(v) + 1, v.y + rr(-1, 1), rr(-1.5, 1.5), rr(2, 4), rr(-1.5, 1.5), rr(1.4, 2.4), 1.2, 4, SOOT0, SOOT1, 0.8, 0.8, -0.5); break;
                 case 'frost_throw': glow(evt.x, eFloor + 1.2, evt.y, 0, 0, 0, 0.2, 0.8, 2.2, ICE0, ICE1, 0.8); break;
                 case 'frost_burst': frostBurst(evt, eFloor); break;
+                case 'stink_burst': for (let k = cnt(20); k > 0; k--) { const an = rnd() * TAU, d = (evt.r || 9) * Math.sqrt(rnd()); puff(evt.x + Math.cos(an) * d, eFloor + rr(0.3, 1.8), evt.y + Math.sin(an) * d, rr(-1.5, 1.5), rr(0.4, 1.6), rr(-1.5, 1.5), 1.5, 2.6, 5, STINK0, STINK1, 0.7, 0.9, -0.3); } ring(evt.x, eFloor, evt.y, 1, evt.r || 9, 0.5, STINK0, 0.5); break;
+                case 'sticky_stick': for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 9); spark(evt.x, eFloor + 1, evt.y, Math.cos(an) * sp, rr(1, 5), Math.sin(an) * sp, rr(0.25, 0.5), 0.3, STICKY, STICKY); } glow(evt.x, eFloor + 1, evt.y, 0, 0, 0, 0.15, 1, 2.4, STICKY, STICKY, 0.9); break;
                 case 'horn':
                     ring(evt.x, eFloor, evt.y, 1, evt.r || 20, 0.55, HOT, 0.7);
                     if (v) { ringBb(evt.x + Math.cos(v.psi) * 2, eFloor + 1, evt.y + Math.sin(v.psi) * 2, 1, 8, 0.4, WHITE, 0.7); dustRing(evt.x, evt.y, 14, 12, SURF.asphalt, 2.4, eFloor); }
@@ -957,7 +958,7 @@
                         const g = geoOf(v), cp = Math.cos(v.psi), sp = Math.sin(v.psi), vy = carY(v);
                         for (let f = 1; f <= 2; f++) beam(3, v.x + cp * g[1], vy + 0.7, v.y + sp * g[1], v.x + cp * (g[1] + 14), vy + 0.7, v.y + sp * (g[1] + 14), 0.2, 2.4, WHITE, 0.6, f);
                     }
-                }
+                } else if (b.type === 'siphon') { const a = carOf(race, b.a), c = carOf(race, b.b); if (a && c) beam(1, a.x, carY(a) + 0.9, a.y, c.x, carY(c) + 0.9, c.y, 0.12, 0.2, SIPHON, 0.95); }
             }
             for (const p of race.projectiles) {
                 if (p.type !== 'harpoon') continue;

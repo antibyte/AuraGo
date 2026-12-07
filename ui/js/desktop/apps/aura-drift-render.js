@@ -690,7 +690,7 @@
             }
             for (const sp of (fs.spiders || []).concat(fs.zombies || [])) {
                 const [sx, sy] = worldToScreen(sp.x, sp.y, cam), draw = sp.kind === 'zombie' ? AD.drawZombie2D : AD.drawSpider2D;
-                if (onScreen(sx, sy, 90) && draw) { c.save(); c.translate(sx, sy); c.rotate(sp.psi || 0); draw(c, k); c.restore(); }
+                if (onScreen(sx, sy, 90) && draw) { c.save(); c.translate(sx, sy); c.rotate(sp.psi || 0); draw(c, k, sp, race.time); c.restore(); }
             }
             for (const crossing of fs.crossings) {
                 const [sx, sy] = worldToScreen(crossing.x, crossing.y, cam);
@@ -708,19 +708,17 @@
                     const p = worldToScreen(b.x, b.y, cam), q = worldToScreen(b.x2, b.y2, cam);
                     c.strokeStyle = 'rgba(244,114,182,0.9)'; c.lineWidth = Math.max(2, 0.5 * cam.scale);
                     c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
-                } else if (b.type === 'tether') {
+                } else if (b.type === 'tether' || b.type === 'siphon') {
                     const a = race.cars[b.a], d = race.cars[b.b];
                     if (!a || !d) continue;
                     const p = worldToScreen(a.v.x, a.v.y, cam), q = worldToScreen(d.v.x, d.v.y, cam);
-                    c.strokeStyle = 'rgba(203,213,225,0.9)'; c.lineWidth = Math.max(1.5, 0.25 * cam.scale);
+                    c.strokeStyle = b.type === 'tether' ? 'rgba(203,213,225,0.9)' : 'rgba(34,211,238,0.9)'; c.lineWidth = Math.max(1.5, 0.25 * cam.scale);
                     c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
                 } else if (b.type === 'flame') {
-                    const car = race.cars[b.car];
-                    if (!car) continue;
-                    const v = car.v, p = worldToScreen(v.x + Math.cos(v.psi) * 2.4, v.y + Math.sin(v.psi) * 2.4, cam);
-                    const g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], 6 * cam.scale);
-                    g.addColorStop(0, 'rgba(255,220,120,0.9)'); g.addColorStop(1, 'rgba(255,90,20,0)');
-                    c.fillStyle = g;
+                    const car = race.cars[b.car], v = car && car.v;
+                    if (!v) continue;
+                    const p = worldToScreen(v.x + Math.cos(v.psi) * 2.4, v.y + Math.sin(v.psi) * 2.4, cam), g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], 6 * cam.scale);
+                    g.addColorStop(0, 'rgba(255,220,120,0.9)'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g;
                     c.beginPath(); c.arc(p[0], p[1], 6 * cam.scale, 0, Math.PI * 2); c.fill();
                 }
             }
@@ -732,12 +730,12 @@
             for (const h of race.hazards) {
                 const [sx, sy] = worldToScreen(h.x, h.y, cam);
                 if (!onScreen(sx, sy, h.r * k + 20)) continue;
-                if (h.type === 'oil' || h.type === 'ice') {
-                    const ice = h.type === 'ice';
+                if (h.type === 'oil' || h.type === 'ice' || h.type === 'stink') {
+                    const ice = h.type === 'ice', stink = h.type === 'stink';
                     const g = c.createRadialGradient(sx, sy, 0, sx, sy, h.r * k);
-                    g.addColorStop(0, ice ? 'rgba(186,230,253,0.75)' : 'rgba(30,26,44,0.8)');
-                    g.addColorStop(0.7, ice ? 'rgba(125,211,252,0.5)' : 'rgba(10,10,14,0.66)');
-                    g.addColorStop(1, ice ? 'rgba(125,211,252,0)' : 'rgba(10,10,14,0)');
+                    g.addColorStop(0, stink ? 'rgba(190,242,100,0.62)' : ice ? 'rgba(186,230,253,0.75)' : 'rgba(30,26,44,0.8)');
+                    g.addColorStop(0.7, stink ? 'rgba(132,204,22,0.42)' : ice ? 'rgba(125,211,252,0.5)' : 'rgba(10,10,14,0.66)');
+                    g.addColorStop(1, stink ? 'rgba(132,204,22,0)' : ice ? 'rgba(125,211,252,0)' : 'rgba(10,10,14,0)');
                     c.fillStyle = g;
                     c.beginPath(); c.ellipse(sx, sy, h.r * k, h.r * k * 0.7, 0, 0, Math.PI * 2); c.fill();
                 } else if (h.type === 'bubblegum') {
@@ -793,7 +791,7 @@
                     c.strokeStyle = p.type === 'emp_charge' ? '#7dd3fc' : '#f472b6'; c.lineWidth = 2;
                     c.beginPath(); c.arc(px, py, (2 + (frame % 20) * 0.15) * k, 0, Math.PI * 2); c.stroke();
                 } else {
-                    c.fillStyle = p.type === 'cow' ? '#fafaf9' : p.type === 'glove' ? '#ef4444' : '#a78bfa';
+                    c.fillStyle = p.type === 'cow' ? '#fafaf9' : p.type === 'glove' ? '#ef4444' : p.type === 'sticky' ? '#f43f5e' : p.type === 'stink_shot' ? '#84cc16' : '#a78bfa';
                     c.beginPath(); c.arc(px, py, 1.4 * k, 0, Math.PI * 2); c.fill();
                     c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1; c.stroke();
                 }
@@ -890,6 +888,7 @@
                     case 'pickup': this.burst('spark', evt.x, evt.y, 10, '#8ce9ff'); break;
                     case 'gift': this.burst('spark', evt.x, evt.y, 14, '#ffd879'); break;
                     case 'weapon': if (evt.id === 'popcorn') this.burst('spark', evt.x, evt.y, 14, '#ffe798'); break;
+                    case 'stink_burst': case 'sticky_stick': this.burst('spark', evt.x, evt.y, 14, evt.type === 'stink_burst' ? '#84cc16' : '#f43f5e'); break;
                     case 'respawn': this.burst('spark', evt.x, evt.y, 14, '#a8e08a'); break;
                     case 'emp_pulse': this.burst('spark', evt.x, evt.y, 22, '#7dd3fc'); break;
                     case 'wall_hit': this.burst('spark', evt.x, evt.y, heavy ? 12 : 5, '#ffb347'); break;

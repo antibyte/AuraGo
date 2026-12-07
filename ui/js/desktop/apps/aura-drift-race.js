@@ -24,7 +24,8 @@
         return {
             wallHits: 0, brakeSeconds: 0, airTime: 0, drifts: 0, driftSeconds: 0, reverseSeconds: 0,
             tricks: 0, crashLandings: 0, perfectLandings: 0, animalHits: 0, smashed: 0, weaponsFired: 0,
-            hitsDealt: 0, hitsTaken: 0, sausageHits: 0, discoFired: 0, carHits: 0, respawns: 0, spiderHits: 0, zombieHits: 0
+            hitsDealt: 0, hitsTaken: 0, sausageHits: 0, discoFired: 0, carHits: 0, respawns: 0, spiderHits: 0, zombieHits: 0,
+            topSpeed: 0                      /* fastest forward speed in m/s; the speedometer value */
         };
     }
 
@@ -56,6 +57,25 @@
             tape: [], ghost: null
         };
     }
+
+    /* Every race draws its own form: one or two drivers are having a bad day (slower, and they misjudge a
+       corner on half of their laps instead of one in five), everybody else misjudges now and then. The draw runs
+       on its own rng stream, so it never shifts the seeded grid, liveries or lanes. A field of one rival has one
+       bad day to give. */
+    AD.assignDriverForms = function (race) {
+        const rng = AD.rng(AD.hashString((race.seed >>> 0) + '/form'));
+        const order = race.cars.filter(car => car.driver);
+        const weak = order.length >= 4 ? 1 + (rng() < 0.5 ? 1 : 0) : (order.length >= 1 ? 1 : 0);
+        for (let i = order.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            const swap = order[i]; order[i] = order[j]; order[j] = swap;
+        }
+        for (let i = 0; i < order.length; i++) {
+            const ai = order[i].ai;
+            ai.weak = i < weak;
+            if (ai.weak) ai.skill = clamp(ai.skill * (0.86 + rng() * 0.07), 0.6, 1.05);
+        }
+    };
 
     /* options: { track, mode, seed, laps, opponents, weapons, ghostTape, ghostCar,
                   showGhost, readonly, playerCar, livery } */
@@ -117,6 +137,7 @@
                 fs: AD.createFeatures(track, seed, Object.assign({}, featureRules, { crates: false }))
             };
         }
+        AD.assignDriverForms(race);
         AD.initMode(race);
         return race;
     };
@@ -252,6 +273,7 @@
         AD.updateVehicleTricks(race, actor, input, dt);
         AD.updateActorFeatures(race, actor, fs, dt);
         if (actor.ghost) return;
+        if (actor.tally && v.vx > actor.tally.topSpeed) actor.tally.topSpeed = v.vx;
         updateProgress(race, actor);
         AD.updateCarEffects(race, actor, dt);
     }

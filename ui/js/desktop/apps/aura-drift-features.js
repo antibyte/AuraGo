@@ -26,6 +26,26 @@
     const TROT_TIME = 2.5;
     /* The giant spider: walks across the road, waits at the verge, turns around and walks back. */
     const SPIDER = { speed: 6, loop: 55, warn: 250, bodyLength: 15.86, bodyRadius: 2.93, cooldown: 1.6, jump: 3.2 };
+    /* Legs. The eight feet are the rest tips of the rig (assets/aura-drift/landmarks/spider/rig.json, moved so the
+       body centre is the origin): x ahead of the body, y to the rig's left. The GLB is exported with +Y up, so rig
+       +y is model -z and stays on the left of the heading. The walk clip plants a foot for 56 % of the cycle and
+       slides it back by 2.8 m; the simulation repeats that gait, so the pillars stand where the legs are drawn.
+       `a` marks gait group A (leg1.L, leg2.R, leg3.L, leg4.R). A leg stops a car dead; `half` is the share of the
+       car's radius it keeps clear. The rear clip lasts `rear` seconds and lifts the two front leg pairs by
+       `rearLift`; a foot that is `clear` metres up or more stops nothing. */
+    const LEG = { radius: 0.35, half: 0.5, rear: 2.0, gaitSpeed: 5.0, duty: 0.56, step: 2.8, lift: 1.1, gap: 0.6, clear: 1.6, rearLift: [6.2, 3.3] };
+    const FEET = [
+        { x: 11.942, y: 2.799, a: true }, { x: 11.942, y: -2.799, a: false },
+        { x: 9.346, y: 6.462, a: false }, { x: 9.617, y: -6.619, a: true },
+        { x: 3.307, y: 9.383, a: true }, { x: 3.285, y: -9.429, a: false },
+        { x: -2.080, y: 8.114, a: false }, { x: -2.739, y: -8.602, a: true }
+    ];
+    /* How far from the body axis the legs reach while the spider walks along the road: the widest foot and the leg
+       radius; a car adds its own reach (`LEG.half` of its radius). The AI aims at the middle of the strip between
+       that reach and the far wall, so `SPIDER_CLEAR` - the least distance it settles for - is half a metre more
+       than a reference car needs. The gap between body and second leg is much narrower. */
+    const LEG_REACH = FEET.reduce((widest, f) => Math.max(widest, Math.abs(f.y)), 0) + LEG.radius;
+    const SPIDER_CLEAR = LEG_REACH + 2.05 * LEG.half + 0.5;
     const SMALL_ANIMALS = { sheep: true, penguin: true, crab: true };
     const ANIMALS = AD.ANIMAL_FOR_BIOME || {
         alpine: 'cow', desert: 'llama', harbour: 'crab', salt: 'cow',
@@ -197,7 +217,7 @@
                 const sp = {
                     id: 0, type: 'spider', kind: 'spider', s: spot, Lh: loop.Lh, o: loop.o, len: len, period: len / SPIDER.speed,
                     phase: fs.rng() * len / SPIDER.speed, armed: true, lastT: -1, x: 0, y: 0, psi: 0, lateral: 0, dir: 1, onHalf: 1,
-                    state: 'walk', speed: SPIDER.speed, hitAt: -99, hitBy: {}
+                    state: 'walk', speed: SPIDER.speed, hitAt: -99, hitBy: {}, legBy: {}
                 };
                 poseSpider(track, sp, 0);
                 fs.spiders.push(sp);
@@ -268,7 +288,7 @@
         return Lh >= 20 ? { Lh: Lh, o: o, road: road } : null;
     }
     AD.spiderLoop = spiderLoop;
-    /* Pose on the loop at race time t, written into out (x, y, psi, lateral, dir, onHalf). */
+    /* Pose on the loop at race time t, written into out (x, y, psi, lateral, dir, onHalf, pu, dl). */
     function poseSpider(track, sp, t, out) {
         out = out || sp;
         const Lh = sp.Lh, o = sp.o, a = Lh * 2, u = Math.PI * o;
@@ -282,9 +302,56 @@
         out.x = p.x + p.nx * pl; out.y = p.y + p.ny * pl;
         out.psi = Math.atan2(du * p.ty + dl * p.ny, du * p.tx + dl * p.nx);
         out.lateral = pl; out.dir = du >= 0 ? 1 : -1; out.onHalf = pl >= 0 ? 1 : -1;
+        out.pu = pu; out.dl = dl;          /* place along the loop, side it is walking towards */
         return out;
     }
     AD.poseSpider = poseSpider;
+    /* Clip phase of the walk cycle at race time t, in cycles: the clip's ground speed is 5 m/s, the spider walks 6. */
+    AD.spiderGaitPhase = function (sp, t) {
+        const cycles = t * sp.speed / LEG.gaitSpeed;
+        return cycles - Math.floor(cycles);
+    };
+    /* How far a foot is ahead of (+) or behind (-) its rest place along the body at clip phase u (0..1). */
+    function stride(u) {
+        if (u < LEG.duty) return LEG.step / 2 - LEG.step * (u / LEG.duty);
+        const s = (u - LEG.duty) / (1 - LEG.duty);
+        return -LEG.step / 2 + LEG.step * (s * s * (3 - 2 * s));
+    }
+    /* How far the foot of a front leg is up while the spider rears after a body hit: the rear clip's own curve,
+       up in 0.55 s, held, down in the last half second. The rear four legs stay on the road. */
+    function rearLift(i, age) {
+        if (i > 3 || !(age > 0 && age < LEG.rear)) return 0;
+        const u = Math.min(1, age / 0.55, (LEG.rear - age) / 0.5);
+        return LEG.rearLift[i >> 1] * u * u * (3 - 2 * u);
+    }
+    /* Feet in the body frame at race time t: x ahead, y to the rig's left, z the height of the foot above its
+       planted place. The renderer poses its legs on these, so the drawn feet and the pillars are the same points. */
+    const scratchLocal = [];
+    AD.spiderFeetLocal = function (sp, t, out) {
+        out = out || [];
+        const phase = AD.spiderGaitPhase(sp, t), age = t - sp.hitAt;
+        for (let i = 0; i < FEET.length; i++) {
+            const f = FEET[i], u = (phase + (f.a ? 0 : 0.5)) % 1;
+            const o = out[i] || (out[i] = { x: 0, y: 0, z: 0 });
+            o.x = f.x + stride(u);
+            o.y = f.y;
+            o.z = Math.max(u < LEG.duty ? 0 : LEG.lift * Math.sin(Math.PI * (u - LEG.duty) / (1 - LEG.duty)), rearLift(i, age));
+        }
+        return out;
+    };
+    /* World positions of the eight feet at race time t, written into out (an array of {x, y, z}). */
+    AD.spiderFeet = function (sp, t, out) {
+        out = out || [];
+        const local = AD.spiderFeetLocal(sp, t, scratchLocal), c = Math.cos(sp.psi), s = Math.sin(sp.psi);
+        for (let i = 0; i < local.length; i++) {
+            const o = out[i] || (out[i] = { x: 0, y: 0, z: 0 });
+            o.x = sp.x + c * local[i].x + s * local[i].y;
+            o.y = sp.y + s * local[i].x - c * local[i].y;
+            o.z = local[i].z;
+        }
+        return out;
+    };
+    AD.SPIDER_LEGS = { feet: FEET, leg: LEG, clear: SPIDER_CLEAR };
     const spotCache = new WeakMap();
     let spotBusy = false;
     AD.spiderSpot = function (track) {
@@ -594,9 +661,45 @@
             ox += p.nx * shift; oy += p.ny * shift;
         }
         v.x = ox; v.y = oy;
-        sp.hitAt = race.time;
+        /* A hit while the spider is still rearing does not restart the rear: the legs stay where the model has them. */
+        if (race.time - sp.hitAt >= LEG.rear) sp.hitAt = race.time;
         if (actor.tally) actor.tally.spiderHits++;
         AD.emit(race, 'spider_hit', { car: actor.index, x: px, y: py, feature: sp.id, heavy: heavy });
+    }
+
+    const scratchFeet = [], scratchPose = {};
+    const scratchLater = {}, scratchProbe = {};
+    /* A leg is a pillar at its foot. A car that touches one is put beside it and stopped dead: no damage, no
+       disable, it simply cannot drive through. Cloaked cars and cars above the jump height pass, and so does a
+       foot that the spider has lifted clear of a car roof: the two front leg pairs while it rears after a body
+       hit. The ghost runs through the same code. */
+    function spiderLegs(race, actor, sp) {
+        const v = actor.v;
+        if (v.z >= SPIDER.jump || v.cloak > 0) return;
+        const reach = LEG.radius + v.car.radius * LEG.half;
+        const feet = AD.spiderFeet(sp, race.time, scratchFeet);
+        for (let i = 0; i < feet.length; i++) {
+            const f = feet[i], dx = v.x - f.x, dy = v.y - f.y, dist = Math.hypot(dx, dy);
+            if (f.z >= LEG.clear || dist >= reach) continue;
+            const nx = dist > 0.01 ? dx / dist : -Math.sin(sp.psi), ny = dist > 0.01 ? dy / dist : Math.cos(sp.psi);
+            /* Beside the pillar, but never out of the road corridor. */
+            let ox = f.x + nx * (reach + 0.05), oy = f.y + ny * (reach + 0.05);
+            const at = AD.sampleTrack(race.track, ox, oy), limit = at.halfWidth - v.car.radius;
+            if (Math.abs(at.offset) > limit) {
+                const p = AD.pointAt(race.track, at.s), shift = Math.sign(at.offset) * limit - at.offset;
+                ox += p.nx * shift; oy += p.ny * shift;
+            }
+            v.x = ox; v.y = oy;
+            if (v.airborne) { v.wx = 0; v.wy = 0; if (v.vz > 0) v.vz = 0; }
+            else { v.vx = 0; v.vy = 0; }
+            v.r = 0; v.burst = 0;
+            if (actor.ai) actor.ai.legStop = 0.3;
+            const last = sp.legBy[actor.index];
+            if (last === undefined || race.time - last >= LEG.gap) {
+                sp.legBy[actor.index] = race.time;
+                AD.emit(race, 'spider_leg', { car: actor.index, x: f.x, y: f.y, leg: i, feature: sp.id });
+            }
+        }
     }
 
     AD.updateActorFeatures = function (race, actor, fs, dt) {
@@ -614,7 +717,7 @@
             if (ramp) rampStep(race, actor, ramp); else clearRamp(v);
         }
         const track = race.track;
-        for (const sp of fs.spiders) spiderStep(race, actor, sp);
+        for (const sp of fs.spiders) { spiderStep(race, actor, sp); spiderLegs(race, actor, sp); }
         for (const z of fs.zombies) AD.zombieHit(race, actor, z);
         const sample = AD.sampleTrack(track, v.x, v.y);
         const centre = bucketOf(track, sample.s);
@@ -637,6 +740,305 @@
         if (fs) advance(race, fs);
     };
 
+    /* How far ahead a driver plans around the spider: far enough to brake from top speed and to change lanes
+       before a U-turn. */
+    const SPIDER_AHEAD = 500;
+    /* The speed a driver carries through the strip beside the spider. */
+    const SPIDER_PASS = 30;
+    /* The ways past, fastest first: the strip beside the spider at speed, then the same strip slower. The first
+       one that gets him past without touching the spider is the one he takes, so he times his arrival, not a stop. */
+    const SPIDER_CAPS = [45, 38, SPIDER_PASS, 24, 18, 13, 9];
+    /* Where a driver stands who has to wait for the spider, how far past the loop he must be to be out of it, and
+       within what distance of the spider the car is beside it: that is where its side is settled. */
+    const SPIDER_HALT = 40, SPIDER_EXIT = 40, SPIDER_MEET = 29;
+    /* How far short of the wall contact line a driver keeps the car while he passes the spider. The planner and
+       the driver use the same band, so the lane he is given is one he may hold. */
+    const SPIDER_WALL = 0.7;
+    /* A crest steep enough to throw a car that crosses it at 34 m/s or more (aura-drift-tricks.js): a driver who
+       still has to pass the spider after it is down to HILL_SPEED before it. A car in the air can neither brake
+       nor steer, so a flight between him and the spider would leave him at full speed in the wrong lane. */
+    const HILL_SPEED = 32, HILL_RANGE = 700;
+    /* Where the spider will stand when the car gets there: its place along the road first (the loop is up to 61 m
+       long), then its pose at that moment. `speed` is the speed the driver expects to carry, so the same question
+       can be asked for a slower arrival; the pose is written into `out`. Returns null when no spider is in reach. */
+    function spiderArrival(race, car, sample, speed, out) {
+        const fs = race.features, v = car.v, length = race.track.length, pace = speed || Math.max(12, v.vx);
+        let best = null, bestAt = Infinity;
+        for (const sp of fs.spiders) {
+            let dsC = ((sp.s - sample.s) % length + length) % length;
+            if (dsC > length / 2) dsC -= length;                 /* inside the loop or already past it */
+            const reach = sp.Lh + sp.o;
+            if (dsC > SPIDER_AHEAD + reach || dsC < -reach - 30) continue;
+            const pu = poseSpider(race.track, sp, race.time + Math.max(0, dsC - reach) / pace, scratchProbe).pu;
+            const ds = dsC + pu;                                 /* metres from the car to the spider along the road */
+            if (ds < -25 || ds > SPIDER_AHEAD || ds >= bestAt) continue;
+            best = poseSpider(race.track, sp, race.time + Math.max(0, ds) / pace, out); bestAt = ds;
+            best.ds = ds; best.sp = sp; best.t = race.time + Math.max(0, ds) / pace; best.speed = pace;
+        }
+        return best;
+    }
+
+    /* The lane beside a spider in this pose: the middle of the strip between its legs and the far wall on the side
+       it is not on - or, while it turns, the side its body is leaving. The strip starts where the slack the touch
+       test adds to every foot ends (less on a road too narrow for it), so a lane it gives is one the test clears. */
+    function spiderLane(pose, radius, lim) {
+        const need = LEG_REACH + radius * LEG.half + planPad, strip = Math.min(lim, need - Math.abs(pose.lateral));
+        return (pose.dl !== 0 ? -Math.sign(pose.dl) : (pose.lateral > 0 ? -1 : 1)) * (strip + lim) / 2;
+    }
+    /* How far from the road's centre line a car of this radius may be while it passes the spider. */
+    AD.spiderWallBand = function (sample, radius) { return sample.halfWidth - radius - SPIDER_WALL; };
+    /* A plan's own copy of a spider pose: the look-ahead table is reused by the next evaluation. */
+    function spiderPoseCopy(P, sp, t, speed, ds) {
+        return { x: P.x, y: P.y, psi: P.psi, lateral: P.lateral, dir: P.dir, onHalf: P.onHalf, pu: P.pu, dl: P.dl, ds: ds, sp: sp, t: t, speed: speed };
+    }
+
+    const crestCache = new WeakMap();
+    /* The parts of the hills where the road falls away faster than 0.0045 per metre: a car that crosses them at
+       34 m/s or more takes off. Cached per track. */
+    function spiderCrests(track) {
+        let list = crestCache.get(track);
+        if (!list) {
+            list = [];
+            for (const h of (track.hills || [])) {
+                const span = h.length, steep = 0.0045 * span * span / (2 * Math.PI * Math.PI * h.height);
+                if (!(steep < 1)) continue;
+                const half = Math.acos(steep) / (2 * Math.PI) * span;
+                list.push({ from: h.center - half, to: h.center + half });
+            }
+            crestCache.set(track, list);
+        }
+        return list;
+    }
+    /* The speed the next crest allows at s: HILL_SPEED by the time the car reaches it, and held while it is on it;
+       only the stretch up to `reach` ahead is the plan's business, a crest beyond the spider is crossed as it is. */
+    function crestCap(track, s, decel, reach) {
+        const length = track.length;
+        let cap = Infinity;
+        for (const c of spiderCrests(track)) {
+            const ahead = ((c.to - s) % length + length) % length, width = c.to - c.from;
+            if (ahead - width > reach) continue;                 /* behind the car, or beyond the stretch this plan covers */
+            cap = Math.min(cap, Math.sqrt(HILL_SPEED * HILL_SPEED + 2 * decel * Math.max(0, ahead - width)));
+        }
+        return cap;
+    }
+
+    /* The legs stand up to 9.4 m beside the body and stop a car, so a driver does not ask where the spider is but
+       what each way through costs him. Every way is driven forward a fifth of a second at a time with the
+       driver's own pace model and checked against the spider's real future - its feet and its body where they
+       will stand, a little before and a little after every step. The first way that arrives clear is the one he
+       takes; a driver who overestimates the spider sees a gap that is not there and does not brake. `braking` is
+       the deceleration the driver plans with, `model` his pace and his brakes, built by the caller. */
+    const PLAN_DT = 0.2, PLAN_STEPS = 150, PLAN_EVERY = 0.2;
+    const PLAN_CLAMP = 0.8, PLAN_PAD = 0.8;      /* seconds of slack on the spider's timing, metres on every foot and the body */
+    const PLAN_LAG = 0.35;                       /* seconds the car takes to answer a lane change */
+    const FOOT_AHEAD = FEET.reduce((far, f) => Math.max(far, f.x), 0) + LEG.step / 2 + LEG.radius;
+    const planPoses = [], planFeet = [], planStamp = new Int32Array((PLAN_STEPS + 1) * 3);
+    const planS = new Float64Array(PLAN_STEPS + 1), planV = new Float64Array(PLAN_STEPS + 1);
+    const paceAt = new Float64Array(1024), paceStamp = new Int32Array(1024);
+    let planSerial = 0;
+    let planDecel = 5.5, planPad = PLAN_PAD, planHold = 0;   /* this approach: the braking its grip allows, the slack on a foot, the v²κ the strip is held at */
+    /* The spider's pose and feet PLAN_CLAMP seconds before, at and after step k of the look-ahead, shared by
+       every way of one evaluation. `hitAt` and `speed` have to travel with the pose: the feet are derived
+       from them, and a pose without them would report every foot as NaN and never touch anything. */
+    function planPose(track, sp, t0, k, e) {
+        const key = k * 3 + e;
+        const P = planPoses[key] || (planPoses[key] = {});
+        if (planStamp[key] === planSerial) return P;
+        planStamp[key] = planSerial;
+        const t = t0 + (k + (e - 1) * PLAN_CLAMP / PLAN_DT) * PLAN_DT;
+        poseSpider(track, sp, t, P);
+        P.hitAt = sp.hitAt; P.speed = sp.speed;
+        AD.spiderFeet(P, t, planFeet[key] || (planFeet[key] = []));
+        return P;
+    }
+    /* The speed the driver would carry k samples further down the road with no spider in the way. */
+    function planPace(model, k) {
+        if (k < 0) k = 0;
+        if (k > 1023) return model.pace(k);
+        if (paceStamp[k] !== planSerial) { paceStamp[k] = planSerial; paceAt[k] = model.pace(k); }
+        return paceAt[k];
+    }
+    /* Distance from a point to the stretch of road a car covers in one step. */
+    function segDist(px, py, x0, y0, x1, y1) {
+        const sx = x1 - x0, sy = y1 - y0, l2 = sx * sx + sy * sy;
+        const u = l2 > 1e-9 ? clamp(((px - x0) * sx + (py - y0) * sy) / l2, 0, 1) : 0;
+        return Math.hypot(px - x0 - sx * u, py - y0 - sy * u);
+    }
+    /* Does the stretch (x0,y0)-(x1,y1) touch a foot or the body of the spider as it stands e steps off step k? */
+    function spiderTouch(track, sp, t0, k, e, x0, y0, x1, y1, legReach, bodyReach) {
+        const Q = planPose(track, sp, t0, k, e), feet = planFeet[k * 3 + e];
+        for (let i = 0; i < feet.length; i++) {
+            const f = feet[i];
+            if (f.z < LEG.clear && Math.abs(f.x - x1) < 40 && Math.abs(f.y - y1) < 40 && segDist(f.x, f.y, x0, y0, x1, y1) < legReach) return true;
+        }
+        const c = Math.cos(Q.psi), si = Math.sin(Q.psi), hs = Math.max(0, SPIDER.bodyLength / 2 - SPIDER.bodyRadius);
+        for (let i = -2; i <= 2; i++) {
+            const bx = Q.x + c * hs * i / 2, by = Q.y + si * hs * i / 2;
+            if (Math.abs(bx - x1) < 40 && Math.abs(by - y1) < 40 && segDist(bx, by, x0, y0, x1, y1) < bodyReach) return true;
+        }
+        return false;
+    }
+    /* Without a pace model (a car asked outside the AI) the driver is taken to hold his speed. */
+    function spiderGuess(car) {
+        const speed = Math.max(12, car.v.vx);
+        return { pace: function () { return speed; }, accel: function (v, coasting) { return coasting ? -0.5 : 3; }, brake: 9, boost: false, nitro: 0, lateral: 11 };
+    }
+    /* One way past the spider, driven forward: where the car is at every step if it holds this speed, the lane it
+       takes for the side the spider is not on, and the time of the first touch (Infinity while the way is clear).
+       `c` is the speed it carries beside the spider; `wait` is the distance to the place it stands instead, and
+       `forced` the lane it takes there when that is not the one the meeting pose gives. */
+    const drive = { hit: Infinity, done: false, stopped: false, ok: false, lane: 0, meet: null, meetT: 0, meetSpeed: 0, meetDist: 0 };
+    function spiderDrive(race, car, sample, model, sp, c, wait, decel, t0, forced) {
+        const track = race.track, v = car.v, radius = v.car.radius, length = track.length;
+        const n = track.curvature.length, spacing = length / n, s0 = sample.s;
+        const lim = AD.spiderWallBand(sample, radius);
+        let rel = ((sp.s - s0) % length + length) % length;                /* metres from the car to the spider's centre */
+        if (rel > length / 2) rel -= length;                               /* negative once the car is past it */
+        const near = rel - sp.Lh - sp.o, far = rel + sp.Lh + sp.o;         /* to the near and the far end of the loop */
+        let s = s0, speed = Math.max(0, v.vx), closest = Infinity, meet = null, meetT = 0, meetSpeed = 0, steps = PLAN_STEPS, done = false, held = true;
+        for (let k = 0; k <= PLAN_STEPS; k++) {
+            planS[k] = s; planV[k] = speed;
+            const t = t0 + k * PLAN_DT, P = planPose(track, sp, t0, k, 1);
+            const ds = ((sp.s + P.pu - s) % length + length) % length, dist = ds > length / 2 ? ds - length : ds;
+            if (Math.abs(dist) < closest) { closest = Math.abs(dist); meet = P; meetT = t; meetSpeed = speed; }
+            if (s - s0 > far + SPIDER_EXIT) { steps = k; done = true; break; }
+            /* Nitro is spent as the driver spends it: on a straight, from 46 m/s, while it lasts. */
+            const kk = Math.round((s - s0) / spacing), kap = track.curvature[(sample.index + kk) % n] || 0;
+            if (model.boost) { if (model.nitro <= 0.02 || kap * (12 + speed * 0.5) >= 0.02) model.boost = false; }
+            else if (model.nitro > 0.55 && speed > 46 && kap * (12 + speed * 0.5) < 0.02) model.boost = true;
+            if (model.boost) model.nitro = Math.max(0, model.nitro - 0.32 * PLAN_DT);
+            /* The driver holds the speed the spider allows, never more than the road does, and never more than
+               a crest ahead of him does. */
+            const target = Math.min(planPace(model, kk), crestCap(track, s, decel, far + SPIDER_EXIT - (s - s0)), wait === null
+                ? Math.sqrt(c * c + 2 * planDecel * Math.max(0, dist - 40))
+                : Math.sqrt(2 * 0.65 * decel * Math.max(0, wait - (s - s0))));
+            const excess = speed - target, tight = wait !== null || c < SPIDER_PASS, throttle = speed < target ? 1 : 0;
+            const brake = excess > 5 ? Math.min(1, excess / 14) : (tight && excess > 0.5 ? Math.min(1, excess / 6) : 0);
+            const next = Math.max(0, speed + ((throttle ? model.accel(speed, false) : model.accel(speed, true)) -
+                brake * model.brake * clamp(speed / 1.2, 0, 1)) * PLAN_DT);
+            s += (speed + next) * 0.5 * PLAN_DT; speed = next; if (s - s0 > near && s - s0 < far && speed * speed * Math.abs(kap) > planHold) held = false;
+        }
+        const lane = forced !== undefined && forced !== null ? forced : spiderLane(meet || planPose(track, sp, t0, 0, 1), radius, lim);
+        const legReach = LEG.radius + radius * LEG.half + planPad, bodyReach = SPIDER.bodyRadius + radius * 0.6 + planPad;
+        let off = clamp(sample.offset, -lim, lim), vLat = 0, x0 = 0, y0 = 0, hit = Infinity;
+        for (let k = 0; k <= steps && hit === Infinity; k++) {
+            const p = AD.pointAt(track, planS[k]), x = p.x + p.nx * off, y = p.y + p.ny * off;
+            if (k > 0 && planS[k] - s0 > near - 60 && planS[k] - s0 < far + 60) {
+                for (let e = 0; e < 3; e++) if (spiderTouch(track, sp, t0, k, e, x0, y0, x, y, legReach, bodyReach)) { hit = k * PLAN_DT; break; }
+            }
+            x0 = x; y0 = y;
+            /* A lane change is a diagonal: the driver spends sqrt(1.5 * gap) m/s on it, less at a crawl, less at
+               speed, where the car answers the wheel slowly, and less in a bend he is already cornering hard in.
+               The car follows the wheel with a lag. */
+            const gap = lane - off, at = planV[k];
+            const kk = Math.round((planS[k] - s0) / spacing), kap = Math.abs(track.curvature[(sample.index + kk) % n] || 0);
+            const bend = model.lateral ? Math.sqrt(clamp(1 - Math.pow(at * at * kap / model.lateral, 2), 0.2, 1)) : 1;
+            const want = Math.sign(gap) * Math.min(Math.abs(gap) / PLAN_DT,
+                clamp(1.25 - 0.011 * at, 0.7, 1) * bend * Math.sqrt(1.5 * Math.abs(gap)) * Math.min(1, at / 6));
+            vLat += (want - vLat) * Math.min(1, PLAN_DT / PLAN_LAG);
+            off = clamp(off + vLat * PLAN_DT, -lim, lim);
+        }
+        drive.hit = hit; drive.done = done; drive.stopped = planV[steps] < 0.5; drive.lane = lane;
+        drive.meet = meet; drive.meetT = meetT; drive.meetSpeed = meetSpeed; drive.meetDist = closest;
+        /* A way through only counts while the spider walks on the far side as the car is beside it. */
+        drive.ok = meet !== null && closest < SPIDER_MEET && meet.dl === 0 && Math.abs(lane - meet.lateral) >= SPIDER_CLEAR && held;
+        return drive;
+    }
+    /* The plan, priced for where the car is now: the cap is the speed the spider allows at this distance. */
+    function spiderPlanOut(out, plan, sp, sample, decel, track, t0) {
+        const length = track.length, ds = ((sp.s + poseSpider(track, sp, t0, scratchProbe).pu - sample.s) % length + length) % length;
+        const dist = ds > length / 2 ? ds - length : ds;
+        out.lane = plan.lane; out.there = plan.there; out.turn = plan.turn; out.wait = plan.wait;
+        out.cap = Math.min(crestCap(track, sample.s, decel, dist + sp.Lh + sp.o + SPIDER_EXIT), plan.wait ? Math.sqrt(2 * 0.65 * decel * Math.max(0, plan.haltS - sample.s))
+            : Math.sqrt(plan.c * plan.c + 2 * plan.decel * Math.max(0, dist - 40)));
+        return out;
+    }
+    AD.spiderApproach = function (race, car, sample, lane, braking, model) {
+        const out = { lane: null, cap: Infinity, there: null, turn: null, wait: false };
+        if (!race.features || !sample) return out;
+        const ai = car.ai, v = car.v, track = race.track, length = track.length, t0 = race.time, decel = braking || 5.5;
+        const kept = ai && ai.spiderPlan;
+        /* In the air the driver can do nothing about the spider: he keeps the plan he had. */
+        if (v.airborne) return kept && kept.sp ? spiderPlanOut(out, kept, kept.sp, sample, decel, track, t0) : out;
+        const there = spiderArrival(race, car, sample, 0, scratchPose);
+        if (!there) {
+            /* No spider within the plan's reach: only a crest on the way to one further on is capped. */
+            for (const sp of race.features.spiders) {
+                const dsC = ((sp.s - sample.s) % length + length) % length;
+                if (dsC > 0 && dsC < HILL_RANGE) { out.cap = crestCap(track, sample.s, decel, dsC + sp.Lh + sp.o + SPIDER_EXIT); break; }
+            }
+            return out;
+        }
+        if (there.ds < -20) return out;       /* the car is already clear of the footprint */
+        const sp = there.sp, lim = AD.spiderWallBand(sample, v.car.radius);
+        out.there = there;
+        const m = model || spiderGuess(car), lat = m.lateral, n = track.curvature.length, spacing = length / n;
+        const slack = lim - (LEG_REACH + v.car.radius * LEG.half - sp.o);          /* the strip a car has between the legs and the wall band */
+        planPad = Math.min(PLAN_PAD, Math.max(0, slack / 2)); planHold = clamp(0.5 + 0.2 * slack, 0.5, 1.2) * lat;   /* and the v²κ it may carry through it */
+        let kMax = 0; for (let k = 0; k * spacing < there.ds; k++) kMax = Math.max(kMax, Math.abs(track.curvature[(sample.index + k) % n] || 0));
+        planDecel = decel * clamp(1.4 - v.vx * v.vx * kMax / lat, 0.25, 1);        /* he brakes with the grip the bend ahead leaves him */
+        /* A driver who overestimates the spider sees a gap that is not there and does not brake for it. */
+        if (typeof AD.aiOverrates === 'function' && AD.aiOverrates(race, car, 'spider', ai && ai.weak ? 0.3 : 0.12)) {
+            const p = poseSpider(track, sp, there.t - 14 / there.speed, scratchLater);
+            out.lane = spiderLane(p, v.car.radius, lim);
+            out.cap = Math.min(crestCap(track, sample.s, decel, there.ds + sp.Lh + sp.o + SPIDER_EXIT), Math.sqrt(SPIDER_PASS * SPIDER_PASS + 2 * decel * Math.max(0, there.ds - 40)));
+            return out;
+        }
+        /* The plan is kept for a fifth of a second: the same question with the same answer, and the look-ahead
+           is the most expensive thing the driver does. */
+        if (kept && kept.sp === sp && t0 >= kept.at && t0 - kept.at < PLAN_EVERY) return spiderPlanOut(out, kept, sp, sample, decel, track, t0);
+        planSerial++;
+        let rel = ((sp.s - sample.s) % length + length) % length;
+        if (rel > length / 2) rel -= length;                               /* negative once the car is past the spider */
+        const sweep = FOOT_AHEAD + v.car.radius * LEG.half + 1;            /* how far a turning body sweeps */
+        let wait = null;
+        if (rel - sp.Lh - sp.o - sweep - 2 >= 0) wait = Math.max(0, rel - sp.Lh - sp.o - SPIDER_HALT);         /* outside the reach of the loop */
+        else if (rel - sp.Lh + sweep + 6 <= 0 && rel + sp.Lh - sweep - 6 > 0) wait = rel + sp.Lh - sweep - 6;   /* inside, short of the far sweep */
+        const plan = { at: t0, sp: sp, c: SPIDER_PASS, wait: false, haltS: 0, lane: 0, there: null, turn: null, decel: planDecel };
+        let lastHit = -1, lastC = SPIDER_PASS, lastLane = 0, lastMeet = null, lastT = 0, lastSpeed = 0;
+        for (let i = 0; i < SPIDER_CAPS.length; i++) {
+            const c = SPIDER_CAPS[i];
+            spiderDrive(race, car, sample, m, sp, c, null, decel, t0);
+            if (drive.done && drive.hit === Infinity && drive.ok) {
+                plan.c = c; plan.lane = drive.lane;
+                plan.there = spiderPoseCopy(drive.meet, sp, drive.meetT, drive.meetSpeed, drive.meetDist);
+                plan.turn = c < SPIDER_PASS ? plan.there : null;
+                break;
+            }
+            if (drive.hit > lastHit) { lastHit = drive.hit; lastC = c; lastLane = drive.lane; lastMeet = drive.meet; lastT = drive.meetT; lastSpeed = drive.meetSpeed; }
+        }
+        if (plan.there === null && wait !== null) {
+            /* No way through: stand in front of the loop - or, inside it, short of the far sweep - until one opens.
+               He waits in the lane the best way through needs, and the pose that lane was taken from goes with
+               it: a lane taken from another moment of the loop could be the side the spider walks back onto. */
+            spiderDrive(race, car, sample, m, sp, 0, wait, decel, t0, lastLane);
+            if (drive.hit === Infinity && drive.stopped) {
+                plan.wait = true; plan.haltS = sample.s + wait; plan.lane = lastLane;
+                plan.there = spiderPoseCopy(lastMeet, sp, lastT, lastSpeed, 0);
+                plan.turn = plan.there;
+            }
+        }
+        if (plan.there === null) {
+            /* Nothing gets him through. Inside the footprint he drives out of it on the free side at pass speed;
+               outside it he takes the way that stays clear longest and brakes for it. */
+            const now = planPose(track, sp, t0, 0, 1), reach = LEG.radius + v.car.radius * LEG.half + 1.5;
+            const bodyReach = SPIDER.bodyRadius + v.car.radius * 0.6 + 1.5;
+            let inside = false;
+            for (let e = 0; e < 3 && !inside; e++) inside = spiderTouch(track, sp, t0, 0, e, v.x, v.y, v.x, v.y, reach, bodyReach);
+            if (inside) {
+                const ds = ((sp.s + now.pu - sample.s) % length + length) % length;
+                plan.lane = spiderLane(now, v.car.radius, lim);
+                plan.there = spiderPoseCopy(now, sp, t0, Math.max(0, v.vx), ds > length / 2 ? ds - length : ds);
+            } else {
+                plan.c = lastC; plan.lane = lastLane;
+                plan.there = spiderPoseCopy(lastMeet, sp, lastT, lastSpeed, 0);
+                plan.turn = plan.there;
+            }
+        }
+        if (ai) ai.spiderPlan = plan;
+        return spiderPlanOut(out, plan, sp, sample, decel, track, t0);
+    };
+
     /* Lateral nudge for the AI in metres (positive = left): towards pads, crates and
        ramps ahead, away from standing obstacles the car would pay for. */
     AD.featureLaneBias = function (race, car, sample) {
@@ -647,14 +1049,6 @@
         const first = bucketOf(race.track, sample.s);
         let pull = 0, pullAt = Infinity, push = 0;
         const free = v.car.quirk === 'sturdy' || v.car.quirk === 'heavy';
-        for (const sp of fs.spiders) {
-            const ds = ((sp.s - sample.s) % length + length) % length;
-            if (ds < 10 || ds > 150) continue;
-            /* Where the spider will be when the car reaches the middle of its loop. */
-            const lateral = poseSpider(race.track, sp, race.time + ds / Math.max(12, v.vx), {}).lateral;
-            const gap = lateral - sample.offset;
-            if (Math.abs(gap) < 8) push += (gap >= 0 ? -1 : 1) * 3;
-        }
         if (!free) for (const z of fs.zombies) push += AD.zombieLaneBias(race, z, sample, length);
         for (let n = 0; n <= 3; n++) {
             const list = fs.buckets[(first + n) % BUCKETS];

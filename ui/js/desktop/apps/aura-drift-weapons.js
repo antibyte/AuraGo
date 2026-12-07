@@ -15,26 +15,31 @@
         return def;
     }
     const list = [
-        weapon('oil', 1, 0.9, 3.2, false, '#1b1b22', 14, 4, 0, null),
+        weapon('oil', 1, 0.9, 3.2, false, '#1b1b22', 13, 4, 0, null),
         weapon('gnome_mine', 1, 1.1, 3.2, false, '#f97316', 14, 6, 0, 'item-gnome_mine'),
-        weapon('emp', 1, 1.4, 30, false, '#38bdf8', 2, 6, 8, null),
-        weapon('rocket', 1, 1.6, 90, false, '#fb7185', 4, 9, 8, 'item-rocket'),
-        weapon('mg', 6, 0.16, 68, true, '#facc15', 8, 10, 6, 'item-bratwurst'),
-        weapon('shield', 1, 1.2, 0, false, '#5eead4', 16, 6, 4, null),
-        weapon('ducks', 1, 1.4, 80, false, '#fde047', 6, 8, 6, 'item-rubber_duck'),
-        weapon('railgun', 1, 2.0, 220, false, '#a5f3fc', 0, 3, 6, null),
-        weapon('flamethrower', 1, 0.5, 24, true, '#fb923c', 2, 8, 6, null),
-        weapon('frost', 1, 1.2, 30, false, '#bae6fd', 8, 6, 2, 'item-frost_grenade'),
-        weapon('air_horn', 1, 1.0, 18, false, '#fbbf24', 10, 6, 2, 'item-air_horn'),
+        weapon('emp', 1, 1.4, 30, false, '#38bdf8', 2, 5, 6, null),
+        weapon('rocket', 1, 1.6, 90, false, '#fb7185', 4, 7, 6, 'item-rocket'),
+        weapon('mg', 6, 0.16, 68, true, '#facc15', 8, 8, 6, 'item-bratwurst'),
+        weapon('shield', 1, 1.2, 0, false, '#5eead4', 15, 5, 4, null),
+        weapon('ducks', 1, 1.4, 80, false, '#fde047', 6, 6, 6, 'item-rubber_duck'),
+        weapon('railgun', 1, 2.0, 220, false, '#a5f3fc', 0, 3, 5, null),
+        weapon('flamethrower', 1, 0.5, 24, true, '#fb923c', 2, 8, 5, null),
+        weapon('frost', 1, 1.2, 30, false, '#bae6fd', 8, 5, 2, 'item-frost_grenade'),
+        weapon('air_horn', 1, 1.0, 18, false, '#fbbf24', 10, 5, 2, 'item-air_horn'),
         weapon('black_hole', 1, 1.8, 45, false, '#7c3aed', 0, 2, 7, null),
         weapon('disco', 1, 1.4, 20, false, '#f472b6', 8, 6, 4, 'item-disco_ball'),
         weapon('glove', 1, 1.0, 11, false, '#ef4444', 0, 5, 6, 'item-boxing_glove'),
-        weapon('harpoon', 1, 1.6, 60, false, '#94a3b8', 0, 2, 8, 'item-harpoon'),
-        weapon('cow', 1, 2.0, 180, false, '#f5f5f4', 0, 2, 7, null),
-        weapon('cloak', 1, 1.2, 0, false, '#99f6e4', 0, 2, 6, null),
-        weapon('overdrive', 1, 1.2, 0, false, '#f97316', 0, 0, 8, null),
-        weapon('popcorn', 2, 0.7, 24, false, '#ffe798', 0, 5, 6, null),
-        weapon('bubblegum', 1, 0.9, 4, false, '#ff82bd', 8, 4, 0, null)
+        weapon('harpoon', 1, 1.6, 60, false, '#94a3b8', 0, 2, 6, 'item-harpoon'),
+        weapon('cow', 1, 2.0, 180, false, '#f5f5f4', 0, 2, 5, null),
+        weapon('cloak', 1, 1.2, 0, false, '#99f6e4', 0, 2, 5, null),
+        weapon('overdrive', 1, 1.2, 0, false, '#f97316', 0, 0, 6, null),
+        weapon('popcorn', 2, 0.7, 24, false, '#ffe798', 0, 4, 6, null),
+        weapon('bubblegum', 1, 0.9, 4, false, '#ff82bd', 7, 4, 0, null),
+        /* The three mean ones: a cloud you cannot see through, a hose for someone else's nitro, and a bomb that
+           rides along. Each band still adds up to 100. */
+        weapon('stink_bomb', 1, 1.3, 40, false, '#84cc16', 3, 5, 4, null),
+        weapon('nitro_thief', 1, 1.4, 34, false, '#22d3ee', 0, 3, 5, null),
+        weapon('sticky_bomb', 1, 1.5, 70, false, '#f43f5e', 0, 3, 4, null)
     ];
     AD.WEAPONS = {};
     for (const def of list) AD.WEAPONS[def.id] = def;
@@ -281,6 +286,40 @@
         overdrive(race, car, v) {
             v.overdrive = 3;
             AD.emit(race, 'overdrive_on', { car: car.index });
+        },
+        /* Stink bomb: a lobbed cloud. Whoever drives through it cannot steer straight, loses nitro and is slowed. */
+        stink_bomb(race, car, v) {
+            const pick = kit.nearest(race, car, AD.WEAPONS.stink_bomb.range, 1.1, true);
+            const flight = 0.75;
+            const t = pick ? kit.predict(race, pick.car.v, flight) : kit.alongTrack(race, v, 22 + Math.max(0, v.vx) * flight);
+            AD.emit(race, 'stink_throw', { car: car.index, x: v.x, y: v.y, tx: t.x, ty: t.y });
+            lob(race, car, 'stink_shot', t.x, t.y, flight, 3.5);
+        },
+        /* Nitro thief: a hose to the car ahead. Up to 0.6 of its tank runs over, and it is braked a little.
+           A shield or a cloak stops the hose. */
+        nitro_thief(race, car, v) {
+            const target = kit.nearest(race, car, AD.WEAPONS.nitro_thief.range, 0.42, true);
+            const other = target ? target.car : null;
+            let taken = 0, landed = false;
+            if (other) {
+                const had = other.v.nitro;
+                landed = AD.applyHit(race, other, { by: car.index, x: other.v.x, y: other.v.y, quiet: true, weapon: 'nitro_thief', speed: 0.88 });
+                if (landed) {
+                    taken = Math.min(0.6, had);
+                    other.v.nitro = had - taken;
+                    v.nitro = Math.min(1, v.nitro + taken);
+                    race.beams.push({ type: 'siphon', a: car.index, b: other.index, ttl: 0.6 });
+                }
+            }
+            AD.emit(race, 'siphon', { car: car.index, target: other ? other.index : -1, x: v.x, y: v.y, taken: taken, blocked: !!other && !landed });
+        },
+        /* Sticky bomb: homes in, sticks to the car it hits and goes off after a short fuse. A shield bounces it. */
+        sticky_bomb(race, car, v) {
+            const pick = kit.nearest(race, car, AD.WEAPONS.sticky_bomb.range, 0.9, true) || kit.nearest(race, car, 30, Math.PI, false);
+            const n = nose(v, 2.8);
+            race.projectiles.push(projectile('sticky', n.x, n.y, v.psi, Math.max(70, Math.max(0, v.vx) + 28), 3.5, car.index,
+                { target: pick ? pick.car.index : null, stuck: -1, fuse: 0 }));
+            if (pick) AD.emit(race, 'sticky_lock', { car: car.index, target: pick.car.index });
         }
     };
 
@@ -402,7 +441,7 @@
         const v = car.v;
         for (const p of race.projectiles) {
             if (p.owner === car.index) continue;
-            if ((p.type === 'rocket' || p.type === 'duck' || p.type === 'harpoon') && p.target === car.index &&
+            if ((p.type === 'rocket' || p.type === 'duck' || p.type === 'harpoon' || p.type === 'sticky') && p.target === car.index &&
                 AD.distance(p.x, p.y, v.x, v.y) < 70) return true;
             if (p.type === 'rail_charge') {
                 const dx = v.x - p.x, dy = v.y - p.y;
@@ -458,7 +497,10 @@
         cloak: (race, car) => threatened(race, car) || (race.laps < 99
             ? car.progress >= race.laps * race.track.length * 0.67
             : rankFraction(race, car) >= 0.67) && any(race, car, r => r.dist <= 60),
-        overdrive: (race, car) => car.v.vx > 25 && !car.v.airborne && straightAhead(race, car, 120)
+        overdrive: (race, car) => car.v.vx > 25 && !car.v.airborne && straightAhead(race, car, 120),
+        stink_bomb: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= AD.WEAPONS.stink_bomb.range && Math.abs(r.lat) < 16),
+        nitro_thief: (race, car) => any(race, car, (r, other) => r.fwd > 0 && r.dist <= 30 && r.ang <= 0.42 && other.v.nitro > 0.15),
+        sticky_bomb: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 60 && r.ang <= 40 * DEG)
     };
     const INSTANT = { shield: 0.12, cloak: 0.12, air_horn: 0.1, glove: 0.08, overdrive: 0.2, mg: 0.05, flamethrower: 0 };
 

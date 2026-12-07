@@ -491,6 +491,34 @@
             ring.position.y = 0.01;
             return { group: grp(disc, ring), ring: ring, disc: disc };
         };
+        /* The three mean weapons: a cloud you cannot see through, a lobbed canister and a bomb that rides along. */
+        const stinkTex = canvasTex(128, (g, n) => {
+            const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+            gr.addColorStop(0, 'rgba(163,230,53,0.6)'); gr.addColorStop(0.62, 'rgba(132,204,22,0.42)'); gr.addColorStop(1, 'rgba(101,163,13,0)');
+            g.fillStyle = gr; g.fillRect(0, 0, n, n);
+        });
+        makers.stink = () => {
+            const pool = new T.Mesh(discGeo, basic(road({ map: stinkTex, color: 0xffffff, opacity: 0.8 }))), puffs = [];
+            for (let i = 0; i < 7; i++) {
+                const s = new T.Sprite(P(new T.SpriteMaterial(Object.assign({}, FLAGS, { map: glowTex, color: i % 2 ? 0xa3e635 : 0x84cc16, opacity: 0.5 }))));
+                puffs.push(s);
+            }
+            return { group: grp(pool, ...puffs), pool: pool, puffs: puffs };
+        };
+        makers.stinkShot = () => {
+            const can = new T.Mesh(sphereGeo, P(new T.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.4, emissive: 0x3f6212, emissiveIntensity: 0.7 })));
+            can.scale.set(0.42, 0.58, 0.42);
+            const halo = sprite({ map: glowTex, color: 0xa3e635, opacity: 0.55 });
+            halo.scale.setScalar(2.6);
+            return { group: grp(can, halo), can: can };
+        };
+        makers.sticky = () => {
+            const body = new T.Mesh(sphereGeo, P(new T.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.3, emissive: 0x881337, emissiveIntensity: 0.8 })));
+            const cap = new T.Mesh(crystalGeo, P(new T.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })));
+            body.scale.setScalar(0.55); cap.scale.set(0.7, 0.45, 0.7); cap.position.y = 0.5;
+            const halo = sprite({ map: glowTex, color: 0xfb7185, opacity: 0.8 });
+            return { group: grp(body, cap, halo), halo: halo };
+        };
         function animalMaker(kind, seed) {
             return () => {
                 const man = AD.assets.manifest(), meta = Object.assign({ height: 1.6, stride: 0.5, bob: 0.05 }, (man && man.animals && man.animals[kind]) || {});
@@ -657,7 +685,7 @@
 
         /* ---- hazards, projectiles, tethers ------------------------------------------------------ */
         const POOLS = ['oil', 'bubblegum', 'ice', 'mine', 'hole', 'disco', 'shadow', 'rocket', 'bratwurst', 'duck', 'grenade', 'discoShot',
-            'harpoon', 'glove', 'holeShot', 'cowA', 'cowB'];
+            'harpoon', 'glove', 'holeShot', 'cowA', 'cowB', 'stink', 'stinkShot', 'sticky'];
         const place = (o, x, y, z, psi, slope) => {
             o.group.position.set(x, y, z);
             o.group.rotation.order = 'YZX';
@@ -726,6 +754,17 @@
                     place(o, h.x, hz0 + 0.06, h.y, 0, sl);
                     o.disc.scale.set(disc, 1, disc); o.disc.material.opacity = 0.12 + 0.5 * k;
                     o.ring.scale.set(ring, 1, ring); o.ring.material.opacity = Math.sin(time * (8 + 14 * k)) > -0.2 ? 0.95 : 0.35;
+                } else if (h.type === 'stink') {
+                    /* A pool on the road and seven puffs that drift and breathe, so the cloud reads as a volume. */
+                    const o = get('stink').next(), g = ease(clamp((h.age || 0) / 0.45, 0, 1)) * fade;
+                    place(o, h.x, hz0 + 0.06, h.y, 0);
+                    o.pool.scale.set(h.r * g, 1, h.r * g); o.pool.material.opacity = 0.8 * fade;
+                    o.puffs.forEach((s, i) => {
+                        const a = i * TAU / 7 + (reduced ? 0 : time * 0.3 * (i % 2 ? 1 : -1)), d = h.r * (0.3 + 0.32 * ((i * 37 % 7) / 7)) * g;
+                        s.position.set(Math.cos(a) * d, 1.2 + 1.1 * ((i * 53 % 5) / 5) + (reduced ? 0 : 0.35 * Math.sin(time * 1.7 + i * 2.1)), Math.sin(a) * d);
+                        s.scale.setScalar((4.4 + 2.2 * ((i * 29 % 4) / 4)) * g + 0.01);
+                        s.material.opacity = 0.5 * fade;
+                    });
                 }
             }
         }
@@ -755,6 +794,14 @@
                     case 'disco_shot': { const o = get('discoShot').next(); place(o, p.x, pz + 0.6, p.y, p.psi); o.group.scale.setScalar(1.1); o.spin.rotation.y = time * 9; break; }
                     case 'harpoon': { const o = get('harpoon').next(); place(o, p.x, 0.95 + pz, p.y, p.psi); o.group.scale.setScalar(1.4); break; }
                     case 'glove': if (r.cars[p.owner]) gloveAt(get('glove').next(), r.cars[p.owner].v, backOut(clamp(1 - p.ttl / 0.12, 0, 1)), 0); break;
+                    case 'stink_shot': { const o = get('stinkShot').next(); place(o, p.x, pz + 0.3, p.y, p.psi); o.group.scale.setScalar(1.3); o.can.rotation.set(time * 9, 0, time * 6); break; }
+                    case 'sticky': {   /* the halo beats faster as the fuse runs down */
+                        const o = get('sticky').next(), stuck = p.stuck >= 0, beat = stuck ? (Math.sin(time * (14 + 30 * (1 - clamp(p.fuse / 1.1, 0, 1)))) > 0 ? 1 : 0.2) : 0.6;
+                        place(o, p.x, pz, p.y, p.psi);
+                        o.group.scale.setScalar(stuck ? 1.15 : 1);
+                        o.halo.material.opacity = 0.85 * beat; o.halo.scale.setScalar(stuck ? 2.2 + 1.8 * beat : 2.2);
+                        break;
+                    }
                     case 'cow': {   /* one somersault over the flight, legs flailing */
                         const o = get('cowA').next();
                         place(o, p.x, Math.max(rzOf(r, p.x, p.y), pz - 0.6), p.y, p.psi);

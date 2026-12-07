@@ -52,6 +52,12 @@ losgelassen.
 Im Reiter Einstellungen schaltest du Waffen aus, wenn du ein sauberes Rennen willst. Im
 Zeitfahren und in der Drift-Attacke gibt es ohnehin keine Waffen.
 
+Im Zeitfahren zeigt das HUD unter den Sektoren die Differenz zur Referenzrunde in Sekunden:
+grün, solange du davor liegst, rot, solange du dahinter liegst. Referenz ist dein Geist, wenn
+gerade einer mitfährt, sonst deine schnellste abgeschlossene Runde dieses Rennens. In Runde
+eins gibt es also noch keine Differenz. Im Ergebnis steht außerdem die Höchstgeschwindigkeit
+des Rennens.
+
 ## Autos
 
 Jedes Auto hat genau eine Eigenart. Leistung und Grip werden mit dem Allrounder Vektor
