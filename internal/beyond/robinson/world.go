@@ -177,6 +177,7 @@ type World struct {
 	Places     []Place
 	Objects    []*Object
 	Structures []*Structure
+	Fires      []Fire // the tiles that burn right now
 	Agent      Agent
 	Clock      Clock
 
@@ -190,6 +191,8 @@ type World struct {
 	// What the world noticed outside of a tool since the last step; Dispatch hands it to the agent.
 	pendingFacts []Fact
 	pendingFX    []Effect
+	// reacted holds the kinds of reaction the running step has already reported.
+	reacted map[string]bool
 	// env is the change set of the running step, so that the world can record what it touches.
 	env *changes
 	// lastWeather and lastFelt are what the agent was last told about.
@@ -671,7 +674,7 @@ func (w *World) advance(minutes int, resting bool) {
 }
 
 // advanceChunk is one short step of time: the world reacts to the weather and the temperature,
-// the vitals move, the fires burn and the clock advances.
+// the vitals move, the fires burn and spread and the clock advances.
 func (w *World) advanceChunk(minutes int, resting bool) {
 	w.reactToEnvironment(minutes)
 	hours := float64(minutes) / 60
@@ -706,6 +709,10 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 	}
 	v.Health = clampVital(v.Health + health)
 	w.burnFires(minutes)
+	w.burnTiles(minutes)
+	w.campfireSparks()
+	w.douseCampfires(minutes)
+	w.strikeLightning()
 	w.Clock = w.Clock.Advance(minutes)
 	if v.Health <= 0 {
 		w.Agent.Dead = true
@@ -725,7 +732,7 @@ func (w *World) syncHand() {
 // warm reports whether a burning campfire is within two tiles.
 func (w *World) warm() bool {
 	for _, s := range w.Structures {
-		if s.Kind == StructureCampfire && s.Burning && abs(s.X-w.Agent.X) <= 2 && abs(s.Y-w.Agent.Y) <= 2 {
+		if !s.Removed && s.Kind == StructureCampfire && s.Burning && abs(s.X-w.Agent.X) <= 2 && abs(s.Y-w.Agent.Y) <= 2 {
 			return true
 		}
 	}
@@ -735,7 +742,7 @@ func (w *World) warm() bool {
 // sheltered reports whether a shelter stands within one tile.
 func (w *World) sheltered() bool {
 	for _, s := range w.Structures {
-		if s.Kind == StructureShelter && abs(s.X-w.Agent.X) <= 1 && abs(s.Y-w.Agent.Y) <= 1 {
+		if !s.Removed && s.Kind == StructureShelter && abs(s.X-w.Agent.X) <= 1 && abs(s.Y-w.Agent.Y) <= 1 {
 			return true
 		}
 	}
@@ -745,7 +752,7 @@ func (w *World) sheltered() bool {
 // fireMinutes burns the campfires for the elapsed time and reports whether one is burning.
 func (w *World) burnFires(minutes int) {
 	for _, s := range w.Structures {
-		if s.Kind != StructureCampfire || !s.Burning {
+		if s.Removed || s.Kind != StructureCampfire || !s.Burning {
 			continue
 		}
 		s.Fuel -= minutes
@@ -755,6 +762,13 @@ func (w *World) burnFires(minutes int) {
 		}
 		w.env.touchStructure(s)
 	}
+}
+
+// fires returns the burning tiles as a list that is never nil, so that a client can always replace
+// its copy.
+func (w *World) fires() []Fire {
+	out := make([]Fire, 0, len(w.Fires))
+	return append(out, w.Fires...)
 }
 
 // Snapshot is the complete state a client starts from after a resync.
@@ -767,6 +781,7 @@ type Snapshot struct {
 	Places     []Place     `json:"places"`
 	Objects    []Object    `json:"objects"`
 	Structures []Structure `json:"structures"`
+	Fires      []Fire      `json:"fires"`
 	Agent      Agent       `json:"agent"`
 	Clock      Clock       `json:"clock"`
 	Weather    Weather     `json:"weather"`
@@ -782,6 +797,7 @@ func (w *World) Snapshot() Snapshot {
 		Tiles:  make([]uint8, len(w.Tiles)),
 		Palms:  append([]Point(nil), w.Palms...),
 		Places: append([]Place(nil), w.Places...),
+		Fires:  w.fires(),
 		Agent:  w.Agent, Clock: w.Clock, Weather: w.Weather(), Steps: w.Steps,
 	}
 	for i, t := range w.Tiles {
@@ -793,7 +809,9 @@ func (w *World) Snapshot() Snapshot {
 		}
 	}
 	for _, s := range w.Structures {
-		snap.Structures = append(snap.Structures, *s)
+		if !s.Removed {
+			snap.Structures = append(snap.Structures, *s)
+		}
 	}
 	return snap
 }

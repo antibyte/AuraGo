@@ -81,6 +81,12 @@ type Structure struct {
 	Y       int    `json:"y"`
 	Burning bool   `json:"burning,omitempty"`
 	Fuel    int    `json:"fuel,omitempty"` // minutes of burn time left
+	// Rain counts the minutes of rain a burning campfire has stood in; the fire goes out after
+	// FireRainMinutes.
+	Rain int `json:"rain,omitempty"`
+	// Removed marks a structure that burned down. It stays in the list so that its identifier is
+	// never handed out twice.
+	Removed bool `json:"-"`
 }
 
 func (w *World) addObject(typ string, x, y int) *Object {
@@ -108,10 +114,10 @@ func (w *World) ObjectByID(id int) (*Object, bool) {
 	return nil, false
 }
 
-// StructureByID returns the structure with the given identifier.
+// StructureByID returns the live structure with the given identifier.
 func (w *World) StructureByID(id int) (*Structure, bool) {
 	for _, s := range w.Structures {
-		if s.ID == id {
+		if s.ID == id && !s.Removed {
 			return s, true
 		}
 	}
@@ -153,6 +159,14 @@ func (w *World) removeObject(o *Object) {
 	o.Removed = true
 	o.Carried = false
 	o.Stack = 0
+}
+
+// removeStructure takes a structure off the island for good: it burned down.
+func (w *World) removeStructure(s *Structure) {
+	s.Removed = true
+	s.Burning = false
+	s.Fuel = 0
+	s.Rain = 0
 }
 
 // spawnWorld places the palms and the objects of a fresh island.

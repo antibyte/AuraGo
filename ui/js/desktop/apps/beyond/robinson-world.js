@@ -46,6 +46,13 @@
         return { day: Number(c && c.day) || 1, minutes: Number(c && c.minutes) || 0 };
     }
 
+    // The tiles that burn right now (internal/beyond/robinson/fire.go).
+    function normalizeFires(list) {
+        return core.asArray(list).filter(core.isObj).map(function (f) {
+            return { x: Number(f.x) | 0, y: Number(f.y) | 0, minutes: Math.max(0, Math.round(Number(f.minutes) || 0)) };
+        });
+    }
+
     function terrainAt(world, x, y) {
         if (x < 0 || y < 0 || x >= world.width || y >= world.height) return TERRAIN.DEEP;
         return world.tiles[y * world.width + x] | 0;
@@ -109,6 +116,7 @@
             places: core.asArray(w.places),
             objects: new Map(),
             structures: new Map(),
+            fires: normalizeFires(w.fires),
             agent: normalizeAgent(w.agent),
             clock: normalizeClock(w.clock),
             weather: normalizeWeather(w.weather),
@@ -141,6 +149,16 @@
         core.asArray(delta.removed).forEach(function (id) {
             world.objects.delete(Number(id));
         });
+        core.asArray(delta.removed_structures).forEach(function (id) {
+            world.structures.delete(Number(id));
+        });
+        // The server sends every burning tile with every step, so that the island never shows a fire that is out.
+        if (Array.isArray(delta.fires)) world.fires = normalizeFires(delta.fires);
+        // A palm that burned takes the decoration with it.
+        if (Array.isArray(delta.palms)) {
+            world.palms = delta.palms;
+            world.deco = buildDeco(world);
+        }
     }
 
     BY.robinsonWorld = {

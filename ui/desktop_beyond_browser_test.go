@@ -61,18 +61,20 @@ const beyondBrowserSummary = "Wir sind uns einig, dass Überraschungen zum Allta
 
 // The inner voice of the fixture's castaway, one sentence per tool.
 var beyondBrowserThoughts = map[string]string{
-	robinson.ToolLook:   "Ich schaue mich erst einmal um.",
-	robinson.ToolWalkTo: "Ich gehe zu dem, was am nächsten liegt.",
-	robinson.ToolPickUp: "Ich hebe es auf.",
-	robinson.ToolThrow:  "Ich werfe es ein Stück weiter.",
-	robinson.ToolDrop:   "Ich lege es wieder ab.",
-	robinson.ToolDig:    "Ich grabe mit der Schaufel.",
-	robinson.ToolWait:   "Ich warte kurz.",
-	robinson.ToolRest:   "Ich ruhe mich aus.",
+	robinson.ToolLook:       "Ich schaue mich erst einmal um.",
+	robinson.ToolWalkTo:     "Ich gehe zu dem, was am nächsten liegt.",
+	robinson.ToolPickUp:     "Ich hebe es auf.",
+	robinson.ToolThrow:      "Ich werfe es ein Stück weiter.",
+	robinson.ToolDrop:       "Ich lege es wieder ab.",
+	robinson.ToolDig:        "Ich grabe mit der Schaufel.",
+	robinson.ToolWait:       "Ich warte kurz.",
+	robinson.ToolRest:       "Ich ruhe mich aus.",
+	robinson.ToolExtinguish: "Ich schlage das Feuer aus.",
 }
 
 const beyondBrowserDrownThought = "Ich versuche, ins tiefe Wasser zu laufen."
 const beyondBrowserGroundThought = "Ich suche festen Boden für die Schaufel."
+const beyondBrowserFireThought = "Neben mir brennt die Insel."
 
 // ---- small helpers ------------------------------------------------------------
 
@@ -279,6 +281,10 @@ type beyondBrowserScript struct {
 	initial map[string]any
 	steps   []beyondBrowserStep
 	info    []beyondBrowserStepInfo
+	// fireTile is the tile that burns and fireStep the position in steps of the call that lets it burn;
+	// the next step beats the fire out.
+	fireTile robinson.Point
+	fireStep int
 }
 
 // stateAt returns the island as it is after the given number of released steps.
@@ -484,6 +490,33 @@ func beyondBrowserWaterTile(w *robinson.World) (robinson.Point, bool) {
 	return robinson.Point{}, false
 }
 
+// beyondBrowserFlammableTile returns a tile within reach that burns. The figure of the castaway is 1.7 tiles high and
+// stands in front of its own tile and of the one north of it, so the pointer would hit him instead of the fire there;
+// the tiles beside, behind and diagonal to him come first and his own tile last.
+func beyondBrowserFlammableTile(w *robinson.World) (robinson.Point, bool) {
+	burns := func(x, y int) bool {
+		if !w.InBounds(x, y) {
+			return false
+		}
+		switch w.At(x, y) {
+		case robinson.Sand, robinson.Grass, robinson.Jungle:
+			return true
+		}
+		return false
+	}
+	for _, d := range []robinson.Point{
+		{X: 1, Y: 0}, {X: -1, Y: 0}, {X: 0, Y: 1},
+		{X: 1, Y: -1}, {X: -1, Y: -1}, {X: 1, Y: 1}, {X: -1, Y: 1},
+		{X: 0, Y: -1}, {X: 0, Y: 0},
+	} {
+		p := robinson.Point{X: w.Agent.X + d.X, Y: w.Agent.Y + d.Y}
+		if burns(p.X, p.Y) {
+			return p, true
+		}
+	}
+	return robinson.Point{}, false
+}
+
 // beyondBrowserRobinsonScript builds the island of a seed and plays the castaway's calls on it.
 func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Persona) *beyondBrowserScript {
 	t.Helper()
@@ -562,6 +595,19 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 			Args: robinson.Args{X: beyondBrowserInt(digTarget.X), Y: beyondBrowserInt(digTarget.Y)},
 		}, 0)
 	}
+	// A wildfire: a tile within reach burns, the castaway lets it burn for ten minutes and then beats it out.
+	// The fire is put into the island directly, with enough fuel to survive one chunk of rain.
+	fire, flammable := beyondBrowserFlammableTile(world)
+	if !flammable {
+		t.Fatalf("seed %d: no tile within reach burns", seed)
+	}
+	world.Fires = []robinson.Fire{{X: fire.X, Y: fire.Y, Minutes: 3 * robinson.FireTileMinutes}}
+	apply(beyondBrowserFireThought, robinson.Call{Tool: robinson.ToolWait, Args: robinson.Args{Minutes: beyondBrowserInt(10)}}, 0)
+	s.fireTile, s.fireStep = fire, len(s.steps)-1
+	apply(beyondBrowserThoughts[robinson.ToolExtinguish], robinson.Call{
+		Tool: robinson.ToolExtinguish,
+		Args: robinson.Args{X: beyondBrowserInt(fire.X), Y: beyondBrowserInt(fire.Y)},
+	}, 0)
 	apply(beyondBrowserThoughts[robinson.ToolWait], robinson.Call{Tool: robinson.ToolWait, Args: robinson.Args{Minutes: beyondBrowserInt(30)}}, 0)
 	if p, ok := beyondBrowserWaterTile(world); ok {
 		apply(beyondBrowserDrownThought, robinson.Call{
@@ -574,7 +620,7 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 	for _, tool := range []struct {
 		name string
 		ok   bool
-	}{{robinson.ToolWalkTo, true}, {robinson.ToolPickUp, true}, {robinson.ToolThrow, true}, {robinson.ToolDig, true}, {robinson.ToolWait, true}, {robinson.ToolRest, true}, {robinson.ToolWalkTo, false}} {
+	}{{robinson.ToolWalkTo, true}, {robinson.ToolPickUp, true}, {robinson.ToolThrow, true}, {robinson.ToolDig, true}, {robinson.ToolExtinguish, true}, {robinson.ToolWait, true}, {robinson.ToolRest, true}, {robinson.ToolWalkTo, false}} {
 		if s.stepIndex(tool.name, tool.ok) < 0 {
 			t.Fatalf("seed %d: the planned calls lack %s (ok=%v): %s", seed, tool.name, tool.ok, s.summary())
 		}
@@ -611,8 +657,11 @@ type beyondBrowserFixtures struct {
 	busyNext    bool
 	resyncNext  bool
 	// A gated run releases its next step only after the test armed it, so a check does not race the client's clock.
-	gated       bool
-	armed       int
+	gated bool
+	armed int
+	// A held step is not released until the test opens it; the island then stays as it is for a check.
+	holdStep    int
+	holdOpen    bool
 	turns       int
 	withSummary bool
 	speechWAV   []byte
@@ -1166,6 +1215,9 @@ func (f *beyondBrowserFixtures) run(w http.ResponseWriter, r *http.Request, id s
 			}
 			f.armed--
 		}
+		if f.holdStep > 0 && run.released == f.holdStep && !f.holdOpen {
+			break
+		}
 		step := run.steps[run.released]
 		for _, ev := range step.events {
 			run.seq++
@@ -1654,6 +1706,8 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	page.MustEval(`()=>{document.querySelectorAll('.by-robinson .by-side-toggle')[1].click();}`)
 
 	page.MustEval(`(id)=>{const s=document.querySelector('.by-robinson .by-select');s.value=id;s.dispatchEvent(new Event('change'));}`, beyondBrowserPersona)
+	// The run is held before the step that beats the fire out, so that the burning tile can be looked at.
+	fx.with(func(f *beyondBrowserFixtures) { f.holdStep = script.fireStep + 1 })
 	b.clickText(".by-robinson .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
 	b.wait(40*time.Second, "the island", fmt.Sprintf(`()=>document.querySelector('.by-hint.by-idle').hidden&&document.querySelectorAll('.by-places .by-place').length===%d&&document.querySelector('.by-hud-time').textContent!==''&&document.querySelector('.by-run-status').textContent===%s`,
 		len(script.world.Places), js(status("running", ""))))
@@ -1689,6 +1743,27 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		js(beyondBrowserClock(resynced.Clock)), js(fx.hand(t, resynced.Hand))))
 	b.same("the vitals after the resync", `()=>JSON.stringify(['hunger','thirst','energy','health'].map(n=>document.querySelector('.by-vital[data-vital="'+n+'"] .by-vital-value').textContent))`,
 		[]string{beyondBrowserVital(resynced.Vitals.Hunger), beyondBrowserVital(resynced.Vitals.Thirst), beyondBrowserVital(resynced.Vitals.Energy), beyondBrowserVital(resynced.Vitals.Health)})
+
+	// The wildfire: a tile next to the castaway burns, the tooltip names it, and the fire is gone once it is beaten out.
+	burning := script.stateAt(script.fireStep + 1)
+	b.wait(40*time.Second, "the burning tile", fmt.Sprintf(`()=>document.querySelector('.by-hud-time').textContent===%s`, js(beyondBrowserClock(burning.Clock))))
+	fireRect := page.MustEval(`()=>{const r=document.querySelector('canvas.by-canvas').getBoundingClientRect();return [r.left,r.top,r.width,r.height]}`).Arr()
+	fireSize := math.Max(6, math.Floor(math.Min(fireRect[2].Num()/float64(robinson.Width), fireRect[3].Num()/float64(robinson.Height))))
+	firePoint := proto.Point{
+		X: fireRect[0].Num() + math.Floor((fireRect[2].Num()-fireSize*float64(robinson.Width))/2) + (float64(script.fireTile.X)+0.5)*fireSize,
+		Y: fireRect[1].Num() + math.Floor((fireRect[3].Num()-fireSize*float64(robinson.Height))/2) + (float64(script.fireTile.Y)+1)*fireSize - 0.2*fireSize,
+	}
+	if err := page.Mouse.MoveTo(firePoint); err != nil {
+		t.Fatalf("Robinson: move the pointer over the burning tile: %v; view: %s", err, b.dump())
+	}
+	b.wait(20*time.Second, "the tooltip of the burning tile", fmt.Sprintf(`()=>{const t=document.querySelector('.by-tip');return !t.hidden&&t.textContent===%s;}`, js(word("desktop.beyond_fire_tile"))))
+	b.shot("robinson-fire-1280x800")
+	if err := page.Mouse.MoveTo(proto.Point{X: 2, Y: 2}); err != nil {
+		t.Fatalf("Robinson: move the pointer off the map: %v; view: %s", err, b.dump())
+	}
+	fx.with(func(f *beyondBrowserFixtures) { f.holdOpen, f.holdStep = true, 0 })
+	b.wait(40*time.Second, "the fire beaten out", fmt.Sprintf(`()=>{const n=[...document.querySelectorAll('.by-log-item.by-log-action')].find(x=>x.querySelector('.by-log-tool').textContent.startsWith('extinguish('));return !!n&&!n.classList.contains('is-failed')&&n.querySelector('.by-log-ok')?.textContent===%s;}`,
+		js(word("desktop.beyond_robinson_ok"))))
 
 	// The run ends by its limit; the last state of the island is on screen.
 	b.wait(120*time.Second, "the end of the run", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(robinsonStatus("finished", "limit"))))
@@ -1798,6 +1873,13 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 			out.root = r.pick(free.p.x, free.p.y, null);
 			world.structures.set(9002, { id: 9002, kind: 'cairn', x: free.x, y: free.y });
 			out.cairn = r.pick(free.p.x, free.p.y, null);
+			// A tile that burns is hit as fire; without the fire the tile is free again.
+			world.objects.delete(9001);
+			world.structures.delete(9002);
+			world.fires = [{ x: free.x, y: free.y, minutes: 30 }];
+			out.fire = r.pick(free.p.x, free.p.y, null);
+			world.fires = [];
+			out.fireGone = r.pick(free.p.x, free.p.y, null);
 		}
 		c.remove();
 		r.destroy();
@@ -1828,6 +1910,8 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		HiddenHit  map[string]any `json:"hiddenHit"`
 		Root       map[string]any `json:"root"`
 		Cairn      map[string]any `json:"cairn"`
+		Fire       map[string]any `json:"fire"`
+		FireGone   map[string]any `json:"fireGone"`
 	}
 	if err := json.Unmarshal([]byte(mapJSON), &mapState); err != nil {
 		t.Fatalf("Robinson: the state of the renderer is not readable: %v (%s)", err, mapJSON)
@@ -1868,6 +1952,10 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	}
 	mapHit("the root without a sprite", mapState.Root, "object", "root")
 	mapHit("the cairn without a sprite", mapState.Cairn, "structure", "cairn")
+	mapHit("the tile that burns", mapState.Fire, "fire", "fire")
+	if mapState.FireGone != nil {
+		t.Fatalf("Robinson: the tile is still hit as %v after the fire is out", mapState.FireGone)
+	}
 
 	// ---- 4c. The map in the view: the tooltip, the wheel, the drag and the double click ----
 	// The run is over and the island is at rest: the figure stands on its last tile and nothing moves.

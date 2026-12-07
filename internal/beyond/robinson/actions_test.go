@@ -267,6 +267,8 @@ func TestUseLighterAndLightFire(t *testing.T) {
 	if pile.Kind != StructureCampfire || !pile.Burning || pile.Fuel != FireBurnMinutes-LightFireMinutes || res.Minutes != LightFireMinutes {
 		t.Fatalf("pile = %+v minutes = %d", pile, res.Minutes)
 	}
+	// Eight dry hours: the campfire burns down to its last minute of fuel.
+	atSlot(w, dryStretch(t, w, calmSlots, 3))
 	for i := 0; i < 4; i++ {
 		wantOK(t, Dispatch(w, call(ToolWait, Args{Minutes: intp(WaitMaxMinutes)})))
 	}

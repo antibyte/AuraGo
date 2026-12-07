@@ -142,6 +142,7 @@ fails, the run ends with the token-limit message.
 | `stack` | `object_id`, `target_id` | Stacks on stones, sticks, driftwood or fronds | 3 min |
 | `dig` | `x`, `y` | Digs with the shovel: root, water or nothing | 20 min, energy −8 |
 | `light_fire` | `target_id` | Lights a wood pile with the lighter | 5 min |
+| `extinguish` | `x`, `y` | Beats out the fire on a tile within reach; a palm frond in the hand or within reach makes it faster | 15 min, 5 min with a frond |
 | `eat` | `object_id` | Eats an open coconut, crab, fish, berries, mushroom or root | 5 min |
 | `drink` | — | Drinks at the spring or from an open coconut | 5 min |
 | `rest` | `minutes` | Sleeps 30–480 minutes; a shelter restores more | — |
@@ -196,10 +197,32 @@ map, the prompt and the snapshot. The agent learns it only after eating.
 | Raw fish, raw crab | — | 25 % `sick` for 2 hours |
 | Open coconut | never | — |
 
-Every reaction of the world — getting wet, drying, poison, sickness, vomiting — is one
-fact of the kind `reaction` and reaches the agent before the facts of the step itself.
-The log shows it as a sentence and sets it apart from the agent's own actions; the HUD
-shows the conditions with the hours they still last.
+Every reaction of the world — getting wet, drying, poison, sickness, vomiting, a spreading
+fire, a burn, a structure that burned down, a fire that the rain put out, a lightning
+strike — is one fact of the kind `reaction` and reaches the agent before the facts of the
+step itself. Every kind is reported once per step. The log shows it as a sentence and sets
+it apart from the agent's own actions; the HUD shows the conditions with the hours they
+still last.
+
+### Fire and wildfire
+
+A campfire burns for eight hours and warms the agent, but it is not harmless: every ten
+minutes a burning campfire tries to set the grass and the jungle next to it alight, and a
+burning tile does the same to its neighbours, sand included. The chance is 10 % plus 8 %
+per wind level; sand burns half as readily as grass and jungle. Rock, cliffs, water and
+the spring do not burn.
+
+| What happens | Consequence |
+| --- | --- |
+| A tile burns | It burns for 30 minutes, destroys the objects on it, the palm, a shelter and a wood pile, and costs the agent 10 health per ten minutes while it stands in it |
+| It rains | Tiles burn down six times as fast and stop spreading; a burning campfire goes out after 30 minutes of rain and keeps its fuel, so `light_fire` lights it again |
+| A storm | A lightning strike sets a tile alight now and then (4 % per ten minutes) |
+| The agent beats out a fire | `extinguish` on a tile within reach: 15 minutes, 5 with a palm frond; a tile that does not burn answers `not_burning` |
+
+The map shows a burning tile as `!`, the prompt names the number of burning tiles and the
+nearest one, and the window draws the flames, their glow at night and the tooltip
+"Burning tile". Fires spread deterministically: the same island and the same actions burn
+the same way.
 
 ## Costs, limits and safety
 

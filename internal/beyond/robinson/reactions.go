@@ -11,15 +11,23 @@ const (
 
 // Kinds of reactions: what the world did to the agent or to the island.
 const (
-	ReactionWet      = "wet"
-	ReactionDried    = "dried"
-	ReactionPoisoned = "poisoned"
-	ReactionSick     = "sick"
-	ReactionVomited  = "vomited"
+	ReactionWet        = "wet"
+	ReactionDried      = "dried"
+	ReactionPoisoned   = "poisoned"
+	ReactionSick       = "sick"
+	ReactionVomited    = "vomited"
+	ReactionFireSpread = "fire_spread"
+	ReactionBurned     = "burned"
+	ReactionDestroyed  = "destroyed"
+	ReactionFireOut    = "fire_out"
+	ReactionLightning  = "lightning"
 )
 
 // ReactionKinds lists the kinds of reactions; the user interface shows a sentence for each of them.
-var ReactionKinds = []string{ReactionWet, ReactionDried, ReactionPoisoned, ReactionSick, ReactionVomited}
+var ReactionKinds = []string{
+	ReactionWet, ReactionDried, ReactionPoisoned, ReactionSick, ReactionVomited,
+	ReactionFireSpread, ReactionBurned, ReactionDestroyed, ReactionFireOut, ReactionLightning,
+}
 
 // feltUnknown is the level stored before the agent has felt a temperature for the first time.
 const feltUnknown = 99
@@ -109,5 +117,15 @@ func (w *World) updateWet(minutes int) {
 	}
 }
 
-// react queues the fact of a reaction of the world.
-func (w *World) react(kind string) { w.note(Fact{Kind: FactReaction, Type: kind}) }
+// react queues the fact of a reaction of the world. A kind is reported once per step, however
+// often it happens while the step runs.
+func (w *World) react(kind string) {
+	if w.reacted == nil {
+		w.reacted = make(map[string]bool)
+	}
+	if w.reacted[kind] {
+		return
+	}
+	w.reacted[kind] = true
+	w.note(Fact{Kind: FactReaction, Type: kind})
+}

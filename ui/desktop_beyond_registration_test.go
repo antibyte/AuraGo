@@ -357,10 +357,11 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	if !strings.Contains(logSource, "desktop.beyond_reaction_") {
 		t.Error("robinson-log.js shows no text for the reactions of the world")
 	}
-	// What a thing on the map is called when the pointer is over it: the structures and the decoration.
+	// What a thing on the map is called when the pointer is over it: the structures, a tile that burns and the decoration.
 	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn} {
 		dynamic("desktop.beyond_build_" + kind)
 	}
+	dynamic("desktop.beyond_fire_tile")
 	for _, kind := range []string{"palm", "bush", "boulder", "grass", "log", "flowers"} {
 		dynamic("desktop.beyond_deco_" + kind)
 	}
@@ -393,7 +394,7 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 		robinson.ErrAlreadyCarried, robinson.ErrStacked, robinson.ErrStackFull, robinson.ErrNotStackable,
 		robinson.ErrBadTarget, robinson.ErrSameObject, robinson.ErrNoTarget, robinson.ErrNoRecipe,
 		robinson.ErrNoMaterials, robinson.ErrNoWater, robinson.ErrNotEdible, robinson.ErrCrabAlive,
-		robinson.ErrBadTerrain, robinson.ErrAlreadyDug, robinson.ErrNotWoodPile,
+		robinson.ErrBadTerrain, robinson.ErrAlreadyDug, robinson.ErrNotWoodPile, robinson.ErrNotBurning,
 	}
 	for _, code := range codes {
 		group, ok := groups[code]

@@ -20,6 +20,7 @@ const (
 	SymWoodPile     = 'W'
 	SymShelter      = 'H'
 	SymCairn        = 'C'
+	SymFire         = '!'
 	SymAgent        = 'A'
 )
 
@@ -61,7 +62,7 @@ func structureSymbol(kind string) rune {
 func Legend() string {
 	return "legend: ~ deep water (impassable) | , shallow water (slow) | s sand | g grass | j jungle (slow) | " +
 		"r rock (slow) | # cliff (impassable) | * spring (fresh water) | P palm | F campfire | W wood pile | " +
-		"H shelter | C cairn | A you"
+		"H shelter | C cairn | ! burning tile | A you"
 }
 
 // Map renders the island as an ASCII map with axes and a legend. Objects are not drawn; the prompt
@@ -81,8 +82,13 @@ func (w *World) Map() string {
 		}
 	}
 	for _, s := range w.Structures {
-		if w.InBounds(s.X, s.Y) {
+		if !s.Removed && w.InBounds(s.X, s.Y) {
 			rows[s.Y][s.X] = structureSymbol(s.Kind)
+		}
+	}
+	for _, f := range w.Fires {
+		if w.InBounds(f.X, f.Y) {
+			rows[f.Y][f.X] = SymFire
 		}
 	}
 	if w.InBounds(w.Agent.X, w.Agent.Y) {

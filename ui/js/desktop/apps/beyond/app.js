@@ -247,6 +247,7 @@
             if (hit.kind === 'object') return T.pick('desktop.beyond_obj_', hit.name);
             if (hit.kind === 'structure') return T.pick('desktop.beyond_build_', hit.name);
             if (hit.kind === 'deco') return T.pick('desktop.beyond_deco_', hit.name);
+            if (hit.kind === 'fire') return T.t('desktop.beyond_fire_tile');
             const persona = st.world && core.isObj(st.world.persona) ? core.plain(st.world.persona.name, 40) : '';
             return persona || T.t('desktop.beyond_robinson_agent');
         }

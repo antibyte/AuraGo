@@ -4,20 +4,21 @@ import "sort"
 
 // Tool names of the agent.
 const (
-	ToolLook      = "look"
-	ToolWalkTo    = "walk_to"
-	ToolPickUp    = "pick_up"
-	ToolDrop      = "drop"
-	ToolCarryTo   = "carry_to"
-	ToolUse       = "use"
-	ToolThrow     = "throw"
-	ToolStack     = "stack"
-	ToolDig       = "dig"
-	ToolLightFire = "light_fire"
-	ToolEat       = "eat"
-	ToolDrink     = "drink"
-	ToolRest      = "rest"
-	ToolWait      = "wait"
+	ToolLook       = "look"
+	ToolWalkTo     = "walk_to"
+	ToolPickUp     = "pick_up"
+	ToolDrop       = "drop"
+	ToolCarryTo    = "carry_to"
+	ToolUse        = "use"
+	ToolThrow      = "throw"
+	ToolStack      = "stack"
+	ToolDig        = "dig"
+	ToolLightFire  = "light_fire"
+	ToolExtinguish = "extinguish"
+	ToolEat        = "eat"
+	ToolDrink      = "drink"
+	ToolRest       = "rest"
+	ToolWait       = "wait"
 )
 
 // Error codes of the dispatcher. They are language-neutral; the user interface translates them.
@@ -45,51 +46,54 @@ const (
 	ErrBadTerrain     = "bad_terrain"
 	ErrAlreadyDug     = "already_dug"
 	ErrNotWoodPile    = "not_wood_pile"
+	ErrNotBurning     = "not_burning"
 )
 
 // Kinds of facts: what happened, in numbers and identifiers.
 const (
-	FactSeen        = "seen"
-	FactPlace       = "place"
-	FactTerrain     = "terrain"
-	FactWalked      = "walked"
-	FactPickedUp    = "picked_up"
-	FactDropped     = "dropped"
-	FactCarried     = "carried"
-	FactOpened      = "coconut_opened"
-	FactStacked     = "stacked"
-	FactBuilt       = "built"
-	FactFireLit     = "fire_lit"
-	FactThrown      = "thrown"
-	FactCoconutFell = "coconut_fell"
-	FactCrabStunned = "crab_stunned"
-	FactLost        = "lost"
-	FactDug         = "dug"
-	FactFound       = "found"
-	FactWater       = "water"
-	FactNothing     = "nothing"
-	FactAte         = "ate"
-	FactDrank       = "drank"
-	FactRested      = "rested"
-	FactSheltered   = "sheltered"
-	FactWaited      = "waited"
+	FactSeen         = "seen"
+	FactPlace        = "place"
+	FactTerrain      = "terrain"
+	FactWalked       = "walked"
+	FactPickedUp     = "picked_up"
+	FactDropped      = "dropped"
+	FactCarried      = "carried"
+	FactOpened       = "coconut_opened"
+	FactStacked      = "stacked"
+	FactBuilt        = "built"
+	FactFireLit      = "fire_lit"
+	FactExtinguished = "extinguished"
+	FactThrown       = "thrown"
+	FactCoconutFell  = "coconut_fell"
+	FactCrabStunned  = "crab_stunned"
+	FactLost         = "lost"
+	FactDug          = "dug"
+	FactFound        = "found"
+	FactWater        = "water"
+	FactNothing      = "nothing"
+	FactAte          = "ate"
+	FactDrank        = "drank"
+	FactRested       = "rested"
+	FactSheltered    = "sheltered"
+	FactWaited       = "waited"
 )
 
 // Kinds of animation hints.
 const (
-	FXLook   = "look"
-	FXWalk   = "walk"
-	FXPickUp = "pick_up"
-	FXDrop   = "drop"
-	FXThrow  = "throw"
-	FXStack  = "stack"
-	FXUse    = "use"
-	FXDig    = "dig"
-	FXFire   = "fire"
-	FXEat    = "eat"
-	FXDrink  = "drink"
-	FXRest   = "rest"
-	FXWait   = "wait"
+	FXLook       = "look"
+	FXWalk       = "walk"
+	FXPickUp     = "pick_up"
+	FXDrop       = "drop"
+	FXThrow      = "throw"
+	FXStack      = "stack"
+	FXUse        = "use"
+	FXDig        = "dig"
+	FXFire       = "fire"
+	FXExtinguish = "extinguish"
+	FXEat        = "eat"
+	FXDrink      = "drink"
+	FXRest       = "rest"
+	FXWait       = "wait"
 )
 
 // Minutes a tool takes when nothing else is said.
@@ -211,14 +215,19 @@ type Effect struct {
 }
 
 // WorldDelta is what an action changed: the agent with the vitals, the clock, the weather, the
-// changed objects and structures and the identifiers of the objects that are gone.
+// changed objects and structures and the identifiers of the objects that are gone. Fires always
+// carries every burning tile, so that a client can replace its copy; Palms and RemovedStructures
+// are only there when a palm burned or a structure burned down.
 type WorldDelta struct {
-	Agent      Agent       `json:"agent"`
-	Clock      Clock       `json:"clock"`
-	Weather    Weather     `json:"weather"`
-	Objects    []Object    `json:"objects,omitempty"`
-	Structures []Structure `json:"structures,omitempty"`
-	Removed    []int       `json:"removed,omitempty"`
+	Agent             Agent       `json:"agent"`
+	Clock             Clock       `json:"clock"`
+	Weather           Weather     `json:"weather"`
+	Objects           []Object    `json:"objects,omitempty"`
+	Structures        []Structure `json:"structures,omitempty"`
+	Removed           []int       `json:"removed,omitempty"`
+	Fires             []Fire      `json:"fires"`
+	Palms             []Point     `json:"palms,omitempty"`
+	RemovedStructures []int       `json:"removed_structures,omitempty"`
 }
 
 // Result is the outcome of one tool call.
@@ -264,13 +273,20 @@ func fail(code string) Result {
 // changes collects what a tool touched so that the delta stays small. Its methods accept a nil
 // receiver, so that the world itself can record what it changes while no step is running.
 type changes struct {
-	objects    map[int]*Object
-	structures map[int]*Structure
-	removed    map[int]bool
+	objects           map[int]*Object
+	structures        map[int]*Structure
+	removed           map[int]bool
+	removedStructures map[int]bool
+	palms             bool
 }
 
 func newChanges() *changes {
-	return &changes{objects: make(map[int]*Object), structures: make(map[int]*Structure), removed: make(map[int]bool)}
+	return &changes{
+		objects:           make(map[int]*Object),
+		structures:        make(map[int]*Structure),
+		removed:           make(map[int]bool),
+		removedStructures: make(map[int]bool),
+	}
 }
 
 func (c *changes) touch(o *Object) {
@@ -295,28 +311,58 @@ func (c *changes) remove(o *Object) {
 	c.removed[o.ID] = true
 }
 
+// removeStructure records that a structure is gone; the delta then lists the palms and the
+// identifiers of the structures that burned down.
+func (c *changes) removeStructure(s *Structure) {
+	if c == nil {
+		return
+	}
+	delete(c.structures, s.ID)
+	c.removedStructures[s.ID] = true
+}
+
+// touchPalms records that the palms of the island changed.
+func (c *changes) touchPalms() {
+	if c == nil {
+		return
+	}
+	c.palms = true
+}
+
 func (c *changes) delta(w *World) WorldDelta {
-	d := WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather()}
+	d := WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather(), Fires: w.fires()}
 	for _, id := range w.sortedObjectIDs() {
 		if o, ok := c.objects[id]; ok {
 			d.Objects = append(d.Objects, *o)
 		}
 	}
-	ids := make([]int, 0, len(c.structures))
-	for id := range c.structures {
-		ids = append(ids, id)
+	d.Structures = sortedStructures(c.structures)
+	d.Removed = sortedIDs(c.removed)
+	d.RemovedStructures = sortedIDs(c.removedStructures)
+	if c.palms {
+		d.Palms = append([]Point(nil), w.Palms...)
 	}
-	sort.Ints(ids)
-	for _, id := range ids {
-		d.Structures = append(d.Structures, *c.structures[id])
-	}
-	ids = ids[:0]
-	for id := range c.removed {
-		ids = append(ids, id)
-	}
-	sort.Ints(ids)
-	d.Removed = ids
 	return d
+}
+
+// sortedStructures returns the touched structures, ascending by identifier.
+func sortedStructures(touched map[int]*Structure) []Structure {
+	out := make([]Structure, 0, len(touched))
+	for _, s := range touched {
+		out = append(out, *s)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
+// sortedIDs returns the identifiers of a set, ascending. Every caller gets its own slice.
+func sortedIDs(set map[int]bool) []int {
+	out := make([]int, 0, len(set))
+	for id := range set {
+		out = append(out, id)
+	}
+	sort.Ints(out)
+	return out
 }
 
 // Dispatch runs one tool call against the world: it validates the call, applies it, advances the
@@ -326,6 +372,8 @@ func Dispatch(w *World, call Call) Result {
 	w.Steps++
 	cs := newChanges()
 	w.env = cs
+	// Every kind of reaction is reported once per step, however often it happens.
+	w.reacted = nil
 	res := dispatchTool(w, call, cs)
 	w.env = nil
 	// The state the agent ends the step in is the one it is told about.
@@ -368,7 +416,7 @@ func RejectCall(w *World) Result {
 	w.ErrorsInRow++
 	w.syncHand()
 	w.refreshTemperature()
-	return Result{Error: ErrBadArgs, Facts: []Fact{}, FX: []Effect{}, World: WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather()}}
+	return Result{Error: ErrBadArgs, Facts: []Fact{}, FX: []Effect{}, World: WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather(), Fires: w.fires()}}
 }
 
 func dispatchTool(w *World, call Call, cs *changes) Result {
@@ -393,6 +441,8 @@ func dispatchTool(w *World, call Call, cs *changes) Result {
 		return dig(w, call, cs)
 	case ToolLightFire:
 		return lightFire(w, call.Args.TargetID, cs)
+	case ToolExtinguish:
+		return extinguish(w, call, cs)
 	case ToolEat:
 		return eat(w, call, cs)
 	case ToolDrink:

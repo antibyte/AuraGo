@@ -189,6 +189,9 @@
                     });
                 } else if (e.kind === 'fire') {
                     steps.push({ dur: SHORT_MS * 1.6, start: function () { pose('stand', 'fire'); }, end: function () { pose('stand'); } });
+                } else if (e.kind === 'extinguish') {
+                    // The fire is gone once the step ends and the delta is applied.
+                    steps.push({ dur: SHORT_MS * 1.6, start: function () { pose('work'); }, end: function () { pose('stand'); } });
                 } else if (e.kind === 'eat' || e.kind === 'drink') {
                     steps.push({ dur: SHORT_MS * 1.3, start: function () { pose('stand', 'eat'); }, end: function () { pose('stand'); } });
                 } else if (e.kind === 'use') {

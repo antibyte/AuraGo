@@ -22,6 +22,7 @@ import (
 	"github.com/sashabaranov/go-openai"
 
 	"aurago/internal/beyond"
+	"aurago/internal/beyond/robinson"
 	"aurago/internal/beyond/stuhkreis"
 	"aurago/internal/budget"
 	"aurago/internal/config"
@@ -281,7 +282,7 @@ func TestBeyondMeta(t *testing.T) {
 	if !meta.Available || meta.Reason != "" || meta.Model != "main-model" || meta.CallsLeft != 400 {
 		t.Fatalf("meta = %+v", meta)
 	}
-	if len(meta.Personas) != 12 || len(meta.Topics) != 10 || len(meta.Tools) != 14 {
+	if len(meta.Personas) != 12 || len(meta.Topics) != 10 || len(meta.Tools) != len(robinson.ToolNames) {
 		t.Fatalf("meta = %d personas, %d topics, %d tools", len(meta.Personas), len(meta.Topics), len(meta.Tools))
 	}
 	for i, topic := range meta.Topics {
@@ -787,7 +788,7 @@ func TestBeyondRobinsonRun(t *testing.T) {
 		t.Fatalf("%d actions, %d thoughts", actions, thoughts)
 	}
 	requests := e.fake.seen()
-	if len(requests) != 10 || len(requests[0].Tools) != 14 || requests[0].ToolChoice != "auto" {
+	if len(requests) != 10 || len(requests[0].Tools) != len(robinson.ToolNames) || requests[0].ToolChoice != "auto" {
 		t.Fatalf("request = %d calls, %d tools, choice %v", len(requests), len(requests[0].Tools), requests[0].ToolChoice)
 	}
 	user := requests[0].Messages[1].Content

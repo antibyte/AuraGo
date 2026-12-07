@@ -13,7 +13,10 @@
     const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0 });
     const OBJECT_SIZE = 0.82;
     const AGENT_SIZE = 1.7;
+    const TILE_FIRE_SIZE = 1.25;
     const FIRE_FRAME_MS = 110;
+    // The most fires that light the night at once; beyond that the tiles still burn, but without their glow.
+    const MAX_GLOWS = 48;
     // The view: the wheel zooms between 1x and 4x about the pointer, a drag moves the island, and a quarter of the
     // island stays in the canvas. The terrain layer is rebuilt for a new size, so its resolution follows the zoom up
     // to a budget of pixels and an edge of 4096; while a zoom gesture runs the old layer is scaled and rebuilt when
@@ -288,6 +291,18 @@
             }
         }
 
+        // The flame on a tile that burns (internal/beyond/robinson/fire.go). Neighbouring tiles flicker out of step.
+        function drawTileFire(f, cx, by, now) {
+            const size = TILE_FIRE_SIZE * r.tile;
+            const frame = Math.floor(now / FIRE_FRAME_MS + core.hash3(f.x, f.y, 3) * art.FIRE_FRAMES) % art.FIRE_FRAMES;
+            if (!art.drawSprite(ctx, 'fire', frame, cx, by, size)) {
+                ctx.fillStyle = '#ff9a3c';
+                ctx.beginPath();
+                ctx.ellipse(cx, by - size * 0.4, size * 0.25, size * 0.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
         // The figure as drawAgent paints it: its position, the pose and the action sprite of the animation.
         function agentState(a, anim) {
             const an = core.isObj(anim) && core.isObj(anim.agent) ? anim.agent : null;
@@ -411,17 +426,21 @@
                 ctx.fillStyle = 'rgba(6,10,34,' + (0.6 * night).toFixed(3) + ')';
                 ctx.fillRect(0, 0, r.cw, r.ch);
             }
-            // The glow of every burning campfire, drawn after the night tint so that it lights the dark.
+            // The glow of every burning campfire and of the tiles that burn, drawn after the night tint so that it
+            // lights the dark. A tile fire glows less than a campfire, and the number of glows is capped.
             const fires = [];
             w.structures.forEach(function (s) {
-                if (s.kind === 'campfire' && s.burning) fires.push(s);
+                if (s.kind === 'campfire' && s.burning) fires.push({ x: s.x, y: s.y, k: 1 });
+            });
+            core.asArray(w.fires).forEach(function (f) {
+                if (fires.length < MAX_GLOWS) fires.push({ x: f.x, y: f.y, k: 0.6 });
             });
             if (fires.length) {
                 const flicker = 0.86 + 0.14 * Math.sin(now / 85);
                 for (let i = 0; i < fires.length; i++) {
                     const cx = px(fires[i].x);
                     const cy = py(fires[i].y) - r.tile * 0.6;
-                    const radius = r.tile * 3.6 * flicker;
+                    const radius = r.tile * 3.6 * flicker * fires[i].k;
                     const grad = ctx.createRadialGradient(cx, cy, r.tile * 0.2, cx, cy, radius);
                     grad.addColorStop(0, 'rgba(255,190,90,' + (0.5 * flicker).toFixed(3) + ')');
                     grad.addColorStop(0.4, 'rgba(255,140,50,' + (0.2 * flicker).toFixed(3) + ')');
@@ -434,7 +453,7 @@
         }
 
         // Everything that stands on the island, sorted by its base line: the list draw() paints and pick() walks.
-        // kind 0 is decoration, 1 an object, 2 a structure, 3 the agent.
+        // kind 0 is decoration, 1 an object, 2 a structure, 3 the agent, 4 a tile that burns.
         function collect(anim) {
             const w = r.world;
             const a = anim || {};
@@ -451,6 +470,9 @@
             });
             w.structures.forEach(function (s) {
                 items.push({ y: s.y, kind: 2, ref: s });
+            });
+            core.asArray(w.fires).forEach(function (f) {
+                items.push({ y: f.y + 0.005, kind: 4, ref: f });
             });
             const agent = core.isObj(a.agent) ? a.agent : { x: w.agent.x, y: w.agent.y, facing: a.facing || 'down', pose: 'stand', action: '' };
             items.push({ y: agent.y + 0.01, kind: 3, ref: agent });
@@ -516,10 +538,16 @@
                 const by = py(ref.y);
                 return spriteBox('builds', frameOf(art.BUILD, ref.kind), cx, by, size) || cairnBox(cx, by, size);
             }
+            if (it.kind === 4) {
+                const size = TILE_FIRE_SIZE * r.tile;
+                const cx = px(ref.x);
+                const by = py(ref.y);
+                return spriteBox('fire', 0, cx, by, size) || ellipseBox(cx, by, size);
+            }
             return agentBox(ref, anim);
         }
 
-        // pick(mx, my, anim) answers what stands under a canvas point: {kind: 'deco'|'object'|'structure'|'agent',
+        // pick(mx, my, anim) answers what stands under a canvas point: {kind: 'deco'|'object'|'structure'|'fire'|'agent',
         // name} or null. It walks the list of draw() backwards, so the thing in front wins; what draw() leaves out
         // (carried and hidden objects) cannot be hit.
         function pick(mx, my, anim) {
@@ -538,6 +566,7 @@
                 if (it.kind === 0) return { kind: 'deco', name: it.ref.kind };
                 if (it.kind === 1) return { kind: 'object', name: it.ref.type };
                 if (it.kind === 2) return { kind: 'structure', name: it.ref.kind };
+                if (it.kind === 4) return { kind: 'fire', name: 'fire' };
                 return { kind: 'agent', name: '' };
             }
             return null;
@@ -593,6 +622,8 @@
                     ctx.globalAlpha = 1;
                 } else if (it.kind === 2) {
                     drawStructure(it.ref, px(it.ref.x), py(it.ref.y), now);
+                } else if (it.kind === 4) {
+                    drawTileFire(it.ref, px(it.ref.x), py(it.ref.y), now);
                 } else {
                     drawAgent(it.ref, a);
                 }

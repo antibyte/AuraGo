@@ -99,6 +99,7 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- A burning campfire within two tiles warms you by 10 degrees, a shelter within reach by 6 and keeps the rain off you. A campfire in the midday sun can make you overheat.\n")
 	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
 	b.WriteString("- Food can be poisonous: a mushroom, a berry or a root sometimes is, and you only learn it after you have eaten it. Raw fish and raw crab can make you sick for two hours.\n")
+	fmt.Fprintf(&b, "- Fire spreads: a burning campfire can set grass and jungle next to it alight, more often with wind. A burning tile burns for %d minutes, hurts you and burns what stands on it. Rain puts burning tiles out quickly and a campfire after %d minutes of rain; its fuel stays. Beat a fire out with extinguish: %d minutes, %d with a palm frond in your hand or within reach.\n", FireTileMinutes, FireRainMinutes, ExtinguishMinutes, ExtinguishFrondMinutes)
 	b.WriteString("- Plan ahead: water first, then food, then fire and shelter before a cold night.\n")
 	return b.String()
 }
@@ -147,14 +148,33 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 		}
 		fmt.Fprintf(&b, "- conditions: %s\n", strings.Join(conditions, ", "))
 	}
+	if len(w.Fires) > 0 {
+		nearest := w.Fires[0]
+		best := abs(nearest.X-w.Agent.X) + abs(nearest.Y-w.Agent.Y)
+		for _, f := range w.Fires[1:] {
+			if d := abs(f.X-w.Agent.X) + abs(f.Y-w.Agent.Y); d < best {
+				nearest, best = f, d
+			}
+		}
+		fmt.Fprintf(&b, "- fires: %d burning tiles (the ! tiles on the map), nearest at %d,%d\n", len(w.Fires), nearest.X, nearest.Y)
+	}
 	fmt.Fprintf(&b, "- tools: lighter, shovel; carrying %d of %d:", len(w.hand()), MaxCarried)
 	for _, o := range w.hand() {
 		fmt.Fprintf(&b, " %d %s", o.ID, o.Type)
 	}
 	b.WriteString("\n")
-	if len(w.Structures) > 0 {
+	structures := 0
+	for _, s := range w.Structures {
+		if !s.Removed {
+			structures++
+		}
+	}
+	if structures > 0 {
 		b.WriteString("\nStructures:\n")
 		for _, s := range w.Structures {
+			if s.Removed {
+				continue
+			}
 			state := ""
 			if s.Kind == StructureCampfire {
 				if s.Burning {

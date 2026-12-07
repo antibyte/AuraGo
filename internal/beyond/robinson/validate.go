@@ -14,7 +14,7 @@ var ErrInvalidCall = errors.New("robinson: invalid tool call")
 // ToolNames lists the tools of the agent in the order of the tool list.
 var ToolNames = []string{
 	ToolLook, ToolWalkTo, ToolPickUp, ToolDrop, ToolCarryTo, ToolUse, ToolThrow, ToolStack,
-	ToolDig, ToolLightFire, ToolEat, ToolDrink, ToolRest, ToolWait,
+	ToolDig, ToolLightFire, ToolExtinguish, ToolEat, ToolDrink, ToolRest, ToolWait,
 }
 
 // KnownTool reports whether the name is one of the agent's tools.
@@ -164,6 +164,11 @@ func ToolSchemas() []ToolSchema {
 			Parameters: objectSchema(map[string]any{
 				"target_id": idProp("id of the wood pile"),
 			}, "target_id"),
+		},
+		{
+			Name:        ToolExtinguish,
+			Description: fmt.Sprintf("Beat out the fire on a tile within reach (your tile or a neighbour). Takes %d minutes, %d with a palm frond in your hand or within reach.", ExtinguishMinutes, ExtinguishFrondMinutes),
+			Parameters:  objectSchema(pointProps(), "x", "y"),
 		},
 		{
 			Name:        ToolEat,

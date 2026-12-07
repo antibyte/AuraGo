@@ -37,7 +37,7 @@ func TestMapOfAGeneratedIslandHasAxesLegendAndSize(t *testing.T) {
 	if !strings.HasPrefix(legend, "legend:") {
 		t.Fatalf("legend = %q", legend)
 	}
-	for _, sym := range []rune{SymDeepWater, SymShallowWater, SymSand, SymGrass, SymJungle, SymRock, SymCliff, SymSpring, SymPalm, SymCampfire, SymWoodPile, SymShelter, SymCairn, SymAgent} {
+	for _, sym := range []rune{SymDeepWater, SymShallowWater, SymSand, SymGrass, SymJungle, SymRock, SymCliff, SymSpring, SymPalm, SymCampfire, SymWoodPile, SymShelter, SymCairn, SymFire, SymAgent} {
 		if !strings.ContainsRune(legend, sym) {
 			t.Fatalf("the legend does not explain %q", sym)
 		}

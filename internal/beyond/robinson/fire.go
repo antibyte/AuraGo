@@ -1,0 +1,236 @@
+package robinson
+
+// Fire is one burning tile and the minutes it still burns.
+type Fire struct {
+	X       int `json:"x"`
+	Y       int `json:"y"`
+	Minutes int `json:"minutes"`
+}
+
+// What the fire does.
+const (
+	FireTileMinutes = 30 // how long a burning tile burns
+	FireSpreadBase  = 10 // percent chance to ignite a neighbour in one chunk of time
+	FireSpreadWind  = 8  // percent more per wind level
+	FireRainFactor  = 6  // rain burns the tile fires down this much faster
+	FireRainMinutes = 30 // minutes of rain that put a campfire out; the fuel stays
+	BurnHealth      = 10 // health the agent loses in a chunk of time on a burning tile
+	LightningChance = 4  // percent chance of a lightning strike in a chunk of storm
+
+	ExtinguishMinutes      = 15 // minutes to beat out a fire without a palm frond
+	ExtinguishFrondMinutes = 5  // minutes to beat out a fire with a palm frond
+
+	fireSeed      = 0x46495245
+	lightningSeed = 0x4C494748
+)
+
+// flammable returns how readily a tile burns: 0 never, 1 weakly, 2 readily. Rock, cliffs, water
+// and the spring do not burn.
+func flammable(t Terrain) int {
+	switch t {
+	case Grass, Jungle:
+		return 2
+	case Sand:
+		return 1
+	default:
+		return 0
+	}
+}
+
+// burning reports whether the tile burns.
+func (w *World) burning(x, y int) bool {
+	for _, f := range w.Fires {
+		if f.X == x && f.Y == y {
+			return true
+		}
+	}
+	return false
+}
+
+// ignite sets a tile alight and reports whether it caught fire. What stands on the tile burns.
+func (w *World) ignite(x, y int) bool {
+	if !w.InBounds(x, y) || flammable(w.At(x, y)) == 0 || w.burning(x, y) {
+		return false
+	}
+	w.Fires = append(w.Fires, Fire{X: x, Y: y, Minutes: FireTileMinutes})
+	w.destroyOn(x, y)
+	return true
+}
+
+// putOut ends the fire on a tile.
+func (w *World) putOut(x, y int) {
+	for i, f := range w.Fires {
+		if f.X == x && f.Y == y {
+			w.Fires = append(w.Fires[:i], w.Fires[i+1:]...)
+			return
+		}
+	}
+}
+
+// destroyOn burns what stands on a tile: the objects, a palm and a shelter or a wood pile.
+func (w *World) destroyOn(x, y int) {
+	for _, o := range w.Objects {
+		if o.Removed || o.Carried || o.X != x || o.Y != y {
+			continue
+		}
+		w.removeObject(o)
+		w.env.remove(o)
+	}
+	for i, p := range w.Palms {
+		if p.X == x && p.Y == y {
+			w.Palms = append(w.Palms[:i], w.Palms[i+1:]...)
+			w.env.touchPalms()
+			break
+		}
+	}
+	for _, s := range w.Structures {
+		if s.Removed || s.X != x || s.Y != y || (s.Kind != StructureShelter && s.Kind != StructureWoodPile) {
+			continue
+		}
+		w.removeStructure(s)
+		w.env.removeStructure(s)
+		w.react(ReactionDestroyed)
+	}
+}
+
+// burnTiles lets every burning tile run for a number of minutes: it burns down, hurts the agent
+// who stands in it and tries to ignite its neighbours. The fires that burn out are dropped.
+func (w *World) burnTiles(minutes int) {
+	if len(w.Fires) == 0 {
+		return
+	}
+	weather := w.Weather()
+	rain := isWetWeather(weather.Kind)
+	burn := FireRainFactor
+	if !rain {
+		burn = 1
+	}
+	// The tiles that burn now; the ones they ignite burn from the next chunk on.
+	current := append([]Fire(nil), w.Fires...)
+	for i := range w.Fires {
+		w.Fires[i].Minutes -= minutes * burn
+	}
+	for _, f := range current {
+		if w.Agent.X == f.X && w.Agent.Y == f.Y {
+			w.Agent.Vitals.Health = clampVital(w.Agent.Vitals.Health - BurnHealth)
+			w.react(ReactionBurned)
+		}
+		if !rain && w.igniteAround(f.X, f.Y, weather.Wind, 1) {
+			w.react(ReactionFireSpread)
+		}
+	}
+	kept := w.Fires[:0]
+	for _, f := range w.Fires {
+		if f.Minutes > 0 {
+			kept = append(kept, f)
+		}
+	}
+	w.Fires = kept
+}
+
+// igniteAround tries to set the four neighbours of a tile alight and reports whether one caught
+// fire. least is how readily a tile must burn to be set alight at all: a campfire only sets grass
+// and jungle alight, a burning tile also sand, which burns weakly.
+func (w *World) igniteAround(x, y, wind, least int) bool {
+	chunk := w.Clock.absolute() / advanceChunkMinutes
+	chance := FireSpreadBase + FireSpreadWind*wind
+	lit := false
+	for i, n := range neighbours(Point{X: x, Y: y}) {
+		how := flammable(w.At(n.X, n.Y))
+		if how < least || w.burning(n.X, n.Y) {
+			continue
+		}
+		own := chance
+		if how == 1 {
+			own /= 2
+		}
+		if int(lattice(w.DerivedSeed^fireSeed, w.idx(n.X, n.Y)*4+i, chunk)*100) >= own {
+			continue
+		}
+		if w.ignite(n.X, n.Y) {
+			lit = true
+		}
+	}
+	return lit
+}
+
+// campfireSparks lets every burning campfire set the grass and the jungle next to it alight.
+func (w *World) campfireSparks() {
+	weather := w.Weather()
+	if isWetWeather(weather.Kind) {
+		return
+	}
+	for _, s := range w.Structures {
+		if s.Removed || s.Kind != StructureCampfire || !s.Burning {
+			continue
+		}
+		if w.igniteAround(s.X, s.Y, weather.Wind, 2) {
+			w.react(ReactionFireSpread)
+		}
+	}
+}
+
+// douseCampfires lets the rain put burning campfires out. The fuel stays, so that the fire can be
+// lit again.
+func (w *World) douseCampfires(minutes int) {
+	wet := isWetWeather(w.Weather().Kind)
+	for _, s := range w.Structures {
+		if s.Removed || s.Kind != StructureCampfire {
+			continue
+		}
+		if !wet || !s.Burning {
+			s.Rain = 0
+			continue
+		}
+		s.Rain += minutes
+		if s.Rain < FireRainMinutes {
+			continue
+		}
+		s.Rain = 0
+		s.Burning = false
+		w.env.touchStructure(s)
+		w.react(ReactionFireOut)
+	}
+}
+
+// strikeLightning lets a storm set a tile alight now and then.
+func (w *World) strikeLightning() {
+	if w.Weather().Kind != WeatherStorm {
+		return
+	}
+	chunk := w.Clock.absolute() / advanceChunkMinutes
+	if int(lattice(w.DerivedSeed^lightningSeed, chunk, 0)*100) >= LightningChance {
+		return
+	}
+	for try := 0; try < 8; try++ {
+		x := int(lattice(w.DerivedSeed^lightningSeed, chunk, 1+try*2) * float64(Width))
+		y := int(lattice(w.DerivedSeed^lightningSeed, chunk, 2+try*2) * float64(Height))
+		if w.ignite(x, y) {
+			w.react(ReactionLightning)
+			return
+		}
+	}
+}
+
+// extinguish beats out the fire on a tile within reach. A palm frond in the hand or within reach
+// makes it three times as fast.
+func extinguish(w *World, call Call, cs *changes) Result {
+	p, ok := call.Args.point()
+	if !ok {
+		return fail(ErrBadArgs)
+	}
+	if !w.inReach(p.X, p.Y) {
+		return fail(ErrTooFar)
+	}
+	if !w.burning(p.X, p.Y) {
+		return fail(ErrNotBurning)
+	}
+	minutes := ExtinguishMinutes
+	if len(w.materials(func(typ string) bool { return typ == TypePalmFrond })) > 0 {
+		minutes = ExtinguishFrondMinutes
+	}
+	w.putOut(p.X, p.Y)
+	w.advance(minutes, false)
+	facts := []Fact{at(Fact{Kind: FactExtinguished}, p)}
+	return okResult(minutes, facts, []Effect{{Kind: FXExtinguish, To: &p}})
+}
