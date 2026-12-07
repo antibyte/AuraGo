@@ -1,4 +1,4 @@
-/* Beyond net: every call to /api/desktop/beyond/ through the shell's api(). DOM-free. */
+/* Beyond net: JSON through the shell's api() and binary speech through same-origin fetch. DOM-free. */
 (function (root) {
     'use strict';
     const BY = root.Beyond = root.Beyond || {};
@@ -51,6 +51,16 @@
         },
         stop: function (ctx, id) {
             return request(ctx, 'POST', 'run/' + encodeURIComponent(id) + '/stop', {});
+        },
+        speech: async function (id, seq, signal) {
+            const response = await root.fetch(BASE + 'run/' + encodeURIComponent(id) + '/speech/' + String(seq), {
+                method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: signal,
+                headers: { Accept: 'audio/wav' }
+            });
+            if (!response.ok || !(response.headers.get('Content-Type') || '').startsWith('audio/wav')) {
+                throw new Error('Phonon speech unavailable');
+            }
+            return response.blob();
         }
     };
 })(typeof window !== 'undefined' ? window : globalThis);

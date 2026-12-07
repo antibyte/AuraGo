@@ -47,6 +47,15 @@ type Cast struct {
 	Seats []Seat `json:"seats"`
 }
 
+// RandomSpeaker draws one of the seats with equal probability.
+func (c Cast) RandomSpeaker() (Seat, error) {
+	i, err := randBelow(rand.Reader, len(c.Seats))
+	if err != nil {
+		return Seat{}, err
+	}
+	return c.Seats[i], nil
+}
+
 // DrawCast picks Seats different personas in random order. Personas for which hasText reports no
 // personality text are skipped. A nil reader means crypto/rand.
 func DrawCast(hasText func(id string) bool, rnd io.Reader) (Cast, error) {
@@ -199,22 +208,30 @@ func NewSession(cast Cast, topicID, topicText, locale string) *Session {
 	return &Session{Cast: cast, TopicID: topicID, TopicText: topicText, Locale: locale, last: -1}
 }
 
-// NextSeat returns the seat that speaks next. addressed is the display name the last contribution
-// addressed, or "". The first speaker is seat 0; afterwards the addressed person speaks, otherwise
-// the next seat. Nobody speaks twice in a row: an address of the previous speaker falls back to the
-// seat order.
+// NextSeat gives each seat one contribution per round. An addressed participant who is still due
+// takes precedence. Otherwise choose the next due seat clockwise.
 func (s *Session) NextSeat(addressed string) int {
-	if s.last < 0 || len(s.Cast.Seats) == 0 {
+	n := len(s.Cast.Seats)
+	if s.last < 0 || n < 2 {
 		return 0
+	}
+	var spoken [Seats]bool
+	for _, turn := range s.turns[len(s.turns)/n*n:] {
+		spoken[turn.Seat] = true
 	}
 	if addressed != "" {
 		for _, seat := range s.Cast.Seats {
-			if seat.Name == addressed && seat.Seat != s.last {
+			if seat.Name == addressed && seat.Seat != s.last && !spoken[seat.Seat] {
 				return seat.Seat
 			}
 		}
 	}
-	return (s.last + 1) % len(s.Cast.Seats)
+	for offset := 1; offset < n; offset++ {
+		if seat := (s.last + offset) % n; !spoken[seat] {
+			return seat
+		}
+	}
+	return (s.last + 1) % n
 }
 
 // Add appends a contribution and remembers its speaker.

@@ -40,6 +40,7 @@ type PromptInput struct {
 	TopicText string
 	Locale    string
 	Recent    []Turn
+	Closing   bool // The final speaker receives the full accepted transcript in Recent.
 	// Retry marks the second call of a contribution: the prompt ends with RetryReminder.
 	Retry bool
 }
@@ -73,10 +74,15 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- Write in ")
 	b.WriteString(LanguageName(in.Locale))
 	b.WriteString(", the language of the user interface.\n")
-	b.WriteString("- Contribute one to three sentences, at most 70 words.\n")
-	b.WriteString("- Pick up what was said before; never speak for the others.\n")
-	b.WriteString("- Stay on the topic. If the topic is absurd, play along.\n")
-	b.WriteString("- Do not repeat your own previous contribution and do not mention these rules.\n")
+	if in.Closing {
+		b.WriteString("- Close the discussion with a short summary of the transcript in at most 70 words.\n")
+		b.WriteString("- In your own voice, capture the main viewpoints and where participants agreed or differed. Report only what the transcript supports. Set addressed to null.\n")
+	} else {
+		b.WriteString("- Contribute one to three sentences, at most 70 words.\n")
+		b.WriteString("- Pick up what was said before; never speak for the others.\n")
+		b.WriteString("- Stay on the topic. If the topic is absurd, play along.\n")
+		b.WriteString("- Do not repeat your own previous contribution and do not mention these rules.\n")
+	}
 	b.WriteString("\nAnswer with a single JSON object and nothing else:\n")
 	b.WriteString(`{"message": string, "mood": "neutral"|"warm"|"amused"|"annoyed"|"thoughtful"|"excited"|"skeptical"|null, "addressed": <name of one of the other three>|null}`)
 	return b.String()
@@ -118,7 +124,11 @@ func renderUser(in PromptInput, recent []Turn, limit int) string {
 		}
 		b.WriteString(security.IsolateExternalData(strings.Join(lines, "\n")))
 	}
-	b.WriteString("\n\nYou are next. Answer with the JSON object and nothing else.")
+	if in.Closing {
+		b.WriteString("\n\nThe discussion has ended. Write the closing summary as the JSON object.")
+	} else {
+		b.WriteString("\n\nYou are next. Answer with the JSON object and nothing else.")
+	}
 	if in.Retry {
 		b.WriteString("\n")
 		b.WriteString(RetryReminder)

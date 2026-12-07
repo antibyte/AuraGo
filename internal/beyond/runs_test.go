@@ -6,6 +6,21 @@ import (
 	"time"
 )
 
+func TestRunPollIncludesPublishedSummary(t *testing.T) {
+	run := NewRun("id", KindStuhkreis, nil, nil, nil)
+	turn := run.Publish("turn", map[string]any{"text": "turn"}, map[string]any{"turns": []string{"turn"}})
+	summary := run.Publish("summary", map[string]any{"text": "closing"}, map[string]any{"summary": "closing"})
+	end := run.SetStatus(StatusFinished, ReasonLimit)
+	update := run.Poll(0)
+	if update.Seq != end.Seq || update.Status != StatusFinished || update.Snapshot["summary"] != "closing" || len(update.Events) != 3 {
+		t.Fatalf("first poll = %+v", update)
+	}
+	incremental := run.Poll(turn.Seq)
+	if incremental.Snapshot != nil || len(incremental.Events) != 2 || incremental.Events[0].Seq != summary.Seq {
+		t.Fatalf("incremental poll = %+v", incremental)
+	}
+}
+
 func TestRunEventsHaveAMonotoneSequence(t *testing.T) {
 	run := NewRun("r1", KindStuhkreis, nil, nil, nil)
 	for i := 1; i <= 5; i++ {

@@ -327,6 +327,13 @@ func TestBeyondCastGuards(t *testing.T) {
 
 func TestBeyondStuhkreisRun(t *testing.T) {
 	e := beyondFixture(t)
+	const summary = "Die Runde verbindet Ruhe, Austausch und kleine Erfolge."
+	e.fake.respond = func(req openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		if strings.Contains(req.Messages[1].Content, "Write the closing summary") {
+			return beyondTextAnswer(`{"message":"` + summary + `","mood":"thoughtful","addressed":null}`)
+		}
+		return beyondTextAnswer(beyondReply)
+	}
 	castID := e.cast(t)
 	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"1","locale":"de","max_turns":4}`)
 	ans := e.waitRun(t, runID)
@@ -336,7 +343,7 @@ func TestBeyondStuhkreisRun(t *testing.T) {
 	if ans.Snapshot == nil {
 		t.Fatal("the first poll carries no snapshot")
 	}
-	turns, thinking := 0, 0
+	turns, thinking, summaries := 0, 0, 0
 	seats := map[float64]bool{}
 	for _, ev := range ans.Events {
 		switch ev.Type {
@@ -348,10 +355,19 @@ func TestBeyondStuhkreisRun(t *testing.T) {
 				t.Fatalf("turn = %+v", ev.Data)
 			}
 			seats[ev.Data["seat"].(float64)] = true
+		case "summary":
+			summaries++
+			if ev.Data["text"] != summary || turns != 4 || !seats[ev.Data["seat"].(float64)] {
+				t.Fatalf("summary = %+v after %d turns", ev.Data, turns)
+			}
 		}
 	}
-	if turns != 4 || thinking != 4 || len(seats) != 4 {
-		t.Fatalf("%d turns, %d thinking events, %d seats", turns, thinking, len(seats))
+	if turns != 4 || thinking != 5 || summaries != 1 || len(seats) != 4 {
+		t.Fatalf("%d turns, %d thinking events, %d summaries, %d seats", turns, thinking, summaries, len(seats))
+	}
+	closing, ok := ans.Snapshot["summary"].(map[string]any)
+	if !ok || closing["text"] != summary {
+		t.Fatal("the snapshot does not contain the closing summary")
 	}
 	if ans.Seq != int64(len(ans.Events)) {
 		t.Fatalf("seq = %d for %d events", ans.Seq, len(ans.Events))
@@ -359,7 +375,7 @@ func TestBeyondStuhkreisRun(t *testing.T) {
 
 	// The model saw the personality, the topic and the other participants.
 	requests := e.fake.seen()
-	if len(requests) != 4 {
+	if len(requests) != 5 {
 		t.Fatalf("%d model calls", len(requests))
 	}
 	firstTurn := ans.Snapshot["turns"].([]any)[0].(map[string]any)
@@ -383,6 +399,12 @@ func TestBeyondStuhkreisRun(t *testing.T) {
 		if len(req.Messages) != 2 || len(req.Tools) != 0 || len(req.Functions) != 0 {
 			t.Fatalf("turn %d sent extra messages or tools", i+1)
 		}
+	}
+	closingPrompt := requests[4].Messages
+	closingPersona := closing["persona"].(string)
+	if !strings.Contains(closingPrompt[0].Content, beyondPersonaBody(e.s.Cfg, closingPersona)) ||
+		strings.Count(closingPrompt[1].Content, "Das sehe ich anders.") != 4 {
+		t.Fatal("the summary lacks its full persona or the complete discussion")
 	}
 
 	// Polling again from the last sequence number returns nothing new.
@@ -513,8 +535,8 @@ func TestBeyondStuhkreisRetriesACutAnswer(t *testing.T) {
 		t.Fatalf("run = %+v", ans)
 	}
 	requests := e.fake.seen()
-	if len(requests) != 5 { // four contributions, one of them with a retry
-		t.Fatalf("%d model calls, want 5", len(requests))
+	if len(requests) != 6 { // four contributions, one retry, and the closing summary
+		t.Fatalf("%d model calls, want 6", len(requests))
 	}
 	for _, req := range requests {
 		if req.ResponseFormat != nil {
@@ -575,8 +597,8 @@ func TestBeyondStuhkreisReasoningBudgetOnWire(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if len(requests) != 8 {
-		t.Fatalf("%d provider calls, want 7 turns and 1 retry", len(requests))
+	if len(requests) != 9 {
+		t.Fatalf("%d provider calls, want 7 turns, 1 retry and the summary", len(requests))
 	}
 	for i, req := range requests {
 		want := llm.ReasoningOutputTokens

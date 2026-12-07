@@ -109,6 +109,18 @@ func NewRun(id string, kind Kind, snapshot map[string]any, cancel context.Cancel
 func (r *Run) Append(typ string, data map[string]any) Event {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.appendLocked(typ, data)
+}
+
+// Publish advances the event sequence and its snapshot together.
+func (r *Run) Publish(typ string, data, snapshot map[string]any) Event {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.snapshot = snapshot
+	return r.appendLocked(typ, data)
+}
+
+func (r *Run) appendLocked(typ string, data map[string]any) Event {
 	r.seq++
 	ev := Event{Seq: r.seq, Type: typ, Data: data}
 	r.events = append(r.events, ev)
@@ -124,6 +136,10 @@ func (r *Run) Append(typ string, data map[string]any) Event {
 func (r *Run) Events(since int64) (events []Event, resync bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.eventsLocked(since)
+}
+
+func (r *Run) eventsLocked(since int64) (events []Event, resync bool) {
 	if since < 0 {
 		since = 0
 	}
@@ -140,16 +156,37 @@ func (r *Run) Events(since int64) (events []Event, resync bool) {
 	return events, resync
 }
 
+// RunUpdate is a consistent view of the state at a polling cursor.
+type RunUpdate struct {
+	Status   Status
+	Reason   string
+	Seq      int64
+	Events   []Event
+	Resync   bool
+	Snapshot map[string]any
+}
+
+func (r *Run) Poll(since int64) RunUpdate {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	events, resync := r.eventsLocked(since)
+	update := RunUpdate{Status: r.status, Reason: r.reason, Seq: r.seq, Events: events, Resync: resync}
+	if since == 0 || resync {
+		update.Snapshot = r.snapshot
+	}
+	return update
+}
+
 // SetStatus records a new lifecycle state and its reason, and appends a status event.
 func (r *Run) SetStatus(status Status, reason string) Event {
-	r.mu.Lock()
-	r.status, r.reason = status, reason
-	r.mu.Unlock()
 	data := map[string]any{"status": string(status)}
 	if reason != "" {
 		data["reason"] = reason
 	}
-	return r.Append("status", data)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.status, r.reason = status, reason
+	return r.appendLocked("status", data)
 }
 
 // State returns the current status, the reason and the newest sequence number.

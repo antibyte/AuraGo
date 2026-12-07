@@ -17,6 +17,7 @@ import (
 	"aurago/internal/beyond"
 	"aurago/internal/beyond/robinson"
 	"aurago/internal/beyond/stuhkreis"
+	"aurago/internal/voice"
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/proto"
@@ -51,9 +52,12 @@ var beyondBrowserTurnTexts = []string{
 	"Ich habe heute den ganzen Tag darüber nachgedacht, warum wir uns eigentlich jeden Morgen vornehmen, vernünftig zu sein, und dann doch wieder mitten im Chaos landen. Vielleicht ist das gar kein Fehler, sondern die einzige Art, wie ein Mensch mit einer Welt umgeht, die sich nicht an unsere Pläne hält. Wer das nicht aushält, wird bitter oder langweilig, und beides will ich nicht sein.",
 	"Vernünftig sein ist leicht, wenn nichts auf dem Spiel steht. Sobald es um etwas geht, das wir wirklich wollen, sind wir alle wieder kleine Kinder, die mit dem Löffel gegen den Topf schlagen.",
 	"Dann lasst uns doch einfach den Topf behalten und den Löffel wegwerfen. Ohne Widerstand kein Rhythmus, ohne Rhythmus keine Musik, und ohne Musik ist diese Runde hier nur ein Haufen Stühle.",
+	"Mir gefällt der Gedanke, den Tag mit einer kleinen Überraschung zu beginnen.",
 }
 
-var beyondBrowserTurnMoods = []string{"amused", "skeptical", "excited"}
+var beyondBrowserTurnMoods = []string{"amused", "skeptical", "excited", "warm"}
+
+const beyondBrowserSummary = "Wir sind uns einig, dass Überraschungen zum Alltag gehören. Wie viel Planung dabei hilft, beurteilen wir verschieden."
 
 // The inner voice of the fixture's castaway, one sentence per tool.
 var beyondBrowserThoughts = map[string]string{
@@ -179,6 +183,7 @@ type beyondBrowserMeta struct {
 	CallsLeft int                  `json:"calls_left"`
 	Admin     bool                 `json:"admin"`
 	Readonly  bool                 `json:"readonly"`
+	ReadAloud bool                 `json:"read_aloud"`
 	Limits    beyondBrowserLimits  `json:"limits"`
 	Personas  []beyond.Persona     `json:"personas"`
 	Topics    []beyondBrowserTopic `json:"topics"`
@@ -552,6 +557,7 @@ type beyondBrowserFixtures struct {
 	stops     []string
 	starts    map[string]map[string]any
 	modelPuts []map[string]string
+	spoken    []beyond.Event
 
 	// What the test switches between the phases.
 	admin       bool
@@ -560,13 +566,15 @@ type beyondBrowserFixtures struct {
 	busyNext    bool
 	resyncNext  bool
 	// A gated run releases its next step only after the test armed it, so a check does not race the client's clock.
-	gated     bool
-	armed     int
-	turns     int
-	seedIndex int
-	modelName string
-	choice    beyondBrowserChoice
-	providers []beyondBrowserModelProvider
+	gated       bool
+	armed       int
+	turns       int
+	withSummary bool
+	speechWAV   []byte
+	seedIndex   int
+	modelName   string
+	choice      beyondBrowserChoice
+	providers   []beyondBrowserModelProvider
 
 	seeds   []uint64
 	scripts map[uint64]*beyondBrowserScript
@@ -797,6 +805,8 @@ func (f *beyondBrowserFixtures) ServeHTTP(w http.ResponseWriter, r *http.Request
 		f.run(w, r, parts[1])
 	case len(parts) == 3 && parts[0] == "run" && parts[2] == "stop" && r.Method == http.MethodPost:
 		f.stop(w, r, parts[1])
+	case len(parts) == 4 && parts[0] == "run" && parts[2] == "speech" && r.Method == http.MethodPost:
+		f.speech(w, parts[1], parts[3])
 	default:
 		f.mu.Lock()
 		f.unknown = append(f.unknown, r.Method+" "+r.URL.Path)
@@ -828,11 +838,16 @@ func (f *beyondBrowserFixtures) meta(w http.ResponseWriter, r *http.Request) {
 	f.calls["meta"]++
 	locale := beyondBrowserLocale(r.URL.Query().Get("locale"))
 	f.locales = append(f.locales, locale)
+	maxTurns := beyondBrowserMaxTurns
+	if f.withSummary {
+		maxTurns = f.turns
+	}
 	answer := beyondBrowserMeta{
 		CallsLeft: beyondBrowserCallsLeft,
 		Admin:     f.admin,
+		ReadAloud: len(f.speechWAV) != 0,
 		Limits: beyondBrowserLimits{
-			MaxCallsPerDay: 100, MaxParallelRuns: 2, MaxTurns: beyondBrowserMaxTurns,
+			MaxCallsPerDay: 100, MaxParallelRuns: 2, MaxTurns: maxTurns,
 			TurnDelayMs: 0, MaxSteps: beyondBrowserMaxSteps, MaxDays: beyondBrowserMaxDays,
 		},
 		Personas: beyond.Personas,
@@ -952,7 +967,33 @@ func (f *beyondBrowserFixtures) stuhkreisSteps(cast stuhkreis.Cast, topic beyond
 			steps = append(steps, beyondBrowserStep{events: []beyond.Event{{Type: "thinking", Data: map[string]any{"seat": next.Seat}}}, snapshot: state(soFar)})
 		}
 	}
+	if f.withSummary {
+		seat := cast.Seats[0]
+		steps = append(steps, beyondBrowserStep{events: []beyond.Event{{
+			Type: "thinking", Data: map[string]any{"seat": seat.Seat, "summary": true},
+		}}, snapshot: state(soFar)})
+		closing := beyondBrowserMap(stuhkreis.Turn{Seat: seat.Seat, Persona: seat.Persona, Name: seat.Name, Text: beyondBrowserSummary})
+		final := state(soFar)
+		final["summary"] = closing
+		steps = append(steps, beyondBrowserStep{events: []beyond.Event{{Type: "summary", Data: closing}}, snapshot: final})
+	}
 	return steps, initial
+}
+
+func (f *beyondBrowserFixtures) speech(w http.ResponseWriter, id, seq string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if run := f.runs[id]; run != nil && len(f.speechWAV) > 0 {
+		for _, ev := range run.events {
+			if strconv.FormatInt(ev.Seq, 10) == seq && (ev.Type == "turn" || ev.Type == "summary") {
+				f.spoken = append(f.spoken, ev)
+				w.Header().Set("Content-Type", "audio/wav")
+				_, _ = w.Write(f.speechWAV)
+				return
+			}
+		}
+	}
+	f.fail(w, http.StatusNotFound, "unknown_speech", "This contribution is not available.")
 }
 
 func (f *beyondBrowserFixtures) startStuhkreis(w http.ResponseWriter, r *http.Request) {
@@ -1310,6 +1351,60 @@ func (b *beyondBrowser) shot(name string) {
 		b.t.Fatal(err)
 	}
 	b.t.Logf("screenshot %s", file)
+}
+
+func TestDesktopBeyondBrowserReadAloud(t *testing.T) {
+	requirePrecisionBrowserSmoke(t)
+	b := newBeyondBrowser(t, 1280, 800)
+	wav, err := voice.EncodeWAVPCM16(make([]int16, 48000), 24000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.fx.with(func(f *beyondBrowserFixtures) {
+		f.turns, f.withSummary, f.gated, f.speechWAV = 4, true, true, wav
+	})
+	page := b.page
+	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}}).Call(page); err != nil {
+		t.Fatal(err)
+	}
+	page.MustEval(`()=>{window.SYSTEM_LANG='de';document.documentElement.lang='de';}`)
+	b.open()
+	b.card("Stuhkreis")
+	b.wait(20*time.Second, "cropped portraits and the enabled speech control", `()=>{
+		const portraits=[...document.querySelectorAll('.by-seat-poster')];
+		return portraits.length===4&&portraits.every(i=>i.complete&&i.naturalWidth>0&&getComputedStyle(i).clipPath.startsWith('inset(3%'))&&
+			document.querySelector('.by-read-aloud')?.getAttribute('aria-pressed')==='true'&&
+			document.querySelector('.by-stuhkreis .by-btn-primary')?.disabled===false;
+	}`)
+	page.MustEval(`()=>{
+		const NativeAudio=window.Audio;
+		window.__beyondAudio=[];window.__beyondEnded=0;
+		window.Audio=function(url){const audio=new NativeAudio(url);window.__beyondAudio.push(audio);audio.addEventListener('ended',()=>window.__beyondEnded++);return audio;};
+	}`)
+	page.MustElement(".by-stuhkreis .by-btn-primary").MustClick()
+	b.fx.release(2)
+	b.wait(15*time.Second, "the first WAV starts playing", `()=>window.__beyondAudio.length===1&&window.__beyondAudio[0].currentTime>0&&!window.__beyondAudio[0].paused`)
+	page.MustElement(".by-read-aloud").MustClick()
+	b.wait(10*time.Second, "toggle pauses the in-flight audio", `()=>window.__beyondAudio[0].paused&&document.querySelector('.by-read-aloud').getAttribute('aria-pressed')==='false'`)
+	b.fx.release(2)
+	b.wait(15*time.Second, "second contribution appears while muted", `()=>document.querySelectorAll('.by-msg').length===2`)
+	page.MustElement(".by-read-aloud").MustClick()
+	b.fx.with(func(f *beyondBrowserFixtures) { f.gated = false; f.resyncNext = true })
+	b.wait(30*time.Second, "four contributions and one separate summary", `()=>document.querySelector('.by-turns').textContent==='Züge: 4 von 4'&&document.querySelectorAll('.by-msg').length===5&&document.querySelector('.by-summary-label')?.textContent==='Zusammenfassung'`)
+	b.wait(30*time.Second, "the remaining contributions and summary play in order", `()=>window.__beyondAudio.length===4&&window.__beyondEnded===3`)
+	b.fx.with(func(f *beyondBrowserFixtures) {
+		if len(f.spoken) != 4 || f.spoken[0].Data["text"] != beyondBrowserTurnTexts[0] ||
+			f.spoken[1].Data["text"] != beyondBrowserTurnTexts[2] || f.spoken[2].Data["text"] != beyondBrowserTurnTexts[3] ||
+			f.spoken[3].Type != "summary" || f.spoken[3].Data["text"] != beyondBrowserSummary {
+			t.Errorf("unexpected speech order: %+v", f.spoken)
+		}
+	})
+	b.check("Stuhkreis summary and speech lifecycle")
+	b.shot("stuhkreis-summary-1280x800")
+	page.MustElement(".by-read-aloud").MustClick()
+	b.reopen()
+	b.card("Stuhkreis")
+	b.wait(10*time.Second, "the off preference survives reopening", `()=>document.querySelector('.by-read-aloud')?.getAttribute('aria-pressed')==='false'`)
 }
 
 func TestDesktopBeyondBrowser(t *testing.T) {

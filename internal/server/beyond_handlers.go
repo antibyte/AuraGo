@@ -21,6 +21,7 @@ import (
 	"aurago/internal/config"
 	"aurago/internal/i18n"
 	"aurago/internal/llm"
+	"aurago/internal/phonon"
 	"aurago/internal/prompts"
 	"aurago/internal/security"
 )
@@ -85,6 +86,8 @@ func handleBeyond(s *Server) http.HandlerFunc {
 			handleBeyondRun(s, w, r, parts[1])
 		case len(parts) == 3 && parts[0] == "run" && parts[2] == "stop":
 			handleBeyondRunStop(s, w, r, parts[1])
+		case len(parts) == 4 && parts[0] == "run" && parts[2] == "speech":
+			handleBeyondSpeech(s, w, r, parts[1], parts[3])
 		default:
 			beyondNotFound(w)
 		}
@@ -307,6 +310,7 @@ type beyondMeta struct {
 	CallsLeft int                 `json:"calls_left"`
 	Admin     bool                `json:"admin"`
 	Readonly  bool                `json:"readonly"`
+	ReadAloud bool                `json:"read_aloud"`
 	Limits    beyondLimits        `json:"limits"`
 	Personas  []beyond.Persona    `json:"personas"`
 	Topics    []beyondTopic       `json:"topics"`
@@ -350,8 +354,9 @@ func handleBeyondMeta(s *Server, w http.ResponseWriter, r *http.Request) {
 	}
 	locale := beyondLocale(r.URL.Query().Get("locale"))
 	meta := beyondMeta{
-		Admin:    requestHasAdmin(s, r),
-		Readonly: cfg.VirtualDesktop.ReadOnly,
+		Admin:     requestHasAdmin(s, r),
+		Readonly:  cfg.VirtualDesktop.ReadOnly,
+		ReadAloud: !cfg.VirtualDesktop.ReadOnly && beyondSpeechAvailable(cfg, phonon.Root(), locale),
 		Limits: beyondLimits{
 			MaxCallsPerDay:  cfg.Beyond.MaxCallsPerDay,
 			MaxParallelRuns: cfg.Beyond.MaxParallelRuns,
@@ -424,16 +429,14 @@ func handleBeyondRun(s *Server, w http.ResponseWriter, r *http.Request, id strin
 		writeBeyondError(w, http.StatusNotFound, "unknown_run", "This run is not known.")
 		return
 	}
-	events, resync := run.Events(since)
-	if events == nil {
-		events = []beyond.Event{}
+	update := run.Poll(since)
+	if update.Events == nil {
+		update.Events = []beyond.Event{}
 	}
-	status, reason, seq := run.State()
-	answer := beyondRunAnswer{ID: run.ID, Kind: run.Kind, Status: status, Reason: reason, Seq: seq, Resync: resync, Events: events}
-	if since == 0 || resync {
-		answer.Snapshot = run.Snapshot()
-	}
-	writeBeyondJSON(w, http.StatusOK, answer)
+	writeBeyondJSON(w, http.StatusOK, beyondRunAnswer{
+		ID: run.ID, Kind: run.Kind, Status: update.Status, Reason: update.Reason, Seq: update.Seq,
+		Resync: update.Resync, Events: update.Events, Snapshot: update.Snapshot,
+	})
 }
 
 // handleBeyondRunStop answers POST run/{id}/stop. It passes desktopStop to requireDesktopOperation, so stopping

@@ -66,12 +66,14 @@ possible.
 3. **Start**. The active speaker is highlighted; every contribution appears in
    the chat with name, mood and the person it addresses. You only watch.
 4. **Tempo** (1×, 2×, 4×) sets how fast a contribution is typed out.
-5. **Stopp** ends the discussion at once; the transcript stays visible.
+5. **Vorlesen** appears when Phonon is selected in Speech Output and the local voices are ready for the discussion language. It reads contributions and the summary in order with the matching bundled voice for each speaker. Turn it off at any time. The browser remembers the setting.
+6. **Stopp** ends the discussion and playback. The transcript stays visible.
 
 Each contribution starts with one model call. The speaker's full personality
 text and tendencies shape the role. Beyond supplies the discussion, the output
-rules and the speaker's name. Seat 0 opens. After that the addressed person
-speaks, or the next seat if there is no valid address. The model returns a JSON
+rules and the speaker's name. Seat 0 opens. Each participant speaks once per
+round. An addressed person who is still due speaks next, otherwise the next
+eligible seat clockwise takes the turn. The model returns a JSON
 object with `message`, `mood` and `addressed`. It can get one retry per
 contribution.
 
@@ -88,8 +90,11 @@ The operator log records the fitted limit and any reasoning usage the provider
 reports. The run ends when the retry fails or the cut answer has no room for
 a larger allowance.
 
-The discussion ends after `stuhkreis.max_turns` contributions, on **Stopp**, or
-when the model cannot be reached.
+After `stuhkreis.max_turns` contributions, Beyond draws one of the four
+participants to summarize the whole discussion in their own voice. The summary
+has its own entry and uses one additional model call. **Stopp** ends the run
+at once. Speech playback uses local Phonon for German, English, Spanish, French
+and Portuguese. The text remains available in every interface language.
 
 ## Robinson
 

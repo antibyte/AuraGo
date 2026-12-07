@@ -17,7 +17,7 @@ UI owns the state-backed picker and explicit download action.
 - Maintainer GitHub release downloads resolve exact API asset IDs, use optional `GH_TOKEN`/`GITHUB_TOKEN`, and retain bounded reads and source pins. Keep `HF_TOKEN` limited to Hugging Face; drop authorization on redirects.
 - Never bundle an HF token or download gated weights on a user's first utterance.
   Release builders require the prepared model and ten bundled voice embeddings.
-- `DefaultVoiceForGender` selects a bundled language/gender speaker for Storymaker independently of chat persona and manual TTS settings. The existing `DefaultVoice` remains the chat/persona policy.
+- `DefaultVoiceForGender` selects a bundled language/gender speaker for Storymaker independently of chat persona and manual TTS settings. `DefaultVoice` owns the voice policy for chat and Beyond's Stuhkreis. Beyond uses the contributing persona and discussion language when Phonon is selected for speech output and both bundled voices for the locale are ready.
 - Empty manual voice means a deterministic language/persona default. Unknown,
   neutral and custom personas default to a female voice. Reject unsupported
   languages instead of silently converting them to English before provider selection.

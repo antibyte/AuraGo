@@ -141,7 +141,7 @@
     border-radius: 8px;
     background: var(--vd-mat-well, rgba(0, 0, 0, .18));
 }
-.by-app .by-seat-poster { max-width: 100%; max-height: 100%; object-fit: contain; }
+.by-app .by-seat-poster { max-width: 100%; max-height: 100%; object-fit: contain; clip-path: inset(3% 0 0); }
 .by-app .by-seat-caption { display: flex; justify-content: space-between; gap: 8px; padding-top: 8px; }
 .by-app .by-seat-name { font-weight: 600; }
 .by-app .by-seat-mood { color: var(--vd-muted); font-size: 12.5px; }
@@ -166,6 +166,8 @@
     border-radius: var(--vd-mat-card-radius, 10px);
 }
 .by-app .by-msg[data-seat="1"], .by-app .by-msg[data-seat="3"] { align-self: flex-end; }
+.by-app .by-msg.by-summary { align-self: stretch; max-width: none; border-inline-start: 3px solid var(--vd-accent); }
+.by-app .by-summary-label { color: var(--vd-muted); font-weight: 600; }
 .by-app .by-msg-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: 12.5px; }
 .by-app .by-msg-name { font-weight: 600; font-size: 13.5px; }
 .by-app .by-msg-mood, .by-app .by-msg-to { color: var(--vd-muted); }

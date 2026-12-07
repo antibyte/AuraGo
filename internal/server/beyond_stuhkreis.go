@@ -21,10 +21,11 @@ type beyondStuhkreisStartRequest struct {
 
 // beyondStuhkreisState is the state a client starts from: the cast, the topic and the transcript so far.
 type beyondStuhkreisState struct {
-	Cast   stuhkreis.Cast   `json:"cast"`
-	Topic  beyondTopic      `json:"topic"`
-	Locale string           `json:"locale"`
-	Turns  []stuhkreis.Turn `json:"turns"`
+	Cast    stuhkreis.Cast   `json:"cast"`
+	Topic   beyondTopic      `json:"topic"`
+	Locale  string           `json:"locale"`
+	Turns   []stuhkreis.Turn `json:"turns"`
+	Summary *stuhkreis.Turn  `json:"summary,omitempty"`
 }
 
 // handleBeyondCast answers POST stuhkreis/cast with four different personas in random order. The cast stays
@@ -123,22 +124,32 @@ func handleBeyondStuhkreisStart(s *Server, w http.ResponseWriter, r *http.Reques
 	writeBeyondJSON(w, http.StatusOK, map[string]string{"run_id": run.ID})
 }
 
-// runBeyondStuhkreis is the goroutine of a discussion: one model call per contribution (with at most one retry),
-// a pause between the contributions, and an event for every contribution.
+// runBeyondStuhkreis runs the fair discussion rounds, followed by a randomly assigned summary.
 func (s *Server) runBeyondStuhkreis(ctx context.Context, cancel context.CancelFunc, run *beyond.Run, rt *beyondRuntime, cfg *config.Config, state beyondStuhkreisState, maxTurns int) {
 	defer cancel()
 	defer rt.store.Sweep()
 	session := stuhkreis.NewSession(state.Cast, state.Topic.ID, state.Topic.Text, state.Locale)
 	run.SetStatus(beyond.StatusRunning, "")
 	addressed := ""
-	for turn := 0; turn < maxTurns; turn++ {
+	for turn := 0; turn <= maxTurns; turn++ {
 		if reason, done := beyondEndReason(ctx, run); done {
 			beyondFinish(run, beyond.StatusStopped, reason)
 			return
 		}
-		seatNo := session.NextSeat(addressed)
-		seat, _ := session.Seat(seatNo)
-		run.Append("thinking", map[string]any{"seat": seatNo})
+		closing := turn == maxTurns
+		seat, _ := session.Seat(session.NextSeat(addressed))
+		recent := session.Recent()
+		if closing {
+			var err error
+			seat, err = state.Cast.RandomSpeaker()
+			if err != nil {
+				beyondFinish(run, beyond.StatusFailed, beyond.ReasonUnusable)
+				return
+			}
+			recent = state.Turns
+		}
+		seatNo := seat.Seat
+		run.Append("thinking", map[string]any{"seat": seatNo, "summary": closing})
 
 		others := make([]stuhkreis.Other, 0, stuhkreis.Seats-1)
 		for _, other := range session.Others(seatNo) {
@@ -150,14 +161,12 @@ func (s *Server) runBeyondStuhkreis(ctx context.Context, cancel context.CancelFu
 				Body:   beyondPersonaBody(cfg, seat.Persona),
 				Traits: beyondPersonaTraits(cfg, seat.Persona),
 			},
-			Others: others, TopicText: state.Topic.Text, Locale: state.Locale, Recent: session.Recent(),
+			Others: others, TopicText: state.Topic.Text, Locale: state.Locale, Recent: recent, Closing: closing,
 		}
-		reply, reason, err := s.beyondStuhkreisTurn(ctx, rt, cfg, run, turn+1, input, state.Cast, seatNo)
-		if err != nil && ctx.Err() != nil {
-			if end, done := beyondEndReason(ctx, run); done {
-				beyondFinish(run, beyond.StatusStopped, end)
-				return
-			}
+		reply, reason, _ := s.beyondStuhkreisTurn(ctx, rt, cfg, run, turn+1, input, state.Cast, seatNo)
+		if end, done := beyondEndReason(ctx, run); done {
+			beyondFinish(run, beyond.StatusStopped, end)
+			return
 		}
 		if reason != "" {
 			beyondFinish(run, beyond.StatusFailed, reason)
@@ -167,16 +176,17 @@ func (s *Server) runBeyondStuhkreis(ctx context.Context, cancel context.CancelFu
 			Seat: seatNo, Persona: seat.Persona, Name: seat.Name,
 			Text: reply.Message, Mood: reply.Mood, Addressed: reply.Addressed,
 		}
+		if closing {
+			state.Summary = &contribution
+			run.Publish("summary", beyondToMap(contribution), beyondToMap(state))
+			break
+		}
 		session.Add(contribution)
-		run.Append("turn", map[string]any{
-			"seat": seatNo, "persona": seat.Persona, "name": seat.Name,
-			"text": reply.Message, "mood": reply.Mood, "addressed": reply.Addressed,
-		})
 		state.Turns = session.Turns()
-		run.SetSnapshot(beyondToMap(state))
+		run.Publish("turn", beyondToMap(contribution), beyondToMap(state))
 		addressed = reply.Addressed
 
-		if delay := cfg.Beyond.Stuhkreis.TurnDelayMs; delay > 0 {
+		if delay := cfg.Beyond.Stuhkreis.TurnDelayMs; delay > 0 && turn+1 < maxTurns {
 			select {
 			case <-time.After(time.Duration(delay) * time.Millisecond):
 			case <-ctx.Done():
@@ -193,6 +203,9 @@ func (s *Server) beyondStuhkreisTurn(ctx context.Context, rt *beyondRuntime, cfg
 	in stuhkreis.PromptInput, cast stuhkreis.Cast, seat int) (stuhkreis.Reply, string, error) {
 	system, user := stuhkreis.Build(in)
 	meta := beyondCallMeta{run: run.ID, kind: run.Kind, step: step, attempt: 1}
+	if in.Closing {
+		cast = stuhkreis.Cast{} // The closing summary addresses the room.
+	}
 	schema := stuhkreis.Schema(cast, seat)
 	reply, reason, err := s.beyondStuhkreisCall(ctx, rt, cfg, &meta, system, user, schema, beyondRetry{}, cast, seat)
 	if reason == "" && err == nil {

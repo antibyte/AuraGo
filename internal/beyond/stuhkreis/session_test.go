@@ -146,28 +146,32 @@ func TestSessionSpeakerOrder(t *testing.T) {
 		t.Fatalf("addressed speaker = %d, want 3", seat)
 	}
 	s.Add(Turn{Seat: 3, Name: "Punk", Text: "c"})
-	// Addressing the previous speaker falls back to the seat order.
-	if seat := s.NextSeat("Punk"); seat != 0 {
-		t.Fatalf("addressed previous speaker = %d, want 0", seat)
+	// The only seat still due takes the last turn of the round.
+	if seat := s.NextSeat("Punk"); seat != 2 {
+		t.Fatalf("addressed previous speaker = %d, want 2", seat)
 	}
-	// An unknown name falls back to the seat order as well.
+	if seat := s.NextSeat("Butler"); seat != 2 {
+		t.Fatalf("addressed seat has already spoken in the round: got %d, want 2", seat)
+	}
+	s.Add(Turn{Seat: 2, Name: "Professor", Text: "d"})
+	if seat := s.NextSeat("Punk"); seat != 3 {
+		t.Fatalf("new round = %d, want 3", seat)
+	}
+	s.Add(Turn{Seat: 3, Name: "Punk", Text: "e"})
 	if seat := s.NextSeat("Nobody"); seat != 0 {
 		t.Fatalf("unknown address = %d, want 0", seat)
-	}
-	// The order wraps around.
-	s.Add(Turn{Seat: 0, Name: "Butler", Text: "d"})
-	s.Add(Turn{Seat: 1, Name: "Silver", Text: "e"})
-	s.Add(Turn{Seat: 2, Name: "Professor", Text: "f"})
-	if seat := s.NextSeat(""); seat != 3 {
-		t.Fatalf("speaker after seat 2 = %d, want 3", seat)
 	}
 }
 
 func TestSessionNobodySpeaksTwiceInARow(t *testing.T) {
 	s := NewSession(fixedCast(), "1", "topic", "de")
 	last := -1
+	var spoken [Seats]bool
 	for i := 0; i < 40; i++ {
-		addressed := []string{"", "Butler", "Silver", "Professor", "Punk"}[i%5]
+		if i%Seats == 0 {
+			spoken = [Seats]bool{}
+		}
+		addressed := []string{"Butler", "Punk"}[i%2]
 		seat := s.NextSeat(addressed)
 		if seat == last {
 			t.Fatalf("step %d: seat %d speaks twice in a row", i, seat)
@@ -176,6 +180,10 @@ func TestSessionNobodySpeaksTwiceInARow(t *testing.T) {
 		if !ok {
 			t.Fatalf("step %d: unknown seat %d", i, seat)
 		}
+		if spoken[seat] {
+			t.Fatalf("step %d: seat %d has already spoken in this round", i, seat)
+		}
+		spoken[seat] = true
 		s.Add(Turn{Seat: seat, Name: name.Name, Text: "x"})
 		last = seat
 	}

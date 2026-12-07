@@ -5,6 +5,63 @@
     const core = BY.core;
     const el = core.el;
     const CHARS_PER_SECOND = 30;
+    const READ_ALOUD_KEY = 'aurago.beyond.readAloud';
+
+    function readAloudPreference() {
+        try { return root.localStorage.getItem(READ_ALOUD_KEY) !== 'off'; } catch (_) { return true; }
+    }
+
+    function readAloudQueue(onError) {
+        const pending = [];
+        let current = null;
+
+        async function playNext() {
+            if (current || !pending.length) return;
+            const item = pending.shift();
+            const controller = new AbortController();
+            current = controller;
+            let audio;
+            let url;
+            try {
+                const blob = await BY.net.speech(item.id, item.seq, controller.signal);
+                if (controller.signal.aborted) return;
+                url = root.URL.createObjectURL(blob);
+                audio = new root.Audio(url);
+                await new Promise(function (resolve, reject) {
+                    controller.signal.addEventListener('abort', resolve, { once: true });
+                    audio.onended = resolve;
+                    audio.onerror = reject;
+                    audio.play().catch(reject);
+                });
+            } catch (_) {
+                if (!controller.signal.aborted) {
+                    pending.length = 0;
+                    onError();
+                }
+            } finally {
+                if (audio) {
+                    audio.onended = null;
+                    audio.onerror = null;
+                    audio.pause();
+                    audio.removeAttribute('src');
+                }
+                if (url) root.URL.revokeObjectURL(url);
+                current = null;
+                playNext();
+            }
+        }
+
+        return {
+            enqueue: function (id, seq) {
+                pending.push({ id: id, seq: seq });
+                playNext();
+            },
+            clear: function () {
+                pending.length = 0;
+                if (current) current.abort();
+            }
+        };
+    }
 
     function button(className, label, onClick) {
         const b = el('button', className, label);
@@ -21,8 +78,13 @@
         const limits = core.isObj(meta.limits) ? meta.limits : {};
         const st = {
             cast: null, runId: '', store: null, status: 'idle', reason: '', turns: 0, thinking: -1, speaker: -1,
-            tempo: 1, busy: false, disposed: false, raf: 0, queue: [], typing: null, note: ''
+            tempo: 1, busy: false, disposed: false, raf: 0, queue: [], typing: null, note: '', summarizing: false,
+            readAloud: readAloudPreference(), speechError: false, speechPaused: false
         };
+        const speech = readAloudQueue(function () {
+            st.speechError = true;
+            sync();
+        });
 
         const node = el('div', 'by-stuhkreis');
         const toolbar = el('div', 'by-toolbar');
@@ -41,6 +103,13 @@
             if (st.store && st.store.isActive()) stop(); else start();
         });
         const reshuffle = button('by-btn', T.t('desktop.beyond_stuhkreis_reshuffle'), drawCast);
+        const readAloud = button('by-btn by-btn-ghost by-read-aloud', T.t('desktop.beyond_stuhkreis_read_aloud'), function () {
+            st.readAloud = st.speechError || !st.readAloud;
+            st.speechError = false;
+            try { root.localStorage.setItem(READ_ALOUD_KEY, st.readAloud ? 'on' : 'off'); } catch (_) {}
+            if (!st.readAloud) speech.clear();
+            sync();
+        });
         const tempo = el('div', 'by-tempo');
         tempo.setAttribute('role', 'group');
         tempo.setAttribute('aria-label', T.t('desktop.beyond_tempo'));
@@ -61,6 +130,7 @@
         toolbar.appendChild(startStop);
         toolbar.appendChild(tempo);
         toolbar.appendChild(reshuffle);
+        if (meta.read_aloud === true) toolbar.appendChild(readAloud);
         toolbar.appendChild(status);
         toolbar.appendChild(turnsLabel);
         node.appendChild(toolbar);
@@ -122,11 +192,12 @@
             chat.scrollTop = chat.scrollHeight;
         }
 
-        function addTurn(data, instant) {
+        function addTurn(data, instant, summary) {
             const seat = Number(data.seat);
-            const box = el('article', 'by-msg');
+            const box = el('article', summary ? 'by-msg by-summary' : 'by-msg');
             box.dataset.seat = String(seat);
             const head = el('header', 'by-msg-head');
+            if (summary) head.appendChild(el('span', 'by-summary-label', T.t('desktop.beyond_stuhkreis_summary')));
             const name = core.plain(data.name, 40);
             head.appendChild(el('span', 'by-msg-name', name));
             const moodText = T.pick('desktop.beyond_mood_', data.mood);
@@ -201,8 +272,16 @@
                 st.turns++;
                 addTurn(turn, true);
             });
+            if (snapshot && core.isObj(snapshot.summary)) addTurn(snapshot.summary, true, true);
             st.thinking = -1;
+            st.summarizing = false;
             syncSeats();
+        }
+
+        function queueSpeech(ev) {
+            if (meta.read_aloud === true && st.readAloud && !st.speechPaused && !st.speechError) {
+                speech.enqueue(st.runId, ev.seq);
+            }
         }
 
         // ---- controls ----------------------------------------------------------
@@ -221,6 +300,9 @@
             reshuffle.disabled = active() || st.busy;
             random.disabled = active() || !topics.length;
             topic.disabled = active() || !topics.length;
+            const speaking = st.readAloud && !st.speechError;
+            readAloud.classList.toggle('is-selected', speaking);
+            readAloud.setAttribute('aria-pressed', String(speaking));
             tempoButtons.forEach(function (b) {
                 b.classList.toggle('is-selected', Number(b.dataset.tempo) === st.tempo);
                 b.setAttribute('aria-pressed', Number(b.dataset.tempo) === st.tempo ? 'true' : 'false');
@@ -230,13 +312,14 @@
                 ? T.pick('desktop.beyond_reason_', st.reason) : '';
             status.textContent = [statusText, reasonText].filter(Boolean).join(' · ');
             thinking.textContent = st.thinking >= 0 && seatNodes[st.thinking]
-                ? T.t('desktop.beyond_stuhkreis_thinking', { name: seatNodes[st.thinking].name.textContent }) : '';
-            note.textContent = st.note;
+                ? T.t(st.summarizing ? 'desktop.beyond_stuhkreis_summarizing' : 'desktop.beyond_stuhkreis_thinking', { name: seatNodes[st.thinking].name.textContent }) : '';
+            note.textContent = st.note || (st.speechError ? T.t('desktop.beyond_stuhkreis_speech_error') : '');
             turnsLabel.textContent = st.turns > 0 && typeof limits.max_turns === 'number'
                 ? T.t('desktop.beyond_stuhkreis_turns', { count: st.turns, max: limits.max_turns }) : '';
         }
 
         function drawCast() {
+            speech.clear();
             st.busy = true;
             st.note = '';
             sync();
@@ -261,6 +344,7 @@
 
         function start() {
             if (!st.cast || active()) return;
+            speech.clear();
             st.busy = true;
             st.note = '';
             sync();
@@ -279,6 +363,9 @@
                 st.runId = res.value.run_id;
                 st.turns = 0;
                 st.thinking = -1;
+                st.summarizing = false;
+                st.speechPaused = false;
+                st.speechError = false;
                 flushTyping();
                 core.clear(chatLog);
                 st.store = BY.store.create(ctx, handlers);
@@ -289,6 +376,8 @@
 
         function stop() {
             if (!st.store) return;
+            st.speechPaused = true;
+            speech.clear();
             st.store.stop().then(function (res) {
                 if (st.disposed || res.ok) return;
                 st.note = session.errorText(res);
@@ -301,12 +390,15 @@
                 const data = core.isObj(ev.data) ? ev.data : {};
                 if (ev.type === 'thinking') {
                     st.thinking = Number(data.seat);
+                    st.summarizing = data.summary === true;
                     syncSeats();
                     sync();
-                } else if (ev.type === 'turn') {
+                } else if (ev.type === 'turn' || ev.type === 'summary') {
                     st.thinking = -1;
-                    st.turns++;
-                    addTurn(data, false);
+                    st.summarizing = false;
+                    if (ev.type === 'turn') st.turns++;
+                    addTurn(data, false, ev.type === 'summary');
+                    queueSpeech(ev);
                     syncSeats();
                     nextTyping();
                     sync();
@@ -316,20 +408,29 @@
                 st.status = status;
                 st.reason = reason;
                 if (status === 'finished' || status === 'failed' || status === 'stopped') st.thinking = -1;
+                if (status === 'stopped') speech.clear();
                 syncSeats();
                 sync();
             },
             onRebuild: function (snapshot, events) {
-                // The snapshot carries every contribution; only the pending thought is not part of it.
+                // Render the snapshot once. The store supplies only new events for speech and the active seat.
                 rebuild(snapshot);
                 core.asArray(events).forEach(function (ev) {
                     const data = core.isObj(ev.data) ? ev.data : {};
-                    if (ev.type === 'thinking') st.thinking = Number(data.seat);
+                    if (ev.type === 'thinking') {
+                        st.thinking = Number(data.seat);
+                        st.summarizing = data.summary === true;
+                    } else if (ev.type === 'turn' || ev.type === 'summary') {
+                        st.thinking = -1;
+                        st.summarizing = false;
+                        queueSpeech(ev);
+                    }
                 });
                 syncSeats();
                 sync();
             },
             onError: function (code) {
+                speech.clear();
                 st.status = 'failed';
                 st.reason = '';
                 st.note = session.errorText({ status: 0, code: code });
@@ -358,6 +459,7 @@
             stop: stop,
             dispose: function () {
                 st.disposed = true;
+                speech.clear();
                 flushTyping();
                 if (st.store) {
                     const running = st.store.isActive();
