@@ -32,9 +32,7 @@ const (
 	// beyondStuhkreisTokens is the output budget of one contribution. A model that thinks pays its reasoning
 	// from the same budget, so it has to hold more than the answer itself.
 	beyondStuhkreisTokens = 1200
-	// beyondStuhkreisRetryTokens is the budget of the retry after an answer that was cut off or unusable.
-	beyondStuhkreisRetryTokens = 2400
-	beyondRobinsonTokens       = 600
+	beyondRobinsonTokens  = 600
 )
 
 var (
@@ -43,17 +41,33 @@ var (
 	errBeyondBudget   = errors.New("the AI budget is used up")
 	errBeyondContext  = errors.New("the prompt exceeds the model context")
 	// Errors after the provider answered.
-	errBeyondCut = errors.New("the answer was cut off at the token limit")
-	errBeyondBad = errors.New("the model returned no usable answer")
+	errBeyondCut     = errors.New("the answer was cut off at the token limit")
+	errBeyondBad     = errors.New("the model returned no usable answer")
+	errBeyondSameCap = errors.New("the retry cannot increase the output limit")
 )
+
+type beyondRetry struct {
+	expand   bool
+	afterCut int // The previous limit. A cut retry must send a larger allowance.
+}
+
+type beyondOutput struct {
+	limit int
+	room  int
+	usage openai.Usage
+}
 
 // beyondRoute is the model route of one call.
 type beyondRoute struct {
-	client      llm.ChatClient
+	llm.ChatClient
 	model       string
 	structured  bool
 	tools       bool
 	limits      llm.ModelLimits
+	contextCap  int
+	effort      string
+	output      beyondOutput
+	afterCut    int
 	credentials []string
 	release     func()
 }
@@ -137,12 +151,27 @@ func (s *Server) beyondBuildRoute(cfg *config.Config) (*beyondRoute, error) {
 	registerStaticLLMSecret(gcfg.AIGateway.Token)
 	caps := llm.ResolveConfigProviderCapabilities(gcfg)
 	return &beyondRoute{
-		client: client, model: gcfg.LLM.Model, structured: caps.StructuredOutputs,
+		ChatClient: client, model: gcfg.LLM.Model, structured: caps.StructuredOutputs,
 		tools:       caps.ToolCalling || beyondLLMOverride != nil,
 		limits:      gameMakerRouteLimits(gcfg),
+		contextCap:  gcfg.Agent.ContextWindow,
+		effort:      beyondReasoningEffort(gcfg, ownClient),
 		credentials: keys,
 		release:     flowCredentialScope(append(append([]string{}, keys...), gcfg.AIGateway.Token)...),
 	}, nil
+}
+
+func beyondReasoningEffort(cfg *config.Config, ownClient bool) string {
+	// Other routes retain their native defaults. The shared client can change models mid-call.
+	if cfg.LLM.ProviderType != "openai" || (!ownClient && cfg.FallbackLLM.Enabled) {
+		return ""
+	}
+	switch cfg.LLM.Model {
+	case openai.GPT5, openai.GPT5Mini, openai.GPT5Nano, openai.GPT6Astra, openai.GPT6Dot1Sol, openai.GPT6Sol, openai.GPT6Luna:
+		return openai.ReasoningEffortLow
+	default:
+		return ""
+	}
 }
 
 // beyondScan runs the injection scan over both prompt texts; a withheld text never reaches the provider.
@@ -163,46 +192,99 @@ func (s *Server) beyondScan(system, user string) error {
 	return nil
 }
 
-// beyondSend makes one bounded call with budget tracking. A provider that refuses the strict schema gets one
-// retry with json_object.
-func (s *Server) beyondSend(ctx context.Context, rt *beyondRoute, request openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
-	ctx = budget.WithTracking(ctx, s.BudgetTracker, beyondBudgetCategory)
+func (rt *beyondRoute) CandidateRoutes(request openai.ChatCompletionRequest) []llm.ModelRoute {
+	if routed, ok := rt.ChatClient.(llm.RequestRouteProvider); ok {
+		return routed.CandidateRoutes(request)
+	}
+	return nil
+}
+
+// CreateChatCompletion sees the final limit from CompleteChat. Cached provider metadata
+// can change between planning and admission.
+func (rt *beyondRoute) CreateChatCompletion(ctx context.Context, request openai.ChatCompletionRequest) (openai.ChatCompletionResponse, error) {
 	limit := max(request.MaxTokens, request.MaxCompletionTokens)
-	resp, err := budget.CompleteChat(ctx, rt.client, request, rt.limits.Route, beyondBudgetCategory, limit, prompts.CountTokensForModelContext)
+	if rt.afterCut > 0 && limit <= rt.afterCut {
+		return openai.ChatCompletionResponse{}, errBeyondSameCap
+	}
+	rt.output.limit = limit
+	return rt.ChatClient.CreateChatCompletion(ctx, request)
+}
+
+// beyondOutputRoom fits the intact prompt on every route that can serve the request, including failover.
+func (rt *beyondRoute) outputRoom(ctx context.Context, request openai.ChatCompletionRequest) (room int, reasoning bool) {
+	room = min(flowAIMaxTokensCap, budget.CompletionOutputRoom(ctx, request, rt.limits, prompts.CountTokensForModelContext))
+	reasoning = rt.limits.Reasoning || rt.effort != ""
+	for _, candidate := range rt.CandidateRoutes(request) {
+		if candidate == rt.limits.Route || candidate.Model == "" {
+			continue
+		}
+		limits := llm.ResolveModelLimitsCached(candidate, rt.contextCap)
+		request.Model = candidate.Model
+		room = min(room, budget.CompletionOutputRoom(ctx, request, limits, prompts.CountTokensForModelContext))
+		reasoning = reasoning || limits.Reasoning
+	}
+	return room, reasoning
+}
+
+// beyondSend fits the full output allowance before admission. A provider that refuses the strict schema gets
+// one retry with json_object.
+func (s *Server) beyondSend(ctx context.Context, rt *beyondRoute, request openai.ChatCompletionRequest, baseTokens int, retry beyondRetry) (openai.ChatCompletionResponse, error) {
+	ctx = budget.WithTracking(ctx, s.BudgetTracker, beyondBudgetCategory)
+	request.ReasoningEffort = rt.effort
+	room, reasoning := rt.outputRoom(ctx, request)
+	wanted := baseTokens
+	if reasoning {
+		wanted = max(wanted, llm.ReasoningOutputTokens)
+	}
+	if retry.expand {
+		wanted = max(2*wanted, llm.ConservativeOutputTokens)
+	}
+	limit := min(wanted, room)
+	if retry.afterCut > 0 && limit <= retry.afterCut {
+		return openai.ChatCompletionResponse{}, errBeyondSameCap
+	}
+	if limit <= 0 {
+		return openai.ChatCompletionResponse{}, errBeyondContext
+	}
+	request.MaxTokens = limit
+	rt.output = beyondOutput{room: room}
+	rt.afterCut = retry.afterCut
+	resp, err := budget.CompleteChat(ctx, rt, request, rt.limits.Route, beyondBudgetCategory, limit, prompts.CountTokensForModelContext)
 	if err != nil && ctx.Err() == nil && request.ResponseFormat != nil &&
 		request.ResponseFormat.Type == openai.ChatCompletionResponseFormatTypeJSONSchema && flowAIFormatRejected(request, err) {
 		request.ResponseFormat = llm.JSONResponseFormat(true)
-		resp, err = budget.CompleteChat(ctx, rt.client, request, rt.limits.Route, beyondBudgetCategory, limit, prompts.CountTokensForModelContext)
+		resp, err = budget.CompleteChat(ctx, rt, request, rt.limits.Route, beyondBudgetCategory, limit, prompts.CountTokensForModelContext)
 	}
+	rt.output.usage = resp.Usage
 	switch {
 	case err == nil:
 	case ctx.Err() != nil:
 		return openai.ChatCompletionResponse{}, ctx.Err()
 	case errors.Is(err, budget.ErrCompletionBudgetBlocked):
 		return openai.ChatCompletionResponse{}, errBeyondBudget
-	case errors.Is(err, budget.ErrCompletionBudgetUnavailable):
+	case errors.Is(err, budget.ErrCompletionBudgetUnavailable), llm.IsContextLimitError(err):
 		return openai.ChatCompletionResponse{}, errBeyondContext
+	case errors.Is(err, errBeyondSameCap):
+		return openai.ChatCompletionResponse{}, errBeyondSameCap
 	default:
 		return openai.ChatCompletionResponse{}, flowScrubbedError("the AI request failed: ", err, rt.credentials...)
+	}
+	if len(resp.Choices) == 0 {
+		return openai.ChatCompletionResponse{}, errBeyondBad
+	}
+	if strings.EqualFold(strings.TrimSpace(string(resp.Choices[0].FinishReason)), string(openai.FinishReasonLength)) {
+		return openai.ChatCompletionResponse{}, errBeyondCut
 	}
 	return resp, nil
 }
 
-// beyondReasoningRequest moves max_tokens and temperature to the fields the reasoning models accept.
-func beyondReasoningRequest(request *openai.ChatCompletionRequest) {
-	if errors.Is(openai.NewReasoningValidator().Validate(*request), openai.ErrReasoningModelMaxTokensDeprecated) {
-		request.MaxTokens, request.MaxCompletionTokens, request.Temperature = 0, request.MaxTokens, 0
-	}
-}
-
-// beyondCompleteJSON makes one call that must answer with a JSON object. A schema asks for strict structured
-// outputs; without one the request asks for json_object.
-func (s *Server) beyondCompleteJSON(ctx context.Context, rt *beyondRoute, system, user string, schema map[string]any, temperature float32, maxTokens int) (string, error) {
+// beyondCompleteJSON expects a JSON object and uses native response formats on supporting routes.
+func (s *Server) beyondCompleteJSON(ctx context.Context, rt *beyondRoute, system, user string, schema map[string]any, retry beyondRetry) (string, error) {
 	if err := s.beyondScan(system, user); err != nil {
 		return "", err
 	}
 	request := openai.ChatCompletionRequest{
-		Model: rt.model, Temperature: temperature, MaxTokens: flowAIMaxTokensFor(maxTokens, rt.limits),
+		Model: rt.model, Temperature: beyondStuhkreisTemperature,
 		Messages: []openai.ChatCompletionMessage{
 			{Role: openai.ChatMessageRoleSystem, Content: system},
 			{Role: openai.ChatMessageRoleUser, Content: user},
@@ -215,21 +297,14 @@ func (s *Server) beyondCompleteJSON(ctx context.Context, rt *beyondRoute, system
 				JSONSchema: &openai.ChatCompletionResponseFormatJSONSchema{Name: beyondSchemaName, Schema: json.RawMessage(data), Strict: true},
 			}
 		}
-	} else {
+	} else if rt.structured {
 		request.ResponseFormat = llm.JSONResponseFormat(true)
 	}
-	beyondReasoningRequest(&request)
-	resp, err := s.beyondSend(ctx, rt, request)
+	resp, err := s.beyondSend(ctx, rt, request, beyondStuhkreisTokens, retry)
 	if err != nil {
 		return "", err
 	}
-	if len(resp.Choices) == 0 {
-		return "", errBeyondBad
-	}
 	choice := resp.Choices[0]
-	if strings.EqualFold(strings.TrimSpace(string(choice.FinishReason)), string(openai.FinishReasonLength)) {
-		return "", errBeyondCut
-	}
 	if len(choice.Message.Content) > beyondMaxAnswerBytes {
 		return "", errBeyondBad
 	}
@@ -255,12 +330,12 @@ var beyondToolDefinitions = func() []openai.Tool {
 }()
 
 // beyondCompleteTools makes one call with the world tools and returns the visible text and the tool calls.
-func (s *Server) beyondCompleteTools(ctx context.Context, rt *beyondRoute, system, user string) (string, []openai.ToolCall, error) {
+func (s *Server) beyondCompleteTools(ctx context.Context, rt *beyondRoute, system, user string, retry beyondRetry) (string, []openai.ToolCall, error) {
 	if err := s.beyondScan(system, user); err != nil {
 		return "", nil, err
 	}
 	request := openai.ChatCompletionRequest{
-		Model: rt.model, Temperature: beyondRobinsonTemperature, MaxTokens: flowAIMaxTokensFor(beyondRobinsonTokens, rt.limits),
+		Model: rt.model, Temperature: beyondRobinsonTemperature,
 		Messages: []openai.ChatCompletionMessage{
 			{Role: openai.ChatMessageRoleSystem, Content: system},
 			{Role: openai.ChatMessageRoleUser, Content: user},
@@ -269,13 +344,9 @@ func (s *Server) beyondCompleteTools(ctx context.Context, rt *beyondRoute, syste
 		ToolChoice:        "auto",
 		ParallelToolCalls: false,
 	}
-	beyondReasoningRequest(&request)
-	resp, err := s.beyondSend(ctx, rt, request)
+	resp, err := s.beyondSend(ctx, rt, request, beyondRobinsonTokens, retry)
 	if err != nil {
 		return "", nil, err
-	}
-	if len(resp.Choices) == 0 {
-		return "", nil, errBeyondBad
 	}
 	message := resp.Choices[0].Message
 	if len(message.Content) > beyondMaxAnswerBytes {
@@ -284,15 +355,13 @@ func (s *Server) beyondCompleteTools(ctx context.Context, rt *beyondRoute, syste
 	return strings.TrimSpace(security.StripThinkingTags(message.Content)), message.ToolCalls, nil
 }
 
-// beyondCallMeta is what one model call is logged with: identifiers and numbers only. Attempt and tokens are
-// zero for a loop that does not retry and does not name a budget; tokens is the answer budget the loop asked
-// for, which the route can still clamp.
+// beyondCallMeta records the attempt and its fitted output allowance and measured usage.
 type beyondCallMeta struct {
 	run     string
 	kind    beyond.Kind
 	step    int
 	attempt int
-	tokens  int
+	output  beyondOutput
 }
 
 // beyondCall runs one model call with the accounting of the plan: the budget, one of the slots, one unit of the
@@ -300,16 +369,24 @@ type beyondCallMeta struct {
 // error for the log; an empty reason means success. The reason is precise (`withheld`, `context`, `cut`,
 // `unusable`, …) and is what the log line names as its code. A counter unit is reserved before the call and given
 // back only when no request reached the provider.
-func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.Config, meta beyondCallMeta, call func(context.Context, *beyondRoute) error) (string, error) {
+func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.Config, meta *beyondCallMeta, call func(context.Context, *beyondRoute) error) (string, error) {
 	start := time.Now()
 	code := "ok"
+	meta.output = beyondOutput{}
 	defer func() {
 		if s.Logger == nil {
 			return
 		}
 		args := []any{"run", meta.run, "kind", string(meta.kind), "step", meta.step, "code", code, "duration_ms", time.Since(start).Milliseconds()}
-		if meta.attempt > 0 {
-			args = append(args, "attempt", meta.attempt, "tokens", meta.tokens)
+		args = append(args, "attempt", meta.attempt)
+		if meta.output.limit > 0 {
+			args = append(args, "tokens", meta.output.limit)
+		}
+		if meta.output.usage.CompletionTokens > 0 {
+			args = append(args, "completion_tokens", meta.output.usage.CompletionTokens)
+		}
+		if details := meta.output.usage.CompletionTokensDetails; details != nil {
+			args = append(args, "reasoning_tokens", details.ReasoningTokens)
 		}
 		s.Logger.Info("[Beyond] model call", args...)
 	}()
@@ -344,6 +421,7 @@ func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.
 	callCtx, cancel := context.WithTimeout(ctx, beyondCallDeadline)
 	defer cancel()
 	err = call(callCtx, route)
+	meta.output = route.output
 	switch {
 	case err == nil:
 		reached = true
@@ -361,6 +439,10 @@ func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.
 	case errors.Is(err, errBeyondContext):
 		code = beyond.ReasonContext
 		return beyond.ReasonContext, err
+	case errors.Is(err, errBeyondSameCap):
+		reached = meta.output.limit > 0
+		code = beyond.ReasonCut
+		return beyond.ReasonCut, err
 	case errors.Is(err, errBeyondCut):
 		reached = true
 		code = beyond.ReasonCut

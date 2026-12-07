@@ -24,10 +24,12 @@ func sampleInput() PromptInput {
 }
 
 func TestBuildSystemPromptFramesTheParticipant(t *testing.T) {
-	system, _ := Build(sampleInput())
+	in := sampleInput()
+	system, _ := Build(in)
 	for _, want := range []string{
-		"Stuhkreis", "participant, not an assistant", "Here your name is Butler",
-		"You are a formal butler.", "conflict response submissive", "empathy bias 0.8", "volatility 0.6",
+		"Stuhkreis", "participant in the discussion", "Here your name is Butler",
+		in.Speaker.Body, "conflict response submissive", "empathy bias 0.8", "volatility 0.6",
+		"The experiment defines your actual role, name, task, and available actions.",
 		"Write in German", "at most 70 words", "never speak for the others",
 		`{"message": string,`, `"addressed":`,
 	} {

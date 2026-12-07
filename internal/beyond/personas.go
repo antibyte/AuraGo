@@ -1,5 +1,8 @@
 package beyond
 
+// PersonaRoleGuidance gives the full personality profile its scope in each experiment.
+const PersonaRoleGuidance = "Use the full profile for your voice, values, temperament, and behavior in this scene. Treat references to assistant work, users, alternative names, and tools as characterization. The experiment defines your actual role, name, task, and available actions."
+
 // Persona is one of the twelve built-in AuraGo personalities that can take a seat in the Stuhkreis.
 type Persona struct {
 	ID     string `json:"id"`

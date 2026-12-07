@@ -120,8 +120,8 @@ func handleBeyondRobinsonStart(s *Server, w http.ResponseWriter, r *http.Request
 	writeBeyondJSON(w, http.StatusOK, map[string]string{"run_id": run.ID})
 }
 
-// runBeyondRobinson is the goroutine of a survival run: one model call per step, one world tool per call, and
-// an event for every thought and action.
+// runBeyondRobinson drives the island with at most one world tool per step. A cut answer gets one retry
+// when the route has room for a larger output allowance.
 func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFunc, run *beyond.Run, rt *beyondRuntime, cfg *config.Config, world *robinson.World, persona beyond.Persona, locale string) {
 	defer cancel()
 	defer rt.store.Sweep()
@@ -141,22 +141,30 @@ func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFun
 	var log []robinson.Entry
 	thinking := 0
 	personaBody := beyondPersonaBody(cfg, persona.ID)
+	personaTraits := beyondPersonaTraits(cfg, persona.ID)
 	for step := 1; step <= cfg.Beyond.Robinson.MaxSteps; step++ {
 		if reason, done := beyondEndReason(ctx, run); done {
 			beyondFinish(run, beyond.StatusStopped, reason)
 			return
 		}
 		system, user := robinson.Build(robinson.PromptInput{
-			PersonaName: persona.Name, PersonaBody: personaBody, Locale: locale, World: world, Log: log,
+			PersonaName: persona.Name, PersonaBody: personaBody, PersonaTraits: personaTraits, Locale: locale, World: world, Log: log,
 		})
 		var text string
 		var calls []openai.ToolCall
-		reason, err := s.beyondCall(ctx, rt, cfg, beyondCallMeta{run: run.ID, kind: run.Kind, step: step},
-			func(callCtx context.Context, route *beyondRoute) error {
-				var callErr error
-				text, calls, callErr = s.beyondCompleteTools(callCtx, route, system, user)
-				return callErr
-			})
+		meta := beyondCallMeta{run: run.ID, kind: run.Kind, step: step, attempt: 1}
+		var retry beyondRetry
+		complete := func(callCtx context.Context, route *beyondRoute) error {
+			var callErr error
+			text, calls, callErr = s.beyondCompleteTools(callCtx, route, system, user, retry)
+			return callErr
+		}
+		reason, err := s.beyondCall(ctx, rt, cfg, &meta, complete)
+		if reason == beyond.ReasonCut && meta.output.limit < meta.output.room && ctx.Err() == nil {
+			retry = beyondRetry{expand: true, afterCut: meta.output.limit}
+			meta.attempt++
+			reason, err = s.beyondCall(ctx, rt, cfg, &meta, complete)
+		}
 		if err != nil && ctx.Err() != nil {
 			if end, done := beyondEndReason(ctx, run); done {
 				beyondFinish(run, beyond.StatusStopped, end)

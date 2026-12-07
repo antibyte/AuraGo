@@ -362,6 +362,12 @@ func TestBeyondStuhkreisRun(t *testing.T) {
 	if len(requests) != 4 {
 		t.Fatalf("%d model calls", len(requests))
 	}
+	firstTurn := ans.Snapshot["turns"].([]any)[0].(map[string]any)
+	personaID := firstTurn["persona"].(string)
+	body := beyondPersonaBody(e.s.Cfg, personaID)
+	if body == "" || !strings.Contains(requests[0].Messages[0].Content, body) {
+		t.Fatal("the speaker's full personality was not sent")
+	}
 	system := requests[0].Messages[0].Content
 	user := requests[0].Messages[1].Content
 	if !strings.Contains(system, "Stuhkreis") || !strings.Contains(system, "German") || !strings.Contains(system, "Your personality:") {
@@ -372,6 +378,11 @@ func TestBeyondStuhkreisRun(t *testing.T) {
 	}
 	if requests[0].ResponseFormat == nil || requests[0].ResponseFormat.Type != openai.ChatCompletionResponseFormatTypeJSONSchema {
 		t.Fatalf("response format = %+v", requests[0].ResponseFormat)
+	}
+	for i, req := range requests {
+		if len(req.Messages) != 2 || len(req.Tools) != 0 || len(req.Functions) != 0 {
+			t.Fatalf("turn %d sent extra messages or tools", i+1)
+		}
 	}
 
 	// Polling again from the last sequence number returns nothing new.
@@ -451,6 +462,7 @@ func TestBeyondStuhkreisCutAnswer(t *testing.T) {
 	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
 		resp := beyondTextAnswer(`{"message":"Das sehe ich`)
 		resp.Choices[0].FinishReason = openai.FinishReasonLength
+		resp.Usage.CompletionTokensDetails = &openai.CompletionTokensDetails{ReasoningTokens: 7}
 		return resp
 	}
 	castID := e.cast(t)
@@ -463,8 +475,8 @@ func TestBeyondStuhkreisCutAnswer(t *testing.T) {
 	if len(requests) != 2 {
 		t.Fatalf("%d model calls, want one and one retry", len(requests))
 	}
-	if requests[0].MaxTokens != beyondStuhkreisTokens || requests[1].MaxTokens != beyondStuhkreisRetryTokens {
-		t.Fatalf("token budgets = %d and %d, want %d and %d", requests[0].MaxTokens, requests[1].MaxTokens, beyondStuhkreisTokens, beyondStuhkreisRetryTokens)
+	if requests[0].MaxTokens != beyondStuhkreisTokens || requests[1].MaxTokens != llm.ConservativeOutputTokens {
+		t.Fatalf("token budgets = %d and %d, want %d and %d", requests[0].MaxTokens, requests[1].MaxTokens, beyondStuhkreisTokens, llm.ConservativeOutputTokens)
 	}
 	if requests[1].ResponseFormat == nil || requests[1].ResponseFormat.Type != openai.ChatCompletionResponseFormatTypeJSONSchema {
 		t.Fatalf("the retry after a cut answer must keep the strict schema: %+v", requests[1].ResponseFormat)
@@ -475,7 +487,7 @@ func TestBeyondStuhkreisCutAnswer(t *testing.T) {
 	if strings.Contains(requests[0].Messages[1].Content, stuhkreis.RetryReminder) {
 		t.Fatal("the first call must not carry the reminder")
 	}
-	for _, want := range []string{"code=cut", "attempt=1", "attempt=2", "tokens=" + strconv.Itoa(beyondStuhkreisRetryTokens)} {
+	for _, want := range []string{"code=cut", "attempt=1", "attempt=2", "tokens=" + strconv.Itoa(llm.ConservativeOutputTokens), "reasoning_tokens=7"} {
 		if !strings.Contains(log.String(), want) {
 			t.Errorf("the log lacks %q:\n%s", want, log.String())
 		}
@@ -485,6 +497,7 @@ func TestBeyondStuhkreisCutAnswer(t *testing.T) {
 // The retry after a cut answer saves the discussion: the run goes on with the next contribution.
 func TestBeyondStuhkreisRetriesACutAnswer(t *testing.T) {
 	e := beyondFixture(t)
+	e.s.Cfg.LLM.StructuredOutputs = false
 	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
 		if len(e.fake.seen()) == 1 { // only the first call of the run is cut off
 			resp := beyondTextAnswer(`{"message":"Das sehe ich`)
@@ -499,8 +512,14 @@ func TestBeyondStuhkreisRetriesACutAnswer(t *testing.T) {
 	if ans.Status != beyond.StatusFinished || ans.Reason != beyond.ReasonLimit {
 		t.Fatalf("run = %+v", ans)
 	}
-	if calls := len(e.fake.seen()); calls != 5 { // four contributions, one of them with a retry
-		t.Fatalf("%d model calls, want 5", calls)
+	requests := e.fake.seen()
+	if len(requests) != 5 { // four contributions, one of them with a retry
+		t.Fatalf("%d model calls, want 5", len(requests))
+	}
+	for _, req := range requests {
+		if req.ResponseFormat != nil {
+			t.Fatal("an app prompt and parse fallback should work without provider JSON mode")
+		}
 	}
 	turns := 0
 	for _, ev := range ans.Events {
@@ -510,6 +529,111 @@ func TestBeyondStuhkreisRetriesACutAnswer(t *testing.T) {
 	}
 	if turns != 4 {
 		t.Fatalf("%d contributions, want 4", turns)
+	}
+}
+
+func TestBeyondStuhkreisReasoningBudgetOnWire(t *testing.T) {
+	e := beyondFixture(t)
+	beyondLLMOverride = nil
+	var mu sync.Mutex
+	var requests []openai.ChatCompletionRequest
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req openai.ChatCompletionRequest
+		if r.URL.Path != "/v1/chat/completions" || json.NewDecoder(r.Body).Decode(&req) != nil {
+			http.Error(w, "unexpected request", http.StatusBadRequest)
+			return
+		}
+		mu.Lock()
+		requests = append(requests, req)
+		call := len(requests)
+		mu.Unlock()
+		resp := beyondTextAnswer(beyondReply)
+		if call == 6 {
+			resp = beyondTextAnswer("")
+			resp.Choices[0].FinishReason = openai.FinishReasonLength
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(resp); err != nil {
+			t.Errorf("write response: %v", err)
+		}
+	}))
+	t.Cleanup(provider.Close)
+	const cap = 12288
+	auto := false
+	e.s.Cfg.Beyond.Provider = "beyond-test"
+	e.s.Cfg.Providers = []config.ProviderEntry{{
+		ID: "beyond-test", Type: "openai", Model: openai.GPT5Mini, BaseURL: provider.URL + "/v1",
+		APIKey: "fixture", ContextWindow: 32768, MaxOutputTokens: cap,
+		Capabilities: config.ProviderCapabilities{Auto: &auto, StructuredOutputs: true},
+	}}
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"1","locale":"de","max_turns":7}`)
+	ans := e.waitRun(t, runID)
+	turns, _ := ans.Snapshot["turns"].([]any)
+	if ans.Status != beyond.StatusFinished || ans.Reason != beyond.ReasonLimit || len(turns) != 7 {
+		t.Fatalf("run ended with %s/%s and %d contributions", ans.Status, ans.Reason, len(turns))
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(requests) != 8 {
+		t.Fatalf("%d provider calls, want 7 turns and 1 retry", len(requests))
+	}
+	for i, req := range requests {
+		want := llm.ReasoningOutputTokens
+		if i == 6 {
+			want = cap
+		}
+		if req.MaxCompletionTokens != want || req.MaxTokens != 0 || req.ReasoningEffort != openai.ReasoningEffortLow {
+			t.Fatalf("provider call %d: cap %d/%d and effort %q, want %d/%q", i+1, req.MaxTokens, req.MaxCompletionTokens, req.ReasoningEffort, want, openai.ReasoningEffortLow)
+		}
+		if len(req.Messages) != 2 || len(req.Tools) != 0 || len(req.Functions) != 0 {
+			t.Fatalf("provider call %d received extra messages or tools", i+1)
+		}
+	}
+	if requests[5].Messages[0].Content != requests[6].Messages[0].Content {
+		t.Fatal("the speaker's role changed on retry")
+	}
+}
+
+func TestBeyondStuhkreisSkipsRetryAtOutputCap(t *testing.T) {
+	e := beyondFixture(t)
+	var log bytes.Buffer
+	e.s.Logger = slog.New(slog.NewTextHandler(&log, nil))
+	e.s.Cfg.Beyond.MaxCallsPerDay = 1
+	e.s.Cfg.LLM.Provider = "test"
+	e.s.Cfg.LLM.ProviderType = "openai"
+	e.s.Cfg.Providers = []config.ProviderEntry{{ID: "test", Type: "openai", Model: e.s.Cfg.LLM.Model, MaxOutputTokens: 1024}}
+	e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+		resp := beyondTextAnswer("")
+		resp.Choices[0].FinishReason = openai.FinishReasonLength
+		return resp
+	}
+	castID := e.cast(t)
+	runID := e.startStuhkreis(t, `{"cast_id":"`+castID+`","topic_id":"2","locale":"de"}`)
+	ans := e.waitRun(t, runID)
+	requests := e.fake.seen()
+	if ans.Status != beyond.StatusFailed || ans.Reason != beyond.ReasonCut || len(requests) != 1 || requests[0].MaxTokens != 1024 {
+		t.Fatalf("run ended with %s/%s after %d calls", ans.Status, ans.Reason, len(requests))
+	}
+	if !strings.Contains(log.String(), "tokens=1024") || strings.Contains(log.String(), "attempt=2") {
+		t.Fatalf("unexpected call log: %s", log.String())
+	}
+}
+
+func TestBeyondCutRetryChecksFinalProviderLimit(t *testing.T) {
+	client := &beyondFakeLLM{}
+	route := llm.ModelRoute{Model: "main-model", ContextWindowOverride: 32768, MaxOutputTokensOverride: 1024}
+	// Simulate older limits at planning time and a smaller cap when CompleteChat admits the call.
+	rt := &beyondRoute{ChatClient: client, limits: llm.ModelLimits{Route: route, ContextWindow: 32768, MaxOutputTokens: 4096}}
+	request := openai.ChatCompletionRequest{Model: route.Model}
+	s := &Server{}
+	_, err := s.beyondSend(context.Background(), rt, request, beyondStuhkreisTokens, beyondRetry{expand: true, afterCut: 1024})
+	if !errors.Is(err, errBeyondSameCap) || len(client.seen()) != 0 {
+		t.Fatalf("expected the final cap to prevent a duplicate attempt, got %v", err)
+	}
+	_, err = s.beyondSend(context.Background(), rt, request, beyondStuhkreisTokens, beyondRetry{expand: true, afterCut: 600})
+	if err != nil || rt.output.limit != 1024 || len(client.seen()) != 1 {
+		t.Fatalf("expected one send at the final cap, got %d calls with cap %d and error %v", len(client.seen()), rt.output.limit, err)
 	}
 }
 
@@ -560,7 +684,7 @@ func TestBeyondCallReasons(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := e.s.ConfigSnapshot()
-	meta := beyondCallMeta{run: "run", kind: beyond.KindStuhkreis, step: 1, attempt: 1, tokens: beyondStuhkreisTokens}
+	meta := beyondCallMeta{run: "run", kind: beyond.KindStuhkreis, step: 1, attempt: 1}
 	providerErr := errors.New("the provider is down")
 	for _, tc := range []struct {
 		err      error
@@ -570,12 +694,13 @@ func TestBeyondCallReasons(t *testing.T) {
 		{errBeyondWithheld, beyond.ReasonWithheld, false},
 		{errBeyondContext, beyond.ReasonContext, false},
 		{errBeyondCut, beyond.ReasonCut, true},
+		{errBeyondSameCap, beyond.ReasonCut, false},
 		{errBeyondBad, beyond.ReasonUnusable, true},
 		{errBeyondBudget, beyond.ReasonBudget, false},
 		{providerErr, beyond.ReasonProvider, true},
 	} {
 		before := rt.counter().Left(cfg.Beyond.MaxCallsPerDay)
-		reason, callErr := e.s.beyondCall(context.Background(), rt, cfg, meta, func(context.Context, *beyondRoute) error { return tc.err })
+		reason, callErr := e.s.beyondCall(context.Background(), rt, cfg, &meta, func(context.Context, *beyondRoute) error { return tc.err })
 		if reason != tc.reason || !errors.Is(callErr, tc.err) {
 			t.Fatalf("%v: reason = %q, error = %v, want %q", tc.err, reason, callErr, tc.reason)
 		}
@@ -585,7 +710,7 @@ func TestBeyondCallReasons(t *testing.T) {
 	}
 	for _, want := range []string{
 		"code=withheld", "code=context", "code=cut", "code=unusable", "code=budget", "code=provider",
-		"attempt=1", "tokens=" + strconv.Itoa(beyondStuhkreisTokens),
+		"attempt=1",
 	} {
 		if !strings.Contains(log.String(), want) {
 			t.Errorf("the log lacks %q:\n%s", want, log.String())
@@ -649,6 +774,48 @@ func TestBeyondRobinsonRun(t *testing.T) {
 	}
 	if !strings.Contains(requests[0].Messages[0].Content, "Du bist alleine auf einer einsamen Insel und musst überleben.") {
 		t.Fatalf("system prompt = %q", requests[0].Messages[0].Content)
+	}
+	if system := requests[0].Messages[0].Content; !strings.Contains(system, beyondPersonaBody(e.s.Cfg, "servant")) ||
+		!strings.Contains(system, beyondPersonaTraits(e.s.Cfg, "servant")) {
+		t.Fatal("Robinson did not send the castaway's full profile and tendencies")
+	}
+}
+
+func TestBeyondRobinsonCutAnswer(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		recovery bool
+	}{{"retry_also_cut", false}, {"retry_succeeds", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := beyondFixture(t)
+			e.s.Cfg.Beyond.Robinson.MaxSteps = 10
+			e.fake.respond = func(openai.ChatCompletionRequest) openai.ChatCompletionResponse {
+				resp := beyondToolAnswer("Ich schaue mich um.", "look", `{"radius":4}`)
+				if !tc.recovery || len(e.fake.seen()) == 1 {
+					resp.Choices[0].FinishReason = openai.FinishReasonLength
+				}
+				return resp
+			}
+			runID := e.startRobinson(t, `{"locale":"de","persona":"servant","seed":7}`)
+			ans := e.waitRun(t, runID)
+			wantStatus, wantReason, wantActions, wantCalls := beyond.StatusFailed, beyond.ReasonCut, 0, 2
+			if tc.recovery {
+				wantStatus, wantReason, wantActions, wantCalls = beyond.StatusFinished, beyond.ReasonLimit, 10, 11
+			}
+			actions := 0
+			for _, ev := range ans.Events {
+				if ev.Type == "action" {
+					actions++
+				}
+			}
+			requests := e.fake.seen()
+			if ans.Status != wantStatus || ans.Reason != wantReason || actions != wantActions || len(requests) != wantCalls {
+				t.Fatalf("run ended with %s/%s, %d actions and %d calls", ans.Status, ans.Reason, actions, len(requests))
+			}
+			if requests[0].MaxTokens != beyondRobinsonTokens || requests[1].MaxTokens <= requests[0].MaxTokens {
+				t.Fatalf("token budgets = %d and %d", requests[0].MaxTokens, requests[1].MaxTokens)
+			}
+		})
 	}
 }
 

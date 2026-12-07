@@ -100,6 +100,13 @@ func CompleteChat(ctx context.Context, client llm.ChatClient, request openai.Cha
 	return response, callErr
 }
 
+// CompletionOutputRoom lets an auxiliary app fit its requested allowance before
+// calling CompleteChat, which still enforces the final budget.
+func CompletionOutputRoom(ctx context.Context, request openai.ChatCompletionRequest, limits llm.ModelLimits, count TokenCounter) int {
+	const protocolSafety = 256
+	return max(0, min(limits.MaxOutputTokens, limits.ContextWindow-completionInputEstimate(ctx, request, count)-protocolSafety))
+}
+
 func completionInputEstimate(ctx context.Context, request openai.ChatCompletionRequest, count TokenCounter) int {
 	total := 3
 	for _, message := range request.Messages {

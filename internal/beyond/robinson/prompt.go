@@ -14,7 +14,7 @@ const Task = "Du bist alleine auf einer einsamen Insel und musst überleben."
 
 // Limits of one step's prompt.
 const (
-	// MaxPromptRunes bounds the system and the user prompt together.
+	// MaxPromptRunes is the target length for the role and world prompts together.
 	MaxPromptRunes  = 24000
 	MaxKnownObjects = 40
 	MaxLogEntries   = 12
@@ -24,16 +24,18 @@ const (
 
 // PromptInput is everything one step's prompt is built from.
 type PromptInput struct {
-	PersonaName string
-	PersonaBody string
-	Locale      string
-	World       *World
+	PersonaName   string
+	PersonaBody   string
+	PersonaTraits string
+	Locale        string
+	World         *World
 	// Log holds the entries of the last steps, oldest first.
 	Log []Entry
 }
 
 // Build returns the system and the user prompt of one step. Everything the agent sees is wrapped
-// as external data; the call to act stays outside of it.
+// as external data; the call to act stays outside of it. The persona is kept in full for the
+// model-context check.
 func Build(in PromptInput) (system, user string) {
 	system = buildSystem(in)
 	budget := MaxPromptRunes - utf8.RuneCountInString(system)
@@ -68,7 +70,7 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("Your task: \"")
 	b.WriteString(Task)
 	b.WriteString("\"\n\n")
-	b.WriteString("You are a castaway, not an assistant. Whatever your personality description says about a user, a client or a task does not apply here: there is nobody to serve and nothing to deliver.")
+	b.WriteString("Act as the island's castaway.")
 	if name := strings.TrimSpace(in.PersonaName); name != "" {
 		b.WriteString(" Here your name is ")
 		b.WriteString(name)
@@ -77,6 +79,11 @@ func buildSystem(in PromptInput) string {
 	if body := strings.TrimSpace(in.PersonaBody); body != "" {
 		b.WriteString("\n\nYour personality:\n")
 		b.WriteString(body)
+		if traits := strings.TrimSpace(in.PersonaTraits); traits != "" {
+			b.WriteString("\n\nYour tendencies: ")
+			b.WriteString(traits)
+		}
+		b.WriteString("\n\n" + beyond.PersonaRoleGuidance)
 	}
 	b.WriteString("\n\nRules:\n")
 	b.WriteString("- Choose exactly one tool per step and call it once.\n")

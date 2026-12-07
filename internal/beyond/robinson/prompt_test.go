@@ -18,13 +18,16 @@ func samplePromptInput(t *testing.T) PromptInput {
 		{Step: 1, Tool: ToolLook, Args: Args{Radius: intp(5)}, OK: true, Minutes: LookMinutes, Facts: []Fact{{Kind: FactSeen, Object: o.ID, Type: TypeStick, X: intp(o.X), Y: intp(o.Y)}}},
 		{Step: 2, Tool: ToolWalkTo, Args: Args{X: intp(9), Y: intp(9)}, OK: false, Error: ErrUnreachable},
 	}
-	return PromptInput{PersonaName: "Butler", PersonaBody: "A butler of few words.", Locale: "de", World: w, Log: log}
+	return PromptInput{
+		PersonaName: "Butler", PersonaBody: "A butler of few words. He is quietly devoted and never flatters.",
+		PersonaTraits: "conflict response submissive, empathy bias 2.0, volatility 0.8", Locale: "de", World: w, Log: log,
+	}
 }
 
 func TestBuildPromptCarriesTaskMapAndState(t *testing.T) {
 	in := samplePromptInput(t)
 	system, user := Build(in)
-	for _, want := range []string{Task, "German", "Butler", "A butler of few words.", "exactly one tool"} {
+	for _, want := range []string{Task, "German", "Butler", in.PersonaBody, in.PersonaTraits, "exactly one tool", "The experiment defines your actual role"} {
 		if !strings.Contains(system, want) {
 			t.Fatalf("the system prompt does not contain %q", want)
 		}

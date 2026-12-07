@@ -9,12 +9,12 @@ import (
 	"aurago/internal/security"
 )
 
-// MaxPromptRunes bounds the system and the user prompt of one turn together.
+// MaxPromptRunes is the target length for the role and discussion prompts together.
 const MaxPromptRunes = 24000
 
 // RetryReminder closes the user prompt of a retried call. It is fixed text: no model answer ever flows back
 // into a prompt.
-const RetryReminder = "Your previous answer could not be used. Answer again with the single JSON object and nothing else: no reasoning, no commentary, no markdown, and at most 70 words in the message."
+const RetryReminder = "Return only the JSON object. Start with { and end with }. Put your reply in message, use at most 70 words, and omit commentary and markdown."
 
 // minUserRunes is the room the user prompt keeps even when the personality text is very long.
 const minUserRunes = 600
@@ -44,8 +44,8 @@ type PromptInput struct {
 	Retry bool
 }
 
-// Build returns the system and the user prompt of one turn. Together they never exceed
-// MaxPromptRunes: older contributions are shortened first and dropped only when that is not enough.
+// Build returns the system and user prompts for one turn. Contributions are shortened and dropped
+// to fit the target while preserving the full speaking persona for the model-context check.
 // Everything that comes from outside the app (the topic text and the model contributions) is
 // isolated as external data. With Retry the user prompt ends with RetryReminder.
 func Build(in PromptInput) (system, user string) {
@@ -60,7 +60,7 @@ func Build(in PromptInput) (system, user string) {
 func buildSystem(in PromptInput) string {
 	var b strings.Builder
 	b.WriteString("You are taking part in a Stuhkreis: four chairs, four personalities, one topic.\n")
-	b.WriteString("You are a participant, not an assistant. Whatever your personality description says about a user, a client or a task does not apply here: there is nobody to serve and nothing to deliver. Here your name is ")
+	b.WriteString("Speak as a participant in the discussion. Here your name is ")
 	b.WriteString(in.Speaker.Name)
 	b.WriteString(".\n\nYour personality:\n")
 	b.WriteString(strings.TrimSpace(in.Speaker.Body))
@@ -68,6 +68,7 @@ func buildSystem(in PromptInput) string {
 		b.WriteString("\n\nYour tendencies: ")
 		b.WriteString(traits)
 	}
+	b.WriteString("\n\n" + beyond.PersonaRoleGuidance)
 	b.WriteString("\n\nRules:\n")
 	b.WriteString("- Write in ")
 	b.WriteString(LanguageName(in.Locale))

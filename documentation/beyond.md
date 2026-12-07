@@ -68,23 +68,25 @@ possible.
 4. **Tempo** (1×, 2×, 4×) sets how fast a contribution is typed out.
 5. **Stopp** ends the discussion at once; the transcript stays visible.
 
-Every contribution is one model call with the full personality text of the
-speaker as system prompt. Seat 0 opens; after that the person addressed by the
-last contribution speaks, otherwise the next seat. Nobody speaks twice in a
-row. The model answers in strict JSON (message, mood, addressed) and gets one
-retry per contribution:
+Each contribution starts with one model call. The speaker's full personality
+text and tendencies shape the role. Beyond supplies the discussion, the output
+rules and the speaker's name. Seat 0 opens. After that the addressed person
+speaks, or the next seat if there is no valid address. The model returns a JSON
+object with `message`, `mood` and `addressed`. It can get one retry per
+contribution.
 
 | First answer | Retry |
 | --- | --- |
-| Does not fit the form | Without the strict schema, same answer budget |
-| Cut off at the token limit | Strict schema, twice the answer budget |
-| Nothing usable in it | Strict schema, twice the answer budget |
+| Does not fit the form | Plain JSON with a reminder and the usual allowance |
+| Cut off at the token limit | Larger allowance if the route has room for it |
+| Nothing usable in it | Reminder and a larger allowance when possible |
 
-A model that thinks pays its reasoning from the answer budget, so the first
-attempt asks for 1200 tokens and the retry for 2400. A second failure ends the
-run with the reason of the last call: `invalid` (form), `cut` (token limit),
-`unusable` (nothing usable), `withheld` (security scan), `context` (prompt too
-long), `provider`, `budget`, `daily_limit` or `no_model`.
+Stuhkreis starts with an output allowance of 1,200 tokens. Reasoning routes
+start with a target of 8,192 because hidden reasoning shares that allowance.
+Both the model's output limit and its available context can lower the allowance.
+The operator log records the fitted limit and any reasoning usage the provider
+reports. The run ends when the retry fails or the cut answer has no room for
+a larger allowance.
 
 The discussion ends after `stuhkreis.max_turns` contributions, on **Stopp**, or
 when the model cannot be reached.
@@ -107,9 +109,13 @@ sand, grass, jungle, rock, cliffs and a fresh-water spring. Deep water and
 cliffs cannot be crossed; shallow water, jungle and rock take twice as long.
 Every object can be reached from the start beach.
 
-One step is one model call. The agent receives the map, the known objects, its
-vitals and the last log entries, and answers with a thought and at most one tool
-call; further tool calls of the same answer are ignored and reported as such.
+Each step starts with one model call. The castaway receives the full personality
+text and tendencies, the map, known objects, vitals and recent log entries.
+It answers with a thought and at most one tool call. Further tool calls in a
+complete answer are ignored and reported. The default allowance is 600 tokens,
+with the same reasoning and context rules as in Stuhkreis. A cut answer is
+discarded in full and can get one retry with a larger allowance. If recovery
+fails, the run ends with the token-limit message.
 
 ### Tools of the castaway
 
@@ -144,9 +150,8 @@ vitals are above 40. Night is 20:00–06:00. The run ends when health reaches 0.
 
 ## Costs, limits and safety
 
-- Every contribution and every step is one model call that counts against the
-  AuraGo budget (category `beyond`) and the daily limit; a retried contribution
-  is a second call.
+- Contributions, steps and their retries count against the AuraGo budget
+  (category `beyond`) and the daily limit.
 - At most `max_parallel_runs` runs run at the same time; a further start is
   refused as "busy".
 - The castaway can only use the tools of the table. AuraGo's own tools are not
@@ -166,7 +171,7 @@ vitals are above 40. Night is 20:00–06:00. The run ends when health reaches 0.
 | A start is refused as "busy" | `max_parallel_runs` is reached | Stop a running experiment or raise the limit |
 | Robinson ends at once with "no tools" | The selected model cannot call tools | Pick a model with tool calling |
 | The discussion ends with "invalid" | The model did not answer in the required form twice | Try another model |
-| The discussion ends with "cut" | The model needed more answer tokens than the budget holds, twice — a thinking model pays its reasoning from it | Try a model that thinks less |
+| The experiment ends with "cut" | The output reached the token limit, and the retry either reached its limit or could not increase the allowance | Check the fitted limit and reported reasoning usage. A model with lower reasoning demand can leave more room for the reply |
 | The discussion ends with "unusable" | The model answered with nothing the experiment can use, twice | Try another model |
 | The discussion ends with "withheld" | The security scan kept the prompt from the provider | Check the personality texts in `prompts/personalities/` |
 | The discussion ends with "context" | The prompt does not fit the context of the model | Pick a model with a larger context window |
