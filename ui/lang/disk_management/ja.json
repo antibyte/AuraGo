@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "保存したキーがホストサービスと一致しません。設定画面で確認してください。",
   "disk_management.title": "ディスクの管理",
   "disk_management.drives": "ドライブ",
   "disk_management.refresh": "更新",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "確認が必要です",
   "disk_management.disk_disabled": "デスクトップ設定でディスクの管理を有効にしてください。",
   "disk_management.disk_unsupported": "Linux と Windows のネイティブ環境で利用できます。",
-  "disk_management.disk_unavailable": "ホストのディスクサービスに接続できません。",
-  "disk_management.disk_pairing": "ホストサービスのペアリングトークンを保管庫に追加してください。",
+  "disk_management.disk_unavailable": "ディスクサービスに接続できません。AuraGo サーバーでインストールまたは起動してください。",
+  "disk_management.disk_pairing": "ホストサービスに接続できます。設定画面でペアリングキーを保存してください。",
   "disk_management.disk_protected": "このボリュームまたは操作は保護されています。",
   "disk_management.disk_readonly": "デスクトップは読み取り専用です。",
   "disk_management.disk_invalid": "マウント先と設定を確認してください。",

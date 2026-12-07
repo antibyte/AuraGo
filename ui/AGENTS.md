@@ -340,7 +340,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
 
 ## Local Contracts
 
-- Disk Management uses the Desktop app loader and `lang/disk_management`. The File Manager keeps `host_volume` mount IDs in tabs and favorites and refreshes source permissions on the mount-change event. Verify `TestDesktopDiskManagementBrowser` and the existing cloud-storage smokes.
+- Disk Management uses the Desktop app loader and `lang/disk_management`. The Virtual Desktop Config section sends the masked pairing field to `/api/vault/secrets` and checks the saved state through the existing disk inventory endpoint. Keep the field outside the config draft. The File Manager keeps `host_volume` mount IDs in tabs and favorites and refreshes source permissions on the mount-change event. Verify `TestDesktopDiskManagementBrowser`, `TestDesktopDiskManagementTranslations` and the existing cloud-storage smokes.
 
 - SystemGuard loads its assets and the `lang/systemguard` locale on demand. The desktop app owns passive scan and Guardian event views. Follow `js/desktop/apps/AGENTS.md` for lifecycle and verification.
 - TurboFlash lazy-loads its own scripts, stylesheet and `lang/turboflash` dictionaries. Its Web Serial and WebUSB operations use the projected Desktop policy. See `js/desktop/apps/turboflash/AGENTS.md`.

@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "La clave guardada no coincide con la del servicio. Compruébala en la configuración.",
   "disk_management.title": "Administración de discos",
   "disk_management.drives": "Unidades",
   "disk_management.refresh": "Actualizar",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Requiere comprobación",
   "disk_management.disk_disabled": "Activa la administración de discos en la configuración del escritorio.",
   "disk_management.disk_unsupported": "Disponible en instalaciones nativas de Linux y Windows.",
-  "disk_management.disk_unavailable": "El servicio de discos del servidor no está disponible.",
-  "disk_management.disk_pairing": "Guarda en la bóveda el token de vinculación del servicio.",
+  "disk_management.disk_unavailable": "No se puede acceder al servicio de discos. Instálalo o inícialo en el servidor AuraGo.",
+  "disk_management.disk_pairing": "Se puede acceder al servicio anfitrión. Guarda su clave de vinculación en la configuración.",
   "disk_management.disk_protected": "Este volumen o esta acción están protegidos.",
   "disk_management.disk_readonly": "El escritorio es de solo lectura.",
   "disk_management.disk_invalid": "Comprueba el punto de montaje y la configuración.",

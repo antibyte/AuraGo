@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "Den lagrede nøkkelen stemmer ikke med vertstjenesten. Kontroller den i innstillingene.",
   "disk_management.title": "Diskbehandling",
   "disk_management.drives": "Stasjoner",
   "disk_management.refresh": "Oppdater",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Må kontrolleres",
   "disk_management.disk_disabled": "Slå på diskbehandling i skrivebordsinnstillingene.",
   "disk_management.disk_unsupported": "Tilgjengelig på native installasjoner av Linux og Windows.",
-  "disk_management.disk_unavailable": "Vertens disktjeneste er utilgjengelig.",
-  "disk_management.disk_pairing": "Legg vertstjenestens sammenkoblingsnøkkel i hvelvet.",
+  "disk_management.disk_unavailable": "Vertens disktjeneste kan ikke nås. Installer eller start den på AuraGo-serveren.",
+  "disk_management.disk_pairing": "Vertstjenesten kan nås. Lagre sammenkoblingsnøkkelen i innstillingene.",
   "disk_management.disk_protected": "Dette volumet eller denne handlingen er beskyttet.",
   "disk_management.disk_readonly": "Skrivebordet er skrivebeskyttet.",
   "disk_management.disk_invalid": "Kontroller monteringspunktet og innstillingene.",

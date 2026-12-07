@@ -6,10 +6,14 @@ access paths it created. On Windows, removing an AuraGo access path uses the
 volume mount manager. Use the operating system's eject function before removing
 a USB device.
 
-The app starts disabled. Prepare the optional disk service below, add its
-pairing token to the AuraGo Vault, then enable **Disk Management** in the
-Virtual Desktop configuration. Enable Desktop administration and use an
-authenticated session for remote access.
+The app starts disabled. Install and start the optional disk service in
+[Host setup](#host-setup). In **Configuration → Virtual Desktop**, turn on
+**Disk Management** and save the configuration. Enter the **Host service
+pairing key** and choose **Save key to Vault**. AuraGo clears the field and tests
+the connection after saving the key. Use **Check connection** to test again.
+The check reports whether the service is unreachable, needs a key or rejects
+the saved key. Enable Desktop administration and use an authenticated session
+for remote access.
 
 ## What you can do
 
@@ -50,11 +54,11 @@ AuraGo. Verify the signed manifest and the exact binary hash with the
 requires an OS administrator. Keep the executable, configuration and saved
 assignments under OS administrator ownership.
 
-Generate a random 32-byte value and encode it as 64 hex characters. Put the
-hex value in the AuraGo Vault under `desktop_disk_service_token`. Put the
-SHA-256 of that exact 64-character string, with no newline, in the host
-service configuration. Keep the token out of configuration exports, shell
-history and agent inputs.
+Generate a random 32-byte value and encode it as 64 hex characters. The
+**Save key to Vault** action stores that value under
+`desktop_disk_service_token`. Put the SHA-256 of that exact 64-character
+string, with no newline, in the host service configuration. Keep the token
+out of configuration exports, shell history and agent inputs.
 
 ### Linux (systemd)
 

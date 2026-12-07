@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "Den sparade nyckeln matchar inte värdtjänsten. Kontrollera den i inställningarna.",
   "disk_management.title": "Diskhantering",
   "disk_management.drives": "Enheter",
   "disk_management.refresh": "Uppdatera",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Kontroll krävs",
   "disk_management.disk_disabled": "Aktivera diskhantering i skrivbordsinställningarna.",
   "disk_management.disk_unsupported": "Tillgänglig vid nativ installation på Linux och Windows.",
-  "disk_management.disk_unavailable": "Värdens disktjänst är otillgänglig.",
-  "disk_management.disk_pairing": "Lägg värdtjänstens parkopplingsnyckel i valvet.",
+  "disk_management.disk_unavailable": "Värdens disktjänst kan inte nås. Installera eller starta den på AuraGo-servern.",
+  "disk_management.disk_pairing": "Värdtjänsten kan nås. Spara dess parkopplingsnyckel i inställningarna.",
   "disk_management.disk_protected": "Volymen eller åtgärden är skyddad.",
   "disk_management.disk_readonly": "Skrivbordet är skrivskyddat.",
   "disk_management.disk_invalid": "Kontrollera monteringspunkten och inställningarna.",

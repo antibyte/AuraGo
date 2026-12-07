@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "The saved key does not match the host service. Check the key in Configuration.",
   "disk_management.title": "Disk Management",
   "disk_management.drives": "Drives",
   "disk_management.refresh": "Refresh",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Check required",
   "disk_management.disk_disabled": "Enable Disk Management in the Desktop configuration.",
   "disk_management.disk_unsupported": "Available on native Linux and Windows installations.",
-  "disk_management.disk_unavailable": "The host disk service is unavailable.",
-  "disk_management.disk_pairing": "Add the host service pairing token to the Vault.",
+  "disk_management.disk_unavailable": "The host disk service is unreachable. Install or start it on the AuraGo server.",
+  "disk_management.disk_pairing": "The host service is reachable. Save its pairing key in Configuration.",
   "disk_management.disk_protected": "This volume or action is protected.",
   "disk_management.disk_readonly": "The Desktop is read-only.",
   "disk_management.disk_invalid": "Check the mount point and the settings.",

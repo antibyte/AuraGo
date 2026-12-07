@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "सहेजी गई कुंजी होस्ट सेवा की कुंजी से मेल नहीं खाती। सेटिंग में उसे जाँचें।",
   "disk_management.title": "डिस्क प्रबंधन",
   "disk_management.drives": "ड्राइव",
   "disk_management.refresh": "रीफ़्रेश करें",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "जाँच आवश्यक है",
   "disk_management.disk_disabled": "डेस्कटॉप सेटिंग में डिस्क प्रबंधन चालू करें।",
   "disk_management.disk_unsupported": "नेटिव Linux और Windows इंस्टॉलेशन पर उपलब्ध है।",
-  "disk_management.disk_unavailable": "होस्ट की डिस्क सेवा उपलब्ध नहीं है।",
-  "disk_management.disk_pairing": "होस्ट सेवा का पेयरिंग टोकन वॉल्ट में जोड़ें।",
+  "disk_management.disk_unavailable": "होस्ट की डिस्क सेवा से संपर्क नहीं हो रहा है। उसे AuraGo सर्वर पर इंस्टॉल या शुरू करें।",
+  "disk_management.disk_pairing": "होस्ट सेवा से संपर्क हो रहा है। उसकी पेयरिंग कुंजी सेटिंग में सहेजें।",
   "disk_management.disk_protected": "यह वॉल्यूम या कार्रवाई सुरक्षित है।",
   "disk_management.disk_readonly": "डेस्कटॉप केवल पढ़ने के लिए है।",
   "disk_management.disk_invalid": "माउंट पॉइंट और सेटिंग जाँचें।",

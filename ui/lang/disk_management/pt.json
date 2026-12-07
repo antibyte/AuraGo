@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "A chave guardada não corresponde ao serviço do anfitrião. Verifica-a nas definições.",
   "disk_management.title": "Gestão de discos",
   "disk_management.drives": "Unidades",
   "disk_management.refresh": "Atualizar",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Requer verificação",
   "disk_management.disk_disabled": "Ativa a gestão de discos na configuração do ambiente de trabalho.",
   "disk_management.disk_unsupported": "Disponível em instalações nativas no Linux e no Windows.",
-  "disk_management.disk_unavailable": "O serviço de discos do anfitrião está indisponível.",
-  "disk_management.disk_pairing": "Adiciona ao cofre o token de emparelhamento do serviço.",
+  "disk_management.disk_unavailable": "O serviço de discos está inacessível. Instala-o ou inicia-o no servidor AuraGo.",
+  "disk_management.disk_pairing": "O serviço do anfitrião está acessível. Guarda a respetiva chave de emparelhamento nas definições.",
   "disk_management.disk_protected": "Este volume ou operação está protegido.",
   "disk_management.disk_readonly": "O ambiente de trabalho está em modo só de leitura.",
   "disk_management.disk_invalid": "Verifica o ponto de montagem e as definições.",

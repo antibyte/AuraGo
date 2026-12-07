@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "Το αποθηκευμένο κλειδί δεν ταιριάζει στην υπηρεσία. Ελέγξτε το στις ρυθμίσεις.",
   "disk_management.title": "Διαχείριση δίσκων",
   "disk_management.drives": "Μονάδες",
   "disk_management.refresh": "Ανανέωση",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Απαιτείται έλεγχος",
   "disk_management.disk_disabled": "Ενεργοποίησε τη διαχείριση δίσκων στις ρυθμίσεις της επιφάνειας εργασίας.",
   "disk_management.disk_unsupported": "Διαθέσιμο σε εγγενείς εγκαταστάσεις Linux και Windows.",
-  "disk_management.disk_unavailable": "Η υπηρεσία δίσκων του κεντρικού υπολογιστή δεν είναι διαθέσιμη.",
-  "disk_management.disk_pairing": "Πρόσθεσε το κλειδί σύζευξης της υπηρεσίας στο θησαυροφυλάκιο.",
+  "disk_management.disk_unavailable": "Δεν είναι δυνατή η πρόσβαση στην υπηρεσία δίσκων. Εγκαταστήστε την ή εκκινήστε την στον διακομιστή AuraGo.",
+  "disk_management.disk_pairing": "Η υπηρεσία είναι προσβάσιμη. Αποθηκεύστε το κλειδί σύζευξής της στις ρυθμίσεις.",
   "disk_management.disk_protected": "Αυτός ο τόμος ή η ενέργεια προστατεύεται.",
   "disk_management.disk_readonly": "Η επιφάνεια εργασίας είναι μόνο για ανάγνωση.",
   "disk_management.disk_invalid": "Έλεγξε το σημείο προσάρτησης και τις ρυθμίσεις.",

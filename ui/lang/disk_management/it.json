@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "La chiave salvata non corrisponde al servizio host. Controllala nelle impostazioni.",
   "disk_management.title": "Gestione dischi",
   "disk_management.drives": "Unità",
   "disk_management.refresh": "Aggiorna",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Verifica richiesta",
   "disk_management.disk_disabled": "Attiva Gestione dischi nelle impostazioni del desktop.",
   "disk_management.disk_unsupported": "Disponibile nelle installazioni native su Linux e Windows.",
-  "disk_management.disk_unavailable": "Il servizio dischi dell’host non è disponibile.",
-  "disk_management.disk_pairing": "Aggiungi al vault il token di associazione del servizio host.",
+  "disk_management.disk_unavailable": "Il servizio dischi non è raggiungibile. Installalo o avvialo sul server AuraGo.",
+  "disk_management.disk_pairing": "Il servizio host è raggiungibile. Salva la sua chiave di associazione nelle impostazioni.",
   "disk_management.disk_protected": "Questo volume o questa azione è protetto.",
   "disk_management.disk_readonly": "Il desktop è in sola lettura.",
   "disk_management.disk_invalid": "Controlla il punto di montaggio e le impostazioni.",

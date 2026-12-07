@@ -17,6 +17,7 @@
         let selected = '';
         let busy = false;
         let editor = null;
+        let setupReason = '';
         let status = t('desktop.loading');
         let volumeRows = [];
 
@@ -100,8 +101,15 @@
                     ${canShare ? button('share', 'share', `data-path="${index}"`, writable && !busy) : ''}
                 </div>`;
             }).join('');
+            const showSetup = !inventory && !busy && status;
+            const canConfigure = ['disk_disabled', 'disk_unavailable', 'disk_pairing', 'disk_pairing_rejected'].includes(setupReason);
             host.innerHTML = `<section class="dm-window" aria-busy="${busy}">
-                <header class="dm-toolbar">${button('refresh', 'refresh', '', !busy)} <div role="status" aria-live="polite">${esc(status)}</div></header>
+                <header class="dm-toolbar">${button('refresh', 'refresh', '', !busy)}
+                    ${showSetup ? '' : `<div role="status" aria-live="polite">${esc(status)}</div>`}</header>
+                ${showSetup ? `<aside class="dm-setup">
+                    <p role="status">${esc(status)}</p>
+                    ${canConfigure ? `<a href="/config#virtual_desktop" target="_blank" rel="noopener">${esc(t('desktop.open_config'))}</a>` : ''}
+                </aside>` : ''}
                 ${inventory ? `<div class="dm-layout">
                     <nav class="dm-drives" aria-label="${text('drives')}">
                         ${(inventory.disks || []).map((disk, index) => `<section><div class="dm-disk-head">
@@ -144,7 +152,8 @@
                 selected = current?.[1] || '';
             }
             writable = data.writable === true;
-            status = data.reason ? label(data.reason) : writable ? '' : label('readonly');
+            setupReason = data.reason || '';
+            status = setupReason ? label(setupReason) : writable ? '' : label('readonly');
         }
 
         async function work(callback, mutation = false) {
@@ -165,6 +174,7 @@
                     const message = error.message || 'disk_unavailable';
                     const key = 'disk_management.' + message;
                     const translated = t(key);
+                    setupReason = translated && translated !== key ? message : 'disk_unavailable';
                     status = translated && translated !== key ? translated : label('disk_unavailable');
                 }
             } finally {

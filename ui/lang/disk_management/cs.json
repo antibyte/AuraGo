@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "Uložený klíč neodpovídá hostitelské službě. Zkontroluj ho v nastavení.",
   "disk_management.title": "Správa disků",
   "disk_management.drives": "Jednotky",
   "disk_management.refresh": "Obnovit",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Vyžaduje kontrolu",
   "disk_management.disk_disabled": "Zapni správu disků v nastavení plochy.",
   "disk_management.disk_unsupported": "K dispozici při nativní instalaci v Linuxu a Windows.",
-  "disk_management.disk_unavailable": "Hostitelská služba pro disky je nedostupná.",
-  "disk_management.disk_pairing": "Vlož párovací klíč hostitelské služby do trezoru.",
+  "disk_management.disk_unavailable": "Hostitelská služba pro disky je nedostupná. Nainstaluj ji nebo spusť na serveru AuraGo.",
+  "disk_management.disk_pairing": "Hostitelská služba je dostupná. Ulož její párovací klíč v nastavení.",
   "disk_management.disk_protected": "Tento svazek nebo akce jsou chráněné.",
   "disk_management.disk_readonly": "Plocha je pouze pro čtení.",
   "disk_management.disk_invalid": "Zkontroluj bod připojení a nastavení.",

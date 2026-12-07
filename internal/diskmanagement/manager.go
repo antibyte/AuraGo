@@ -40,6 +40,9 @@ const (
 	Busy        Failure = "disk_busy"
 	Unsupported Failure = "disk_unsupported"
 	Uncertain   Failure = "disk_uncertain"
+
+	PairingRequired Failure = "disk_pairing"
+	PairingRejected Failure = "disk_pairing_rejected"
 )
 
 type HostConfig struct {

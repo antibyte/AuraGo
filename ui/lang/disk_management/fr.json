@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "La clé enregistrée ne correspond pas au service hôte. Vérifie-la dans la configuration.",
   "disk_management.title": "Gestion des disques",
   "disk_management.drives": "Lecteurs",
   "disk_management.refresh": "Actualiser",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Vérification requise",
   "disk_management.disk_disabled": "Active la gestion des disques dans la configuration du bureau.",
   "disk_management.disk_unsupported": "Disponible dans les installations natives Linux et Windows.",
-  "disk_management.disk_unavailable": "Le service de disques de l’hôte est indisponible.",
-  "disk_management.disk_pairing": "Ajoute le jeton d’association du service au coffre.",
+  "disk_management.disk_unavailable": "Le service de disques est injoignable. Installe-le ou démarre-le sur le serveur AuraGo.",
+  "disk_management.disk_pairing": "Le service hôte est joignable. Enregistre sa clé d’association dans la configuration.",
   "disk_management.disk_protected": "Ce volume ou cette opération est protégé.",
   "disk_management.disk_readonly": "Le bureau est en lecture seule.",
   "disk_management.disk_invalid": "Vérifie le point de montage et les réglages.",

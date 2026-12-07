@@ -24,6 +24,17 @@
 }
 
 .dm-toolbar [role="status"] { overflow-wrap: anywhere; }
+.dm-setup {
+    margin: .85rem;
+    padding: .8rem 1rem;
+    background: var(--dm-panel);
+    border: 1px solid var(--dm-border);
+    border-radius: .45rem;
+    overflow: auto;
+}
+.dm-setup p { margin: 0; overflow-wrap: anywhere; }
+.dm-setup a { display: inline-block; margin-top: .65rem; color: var(--dm-accent); }
+.dm-setup a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .dm-layout { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 2fr); min-height: 0; flex: 1; }
 .dm-drives, .dm-detail { overflow: auto; padding: .8rem; }
 .dm-drives { background: var(--vd-mat-side, var(--dm-panel)); border-inline-end: 1px solid var(--dm-border); }

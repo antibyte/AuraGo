@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "Zapisany klucz nie pasuje do usługi hosta. Sprawdź go w ustawieniach.",
   "disk_management.title": "Zarządzanie dyskami",
   "disk_management.drives": "Dyski",
   "disk_management.refresh": "Odśwież",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Wymaga sprawdzenia",
   "disk_management.disk_disabled": "Włącz zarządzanie dyskami w ustawieniach pulpitu.",
   "disk_management.disk_unsupported": "Dostępne przy natywnych instalacjach na Linuksie i Windows.",
-  "disk_management.disk_unavailable": "Usługa dysków hosta jest niedostępna.",
-  "disk_management.disk_pairing": "Dodaj token parowania usługi do sejfu.",
+  "disk_management.disk_unavailable": "Usługa dysków hosta jest niedostępna. Zainstaluj ją lub uruchom na serwerze AuraGo.",
+  "disk_management.disk_pairing": "Usługa hosta jest dostępna. Zapisz jej klucz parowania w ustawieniach.",
   "disk_management.disk_protected": "Ten wolumin lub operacja są chronione.",
   "disk_management.disk_readonly": "Pulpit działa w trybie tylko do odczytu.",
   "disk_management.disk_invalid": "Sprawdź punkt montowania i ustawienia.",

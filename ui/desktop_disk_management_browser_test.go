@@ -24,7 +24,7 @@ func TestDesktopDiskManagementTranslations(t *testing.T) {
 			t.Fatal(err)
 		}
 		for key := range messages {
-			if strings.Contains(key, "disk_management") &&
+			if (strings.Contains(key, "disk_management") || strings.HasPrefix(key, "config.virtual_desktop.disk_")) &&
 				strings.Count(string(data), `"`+key+`":`) != 1 {
 				t.Errorf("%s: duplicate disk management key %s", name, key)
 			}
@@ -32,6 +32,7 @@ func TestDesktopDiskManagementTranslations(t *testing.T) {
 		return messages
 	}
 	base := load("lang/disk_management/en.json")
+	baseConfig := load("lang/config/virtual_desktop/en.json")
 	for _, locale := range locales {
 		app := load("lang/disk_management/" + locale + ".json")
 		for key := range base {
@@ -41,6 +42,11 @@ func TestDesktopDiskManagementTranslations(t *testing.T) {
 		}
 		shell := load("lang/desktop/" + locale + ".json")
 		config := load("lang/config/virtual_desktop/" + locale + ".json")
+		for key := range baseConfig {
+			if strings.HasPrefix(key, "config.virtual_desktop.disk_") && config[key] == "" {
+				t.Errorf("%s: missing %s", locale, key)
+			}
+		}
 		if shell["desktop.app_disk_management"] != app["disk_management.title"] ||
 			config["config.virtual_desktop.disk_management_enabled_label"] != app["disk_management.title"] ||
 			config["help.virtual_desktop.disk_management_enabled"] == "" {
@@ -57,6 +63,10 @@ func TestDesktopDiskManagementBrowser(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprint(w, diskManagementBrowserFixture)
 	})
+	mux.HandleFunc("/setup", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		fmt.Fprint(w, diskManagementConfigFixture)
+	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
 	browser := newSmokeBrowser(t)
@@ -71,6 +81,12 @@ func TestDesktopDiskManagementBrowser(t *testing.T) {
 			})
 		}
 	}
+	t.Run("config_setup", func(t *testing.T) {
+		page := browser.MustPage().Timeout(20 * time.Second)
+		defer page.Close()
+		page.MustNavigate(server.URL + "/setup").MustWaitLoad()
+		page.MustEval(diskManagementConfigChecks)
+	})
 }
 
 const diskManagementBrowserFixture = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -87,8 +103,11 @@ const volumes = [
   {id:'backup', name:'Backup USB', device:'/dev/sdb1', format:'exfat', size:1000000, supported:true, auto:true, paths:[]}
 ];
 let requested = 0;
+let diskReason = 'disk_unavailable';
+let diskLabels;
 window.fetch = async (url, opts = {}) => {
   if (!String(url).startsWith('/api/desktop/disk-management')) return network(url, opts);
+  if (diskReason) return Response.json({reason:diskReason, inventory:null, writable:false});
   if (opts.method === 'POST') {
     requested++;
     const data = JSON.parse(opts.body);
@@ -98,9 +117,10 @@ window.fetch = async (url, opts = {}) => {
   }
   return new Response(JSON.stringify({writable:true, inventory:{platform:'linux', mounts, disks:[{name:'SSD', size:500000, volumes:[volumes[0]]},{name:'USB',size:1000000,volumes:[volumes[1]]}]}}), {headers:{'Content-Type':'application/json'}});
 };
-window.setup = network('/lang/disk_management/en.json').then(r => r.json()).then(catalog => {
+window.setup = Promise.all(['/lang/disk_management/de.json', '/lang/desktop/de.json'].map(url => network(url).then(r => r.json()))).then(([app, shell]) => {
+  diskLabels = {...app, ...shell};
   const esc = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
-  DiskManagementApp.render(document.querySelector('#host'), 'disk-window', {esc, t:key=>catalog[key]||'Loading…', openVolume:id=>window.opened=id});
+  DiskManagementApp.render(document.querySelector('#host'), 'disk-window', {esc, t:key=>diskLabels[key]||key, openVolume:id=>window.opened=id});
 });
 </script>`
 
@@ -114,7 +134,23 @@ const diskManagementBrowserChecks = `async () => {
     }
     throw new Error('Missing ' + selector);
   };
+  for (const reason of ['disk_unavailable', 'disk_pairing', 'disk_pairing_rejected']) {
+    if (diskReason !== reason) {
+      diskReason = reason;
+      (await found('[data-action=refresh]')).click();
+    }
+    const message = await found('.dm-setup [role=status]');
+    if (message.textContent !== diskLabels['disk_management.' + reason]) throw new Error('Wrong setup message for ' + reason);
+    const link = await found('.dm-setup a');
+    if (link.getAttribute('href') !== '/config#virtual_desktop' || link.textContent !== diskLabels['desktop.open_config']) {
+      throw new Error('Missing configuration link');
+    }
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth) throw new Error('Setup overflows horizontally');
+  }
+  diskReason = '';
+  (await found('[data-action=refresh]')).click();
   (await found('[data-action=select][data-key="0/0"]')).click();
+  if (document.querySelector('.dm-setup')) throw new Error('Setup stayed visible after pairing');
   if (document.querySelector('[data-action=add]')) throw new Error('System mount control');
   (await found('[data-action=select][data-key="1/0"]')).click();
   (await found('[data-action=add]')).click();
@@ -129,4 +165,62 @@ const diskManagementBrowserChecks = `async () => {
   (await found('[data-action=unmount]')).click();
   await found('[data-action=mount]');
   if (requested !== 3) throw new Error('Duplicate or missing actions');
+}`
+
+const diskManagementConfigFixture = `<!doctype html><meta charset="utf-8">
+<div id="content"></div>
+<script src="/js/config/feedback.js"></script>
+<script src="/cfg/virtual_desktop.js"></script>
+<script>
+let sent;
+let writes = 0;
+let diskReason = 'disk_pairing';
+let vaultAcknowledges = true;
+const fixtureKey = 'aB'.repeat(32);
+const network = fetch;
+window.fetch = async (url, opts = {}) => {
+  if (url === '/api/vault/secrets' && opts.method === 'POST') {
+    writes++;
+    sent = JSON.parse(opts.body);
+    return vaultAcknowledges ? Response.json({status:'ok'}) : new Response('<html>Sign in</html>');
+  }
+  if (url === '/api/desktop/disk-management') {
+    return Response.json({reason:diskReason, inventory:diskReason ? null : {disks:[]}});
+  }
+  return network(url, opts);
+};
+window.setup = network('/lang/config/virtual_desktop/de.json').then(r => r.json()).then(labels => {
+  window.t = key => labels[key] || key;
+  window.escapeHtml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+  document.querySelector('#content').innerHTML = vdCfgDiskService();
+});
+</script>`
+
+const diskManagementConfigChecks = `async () => {
+  await window.setup;
+  const field = document.querySelector('#vd-disk-pairing-key');
+  const save = document.querySelector('#vd-disk-pairing-result');
+  const result = document.querySelector('#vd-disk-service-result');
+  const label = key => t('config.virtual_desktop.' + key);
+  if (field.type !== 'password' || field.value || field.hasAttribute('data-path')) throw new Error('Vault key must be write-only');
+  if (!document.querySelector('#vd-disk-pairing-help a[href$="#host-setup"]')) throw new Error('Missing host setup guide');
+  for (const reason of ['disk_disabled', 'disk_unsupported', 'disk_unavailable', 'disk_pairing', 'disk_pairing_rejected']) {
+    diskReason = reason;
+    await vdCfgCheckDiskService();
+    if (result.dataset.state !== 'warning' || result.textContent !== label(reason)) throw new Error('Wrong check result for ' + reason);
+  }
+  field.value = 'incorrect';
+  await vdCfgSaveDiskPairing();
+  if (writes || save.dataset.state !== 'error') throw new Error('Invalid key reached the Vault');
+  field.value = fixtureKey;
+  vaultAcknowledges = false;
+  await vdCfgSaveDiskPairing();
+  if (writes !== 1 || field.value !== fixtureKey || save.dataset.state !== 'error') throw new Error('Unconfirmed save looked successful');
+  vaultAcknowledges = true;
+  field.value = '  ' + fixtureKey + '  ';
+  diskReason = '';
+  await vdCfgSaveDiskPairing();
+  if (writes !== 2 || sent?.key !== 'desktop_disk_service_token' || sent.value !== fixtureKey) throw new Error('Wrong Vault write');
+  if (field.value || save.dataset.state !== 'success') throw new Error('Stored key remained visible or save failed');
+  if (result.dataset.state !== 'success' || result.textContent !== label('disk_service_connected')) throw new Error('Save did not verify the connection');
 }`

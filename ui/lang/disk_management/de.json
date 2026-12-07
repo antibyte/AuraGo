@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "Der gespeicherte Schlüssel passt nicht zum Host-Dienst. Prüfe ihn in der Konfiguration.",
   "disk_management.title": "Datenträgerverwaltung",
   "disk_management.drives": "Laufwerke",
   "disk_management.refresh": "Aktualisieren",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Prüfung nötig",
   "disk_management.disk_disabled": "Aktiviere die Datenträgerverwaltung in der Desktop-Konfiguration.",
   "disk_management.disk_unsupported": "Verfügbar bei nativen Installationen unter Linux und Windows.",
-  "disk_management.disk_unavailable": "Der Host-Dienst für Datenträger ist nicht erreichbar.",
-  "disk_management.disk_pairing": "Hinterlege den Kopplungsschlüssel des Host-Dienstes im Vault.",
+  "disk_management.disk_unavailable": "Der Host-Dienst ist nicht erreichbar. Richte ihn auf dem AuraGo-Server ein oder starte ihn dort.",
+  "disk_management.disk_pairing": "Der Host-Dienst ist erreichbar. Speichere seinen Kopplungsschlüssel in der Konfiguration.",
   "disk_management.disk_protected": "Dieses Volume oder diese Aktion ist geschützt.",
   "disk_management.disk_readonly": "Der Desktop ist schreibgeschützt.",
   "disk_management.disk_invalid": "Prüfe den Mountpunkt und die Einstellungen.",

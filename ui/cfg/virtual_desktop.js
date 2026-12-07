@@ -36,9 +36,10 @@ function renderVirtualDesktopSection(section) {
     html += '<div class="section-desc">' + section.desc + '</div>';
     html += vdCfgToggleRow('config.virtual_desktop.enabled_label', 'help.virtual_desktop.enabled', enabled, 'virtual_desktop.enabled', "vdCfgToggleEnabled(this)");
     html += vdCfgToggleRow('config.virtual_desktop.bookshelf_enabled_label', 'help.virtual_desktop.bookshelf_enabled', data.bookshelf_enabled === true, 'virtual_desktop.bookshelf_enabled');
-    html += vdCfgToggleRow('config.virtual_desktop.disk_management_enabled_label', 'help.virtual_desktop.disk_management_enabled', data.disk_management_enabled === true, 'virtual_desktop.disk_management_enabled');
     html += vdCfgField('config.virtual_desktop.bookshelf_converter_path_label', 'help.virtual_desktop.bookshelf_converter_path',
         '<input class="field-input" type="text" spellcheck="false" autocomplete="off" data-path="virtual_desktop.bookshelf_converter_path" value="' + escapeAttr(data.bookshelf_converter_path) + '">');
+    html += vdCfgToggleRow('config.virtual_desktop.disk_management_enabled_label', 'help.virtual_desktop.disk_management_enabled', data.disk_management_enabled === true, 'virtual_desktop.disk_management_enabled');
+    if (enabled) html += vdCfgDiskService();
     html += vdCfgHiddenToggle('tools.virtual_desktop.enabled', data.allow_agent_control === true);
 
     if (!enabled) {
@@ -114,6 +115,72 @@ function renderVirtualDesktopSection(section) {
     html += '</div>';
     document.getElementById('content').innerHTML = html;
     attachChangeListeners();
+}
+
+function vdCfgDiskService() {
+    const text = key => escapeHtml(t('config.virtual_desktop.' + key));
+    return `<section class="field-group">
+        <label class="field-label" for="vd-disk-pairing-key">${text('disk_service_key')}</label>
+        <div class="field-help" id="vd-disk-pairing-help">
+            ${text('disk_service_key_help')}
+            <a href="https://github.com/antibyte/AuraGo/blob/main/documentation/desktop-disk-management.md#host-setup" target="_blank" rel="noopener noreferrer">${text('disk_service_guide')}</a>
+        </div>
+        <input id="vd-disk-pairing-key" type="password" class="field-input" autocomplete="new-password" spellcheck="false" aria-describedby="vd-disk-pairing-help">
+        <div class="cfg-actions-row">
+            <button type="button" class="btn-save dc-test-btn" id="vd-disk-pairing-save" data-config-action-draft="false" onclick="vdCfgSaveDiskPairing()">${text('disk_service_save')}</button>
+            <button type="button" class="btn-save dc-test-btn" id="vd-disk-service-check" data-config-action-draft="false" onclick="vdCfgCheckDiskService()">${text('disk_service_check')}</button>
+        </div>
+        ${cfgActionResult.html('vd-disk-pairing-result')}
+        ${cfgActionResult.html('vd-disk-service-result')}
+    </section>`;
+}
+
+async function vdCfgSaveDiskPairing() {
+    const button = document.getElementById('vd-disk-pairing-save');
+    if (!button || button.disabled) return;
+    const input = document.getElementById('vd-disk-pairing-key');
+    const value = input.value.trim();
+    const target = document.getElementById('vd-disk-pairing-result');
+    if (!/^[0-9a-f]{64}$/i.test(value)) {
+        cfgActionResult.show(target, 'error', t('config.virtual_desktop.disk_service_key_help'));
+        input.focus();
+        return;
+    }
+    cfgActionResult.show('vd-disk-service-result', '', '');
+    const outcome = await cfgActionResult(button, () => fetch('/api/vault/secrets', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'desktop_disk_service_token', value })
+    }), {
+        target,
+        lock: '#vd-disk-service-check',
+        success: t('config.virtual_desktop.disk_service_saved'),
+        failure: t('config.virtual_desktop.disk_service_save_failed'),
+        interpret: outcome => ({ state: outcome.ok && outcome.body?.status === 'ok' ? 'success' : 'error', reason: '' })
+    });
+    if (!outcome.ok || !input.isConnected) return;
+    if (input.value.trim() === value) input.value = '';
+    await vdCfgCheckDiskService();
+}
+
+function vdCfgCheckDiskService() {
+    const button = document.getElementById('vd-disk-service-check');
+    if (!button || button.disabled) return;
+    const reasons = ['disk_disabled', 'disk_unsupported', 'disk_unavailable', 'disk_pairing', 'disk_pairing_rejected'];
+    return cfgActionResult(button, () => fetch('/api/desktop/disk-management', { credentials: 'same-origin', cache: 'no-store' }), {
+        target: document.getElementById('vd-disk-service-result'),
+        lock: '#vd-disk-pairing-save',
+        success: t('config.virtual_desktop.disk_service_connected'),
+        failure: t('config.integration_test.failure'),
+        interpret: outcome => {
+            if (outcome.state !== 'success') return { reason: '' };
+            const reason = outcome.body?.reason;
+            if (reasons.includes(reason)) {
+                return { state: 'warning', reason: t('config.virtual_desktop.' + reason) };
+            }
+            return outcome.body?.inventory ? { reason: '' } : { state: 'error', reason: '' };
+        }
+    });
 }
 
 function vdCfgHiddenToggle(path, enabled) {

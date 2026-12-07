@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "Den gemte nøgle passer ikke til værtstjenesten. Kontrollér den i indstillingerne.",
   "disk_management.title": "Diskhåndtering",
   "disk_management.drives": "Drev",
   "disk_management.refresh": "Opdater",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Kræver kontrol",
   "disk_management.disk_disabled": "Slå diskhåndtering til i skrivebordsindstillingerne.",
   "disk_management.disk_unsupported": "Tilgængelig på native Linux- og Windows-installationer.",
-  "disk_management.disk_unavailable": "Værtens disktjeneste er utilgængelig.",
-  "disk_management.disk_pairing": "Gem værtstjenestens parringsnøgle i boksen.",
+  "disk_management.disk_unavailable": "Værtens disktjeneste kan ikke nås. Installér eller start den på AuraGo-serveren.",
+  "disk_management.disk_pairing": "Værtstjenesten kan nås. Gem dens parringsnøgle i indstillingerne.",
   "disk_management.disk_protected": "Denne diskenhed eller handling er beskyttet.",
   "disk_management.disk_readonly": "Skrivebordet er skrivebeskyttet.",
   "disk_management.disk_invalid": "Kontrollér monteringspunkt og indstillinger.",

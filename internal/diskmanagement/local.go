@@ -143,12 +143,25 @@ var localHTTP = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
+// Reachable checks the verified local peer without sending a credential or
+// asking the service to enumerate drives.
+func Reachable(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	conn, err := dialLocal(ctx, "", "")
+	if err != nil {
+		return false
+	}
+	_ = conn.Close()
+	return true
+}
+
 func Call(ctx context.Context, token string, req Request) (Reply, error) {
 	if len(token) != 64 {
-		return Reply{}, Unavailable
+		return Reply{}, PairingRejected
 	}
 	if _, err := hex.DecodeString(token); err != nil {
-		return Reply{}, Unavailable
+		return Reply{}, PairingRejected
 	}
 	data, err := json.Marshal(req)
 	if err != nil {
@@ -165,6 +178,9 @@ func Call(ctx context.Context, token string, req Request) (Reply, error) {
 		return Reply{}, Unavailable
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusForbidden {
+		return Reply{}, PairingRejected
+	}
 	if res.StatusCode != http.StatusOK {
 		return Reply{}, Unavailable
 	}

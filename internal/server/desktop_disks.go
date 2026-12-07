@@ -99,8 +99,11 @@ func (s *Server) callDiskService(ctx context.Context, req diskmanagement.Request
 		return diskmanagement.Reply{}, diskmanagement.Unavailable
 	}
 	token, err := s.Vault.ReadSecret(diskmanagement.VaultKey)
-	if err != nil || len(token) != 64 {
-		return diskmanagement.Reply{}, diskmanagement.Failure("disk_pairing")
+	if err != nil || token == "" {
+		return diskmanagement.Reply{}, diskmanagement.PairingRequired
+	}
+	if len(token) != 64 {
+		return diskmanagement.Reply{}, diskmanagement.PairingRejected
 	}
 	security.RegisterSensitive(token)
 	return diskmanagement.Call(ctx, token, req)
@@ -124,6 +127,9 @@ func (s *Server) handleDesktopDisks(w http.ResponseWriter, r *http.Request) {
 			reply, err = s.callDiskService(r.Context(), diskmanagement.Request{Action: "snapshot"}, false)
 			if err != nil {
 				reason = diskDesktopCode(err)
+				if err == diskmanagement.PairingRequired && !diskmanagement.Reachable(r.Context()) {
+					reason = string(diskmanagement.Unavailable)
+				}
 			}
 		}
 		writeJSON(w, map[string]any{"inventory": reply.Snapshot, "reason": reason, "writable": reason == "" && writable})

@@ -1,4 +1,5 @@
 {
+  "disk_management.disk_pairing_rejected": "De opgeslagen sleutel past niet bij de hostservice. Controleer de sleutel in de configuratie.",
   "disk_management.title": "Schijfbeheer",
   "disk_management.drives": "Stations",
   "disk_management.refresh": "Vernieuwen",
@@ -32,8 +33,8 @@
   "disk_management.state_uncertain": "Controle nodig",
   "disk_management.disk_disabled": "Schakel Schijfbeheer in bij de bureaubladinstellingen.",
   "disk_management.disk_unsupported": "Beschikbaar op native installaties onder Linux en Windows.",
-  "disk_management.disk_unavailable": "De schijfservice van de host is niet beschikbaar.",
-  "disk_management.disk_pairing": "Voeg het koppeltoken van de hostservice toe aan de kluis.",
+  "disk_management.disk_unavailable": "De schijfservice van de host is onbereikbaar. Installeer of start deze op de AuraGo-server.",
+  "disk_management.disk_pairing": "De hostservice is bereikbaar. Sla de koppelsleutel op in de configuratie.",
   "disk_management.disk_protected": "Dit volume of deze actie is beveiligd.",
   "disk_management.disk_readonly": "Het bureaublad is alleen-lezen.",
   "disk_management.disk_invalid": "Controleer het koppelpunt en de instellingen.",
