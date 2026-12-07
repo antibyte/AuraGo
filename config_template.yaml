@@ -2499,7 +2499,7 @@ beyond:
         max_turns: 24              # contributions of one discussion (4-60)
         turn_delay_ms: 1500        # pause between two contributions (0-10000)
     robinson:
-        max_steps: 80              # steps of one survival run (10-300)
+        max_steps: 150             # steps of one survival run (10-300)
         max_days: 7                # island days before the run ends (1-30)
         seed: 0                    # fixed island seed; 0 draws a new island for every run
 

@@ -14,10 +14,13 @@ const (
 	FireTileMinutes = 30 // how long a burning tile burns
 	FireSpreadBase  = 10 // percent chance to ignite a neighbour in one chunk of time
 	FireSpreadWind  = 8  // percent more per wind level
-	FireRainFactor  = 6  // rain burns the tile fires down this much faster
-	FireRainMinutes = 30 // minutes of rain that put a campfire out; the fuel stays
-	BurnHealth      = 10 // health the agent loses in a chunk of time on a burning tile
-	LightningChance = 4  // percent chance of a lightning strike in a chunk of storm
+	// CampfireSparkWind is the wind a campfire needs to set grass or jungle next to it alight: in
+	// calm air and in a light breeze it stays harmless, however long it burns.
+	CampfireSparkWind = 2
+	FireRainFactor    = 6  // rain burns the tile fires down this much faster
+	FireRainMinutes   = 30 // minutes of rain that put a campfire out; the fuel stays
+	BurnHealth        = 10 // health the agent loses in a chunk of time on a burning tile
+	LightningChance   = 4  // percent chance of a lightning strike in a chunk of storm
 
 	ExtinguishMinutes      = 15 // minutes to beat out a fire without a palm frond
 	ExtinguishFrondMinutes = 5  // minutes to beat out a fire with a palm frond
@@ -180,10 +183,12 @@ func (w *World) igniteAround(x, y, wind, least int) bool {
 	return lit
 }
 
-// campfireSparks lets every burning campfire set the grass and the jungle next to it alight.
+// campfireSparks lets every burning campfire set the grass and the jungle next to it alight. The
+// wind has to blow with CampfireSparkWind or more: in calm air and in a light breeze a campfire
+// stays harmless, however long it burns.
 func (w *World) campfireSparks() {
 	weather := w.Weather()
-	if isWetWeather(weather.Kind) {
+	if isWetWeather(weather.Kind) || weather.Wind < CampfireSparkWind {
 		return
 	}
 	for _, s := range w.Structures {

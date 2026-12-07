@@ -25,7 +25,7 @@ func TestBeyondDefaultsAndExplicitZero(t *testing.T) {
 		MaxCallsPerDay:  400,
 		MaxParallelRuns: 2,
 		Stuhkreis:       BeyondStuhkreisConfig{MaxTurns: 24, TurnDelayMs: 1500},
-		Robinson:        BeyondRobinsonConfig{MaxSteps: 80, MaxDays: 7},
+		Robinson:        BeyondRobinsonConfig{MaxSteps: 150, MaxDays: 7},
 	}
 	for name, content := range map[string]string{
 		"empty file":     "{}\n",

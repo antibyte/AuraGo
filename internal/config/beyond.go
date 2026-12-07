@@ -39,7 +39,7 @@ const (
 	beyondDefaultMaxParallelRuns = 2
 	beyondDefaultMaxTurns        = 24
 	beyondDefaultTurnDelayMs     = 1500
-	beyondDefaultMaxSteps        = 80
+	beyondDefaultMaxSteps        = 150
 	beyondDefaultMaxDays         = 7
 
 	beyondMaxCallsPerDay  = 100000

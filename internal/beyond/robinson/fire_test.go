@@ -25,6 +25,27 @@ func dryStretch(t *testing.T, w *World, from, slots int) int {
 	return 0
 }
 
+// windyStretch returns the first slot from which the given number of slots stays dry with a wind of
+// at least CampfireSparkWind: only there does a campfire set its neighbours alight.
+func windyStretch(t *testing.T, w *World, from, slots int) int {
+	t.Helper()
+	for slot := from; slot < from+400; slot++ {
+		ok := true
+		for i := 0; i < slots; i++ {
+			weather := w.weatherAt(slot + i)
+			if isWetWeather(weather.Kind) || weather.Wind < CampfireSparkWind {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			return slot
+		}
+	}
+	t.Fatal("no dry stretch with a strong wind among the slots")
+	return 0
+}
+
 // atSlot puts the clock at the start of a weather slot.
 func atSlot(w *World, slot int) { w.Clock = Clock{Day: 1, Minutes: slot * WeatherSlotMinutes} }
 
@@ -64,6 +85,54 @@ func TestCampfireSetsGrassAndJungleAlightButNotSand(t *testing.T) {
 		if how := flammable(w.At(f.X, f.Y)); how != 2 {
 			t.Fatalf("tile %d,%d burns with %d, want grass or jungle: %+v", f.X, f.Y, how, w.Fires)
 		}
+	}
+}
+
+// TestCampfireSparksOnlyInStrongWind pins the rule of the campfire: in calm air and in a light
+// breeze it sets nothing alight, however many chunks it burns; with a wind of CampfireSparkWind or
+// more it does.
+func TestCampfireSparksOnlyInStrongWind(t *testing.T) {
+	calm := testWorld(t)
+	burningNeighbours(calm)
+	calmFire := calm.addStructure(StructureCampfire, 11, 12)
+	calmFire.Burning, calmFire.Fuel = true, FireBurnMinutes
+	chunks := 0
+	for slot := calmSlots; slot < 400; slot++ {
+		weather := calm.weatherAt(slot)
+		if isWetWeather(weather.Kind) || weather.Wind >= CampfireSparkWind {
+			continue
+		}
+		for i := 0; i < WeatherSlotMinutes/advanceChunkMinutes; i++ {
+			calm.Clock = Clock{Day: 1, Minutes: slot*WeatherSlotMinutes + i*advanceChunkMinutes}
+			calm.campfireSparks()
+			chunks++
+		}
+	}
+	if len(calm.Fires) != 0 {
+		t.Fatalf("a campfire in calm air set %d tiles alight: %+v", len(calm.Fires), calm.Fires)
+	}
+	if chunks < 300 {
+		t.Fatalf("only %d chunks of calm air were tested", chunks)
+	}
+
+	windy := testWorld(t)
+	burningNeighbours(windy)
+	windyFire := windy.addStructure(StructureCampfire, 11, 12)
+	windyFire.Burning, windyFire.Fuel = true, FireBurnMinutes
+	lit := false
+	for slot := calmSlots; slot < 400 && !lit; slot++ {
+		weather := windy.weatherAt(slot)
+		if isWetWeather(weather.Kind) || weather.Wind < CampfireSparkWind {
+			continue
+		}
+		for i := 0; i < WeatherSlotMinutes/advanceChunkMinutes && !lit; i++ {
+			windy.Clock = Clock{Day: 1, Minutes: slot*WeatherSlotMinutes + i*advanceChunkMinutes}
+			windy.campfireSparks()
+			lit = len(windy.Fires) > 0
+		}
+	}
+	if !lit {
+		t.Fatal("a campfire in a strong wind never set its neighbours alight")
 	}
 }
 
@@ -337,7 +406,7 @@ func TestFiresAreDeterministicAndReachTheClient(t *testing.T) {
 		w := testWorld(t)
 		w.DerivedSeed = 7
 		burningNeighbours(w)
-		atSlot(w, dryStretch(t, w, calmSlots, 2))
+		atSlot(w, windyStretch(t, w, calmSlots, 1))
 		fire := w.addStructure(StructureCampfire, 11, 12)
 		fire.Burning, fire.Fuel = true, FireBurnMinutes
 		return w, Dispatch(w, call(ToolWait, Args{Minutes: intp(WaitMaxMinutes)}))

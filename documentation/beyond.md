@@ -24,7 +24,7 @@ beyond:
     max_turns: 24
     turn_delay_ms: 1500
   robinson:
-    max_steps: 80
+    max_steps: 150
     max_days: 7
     seed: 0               # 0 = a new island for every run
 ```
@@ -208,8 +208,9 @@ still last.
 ### Fire and wildfire
 
 A campfire burns for eight hours and warms the agent, but it is not harmless: every ten
-minutes a burning campfire tries to set the grass and the jungle next to it alight, and a
-burning tile does the same to its neighbours, sand included. The chance is 10 % plus 8 %
+minutes a burning campfire tries to set the grass and the jungle next to it alight, and
+that only when the wind is 2 or more and it does not rain. A burning tile does the same
+to its neighbours, sand included, whatever the weather. The chance is 10 % plus 8 %
 per wind level; sand burns half as readily as grass and jungle. Rock, cliffs, water and
 the spring do not burn. Every roll belongs to a ten-minute stretch of time, not to a
 step: an agent that takes many short steps does not set the island alight more often
@@ -249,9 +250,9 @@ from their own sprite sheet.
 
 ### What a run costs
 
-The numbers below were measured on 40 islands (seeds 1 to 40) with an agent that sits
-still and keeps its vitals full, and with scripted agents that play through the tools
-with the limits of the server loop.
+The night numbers below were measured on 40 islands (seeds 1 to 40) with an agent that
+sits still and keeps its vitals full. The scripted agents that play through the tools with
+the limits of the server loop were measured before a campfire needed wind to spark.
 
 | One night, 20:00 to 06:00 | Health lost on average | Worst night of 280 |
 | --- | --- | --- |
@@ -261,14 +262,15 @@ with the limits of the server loop.
 | A shelter and a campfire on bare ground | 8 | 42 |
 | A shelter and a torch | 9 | 53 |
 | A shelter, a torch and a campfire on bare ground | 1 | 22 |
-| A shelter and a campfire next to grass or jungle | 44 | 100 |
+| A shelter and a campfire next to grass or jungle | 25 | 100 |
 
 - One night without protection does not kill; two do.
-- A campfire next to grass or jungle starts a wildfire in four nights out of five, and in
-  half of the nights the fire reaches the agent's own tile; an agent that does nothing
-  dies in one night of five. A campfire on bare ground, with no grass and no jungle next
-  to it, started none in 280 nights. Such a spot lay within two tiles of the agent's
-  start on every island measured.
+- A campfire next to grass or jungle sets the island alight in about one night of three
+  (105 of 280 nights, and only when the wind is 2 or more and it does not rain); in a
+  quarter of the nights the fire reaches the agent's own tile, and an agent that does
+  nothing dies in one night of eleven. A campfire on bare ground, with no grass and no
+  jungle next to it, started none in 280 nights. Such a spot lay within two tiles of the
+  agent's start on every island measured.
 - Rain puts a campfire out in two nights out of three and leaves the fuel. A torch is not
   affected by rain; an island has four vines, so four torches.
 - Every island carries the same food: 558 hunger, which is 5.8 days at 4 hunger an hour,
@@ -276,11 +278,11 @@ with the limits of the server loop.
   coconut every time something hits it, and one coconut is 25 hunger for about five
   steps: take a stone, throw it at the palm, walk to the coconut, open it with a stone or
   a rock within reach, eat it.
-- A routine with a camp at the water costs about 20 steps a day. No scripted agent reached
-  day 7, not even with 300 steps: the runs ended on day 3 or 4, most of them by cold or
-  hunger, so the step limit was not what ended them. With `robinson.max_steps` 80 an
-  agent that survives has about four days; whether seven days can be survived at all is
-  not shown.
+- A routine with a camp at the water costs about 20 steps a day, measured before the
+  wind rule. No scripted agent reached day 7, not even with 300 steps: the runs ended on
+  day 3 or 4, most of them by cold or hunger, so the step limit was not what ended them.
+  The default `robinson.max_steps` is 150, about seven days of that routine; whether seven
+  days can be survived at all is not shown.
 
 ## Costs, limits and safety
 

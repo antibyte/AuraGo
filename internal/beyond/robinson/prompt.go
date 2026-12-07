@@ -100,7 +100,7 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- A burning campfire within two tiles warms you by 10 degrees, a shelter within reach by 6 and keeps the rain off you. A campfire in the midday sun can make you overheat.\n")
 	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
 	b.WriteString("- Food can be poisonous: a mushroom, a berry or a root sometimes is, and you only learn it after you have eaten it. Raw fish and raw crab can make you sick for two hours.\n")
-	fmt.Fprintf(&b, "- Fire spreads: a burning campfire can set grass and jungle next to it alight, more often with wind. A burning tile burns for %d minutes, hurts you and burns what stands on it. Rain puts burning tiles out quickly and a campfire after %d minutes of rain; its fuel stays. Beat a fire out with extinguish: %d minutes, %d with a palm frond in your hand or within reach.\n", FireTileMinutes, FireRainMinutes, ExtinguishMinutes, ExtinguishFrondMinutes)
+	fmt.Fprintf(&b, "- Fire spreads: a burning campfire sets grass and jungle next to it alight when the wind is %d or more, a burning tile spreads whatever the weather. A burning tile burns for %d minutes, hurts you and burns what stands on it. Rain puts burning tiles out quickly and a campfire after %d minutes of rain; its fuel stays. Beat a fire out with extinguish: %d minutes, %d with a palm frond in your hand or within reach.\n", CampfireSparkWind, FireTileMinutes, FireRainMinutes, ExtinguishMinutes, ExtinguishFrondMinutes)
 	b.WriteString("- You can make new things with craft (object_ids = the objects you combine): ")
 	for i, r := range recipes {
 		if i > 0 {
