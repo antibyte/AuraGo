@@ -342,6 +342,13 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	for typeName := range robinson.ObjectTypes {
 		dynamic("desktop.beyond_obj_" + typeName)
 	}
+	// What a thing on the map is called when the pointer is over it: the structures and the decoration.
+	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn} {
+		dynamic("desktop.beyond_build_" + kind)
+	}
+	for _, kind := range []string{"palm", "bush", "boulder", "grass", "log", "flowers"} {
+		dynamic("desktop.beyond_deco_" + kind)
+	}
 	for terrain := robinson.DeepWater; terrain <= robinson.Spring; terrain++ {
 		dynamic("desktop.beyond_terrain_" + terrain.String())
 	}

@@ -104,10 +104,15 @@ and Portuguese. The text remains available in every interface language.
    another run.
 3. Watch the top-down map: water, terrain, decoration, objects, structures and
    the agent, with a caption for the current action. The HUD shows day, clock,
-   the four vitals and what the agent carries.
-4. The sidebar holds the log (thought, action, result), the tool list and the
-   map legend with the places of the island.
-5. **Tempo** (1×, 2×, 4×) sets the animation speed; **Stopp** ends the run.
+   the four vitals and what the agent carries. A thought bubble over the figure
+   shows the latest thought of the agent for five seconds.
+4. The mouse wheel zooms the island between 1× and 4×, a drag moves it, and a
+   double click brings the whole island back. Hovering over a thing on the map
+   names it: objects, structures, decoration and the figure.
+5. The sidebar holds the log (thought, action, result), the tool list and the
+   map legend with the places of the island. The tool list and the legend are
+   folded; their titles open them.
+6. **Tempo** (1×, 2×, 4×) sets the animation speed; **Stopp** ends the run.
 
 The island is a 40×28 grid generated from the seed: deep water, shallow water,
 sand, grass, jungle, rock, cliffs and a fresh-water spring. Deep water and

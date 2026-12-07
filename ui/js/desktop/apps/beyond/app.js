@@ -29,13 +29,17 @@
     }
 
     // ---- Robinson ---------------------------------------------------------------
+    const THOUGHT_MS = 5000;
+    const THOUGHT_MAX = 160;
+    const WHEEL_SCALE = 300;
+
     function renderRobinson(session) {
         const T = session.T;
         const ctx = session.ctx;
         const meta = session.meta || {};
         const st = {
             runId: '', store: null, world: null, queue: null, status: 'idle', reason: '', busy: false,
-            disposed: false, raf: 0, tempo: 1, note: '', seed: ''
+            disposed: false, raf: 0, tempo: 1, note: '', seed: '', thoughtUntil: 0
         };
 
         const node = el('div', 'by-robinson');
@@ -76,12 +80,18 @@
         const wrap = el('div', 'by-canvas-wrap');
         const canvas = el('canvas', 'by-canvas');
         wrap.appendChild(canvas);
+        // The thought bubble above the figure and the name of what the pointer is over; both never take a pointer event.
+        const thought = el('div', 'by-thought');
+        wrap.appendChild(thought);
+        const tip = el('div', 'by-tip');
+        wrap.appendChild(tip);
         const caption = el('div', 'by-caption');
         wrap.appendChild(caption);
         const idle = el('p', 'by-hint by-idle', T.t('desktop.beyond_robinson_idle'));
         wrap.appendChild(idle);
         stage.appendChild(hud.node);
         stage.appendChild(wrap);
+        stage.appendChild(el('p', 'by-hint by-map-hint', T.t('desktop.beyond_robinson_map_hint')));
         main.appendChild(stage);
         const log = BY.robinsonLog.createLog(session);
         main.appendChild(log.node);
@@ -114,12 +124,16 @@
         function frame(now) {
             st.raf = 0;
             if (st.disposed || !st.world || !st.queue) return;
+            // The bubble runs out even when the window is in the background.
+            if (st.thoughtUntil && now >= st.thoughtUntil) hideThought();
             if (visible()) {
                 st.queue.update(now);
                 renderer.draw(now, st.queue.anim);
                 hud.update(st.world);
                 const tool = st.queue.tool();
                 caption.textContent = tool ? T.pick('desktop.beyond_tool_', tool) : (active() ? T.t('desktop.beyond_robinson_waiting') : '');
+                if (st.thoughtUntil) placeThought();
+                if (pointer.inside && !pointer.drag) updateTip();
             }
             st.raf = root.requestAnimationFrame(frame);
         }
@@ -158,7 +172,191 @@
             renderer.setWorld(null);
             log.rebuild([]);
             caption.textContent = '';
+            hideThought();
+            hideTip();
         }
+
+        // ---- the map: the thought bubble, the tooltip, zoom and pan ----
+        const pointer = { x: 0, y: 0, inside: false, drag: null };
+
+        function nowMs() {
+            return root.performance && typeof root.performance.now === 'function' ? root.performance.now() : Date.now();
+        }
+
+        // The thought in the bubble: model text, cleaned and cut so that the bubble does not cover the island.
+        function thoughtText(raw) {
+            const full = core.plain(raw);
+            if (!full) return '';
+            const short = core.plain(raw, THOUGHT_MAX);
+            return short === full ? short : short + '…';
+        }
+
+        function hideThought() {
+            st.thoughtUntil = 0;
+            thought.hidden = true;
+        }
+
+        // The bubble sits above the head of the figure and follows it; without room above it goes under the feet.
+        function placeThought() {
+            const anchor = st.queue ? renderer.agentAnchor(st.queue.anim) : null;
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            if (!anchor || anchor.x < -6 || anchor.x > w + 6 || anchor.base < -6 || anchor.top > h + 6) {
+                // The figure is outside the canvas: there is nothing to point at.
+                thought.hidden = true;
+                return;
+            }
+            thought.hidden = false;
+            const bw = thought.offsetWidth;
+            const bh = thought.offsetHeight;
+            const margin = 6;
+            const gap = 10;
+            let below = false;
+            let top = anchor.top - bh - gap;
+            if (top < margin) {
+                below = true;
+                top = anchor.base + gap;
+            }
+            top = core.clamp(top, margin, Math.max(margin, h - margin - bh));
+            const left = core.clamp(anchor.x - bw / 2, margin, Math.max(margin, w - margin - bw));
+            thought.style.transform = 'translate(' + Math.round(left) + 'px,' + Math.round(top) + 'px)';
+            thought.style.setProperty('--by-tail', Math.round(core.clamp(anchor.x - left, 16, Math.max(16, bw - 16))) + 'px');
+            thought.classList.toggle('is-below', below);
+        }
+
+        // showThought puts the latest thought over the figure for five seconds.
+        function showThought(raw) {
+            const text = thoughtText(raw);
+            if (!text) return;
+            thought.textContent = text;
+            st.thoughtUntil = nowMs() + THOUGHT_MS;
+            placeThought();
+        }
+
+        function lastThought(events) {
+            let text = '';
+            core.asArray(events).forEach(function (ev) {
+                if (core.isObj(ev) && ev.type === 'thought' && core.isObj(ev.data) && typeof ev.data.text === 'string') text = ev.data.text;
+            });
+            return text;
+        }
+
+        // What a thing on the map is called; '' when the pointer is over nothing.
+        function tipText(hit) {
+            if (!hit) return '';
+            if (hit.kind === 'object') return T.pick('desktop.beyond_obj_', hit.name);
+            if (hit.kind === 'structure') return T.pick('desktop.beyond_build_', hit.name);
+            if (hit.kind === 'deco') return T.pick('desktop.beyond_deco_', hit.name);
+            const persona = st.world && core.isObj(st.world.persona) ? core.plain(st.world.persona.name, 40) : '';
+            return persona || T.t('desktop.beyond_robinson_agent');
+        }
+
+        function hideTip() {
+            tip.hidden = true;
+        }
+
+        function updateTip() {
+            if (!st.world || !st.queue || !pointer.inside || pointer.drag) {
+                hideTip();
+                return;
+            }
+            const text = tipText(renderer.pick(pointer.x, pointer.y, st.queue.anim));
+            if (!text) {
+                hideTip();
+                return;
+            }
+            if (tip.textContent !== text) tip.textContent = text;
+            tip.hidden = false;
+            // Next to the pointer, inside the canvas.
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            const tw = tip.offsetWidth;
+            const th = tip.offsetHeight;
+            let x = pointer.x + 14;
+            let y = pointer.y + 18;
+            if (x + tw > w - 6) x = pointer.x - tw - 14;
+            if (y + th > h - 6) y = pointer.y - th - 14;
+            x = core.clamp(x, 6, Math.max(6, w - tw - 6));
+            y = core.clamp(y, 6, Math.max(6, h - th - 6));
+            tip.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+        }
+
+        function localPoint(ev) {
+            const box = canvas.getBoundingClientRect();
+            return { x: ev.clientX - box.left, y: ev.clientY - box.top };
+        }
+
+        // The wheel zooms about the pointer; the page must not scroll under it.
+        const onWheel = function (ev) {
+            if (!st.world) return;
+            ev.preventDefault();
+            let dy = Number(ev.deltaY) || 0;
+            if (ev.deltaMode === 1) dy *= 16;
+            else if (ev.deltaMode === 2) dy *= 400;
+            const p = localPoint(ev);
+            renderer.zoomAt(p.x, p.y, core.clamp(Math.exp(-dy / WHEEL_SCALE), 0.5, 2));
+        };
+
+        const onPointerDown = function (ev) {
+            if (!st.world || ev.button !== 0 || pointer.drag) return;
+            pointer.drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+            wrap.classList.add('is-dragging');
+            if (typeof wrap.setPointerCapture === 'function') {
+                try {
+                    wrap.setPointerCapture(ev.pointerId);
+                } catch (err) {
+                    // The drag works without the capture.
+                }
+            }
+            hideTip();
+        };
+
+        const onPointerMove = function (ev) {
+            const p = localPoint(ev);
+            pointer.x = p.x;
+            pointer.y = p.y;
+            pointer.inside = true;
+            if (pointer.drag && ev.pointerId === pointer.drag.id) {
+                renderer.panBy(ev.clientX - pointer.drag.x, ev.clientY - pointer.drag.y);
+                pointer.drag.x = ev.clientX;
+                pointer.drag.y = ev.clientY;
+                return;
+            }
+            updateTip();
+        };
+
+        const onPointerUp = function (ev) {
+            if (!pointer.drag || ev.pointerId !== pointer.drag.id) return;
+            pointer.drag = null;
+            wrap.classList.remove('is-dragging');
+            if (typeof wrap.releasePointerCapture === 'function') {
+                try {
+                    wrap.releasePointerCapture(ev.pointerId);
+                } catch (err) {
+                    // Nothing to release.
+                }
+            }
+            updateTip();
+        };
+
+        const onPointerLeave = function () {
+            pointer.inside = false;
+            if (!pointer.drag) hideTip();
+        };
+
+        const onDoubleClick = function () {
+            if (!st.world) return;
+            renderer.resetView();
+            updateTip();
+        };
+
+        wrap.addEventListener('wheel', onWheel, { passive: false });
+        wrap.addEventListener('pointerdown', onPointerDown);
+        wrap.addEventListener('pointermove', onPointerMove);
+        wrap.addEventListener('pointerup', onPointerUp);
+        wrap.addEventListener('pointercancel', onPointerUp);
+        wrap.addEventListener('pointerleave', onPointerLeave);
+        wrap.addEventListener('dblclick', onDoubleClick);
 
         function buildWorld(snapshot) {
             st.world = BY.robinsonWorld.create(snapshot);
@@ -176,6 +374,7 @@
                 const data = core.isObj(ev.data) ? ev.data : {};
                 log.addEvent(ev);
                 if (ev.type === 'snapshot' && data.seed !== undefined) st.seed = String(data.seed);
+                if (ev.type === 'thought') showThought(data.text);
                 if (ev.type === 'action' && st.world && st.queue) st.queue.push(ev);
             },
             onStatus: function (status2, reason) {
@@ -189,6 +388,8 @@
                 st.queue = null;
                 log.rebuild(events);
                 if (core.isObj(snapshot)) buildWorld(snapshot);
+                // The island is whole again: its last thought is the one the figure is thinking.
+                if (st.world) showThought(lastThought(events));
                 sync();
             },
             onError: function (code) {
@@ -256,6 +457,14 @@
                 if (st.raf) root.cancelAnimationFrame(st.raf);
                 st.raf = 0;
                 if (observer) observer.disconnect();
+                wrap.removeEventListener('wheel', onWheel);
+                wrap.removeEventListener('pointerdown', onPointerDown);
+                wrap.removeEventListener('pointermove', onPointerMove);
+                wrap.removeEventListener('pointerup', onPointerUp);
+                wrap.removeEventListener('pointercancel', onPointerUp);
+                wrap.removeEventListener('pointerleave', onPointerLeave);
+                wrap.removeEventListener('dblclick', onDoubleClick);
+                renderer.destroy();
                 if (root.document && typeof root.document.removeEventListener === 'function') {
                     root.document.removeEventListener('visibilitychange', onVisibility);
                 }

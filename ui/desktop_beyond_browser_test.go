@@ -1310,10 +1310,10 @@ func (b *beyondBrowser) card(title string) {
 	}
 }
 
-// watch records the captions of the Robinson stage and the length of the typed text while they change.
+// watch records the captions of the Robinson stage, the length of the typed text and the thought bubble while they change.
 func (b *beyondBrowser) watch() {
 	b.t.Helper()
-	b.page.MustEval(`()=>{window.__byCaps=[];window.__byTyped=[];const cap=document.querySelector('.by-caption');if(cap){new MutationObserver(()=>{const t=cap.textContent||'';if(t)window.__byCaps.push(t);}).observe(cap,{childList:true,characterData:true,subtree:true});}const log=document.querySelector('.by-chat-log');if(log){new MutationObserver(()=>{const items=log.querySelectorAll('.by-msg-text');if(!items.length)return;window.__byTyped.push((items[items.length-1].textContent||'').length);}).observe(log,{childList:true,characterData:true,subtree:true});}}`)
+	b.page.MustEval(`()=>{window.__byCaps=[];window.__byTyped=[];window.__byThoughts=[];const cap=document.querySelector('.by-caption');if(cap){new MutationObserver(()=>{const t=cap.textContent||'';if(t)window.__byCaps.push(t);}).observe(cap,{childList:true,characterData:true,subtree:true});}const log=document.querySelector('.by-chat-log');if(log){new MutationObserver(()=>{const items=log.querySelectorAll('.by-msg-text');if(!items.length)return;window.__byTyped.push((items[items.length-1].textContent||'').length);}).observe(log,{childList:true,characterData:true,subtree:true});}const th=document.querySelector('.by-thought');if(th){new MutationObserver(()=>{window.__byThoughts.push([Math.round(performance.now()),th.hidden,th.textContent||'']);}).observe(th,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['hidden']});}}`)
 }
 
 // open opens the app and waits for its start page.
@@ -1596,6 +1596,18 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		[]any{false, word("desktop.beyond_robinson_idle"), true, false, word("desktop.beyond_start"), "", tools, terrains, 0, len(beyond.Personas) + 1, 3, word("desktop.beyond_robinson_persona_random")})
 	b.shot("robinson-idle-1280x800")
 
+	// The tool list and the legend are folded; their titles are the buttons that open them.
+	b.same("the folded panels", `()=>{const t=[...document.querySelectorAll('.by-robinson .by-side-toggle')];return JSON.stringify(t.map(b=>[b.getAttribute('aria-expanded'),b.textContent,b.parentNode.querySelector('.by-side-body').hidden,getComputedStyle(b.parentNode.querySelector('.by-side-body')).display]));}`,
+		[][]any{{"false", word("desktop.beyond_robinson_tools"), true, "none"}, {"false", word("desktop.beyond_robinson_legend"), true, "none"}})
+	b.click(".by-robinson .by-side-toggle")
+	b.same("the open tool list", `()=>{const t=document.querySelector('.by-robinson .by-side-toggle');const body=t.parentNode.querySelector('.by-side-body');return JSON.stringify([t.getAttribute('aria-expanded'),body.hidden,getComputedStyle(body).display,body.querySelectorAll('.by-tool').length]);}`,
+		[]any{"true", false, "block", tools})
+	b.click(".by-robinson .by-side-toggle")
+	page.MustEval(`()=>{document.querySelectorAll('.by-robinson .by-side-toggle')[1].click();}`)
+	b.same("the panels after the clicks", `()=>{const t=[...document.querySelectorAll('.by-robinson .by-side-toggle')];return JSON.stringify(t.map(b=>[b.getAttribute('aria-expanded'),b.parentNode.querySelector('.by-side-body').hidden,getComputedStyle(b.parentNode.querySelector('.by-side-body')).display]));}`,
+		[][]any{{"false", true, "none"}, {"true", false, "block"}})
+	page.MustEval(`()=>{document.querySelectorAll('.by-robinson .by-side-toggle')[1].click();}`)
+
 	page.MustEval(`(id)=>{const s=document.querySelector('.by-robinson .by-select');s.value=id;s.dispatchEvent(new Event('change'));}`, beyondBrowserPersona)
 	b.clickText(".by-robinson .by-toolbar .by-btn-primary", word("desktop.beyond_start"))
 	b.wait(40*time.Second, "the island", fmt.Sprintf(`()=>document.querySelector('.by-hint.by-idle').hidden&&document.querySelectorAll('.by-places .by-place').length===%d&&document.querySelector('.by-hud-time').textContent!==''&&document.querySelector('.by-run-status').textContent===%s`,
@@ -1651,6 +1663,321 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	b.same("the controls after the end", `()=>{const bar=document.querySelector('.by-robinson .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,bar.querySelector('.by-select').disabled]);}`,
 		[]any{false, word("desktop.beyond_start"), false})
 	b.check("Robinson finished")
+
+	// ---- 4b. The renderer on its own: zoom, pan and what a pointer hits ----
+	// A second renderer on a canvas of its own, so that the geometry can be read without the view around it.
+	mapJSON := page.MustEval(`async (snap) => {
+		const out = {};
+		const c = document.createElement('canvas');
+		c.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:560px;';
+		document.body.appendChild(c);
+		const r = Beyond.robinsonRender.create(c);
+		const world = Beyond.robinsonWorld.create(snap);
+		r.setWorld(world);
+		const s = r.state;
+		out.tile = s.tile;
+		out.layer1 = s.layer.width * s.layer.height;
+		// The world point under the pointer stays where it is while the zoom changes.
+		const wx = (400 - s.ox) / s.tile;
+		const wy = (280 - s.oy) / s.tile;
+		r.zoomAt(400, 280, 2);
+		out.tile2 = s.tile;
+		out.drift = Math.abs((400 - s.ox) / s.tile - wx) + Math.abs((280 - s.oy) / s.tile - wy);
+		// The pan is limited: a quarter of the island stays in the canvas, whichever way it is dragged.
+		const overlap = () => [Math.min(s.ox + s.tile * world.width, s.cw) - Math.max(s.ox, 0), Math.min(s.oy + s.tile * world.height, s.ch) - Math.max(s.oy, 0)];
+		out.keepX = Math.min(s.tile * world.width, s.cw) * 0.25;
+		out.keepY = Math.min(s.tile * world.height, s.ch) * 0.25;
+		r.panBy(5000, 5000);
+		[out.keepRight, out.keepBottom] = overlap();
+		r.panBy(-10000, -10000);
+		[out.keepLeft, out.keepTop] = overlap();
+		// The widest zoom on a display with twice the pixels keeps the terrain layer inside its budget.
+		Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
+		r.zoomAt(400, 280, 100);
+		await new Promise((res) => setTimeout(res, 300));
+		out.zoomMax = s.zoom;
+		out.tileMax = s.tile;
+		out.layerTile = s.layerTile;
+		out.layerMax = s.layer.width * s.layer.height;
+		delete window.devicePixelRatio;
+		r.resetView();
+		out.tileReset = s.tile;
+		out.panReset = [s.panX, s.panY];
+		// pick() answers what draw() paints: the figure, decoration, an object, and the two placeholders.
+		const at = (x, y, lift) => ({ x: s.ox + (x + 0.5) * s.tile, y: s.oy + (y + 1) * s.tile - lift * s.tile });
+		const anchor = r.agentAnchor(null);
+		out.agent = r.pick(anchor.x, anchor.top + 0.1 * s.tile, null);
+		out.outside = r.pick(-40, -40, null);
+		let deco = null;
+		for (const d of world.deco) {
+			const p = at(d.x + d.dx, d.y + d.dy, 0.2);
+			const hit = r.pick(p.x, p.y, null);
+			if (hit && hit.kind === 'deco' && hit.name === d.kind) { deco = hit; break; }
+		}
+		out.deco = deco;
+		let object = null;
+		for (const o of world.objects.values()) {
+			if (o.carried || o.stack) continue;
+			const p = at(o.x, o.y, 0.2);
+			const hit = r.pick(p.x, p.y, null);
+			if (!hit || hit.kind !== 'object' || hit.name !== o.type) continue;
+			// Alone on its tile: without it nothing is hit there, so what the two tests below see is only about it.
+			world.objects.delete(o.id);
+			const alone = !r.pick(p.x, p.y, null);
+			world.objects.set(o.id, o);
+			if (!alone) continue;
+			object = { id: o.id, type: o.type, p: p };
+			break;
+		}
+		out.object = object ? { kind: 'object', name: object.type } : null;
+		if (object) {
+			const o = world.objects.get(object.id);
+			o.carried = true;
+			out.carried = r.pick(object.p.x, object.p.y, null);
+			o.carried = false;
+			out.hiddenHit = r.pick(object.p.x, object.p.y, { hidden: new Set([object.id]) });
+		}
+		let free = null;
+		for (let y = 0; y < world.height && !free; y++) {
+			for (let x = 0; x < world.width && !free; x++) {
+				const p = at(x, y, 0.2);
+				if (!r.pick(p.x, p.y, null)) free = { x: x, y: y, p: p };
+			}
+		}
+		if (free) {
+			world.objects.set(9001, { id: 9001, type: 'root', x: free.x, y: free.y });
+			out.root = r.pick(free.p.x, free.p.y, null);
+			world.structures.set(9002, { id: 9002, kind: 'cairn', x: free.x, y: free.y });
+			out.cairn = r.pick(free.p.x, free.p.y, null);
+		}
+		c.remove();
+		r.destroy();
+		return JSON.stringify(out);
+	}`, script.initial).Str()
+	var mapState struct {
+		Tile       int            `json:"tile"`
+		Layer1     int            `json:"layer1"`
+		Tile2      int            `json:"tile2"`
+		Drift      float64        `json:"drift"`
+		KeepX      float64        `json:"keepX"`
+		KeepY      float64        `json:"keepY"`
+		KeepRight  float64        `json:"keepRight"`
+		KeepBottom float64        `json:"keepBottom"`
+		KeepLeft   float64        `json:"keepLeft"`
+		KeepTop    float64        `json:"keepTop"`
+		ZoomMax    float64        `json:"zoomMax"`
+		TileMax    int            `json:"tileMax"`
+		LayerTile  int            `json:"layerTile"`
+		LayerMax   int            `json:"layerMax"`
+		TileReset  int            `json:"tileReset"`
+		PanReset   [2]int         `json:"panReset"`
+		Agent      map[string]any `json:"agent"`
+		Outside    map[string]any `json:"outside"`
+		Deco       map[string]any `json:"deco"`
+		Object     map[string]any `json:"object"`
+		Carried    map[string]any `json:"carried"`
+		HiddenHit  map[string]any `json:"hiddenHit"`
+		Root       map[string]any `json:"root"`
+		Cairn      map[string]any `json:"cairn"`
+	}
+	if err := json.Unmarshal([]byte(mapJSON), &mapState); err != nil {
+		t.Fatalf("Robinson: the state of the renderer is not readable: %v (%s)", err, mapJSON)
+	}
+	if mapState.Tile != 20 || mapState.Tile2 != 40 || mapState.TileMax != 80 || mapState.TileReset != 20 || mapState.ZoomMax != 4 || mapState.PanReset != [2]int{0, 0} {
+		t.Fatalf("Robinson: the renderer is at tile %d, %d after one zoom, %d and zoom %v at the end, %d and %v after the reset; want 20, 40, 80, 4, 20, [0 0]",
+			mapState.Tile, mapState.Tile2, mapState.TileMax, mapState.ZoomMax, mapState.TileReset, mapState.PanReset)
+	}
+	if mapState.Drift > 0.06 {
+		t.Fatalf("Robinson: the world point under the pointer moved by %.3f tiles while zooming", mapState.Drift)
+	}
+	if mapState.KeepRight != mapState.KeepX || mapState.KeepLeft != mapState.KeepX || mapState.KeepBottom != mapState.KeepY || mapState.KeepTop != mapState.KeepY {
+		t.Fatalf("Robinson: the pan limit keeps %.0f/%.0f of the island to the right, %.0f/%.0f to the left, %.0f/%.0f at the bottom and %.0f/%.0f at the top",
+			mapState.KeepRight, mapState.KeepX, mapState.KeepLeft, mapState.KeepX, mapState.KeepBottom, mapState.KeepY, mapState.KeepTop, mapState.KeepY)
+	}
+	if mapState.Layer1 > 9e6 || mapState.LayerMax > 9e6 || mapState.LayerTile > mapState.TileMax {
+		t.Fatalf("Robinson: the terrain layer has %d pixels at 1x and %d at the widest zoom (tile %d of %d), the budget is 9000000",
+			mapState.Layer1, mapState.LayerMax, mapState.LayerTile, mapState.TileMax)
+	}
+	mapHit := func(label string, got map[string]any, kind, name string) {
+		t.Helper()
+		if got == nil || got["kind"] != kind || got["name"] != name {
+			t.Fatalf("Robinson: %s is hit as %v, want %s/%s", label, got, kind, name)
+		}
+	}
+	mapHit("the figure", mapState.Agent, "agent", "")
+	if mapState.Outside != nil {
+		t.Fatalf("Robinson: a point outside the canvas is hit as %v", mapState.Outside)
+	}
+	if mapState.Deco == nil || mapState.Deco["kind"] != "deco" {
+		t.Fatalf("Robinson: no decoration is hit where it stands: %v", mapState.Deco)
+	}
+	if mapState.Object == nil || mapState.Object["kind"] != "object" {
+		t.Fatalf("Robinson: no object is hit where it lies: %v", mapState.Object)
+	}
+	if mapState.Carried != nil || mapState.HiddenHit != nil {
+		t.Fatalf("Robinson: an object draw() leaves out is still hit: carried %v, hidden %v", mapState.Carried, mapState.HiddenHit)
+	}
+	mapHit("the root without a sprite", mapState.Root, "object", "root")
+	mapHit("the cairn without a sprite", mapState.Cairn, "structure", "cairn")
+
+	// ---- 4c. The map in the view: the tooltip, the wheel, the drag and the double click ----
+	// The run is over and the island is at rest: the figure stands on its last tile and nothing moves.
+	rect := page.MustEval(`()=>{const r=document.querySelector('canvas.by-canvas').getBoundingClientRect();return [r.left,r.top,r.width,r.height]}`).Arr()
+	if len(rect) != 4 {
+		t.Fatalf("Robinson: the canvas has no rectangle: %v", rect)
+	}
+	canvasX, canvasY, cw, ch := rect[0].Num(), rect[1].Num(), rect[2].Num(), rect[3].Num()
+	tile := math.Max(6, math.Floor(math.Min(cw/float64(robinson.Width), ch/float64(robinson.Height))))
+	ox := math.Floor((cw - tile*float64(robinson.Width)) / 2)
+	oy := math.Floor((ch - tile*float64(robinson.Height)) / 2)
+	// 1.4 tiles above the base of the figure: inside its frame, and nothing in front of it reaches that high.
+	head := proto.Point{
+		X: canvasX + ox + (float64(script.world.Agent.X)+0.5)*tile,
+		Y: canvasY + oy + (float64(script.world.Agent.Y)+1)*tile - 1.4*tile,
+	}
+	beside := proto.Point{X: head.X + 0.62*tile, Y: head.Y}
+	persona := script.persona.Name
+	moveTo := func(label string, p proto.Point) {
+		t.Helper()
+		if err := page.Mouse.MoveTo(p); err != nil {
+			t.Fatalf("Robinson: move the pointer %s: %v; view: %s", label, err, b.dump())
+		}
+	}
+	// tip reads the tooltip after the frame loop had time to follow the pointer.
+	tip := func() string {
+		time.Sleep(300 * time.Millisecond)
+		return page.MustEval(`()=>{const t=document.querySelector('.by-tip');return t.hidden?'':t.textContent||''}`).Str()
+	}
+	moveTo("over the figure", head)
+	b.wait(5*time.Second, "the tooltip over the figure", fmt.Sprintf(`()=>{const t=document.querySelector('.by-tip');return !t.hidden&&t.textContent===%s;}`, js(persona)))
+	b.shot("robinson-map-tooltip-1280x800")
+	moveTo("beside the figure", beside)
+	if got := tip(); got == persona {
+		t.Fatalf("Robinson: beside the frame of the figure the tooltip still says %q", got)
+	}
+	// The wheel zooms about the pointer: the frame of the figure grows over the point beside it.
+	moveTo("over the figure", head)
+	for i := 0; i < 2; i++ {
+		if err := page.Mouse.Scroll(0, -100, 1); err != nil {
+			t.Fatalf("Robinson: turn the wheel: %v; view: %s", err, b.dump())
+		}
+	}
+	moveTo("beside the figure", beside)
+	if got := tip(); got != persona {
+		t.Fatalf("Robinson: after the zoom the point beside the old frame shows %q, want %q", got, persona)
+	}
+	b.shot("robinson-map-zoomed-1280x800")
+	// A drag moves the island by the same pixels; the direction keeps the figure inside the canvas.
+	dx, dy := -120.0, -60.0
+	for _, d := range [][2]float64{{-120, -60}, {120, -60}, {-120, 60}, {120, 60}} {
+		if head.X+d[0] > canvasX+40 && head.X+d[0] < canvasX+cw-40 && head.Y+d[1] > canvasY+40 && head.Y+d[1] < canvasY+ch-40 {
+			dx, dy = d[0], d[1]
+			break
+		}
+	}
+	middle := proto.Point{X: canvasX + cw/2, Y: canvasY + ch/2}
+	moveTo("to the middle of the map", middle)
+	if err := page.Mouse.Down(proto.InputMouseButtonLeft, 1); err != nil {
+		t.Fatalf("Robinson: press the map: %v; view: %s", err, b.dump())
+	}
+	moveTo("with the map pressed", proto.Point{X: middle.X + dx, Y: middle.Y + dy})
+	if err := page.Mouse.Up(proto.InputMouseButtonLeft, 1); err != nil {
+		t.Fatalf("Robinson: release the map: %v; view: %s", err, b.dump())
+	}
+	moveTo("to the moved figure", proto.Point{X: head.X + dx, Y: head.Y + dy})
+	if got := tip(); got != persona {
+		t.Fatalf("Robinson: after the drag the figure is not where the island was moved to: %q", got)
+	}
+	moveTo("to the old place of the figure", head)
+	if got := tip(); got == persona {
+		t.Fatalf("Robinson: the figure is still at its old place after the drag: %q", got)
+	}
+	// A double click brings the whole island back.
+	moveTo("to the middle of the map", middle)
+	if err := page.Mouse.Click(proto.InputMouseButtonLeft, 1); err != nil {
+		t.Fatalf("Robinson: click the map: %v; view: %s", err, b.dump())
+	}
+	if err := page.Mouse.Click(proto.InputMouseButtonLeft, 2); err != nil {
+		t.Fatalf("Robinson: double click the map: %v; view: %s", err, b.dump())
+	}
+	moveTo("over the figure", head)
+	if got := tip(); got != persona {
+		t.Fatalf("Robinson: after the double click the figure is not at its place: %q", got)
+	}
+	moveTo("beside the figure", beside)
+	if got := tip(); got == persona {
+		t.Fatalf("Robinson: after the double click the point beside the frame still shows the figure: %q", got)
+	}
+	// Open water has no tooltip, and the tooltip goes when the pointer leaves the map.
+	moveTo("over the sea", proto.Point{X: canvasX + 3, Y: canvasY + 3})
+	if got := tip(); got != "" {
+		t.Fatalf("Robinson: the corner of the sea shows %q", got)
+	}
+	moveTo("beside the map", proto.Point{X: canvasX + cw + 40, Y: canvasY + ch/2})
+	if got := tip(); got != "" {
+		t.Fatalf("Robinson: the tooltip stays outside the map: %q", got)
+	}
+
+	// ---- 4d. The thought bubble: every thought of the run was over the figure, each for five seconds ----
+	b.wait(10*time.Second, "the bubble to run out", `()=>document.querySelector('.by-thought').hidden`)
+	var timeline [][3]any
+	if err := json.Unmarshal([]byte(page.MustEval(`()=>JSON.stringify(window.__byThoughts||[])`).Str()), &timeline); err != nil {
+		t.Fatalf("Robinson: the bubble timeline is not readable: %v", err)
+	}
+	if len(timeline) < 2 {
+		t.Fatalf("Robinson: the bubble was never shown: %v", timeline)
+	}
+	var shown []string
+	for _, entry := range timeline {
+		if hidden, _ := entry[1].(bool); !hidden {
+			text, _ := entry[2].(string)
+			shown = append(shown, text)
+		}
+	}
+	pos := 0
+	for _, step := range script.steps {
+		for _, ev := range step.events {
+			if ev.Type != "thought" {
+				continue
+			}
+			text, _ := ev.Data["text"].(string)
+			found := -1
+			for i := pos; i < len(shown); i++ {
+				if shown[i] == text {
+					found = i
+					break
+				}
+			}
+			if found < 0 {
+				t.Fatalf("Robinson: the bubble never showed %q; it showed %v", text, shown)
+			}
+			pos = found + 1
+		}
+	}
+	at := func(i int) float64 {
+		value, _ := timeline[i][0].(float64)
+		return value
+	}
+	// Every thought replaces the bubble or ends it within its five seconds, and the last one ends hidden.
+	for i := 0; i+1 < len(timeline); i++ {
+		if hidden, _ := timeline[i][1].(bool); hidden {
+			continue
+		}
+		if gap := at(i+1) - at(i); gap > 5600 {
+			t.Fatalf("Robinson: the bubble stayed %.0f ms after %q", gap, timeline[i][2])
+		}
+	}
+	last := len(timeline) - 1
+	if hidden, _ := timeline[last][1].(bool); !hidden {
+		t.Fatalf("Robinson: the bubble is still open after the run: %v", timeline[last])
+	}
+	if stay := at(last) - at(last-1); stay < 4700 || stay > 5600 {
+		t.Fatalf("Robinson: the last bubble stayed %.0f ms, want five seconds", stay)
+	}
+	if text, _ := timeline[last-1][2].(string); text != beyondBrowserThoughts[robinson.ToolRest] {
+		t.Fatalf("Robinson: the last bubble showed %q, want the last thought", text)
+	}
+	b.check("Robinson map")
 	b.shot("robinson-finished-1280x800")
 
 	// ---- 5. A new island, and closing the window stops its run -----------------

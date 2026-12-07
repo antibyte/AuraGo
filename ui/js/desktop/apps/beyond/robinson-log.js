@@ -105,14 +105,30 @@
         logBox.appendChild(list);
         node.appendChild(logBox);
 
+        // A panel of the sidebar that is folded by default: its title is a button that shows and hides the body.
+        function fold(box, title) {
+            const head = el('button', 'by-side-toggle', title);
+            head.type = 'button';
+            head.setAttribute('aria-expanded', 'false');
+            const body = el('div', 'by-side-body');
+            body.hidden = true;
+            head.addEventListener('click', function () {
+                const open = head.getAttribute('aria-expanded') !== 'true';
+                head.setAttribute('aria-expanded', open ? 'true' : 'false');
+                body.hidden = !open;
+            });
+            box.appendChild(head);
+            box.appendChild(body);
+            return body;
+        }
+
         const toolBox = el('section', 'by-side-box');
-        toolBox.appendChild(el('h2', 'by-side-title', T.t('desktop.beyond_robinson_tools')));
         const tools = el('ul', 'by-tools');
-        toolBox.appendChild(tools);
+        fold(toolBox, T.t('desktop.beyond_robinson_tools')).appendChild(tools);
         node.appendChild(toolBox);
 
         const legendBox = el('section', 'by-side-box');
-        legendBox.appendChild(el('h2', 'by-side-title', T.t('desktop.beyond_robinson_legend')));
+        const legendBody = fold(legendBox, T.t('desktop.beyond_robinson_legend'));
         const legend = el('ul', 'by-legend');
         TERRAIN_NAMES.forEach(function (name, index) {
             const item = el('li', 'by-legend-item');
@@ -122,9 +138,9 @@
             item.appendChild(el('span', 'by-legend-label', T.pick('desktop.beyond_terrain_', name)));
             legend.appendChild(item);
         });
-        legendBox.appendChild(legend);
+        legendBody.appendChild(legend);
         const places = el('ul', 'by-places');
-        legendBox.appendChild(places);
+        legendBody.appendChild(places);
         node.appendChild(legendBox);
 
         function addEvent(ev) {

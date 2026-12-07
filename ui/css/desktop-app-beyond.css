@@ -41,7 +41,8 @@
 }
 .by-app .by-btn:hover:not(:disabled) { background: var(--vd-mat-btn-hover, var(--vd-surface-strong)); }
 .by-app .by-btn:disabled { opacity: .5; cursor: default; }
-.by-app .by-btn:focus-visible, .by-app .by-select:focus-visible, .by-app .by-input:focus-visible {
+.by-app .by-btn:focus-visible, .by-app .by-select:focus-visible, .by-app .by-input:focus-visible,
+.by-app .by-side-toggle:focus-visible {
     outline: 2px solid var(--vd-accent);
     outline-offset: 2px;
 }
@@ -217,8 +218,15 @@
     background: #0c3b5e;
     border: 1px solid var(--vd-mat-card-border, var(--vd-border));
     border-radius: var(--vd-mat-card-radius, 10px);
+    /* The map takes the pointer: a drag moves the island, the wheel zooms it. */
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
 }
+.by-app .by-canvas-wrap.is-dragging { cursor: grabbing; }
 .by-app .by-canvas { display: block; width: 100%; height: 100%; }
+.by-app .by-map-hint { margin: 0; }
 .by-app .by-caption {
     position: absolute;
     left: 12px;
@@ -233,6 +241,64 @@
     pointer-events: none;
 }
 .by-app .by-caption:empty { display: none; }
+/* The thought bubble above the figure: it follows the figure and never takes a pointer event. */
+.by-app .by-thought {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    max-width: min(280px, calc(100% - 12px));
+    padding: 6px 10px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--vd-text);
+    background: var(--vd-mat-card, var(--vd-surface));
+    border: 1px solid var(--vd-mat-card-border, var(--vd-border));
+    border-radius: 12px;
+    box-shadow: var(--vd-mat-card-shadow, 0 2px 8px rgba(0, 0, 0, .35));
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+.by-app .by-thought::after, .by-app .by-thought::before {
+    content: '';
+    position: absolute;
+    left: var(--by-tail, 50%);
+    width: 0;
+    height: 0;
+    margin-left: -7px;
+    border: 7px solid transparent;
+}
+.by-app .by-thought::after {
+    top: calc(100% - 1px);
+    border-top-color: var(--vd-mat-card, var(--vd-surface));
+    border-bottom-width: 0;
+}
+.by-app .by-thought::before {
+    display: none;
+    bottom: calc(100% - 1px);
+    border-bottom-color: var(--vd-mat-card, var(--vd-surface));
+    border-top-width: 0;
+}
+.by-app .by-thought.is-below::after { display: none; }
+.by-app .by-thought.is-below::before { display: block; }
+/* What the pointer is over on the map. */
+.by-app .by-tip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    max-width: calc(100% - 12px);
+    padding: 3px 8px;
+    font-size: 12.5px;
+    color: var(--vd-text);
+    background: var(--vd-mat-card, rgba(18, 24, 36, .9));
+    border: 1px solid var(--vd-mat-card-border, var(--vd-border));
+    border-radius: var(--vd-mat-card-radius, 8px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
 .by-app .by-idle {
     position: absolute;
     inset: 0;
@@ -261,6 +327,37 @@
 }
 .by-app .by-side-log { display: flex; flex-direction: column; flex: 1 1 260px; min-height: 200px; }
 .by-app .by-side-title { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--vd-muted); }
+/* A folded panel: its title is the button that shows and hides the body. */
+.by-app .by-side-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    margin: 0;
+    padding: 2px 0;
+    font: inherit;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    text-align: left;
+    color: var(--vd-muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.by-app .by-side-toggle:hover { color: var(--vd-text); }
+.by-app .by-side-toggle::after {
+    content: '';
+    flex: 0 0 auto;
+    width: 0;
+    height: 0;
+    border: 5px solid transparent;
+    border-left-color: currentColor;
+    border-right-width: 0;
+}
+.by-app .by-side-toggle[aria-expanded="true"]::after { transform: rotate(90deg); }
+.by-app .by-side-body { margin-top: 6px; }
 .by-app .by-log, .by-app .by-tools, .by-app .by-legend, .by-app .by-places { margin: 0; padding: 0; list-style: none; }
 .by-app .by-log { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow: auto; }
 .by-app .by-log-item {

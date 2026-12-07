@@ -14,14 +14,30 @@
     const OBJECT_SIZE = 0.82;
     const AGENT_SIZE = 1.7;
     const FIRE_FRAME_MS = 110;
+    // The view: the wheel zooms between 1x and 4x about the pointer, a drag moves the island, and a quarter of the
+    // island stays in the canvas. The terrain layer is rebuilt for a new size, so its resolution follows the zoom up
+    // to a budget of pixels and an edge of 4096; while a zoom gesture runs the old layer is scaled and rebuilt when
+    // the gesture settles.
+    const MIN_ZOOM = 1;
+    const MAX_ZOOM = 4;
+    const KEEP = 0.25;
+    const LAYER_PIXELS = 9e6;
+    const LAYER_EDGE = 4096;
+    const ZOOM_SETTLE_MS = 140;
+    // The smallest hit box of a thing on the map, in pixels: a small object stays easy to hover.
+    const MIN_HIT = 16;
 
     function create(canvas) {
         const ctx = canvas.getContext('2d');
-        const r = { canvas: canvas, world: null, tile: 0, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0, layer: null, layerKey: '', water: [], sea: null };
+        const r = {
+            canvas: canvas, world: null, tile: 0, tile0: 0, zoom: 1, panX: 0, panY: 0, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0,
+            layer: null, layerTile: 0, layerKey: '', seaKey: '', water: [], sea: null, zooming: false, zoomTimer: 0
+        };
         const layer = root.document.createElement('canvas');
         const lctx = layer.getContext('2d');
         const sea = root.document.createElement('canvas');
         const sctx = sea.getContext('2d');
+        r.layer = layer;
 
         function px(x) {
             return r.ox + (x + 0.5) * r.tile;
@@ -31,12 +47,17 @@
             return r.oy + (y + 1) * r.tile;
         }
 
+        function frameOf(table, key) {
+            return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : -1;
+        }
+
         // The static terrain: base colours, the Codex texture at low opacity and soft borders between terrains.
         function buildLayer() {
             const w = r.world;
+            const tile = r.layerTile;
             const scale = r.dpr;
-            layer.width = Math.max(1, Math.round(r.tile * w.width * scale));
-            layer.height = Math.max(1, Math.round(r.tile * w.height * scale));
+            layer.width = Math.max(1, Math.round(tile * w.width * scale));
+            layer.height = Math.max(1, Math.round(tile * w.height * scale));
             lctx.setTransform(scale, 0, 0, scale, 0, 0);
             lctx.imageSmoothingEnabled = true;
             r.water = [];
@@ -45,16 +66,16 @@
                     const t = world.terrainAt(w, x, y);
                     lctx.globalAlpha = 1;
                     lctx.fillStyle = BASE[t] || BASE[0];
-                    lctx.fillRect(x * r.tile, y * r.tile, r.tile, r.tile);
+                    lctx.fillRect(x * tile, y * tile, tile, tile);
                     lctx.globalAlpha = t <= TERRAIN.SHALLOW ? 0.35 : 0.45;
-                    if (!art.drawCell(lctx, 'terrain', t, x * r.tile, y * r.tile, r.tile)) {
+                    if (!art.drawCell(lctx, 'terrain', t, x * tile, y * tile, tile)) {
                         lctx.globalAlpha = 1;
                     }
                     if (t <= TERRAIN.SHALLOW) r.water.push({ x: x, y: y, deep: t === TERRAIN.DEEP });
                 }
             }
             // Soft borders: a strip of the neighbour's colour fades into the tile.
-            const strip = Math.max(2, r.tile * 0.42);
+            const strip = Math.max(2, tile * 0.42);
             const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]];
             for (let y = 0; y < w.height; y++) {
                 for (let x = 0; x < w.width; x++) {
@@ -64,19 +85,19 @@
                         const ny = y + edges[i][1];
                         const n = world.terrainAt(w, nx, ny);
                         if (n === t) continue;
-                        const x0 = x * r.tile;
-                        const y0 = y * r.tile;
+                        const x0 = x * tile;
+                        const y0 = y * tile;
                         let grad;
-                        if (edges[i][0] === 1) grad = lctx.createLinearGradient(x0 + r.tile - strip, 0, x0 + r.tile, 0);
+                        if (edges[i][0] === 1) grad = lctx.createLinearGradient(x0 + tile - strip, 0, x0 + tile, 0);
                         else if (edges[i][0] === -1) grad = lctx.createLinearGradient(x0 + strip, 0, x0, 0);
-                        else if (edges[i][1] === 1) grad = lctx.createLinearGradient(0, y0 + r.tile - strip, 0, y0 + r.tile);
+                        else if (edges[i][1] === 1) grad = lctx.createLinearGradient(0, y0 + tile - strip, 0, y0 + tile);
                         else grad = lctx.createLinearGradient(0, y0 + strip, 0, y0);
                         grad.addColorStop(0, 'rgba(0,0,0,0)');
                         grad.addColorStop(1, BASE[n] || BASE[0]);
                         lctx.globalAlpha = 0.55;
                         lctx.fillStyle = grad;
-                        if (edges[i][0] !== 0) lctx.fillRect(edges[i][0] === 1 ? x0 + r.tile - strip : x0, y0, strip, r.tile);
-                        else lctx.fillRect(x0, edges[i][1] === 1 ? y0 + r.tile - strip : y0, r.tile, strip);
+                        if (edges[i][0] !== 0) lctx.fillRect(edges[i][0] === 1 ? x0 + tile - strip : x0, y0, strip, tile);
+                        else lctx.fillRect(x0, edges[i][1] === 1 ? y0 + tile - strip : y0, tile, strip);
                     }
                 }
             }
@@ -98,6 +119,22 @@
             r.sea = ctx.createPattern(sea, 'repeat');
         }
 
+        // The pan is limited so that a quarter of the island stays in the canvas on both axes. baseX and baseY are
+        // the offsets of the centred island, which the pan is added to.
+        function clampPan(baseX, baseY) {
+            const w = r.world;
+            const mapW = r.tile * w.width;
+            const mapH = r.tile * w.height;
+            const keepX = Math.min(mapW, r.cw) * KEEP;
+            const keepY = Math.min(mapH, r.ch) * KEEP;
+            const loX = keepX - mapW - baseX;
+            const hiX = r.cw - keepX - baseX;
+            const loY = keepY - mapH - baseY;
+            const hiY = r.ch - keepY - baseY;
+            r.panX = loX > hiX ? 0 : core.clamp(r.panX, loX, hiX);
+            r.panY = loY > hiY ? 0 : core.clamp(r.panY, loY, hiY);
+        }
+
         function resize() {
             const w = r.world;
             if (!w) return;
@@ -112,22 +149,46 @@
             if (canvas.width !== width) canvas.width = width;
             if (canvas.height !== height) canvas.height = height;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            r.tile = Math.max(6, Math.floor(Math.min(cw / w.width, ch / w.height)));
-            r.ox = Math.floor((cw - r.tile * w.width) / 2);
-            r.oy = Math.floor((ch - r.tile * w.height) / 2);
-            const key = [w.seed, r.tile, r.dpr, w.width, w.height].join(':');
-            if (key !== r.layerKey) {
-                r.layerKey = key;
-                buildLayer();
+            r.tile0 = Math.max(6, Math.floor(Math.min(cw / w.width, ch / w.height)));
+            r.zoom = core.clamp(r.zoom, MIN_ZOOM, MAX_ZOOM);
+            // A whole tile: the cells of the terrain layer meet without a seam.
+            r.tile = Math.max(r.tile0, Math.round(r.tile0 * r.zoom));
+            const baseX = Math.floor((cw - r.tile * w.width) / 2);
+            const baseY = Math.floor((ch - r.tile * w.height) / 2);
+            clampPan(baseX, baseY);
+            r.ox = baseX + r.panX;
+            r.oy = baseY + r.panY;
+            const seaKey = [r.tile, dpr].join(':');
+            if (seaKey !== r.seaKey) {
+                r.seaKey = seaKey;
                 buildSea();
             }
+            const perTile = Math.sqrt(LAYER_PIXELS / (w.width * w.height));
+            const edge = LAYER_EDGE / Math.max(w.width, w.height);
+            r.layerTile = Math.max(1, Math.min(r.tile, Math.floor(Math.min(perTile, edge) / dpr)));
+            const layerKey = [w.seed, r.layerTile, dpr, w.width, w.height].join(':');
+            if (layerKey !== r.layerKey && !r.zooming) {
+                r.layerKey = layerKey;
+                buildLayer();
+            }
+        }
+
+        function stopZoomTimer() {
+            if (r.zoomTimer) root.clearTimeout(r.zoomTimer);
+            r.zoomTimer = 0;
+            r.zooming = false;
         }
 
         function setWorld(w) {
             r.world = w;
             r.layerKey = '';
+            r.seaKey = '';
             if (!w) {
-                // No island: the canvas shows open water until the next run delivers one.
+                // No island: the canvas shows open water until the next run delivers one, and the view starts over.
+                r.zoom = MIN_ZOOM;
+                r.panX = 0;
+                r.panY = 0;
+                stopZoomTimer();
                 ctx.setTransform(1, 0, 0, 1, 0, 0);
                 ctx.fillStyle = BASE[0];
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -136,8 +197,48 @@
             resize();
         }
 
+        // zoomAt multiplies the zoom by factor and keeps the world point under (cx, cy) where it is.
+        function zoomAt(cx, cy, factor) {
+            const w = r.world;
+            if (!w || !r.tile || !(factor > 0)) return;
+            const next = core.clamp(r.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+            if (next === r.zoom) return;
+            const wx = (cx - r.ox) / r.tile;
+            const wy = (cy - r.oy) / r.tile;
+            r.zoom = next;
+            r.tile = Math.max(r.tile0, Math.round(r.tile0 * next));
+            r.panX = Math.round(cx - wx * r.tile - Math.floor((r.cw - r.tile * w.width) / 2));
+            r.panY = Math.round(cy - wy * r.tile - Math.floor((r.ch - r.tile * w.height) / 2));
+            r.zooming = true;
+            if (r.zoomTimer) root.clearTimeout(r.zoomTimer);
+            r.zoomTimer = root.setTimeout(function () {
+                r.zoomTimer = 0;
+                r.zooming = false;
+                resize();
+            }, ZOOM_SETTLE_MS);
+            resize();
+        }
+
+        // panBy moves the island by a number of canvas pixels.
+        function panBy(dx, dy) {
+            if (!r.world || !r.tile) return;
+            r.panX += Math.round(dx);
+            r.panY += Math.round(dy);
+            resize();
+        }
+
+        // resetView brings the whole island back: 1x, centred.
+        function resetView() {
+            if (!r.world || !r.tile) return;
+            r.zoom = MIN_ZOOM;
+            r.panX = 0;
+            r.panY = 0;
+            stopZoomTimer();
+            resize();
+        }
+
         function placeholder(cx, by, size, color) {
-            const w = size * r.tile * 0.5;
+            const w = size * 0.5;
             ctx.fillStyle = color;
             ctx.beginPath();
             ctx.ellipse(cx, by - w * 0.5, w * 0.6, w * 0.5, 0, 0, Math.PI * 2);
@@ -154,7 +255,7 @@
         });
 
         function drawObject(o, cx, by, size) {
-            const frame = Object.prototype.hasOwnProperty.call(art.OBJECT, o.type) ? art.OBJECT[o.type] : -1;
+            const frame = frameOf(art.OBJECT, o.type);
             if (frame < 0 || !art.drawSprite(ctx, 'objects', frame, cx, by, size)) {
                 placeholder(cx, by, size, OBJECT_COLOR[o.type] || '#888');
             }
@@ -162,7 +263,7 @@
 
         function drawStructure(s, cx, by, now) {
             const size = (BUILD_SIZE[s.kind] || 1) * r.tile;
-            const frame = Object.prototype.hasOwnProperty.call(art.BUILD, s.kind) ? art.BUILD[s.kind] : -1;
+            const frame = frameOf(art.BUILD, s.kind);
             if (frame < 0 || !art.drawSprite(ctx, 'builds', frame, cx, by, size)) {
                 // The cairn has no sprite: three stacked stones.
                 ctx.fillStyle = '#8f8f88';
@@ -187,22 +288,31 @@
             }
         }
 
+        // The figure as drawAgent paints it: its position, the pose and the action sprite of the animation.
+        function agentState(a, anim) {
+            const an = core.isObj(anim) && core.isObj(anim.agent) ? anim.agent : null;
+            return {
+                cx: px(a.x), by: py(a.y),
+                pose: an && typeof an.pose === 'string' ? an.pose : 'stand',
+                action: an && typeof an.action === 'string' ? an.action : ''
+            };
+        }
+
         function drawAgent(a, anim) {
-            const cx = px(a.x);
-            const by = py(a.y);
+            const st = agentState(a, anim);
+            const cx = st.cx;
+            const by = st.by;
             // Shadow.
             ctx.fillStyle = 'rgba(0,0,0,0.28)';
             ctx.beginPath();
             ctx.ellipse(cx, by - r.tile * 0.1, r.tile * 0.42, r.tile * 0.18, 0, 0, Math.PI * 2);
             ctx.fill();
-            const pose = core.isObj(anim.agent) && typeof anim.agent.pose === 'string' ? anim.agent.pose : 'stand';
-            const action = core.isObj(anim.agent) && typeof anim.agent.action === 'string' ? anim.agent.action : '';
             let drawn = false;
-            if (action && Object.prototype.hasOwnProperty.call(art.ACTION, action)) {
-                drawn = art.drawSprite(ctx, 'agent-actions', art.ACTION[action], cx, by, AGENT_SIZE * r.tile);
+            if (st.action && Object.prototype.hasOwnProperty.call(art.ACTION, st.action)) {
+                drawn = art.drawSprite(ctx, 'agent-actions', art.ACTION[st.action], cx, by, AGENT_SIZE * r.tile);
             }
             if (!drawn) {
-                const frame = art.agentFrame(a.facing || 'down', pose);
+                const frame = art.agentFrame(a.facing || 'down', st.pose);
                 drawn = art.drawSprite(ctx, 'agent', frame, cx, by, AGENT_SIZE * r.tile);
             }
             if (!drawn) {
@@ -265,29 +375,12 @@
             }
         }
 
-        // draw(now, anim) paints one frame. anim: {agent:{x,y,facing,pose,action}|null, hidden:Set, thrown:{type,x,y,lift}|null,
-        // particles:[{x,y,size,alpha,color}]}.
-        function draw(now, anim) {
+        // Everything that stands on the island, sorted by its base line: the list draw() paints and pick() walks.
+        // kind 0 is decoration, 1 an object, 2 a structure, 3 the agent.
+        function collect(anim) {
             const w = r.world;
-            if (!w || !r.tile) return;
             const a = anim || {};
             const hidden = a.hidden instanceof Set ? a.hidden : null;
-            const still = core.reducedMotion();
-            ctx.imageSmoothingEnabled = true;
-            ctx.fillStyle = BASE[0];
-            ctx.fillRect(0, 0, r.cw, r.ch);
-            if (r.sea) {
-                // The pattern starts at the map's origin, so its tiles line up with the island's grid.
-                ctx.save();
-                ctx.translate(r.ox, r.oy);
-                ctx.fillStyle = r.sea;
-                ctx.fillRect(-r.ox, -r.oy, r.cw, r.ch);
-                ctx.restore();
-            }
-            ctx.drawImage(layer, r.ox, r.oy, r.tile * w.width, r.tile * w.height);
-            drawWater(now, still);
-
-            // Everything that stands on the island, sorted by its base line.
             const items = [];
             for (let i = 0; i < w.deco.length; i++) {
                 const d = w.deco[i];
@@ -306,11 +399,130 @@
             items.sort(function (p, q) {
                 return p.y - q.y;
             });
+            return items;
+        }
+
+        // ---- geometry: what a thing of the list occupies on the canvas ----
+
+        // The rectangle a sprite fills: drawSprite scales the cell width to `size` and anchors the frame bottom centre.
+        function spriteBox(id, index, cx, by, size) {
+            const s = art.sheet(id);
+            const f = index >= 0 ? art.frame(id, index) : null;
+            if (!s || !f || !(s.cw > 0)) return null;
+            const k = size / s.cw;
+            const w = f.sw * k;
+            const h = f.sh * k;
+            if (!(w > 0) || !(h > 0)) return null;
+            return { x: cx - w / 2, y: by - h, w: w, h: h };
+        }
+
+        // The placeholder without a sprite: the ellipse of half the size.
+        function ellipseBox(cx, by, size) {
+            const w = size * 0.5;
+            return { x: cx - w * 0.6, y: by - w, w: w * 1.2, h: w };
+        }
+
+        // The three stacked stones of a structure without a sprite.
+        function cairnBox(cx, by, size) {
+            return { x: cx - size * 0.5, y: by - size * 0.67, w: size, h: size * 0.66 };
+        }
+
+        function agentBox(a, anim) {
+            const st = agentState(a, anim);
+            if (st.action && Object.prototype.hasOwnProperty.call(art.ACTION, st.action)) {
+                const box = spriteBox('agent-actions', art.ACTION[st.action], st.cx, st.by, AGENT_SIZE * r.tile);
+                if (box) return box;
+            }
+            return spriteBox('agent', art.agentFrame(a.facing || 'down', st.pose), st.cx, st.by, AGENT_SIZE * r.tile) ||
+                { x: st.cx - r.tile * 0.3, y: st.by - r.tile * 1.3, w: r.tile * 0.6, h: r.tile * 1.3 };
+        }
+
+        // The box of one thing of the list, with the geometry draw() uses for it.
+        function boxOf(it, anim) {
+            const ref = it.ref;
+            if (it.kind === 0) {
+                const size = (DECO_SIZE[ref.kind] || 1) * ref.scale * r.tile;
+                const cx = px(ref.x + ref.dx);
+                const by = py(ref.y + ref.dy);
+                return spriteBox('deco', frameOf(art.DECO, ref.kind), cx, by, size) || ellipseBox(cx, by, size);
+            }
+            if (it.kind === 1) {
+                const size = OBJECT_SIZE * r.tile;
+                const cx = px(ref.x);
+                const by = py(ref.y) - (ref.stack ? r.tile * 0.22 : 0);
+                return spriteBox('objects', frameOf(art.OBJECT, ref.type), cx, by, size) || ellipseBox(cx, by, size);
+            }
+            if (it.kind === 2) {
+                const size = (BUILD_SIZE[ref.kind] || 1) * r.tile;
+                const cx = px(ref.x);
+                const by = py(ref.y);
+                return spriteBox('builds', frameOf(art.BUILD, ref.kind), cx, by, size) || cairnBox(cx, by, size);
+            }
+            return agentBox(ref, anim);
+        }
+
+        // pick(mx, my, anim) answers what stands under a canvas point: {kind: 'deco'|'object'|'structure'|'agent',
+        // name} or null. It walks the list of draw() backwards, so the thing in front wins; what draw() leaves out
+        // (carried and hidden objects) cannot be hit.
+        function pick(mx, my, anim) {
+            const w = r.world;
+            if (!w || !r.tile) return null;
+            const items = collect(anim);
+            for (let i = items.length - 1; i >= 0; i--) {
+                const it = items[i];
+                const box = boxOf(it, anim);
+                if (!box) continue;
+                const bw = Math.max(box.w, MIN_HIT);
+                const bh = Math.max(box.h, MIN_HIT);
+                const cx = box.x + box.w / 2;
+                const by = box.y + box.h;
+                if (mx < cx - bw / 2 || mx > cx + bw / 2 || my < by - bh || my > by) continue;
+                if (it.kind === 0) return { kind: 'deco', name: it.ref.kind };
+                if (it.kind === 1) return { kind: 'object', name: it.ref.type };
+                if (it.kind === 2) return { kind: 'structure', name: it.ref.kind };
+                return { kind: 'agent', name: '' };
+            }
+            return null;
+        }
+
+        // agentAnchor(anim) is the figure on the canvas: the centre of its box, its base line and its top.
+        function agentAnchor(anim) {
+            const w = r.world;
+            if (!w || !r.tile) return null;
+            const a = core.isObj(anim) && core.isObj(anim.agent) ? anim.agent : {
+                x: w.agent.x, y: w.agent.y, facing: anim && anim.facing, pose: 'stand', action: ''
+            };
+            const box = agentBox(a, anim);
+            return { x: box.x + box.w / 2, base: box.y + box.h, top: box.y, w: box.w, h: box.h };
+        }
+
+        // draw(now, anim) paints one frame. anim: {agent:{x,y,facing,pose,action}|null, hidden:Set, thrown:{type,x,y,lift}|null,
+        // particles:[{x,y,size,alpha,color}]}.
+        function draw(now, anim) {
+            const w = r.world;
+            if (!w || !r.tile) return;
+            const a = anim || {};
+            const still = core.reducedMotion();
+            ctx.imageSmoothingEnabled = true;
+            ctx.fillStyle = BASE[0];
+            ctx.fillRect(0, 0, r.cw, r.ch);
+            if (r.sea) {
+                // The pattern starts at the map's origin, so its tiles line up with the island's grid.
+                ctx.save();
+                ctx.translate(r.ox, r.oy);
+                ctx.fillStyle = r.sea;
+                ctx.fillRect(-r.ox, -r.oy, r.cw, r.ch);
+                ctx.restore();
+            }
+            ctx.drawImage(layer, r.ox, r.oy, r.tile * w.width, r.tile * w.height);
+            drawWater(now, still);
+
+            const items = collect(a);
             for (let i = 0; i < items.length; i++) {
                 const it = items[i];
                 if (it.kind === 0) {
                     const d = it.ref;
-                    const frame = Object.prototype.hasOwnProperty.call(art.DECO, d.kind) ? art.DECO[d.kind] : -1;
+                    const frame = frameOf(art.DECO, d.kind);
                     const size = (DECO_SIZE[d.kind] || 1) * d.scale * r.tile;
                     const cx = px(d.x + d.dx);
                     const by = py(d.y + d.dy);
@@ -350,6 +562,8 @@
 
         return {
             state: r, resize: resize, setWorld: setWorld, draw: draw,
+            zoomAt: zoomAt, panBy: panBy, resetView: resetView, pick: pick, agentAnchor: agentAnchor,
+            destroy: stopZoomTimer,
             // The pixel position of a tile centre, for the caption.
             tileCenter: function (x, y) {
                 return { x: px(x), y: py(y) - r.tile / 2 };
@@ -357,5 +571,5 @@
         };
     }
 
-    BY.robinsonRender = { create: create, BASE: BASE };
+    BY.robinsonRender = { create: create, BASE: BASE, MIN_ZOOM: MIN_ZOOM, MAX_ZOOM: MAX_ZOOM };
 })(typeof window !== 'undefined' ? window : globalThis);
