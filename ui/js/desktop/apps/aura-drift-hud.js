@@ -648,6 +648,7 @@
             if (v.steerWobble > 0) items.push([tr('hud.disco'), v.steerWobble / 0.5, '#f472b6']);
             if (v.cloak > 0) items.push([tr('hud.cloak'), v.cloak / 3, '#99f6e4']);
             if (v.overdrive > 0) items.push([tr('hud.overdrive'), v.overdrive / 3, '#f97316']);
+            if (v.webbed > 0) items.push([tr('hud.webbed'), 1 - v.webbed, '#e2e8f0']);
             if (!items.length) return;
             const w = compact ? 86 : 118, gap = 8, total = items.length * (w + gap) - gap;
             let x = W / 2 - total / 2;
@@ -876,6 +877,8 @@
                 }
                 case 'zombie_hit': if (me) say(tr('hud.zombie_hit'), '#a3e635', 52, '+' + kit.number(evt.points || 0)); break;
                 case 'spider_hit': if (me) { hitFlash = 0.8; say(tr('hud.spider_hit'), '#f87171', 56, '', 1.6); } break;
+                case 'spider_web': if (me) { hitFlash = 0.35; say(tr('hud.spider_web'), '#e2e8f0', 46, '', 1.4); } break;
+                case 'spider_web_snap': if (me) say(tr('hud.spider_web_snap'), '#8cff6b', 38, '', 1.0); break;
                 case 'animal_hit': if (me) say(tr('hud.cow_bowling'), '#f8fafc', 52, '+' + kit.number(evt.points || 0)); break;
                 case 'strike': if (me) say(tr('hud.strike'), '#ffd66b', 78, 'x' + evt.count, 2.0); break;
                 case 'pickup': if (me) slotPulse = 1; break;

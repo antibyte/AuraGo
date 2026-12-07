@@ -2,7 +2,7 @@
  * the race and the event stream, owns its own rng and never touches the sim.
  *
  * Line keys (see plan section 2.11):
- *   aura_drift.banter.<driver>.<kind>   kinds: pass passed hit got_you wreck win style
+ *   aura_drift.banter.<driver>.<kind>   kinds: pass passed hit got_you wreck win style spider zombie
  *     pass     the driver just overtook the player
  *     passed   the player just overtook the driver
  *     hit      the driver was hit by the player
@@ -10,9 +10,18 @@
  *     wreck    the driver mocks a player crash (landing or heavy wall hit)
  *     win      an AI driver won the race
  *     style    the driver comments on a style chain the player banked
+ *     spider   the driver comments on the player's run-in with the giant spider
+ *     zombie   the driver comments on the player running down the zombie
  *   aura_drift.marshal.1..6   after the player was put back on the road
  *   aura_drift.marshal.7..12  when animals are about to cross
  *   aura_drift.marshal.13..16 when the player wins the race
+ *   aura_drift.marshal.17..19 when the giant spider is ahead
+ *   aura_drift.marshal.20..21 when the player hits the giant spider or its legs
+ *   aura_drift.marshal.22..24 when the spider webs a slow car
+ *   aura_drift.marshal.25..26 when the zombie groans nearby
+ *   aura_drift.marshal.27..28 when the player bowls over the zombie
+ *   aura_drift.marshal.29     when weather turns rough or lightning strikes
+ *   aura_drift.marshal.30     when a gift parcel or super turbo pad triggers
  * The speaker id of marshal lines is 'marshal'.
  *
  * Every line holds several wordings, one per line of its value. The radio shows
@@ -30,9 +39,16 @@
     const MARSHAL_RESPAWN = [1, 6];
     const MARSHAL_CROSS = [7, 12];
     const MARSHAL_WIN = [13, 16];
+    const MARSHAL_SPIDER_CROSS = [17, 19];
+    const MARSHAL_SPIDER_HIT = [20, 21];
+    const MARSHAL_SPIDER_WEB = [22, 24];
+    const MARSHAL_ZOMBIE_AHEAD = [25, 26];
+    const MARSHAL_ZOMBIE_HIT = [27, 28];
+    const MARSHAL_WEATHER = [29, 29];
+    const MARSHAL_BONUS = [30, 30];
     const STYLE_POINTS = 200; /* a style chain worth a remark */
 
-    AD.BANTER_KINDS = ['pass', 'passed', 'hit', 'got_you', 'wreck', 'win', 'style'];
+    AD.BANTER_KINDS = ['pass', 'passed', 'hit', 'got_you', 'wreck', 'win', 'style', 'spider', 'zombie'];
 
     AD.createBanter = function (opts) {
         opts = opts || {};
@@ -51,10 +67,10 @@
         let pending = null;
         let disposed = false;
 
-        function allowed(type, driverId) {
+        function allowed(type, driverId, solo) {
             if (disposed || pending) return false;
             if (clock - lastSpoken < GAP) return false;
-            if (driverId === lastDriver) return false;
+            if (!solo && driverId === lastDriver) return false;
             if (type in lastType && clock - lastType[type] < PER_TYPE) return false;
             return true;
         }
@@ -83,9 +99,9 @@
             return choice;
         }
 
-        function say(type, driverId, key) {
+        function say(type, driverId, key, solo) {
             if (key in lastKey && clock - lastKey[key] < PER_KEY) return;
-            if (!allowed(type, driverId)) return;
+            if (!allowed(type, driverId, solo)) return;
             const texts = wordingsOf(key);
             if (!texts) return;
             const variant = pickVariant(key, texts.length);
@@ -136,8 +152,21 @@
             return best[Math.floor(rng() * best.length)];
         }
 
+        function hazardRemark(type, race, driverKind, marshalRange) {
+            const solo = !(race && race.cars && race.cars.length > 1);
+            if (!solo) {
+                const d = nearestRival(race);
+                if (d && (lastDriver === 'marshal' || rng() < 0.55)) {
+                    say(type, d.id, driverKey(d, driverKind), false);
+                    return;
+                }
+            }
+            say(type, 'marshal', marshalKey(marshalRange), solo);
+        }
+
         function onEvent(evt, race) {
             if (disposed || !evt) return;
+            const solo = !(race && race.cars && race.cars.length > 1);
             switch (evt.type) {
             case 'position': {
                 if (evt.car !== 0) break;
@@ -190,10 +219,51 @@
                 break;
             }
             case 'respawn':
-                if (evt.car === 0) say('respawn', 'marshal', marshalKey(MARSHAL_RESPAWN));
+                if (evt.car === 0) say('respawn', 'marshal', marshalKey(MARSHAL_RESPAWN), solo);
                 break;
             case 'animal_cross':
-                say('animal_cross', 'marshal', marshalKey(MARSHAL_CROSS));
+                say('animal_cross', 'marshal', marshalKey(MARSHAL_CROSS), solo);
+                break;
+            case 'spider_cross':
+                say('spider_cross', 'marshal', marshalKey(MARSHAL_SPIDER_CROSS), solo);
+                break;
+            case 'spider_hit':
+            case 'spider_leg':
+                if (evt.car === 0) hazardRemark('spider_hit', race, 'spider', MARSHAL_SPIDER_HIT);
+                break;
+            case 'spider_web':
+                if (evt.car === 0) hazardRemark('spider_web', race, 'spider', MARSHAL_SPIDER_WEB);
+                break;
+            case 'zombie_groan':
+                say('zombie_groan', 'marshal', marshalKey(MARSHAL_ZOMBIE_AHEAD), solo);
+                break;
+            case 'zombie_hit':
+                if (evt.car === 0) hazardRemark('zombie_hit', race, 'zombie', MARSHAL_ZOMBIE_HIT);
+                break;
+            case 'weather':
+                if (evt.kind && evt.kind !== 'clear') say('weather', 'marshal', marshalKey(MARSHAL_WEATHER), solo);
+                break;
+            case 'lightning':
+                say('weather', 'marshal', marshalKey(MARSHAL_WEATHER), solo);
+                break;
+            case 'gift':
+                if (evt.car === 0) say('bonus', 'marshal', marshalKey(MARSHAL_BONUS), solo);
+                break;
+            case 'boost_pad':
+                if (evt.car === 0 && evt.superTurbo) say('bonus', 'marshal', marshalKey(MARSHAL_BONUS), solo);
+                break;
+            case 'stink_hit':
+            case 'sticky_stick':
+                if (evt.car === 0) {
+                    const by = aiDriver(race, evt.by);
+                    if (by) say('hit', by.id, driverKey(by, 'got_you'));
+                }
+                break;
+            case 'siphon':
+                if (evt.target === 0 && !evt.blocked && evt.taken > 0) {
+                    const by = aiDriver(race, evt.car);
+                    if (by) say('hit', by.id, driverKey(by, 'got_you'));
+                }
                 break;
             default:
                 break;

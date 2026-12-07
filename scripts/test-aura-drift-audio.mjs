@@ -21,7 +21,7 @@ export const AUDIO_GROUPS = [
     'impact.light', 'impact.heavy', 'impact.metal', 'scrape.metal', 'tyre.squeal', 'explosion.small', 'explosion.big', 'crate.break',
     'prop.hay', 'prop.cone', 'prop.barrel', 'prop.tyres', 'crowd.cheer', 'crowd.aww',
     'animal.cow', 'animal.sheep', 'animal.penguin', 'animal.llama', 'animal.crab',
-    'spider.cross', 'spider.hit', 'zombie.hit', 'zombie.groan',
+    'spider.cross', 'spider.hit', 'spider.leg', 'spider.ambient', 'spider.web_shoot', 'spider.web_snap', 'zombie.hit', 'zombie.groan',
     'amb.wind', 'amb.sea', 'amb.forest', 'amb.machinery', 'amb.city', 'amb.snow', 'amb.desert',
     'weapon.oil', 'weapon.mine_drop', 'weapon.emp_charge', 'weapon.emp_pulse', 'weapon.rocket_fire', 'weapon.rocket_lock', 'weapon.mg', 'weapon.shield_on', 'weapon.shield_hit',
     'weapon.duck_launch', 'weapon.duck_quack', 'weapon.rail_charge', 'weapon.rail_fire', 'weapon.flame_loop', 'weapon.frost_throw', 'weapon.frost_burst', 'weapon.horn_blast',
@@ -279,6 +279,7 @@ await checkMusicRuntime();
     const appsDir = path.join(root, 'ui/js/desktop/apps');
     const EVENT_TYPES = ['count', 'go', 'perfect_start', 'wheelspin', 'lap', 'final_lap', 'sector', 'finish', 'position', 'respawn', 'wall_hit', 'car_hit', 'drift_start', 'drift_level', 'turbo_burst', 'style_bank',
         'near_miss', 'slingshot', 'takeoff', 'trick', 'landing', 'reverse_hero', 'j_turn', 'boost_pad', 'pickup', 'smash', 'animal_cross', 'animal_hit', 'strike', 'ufo_abduct', 'weapon', 'weapon_end', 'hit', 'shield',
+        'spider_cross', 'spider_hit', 'spider_leg', 'spider_ambient', 'spider_web', 'spider_web_snap', 'zombie_hit', 'zombie_groan',
         'shield_block', 'rocket_lock', 'emp_charge', 'emp_pulse', 'emp_hit', 'rail_charge', 'rail_fire', 'flame_start', 'flame_end', 'flame_hit', 'toast', 'frost_throw', 'frost_burst', 'horn', 'hole_open', 'hole_close',
         'disco_on', 'disco_off', 'glove', 'harpoon_fire', 'harpoon_attach', 'harpoon_break', 'cow_launch', 'cow_land', 'duck_launch', 'duck_hit', 'cloak_on', 'cloak_off', 'overdrive_on', 'overdrive_off',
         'elimination_warn', 'eliminated', 'bomb_given', 'bomb_pass', 'bomb_tick', 'bomb_blast', 'clock', 'sweeper', 'weather'];

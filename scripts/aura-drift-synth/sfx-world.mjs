@@ -187,6 +187,56 @@ def('spider.hit', 3, (v, r) => {
     const voice = mk(n); add(voice, s, start, 0.75); parts.push(voice);
     return [monoReverb(filter(softClip(sum(n, parts), 1.4), 'lp', 9000), { size: 0.35, wet: 0.1 })];
 });
+def('spider.leg', 3, (v, r) => {
+    const dur = 0.65, n = secs(dur);
+    // solid chitin pillar thud + woody hollow leg knock + quick mandible click
+    const thud = thump(0.28, 95 + v * 12, 45, 0.03, 0.07, 1.4);
+    const knock = modal(320 + v * 45, [[1, 0.85, 0.09], [1.85, 0.5, 0.06], [3.1, 0.3, 0.04], [4.7, 0.18, 0.025]], n, { jitter: 0.02, r });
+    const crunch = noiseBurst(r, 0.18, 0.03, { lp: 3400 });
+    const click = sum(secs(0.08), [noiseBurst(r, 0.02, 0.003, { bp: 3400 + v * 350, q: 4 }), modal(1600 + 400 * r(), [[1, 0.8, 0.015], [2.2, 0.35, 0.008]], secs(0.06))]);
+    const parts = [scale(thud, 0.95), scale(knock, 0.65), scale(crunch, 0.85), scale(noiseBurst(r, 0.025, 0.004, { hp: 1800 }), 0.6)];
+    const cl = mk(n); add(cl, click, 0.06, 0.7); add(cl, click, 0.13 + 0.03 * r(), 0.55); parts.push(cl);
+    return [monoReverb(filter(softClip(sum(n, parts), 1.3), 'lp', 8500), { size: 0.25, wet: 0.08 })];
+});
+def('spider.ambient', 3, (v, r) => {
+    const dur = 1.4, n = secs(dur), o = mk(n);
+    // eerie proximity presence: chitin leg taps + mandible clicks + low breathy hiss
+    for (let k = 0; k < 10; k++) {
+        const at = 0.05 + k * 0.11 + 0.03 * r(), g = Math.sin(Math.PI * (at / dur)) * (0.4 + 0.6 * r());
+        addWrap(o, sum(secs(0.03), [noiseBurst(r, 0.012, 0.0018, { bp: 2800 + 2400 * r(), q: 4.5 }), modal(1300 + 900 * r(), [[1, 0.65, 0.009]], secs(0.025))]), secs(at), g * 0.75);
+    }
+    for (let k = 0; k < 3; k++) {
+        const at = 0.28 + k * 0.085 + 0.02 * r();
+        addWrap(o, noiseBurst(r, 0.016, 0.0022, { bp: 4100 + 1400 * r(), q: 5.5 }), secs(at), 0.7);
+    }
+    const hiss = hissNoise(r, n, 1400, 4600, 0.9), low = svf(white(n, r), 'bp', 240 + v * 30, 1.8), body = mk(n);
+    for (let i = 0; i < n; i++) { const tt = i / SR, e = Math.sin(Math.PI * Math.min(1, tt / dur)); body[i] = (hiss[i] * 0.22 * (0.7 + 0.3 * Math.sin(TAU * 9 * tt)) + low[i] * 0.3) * e; }
+    return [monoReverb(fadeEdges(sum(n, [scale(o, 0.85), body]), 0.01, 0.08), { size: 0.32, wet: 0.09 })];
+});
+def('spider.web_shoot', 3, (v, r) => {
+    const dur = 0.75, n = secs(dur);
+    // pressurized silk thwip: fast bandpass sweep + elastic whip + wet sticky splat
+    const nz = white(n, r);
+    const thwip = svf(nz, 'bp', i => { const k = i / n; return k < 0.28 ? 900 + 3600 * (k / 0.28) : 4500 - 3100 * Math.pow((k - 0.28) / 0.72, 0.7); }, 2.6);
+    const env = mk(n);
+    for (let i = 0; i < n; i++) { const tt = i / SR, e = Math.min(1, tt / 0.015) * Math.exp(-tt / 0.16); env[i] = thwip[i] * e * 1.4; }
+    const whip = tone(0.28, t => 520 + 920 * Math.exp(-t / 0.08) + v * 60, { harmonics: [[1, 0.7], [2, 0.3], [3, 0.12]], env: t => Math.min(1, t / 0.01) * Math.exp(-t / 0.09) * 0.45 });
+    const splat = mk(n), wet = noiseBurst(r, 0.22, 0.04, { lp: 1800 + v * 220 });
+    for (let i = 0; i < wet.length; i++) wet[i] *= 0.55 + 0.45 * Math.sin(TAU * (26 + 6 * v) * i / SR);
+    add(splat, scale(wet, 0.9), 0.18, 0.85);
+    add(splat, thump(0.14, 150, 75, 0.01, 0.03), 0.18, 0.55);
+    return [monoReverb(filter(softClip(sum(n, [env, whip, splat]), 1.35), 'lp', 8500), { size: 0.28, wet: 0.08 })];
+});
+def('spider.web_snap', 3, (v, r) => {
+    const dur = 0.55, n = secs(dur);
+    // taut elastic silk cord snap: plucked tension twang dropping in pitch + crisp crack
+    const f0 = 380 + v * 45;
+    const twang = tone(0.32, t => f0 * (1.5 - 0.85 * Math.min(1, t / 0.14)), { harmonics: [[1, 0.9], [2, 0.45], [3, 0.22], [4, 0.1]], env: t => Math.min(1, t / 0.005) * Math.exp(-t / 0.075) * 0.65 });
+    const crack = scale(noiseBurst(r, 0.06, 0.006, { hp: 1600 }), 1.2);
+    const whip = scale(whoosh(r, 0.28, 2200 + v * 200, 650, 0.6, 0.35), 0.7);
+    const body = modal(680 + v * 70, [[1, 0.7, 0.05], [2.1, 0.4, 0.035], [3.5, 0.2, 0.02]], n, { jitter: 0.02, r });
+    return [monoReverb(filter(softClip(sum(n, [twang, crack, whip, scale(body, 0.4)]), 1.3), 'lp', 9000), { size: 0.25, wet: 0.08 })];
+});
 // ---- zombie ----
 def('zombie.groan', 3, (v, r) => {
     // a low throaty moan: rough glottal source through slowly moving o/aw/u formants, breath and a wavering pitch

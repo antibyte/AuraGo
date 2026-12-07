@@ -153,7 +153,10 @@
         v.vx = 10; v.vy = 0; v.r = 0;
         v.z = 0; v.roadZ = point.z || 0; v.vz = 0; v.airborne = false; v.roll = 0; v.pitch = Math.atan(point.slope || 0);
         v.planing = 0; v.oilFilm = 0; v.oilSide = 0;
-        v.disabled = 0; v.impact = 0.4;
+        v.disabled = 0; v.impact = 0.4; v.webbed = 0;
+        if (race.features && race.features.spiders) {
+            for (const s of race.features.spiders) if (s.webs) delete s.webs[car.index];
+        }
         car.lastS = current.s;
         car.ai.stuckTime = 0;
         car.ai.pinnedTime = 0;
@@ -326,8 +329,8 @@
            wall-scraping convoy - and a driver who misjudges a corner is too
            sure of the line to reach for it. */
         input.handbrake = (over <= 1 && curvature > 0.22 && speed > 24 && surface.grip > 0.6 && Math.abs(v.vy) < speed * HB_SLIP && ai.wallJolt <= 0) ? 1 : 0;
-        /* Same nitro resource as the player: burn it on clean straights only. */
-        input.boost = boost;
+        /* Same nitro resource as the player: burn it on clean straights, or to tear out of a spider web. */
+        input.boost = boost || (v.webbed > 0 && v.nitro > 0.15 && ai.wallJolt <= 0 ? 1 : 0);
         input.fire = 0;
 
         if (corridor > 0.62 && approach.lane === null) {
@@ -362,7 +365,7 @@
            if it stays pinned. This keeps weapon spins from parking an opponent
            against a wall forever. */
         ai.recover = Math.max(0, ai.recover - AD.STEP);
-        const pinned = speed < 4 && corridor > 0.65 && !v.airborne && !approach.wait;
+        const pinned = speed < 4 && corridor > 0.65 && !v.airborne && !approach.wait && !v.webbed;
         ai.stuckTime = pinned ? ai.stuckTime + AD.STEP : 0;
         /* The recovery below resets stuckTime every 0.5 s, so the marshal needs
            its own continuous count (the original 4 s rule could never fire). */

@@ -234,8 +234,20 @@ its outer legs reach over the sea wall when it walks the water-side half):
   two front leg pairs go up (about 6 m and 3 m), so a car can pass under them. Wherever the gap
   between the body and a leg, or between two legs, is wider than the car, the car fits through.
 - A hit adds a "spider hits" line to the results.
-- The ghost car is braked by the spider exactly like the recorded run (same physics, so the
-  replay stays true), but it makes no warning, sound or tally.
+- Passing the spider too slowly (`1.5` to `26` m/s within `32` m of the body, while not
+  shielded, cloaked, airborne at `3.2` m+, or while the spider is rearing) causes the spider to
+  shoot a silk thread onto the car (`spider_web`). The latch immediately cuts forward speed to
+  `0.72x` and applies strong exponential braking (`1.25/s`, heavy cars such as Big Bertha resist
+  `0.80x`) until strain reaches `1` (throttle, stretching and nitro/overdrive break it faster),
+  the car stretches beyond `44` m, `3.4` s elapse, or shield/cloak/jump snaps the thread
+  (`spider_web_snap`, `6.0` s cooldown before the same car can be webbed again). Both 3D and 2D
+  views draw the taut silk thread, and the HUD shows a `Webbed` bar and popups (`Caught in
+  web!` / `Web snapped!`). AI cars use nitro when webbed to break free faster.
+- Within `90` m of the trigger car, the spider emits proximity ambience (`spider_ambient`) every
+  `5.5` to `8.5` s.
+- The ghost car is braked by the spider and any attached silk web identically to the recorded run
+  (same deterministic physics, including `v.webbed` in `AD.vehicleState`), so the replay stays
+  true without emitting warnings, sounds or tallies.
 - Landmarks keep clear of the spider's walking lane.
 - Modes that switch animals off also remove the spider.
 - With reduced motion the spider still walks its loop and its legs still step: the feet are solid,
@@ -686,7 +698,7 @@ own synthesis, 17 sound groups from approved CC0 recordings (credited in
 `ui/3d/aura-drift/audio/LICENSE.txt`). Every file is Ogg Vorbis under `ui/3d/aura-drift/audio/`,
 described by its `manifest.json`, which marks each file `own-synthesis` or with its CC0 source id.
 
-- **Sound effects (about 2.1 MB):** weapons, impacts, scrapes, tyre squeals, explosions, crate
+- **Sound effects (about 2.6 MB):** weapons, impacts, scrapes, tyre squeals, explosions, crate
   and prop breaks, crowd and animal calls, biome ambience beds and comic stingers and fanfares.
   Groups with several members are variants; one is picked at random. The polish round added five
   own-synthesis stinger groups (12 variants) from `scripts/aura-drift-synth/sfx-polish.mjs`:
@@ -695,11 +707,15 @@ described by its `manifest.json`, which marks each file `own-synthesis` or with 
   their own audible feedback. The weather round added four more groups (11 variants) in
   `sfx-weather.mjs`: `weather.thunder` (3, delayed by the strike distance), `weather.gust` (3),
   `weather.splash` (3, wet-road spray at speed) and `weather.shift` (2, the sky changing).
-  The giant spider adds two own-synthesis groups from `sfx-world.mjs`: `spider.cross` (3 variants,
-  about 1.5 s, many legs ticking on asphalt, played with the warning) and `spider.hit` (3 variants,
-  about 1.2 s, a heavy chitin thud with a hiss). The zombie adds `zombie.hit` and `zombie.groan`
-  (3 variants each, own synthesis in the same file); the groan is positional, one every 6 to 9 s
-  while the player is within 80 m.
+  The giant spider adds six own-synthesis groups from `sfx-world.mjs`: `spider.cross` (3 variants,
+  about 1.5 s, many legs ticking on asphalt, played with the warning with spatial fallback when
+  approaching from `250` m), `spider.hit` (3 variants, about 1.2 s, boosted `-1.5` dB heavy chitin
+  thud with a hiss, layered with `impact.heavy` on player collision), `spider.leg` (3 variants,
+  woody chitin clack on solid foot contact), `spider.ambient` (3 variants, skittering mandibles
+  within `90` m), `spider.web_shoot` (3 variants, sharp hiss and sticky snap on web latch) and
+  `spider.web_snap` (3 variants, taut silk twang on break). The zombie adds `zombie.hit` and
+  `zombie.groan` (3 variants each, own synthesis in the same file); the groan is positional, one
+  every 6 to 9 s while the player is within 80 m.
 - **Engines (about 0.66 MB):** eight cars times four layers (idle, low, mid, high), two seconds,
   mono and seamless. The player's engine crossfades the four layers by rpm with equal power and feeds
   the biome reverb bus alongside rivals, layered with car-specific `DRIVETRAIN` synthesis (turbo spool
@@ -734,23 +750,31 @@ peak numbers are measured; whether the mix sounds right is open.
 ## Commentary and voice
 
 The radio comments on the race: eight drivers (Viktor, Rosi, Bruno, Heidi, Ilse, Gustav, Kurt,
-Dolores) react to being overtaken, to hits, to the player's crashes and to the race result, and
-the marshal comments on the respawns, on the animals on the track and on the player's win. The
-rules live in `ui/js/desktop/apps/aura-drift-banter.js`: at most one line every seven seconds,
-never the same speaker twice in a row, at most one line of the same kind every twenty seconds
-and at most one line of the same key every sixty seconds.
+Dolores) react to being overtaken, to hits (including Stink Bomb, Sticky Bomb and Nitro Thief),
+to the player's crashes, to spider and zombie encounters and to the race result, and the marshal
+comments on respawns (`1..8` wordings), animal crossings, player wins, spider warnings/hits/webs
+(`marshal.17..24`), zombie warnings/hits (`marshal.25..28`), rough weather/lightning (`marshal.29`)
+and gift parcels / Apex Super Turbo pads (`marshal.30`). The rules live in
+`ui/js/desktop/apps/aura-drift-banter.js`: at most one line every seven seconds, never the same
+speaker twice in a row in multi-car races (while solo 0-opponent runs allow consecutive marshal
+announcements after cooldowns), at most one line of the same kind every twenty seconds and at most
+one line of the same key every sixty seconds.
 
-- **Every line has six wordings.** Each locale stores one wording per line. The radio cycles
+- **Variable wordings per line.** `aura_drift.marshal.1..16` each hold **eight** wordings per
+  locale; `aura_drift.marshal.17..30` and all `aura_drift.banter.<driver>.<kind>` lines (eleven
+  kinds including `spider` and `zombie`) each hold **six** wordings per locale. The radio cycles
   through the available wordings before repeating one and remembers them across races in the
   same window. Warmed voice clips take priority. The English voice uses the same wording
   index as the subtitle.
-- **Two new moments.** `style` is the comment on a style chain the player banked (from 200
-  points on), `marshal.13` to `marshal.16` announce that the player won the race - before, the
-  player's win was the one moment without a comment at all.
+- **Expanded moments.** Alongside `style` and `marshal.13` to `marshal.16`, `marshal.17` to
+  `marshal.30` and `banter.<driver>.spider` / `.zombie` cover the giant spider (approaching, hitting
+  and getting webbed), Zombert (groans and hits), storms/lightning, bonus parcels/super turbo pads
+  and mean weapon hits (`stink_hit`, `sticky_stick`, `siphon`).
 - **The texts live in the locales.** `ui/lang/desktop/en.json` holds the english originals, every
-  other locale holds its own six wordings per line. `scripts/build-aura-drift-woof-lines.mjs`
-  generates `ui/js/desktop/apps/aura-drift-woof-lines.js` (the english table the voice speaks)
-  from the english locale, so the table cannot drift away from the text the radio shows.
+  other locale holds its own matching set of translations. `scripts/build-aura-drift-woof-lines.mjs`
+  generates `ui/js/desktop/apps/aura-drift-woof-lines.js` (102 lines / 644 English wordings that
+  the voice speaks) from the english locale, so the table cannot drift away from the text the radio
+  shows.
 - **The voice** is the Underdog Woof model (ConwayResearch/Underdog-Woof, Underdog Non-Commercial
   Licence 1.0, free for non-commercial use with the credit "Voice by Underdog Woof"). It runs in
   a Web Worker, speaks english only and is switched off in the settings. Its weights are part of
@@ -758,9 +782,9 @@ and at most one line of the same key every sixty seconds.
   own in the memory cache and in IndexedDB, so the second time a wording comes around it is
   instant. The warm-up speaks the first wording of every line first and the alternatives
   afterwards, and it pauses while a race runs.
-- **Cost:** 72 lines times six wordings are 432 clips, about 17 s of synthesis each. The warm-up
-  therefore needs roughly two hours in the background before every wording of every line is
-  ready; until then the radio prefers the wordings that are already there.
+- **Cost:** 102 lines (88 x 6 + 16 x 8 - adjusted across speaker keys = 644 wordings) take roughly
+  three hours in the background at ~17 s per clip before every wording of every line is ready;
+  until then the radio prefers the wordings that are already there.
 
 ## Accessibility
 

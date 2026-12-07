@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "synth": "8f91b4301f1aa9f85f94e668576edb11e2d831265eb2b4379246242ccb54a50a",
+  "synth": "c23ee66281c9457ee1e8d6afdfda99586d3cf18067240105fd24343caf1bcad5",
   "sfx": {
     "impact.light": [
       "sfx/impact-light-1.ogg",
@@ -84,6 +84,26 @@
       "sfx/spider-hit-1.ogg",
       "sfx/spider-hit-2.ogg",
       "sfx/spider-hit-3.ogg"
+    ],
+    "spider.leg": [
+      "sfx/spider-leg-1.ogg",
+      "sfx/spider-leg-2.ogg",
+      "sfx/spider-leg-3.ogg"
+    ],
+    "spider.ambient": [
+      "sfx/spider-ambient-1.ogg",
+      "sfx/spider-ambient-2.ogg",
+      "sfx/spider-ambient-3.ogg"
+    ],
+    "spider.web_shoot": [
+      "sfx/spider-web-shoot-1.ogg",
+      "sfx/spider-web-shoot-2.ogg",
+      "sfx/spider-web-shoot-3.ogg"
+    ],
+    "spider.web_snap": [
+      "sfx/spider-web-snap-1.ogg",
+      "sfx/spider-web-snap-2.ogg",
+      "sfx/spider-web-snap-3.ogg"
     ],
     "zombie.groan": [
       "sfx/zombie-groan-1.ogg",
@@ -821,6 +841,18 @@
     {"path":"sfx/spider-hit-1.ogg","bytes":13553,"sha256":"977203ed593aa8f6e1be775e57dea5d8bd48e09179f958888eb392418c473e25","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/spider-hit-2.ogg","bytes":13491,"sha256":"7a777e94fb0dd6ba7c5944c69cb65329caeb3baba2d716a96de7062cd6320873","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/spider-hit-3.ogg","bytes":13478,"sha256":"aaf7055d22e7f287af2ba4c1b9ee1b248d26dbcc7f5ae1590601b666415cd96c","seconds":1.2,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-leg-1.ogg","bytes":7953,"sha256":"fceb5ec6d198f07c44124d3ba88f1f045d87080fe7320460cded4bc0f30b77c0","seconds":0.65,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-leg-2.ogg","bytes":7917,"sha256":"55dd49d85a572a8476ad7a7b1083ea935a1c04b4cd8a6b16b6fb7fa1e62a6237","seconds":0.65,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-leg-3.ogg","bytes":8081,"sha256":"e9dfbd643f0fc0caa636d5da1ac40ca89326c708a965a5df3c70aa77e6eedb59","seconds":0.65,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-ambient-1.ogg","bytes":16693,"sha256":"96ef84f55b742cf9a0ae04c6c878c6da8b3e2639f1333975678f8756f147600d","seconds":1.4,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-ambient-2.ogg","bytes":16689,"sha256":"c945751ef15e0dc973792e81b3f09d6093699ced9cacc2b17e27d83e535cefcb","seconds":1.4,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-ambient-3.ogg","bytes":16735,"sha256":"8bf16137e5c26a80f8990df27c291cef9b2cf14d96e3deaac28e29e5cfc9986e","seconds":1.4,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-web-shoot-1.ogg","bytes":10313,"sha256":"5f51dce0a204ec2f7a8fafa2ccfc831393d4af18c97bb7a869fc3556e3af329b","seconds":0.75,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-web-shoot-2.ogg","bytes":10318,"sha256":"a0e1878c1684743ed8345f0e6d8f0510d75b647df5f2793f86591dd7485b64ac","seconds":0.75,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-web-shoot-3.ogg","bytes":10275,"sha256":"c984155b2ad2a9b221e9a371cb6856839309866de520d9c28e70529963c48bd5","seconds":0.75,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-web-snap-1.ogg","bytes":8080,"sha256":"33b950c144cb243cfc38c6e4cbfa58a478c2ac9af69451685450deacb007d55f","seconds":0.55,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-web-snap-2.ogg","bytes":8063,"sha256":"c3d42df8f008256f668f186d997d3c16f2c90cc8b8f059081cce8a65252b6cce","seconds":0.55,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/spider-web-snap-3.ogg","bytes":8068,"sha256":"f8686e07d3635282a545190534a77305fd83a9d9dd367d380d66e463d3813ebf","seconds":0.55,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/zombie-groan-1.ogg","bytes":15764,"sha256":"eb9ec89651691d408fd42412dc9cdba8f0374d93667b8d15ada17501564b9a9c","seconds":1.6,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/zombie-groan-2.ogg","bytes":19235,"sha256":"b9ddd1dfba8a2a51eeceb2e413865b201cf38a10e018f6bae4543d5cd889519f","seconds":2.05,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/zombie-groan-3.ogg","bytes":22710,"sha256":"0e27672ff19af5c83e7eee0cab7ade5cf6a2a12e57d3dbf64880285733fff1fd","seconds":2.5,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
@@ -981,7 +1013,7 @@
     {"path":"music/industry-song.ogg","bytes":1368684,"sha256":"87b4ac6c88a621a6e2363e23eed60ec80d5e5c223791206ee0efc8c9ca3fec4b","seconds":116.498667,"channels":2,"loop":true,"origin":"YuE2 Studio (local generation)","license":"unverified","title":"Aura Drift Industrie-Ring","style":"instrumental, industrial techno drive, anvil and metal percussion, distorted sequenced bass, pulsing synth stabs, relentless four-on-the-floor kick, tense and mechanical, 128 BPM","bpm":128,"sourceSha256":"ce01a1ef47f79f5c5a358a4f0d3ceddb08188c1ac7610d2ef493a15c850f0bb2","sourceSeconds":119.999,"loopFade":3.5,"kbps":96,"gainDb":-1.207,"lufs":-16.6,"peakDb":-1.91},
     {"path":"music/glacier-song.ogg","bytes":1270139,"sha256":"85699b91a54bb60e7fc4c577d52a34d76890245e95758c49e64536c30d2af798","seconds":116.498667,"channels":2,"loop":true,"origin":"YuE2 Studio (local generation)","license":"unverified","title":"Aura Drift Gletscherpass","style":"instrumental, icy ambient downtempo, glassy bell melody, soft sub bass, sparse brushed drums, slow evolving pads, crystalline reverb, calm and cold, 84 BPM","bpm":84,"sourceSha256":"6e66fded9f486b598a7e0f10dd9d12a8a40ea59315e64534984e455e3f720f8b","sourceSeconds":119.999,"loopFade":3.5,"kbps":96,"gainDb":-1,"lufs":-16.6,"peakDb":-1.12},
     {"path":"music/metro-song.ogg","bytes":486854,"sha256":"ccc2aad32605990141151ce471b9c5905a78120a2638c8327057b835326453c9","seconds":44.288667,"channels":2,"loop":true,"origin":"YuE2 Studio (local generation)","license":"unverified","title":"Aura Drift Metropolis-Ring","style":"instrumental, high-energy metropolis electro house, side-chained pumping synth bass, bright stab chords, tight claps and hats, soaring lead hook, fast and glittering, 122 BPM","bpm":122,"sourceSha256":"a0423453cd9ce7c71e29bb73108359a50a8761bf32d864d3de4c1ea9e18660b4","sourceSeconds":48.319,"loopFade":3.5,"kbps":96,"gainDb":-1.4,"lufs":-16.1,"peakDb":-2.5},
-    {"path":"music/menu.ogg","bytes":171976,"sha256":"e74366a65f0d762346f96815d5f6e0985e521eb3d5f21bddbdccf3e9b25acf79","seconds":18.461542,"channels":2,"loop":true,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"music/menu.ogg","bytes":171977,"sha256":"2e7661174bdf2be54da9afbfce613c5da885acfa6afd5c4e6ad81062b0b1aac3","seconds":18.461542,"channels":2,"loop":true,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"music/results.ogg","bytes":203394,"sha256":"72a962c133b59aa6c001d1e364786f4e649ac4cb6d32ad2d3712a0c3f029401f","seconds":21.333333,"channels":2,"loop":true,"origin":"own-synthesis","license":"own-synthesis"}
   ]
 }

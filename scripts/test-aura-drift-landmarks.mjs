@@ -472,6 +472,122 @@ for (const track of authored) {
         (L.map(l => l.id + ' s=' + l.s.toFixed(0) + ' side=' + l.side + ' (' + l.x.toFixed(0) + ',' + l.y.toFixed(0) + ')').join(', ') || 'none'));
 }
 
+/* spider web shooting and proximity ambience */
+{
+    const mkWebCase = (distFromSpider, vx, patch = {}) => {
+        const r = race(authored[1]), sp = r.features.spiders[0];
+        const side = sp.x, y = sp.y + distFromSpider;
+        const a = actor(side, y, patch);
+        r.cars = [a]; a.v.vx = vx;
+        return { r, sp, a };
+    };
+    /* 1. Slow passing car gets webbed, immediately damped, strongly braked, and snaps on throttle */
+    {
+        const { r, sp, a } = mkWebCase(16, 18);
+        a.v.throttle = 1;
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        const evt = r.events.find(e => e.type === 'spider_web');
+        check('slow car within 32 m gets webbed and damped to ~0.72x', !!evt && a.v.webbed > 0 && Math.abs(a.v.vx - 18 * AD.SPIDER_WEB.attachKeep) < 0.01);
+        const speedAfterLatch = a.v.vx;
+        r.events.length = 0;
+        let snapped = null;
+        for (let i = 0; i < 600 && !snapped; i++) {
+            r.time += AD.STEP;
+            AD.updateActorFeatures(r, a, r.features, AD.STEP);
+            snapped = r.events.find(e => e.type === 'spider_web_snap');
+        }
+        check('continuous drag slows the car and strain snaps the thread cleanly', !!snapped && a.v.webbed === 0 && a.v.vx < speedAfterLatch * 0.5 && !sp.webs[0], 'reason=' + (snapped && snapped.reason));
+        /* Cooldown: immediate re-pass within 6 s is not webbed */
+        r.events.length = 0; r.time += 1;
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        a.v.x = sp.x; a.v.y = sp.y + 16; a.v.vx = 18; r.events.length = 0;
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        check('6 s cooldown prevents immediate re-webbing', !r.events.some(e => e.type === 'spider_web') && a.v.webbed === 0);
+        /* Past cooldown (6.5 s total elapsed since snap): re-webs cleanly */
+        r.time += 5.6;
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        a.v.x = sp.x; a.v.y = sp.y + 16; a.v.vx = 18; r.events.length = 0;
+        AD.updateActorFeatures(r, a, r.features, AD.STEP);
+        check('past 6 s cooldown slow passing car can be webbed again', r.events.some(e => e.type === 'spider_web') && a.v.webbed > 0);
+    }
+    /* 2. Nitro breaks the thread faster than plain throttle */
+    {
+        const plain = mkWebCase(16, 18); plain.a.v.throttle = 1;
+        const nitro = mkWebCase(16, 18); nitro.a.v.throttle = 1; nitro.a.v.boost = true;
+        AD.updateActorFeatures(plain.r, plain.a, plain.r.features, AD.STEP);
+        AD.updateActorFeatures(nitro.r, nitro.a, nitro.r.features, AD.STEP);
+        let tPlain = 0, tNitro = 0;
+        for (let i = 1; i <= 600; i++) {
+            if (!tPlain) { plain.r.time += AD.STEP; AD.updateActorFeatures(plain.r, plain.a, plain.r.features, AD.STEP); if (plain.r.events.some(e => e.type === 'spider_web_snap')) tPlain = i; }
+            if (!tNitro) { nitro.r.time += AD.STEP; AD.updateActorFeatures(nitro.r, nitro.a, nitro.r.features, AD.STEP); if (nitro.r.events.some(e => e.type === 'spider_web_snap')) tNitro = i; }
+        }
+        check('nitro/boost snaps the web significantly faster than normal throttle', tNitro > 0 && tNitro < tPlain, `tNitro=${tNitro} tPlain=${tPlain}`);
+    }
+    /* 3. Distance and maxTime snapping */
+    {
+        const byDist = mkWebCase(16, 18);
+        AD.updateActorFeatures(byDist.r, byDist.a, byDist.r.features, AD.STEP);
+        byDist.r.events.length = 0;
+        byDist.a.v.y = byDist.sp.y + AD.SPIDER_WEB.breakDist + 1;
+        AD.updateActorFeatures(byDist.r, byDist.a, byDist.r.features, AD.STEP);
+        const distSnap = byDist.r.events.find(e => e.type === 'spider_web_snap');
+        check('stretching beyond 44 m snaps the web with reason dist', !!distSnap && distSnap.reason === 'dist');
+
+        const byTime = mkWebCase(16, 2);
+        AD.updateActorFeatures(byTime.r, byTime.a, byTime.r.features, AD.STEP);
+        byTime.r.events.length = 0;
+        for (let i = 0; i < 40; i++) {
+            byTime.r.time += 0.1; byTime.a.v.vx = 0.2;
+            AD.updateActorFeatures(byTime.r, byTime.a, byTime.r.features, 0.1);
+            if (byTime.r.events.some(e => e.type === 'spider_web_snap')) break;
+        }
+        const timeSnap = byTime.r.events.find(e => e.type === 'spider_web_snap');
+        check('web snaps automatically at maxTime', !!timeSnap && byTime.a.v.webbed === 0);
+    }
+    /* 4. Fast (>= 26 m/s), parked (< 1.5 m/s), shielded, cloaked, jumping (>= 3.2 m), rearing spider */
+    {
+        for (const [label, vx, extra] of [
+            ['fast car (>= 26 m/s)', 35, {}],
+            ['parked car (< 1.5 m/s)', 0, {}],
+            ['cloaked car', 18, { cloak: 2 }],
+            ['high jump (>= 3.2 m)', 18, { z: 3.5 }],
+        ]) {
+            const { r, a } = mkWebCase(16, vx);
+            Object.assign(a.v, extra);
+            AD.updateActorFeatures(r, a, r.features, AD.STEP);
+            check(label + ' is not webbed', a.v.webbed === 0 && !r.events.some(e => e.type === 'spider_web'));
+        }
+        const { r: rs, a: as } = mkWebCase(16, 18); as.v.shield = 2;
+        AD.updateActorFeatures(rs, as, rs.features, AD.STEP);
+        check('shield blocks the web shot with shield_block event', as.v.webbed === 0 && rs.events.some(e => e.type === 'shield_block') && !rs.events.some(e => e.type === 'spider_web'));
+
+        const { r: rr, a: ar, sp: spr } = mkWebCase(16, 18); spr.hitAt = rr.time;
+        AD.updateActorFeatures(rr, ar, rr.features, AD.STEP);
+        check('rearing spider does not shoot a web', ar.v.webbed === 0 && !rr.events.some(e => e.type === 'spider_web'));
+    }
+    /* 5. Ghost deterministic physics parity + silence */
+    {
+        const p = mkWebCase(16, 18); p.a.v.throttle = 1;
+        const g = mkWebCase(16, 18, { ghost: true, tally: null, style: null, isPlayer: false }); g.a.v.throttle = 1; g.r.muteEvents = true;
+        for (let i = 0; i < 60; i++) {
+            p.r.time += AD.STEP; g.r.time += AD.STEP;
+            AD.updateActorFeatures(p.r, p.a, p.r.features, AD.STEP);
+            AD.updateActorFeatures(g.r, g.a, g.r.features, AD.STEP);
+        }
+        check('ghost matches webbed physics identically without emitting events', g.r.events.length === 0 && JSON.stringify(p.a.v) === JSON.stringify(g.a.v));
+    }
+    /* 6. Proximity spider_ambient within 90 m vs silent outside 90 m */
+    {
+        const inside = mkWebCase(50, 30); inside.sp.nextAmb = 0;
+        AD.updateActorFeatures(inside.r, inside.a, inside.r.features, AD.STEP);
+        check('spider_ambient emits when trigger car is within 90 m', inside.r.events.some(e => e.type === 'spider_ambient'));
+
+        const outside = mkWebCase(110, 30); outside.sp.nextAmb = 0;
+        AD.updateActorFeatures(outside.r, outside.a, outside.r.features, AD.STEP);
+        check('spider_ambient stays silent beyond 90 m', !outside.r.events.some(e => e.type === 'spider_ambient'));
+    }
+}
+
 if (simOnly) console.log('\n  skip pack contract (--sim-only)');
 else packContract();
 

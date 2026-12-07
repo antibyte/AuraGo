@@ -29,8 +29,8 @@ async function check(name, fn) {
 
 const LANGUAGES = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
 const DRIVERS = ['viktor', 'rosi', 'bruno', 'dolores', 'gustav', 'heidi', 'ilse', 'kurt'];
-const KINDS = ['pass', 'passed', 'hit', 'got_you', 'wreck', 'win', 'style'];
-const MARSHAL_LINES = 16;
+const KINDS = ['pass', 'passed', 'hit', 'got_you', 'wreck', 'win', 'style', 'spider', 'zombie'];
+const MARSHAL_LINES = 30;
 /* The drivers of the two voices: Juno is the lower one, Mira the higher one. */
 const MALE = ['viktor', 'bruno', 'gustav', 'kurt'];
 const FEMALE = ['rosi', 'dolores', 'heidi', 'ilse'];
@@ -90,7 +90,8 @@ await check('every line has several wordings', () => {
 await check('the warm up speaks every wording, the first wording of every line first', () => {
     const list = AD.woofPrewarm();
     const keys = Object.keys(AD.WOOF_LINES);
-    assert.equal(list.length, keys.length * 6, 'every wording of every line');
+    const totalWordings = keys.reduce((sum, key) => sum + AD.woofLines(key).length, 0);
+    assert.equal(list.length, totalWordings, 'every wording of every line');
     for (let i = 0; i < keys.length; i++) {
         assert.equal(JSON.stringify(list[i]), JSON.stringify({ key: keys[i], index: 0 }), 'the first wording comes first');
     }
@@ -133,6 +134,9 @@ await check('the radio and the voice say the same thing', () => {
         { type: 'landing', car: 0, quality: 'crash' },
         { type: 'respawn', car: 0 },
         { type: 'animal_cross' },
+        { type: 'spider_cross' },
+        { type: 'spider_hit', car: 0 },
+        { type: 'zombie_hit', car: 0 },
         { type: 'style_bank', car: 0, points: 500, multiplier: 3 },
         { type: 'finish', car: 0, time: 90 }
     ];
@@ -141,7 +145,7 @@ await check('the radio and the voice say the same thing', () => {
         const banter = AD.createBanter({
             seed: 21, t: key => (locale[key] || key), race,
             /* every wording is ready, so the radio may pick any of them */
-            ready: () => [0, 1, 2, 3, 4, 5]
+            ready: key => wordings(key).map((_, i) => i)
         });
         const spoken = [];
         for (const evt of events) {
@@ -156,7 +160,7 @@ await check('the radio and the voice say the same thing', () => {
         assert.equal(win.length, 1, lang + ': the win of the player is announced');
         for (const m of spoken) {
             const local = String(locale[m.key] || '').split('\n');
-            assert.equal(local.length, 6, lang + ' ' + m.key + ': the line has six wordings');
+            assert.equal(local.length, wordings(m.key).length, lang + ' ' + m.key + ': the wording count matches english');
             assert.equal(local[m.variant], m.text, lang + ' ' + m.key + ': the radio shows the wording');
             assert.equal(AD.woofLine(m.key, m.variant), wordings(m.key)[m.variant], lang + ' ' + m.key + ': the voice speaks it');
         }

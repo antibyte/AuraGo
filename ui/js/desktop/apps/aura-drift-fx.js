@@ -41,7 +41,7 @@
         const PARTY = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'].map(h => col(h, 1.1));
         const GOLD = col('#ffd23c', 2.2), ICE0 = col('#d8f2ff', 1.4), ICE1 = col('#8cc8f0'), PURPLE = col('#b34cff', 2.4), PINK = col('#ff5ec4', 2.4);
         const TEAL = col('#5eead4', 2.2), ELEC = col('#9ad8ff', 3), STRAW0 = col('#e8c85c'), STRAW1 = col('#b58a2c'), WOOD = col('#a8743a');
-        const STINK0 = col('#d9f99d', 1.1), STINK1 = col('#65a30d'), SIPHON = col('#22d3ee', 2.2), STICKY = col('#fb7185', 2);
+        const STINK0 = col('#d9f99d', 1.1), STINK1 = col('#65a30d'), SIPHON = col('#22d3ee', 2.2), STICKY = col('#fb7185', 2), WEB_SILK = col('#f1f5f9', 1.6);
         const SURF = {};
         for (const key in surfaces) SURF[key] = Object.assign({}, surfaces[key], { c0: col(surfaces[key].c0), c1: col(surfaces[key].c1) });
 
@@ -618,6 +618,17 @@
                 case 'smash': smash(evt, race); break;
                 case 'animal_hit': creatureBurst(evt.x, evt.y, evt.kind, false, eFloor); break;
                 case 'spider_hit': creatureBurst(evt.x, evt.y, 'spider', false, eFloor); break;
+                case 'spider_leg':
+                    for (let k = cnt(7); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 9); spark(evt.x, eFloor + rr(0.2, 0.8), evt.y, Math.cos(an) * sp, rr(1, 5), Math.sin(an) * sp, rr(0.25, 0.45), 0.25, HOT, FIRE); }
+                    puff(evt.x, eFloor + 0.4, evt.y, rr(-2, 2), rr(0.5, 2), rr(-2, 2), 0.45, 0.9, 2.2, WHITE, SMOKE1, 0.55, 1.8, -0.1);
+                    break;
+                case 'spider_web':
+                    for (let k = cnt(12); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 9); puff(evt.x, eFloor + rr(0.4, 1.3), evt.y, Math.cos(an) * sp, rr(1, 4), Math.sin(an) * sp, rr(0.45, 0.85), 0.7, 2.0, WHITE, SMOKE0, 0.75, 1.6, 0.3); }
+                    ringBb(evt.x, eFloor + 0.9, evt.y, 0.8, 4.5, 0.3, WEB_SILK, 0.75);
+                    break;
+                case 'spider_web_snap':
+                    for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 12); bit(F.CONFETTI, evt.x, eFloor + rr(0.8, 2.2), evt.y, Math.cos(an) * sp, rr(1, 5), Math.sin(an) * sp, rr(0.5, 0.9), rr(0.25, 0.55), WHITE, SMOKE0, 5, K_FLUTTER, 0.9, 0); }
+                    break;
                 case 'zombie_hit': creatureBurst(evt.x, evt.y, 'zombie', false, eFloor); break;
                 case 'duck_hit': creatureBurst(evt.x, evt.y, 'duck', true, eFloor); break;
                 case 'finish': if (v) { const big = evt.car === 0; confetti(v.x, v.y, race, big); if (big) { later(0.5, () => confetti(v.x + Math.cos(v.psi) * 20, v.y + Math.sin(v.psi) * 20, race, true)); later(1.1, () => confetti(v.x + Math.cos(v.psi) * 40, v.y + Math.sin(v.psi) * 40, race, true)); } } break;
@@ -964,6 +975,19 @@
                 if (p.type !== 'harpoon') continue;
                 const o = carOf(race, p.owner);
                 if (o) beam(1, o.x + Math.cos(o.psi) * 2, carY(o) + 0.9, o.y + Math.sin(o.psi) * 2, p.x, rzOf(race, p.x, p.y) + (p.z || 0) + 0.9, p.y, 0.1, 0.1, ROPE, 0.9);
+            }
+            for (const sp of (race.features && race.features.spiders) || []) {
+                if (!sp.webs) continue;
+                const spY = rzOf(race, sp.x, sp.y) + 3.4;
+                for (const web of Object.values(sp.webs)) {
+                    const v = carOf(race, web.car);
+                    if (!v || v.out) continue;
+                    const cvY = carY(v) + 0.9;
+                    const w0 = 0.17 - 0.07 * (web.strain || 0);
+                    const w1 = 0.12 - 0.05 * (web.strain || 0);
+                    beam(1, sp.x, spY, sp.y, v.x, cvY, v.y, w0, w1, WEB_SILK, 0.92);
+                    beam(1, sp.x, spY + 0.35, sp.y, v.x, cvY + 0.18, v.y, 0.07, 0.05, WHITE, 0.65);
+                }
             }
             for (let i = ufos.length - 1; i >= 0; i--) {
                 const u = ufos[i], age = time - u.t0, uy = u.y || 0;

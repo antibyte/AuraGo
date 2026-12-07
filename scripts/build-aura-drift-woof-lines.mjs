@@ -31,10 +31,10 @@ const DRIVER_VOICES = {
     heidi: 'mira',
     ilse: 'mira'
 };const MARSHAL_VOICE = 'juno';
-const KINDS = ['pass', 'passed', 'hit', 'got_you', 'wreck', 'win', 'style'];
+const KINDS = ['pass', 'passed', 'hit', 'got_you', 'wreck', 'win', 'style', 'spider', 'zombie'];
 
 const DRIVERS = ['viktor', 'rosi', 'bruno', 'heidi', 'ilse', 'gustav', 'kurt', 'dolores'];
-const MARSHAL_LINES = 16;
+const MARSHAL_LINES = 30;
 
 /* One line of the locale holds several wordings, one per line of its value. */
 function wordings(value) {

@@ -722,6 +722,21 @@
                     c.beginPath(); c.arc(p[0], p[1], 6 * cam.scale, 0, Math.PI * 2); c.fill();
                 }
             }
+            for (const sp of (race.features && race.features.spiders) || []) {
+                if (!sp.webs) continue;
+                const p = worldToScreen(sp.x, sp.y, cam);
+                for (const web of Object.values(sp.webs)) {
+                    const car = race.cars[web.car];
+                    if (!car || car.v.out) continue;
+                    const q = worldToScreen(car.v.x, car.v.y, cam);
+                    c.strokeStyle = 'rgba(241,245,249,0.92)';
+                    c.lineWidth = Math.max(1.5, (0.28 - 0.1 * (web.strain || 0)) * cam.scale);
+                    c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
+                    c.strokeStyle = 'rgba(226,232,240,0.6)';
+                    c.lineWidth = Math.max(1, 0.12 * cam.scale);
+                    c.beginPath(); c.moveTo(p[0] + 1.5, p[1] - 1.5); c.lineTo(q[0], q[1]); c.stroke();
+                }
+            }
         }
 
         /* Ring, glyph or bar for every hazard and projectile type of section 2.5. */
@@ -895,6 +910,10 @@
                     case 'car_hit': this.burst('spark', evt.x, evt.y, heavy ? 16 : 7, '#ffd166'); break;
                     case 'smash': this.burst('spark', evt.x, evt.y, 8, '#e4c15a'); break;
                     case 'animal_hit': this.burst('spark', evt.x, evt.y, 12, '#f5f5f4'); break;
+                    case 'spider_hit': this.burst('spark', evt.x, evt.y, 16, '#f87171'); break;
+                    case 'spider_leg': this.burst('spark', evt.x, evt.y, 8, '#cbd5e1'); break;
+                    case 'spider_web': this.burst('spark', evt.x, evt.y, 12, '#f1f5f9'); break;
+                    case 'spider_web_snap': this.burst('spark', evt.x, evt.y, 10, '#e2e8f0'); break;
                     case 'turbo_burst': this.burst('boost', evt.x, evt.y, 16, '#8ce9ff'); break;
                     case 'boost_pad': this.burst('boost', evt.x, evt.y, evt.superTurbo ? 22 : 8, evt.superTurbo ? '#ffbf47' : '#67e8f9'); break;
                     case 'takeoff': for (let i = 0; i < 4; i++) this.smoke(evt.x, evt.y, '#c9cbd0'); break;

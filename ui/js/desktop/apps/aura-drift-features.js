@@ -26,6 +26,23 @@
     const TROT_TIME = 2.5;
     /* The giant spider: walks across the road, waits at the verge, turns around and walks back. */
     const SPIDER = { speed: 6, loop: 55, warn: 250, bodyLength: 15.86, bodyRadius: 2.93, cooldown: 1.6, jump: 3.2 };
+    const SPIDER_WEB = {
+        range: 32,          /* max distance (m) from spider body to shoot a passing car */
+        minSpeed: 1.5,      /* parked/crawling cars under 1.5 m/s are not "passing" */
+        maxSpeed: 26,       /* passing slower than 26 m/s (~94 km/h) triggers the web */
+        maxZ: 3.2,          /* jumping clears the web */
+        cooldown: 6.0,      /* seconds before the same car can be webbed again */
+        breakDist: 44,      /* thread snaps when stretched beyond 44 m */
+        maxTime: 3.4,       /* max tether duration before snapping (s) */
+        attachKeep: 0.72,   /* immediate speed multiplier on latch */
+        dragRate: 1.25,     /* exponential braking rate (1/s) while attached */
+        heavyDrag: 0.80,    /* heavy cars (Big Bertha) resist 20% better */
+        strainRate: 0.36,   /* base strain/s while applying throttle */
+        stretchRate: 0.045, /* extra strain/s per metre stretched beyond attach distance */
+        boostMul: 2.4,      /* nitro/overdrive multiplies strain gain to snap free faster */
+        ambienceRange: 90   /* proximity range (m) for spider_ambient sound */
+    };
+    AD.SPIDER_WEB = SPIDER_WEB;
     /* Legs. The eight feet are the rest tips of the rig (assets/aura-drift/landmarks/spider/rig.json, moved so the
        body centre is the origin): x ahead of the body, y to the rig's left. The GLB is exported with +Y up, so rig
        +y is model -z and stays on the left of the heading. The walk clip plants a foot for 56 % of the cycle and
@@ -214,10 +231,12 @@
             if (spot !== null) {
                 const loop = spiderLoop(track, spot);
                 const len = 4 * loop.Lh + 2 * Math.PI * loop.o;
+                const arng = AD.rng(AD.hashString(base + '/spider-amb'));
                 const sp = {
                     id: 0, type: 'spider', kind: 'spider', s: spot, Lh: loop.Lh, o: loop.o, len: len, period: len / SPIDER.speed,
                     phase: fs.rng() * len / SPIDER.speed, armed: true, lastT: -1, x: 0, y: 0, psi: 0, lateral: 0, dir: 1, onHalf: 1,
-                    state: 'walk', speed: SPIDER.speed, hitAt: -99, hitBy: {}, legBy: {}
+                    state: 'walk', speed: SPIDER.speed, hitAt: -99, hitBy: {}, legBy: {},
+                    webBy: {}, webs: {}, arng: arng, nextAmb: 2 + 3 * arng()
                 };
                 poseSpider(track, sp, 0);
                 fs.spiders.push(sp);
@@ -403,6 +422,13 @@
             sp.armed = false;
             AD.emit(race, 'spider_cross', { x: sp.x, y: sp.y, feature: sp.id });
         }
+    }
+    /* Positional spider ambience: skittering legs & mandible clicks every 5.5 to 8.5 s within 90 m. */
+    function spiderAmbience(race, sp, car) {
+        const v = car.v;
+        if (v.out || race.time < sp.nextAmb || Math.hypot(v.x - sp.x, v.y - sp.y) > SPIDER_WEB.ambienceRange) return;
+        sp.nextAmb = race.time + 5.5 + 3 * sp.arng();
+        AD.emit(race, 'spider_ambient', { x: sp.x, y: sp.y, feature: sp.id });
     }
     function isTrigger(race, actor, fs) {
         if (fs !== race.features) return !!actor.ghost;
@@ -702,12 +728,70 @@
         }
     }
 
+    /* Web thread: the spider shoots silk at passing cars that are too slow, strongly braking them until
+       strain, distance or time snaps the thread. The ghost runs identical physics without events. */
+    function spiderWebStep(race, actor, sp, dt) {
+        const v = actor.v;
+        const dist = Math.hypot(v.x - sp.x, v.y - sp.y);
+        function snapWeb(reason) {
+            delete sp.webs[actor.index];
+            v.webbed = 0;
+            sp.webBy[actor.index] = race.time;
+            AD.emit(race, 'spider_web_snap', {
+                car: actor.index, x: (sp.x + v.x) / 2, y: (sp.y + v.y) / 2, feature: sp.id, reason: reason
+            });
+        }
+        const web = sp.webs[actor.index];
+        if (web) {
+            if (v.out) { snapWeb('out'); return; }
+            if (v.cloak > 0) { snapWeb('cloak'); return; }
+            if (v.shield > 0) { snapWeb('shield'); return; }
+            if (v.z >= SPIDER_WEB.maxZ) { snapWeb('air'); return; }
+            if (dist >= SPIDER_WEB.breakDist) { snapWeb('dist'); return; }
+            web.age += dt;
+            const heavy = v.car.quirk === 'heavy';
+            const boosting = !!(v.boost || v.overdrive > 0);
+            const rate = SPIDER_WEB.dragRate * (heavy ? SPIDER_WEB.heavyDrag : 1) * (boosting ? 0.55 : 1);
+            const keep = Math.exp(-rate * dt);
+            if (v.vx > 0) v.vx *= keep;
+            if (v.airborne) { v.wx *= keep; v.wy *= keep; }
+            v.burst = 0;
+            const pull = (v.throttle > 0.15 ? SPIDER_WEB.strainRate : 0.14) +
+                Math.max(0, dist - web.attachDist) * SPIDER_WEB.stretchRate +
+                Math.max(0, v.vx) * 0.012;
+            web.strain = clamp(web.strain + pull * (boosting ? SPIDER_WEB.boostMul : 1) * dt, 0, 1);
+            v.webbed = Math.max(0.05, web.strain);
+            if (web.strain >= 1) { snapWeb('strain'); return; }
+            if (web.age >= SPIDER_WEB.maxTime) { snapWeb('time'); return; }
+            return;
+        }
+        v.webbed = 0;
+        if (v.z >= SPIDER_WEB.maxZ || v.cloak > 0 || race.time - sp.hitAt < LEG.rear) return;
+        const lastWeb = sp.webBy[actor.index] === undefined ? -99 : sp.webBy[actor.index];
+        if (race.time - lastWeb < SPIDER_WEB.cooldown) return;
+        if (v.vx < SPIDER_WEB.minSpeed || v.vx >= SPIDER_WEB.maxSpeed) return;
+        if (dist > SPIDER_WEB.range || dist < SPIDER.bodyRadius + 1.5) return;
+        if (v.shield > 0) {
+            sp.webBy[actor.index] = race.time;
+            AD.emit(race, 'shield_block', { x: v.x, y: v.y, car: actor.index, by: -1 });
+            return;
+        }
+        sp.webs[actor.index] = { car: actor.index, age: 0, strain: 0, attachDist: dist };
+        v.vx *= SPIDER_WEB.attachKeep;
+        v.burst = 0;
+        if (v.airborne) { v.wx *= SPIDER_WEB.attachKeep; v.wy *= SPIDER_WEB.attachKeep; }
+        v.webbed = 0.05;
+        AD.emit(race, 'spider_web', {
+            car: actor.index, x: v.x, y: v.y, sx: sp.x, sy: sp.y, feature: sp.id, speed: v.vx
+        });
+    }
+
     AD.updateActorFeatures = function (race, actor, fs, dt) {
         if (!fs) return;
         advance(race, fs);
         const v = actor.v;
         if ((fs.spiders.length || fs.zombies.length) && isTrigger(race, actor, fs)) {
-            for (const sp of fs.spiders) warnSpider(race, sp, actor);
+            for (const sp of fs.spiders) { warnSpider(race, sp, actor); spiderAmbience(race, sp, actor); }
             for (const z of fs.zombies) AD.zombieAmbience(race, z, actor);
         }
         if (v.out) return;
@@ -717,7 +801,7 @@
             if (ramp) rampStep(race, actor, ramp); else clearRamp(v);
         }
         const track = race.track;
-        for (const sp of fs.spiders) { spiderStep(race, actor, sp); spiderLegs(race, actor, sp); }
+        for (const sp of fs.spiders) { spiderStep(race, actor, sp); spiderLegs(race, actor, sp); spiderWebStep(race, actor, sp, dt); }
         for (const z of fs.zombies) AD.zombieHit(race, actor, z);
         const sample = AD.sampleTrack(track, v.x, v.y);
         const centre = bucketOf(track, sample.s);

@@ -4639,15 +4639,22 @@ buttons and menu popovers remain excluded from those gestures.
   `aura-drift-spider.js` (`AD.createSpider`) renders `race.features.spiders` with the `walk`, `idle` and
   `rear` clips and a procedural stand-in until the GLB is ready or when it fails. The simulation
   (`AD.spiderSpot`, the loop pose — a pure function of race time: along one road half, U-turn, back on
-  the other half — the approach warning stepped by the trigger car, and `spiderStep` in
-  `aura-drift-features.js`) owns position, warning and collision. The renderer only follows it. The eight feet
-  (`AD.spiderFeet`, `AD.SPIDER_LEGS`) are solid: a foot column sets a car down beside it and stops it without
-  damage, disable or hit event (player, opponents and ghost alike), a foot lifted 1.6 m or more, a car 3.2 m up
-  and a cloaked car pass, and after a body hit the spider rears for 2 s with its two front leg pairs up so a
-  car fits under them. `AD.spiderApproach` plans the way past like a driver (candidate speeds `SPIDER_CAPS`,
+  the other half — the approach warning and `spiderAmbience` `90` m proximity `spider_ambient`
+  stepped by the trigger car, and `spiderStep` / `spiderLegs` / `spiderWebStep` in
+  `aura-drift-features.js`) owns position, warning, web tethering and collision. The renderer only
+  follows it. The eight feet (`AD.spiderFeet`, `AD.SPIDER_LEGS`) are solid: a foot column sets a
+  car down beside it and stops it without damage, disable or hit event (player, opponents and ghost
+  alike), a foot lifted 1.6 m or more, a car 3.2 m up and a cloaked car pass, and after a body hit
+  the spider rears for 2 s with its two front leg pairs up so a car fits under them. Passing slow
+  (`1.5 <= v.vx < 26` m/s within `32` m) triggers `AD.SPIDER_WEB` (`spiderWebStep` emits
+  `spider_web`, cuts `v.vx` by `0.72x` and applies `1.25/s` exponential drag, `0.80x` for heavy
+  cars, while `v.webbed` stays tracked in `AD.vehicleState` until strain/throttle/nitro/44 m/`3.4` s
+  or shield/cloak/jump emits `spider_web_snap`; both 3D `aura-drift-fx.js` and 2D
+  `aura-drift-render.js` draw the taut silk thread, and `aura-drift-hud.js` shows the `Webbed` bar
+  and popups). Ghost physics stay identical without emitting events. `AD.spiderApproach` plans the way past like a driver (candidate speeds `SPIDER_CAPS`,
   strip between the leg reach and the far wall, grip-limited lateral hold, `SPIDER_HALT` short of the loop when
   no way through is clear, never an overtake inside it); `AD.aiOverrates` lets a driver over-estimate the
-  spider (12 % of the laps, 30 % for a weak one). Models, licence and budgets belong to
+  spider (12 % of the laps, 30 % for a weak one), and `AD.aiInput` fires nitro when `v.webbed > 0`. Models, licence and budgets belong to
   `../../../../assets/aura-drift/landmarks/AGENTS.md` and `../../../3d/aura-drift/landmarks-v1/AGENTS.md`.
   Verify `node scripts/test-aura-drift-landmarks.mjs` and `TestDesktopAuraDriftLandmarksBrowser`.
 - Zombie hazard: `aura-drift-zombie.js` owns the simulation: `AD.zombieSpot` (the spot on a straight),
@@ -4672,14 +4679,19 @@ buttons and menu popovers remain excluded from those gestures.
   hash-pinned CC0 recordings declared in `assets/aura-drift/audio/sources.json` and credited in
   the pack's `LICENSE.txt`. Adding a group means adding a seeded recipe under
   `scripts/aura-drift-synth/`, rebuilding the pack with `build-aura-drift-audio.mjs --write`,
-  and extending `AD.AUDIO_GROUPS`, `CORE_GROUPS`, `AD.GROUP_GAIN_DB`, `AD.SYNTH_FALLBACK`,
-  `AD.SYNTH_LOOPS`, the event switch and the group list in `scripts/test-aura-drift-audio.mjs`
-  together. Player engines also feed the biome `reverbSend` with car-specific `DRIVETRAIN` profiles,
+  adding `spider.leg`, `spider.ambient`, `spider.web_shoot` and `spider.web_snap` from
+  `scripts/aura-drift-synth/sfx-world.mjs` raises `AD.AUDIO_GROUPS` and `test-aura-drift-audio.mjs`
+  together alongside `CORE_GROUPS`, `AD.GROUP_GAIN_DB` (`spider.hit` boosted `-1.5` dB plus
+  `impact.heavy` layer on player impact, `spider_cross` falling back to `sp || CENTER`),
+  `AD.SYNTH_FALLBACK`, `AD.SYNTH_LOOPS` and the event switch. Player engines also feed the biome `reverbSend` with car-specific `DRIVETRAIN` profiles,
   boost sub+noise afterburner and upshift throttle cuts; `aura-drift-audio.js` caches biome-tailored
   stereo convolver IRs (iterating `data.length` so 64-sample mock buffers stay safe) and drives
   airborne wind rush, `v.planing` hydro spray, stereo kerb rumbles and drift-charge harmonic hum;
   `aura-drift-music.js` keeps its node set within `{Gain, BiquadFilter, Oscillator, BufferSource}`
-  so `scripts/test-aura-drift-audio.mjs` passes.
+  so `scripts/test-aura-drift-audio.mjs` passes. `aura-drift-banter.js` covers `marshal.1..30`
+  (`1..16` with 8 wordings, `17..30` with 6 wordings) and `banter.<driver>.{...,spider,zombie}`
+  (102 lines / 644 English wordings rebuilt via `scripts/build-aura-drift-woof-lines.mjs`) including
+  spider/zombie/weather/bonus/mean-weapon triggers and consecutive solo-mode marshal remarks.
 - Conditions: `aura-drift-conditions.js` turns the seeded weather schedule into a live state
   (`blend` crossfade, `gust`, `wetness`, `visibility`, `grip`) and queues `events` (`lightning`,
   `gust`) that `aura-drift-race.js` re-emits for the presentation. Every value is closed-form in

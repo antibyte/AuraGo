@@ -349,4 +349,93 @@ check('every title id is one of the 16 plan ids', () => {
     }
 });
 
+check('new hazards, weather, bonuses and mean weapons trigger expected remarks', () => {
+    assert.ok(AD.BANTER_KINDS.includes('spider'), 'BANTER_KINDS includes spider');
+    assert.ok(AD.BANTER_KINDS.includes('zombie'), 'BANTER_KINDS includes zombie');
+    const race = mockRace();
+    const soloRace = { cars: [race.cars[0]], standings: [race.cars[0]], weapons: true };
+
+    const checkOne = (evt, r, pattern, driverPattern) => {
+        const b = AD.createBanter({ seed: 7, t, race: r });
+        b.onEvent(evt, r);
+        const out = pump(b, 1);
+        assert.equal(out.length, 1, 'spoke for ' + evt.type);
+        assert.match(out[0].key, pattern, evt.type + ' key');
+        if (driverPattern) assert.match(out[0].driverId, driverPattern, evt.type + ' driverId');
+        b.dispose();
+    };
+
+    checkOne({ type: 'spider_cross' }, race, /^aura_drift\.marshal\.(1[7-9])$/, /^marshal$/);
+    checkOne({ type: 'spider_hit', car: 0 }, soloRace, /^aura_drift\.marshal\.(20|21)$/, /^marshal$/);
+    checkOne({ type: 'spider_leg', car: 0 }, soloRace, /^aura_drift\.marshal\.(20|21)$/, /^marshal$/);
+    checkOne({ type: 'spider_web', car: 0 }, soloRace, /^aura_drift\.marshal\.(22|23|24)$/, /^marshal$/);
+    checkOne({ type: 'zombie_groan' }, race, /^aura_drift\.marshal\.(25|26)$/, /^marshal$/);
+    checkOne({ type: 'zombie_hit', car: 0 }, soloRace, /^aura_drift\.marshal\.(27|28)$/, /^marshal$/);
+    checkOne({ type: 'weather', kind: 'rain' }, race, /^aura_drift\.marshal\.29$/, /^marshal$/);
+    checkOne({ type: 'lightning' }, race, /^aura_drift\.marshal\.29$/, /^marshal$/);
+    checkOne({ type: 'gift', car: 0 }, race, /^aura_drift\.marshal\.30$/, /^marshal$/);
+    checkOne({ type: 'boost_pad', car: 0, superTurbo: true }, race, /^aura_drift\.marshal\.30$/, /^marshal$/);
+    checkOne({ type: 'stink_hit', car: 0, by: 2 }, race, new RegExp('^aura_drift\\.banter\\.' + race.cars[2].driver.id + '\\.got_you$'));
+    checkOne({ type: 'sticky_stick', car: 0, by: 3 }, race, new RegExp('^aura_drift\\.banter\\.' + race.cars[3].driver.id + '\\.got_you$'));
+    checkOne({ type: 'siphon', car: 4, target: 0, blocked: false, taken: 0.3 }, race, new RegExp('^aura_drift\\.banter\\.' + race.cars[4].driver.id + '\\.got_you$'));
+
+    /* Non-super turbo pad, clear weather, shielded siphon, AI-only hits stay quiet */
+    for (const silentEvt of [
+        { type: 'weather', kind: 'clear' },
+        { type: 'boost_pad', car: 0, superTurbo: false },
+        { type: 'gift', car: 2 },
+        { type: 'spider_hit', car: 2 },
+        { type: 'spider_web', car: 2 },
+        { type: 'zombie_hit', car: 2 },
+        { type: 'stink_hit', car: 2, by: 0 },
+        { type: 'sticky_stick', car: 2, by: 0 },
+        { type: 'siphon', car: 2, target: 0, blocked: true, taken: 0 },
+    ]) {
+        const b = AD.createBanter({ seed: 7, t, race });
+        b.onEvent(silentEvt, race);
+        assert.equal(pump(b, 1).length, 0, 'silent for ' + JSON.stringify(silentEvt));
+        b.dispose();
+    }
+
+    /* Multi-car spider/zombie hazard remarks speak either a driver line or marshal */
+    for (const [evt, driverKind, marshalPat] of [
+        [{ type: 'spider_hit', car: 0 }, 'spider', /^aura_drift\.marshal\.(20|21)$/],
+        [{ type: 'spider_web', car: 0 }, 'spider', /^aura_drift\.marshal\.(22|23|24)$/],
+        [{ type: 'zombie_hit', car: 0 }, 'zombie', /^aura_drift\.marshal\.(27|28)$/],
+    ]) {
+        let sawDriver = false;
+        for (let seed = 1; seed <= 12; seed++) {
+            const b = AD.createBanter({ seed, t, race });
+            b.onEvent(evt, race);
+            const out = pump(b, 1);
+            assert.equal(out.length, 1);
+            if (out[0].driverId === 'marshal') assert.match(out[0].key, marshalPat);
+            else {
+                assert.equal(out[0].key, 'aura_drift.banter.' + out[0].driverId + '.' + driverKind);
+                sawDriver = true;
+            }
+            b.dispose();
+        }
+        assert.ok(sawDriver, 'expected rival remark option for ' + evt.type);
+    }
+});
+
+check('solo mode: marshal may speak consecutively after cooldowns', () => {
+    const solo = { cars: [{ index: 0, isPlayer: true, driver: null, v: { x: 0, y: 0 }, finished: false, finishTime: 0 }], standings: [], weapons: false };
+    solo.standings = solo.cars.slice();
+    const b = AD.createBanter({ seed: 9, t, race: solo });
+    b.onEvent({ type: 'respawn', car: 0 }, solo);
+    const first = pump(b, 1);
+    assert.equal(first.length, 1);
+    assert.equal(first[0].driverId, 'marshal');
+    /* Wait past GAP (7s) + PER_TYPE (20s) + PER_KEY (60s) */
+    pump(b, 65);
+    b.onEvent({ type: 'spider_web', car: 0 }, solo);
+    const second = pump(b, 1);
+    assert.equal(second.length, 1, 'solo marshal should not be silenced by lastDriver');
+    assert.equal(second[0].driverId, 'marshal');
+    assert.match(second[0].key, /^aura_drift\.marshal\.(22|23|24)$/);
+    b.dispose();
+});
+
 console.log(passed + ' checks passed' + (process.exitCode ? ' (with failures)' : ''));

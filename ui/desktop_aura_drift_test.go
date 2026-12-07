@@ -237,7 +237,8 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 	ids("hud.", "",
 		"final_lap", "lap_of", "eliminated", "next_out", "bomb", "have_bomb", "pass_it", "clock", "score", "perfect_start",
 		"wheelspin", "slingshot", "drift1", "drift2", "drift3", "near_miss", "boost", "strike", "cow_bowling", "respawn",
-		"shield", "frozen", "toast", "disco", "cloak", "overdrive", "wrong_way", "sweeper", "delta")
+		"shield", "frozen", "toast", "disco", "cloak", "overdrive", "wrong_way", "sweeper", "delta",
+		"spider_ahead", "spider_hit", "spider_web", "spider_web_snap", "webbed", "zombie_hit")
 	ids("settings.", "",
 		"camera", "camera_chase", "camera_high", "camera_drone", "camera_bumper", "car", "livery", "tab_mode", "tab_car",
 		"tab_track", "tab_settings", "tab_controls", "loading_assets", "fallback_note", "credits", "reset_bests")
@@ -254,9 +255,9 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 	ids("result.", "", "score", "tricks", "air_time", "animals", "smashed", "cup_total", "eliminated_at", "survived", "top_speed")
 	ids("photo.", "", "label", "air", "drift", "speed", "duck", "cow")
 	for _, driver := range drivers {
-		ids("banter."+driver+".", "", "pass", "passed", "hit", "got_you", "wreck", "win", "style")
+		ids("banter."+driver+".", "", "pass", "passed", "hit", "got_you", "wreck", "win", "style", "spider", "zombie")
 	}
-	for n := 1; n <= 16; n++ {
+	for n := 1; n <= 30; n++ {
 		required = append(required, "aura_drift.marshal."+strconv.Itoa(n))
 	}
 

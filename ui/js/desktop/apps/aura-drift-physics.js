@@ -50,7 +50,7 @@
             wx: 0, wy: 0, onRamp: -1, landWobble: 0,
             burst: 0, burstPower: 1, driftCharge: 0, driftLevel: 0, draftTime: 0,
             frozen: 0, steerWobble: 0, wobblePhase: 0, heat: 0, toast: 0,
-            cloak: 0, overdrive: 0, towedBy: -1, towing: -1,
+            cloak: 0, overdrive: 0, towedBy: -1, towing: -1, webbed: 0,
             out: false, hasBomb: false, spinKick: 0
         };
     };
@@ -71,13 +71,13 @@
         v.wx = 0; v.wy = 0; v.onRamp = -1; v.landWobble = 0;
         v.burst = 0; v.burstPower = 1; v.driftCharge = 0; v.driftLevel = 0; v.draftTime = 0;
         v.frozen = 0; v.steerWobble = 0; v.wobblePhase = 0; v.heat = 0; v.toast = 0;
-        v.cloak = 0; v.overdrive = 0; v.towedBy = -1; v.towing = -1;
+        v.cloak = 0; v.overdrive = 0; v.towedBy = -1; v.towing = -1; v.webbed = 0;
         v.out = false; v.hasBomb = false; v.spinKick = 0;
     };
 
     AD.vehicleState = function (v) {
         return [v.x, v.y, v.psi, v.vx, v.vy, v.r, v.steer, v.rpm, v.nitro, v.slipstream,
-            v.z, v.vz, v.roll, v.pitch, v.burst, v.planing, v.oilFilm, v.oilSide];
+            v.z, v.vz, v.roll, v.pitch, v.burst, v.planing, v.oilFilm, v.oilSide, v.webbed];
     };
 
     /* Road contact and drivetrain inputs are sampled on the same fixed tick as the replay. */

@@ -14,7 +14,7 @@
         'impact.light', 'impact.heavy', 'impact.metal', 'scrape.metal', 'tyre.squeal', 'explosion.small', 'explosion.big', 'crate.break',
         'prop.hay', 'prop.cone', 'prop.barrel', 'prop.tyres', 'crowd.cheer', 'crowd.aww',
         'animal.cow', 'animal.sheep', 'animal.penguin', 'animal.llama', 'animal.crab',
-        'spider.cross', 'spider.hit', 'zombie.hit', 'zombie.groan',
+        'spider.cross', 'spider.hit', 'spider.leg', 'spider.ambient', 'spider.web_shoot', 'spider.web_snap', 'zombie.hit', 'zombie.groan',
         'amb.wind', 'amb.sea', 'amb.forest', 'amb.machinery', 'amb.city', 'amb.snow', 'amb.desert',
         'weapon.oil', 'weapon.mine_drop', 'weapon.emp_charge', 'weapon.emp_pulse', 'weapon.rocket_fire', 'weapon.rocket_lock', 'weapon.mg', 'weapon.shield_on', 'weapon.shield_hit',
         'weapon.duck_launch', 'weapon.duck_quack', 'weapon.rail_charge', 'weapon.rail_fire', 'weapon.flame_loop', 'weapon.frost_throw', 'weapon.frost_burst', 'weapon.horn_blast',
@@ -32,6 +32,7 @@
         'turbo.1', 'turbo.2', 'turbo.3', 'turbo.tick', 'pad.boost', 'ramp.launch', 'land.soft', 'land.hard', 'whoosh', 'tyre.squeal', 'scrape.metal',
         'sting.perfect', 'sting.trick', 'sting.slingshot', 'prop.hay', 'prop.cone', 'prop.barrel', 'prop.tyres',
         'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector',
+        'spider.cross', 'spider.hit', 'spider.leg', 'spider.ambient', 'spider.web_shoot', 'spider.web_snap',
         'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift'
     ];
     const BIOME_AMBIENCE = {
@@ -358,8 +359,15 @@
                     break;
                 }
                 case 'animal_cross': P('animal.' + evt.kind, sp, { gain: 0.6 }); break;
-                case 'spider_cross': P('spider.cross', sp, { gain: 0.8 }); break;
-                case 'spider_hit': P('spider.hit', sp); break;
+                case 'spider_cross': P('spider.cross', sp || CENTER, { gain: sp ? 0.9 : 0.6 }); break;
+                case 'spider_hit':
+                    P('spider.hit', evt.car === 0 ? CENTER : sp, { gain: 1.1 });
+                    if (evt.car === 0) P('impact.heavy', CENTER, { gain: 0.55, delay: 0.01 });
+                    break;
+                case 'spider_leg': if (fresh('spider_leg' + evt.car, 0.25)) P('spider.leg', evt.car === 0 ? CENTER : sp, { gain: 1.0 }); break;
+                case 'spider_ambient': P('spider.ambient', sp, { gain: 0.85 }); break;
+                case 'spider_web': P('spider.web_shoot', evt.car === 0 ? CENTER : sp, { gain: 1.0 }); break;
+                case 'spider_web_snap': P('spider.web_snap', evt.car === 0 ? CENTER : sp, { gain: 1.0 }); break;
                 case 'zombie_hit': P('zombie.hit', sp); break;
                 case 'zombie_groan': P('zombie.groan', sp, { gain: 0.85 }); break;
                 case 'animal_hit':
