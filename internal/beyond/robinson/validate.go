@@ -160,7 +160,7 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolLightFire,
-			Description: "Light a wood pile within reach with the lighter. The campfire burns for 8 hours, warms you and lights the night. Takes 5 minutes.",
+			Description: fmt.Sprintf("Light a wood pile within reach with the lighter. The campfire burns for %d hours and warms you by %.0f degrees; in the midday sun it can make you overheat. Takes %d minutes.", FireBurnMinutes/60, fireWarmth, LightFireMinutes),
 			Parameters: objectSchema(map[string]any{
 				"target_id": idProp("id of the wood pile"),
 			}, "target_id"),

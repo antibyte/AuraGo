@@ -210,11 +210,12 @@ type Effect struct {
 	N      int     `json:"n,omitempty"`
 }
 
-// WorldDelta is what an action changed: the agent with the vitals, the clock, the changed objects
-// and structures and the identifiers of the objects that are gone.
+// WorldDelta is what an action changed: the agent with the vitals, the clock, the weather, the
+// changed objects and structures and the identifiers of the objects that are gone.
 type WorldDelta struct {
 	Agent      Agent       `json:"agent"`
 	Clock      Clock       `json:"clock"`
+	Weather    Weather     `json:"weather"`
 	Objects    []Object    `json:"objects,omitempty"`
 	Structures []Structure `json:"structures,omitempty"`
 	Removed    []int       `json:"removed,omitempty"`
@@ -260,7 +261,8 @@ func fail(code string) Result {
 	return Result{Error: code, Facts: []Fact{}, FX: []Effect{}}
 }
 
-// changes collects what a tool touched so that the delta stays small.
+// changes collects what a tool touched so that the delta stays small. Its methods accept a nil
+// receiver, so that the world itself can record what it changes while no step is running.
 type changes struct {
 	objects    map[int]*Object
 	structures map[int]*Structure
@@ -271,17 +273,30 @@ func newChanges() *changes {
 	return &changes{objects: make(map[int]*Object), structures: make(map[int]*Structure), removed: make(map[int]bool)}
 }
 
-func (c *changes) touch(o *Object) { c.objects[o.ID] = o }
+func (c *changes) touch(o *Object) {
+	if c == nil {
+		return
+	}
+	c.objects[o.ID] = o
+}
 
-func (c *changes) touchStructure(s *Structure) { c.structures[s.ID] = s }
+func (c *changes) touchStructure(s *Structure) {
+	if c == nil {
+		return
+	}
+	c.structures[s.ID] = s
+}
 
 func (c *changes) remove(o *Object) {
+	if c == nil {
+		return
+	}
 	delete(c.objects, o.ID)
 	c.removed[o.ID] = true
 }
 
 func (c *changes) delta(w *World) WorldDelta {
-	d := WorldDelta{Agent: w.Agent, Clock: w.Clock}
+	d := WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather()}
 	for _, id := range w.sortedObjectIDs() {
 		if o, ok := c.objects[id]; ok {
 			d.Objects = append(d.Objects, *o)
@@ -310,13 +325,21 @@ func (c *changes) delta(w *World) WorldDelta {
 func Dispatch(w *World, call Call) Result {
 	w.Steps++
 	cs := newChanges()
+	w.env = cs
 	res := dispatchTool(w, call, cs)
+	w.env = nil
+	// The state the agent ends the step in is the one it is told about.
+	w.reactToEnvironment(0)
 	if res.OK {
 		w.ErrorsInRow = 0
 	} else {
 		w.ErrorsInRow++
 	}
+	// What the world noticed while the time passed belongs to the agent's step.
+	res.Facts = append(res.Facts, w.takePendingFacts()...)
+	res.FX = append(res.FX, w.takePendingFX()...)
 	w.syncHand()
+	w.refreshTemperature()
 	res.World = cs.delta(w)
 	return res
 }
@@ -330,7 +353,8 @@ func RejectCall(w *World) Result {
 	w.Steps++
 	w.ErrorsInRow++
 	w.syncHand()
-	return Result{Error: ErrBadArgs, Facts: []Fact{}, FX: []Effect{}, World: WorldDelta{Agent: w.Agent, Clock: w.Clock}}
+	w.refreshTemperature()
+	return Result{Error: ErrBadArgs, Facts: []Fact{}, FX: []Effect{}, World: WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather()}}
 }
 
 func dispatchTool(w *World, call Call, cs *changes) Result {

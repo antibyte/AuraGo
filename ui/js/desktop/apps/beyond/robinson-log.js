@@ -22,6 +22,23 @@
         return T.pick('desktop.beyond_err_', group);
     }
 
+    // One fact of an action as a sentence; '' for a kind the log does not show. The server sends the
+    // kinds the world itself produces (internal/beyond/robinson/reactions.go) and the tool facts.
+    function factText(T, f) {
+        if (!core.isObj(f) || typeof f.kind !== 'string') return '';
+        const n = Number(f.n) || 0;
+        switch (f.kind) {
+            case 'weather':
+                return T.t('desktop.beyond_fact_weather', { weather: T.pick('desktop.beyond_weather_', f.type), wind: n });
+            case 'temperature':
+                return T.t('desktop.beyond_fact_temperature', { level: (n > 0 ? '+' : '') + String(n) });
+            case 'reaction':
+                return T.pick('desktop.beyond_reaction_', f.type);
+            default:
+                return '';
+        }
+    }
+
     function argsText(args) {
         if (!core.isObj(args)) return '';
         const parts = [];
@@ -45,6 +62,16 @@
         clockBox.appendChild(time);
         clockBox.appendChild(night);
         node.appendChild(clockBox);
+
+        // The weather, the felt temperature and what the agent suffers from, as plain text chips.
+        const conditions = el('div', 'by-hud-conditions');
+        const weatherChip = el('span', 'by-chip by-chip-weather');
+        const tempChip = el('span', 'by-chip by-chip-temp');
+        const statusChip = el('span', 'by-chip by-chip-status');
+        conditions.appendChild(weatherChip);
+        conditions.appendChild(tempChip);
+        conditions.appendChild(statusChip);
+        node.appendChild(conditions);
 
         const vitals = el('div', 'by-hud-vitals');
         const bars = {};
@@ -75,6 +102,21 @@
             day.textContent = T.t('desktop.beyond_robinson_day', { day: world.clock.day });
             time.textContent = core.clock(world.clock.minutes);
             night.hidden = !BY.robinsonWorld.isNight(world.clock);
+            const wx = world.weather || {};
+            const wind = Number(wx.wind) || 0;
+            const weatherName = T.pick('desktop.beyond_weather_', wx.kind);
+            weatherChip.textContent = weatherName + (wind > 0 ? ' · ' + T.t('desktop.beyond_robinson_wind', { wind: wind }) : '');
+            weatherChip.dataset.kind = wx.kind || 'clear';
+            const felt = Number(world.agent.felt) || 0;
+            tempChip.textContent = T.t('desktop.beyond_robinson_temp', { temp: Math.round(Number(world.agent.temp) || 0) }) +
+                (felt !== 0 ? ' · ' + T.t(felt < 0 ? 'desktop.beyond_robinson_cold' : 'desktop.beyond_robinson_heat', { level: Math.abs(felt) }) : '');
+            tempChip.dataset.level = (felt > 0 ? '+' : '') + String(felt);
+            const conditions = core.asArray(world.agent.status).map(function (s) {
+                const hours = Math.max(1, Math.ceil((Number(s.minutes) || 0) / 60));
+                return T.pick('desktop.beyond_status_', s.kind) + ' ' + T.t('desktop.beyond_robinson_hours', { hours: hours });
+            });
+            statusChip.textContent = conditions.join(' · ');
+            statusChip.hidden = conditions.length === 0;
             const v = world.agent.vitals;
             ['hunger', 'thirst', 'energy', 'health'].forEach(function (name) {
                 const value = core.clamp(Math.round(v[name] || 0), 0, 100);
@@ -165,6 +207,13 @@
                 }
                 const ignored = Number(data.ignored) || 0;
                 if (ignored > 0) item.appendChild(el('span', 'by-log-ignored', T.t('desktop.beyond_robinson_ignored', { count: ignored })));
+                // What the world did to the agent while the step ran.
+                const facts = el('ul', 'by-log-facts');
+                core.asArray(data.facts).forEach(function (f) {
+                    const text = factText(T, f);
+                    if (text) facts.appendChild(el('li', 'by-log-fact', text));
+                });
+                if (facts.childNodes.length) item.appendChild(facts);
                 list.appendChild(item);
             } else {
                 return;
@@ -206,5 +255,5 @@
         return { node: node, addEvent: addEvent, rebuild: rebuild, setTools: setTools, setPlaces: setPlaces };
     }
 
-    BY.robinsonLog = { createHud: createHud, createLog: createLog, errorText: errorText };
+    BY.robinsonLog = { createHud: createHud, createLog: createLog, errorText: errorText, factText: factText };
 })(typeof window !== 'undefined' ? window : globalThis);

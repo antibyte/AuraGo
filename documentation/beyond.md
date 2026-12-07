@@ -104,14 +104,15 @@ and Portuguese. The text remains available in every interface language.
    another run.
 3. Watch the top-down map: water, terrain, decoration, objects, structures and
    the agent, with a caption for the current action. The HUD shows day, clock,
-   the four vitals and what the agent carries. A thought bubble over the figure
+   the four vitals, the weather, the felt temperature with its level, the
+   conditions of the agent and what it carries. A thought bubble over the figure
    shows the latest thought of the agent for five seconds.
 4. The mouse wheel zooms the island between 1× and 4×, a drag moves it, and a
    double click brings the whole island back. Hovering over a thing on the map
    names it: objects, structures, decoration and the figure.
-5. The sidebar holds the log (thought, action, result), the tool list and the
-   map legend with the places of the island. The tool list and the legend are
-   folded; their titles open them.
+5. The sidebar holds the log (thought, action, result and what the island did to
+   the agent), the tool list and the map legend with the places of the island.
+   The tool list and the legend are folded; their titles open them.
 6. **Tempo** (1×, 2×, 4×) sets the animation speed; **Stopp** ends the run.
 
 The island is a 40×28 grid generated from the seed: deep water, shallow water,
@@ -154,9 +155,32 @@ without a tool call end it with "gave up".
 
 Hunger, thirst, energy and health run from 100 down to 0. Per game hour hunger
 falls by 4, thirst by 6 and energy by 5 while awake; resting restores 12, more in
-a shelter. Health falls by 3 per hour while hunger or thirst is 0 and by 4 per
-night hour without fire and shelter, and recovers by 1 per hour while all
-vitals are above 40. Night is 20:00–06:00. The run ends when health reaches 0.
+a shelter. Health falls by 3 per hour while hunger or thirst is 0 and recovers by
+1 per hour while all vitals are above 40. The run ends when health reaches 0.
+
+### Weather and temperature
+
+The weather changes every three hours and is the same for the same island at the
+same time: clear, cloudy, rain or storm, with a wind from 0 to 3. Rain and storm
+soak the agent unless it stands in a shelter; wet clothes cool it by 3 degrees
+until they dry, which a burning campfire speeds up.
+
+The agent feels a temperature as a level from −5 (freezing) to +5 (burning). The
+air follows the time of day: the hottest hour is 14:00, the coldest 02:00, and
+every island has its own hot days and cold nights. A shelter within reach pulls
+the felt temperature 6 degrees towards 22 °C and keeps the rain off; a burning
+campfire within two tiles adds 10 degrees, which in the midday sun can overheat
+the agent. Cold costs energy and health, heat costs thirst and health — the
+stronger the level, the more. The HUD shows the level, and the log names every
+change.
+
+| Level | Cold: energy / health per hour | Level | Heat: thirst / health per hour |
+| --- | --- | --- | --- |
+| −1 | −2 / 0 | +1 | −1 / 0 |
+| −2 | −3 / −2 | +2 | −2 / 0 |
+| −3 | −4 / −4 | +3 | −4 / 0 |
+| −4 | −5 / −6 | +4 | −6 / −3 |
+| −5 | −6 / −9 | +5 | −9 / −6 |
 
 ## Costs, limits and safety
 

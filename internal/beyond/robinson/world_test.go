@@ -207,20 +207,17 @@ func TestClockAndNight(t *testing.T) {
 	if c.IsNight() {
 		t.Fatal("19:30 is not night")
 	}
-	if got := nightMinutes(c, 60); got != 30 {
-		t.Fatalf("night minutes in 19:30..20:30 = %d, want 30", got)
-	}
 	c = c.Advance(60)
 	if !c.IsNight() || c.Hour() != 20 {
 		t.Fatalf("20:30 = %+v", c)
 	}
-	if got := nightMinutes(c, 24*60); got != 10*60 {
-		t.Fatalf("night minutes in a full day from 20:30 = %d, want 600", got)
+	if c.IsNight() != (Clock{Day: 1, Minutes: 5*60 + 30}).IsNight() {
+		t.Fatal("05:30 must be night like 20:30")
+	}
+	if (Clock{Day: 1, Minutes: 6 * 60}).IsNight() {
+		t.Fatal("06:00 is day")
 	}
 	c = Clock{Day: 1, Minutes: 5*60 + 30}
-	if got := nightMinutes(c, 60); got != 30 {
-		t.Fatalf("night minutes in 05:30..06:30 = %d, want 30", got)
-	}
 	c = c.Advance(24 * 60)
 	if c.Day != 2 || c.Minutes != 5*60+30 {
 		t.Fatalf("next day = %+v", c)

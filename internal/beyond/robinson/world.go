@@ -49,8 +49,10 @@ const (
 	restPerHour      = 12
 	shelterRestBonus = 6
 	healthStarve     = 3
-	healthColdNight  = 4
 	healthRecover    = 1
+	// advanceChunkMinutes is the step the world takes when time passes: short enough that the
+	// weather and the temperature are evaluated several times per hour.
+	advanceChunkMinutes = 10
 )
 
 // Terrain is one tile of the island.
@@ -155,11 +157,14 @@ func clampVital(v float64) float64 {
 
 // Agent is the castaway.
 type Agent struct {
-	X      int    `json:"x"`
-	Y      int    `json:"y"`
-	Vitals Vitals `json:"vitals"`
-	Hand   []int  `json:"hand"`
-	Dead   bool   `json:"dead,omitempty"`
+	X      int      `json:"x"`
+	Y      int      `json:"y"`
+	Vitals Vitals   `json:"vitals"`
+	Hand   []int    `json:"hand"`
+	Temp   float64  `json:"temp"`             // the temperature the agent feels, in degrees Celsius
+	Felt   int      `json:"felt"`             // its level from -5 (freezing) to +5 (burning)
+	Status []Status `json:"status,omitempty"` // what the agent suffers from right now
+	Dead   bool     `json:"dead,omitempty"`
 }
 
 // World is one generated island with everything on it.
@@ -181,6 +186,15 @@ type World struct {
 	known  map[int]bool
 	dug    map[int]bool
 	nextID int
+
+	// What the world noticed outside of a tool since the last step; Dispatch hands it to the agent.
+	pendingFacts []Fact
+	pendingFX    []Effect
+	// env is the change set of the running step, so that the world can record what it touches.
+	env *changes
+	// lastWeather and lastFelt are what the agent was last told about.
+	lastWeather string
+	lastFelt    int
 }
 
 // Generate builds the island for a seed. A rejected island (land share out of range, no start
@@ -208,6 +222,7 @@ func build(seed uint64) (*World, error) {
 		dug:         make(map[int]bool),
 		nextID:      1,
 		Clock:       Clock{Day: 1, Minutes: StartHour * 60},
+		lastFelt:    feltUnknown,
 	}
 	heights := w.generateTiles(seed)
 	w.addCliffs(heights)
@@ -233,6 +248,9 @@ func build(seed uint64) (*World, error) {
 	w.spawnWorld(seed, reach)
 	w.derivePlaces()
 	w.revealAround(sightRadius)
+	w.lastWeather = w.Weather().Kind
+	w.refreshTemperature()
+	w.lastFelt = w.Agent.Felt
 	return w, nil
 }
 
@@ -642,21 +660,27 @@ func abs(v int) int {
 	return v
 }
 
-// advance moves the clock forward and applies the hourly rates of the vitals. resting switches the
-// energy from consumption to recovery.
+// advance moves the clock forward and applies the hourly rates of the vitals, the weather and the
+// temperature in short chunks. resting switches the energy from consumption to recovery.
 func (w *World) advance(minutes int, resting bool) {
-	if minutes <= 0 {
-		return
+	for left := minutes; left > 0; {
+		step := min(left, advanceChunkMinutes)
+		w.advanceChunk(step, resting)
+		left -= step
 	}
+}
+
+// advanceChunk is one short step of time: the world reacts to the weather and the temperature,
+// the vitals move, the fires burn and the clock advances.
+func (w *World) advanceChunk(minutes int, resting bool) {
+	w.reactToEnvironment(minutes)
 	hours := float64(minutes) / 60
-	night := float64(nightMinutes(w.Clock, minutes)) / 60
-	warm, sheltered := w.warm(), w.sheltered()
 	v := &w.Agent.Vitals
 	v.Hunger = clampVital(v.Hunger - hungerPerHour*hours)
 	v.Thirst = clampVital(v.Thirst - thirstPerHour*hours)
 	if resting {
 		gain := float64(restPerHour)
-		if sheltered {
+		if w.sheltered() {
 			gain += shelterRestBonus
 		}
 		v.Energy = clampVital(v.Energy + gain*hours)
@@ -667,8 +691,15 @@ func (w *World) advance(minutes int, resting bool) {
 	if v.Hunger <= 0 || v.Thirst <= 0 {
 		health -= healthStarve * hours
 	}
-	if night > 0 && !warm && !sheltered {
-		health -= healthColdNight * night
+	// Cold costs energy and health, heat costs thirst and health; the stronger the level, the more.
+	if level := w.Agent.Felt; level < 0 {
+		cost := coldCost[-level-1]
+		v.Energy = clampVital(v.Energy + cost.energy*hours)
+		health += cost.health * hours
+	} else if level > 0 {
+		cost := hotCost[level-1]
+		v.Thirst = clampVital(v.Thirst + cost.thirst*hours)
+		health += cost.health * hours
 	}
 	if v.Hunger > 40 && v.Thirst > 40 && v.Energy > 40 && health == 0 {
 		health += healthRecover * hours
@@ -689,19 +720,6 @@ func (w *World) syncHand() {
 	for _, o := range hand {
 		w.Agent.Hand = append(w.Agent.Hand, o.ID)
 	}
-}
-
-// nightMinutes counts the night minutes inside the interval that starts at the clock.
-func nightMinutes(start Clock, minutes int) int {
-	count := 0
-	cur := start
-	for i := 0; i < minutes; i++ {
-		if cur.IsNight() {
-			count++
-		}
-		cur = cur.Advance(1)
-	}
-	return count
 }
 
 // warm reports whether a burning campfire is within two tiles.
@@ -735,6 +753,7 @@ func (w *World) burnFires(minutes int) {
 			s.Fuel = 0
 			s.Burning = false
 		}
+		w.env.touchStructure(s)
 	}
 }
 
@@ -750,18 +769,20 @@ type Snapshot struct {
 	Structures []Structure `json:"structures"`
 	Agent      Agent       `json:"agent"`
 	Clock      Clock       `json:"clock"`
+	Weather    Weather     `json:"weather"`
 	Steps      int         `json:"steps"`
 }
 
 // Snapshot returns the complete state of the island.
 func (w *World) Snapshot() Snapshot {
 	w.syncHand()
+	w.refreshTemperature()
 	snap := Snapshot{
 		Seed: w.Seed, Width: Width, Height: Height,
 		Tiles:  make([]uint8, len(w.Tiles)),
 		Palms:  append([]Point(nil), w.Palms...),
 		Places: append([]Place(nil), w.Places...),
-		Agent:  w.Agent, Clock: w.Clock, Steps: w.Steps,
+		Agent:  w.Agent, Clock: w.Clock, Weather: w.Weather(), Steps: w.Steps,
 	}
 	for i, t := range w.Tiles {
 		snap.Tiles[i] = uint8(t)

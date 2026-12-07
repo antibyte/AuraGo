@@ -342,6 +342,21 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	for typeName := range robinson.ObjectTypes {
 		dynamic("desktop.beyond_obj_" + typeName)
 	}
+	// The weather, the conditions of the agent and the facts the world produces on its own.
+	for _, kind := range robinson.WeatherKinds {
+		dynamic("desktop.beyond_weather_" + kind)
+	}
+	for _, kind := range []string{robinson.StatusWet} {
+		dynamic("desktop.beyond_status_" + kind)
+	}
+	// A reaction of the world is one fact kind with the reaction in its type.
+	for _, kind := range robinson.ReactionKinds {
+		dynamic("desktop.beyond_reaction_" + kind)
+	}
+	logSource := beyondRegRead(t, filepath.Join(beyondRegModuleDir, "robinson-log.js"))
+	if !strings.Contains(logSource, "desktop.beyond_reaction_") {
+		t.Error("robinson-log.js shows no text for the reactions of the world")
+	}
 	// What a thing on the map is called when the pointer is over it: the structures and the decoration.
 	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn} {
 		dynamic("desktop.beyond_build_" + kind)

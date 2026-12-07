@@ -8,6 +8,10 @@
     const HEIGHT = 28;
     // The terrain numbers of the server (internal/beyond/robinson/world.go).
     const TERRAIN = Object.freeze({ DEEP: 0, SHALLOW: 1, SAND: 2, GRASS: 3, JUNGLE: 4, ROCK: 5, CLIFF: 6, SPRING: 7 });
+    // The kinds of weather and the range of the felt temperature of the server.
+    const WEATHER_KINDS = Object.freeze(['clear', 'cloudy', 'rain', 'storm']);
+    const MIN_FELT = -5;
+    const MAX_FELT = 5;
     const NIGHT_START = 20 * 60;
     const NIGHT_END = 6 * 60;
 
@@ -21,7 +25,20 @@
                 energy: Number(v.energy) || 0, health: Number(v.health) || 0
             },
             hand: core.asArray(a && a.hand).map(Number),
+            temp: Number(a && a.temp) || 0,
+            felt: core.clamp(Math.round(Number(a && a.felt) || 0), MIN_FELT, MAX_FELT),
+            status: core.asArray(a && a.status).filter(core.isObj).map(function (s) {
+                return { kind: String(s.kind || ''), minutes: Math.max(0, Math.round(Number(s.minutes) || 0)) };
+            }),
             dead: !!(a && a.dead)
+        };
+    }
+
+    function normalizeWeather(w) {
+        return {
+            kind: core.isObj(w) && WEATHER_KINDS.indexOf(w.kind) !== -1 ? w.kind : 'clear',
+            wind: core.clamp(Math.round(Number(w && w.wind) || 0), 0, 3),
+            until: core.clamp(Math.round(Number(w && w.until) || 0), 0, 1440)
         };
     }
 
@@ -94,6 +111,7 @@
             structures: new Map(),
             agent: normalizeAgent(w.agent),
             clock: normalizeClock(w.clock),
+            weather: normalizeWeather(w.weather),
             steps: Number(w.steps) || 0,
             persona: core.isObj(snapshot) ? snapshot.persona : null,
             deco: []
@@ -113,6 +131,7 @@
         if (!core.isObj(delta)) return;
         if (core.isObj(delta.agent)) world.agent = normalizeAgent(delta.agent);
         if (core.isObj(delta.clock)) world.clock = normalizeClock(delta.clock);
+        if (core.isObj(delta.weather)) world.weather = normalizeWeather(delta.weather);
         core.asArray(delta.objects).forEach(function (o) {
             if (core.isObj(o) && typeof o.id === 'number') world.objects.set(o.id, o);
         });
@@ -125,7 +144,7 @@
     }
 
     BY.robinsonWorld = {
-        WIDTH: WIDTH, HEIGHT: HEIGHT, TERRAIN: TERRAIN,
+        WIDTH: WIDTH, HEIGHT: HEIGHT, TERRAIN: TERRAIN, WEATHER_KINDS: WEATHER_KINDS, MIN_FELT: MIN_FELT, MAX_FELT: MAX_FELT,
         create: create, applyDelta: applyDelta, terrainAt: terrainAt, isNight: isNight, nightFactor: nightFactor
     };
 })(typeof window !== 'undefined' ? window : globalThis);

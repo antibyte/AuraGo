@@ -8,11 +8,12 @@ func intp(v int) *int { return &v }
 func testWorld(t *testing.T) *World {
 	t.Helper()
 	w := &World{
-		Tiles:  make([]Terrain, Width*Height),
-		known:  make(map[int]bool),
-		dug:    make(map[int]bool),
-		nextID: 1,
-		Clock:  Clock{Day: 1, Minutes: StartHour * 60},
+		Tiles:    make([]Terrain, Width*Height),
+		known:    make(map[int]bool),
+		dug:      make(map[int]bool),
+		nextID:   1,
+		Clock:    Clock{Day: 1, Minutes: StartHour * 60},
+		lastFelt: feltUnknown,
 	}
 	for i := range w.Tiles {
 		w.Tiles[i] = Sand
@@ -44,6 +45,16 @@ func wantOK(t *testing.T, res Result) {
 func hasFact(res Result, kind string) bool {
 	for _, f := range res.Facts {
 		if f.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
+// hasReaction reports whether the world reacted with the given kind during the step.
+func hasReaction(res Result, kind string) bool {
+	for _, f := range res.Facts {
+		if f.Kind == FactReaction && f.Type == kind {
 			return true
 		}
 	}

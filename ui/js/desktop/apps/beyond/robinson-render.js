@@ -347,7 +347,64 @@
             }
         }
 
-        function drawOverlays(now) {
+        // The weather over the island: clouds drift across it, rain falls in streaks, a storm darkens it.
+        function drawWeather(now, still) {
+            const wx = r.world.weather;
+            if (!core.isObj(wx)) return;
+            if (wx.kind === 'cloudy' || wx.kind === 'rain' || wx.kind === 'storm') drawClouds(now, still, wx.kind === 'cloudy');
+            if (wx.kind !== 'rain' && wx.kind !== 'storm') return;
+            if (wx.kind === 'storm') {
+                ctx.fillStyle = 'rgba(8,12,26,0.22)';
+                ctx.fillRect(0, 0, r.cw, r.ch);
+            }
+            drawRain(now, still, wx.kind === 'storm', Number(wx.wind) || 0);
+        }
+
+        // Soft clouds that drift from left to right; white by day, dark under rain.
+        function drawClouds(now, still, light) {
+            const t = still ? 0 : now / 1000;
+            const count = light ? 4 : 7;
+            for (let i = 0; i < count; i++) {
+                const h = core.hash3(i, 23, 5);
+                const h2 = core.hash3(i, 57, 9);
+                const w = r.cw * (0.34 + h * 0.3);
+                const hgt = r.ch * (0.2 + h2 * 0.12);
+                const span = r.cw + w * 2;
+                const x = ((h2 * span + t * (6 + h * 10)) % span) - w;
+                const y = h * r.ch;
+                ctx.save();
+                ctx.translate(x + w / 2, y + hgt / 2);
+                ctx.scale(1, hgt / w);
+                const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+                grad.addColorStop(0, light ? 'rgba(255,255,255,0.16)' : 'rgba(18,24,38,0.3)');
+                grad.addColorStop(1, light ? 'rgba(255,255,255,0)' : 'rgba(18,24,38,0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(-w / 2, -w / 2, w, w);
+                ctx.restore();
+            }
+        }
+
+        // Streaks of rain that fall and lean with the wind.
+        function drawRain(now, still, heavy, wind) {
+            const t = still ? 0 : now / 1000;
+            const count = heavy ? 150 : 80;
+            const len = Math.max(6, r.tile * (heavy ? 0.95 : 0.65));
+            const slant = 0.14 + 0.1 * wind;
+            ctx.strokeStyle = heavy ? 'rgba(196,220,244,0.5)' : 'rgba(196,220,244,0.36)';
+            ctx.lineWidth = Math.max(1, r.tile * 0.035);
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+                const phase = core.hash3(i, 91, 7);
+                const speed = 0.9 + core.hash3(i, 5, 11) * 0.8;
+                const y = ((phase + t * speed) % 1) * (r.ch + len) - len;
+                const x = core.hash3(i, 17, 3) * (r.cw + r.ch * slant) - y * slant;
+                ctx.moveTo(x, y);
+                ctx.lineTo(x - len * slant, y + len);
+            }
+            ctx.stroke();
+        }
+
+        function drawOverlays(now, still) {
             const w = r.world;
             const night = world.nightFactor(w.clock);
             if (night > 0.01) {
@@ -373,6 +430,7 @@
                     ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
                 }
             }
+            drawWeather(now, still);
         }
 
         // Everything that stands on the island, sorted by its base line: the list draw() paints and pick() walks.
@@ -557,7 +615,7 @@
                 }
                 ctx.globalAlpha = 1;
             }
-            drawOverlays(now);
+            drawOverlays(now, still);
         }
 
         return {

@@ -259,12 +259,16 @@ func beyondBrowserTerminal(status beyond.Status) bool {
 
 // beyondBrowserStepInfo is the island as it is after one step of the script.
 type beyondBrowserStepInfo struct {
-	Tool   string
-	OK     bool
-	Error  string
-	Hand   []string
-	Clock  robinson.Clock
-	Vitals robinson.Vitals
+	Tool    string
+	OK      bool
+	Error   string
+	Hand    []string
+	Clock   robinson.Clock
+	Vitals  robinson.Vitals
+	Weather robinson.Weather
+	Temp    float64
+	Felt    int
+	Status  []robinson.Status
 }
 
 // beyondBrowserScript is one island with the calls its castaway makes, all applied through the real dispatcher.
@@ -328,7 +332,48 @@ func beyondBrowserStateOf(w *robinson.World, tool string, ok bool, code string) 
 			hand = append(hand, o.Type)
 		}
 	}
-	return beyondBrowserStepInfo{Tool: tool, OK: ok, Error: code, Hand: hand, Clock: w.Clock, Vitals: w.Agent.Vitals}
+	return beyondBrowserStepInfo{
+		Tool: tool, OK: ok, Error: code, Hand: hand, Clock: w.Clock, Vitals: w.Agent.Vitals,
+		Weather: w.Weather(), Temp: w.Agent.Temp, Felt: w.Agent.Felt, Status: w.Agent.Status,
+	}
+}
+
+// beyondBrowserTemp renders a temperature the way the HUD rounds it.
+func beyondBrowserTemp(celsius float64) string {
+	return strconv.Itoa(int(math.Floor(celsius + 0.5)))
+}
+
+// weatherChip renders the weather chip of the HUD.
+func (f *beyondBrowserFixtures) weatherChip(t *testing.T, weather robinson.Weather) string {
+	text := f.word(t, "desktop.beyond_weather_"+weather.Kind)
+	if weather.Wind > 0 {
+		text += " · " + beyondBrowserFill(f.word(t, "desktop.beyond_robinson_wind"), map[string]string{"wind": strconv.Itoa(weather.Wind)})
+	}
+	return text
+}
+
+// tempChip renders the temperature chip of the HUD and the level it carries.
+func (f *beyondBrowserFixtures) tempChip(t *testing.T, celsius float64, felt int) (string, string) {
+	level := strconv.Itoa(felt)
+	if felt > 0 {
+		level = "+" + level
+	}
+	text := beyondBrowserFill(f.word(t, "desktop.beyond_robinson_temp"), map[string]string{"temp": beyondBrowserTemp(celsius)})
+	if felt != 0 {
+		key := "desktop.beyond_robinson_heat"
+		if felt < 0 {
+			key = "desktop.beyond_robinson_cold"
+		}
+		text += " · " + beyondBrowserFill(f.word(t, key), map[string]string{"level": strconv.Itoa(beyondBrowserAbs(felt))})
+	}
+	return text, level
+}
+
+func beyondBrowserAbs(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
 }
 
 func beyondBrowserHasOnTop(w *robinson.World, id int) bool {
@@ -1652,6 +1697,10 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		js(beyondBrowserClock(final.Clock)), js(fx.day(t, final.Clock.Day)), js(fx.hand(t, final.Hand)), !beyondBrowserIsNight(final.Clock)))
 	b.same("the vitals at the end", `()=>JSON.stringify(['hunger','thirst','energy','health'].map(n=>document.querySelector('.by-vital[data-vital="'+n+'"] .by-vital-value').textContent))`,
 		[]string{beyondBrowserVital(final.Vitals.Hunger), beyondBrowserVital(final.Vitals.Thirst), beyondBrowserVital(final.Vitals.Energy), beyondBrowserVital(final.Vitals.Health)})
+	// The weather, the felt temperature and the conditions of the agent are chips of text.
+	tempText, tempLevel := fx.tempChip(t, final.Temp, final.Felt)
+	b.same("the weather and the temperature", `()=>JSON.stringify([document.querySelector('.by-chip-weather').textContent,document.querySelector('.by-chip-temp').textContent,document.querySelector('.by-chip-temp').dataset.level,document.querySelector('.by-chip-status').hidden])`,
+		[]any{fx.weatherChip(t, final.Weather), tempText, tempLevel, len(final.Status) == 0})
 	b.wait(30*time.Second, "the failed action in the log", fmt.Sprintf(`()=>{const n=[...document.querySelectorAll('.by-log-item.by-log-action.is-failed')];return n.length===1&&n[0].querySelector('.by-log-tool').textContent.startsWith('walk_to(')&&n[0].querySelector('.by-log-error')?.textContent===%s&&n[0].querySelector('.by-log-ok')?.textContent===%s;}`,
 		js(word("desktop.beyond_err_unreachable")), js(word("desktop.beyond_robinson_failed"))))
 	wantLog := 2 * (len(script.steps) - resyncAt + 1)

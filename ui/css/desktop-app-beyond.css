@@ -210,6 +210,22 @@
 .by-app .by-vital-value { width: 28px; text-align: right; font-variant-numeric: tabular-nums; font-size: 12.5px; }
 .by-app .by-hud-hand { display: inline-flex; gap: 6px; align-items: baseline; }
 .by-app .by-hud-hand-label { color: var(--vd-muted); font-size: 12.5px; }
+/* The weather, the felt temperature and the conditions of the agent: plain text chips, no icons. */
+.by-app .by-hud-conditions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.by-app .by-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 1px 9px;
+    font-size: 12.5px;
+    white-space: nowrap;
+    background: var(--vd-mat-well, rgba(0, 0, 0, .14));
+    border: 1px solid var(--vd-mat-card-border, var(--vd-border));
+    border-radius: 11px;
+}
+.by-app .by-chip-temp[data-level^="-"], .by-app .by-chip-weather[data-kind="rain"],
+.by-app .by-chip-weather[data-kind="storm"] { color: #7db9ea; }
+.by-app .by-chip-temp[data-level^="+"] { color: #f0914f; }
 .by-app .by-canvas-wrap {
     position: relative;
     flex: 1 1 auto;
@@ -376,6 +392,9 @@
 .by-app .by-log-tool { font-family: var(--vd-mat-mono-font, ui-monospace, Menlo, Consolas, monospace); overflow-wrap: anywhere; }
 .by-app .by-log-result { display: inline-flex; gap: 6px; margin-left: auto; }
 .by-app .by-log-error, .by-app .by-log-ignored { flex: 1 1 100%; color: var(--vd-muted); }
+/* What the world did to the agent while the step ran. */
+.by-app .by-log-facts { flex: 1 1 100%; margin: 0; padding: 0; list-style: none; color: var(--vd-muted); }
+.by-app .by-log-fact { margin: 0; }
 .by-app .by-tools { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
 .by-app .by-tool { display: flex; gap: 8px; align-items: baseline; }
 .by-app .by-tool-name { font-family: var(--vd-mat-mono-font, ui-monospace, Menlo, Consolas, monospace); }

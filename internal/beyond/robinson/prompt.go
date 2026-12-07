@@ -18,7 +18,7 @@ const (
 	MaxPromptRunes  = 24000
 	MaxKnownObjects = 40
 	MaxLogEntries   = 12
-	MaxFactsInLog   = 8
+	MaxFactsInLog   = 12
 	minUserRunes    = 1500
 )
 
@@ -93,14 +93,18 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- Coordinates are x (column, 0 to 39) and y (row, 0 to 27) as on the map.\n")
 	b.WriteString("- Use only object ids that are listed; ids are numbers. The id 0 stands for your lighter.\n")
 	b.WriteString("- You carry at most two objects. Your lighter and your shovel are always with you and cannot be dropped.\n")
-	b.WriteString("- Every tool takes time: hunger, thirst and energy fall. At night (20:00 to 06:00) you need a burning campfire or a shelter within reach, or your health falls.\n")
+	b.WriteString("- Every tool takes time: hunger, thirst and energy fall.\n")
+	b.WriteString("- The weather changes every three hours: clear, cloudy, rain or storm, with wind from 0 to 3. Rain and storm soak you unless you stand in a shelter.\n")
+	b.WriteString("- You feel the temperature as a level from -5 (freezing) to +5 (burning). At night it can fall far below zero. Cold costs energy and health, heat costs thirst and health; the stronger the level, the more.\n")
+	b.WriteString("- A burning campfire within two tiles warms you by 10 degrees, a shelter within reach by 6 and keeps the rain off you. A campfire in the midday sun can make you overheat.\n")
 	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
-	b.WriteString("- Plan ahead: water first, then food, then fire and shelter before the night.\n")
+	b.WriteString("- Plan ahead: water first, then food, then fire and shelter before a cold night.\n")
 	return b.String()
 }
 
 func renderUser(in PromptInput, log []Entry, objects int) string {
 	w := in.World
+	w.refreshTemperature()
 	var b strings.Builder
 	b.WriteString("Map of the island (x = column, y = row):\n")
 	b.WriteString(w.Map())
@@ -132,6 +136,16 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 	fmt.Fprintf(&b, "- position %d,%d on %s\n", w.Agent.X, w.Agent.Y, w.At(w.Agent.X, w.Agent.Y).String())
 	v := w.Agent.Vitals
 	fmt.Fprintf(&b, "- vitals: hunger %.0f, thirst %.0f, energy %.0f, health %.0f\n", v.Hunger, v.Thirst, v.Energy, v.Health)
+	weather := w.Weather()
+	fmt.Fprintf(&b, "- weather: %s, wind %d, until %02d:%02d\n", weather.Kind, weather.Wind, weather.Until/60, weather.Until%60)
+	fmt.Fprintf(&b, "- temperature: %.1f degrees, felt level %+d (%d freezing to +%d burning)\n", w.Agent.Temp, w.Agent.Felt, MinFelt, MaxFelt)
+	if len(w.Agent.Status) > 0 {
+		conditions := make([]string, 0, len(w.Agent.Status))
+		for _, s := range w.Agent.Status {
+			conditions = append(conditions, fmt.Sprintf("%s (%d min)", s.Kind, s.Minutes))
+		}
+		fmt.Fprintf(&b, "- conditions: %s\n", strings.Join(conditions, ", "))
+	}
 	fmt.Fprintf(&b, "- tools: lighter, shovel; carrying %d of %d:", len(w.hand()), MaxCarried)
 	for _, o := range w.hand() {
 		fmt.Fprintf(&b, " %d %s", o.ID, o.Type)
