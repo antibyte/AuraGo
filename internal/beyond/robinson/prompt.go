@@ -98,6 +98,7 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- You feel the temperature as a level from -5 (freezing) to +5 (burning). At night it can fall far below zero. Cold costs energy and health, heat costs thirst and health; the stronger the level, the more.\n")
 	b.WriteString("- A burning campfire within two tiles warms you by 10 degrees, a shelter within reach by 6 and keeps the rain off you. A campfire in the midday sun can make you overheat.\n")
 	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
+	b.WriteString("- Food can be poisonous: a mushroom, a berry or a root sometimes is, and you only learn it after you have eaten it. Raw fish and raw crab can make you sick for two hours.\n")
 	b.WriteString("- Plan ahead: water first, then food, then fire and shelter before a cold night.\n")
 	return b.String()
 }

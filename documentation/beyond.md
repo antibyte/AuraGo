@@ -182,6 +182,25 @@ change.
 | −4 | −5 / −6 | +4 | −6 / −3 |
 | −5 | −6 / −9 | +5 | −9 / −6 |
 
+### Food, poison and reactions
+
+Some food is poisonous, and the agent cannot see it: whether a mushroom, a berry or a
+root is poisonous is fixed by the island's seed and the object's id and stays out of the
+map, the prompt and the snapshot. The agent learns it only after eating.
+
+| Food | Poisonous | Effect |
+| --- | --- | --- |
+| Mushroom | 40 % | `poisoned` for 3 hours: −8 health and −10 thirst at once, one vomiting (−15 hunger, −10 thirst) an hour before it ends |
+| Berries | 25 % | the same |
+| Root | 10 % | the same |
+| Raw fish, raw crab | — | 25 % `sick` for 2 hours |
+| Open coconut | never | — |
+
+Every reaction of the world — getting wet, drying, poison, sickness, vomiting — is one
+fact of the kind `reaction` and reaches the agent before the facts of the step itself.
+The log shows it as a sentence and sets it apart from the agent's own actions; the HUD
+shows the conditions with the hours they still last.
+
 ## Costs, limits and safety
 
 - Contributions, steps and their retries count against the AuraGo budget

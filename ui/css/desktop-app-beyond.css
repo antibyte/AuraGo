@@ -395,6 +395,8 @@
 /* What the world did to the agent while the step ran. */
 .by-app .by-log-facts { flex: 1 1 100%; margin: 0; padding: 0; list-style: none; color: var(--vd-muted); }
 .by-app .by-log-fact { margin: 0; }
+/* What the world did to the agent: set apart from the facts of the step itself. */
+.by-app .by-log-fact-reaction { margin: 1px 0; padding-left: 6px; border-left: 2px solid var(--vd-accent); color: var(--vd-text); }
 .by-app .by-tools { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
 .by-app .by-tool { display: flex; gap: 8px; align-items: baseline; }
 .by-app .by-tool-name { font-family: var(--vd-mat-mono-font, ui-monospace, Menlo, Consolas, monospace); }

@@ -167,7 +167,7 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolEat,
-			Description: "Eat an object you carry or that lies within reach: an open coconut, a crab, a fish, berries, a mushroom or a root. Takes 5 minutes.",
+			Description: "Eat an object you carry or that lies within reach: an open coconut, a crab, a fish, berries, a mushroom or a root. Food can be poisonous and raw fish and crab can make you sick; you learn it after eating. Takes 5 minutes.",
 			Parameters: objectSchema(map[string]any{
 				"object_id": idProp("id of the food"),
 			}, "object_id"),

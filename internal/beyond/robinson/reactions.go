@@ -11,12 +11,15 @@ const (
 
 // Kinds of reactions: what the world did to the agent or to the island.
 const (
-	ReactionWet   = "wet"
-	ReactionDried = "dried"
+	ReactionWet      = "wet"
+	ReactionDried    = "dried"
+	ReactionPoisoned = "poisoned"
+	ReactionSick     = "sick"
+	ReactionVomited  = "vomited"
 )
 
 // ReactionKinds lists the kinds of reactions; the user interface shows a sentence for each of them.
-var ReactionKinds = []string{ReactionWet, ReactionDried}
+var ReactionKinds = []string{ReactionWet, ReactionDried, ReactionPoisoned, ReactionSick, ReactionVomited}
 
 // feltUnknown is the level stored before the agent has felt a temperature for the first time.
 const feltUnknown = 99
@@ -47,14 +50,15 @@ func (w *World) takePendingFX() []Effect {
 	return out
 }
 
-// reactToEnvironment applies what the weather and the temperature do to the agent during a step of
-// time: it reports a change of the weather and of the felt temperature and keeps the agent's
-// clothes wet while it rains.
+// reactToEnvironment applies what the weather, the temperature and the food do to the agent during
+// a step of time: it reports a change of the weather and of the felt temperature, keeps the agent's
+// clothes wet while it rains and lets the poison and the sickness run.
 func (w *World) reactToEnvironment(minutes int) {
 	w.noteWeather()
 	w.refreshTemperature()
 	w.noteTemperature()
 	w.updateWet(minutes)
+	w.updatePoison(minutes)
 }
 
 // noteWeather reports the weather when it has changed since the last look.

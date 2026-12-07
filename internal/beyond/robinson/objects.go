@@ -69,6 +69,8 @@ type Object struct {
 	Stack   int    `json:"stack,omitempty"`
 	Stunned bool   `json:"stunned,omitempty"`
 	Removed bool   `json:"-"`
+	// Poison is hidden from the agent and from the client: it shows only in what eating does.
+	Poison bool `json:"-"`
 }
 
 // Structure is something the agent built.
@@ -83,6 +85,7 @@ type Structure struct {
 
 func (w *World) addObject(typ string, x, y int) *Object {
 	o := &Object{ID: w.nextID, Type: typ, X: x, Y: y}
+	o.Poison = w.poisonous(o)
 	w.nextID++
 	w.Objects = append(w.Objects, o)
 	return o

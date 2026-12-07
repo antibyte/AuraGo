@@ -2,8 +2,13 @@ package robinson
 
 // Conditions of the agent.
 const (
-	StatusWet = "wet"
+	StatusWet      = "wet"
+	StatusPoisoned = "poisoned"
+	StatusSick     = "sick"
 )
+
+// StatusKinds lists the conditions; the user interface shows a name for each of them.
+var StatusKinds = []string{StatusWet, StatusPoisoned, StatusSick}
 
 // How long a condition lasts and how fast it fades.
 const (
@@ -19,12 +24,18 @@ type Status struct {
 
 // hasStatus reports whether the agent carries the condition.
 func (w *World) hasStatus(kind string) bool {
+	_, ok := w.statusMinutes(kind)
+	return ok
+}
+
+// statusMinutes returns the minutes the condition still lasts.
+func (w *World) statusMinutes(kind string) (int, bool) {
 	for _, s := range w.Agent.Status {
 		if s.Kind == kind {
-			return true
+			return s.Minutes, true
 		}
 	}
-	return false
+	return 0, false
 }
 
 // setStatus gives the condition with a fresh duration; a condition the agent already has is renewed.

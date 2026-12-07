@@ -211,7 +211,11 @@
                 const facts = el('ul', 'by-log-facts');
                 core.asArray(data.facts).forEach(function (f) {
                     const text = factText(T, f);
-                    if (text) facts.appendChild(el('li', 'by-log-fact', text));
+                    if (!text) return;
+                    const item = el('li', 'by-log-fact', text);
+                    // What the world did to the agent stands out from what the agent did.
+                    if (core.isObj(f) && f.kind === 'reaction') item.classList.add('by-log-fact-reaction');
+                    facts.appendChild(item);
                 });
                 if (facts.childNodes.length) item.appendChild(facts);
                 list.appendChild(item);

@@ -346,7 +346,7 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	for _, kind := range robinson.WeatherKinds {
 		dynamic("desktop.beyond_weather_" + kind)
 	}
-	for _, kind := range []string{robinson.StatusWet} {
+	for _, kind := range robinson.StatusKinds {
 		dynamic("desktop.beyond_status_" + kind)
 	}
 	// A reaction of the world is one fact kind with the reaction in its type.

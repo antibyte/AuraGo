@@ -11,7 +11,7 @@ Beyond ("Beyond normality") is the AuraGo Desktop app with two watch-only AI exp
 - `usage.go`: the daily counter of model calls in `<data>/beyond/usage.json`.
 - `locale.go`: English language names, used by the prompts to name the language the model has to answer in.
 - `stuhkreis/`: drawing a cast, the order of speakers, the transcript, the prompt of one turn, the answer schema and the validation of a model answer.
-- `robinson/`: island generation, objects and structures, the agent's world tools, the ASCII map, the prompt of one step, the tool schemas, the weather, the temperature and the conditions of the agent.
+- `robinson/`: island generation, objects and structures, the agent's world tools, the ASCII map, the prompt of one step, the tool schemas, the weather, the temperature, the conditions of the agent and the hidden poison of the food.
 - The server owns HTTP, the model client and both run loops (`internal/server/beyond_*.go`), the configuration lives in `internal/config/beyond.go`, the Desktop app in `ui/js/desktop/apps/beyond/` and the art pipeline in `assets/beyond/`.
 
 ## Local Contracts
@@ -28,6 +28,7 @@ Beyond ("Beyond normality") is the AuraGo Desktop app with two watch-only AI exp
 - Robinson's weather (`weather.go`) is a pure function of the island's `DerivedSeed` and a slot of `WeatherSlotMinutes` (3 hours); the first `calmSlots` slots are clear, so every run starts in fair weather. The kinds are `clear`, `cloudy`, `rain`, `storm` with a wind from 0 to 3.
 - The felt temperature (`temperature.go`) is the air of the day, the weather, the wind and wetness, plus what a shelter and a burning campfire change. The agent carries it as `Agent.Temp` in degrees Celsius and as `Agent.Felt`, a level from -5 (freezing) to +5 (burning). Cold costs energy and health, heat costs thirst and health, per level and hour. The night temperature replaces the old rule that a night without fire or shelter costs health.
 - Time passes in chunks of `advanceChunkMinutes` (10), so that the weather and the temperature are evaluated several times per hour. What the world notices outside of a tool — a change of the weather or of the felt level, getting wet, drying — is queued in `pendingFacts` and handed over with the facts of the step that let the time pass. A change of the weather or of the felt level is a fact of its own kind; what the world does to the agent or to the island is one fact of the kind `FactReaction` with the reaction in `Type`. `ReactionKinds` lists the reactions, the user interface shows a sentence for each of them, the prompt renders them in the log.
+- Food can be poisonous (`poison.go`): `Object.Poison` is a pure function of the island's `DerivedSeed` and the object's id, is never serialised and never reaches the prompt, and shows only in what eating does — `poisoned` for `PoisonMinutes` with health and thirst lost at once and one vomiting `VomitAfter` minutes before it ends, or `sick` for `SickMinutes` after raw fish or crab. `StatusKinds` lists the conditions of the agent; the user interface shows a name for each of them.
 - Each role prompt preserves the complete profile body and the persona's supplied tendencies. `PersonaRoleGuidance` scopes the profile to characterization. The experiment supplies the role, task and available actions. Fit the conversation or world data around the profile and let the server check the complete prompt against the model context.
 
 ## Work Guidance
@@ -36,6 +37,7 @@ Beyond ("Beyond normality") is the AuraGo Desktop app with two watch-only AI exp
 - Extend a table instead of special-casing: a new persona, topic, mood, tool, error code or fact is one entry plus a translation key in all sixteen locales.
 - A new world tool needs a `ToolSchemas` entry (the user interface list follows from it), a dispatcher case and a test in `actions_test.go`.
 - A new reaction needs an entry in `ReactionKinds`, a sentence in `robinson-log.js` and a translation key in all sixteen locales; the registration test checks all three.
+- A new condition needs an entry in `StatusKinds` and a translation key in all sixteen locales.
 - Model text is untrusted. The prompt builders wrap it through `security.IsolateExternalData`; the call to act stays outside the isolation block. Nothing of a model answer reaches an error message or a log line.
 
 ## Verification

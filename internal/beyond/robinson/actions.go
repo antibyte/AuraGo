@@ -335,8 +335,22 @@ func Dispatch(w *World, call Call) Result {
 	} else {
 		w.ErrorsInRow++
 	}
-	// What the world noticed while the time passed belongs to the agent's step.
-	res.Facts = append(res.Facts, w.takePendingFacts()...)
+	// What the world noticed while the time passed belongs to the agent's step; the reactions of
+	// the world come first, so that the agent reads them before the rest of the step.
+	pending := w.takePendingFacts()
+	var reactions, others []Fact
+	for _, f := range pending {
+		if f.Kind == FactReaction {
+			reactions = append(reactions, f)
+		} else {
+			others = append(others, f)
+		}
+	}
+	facts := make([]Fact, 0, len(res.Facts)+len(pending))
+	facts = append(facts, reactions...)
+	facts = append(facts, res.Facts...)
+	facts = append(facts, others...)
+	res.Facts = facts
 	res.FX = append(res.FX, w.takePendingFX()...)
 	w.syncHand()
 	w.refreshTemperature()
@@ -1051,6 +1065,7 @@ func eat(w *World, call Call, cs *changes) Result {
 	v.Thirst = clampVital(v.Thirst + spec.Thirst)
 	w.removeObject(o)
 	cs.remove(o)
+	w.digest(o)
 	w.advance(EatMinutes, false)
 	facts := []Fact{{Kind: FactAte, Object: o.ID, Type: o.Type, N: int(spec.Hunger)}}
 	fx := []Effect{{Kind: FXEat, Object: o.ID, Type: o.Type}}
