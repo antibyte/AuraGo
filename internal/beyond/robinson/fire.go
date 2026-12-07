@@ -1,5 +1,7 @@
 package robinson
 
+import "fmt"
+
 // Fire is one burning tile and the minutes it still burns.
 type Fire struct {
 	X       int `json:"x"`
@@ -47,6 +49,22 @@ func (w *World) burning(x, y int) bool {
 	return false
 }
 
+// oncePerChunk reports whether the named roll has not been made yet in the chunk of ten minutes the
+// clock is in, and marks it. The rolls of the fire and the lightning belong to a chunk of time, not
+// to a step: an agent that takes many short steps must not roll the same chunk again and again.
+func (w *World) oncePerChunk(key string) bool {
+	chunk := w.Clock.absolute() / advanceChunkMinutes
+	if w.rolled == nil || w.rollChunk != chunk {
+		w.rollChunk = chunk
+		w.rolled = make(map[string]bool, 8)
+	}
+	if w.rolled[key] {
+		return false
+	}
+	w.rolled[key] = true
+	return true
+}
+
 // ignite sets a tile alight and reports whether it caught fire. What stands on the tile burns.
 func (w *World) ignite(x, y int) bool {
 	if !w.InBounds(x, y) || flammable(w.At(x, y)) == 0 || w.burning(x, y) {
@@ -67,7 +85,8 @@ func (w *World) putOut(x, y int) {
 	}
 }
 
-// destroyOn burns what stands on a tile: the objects, a palm and a shelter or a wood pile.
+// destroyOn burns what stands on a tile: the objects, a palm and a shelter, a wood pile or a rain
+// catcher. A campfire and a cairn of stones stay.
 func (w *World) destroyOn(x, y int) {
 	for _, o := range w.Objects {
 		if o.Removed || o.Carried || o.X != x || o.Y != y {
@@ -84,12 +103,15 @@ func (w *World) destroyOn(x, y int) {
 		}
 	}
 	for _, s := range w.Structures {
-		if s.Removed || s.X != x || s.Y != y || (s.Kind != StructureShelter && s.Kind != StructureWoodPile) {
+		if s.Removed || s.X != x || s.Y != y {
 			continue
 		}
-		w.removeStructure(s)
-		w.env.removeStructure(s)
-		w.react(ReactionDestroyed)
+		switch s.Kind {
+		case StructureShelter, StructureWoodPile, StructureRainCatcher:
+			w.removeStructure(s)
+			w.env.removeStructure(s)
+			w.react(ReactionDestroyed)
+		}
 	}
 }
 
@@ -130,7 +152,8 @@ func (w *World) burnTiles(minutes int) {
 
 // igniteAround tries to set the four neighbours of a tile alight and reports whether one caught
 // fire. least is how readily a tile must burn to be set alight at all: a campfire only sets grass
-// and jungle alight, a burning tile also sand, which burns weakly.
+// and jungle alight, a burning tile also sand, which burns weakly. Every neighbour is rolled once
+// per chunk of ten minutes, however many steps fall into it.
 func (w *World) igniteAround(x, y, wind, least int) bool {
 	chunk := w.Clock.absolute() / advanceChunkMinutes
 	chance := FireSpreadBase + FireSpreadWind*wind
@@ -138,6 +161,9 @@ func (w *World) igniteAround(x, y, wind, least int) bool {
 	for i, n := range neighbours(Point{X: x, Y: y}) {
 		how := flammable(w.At(n.X, n.Y))
 		if how < least || w.burning(n.X, n.Y) {
+			continue
+		}
+		if !w.oncePerChunk(fmt.Sprintf("spread:%d:%d:%d", w.idx(x, y), i, least)) {
 			continue
 		}
 		own := chance
@@ -211,12 +237,16 @@ func (w *World) fillRainCatchers(minutes int) {
 	}
 }
 
-// strikeLightning lets a storm set a tile alight now and then.
+// strikeLightning lets a storm set a tile alight now and then. The storm is rolled once per chunk
+// of ten minutes.
 func (w *World) strikeLightning() {
 	if w.Weather().Kind != WeatherStorm {
 		return
 	}
 	chunk := w.Clock.absolute() / advanceChunkMinutes
+	if !w.oncePerChunk("lightning") {
+		return
+	}
 	if int(lattice(w.DerivedSeed^lightningSeed, chunk, 0)*100) >= LightningChance {
 		return
 	}

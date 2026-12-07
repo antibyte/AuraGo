@@ -193,6 +193,10 @@ type World struct {
 	pendingFX    []Effect
 	// reacted holds the kinds of reaction the running step has already reported.
 	reacted map[string]bool
+	// rollChunk is the chunk of ten minutes the rolls of the fire and the lightning belong to;
+	// rolled marks the rolls that were made in it (fire.go).
+	rollChunk int
+	rolled    map[string]bool
 	// env is the change set of the running step, so that the world can record what it touches.
 	env *changes
 	// lastWeather and lastFelt are what the agent was last told about.

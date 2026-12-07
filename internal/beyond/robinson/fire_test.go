@@ -119,6 +119,7 @@ func TestFireDestroysWhatStandsOnIt(t *testing.T) {
 	cairn := w.addStructure(StructureCairn, 12, 12)
 	campfire := w.addStructure(StructureCampfire, 12, 12)
 	campfire.Burning = true
+	catcher := w.addStructure(StructureRainCatcher, 12, 12)
 
 	cs := newChanges()
 	w.env = cs
@@ -133,8 +134,8 @@ func TestFireDestroysWhatStandsOnIt(t *testing.T) {
 	if w.hasPalm(11, 12) {
 		t.Fatal("the palm survived the fire")
 	}
-	if !shelter.Removed || !pile.Removed || cairn.Removed || campfire.Removed {
-		t.Fatalf("structures: shelter=%v pile=%v cairn=%v campfire=%v", shelter.Removed, pile.Removed, cairn.Removed, campfire.Removed)
+	if !shelter.Removed || !pile.Removed || !catcher.Removed || cairn.Removed || campfire.Removed {
+		t.Fatalf("structures: shelter=%v pile=%v catcher=%v cairn=%v campfire=%v", shelter.Removed, pile.Removed, catcher.Removed, cairn.Removed, campfire.Removed)
 	}
 	if _, ok := w.StructureByID(shelter.ID); ok {
 		t.Fatal("a structure that burned down is still found by its id")
@@ -144,7 +145,7 @@ func TestFireDestroysWhatStandsOnIt(t *testing.T) {
 	if len(delta.Removed) != 1 || delta.Removed[0] != stick.ID {
 		t.Fatalf("delta removed = %v, want [%d]", delta.Removed, stick.ID)
 	}
-	if want := []int{shelter.ID, pile.ID}; !reflect.DeepEqual(delta.RemovedStructures, want) {
+	if want := []int{shelter.ID, pile.ID, catcher.ID}; !reflect.DeepEqual(delta.RemovedStructures, want) {
 		t.Fatalf("delta removed structures = %v, want %v", delta.RemovedStructures, want)
 	}
 	if len(delta.Palms) != 0 || !cs.palms {
@@ -238,6 +239,72 @@ func TestExtinguishBeatsOutAFire(t *testing.T) {
 	wantOK(t, res)
 	if res.Minutes != ExtinguishFrondMinutes || w.burning(11, 12) {
 		t.Fatalf("minutes = %d fires = %+v", res.Minutes, w.Fires)
+	}
+}
+
+func TestOncePerChunk(t *testing.T) {
+	w := testWorld(t)
+	if !w.oncePerChunk("a") || w.oncePerChunk("a") || !w.oncePerChunk("b") {
+		t.Fatal("a roll is made twice in the same chunk")
+	}
+	atSlot(w, 1)
+	if !w.oncePerChunk("a") || !w.oncePerChunk("b") {
+		t.Fatal("the roll of another chunk is refused")
+	}
+}
+
+// TestShortStepsRollAChunkOnce pins that the rolls of the world belong to a chunk of ten minutes:
+// five steps of two minutes in one chunk strike lightning once, not once per step.
+func TestShortStepsRollAChunkOnce(t *testing.T) {
+	// A chunk of a storm whose roll says that lightning strikes.
+	newWorld := func(t *testing.T) (*World, int) {
+		w := testWorld(t)
+		w.DerivedSeed = 7
+		for chunk := 0; chunk < 20000; chunk++ {
+			if w.weatherAt(chunk*advanceChunkMinutes/WeatherSlotMinutes).Kind != WeatherStorm {
+				continue
+			}
+			if int(lattice(w.DerivedSeed^lightningSeed, chunk, 0)*100) >= LightningChance {
+				continue
+			}
+			w.Clock = Clock{Day: 1, Minutes: chunk * advanceChunkMinutes}
+			return w, chunk
+		}
+		t.Fatal("no storm with a lightning strike among the chunks")
+		return nil, 0
+	}
+
+	// One step of ten minutes.
+	long, chunk := newWorld(t)
+	res := Dispatch(long, call(ToolWait, Args{Minutes: intp(WaitMinMinutes)}))
+	wantOK(t, res)
+	if !hasReaction(res, ReactionLightning) || len(long.Fires) != 1 {
+		t.Fatalf("chunk %d: facts = %+v fires = %+v", chunk, res.Facts, long.Fires)
+	}
+
+	// Five steps of two minutes in the same chunk: the same single strike, no second tile.
+	short, _ := newWorld(t)
+	strikes := 0
+	burned := map[Point]bool{}
+	for i := 0; i < 5; i++ {
+		if got := short.Clock.absolute() / advanceChunkMinutes; got != chunk {
+			t.Fatalf("step %d starts in chunk %d, want %d", i, got, chunk)
+		}
+		res := Dispatch(short, call(ToolLook, Args{}))
+		wantOK(t, res)
+		if hasReaction(res, ReactionLightning) {
+			strikes++
+		}
+		for _, f := range short.Fires {
+			burned[Point{f.X, f.Y}] = true
+		}
+	}
+	if strikes != 1 {
+		t.Fatalf("five short steps struck %d times, want the single strike of the chunk", strikes)
+	}
+	// The storm burns a tile down fast, so only the tiles that ever burned are compared.
+	if len(burned) != 1 || !burned[Point{long.Fires[0].X, long.Fires[0].Y}] {
+		t.Fatalf("five short steps burned %v, want only the tile of the one step at %+v", burned, long.Fires[0])
 	}
 }
 

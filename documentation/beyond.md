@@ -211,11 +211,13 @@ A campfire burns for eight hours and warms the agent, but it is not harmless: ev
 minutes a burning campfire tries to set the grass and the jungle next to it alight, and a
 burning tile does the same to its neighbours, sand included. The chance is 10 % plus 8 %
 per wind level; sand burns half as readily as grass and jungle. Rock, cliffs, water and
-the spring do not burn.
+the spring do not burn. Every roll belongs to a ten-minute stretch of time, not to a
+step: an agent that takes many short steps does not set the island alight more often
+than one that takes long steps.
 
 | What happens | Consequence |
 | --- | --- |
-| A tile burns | It burns for 30 minutes, destroys the objects on it, the palm, a shelter and a wood pile, and costs the agent 10 health per ten minutes while it stands in it |
+| A tile burns | It burns for 30 minutes, destroys the objects on it, the palm, a shelter, a wood pile and a rain catcher — a campfire and a cairn of stones stay — and costs the agent 10 health per ten minutes while it stands in it |
 | It rains | Tiles burn down six times as fast and stop spreading; a burning campfire goes out after 30 minutes of rain and keeps its fuel, so `light_fire` lights it again |
 | A storm | A lightning strike sets a tile alight now and then (4 % per ten minutes) |
 | The agent beats out a fire | `extinguish` on a tile within reach: 15 minutes, 5 with a palm frond; a tile that does not burn answers `not_burning` |
@@ -244,6 +246,41 @@ time. The ingredients are used up either way.
 Cooking needs a burning campfire within reach and answers `no_fire` without one; a crab
 must be stunned first. The prompt lists all recipes, and the window draws the new things
 from their own sprite sheet.
+
+### What a run costs
+
+The numbers below were measured on 40 islands (seeds 1 to 40) with an agent that sits
+still and keeps its vitals full, and with scripted agents that play through the tools
+with the limits of the server loop.
+
+| One night, 20:00 to 06:00 | Health lost on average | Worst night of 280 |
+| --- | --- | --- |
+| Nothing | 66 | 90 |
+| A shelter | 33 | 71 |
+| A campfire, with no wildfire | 32 | 72 |
+| A shelter and a campfire on bare ground | 8 | 42 |
+| A shelter and a torch | 9 | 53 |
+| A shelter, a torch and a campfire on bare ground | 1 | 22 |
+| A shelter and a campfire next to grass or jungle | 44 | 100 |
+
+- One night without protection does not kill; two do.
+- A campfire next to grass or jungle starts a wildfire in four nights out of five, and in
+  half of the nights the fire reaches the agent's own tile; an agent that does nothing
+  dies in one night of five. A campfire on bare ground, with no grass and no jungle next
+  to it, started none in 280 nights. Such a spot lay within two tiles of the agent's
+  start on every island measured.
+- Rain puts a campfire out in two nights out of three and leaves the fuel. A torch is not
+  affected by rain; an island has four vines, so four torches.
+- Every island carries the same food: 558 hunger, which is 5.8 days at 4 hunger an hour,
+  and 5.3 to 5.6 days of the food that is not poisonous. Beyond that a palm drops a
+  coconut every time something hits it, and one coconut is 25 hunger for about five
+  steps: take a stone, throw it at the palm, walk to the coconut, open it with a stone or
+  a rock within reach, eat it.
+- A routine with a camp at the water costs about 20 steps a day. No scripted agent reached
+  day 7, not even with 300 steps: the runs ended on day 3 or 4, most of them by cold or
+  hunger, so the step limit was not what ended them. With `robinson.max_steps` 80 an
+  agent that survives has about four days; whether seven days can be survived at all is
+  not shown.
 
 ## Costs, limits and safety
 

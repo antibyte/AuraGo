@@ -1,6 +1,9 @@
 package robinson
 
 import (
+	"errors"
+	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -308,10 +311,15 @@ func TestRecipeTableAndNamesAreComplete(t *testing.T) {
 	if len(recipes) != 6 {
 		t.Fatalf("the table has %d recipes, want 6", len(recipes))
 	}
+	names := map[string]bool{}
 	for _, r := range recipes {
 		if r.Name == "" || len(r.Needs) == 0 || r.Minutes <= 0 {
 			t.Fatalf("the recipe %+v is incomplete", r)
 		}
+		if names[r.Name] {
+			t.Fatalf("the recipe %s is in the table twice", r.Name)
+		}
+		names[r.Name] = true
 		total := 0
 		for _, n := range r.Needs {
 			total += n
@@ -326,8 +334,12 @@ func TestRecipeTableAndNamesAreComplete(t *testing.T) {
 			t.Fatalf("the recipe %s makes an unknown object type", r.Name)
 		}
 	}
-	if len(RecipeNames()) != len(recipes) {
-		t.Fatalf("RecipeNames has %d names, the table has %d", len(RecipeNames()), len(recipes))
+	// The prompt lists every recipe in full, so that the model knows what to combine.
+	system, _ := Build(PromptInput{World: testWorld(t)})
+	for _, r := range recipes {
+		if !strings.Contains(system, recipeText(r)) {
+			t.Fatalf("the prompt does not list the recipe %s: %s", r.Name, system)
+		}
 	}
 	// A recipe only uses types the island knows, and a structure recipe only builds a structure.
 	structures := map[string]bool{
@@ -346,5 +358,116 @@ func TestRecipeTableAndNamesAreComplete(t *testing.T) {
 		if !r.Structure && structures[r.Name] {
 			t.Fatalf("the recipe %s is marked as an object but names a structure", r.Name)
 		}
+	}
+}
+
+// TestCraftOverJSON walks the way the server takes: the model sends the arguments of its call as a
+// JSON string, and what cannot be decoded never reaches the dispatcher.
+func TestCraftOverJSON(t *testing.T) {
+	w := testWorld(t)
+	stick, frond, vine := carried(w, TypeStick), carried(w, TypePalmFrond), carried(w, TypeVine)
+	raw := fmt.Sprintf(`{"object_ids":[%d,%d,%d]}`, stick.ID, frond.ID, vine.ID)
+	parsed, err := ParseCall(ToolCraft, []byte(raw))
+	if err != nil {
+		t.Fatalf("ParseCall(%s) = %v", raw, err)
+	}
+	if parsed.Tool != ToolCraft || !reflect.DeepEqual(parsed.Args.ObjectIDs, []int{stick.ID, frond.ID, vine.ID}) {
+		t.Fatalf("the parsed call is %+v", parsed)
+	}
+	wantType(t, Dispatch(w, parsed), TypeTorch)
+
+	// What is not a list of whole numbers costs a step and an error and leaves the island as it was.
+	for _, bad := range []string{
+		`{"object_ids":"1,2,3"}`, `{"object_ids":[1.5]}`, `{"object_ids":{"ids":[1]}}`, `[1,2,3]`, `{"object_ids":[1,`,
+	} {
+		other := testWorld(t)
+		keep := carried(other, TypeStick)
+		if _, err := ParseCall(ToolCraft, []byte(bad)); !errors.Is(err, ErrInvalidCall) {
+			t.Fatalf("ParseCall(%s) error = %v, want an invalid call", bad, err)
+		}
+		wantFail(t, RejectCall(other), ErrBadArgs)
+		if keep.Removed || other.Steps != 1 || other.ErrorsInRow != 1 || other.Clock.Minutes != StartHour*60 {
+			t.Fatalf("a rejected call changed the island: steps %d, errors %d, clock %s", other.Steps, other.ErrorsInRow, other.Clock)
+		}
+	}
+
+	// An empty list is a call the dispatcher refuses, and the objects stay.
+	empty, err := ParseCall(ToolCraft, []byte(`{"object_ids":[]}`))
+	if err != nil {
+		t.Fatalf("ParseCall of an empty list = %v", err)
+	}
+	fish := carried(w, TypeFish)
+	wantFail(t, Dispatch(w, empty), ErrBadArgs)
+	if fish.Removed {
+		t.Fatal("a refused craft took the fish")
+	}
+}
+
+// TestCraftBuildsOnTheTileOfTheAgent pins where a new structure stands: on the tile of the agent,
+// next to what is already there. Nothing that stands on the tile is used up or replaced.
+func TestCraftBuildsOnTheTileOfTheAgent(t *testing.T) {
+	w := testWorld(t)
+	shelter := w.addStructure(StructureShelter, w.Agent.X, w.Agent.Y)
+	stone := place(w, TypeStone, w.Agent.X, w.Agent.Y)
+	var objects []*Object
+	for _, typ := range []string{TypePalmFrond, TypePalmFrond, TypePalmFrond, TypeStick, TypeStick} {
+		objects = append(objects, carried(w, typ))
+	}
+	res := Dispatch(w, craftCall(objects...))
+	wantType(t, res, StructureRainCatcher)
+	var made int
+	for _, f := range res.Facts {
+		if f.Kind == FactCrafted {
+			made = f.Object
+		}
+	}
+	catcher, ok := w.StructureByID(made)
+	if !ok || catcher.Kind != StructureRainCatcher || catcher.X != w.Agent.X || catcher.Y != w.Agent.Y {
+		t.Fatalf("the island has no new rain catcher at the agent: %+v", catcher)
+	}
+	if shelter.Removed {
+		t.Fatal("the shelter on the tile is gone")
+	}
+	if _, ok := w.StructureByID(shelter.ID); !ok {
+		t.Fatal("the shelter is no longer found by its id")
+	}
+	if stone.Removed {
+		t.Fatal("the stone on the tile is gone")
+	}
+	if len(w.Structures) != 2 {
+		t.Fatalf("the island has %d structures, want the shelter and the catcher", len(w.Structures))
+	}
+}
+
+// TestRainCatcherBurnsWithItsTile keeps the fire honest: a catcher of fronds and sticks burns down
+// like a shelter, and the agent is told.
+func TestRainCatcherBurnsWithItsTile(t *testing.T) {
+	w := testWorld(t)
+	// The agent stands two tiles west of the tile that burns, out of its reach.
+	w.set(12, 12, Grass)
+	catcher := w.addStructure(StructureRainCatcher, 12, 12)
+	catcher.Water = RainCatcherMinutes
+
+	cs := newChanges()
+	w.env = cs
+	if !w.ignite(12, 12) {
+		t.Fatal("the grass did not catch fire")
+	}
+	w.env = nil
+	if !catcher.Removed {
+		t.Fatal("the rain catcher survived the fire")
+	}
+	if _, ok := w.StructureByID(catcher.ID); ok {
+		t.Fatal("a burned catcher is still found by its id")
+	}
+	if want := []int{catcher.ID}; !reflect.DeepEqual(cs.delta(w).RemovedStructures, want) {
+		t.Fatalf("the delta removed %v, want %v", cs.delta(w).RemovedStructures, want)
+	}
+
+	// The fact the fire left behind is handed to the agent with the next step.
+	res := Dispatch(w, call(ToolWait, Args{Minutes: intp(WaitMinMinutes)}))
+	wantOK(t, res)
+	if !hasReaction(res, ReactionDestroyed) {
+		t.Fatalf("the agent is not told that the catcher burned: %+v", res.Facts)
 	}
 }

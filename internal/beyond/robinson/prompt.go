@@ -106,7 +106,7 @@ func buildSystem(in PromptInput) string {
 		if i > 0 {
 			b.WriteString("; ")
 		}
-		b.WriteString(RecipeText(r))
+		b.WriteString(recipeText(r))
 	}
 	b.WriteString(". Cooked food is never poisonous and never makes you sick. Use a poultice (use with its object_id) to end poison and sickness and to heal. A basket in your hand lets you carry one object more; a torch warms you by ")
 	fmt.Fprintf(&b, "%d degrees and lets you see %d tiles further.\n", TorchWarmth, TorchSight)

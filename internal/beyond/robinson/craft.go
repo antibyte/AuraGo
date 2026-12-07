@@ -25,18 +25,8 @@ var recipes = []recipe{
 	{Name: StructureRainCatcher, Needs: map[string]int{TypePalmFrond: 3, TypeStick: 2}, Minutes: 20, Structure: true},
 }
 
-// RecipeNames lists what the agent can make, in the order of the table. The prompt shows it, so
-// that the model knows what to combine without trying every pair.
-func RecipeNames() []string {
-	out := make([]string, 0, len(recipes))
-	for _, r := range recipes {
-		out = append(out, r.Name)
-	}
-	return out
-}
-
-// RecipeText renders one recipe for the prompt: "torch = stick + palm_frond + vine".
-func RecipeText(r recipe) string {
+// recipeText renders one recipe for the prompt: "torch = stick + palm_frond + vine".
+func recipeText(r recipe) string {
 	parts := make([]string, 0, len(r.Needs))
 	for _, typ := range sortedTypes(r.Needs) {
 		for i := 0; i < r.Needs[typ]; i++ {
@@ -69,9 +59,6 @@ func sortedTypes(needs map[string]int) []string {
 	sort.Strings(out)
 	return out
 }
-
-// Recipes returns the table of recipes for the prompt and the tests.
-func Recipes() []recipe { return append([]recipe(nil), recipes...) }
 
 // craft combines the given objects into one new thing. The agent names the objects; the server
 // looks for the recipe they fit. A failed call changes nothing and costs no time.
