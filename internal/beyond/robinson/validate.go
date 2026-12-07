@@ -14,7 +14,7 @@ var ErrInvalidCall = errors.New("robinson: invalid tool call")
 // ToolNames lists the tools of the agent in the order of the tool list.
 var ToolNames = []string{
 	ToolLook, ToolWalkTo, ToolPickUp, ToolDrop, ToolCarryTo, ToolUse, ToolThrow, ToolStack,
-	ToolDig, ToolLightFire, ToolExtinguish, ToolEat, ToolDrink, ToolRest, ToolWait,
+	ToolDig, ToolLightFire, ToolExtinguish, ToolCraft, ToolEat, ToolDrink, ToolRest, ToolWait,
 }
 
 // KnownTool reports whether the name is one of the agent's tools.
@@ -110,7 +110,7 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolPickUp,
-			Description: fmt.Sprintf("Pick up an object within reach (your tile or a neighbour). You can carry at most %d objects. A crab must be stunned first. Takes 1 minute.", MaxCarried),
+			Description: fmt.Sprintf("Pick up an object within reach (your tile or a neighbour). You can carry at most %d objects, one more with a basket in your hand. A crab must be stunned first. Takes 1 minute.", MaxCarried),
 			Parameters: objectSchema(map[string]any{
 				"object_id": idProp("id of the object"),
 			}, "object_id"),
@@ -132,7 +132,8 @@ func ToolSchemas() []ToolSchema {
 		{
 			Name: ToolUse,
 			Description: "Use one thing on another, 5 minutes. Recipes: the lighter (object_id 0) on a wood pile lights a campfire; " +
-				"a coconut with a stone or a rock tile opens it; sticks with palm fronds build a shelter from 3 fronds and 2 sticks within reach.",
+				"a coconut with a stone or a rock tile opens it; sticks with palm fronds build a shelter from 3 fronds and 2 sticks within reach; " +
+				"a poultice on yourself ends poison and sickness and heals 25.",
 			Parameters: objectSchema(map[string]any{
 				"object_id": idProp("id of the object, or 0 for the lighter"),
 				"target_id": idProp("id of the other object or structure; optional for the coconut"),
@@ -171,6 +172,20 @@ func ToolSchemas() []ToolSchema {
 			Parameters:  objectSchema(pointProps(), "x", "y"),
 		},
 		{
+			Name: ToolCraft,
+			Description: "Combine objects you carry or that lie within reach into one new thing. Recipes: " +
+				"torch = stick + palm_frond + vine (10 minutes); poultice = palm_frond + vine (10); basket = vine + 2 palm_frond (15); " +
+				"rain_catcher = 3 palm_frond + 2 stick (20, a structure that collects rain); " +
+				"fish_cooked = fish and crab_cooked = a stunned crab, both at a burning campfire within reach (5).",
+			Parameters: objectSchema(map[string]any{
+				"object_ids": map[string]any{
+					"type":        "array",
+					"items":       map[string]any{"type": "integer", "minimum": 0},
+					"description": fmt.Sprintf("ids of the objects to combine, at most %d", MaxCraftObjects),
+				},
+			}, "object_ids"),
+		},
+		{
 			Name:        ToolEat,
 			Description: "Eat an object you carry or that lies within reach: an open coconut, a crab, a fish, berries, a mushroom or a root. Food can be poisonous and raw fish and crab can make you sick; you learn it after eating. Takes 5 minutes.",
 			Parameters: objectSchema(map[string]any{
@@ -179,7 +194,7 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolDrink,
-			Description: "Drink at the spring (stand on or next to it) or from an open coconut you carry or that lies within reach. Takes 5 minutes.",
+			Description: fmt.Sprintf("Drink at the spring (stand on or next to it), from a rain catcher that holds water within reach (%d thirst), or from an open coconut you carry or that lies within reach. Takes 5 minutes.", RainCatcherThirst),
 			Parameters:  objectSchema(map[string]any{}),
 		},
 		{
@@ -206,7 +221,7 @@ func ToolList() []ToolInfo {
 	for _, s := range schemas {
 		info := ToolInfo{Name: s.Name, Params: []string{}}
 		if props, ok := s.Parameters["properties"].(map[string]any); ok {
-			for _, name := range []string{"x", "y", "object_id", "target_id", "radius", "minutes"} {
+			for _, name := range []string{"x", "y", "object_id", "target_id", "object_ids", "radius", "minutes"} {
 				if _, ok := props[name]; ok {
 					info.Params = append(info.Params, name)
 				}

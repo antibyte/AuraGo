@@ -17,18 +17,31 @@ const (
 	TypeBerries     = "berries"
 	TypeMushroom    = "mushroom"
 	TypeRoot        = "root"
+	// What the agent makes of the island (internal/beyond/robinson/craft.go).
+	TypeTorch      = "torch"
+	TypePoultice   = "poultice"
+	TypeBasket     = "basket"
+	TypeFishCooked = "fish_cooked"
+	TypeCrabCooked = "crab_cooked"
 )
 
 // Structure kinds.
 const (
-	StructureCampfire = "campfire"
-	StructureWoodPile = "wood_pile"
-	StructureShelter  = "shelter"
-	StructureCairn    = "cairn"
+	StructureCampfire    = "campfire"
+	StructureWoodPile    = "wood_pile"
+	StructureShelter     = "shelter"
+	StructureCairn       = "cairn"
+	StructureRainCatcher = "rain_catcher"
 )
 
 // FireBurnMinutes is how long a campfire burns after it has been lit.
 const FireBurnMinutes = 8 * 60
+
+// RainCatcherMinutes is the minutes of rain a rain catcher holds; drinking empties it.
+const RainCatcherMinutes = 30
+
+// RainCatcherThirst is the thirst a full rain catcher restores.
+const RainCatcherThirst = 45
 
 // sightRadius is how far the agent notices objects without looking around.
 const sightRadius = 5
@@ -56,6 +69,12 @@ var ObjectTypes = map[string]ObjectType{
 	TypeBerries:     {Name: TypeBerries, Hunger: 10},
 	TypeMushroom:    {Name: TypeMushroom, Hunger: 12},
 	TypeRoot:        {Name: TypeRoot, Hunger: 15},
+	TypeTorch:       {Name: TypeTorch},
+	TypePoultice:    {Name: TypePoultice},
+	TypeBasket:      {Name: TypeBasket},
+	// Cooked food is never poisonous and never makes the agent sick (internal/beyond/robinson/poison.go).
+	TypeFishCooked: {Name: TypeFishCooked, Hunger: 35},
+	TypeCrabCooked: {Name: TypeCrabCooked, Hunger: 30},
 }
 
 // Object is one thing on the island. A carried object is in the agent's hand; a stacked object
@@ -84,6 +103,8 @@ type Structure struct {
 	// Rain counts the minutes of rain a burning campfire has stood in; the fire goes out after
 	// FireRainMinutes.
 	Rain int `json:"rain,omitempty"`
+	// Water counts the minutes of rain a rain catcher has collected; drinking empties it.
+	Water int `json:"water,omitempty"`
 	// Removed marks a structure that burned down. It stays in the list so that its identifier is
 	// never handed out twice.
 	Removed bool `json:"-"`

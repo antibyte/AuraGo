@@ -712,6 +712,7 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 	w.burnTiles(minutes)
 	w.campfireSparks()
 	w.douseCampfires(minutes)
+	w.fillRainCatchers(minutes)
 	w.strikeLightning()
 	w.Clock = w.Clock.Advance(minutes)
 	if v.Health <= 0 {

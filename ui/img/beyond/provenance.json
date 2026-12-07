@@ -34,6 +34,17 @@
    "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
   },
   {
+   "file": "crafted.webp",
+   "sha256": "c3bb59057eee16cb6175cc47b050b064ab584b617a46876e704cbf39490799e3",
+   "bytes": 33396,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game item sprite sheet for a top-down island survival game\nPrimary request: a 3x2 sprite sheet grid of six small crafted island items as single game icons, seen from a 3/4 top-down view, flat cel-shaded game art with a clean dark outline, warm saturated palette.\nGrid: exactly 3 columns and 2 rows, 6 equal square cells, no gutters, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: a hand torch (a short brown stick with a wrapped green palm frond head and a small orange flame on top), a leaf poultice (a green palm frond folded into a small flat bundle tied with a thin vine), a woven basket (a small brown basket woven from vines with a handle).\nRow 2, left to right: a grilled fish (a silver fish browned by fire, skewered on a short stick), a grilled crab (a red crab browned by fire, skewered on a short stick), a rain catcher (a small funnel of green palm fronds held up by three thin wooden poles).\nBackground: fully transparent (true PNG alpha), no checkerboard, no fog, no gradient, no ground shadow outside the object.\nConstraints: exactly one item per cell, item centered in its cell, each item fully inside its cell with empty margin, consistent scale across all six items.",
+   "tool": "Codex CLI image generation",
+   "source": "crafted.png",
+   "sourceSha256": "dbcd2cec98f0be54105240eb11f60f0cd5303f4c8ad3e5c50037dd48303e48dc",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a25166-6cd3-71c3-ae0d-159ce43b3aba"
+  },
+  {
    "file": "fire.webp",
    "sha256": "ef6bc3fff08e99748307ed12a015b41c0cecf7e9ba980c8b7edc31c09192ffec",
    "bytes": 16860,

@@ -2,6 +2,7 @@ package robinson
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -100,6 +101,15 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
 	b.WriteString("- Food can be poisonous: a mushroom, a berry or a root sometimes is, and you only learn it after you have eaten it. Raw fish and raw crab can make you sick for two hours.\n")
 	fmt.Fprintf(&b, "- Fire spreads: a burning campfire can set grass and jungle next to it alight, more often with wind. A burning tile burns for %d minutes, hurts you and burns what stands on it. Rain puts burning tiles out quickly and a campfire after %d minutes of rain; its fuel stays. Beat a fire out with extinguish: %d minutes, %d with a palm frond in your hand or within reach.\n", FireTileMinutes, FireRainMinutes, ExtinguishMinutes, ExtinguishFrondMinutes)
+	b.WriteString("- You can make new things with craft (object_ids = the objects you combine): ")
+	for i, r := range recipes {
+		if i > 0 {
+			b.WriteString("; ")
+		}
+		b.WriteString(RecipeText(r))
+	}
+	b.WriteString(". Cooked food is never poisonous and never makes you sick. Use a poultice (use with its object_id) to end poison and sickness and to heal. A basket in your hand lets you carry one object more; a torch warms you by ")
+	fmt.Fprintf(&b, "%d degrees and lets you see %d tiles further.\n", TorchWarmth, TorchSight)
 	b.WriteString("- Plan ahead: water first, then food, then fire and shelter before a cold night.\n")
 	return b.String()
 }
@@ -158,7 +168,7 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 		}
 		fmt.Fprintf(&b, "- fires: %d burning tiles (the ! tiles on the map), nearest at %d,%d\n", len(w.Fires), nearest.X, nearest.Y)
 	}
-	fmt.Fprintf(&b, "- tools: lighter, shovel; carrying %d of %d:", len(w.hand()), MaxCarried)
+	fmt.Fprintf(&b, "- tools: lighter, shovel; carrying %d of %d:", len(w.hand()), w.carryLimit())
 	for _, o := range w.hand() {
 		fmt.Fprintf(&b, " %d %s", o.ID, o.Type)
 	}
@@ -181,6 +191,13 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 					state = fmt.Sprintf(" (burning, %d minutes of fuel)", s.Fuel)
 				} else {
 					state = " (burned out)"
+				}
+			}
+			if s.Kind == StructureRainCatcher {
+				if s.Water >= RainCatcherMinutes {
+					state = " (full, drink with drink)"
+				} else {
+					state = fmt.Sprintf(" (empty, %d of %d minutes of rain)", s.Water, RainCatcherMinutes)
 				}
 			}
 			fmt.Fprintf(&b, "- %d %s at %d,%d%s\n", s.ID, s.Kind, s.X, s.Y, state)
@@ -239,6 +256,13 @@ func renderArgs(a Args) []string {
 	}
 	if a.TargetID != nil {
 		parts = append(parts, fmt.Sprintf("target_id=%d", *a.TargetID))
+	}
+	if len(a.ObjectIDs) > 0 {
+		ids := make([]string, 0, len(a.ObjectIDs))
+		for _, id := range a.ObjectIDs {
+			ids = append(ids, strconv.Itoa(id))
+		}
+		parts = append(parts, "object_ids=["+strings.Join(ids, ",")+"]")
 	}
 	if a.Radius != nil {
 		parts = append(parts, fmt.Sprintf("radius=%d", *a.Radius))

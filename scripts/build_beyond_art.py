@@ -38,7 +38,7 @@ TOTAL_CAP = 1572864      # 1.5 MB for all ui/img/beyond/*.webp
 MAX_UPSCALE = 1.25
 MIN_TRANSPARENT = 0.25   # share of fully transparent pixels every alpha sheet must reach
 
-SHEETS = ["agent", "agent-actions", "objects", "fire", "builds", "deco", "terrain",
+SHEETS = ["agent", "agent-actions", "objects", "crafted", "fire", "builds", "deco", "terrain",
           "logo", "icon", "stuhkreis-bg"]
 
 # cols/rows: grid of the final sheet. cell: edge of one square cell in pixels. mode:
@@ -57,6 +57,8 @@ SPECS = {
                           cut=8, thr=24, q=88, floor=68, cap=130000),
     "objects":       dict(kind="object", cols=4, rows=3, cell=128, alpha=True, mode="cell",
                           cut=8, thr=24, q=88, floor=68, cap=170000),
+    "crafted":       dict(kind="crafted", cols=3, rows=2, cell=128, alpha=True, mode="cell",
+                          cut=8, thr=24, q=88, floor=68, cap=110000),
     "fire":          dict(kind="fire", cols=4, rows=1, cell=160, alpha=True, mode="sheet",
                           cut=2, thr=12, q=90, floor=72, cap=60000),
     "builds":        dict(kind="build", cols=3, rows=1, cell=160, alpha=True, mode="cell",

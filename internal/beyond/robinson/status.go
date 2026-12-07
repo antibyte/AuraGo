@@ -64,3 +64,14 @@ func (w *World) tickStatus(kind string, minutes int) bool {
 	}
 	return false
 }
+
+// endStatus takes the condition away at once, as a poultice ends the poison and the sickness.
+func (w *World) endStatus(kind string) {
+	for i := range w.Agent.Status {
+		if w.Agent.Status[i].Kind != kind {
+			continue
+		}
+		w.Agent.Status = append(w.Agent.Status[:i], w.Agent.Status[i+1:]...)
+		return
+	}
+}

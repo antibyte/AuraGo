@@ -122,6 +122,9 @@ func (w *World) feltTemperature() float64 {
 	if w.warm() {
 		t += fireWarmth
 	}
+	if w.torchInReach() {
+		t += TorchWarmth
+	}
 	if w.hasStatus(StatusWet) {
 		t -= wetChill
 	}

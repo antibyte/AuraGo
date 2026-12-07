@@ -134,17 +134,18 @@ fails, the run ends with the token-limit message.
 | --- | --- | --- | --- |
 | `look` | `radius` | Describes the surroundings | 2 min |
 | `walk_to` | `x`, `y` | Walks along a path; fails when the target cannot be reached | 3 min per tile, 6 on slow ground |
-| `pick_up` | `object_id` | Takes an object into the hand (two fit) | 1 min |
+| `pick_up` | `object_id` | Takes an object into the hand (two fit, three with a basket) | 1 min |
 | `drop` | `object_id` | Puts a carried object down | 1 min |
 | `carry_to` | `object_id`, `x`, `y` | Fetches the object and brings it to the place | sum of its parts |
-| `use` | `object_id`, `target_id` | Fixed recipes: lighter on a wood pile, coconut on stone or rock, sticks and palm fronds for a shelter | 5 min |
+| `use` | `object_id`, `target_id` | Fixed recipes: lighter on a wood pile, coconut on stone or rock, sticks and palm fronds for a shelter, a poultice on the agent | 5 min |
 | `throw` | `object_id`, `x`, `y` | Throws up to six tiles; a hit palm drops a coconut, a hit crab is stunned, deep water loses the object | 2 min |
 | `stack` | `object_id`, `target_id` | Stacks on stones, sticks, driftwood or fronds | 3 min |
 | `dig` | `x`, `y` | Digs with the shovel: root, water or nothing | 20 min, energy −8 |
 | `light_fire` | `target_id` | Lights a wood pile with the lighter | 5 min |
 | `extinguish` | `x`, `y` | Beats out the fire on a tile within reach; a palm frond in the hand or within reach makes it faster | 15 min, 5 min with a frond |
+| `craft` | `object_ids` | Combines the named objects into one new thing (see below) | 5–20 min |
 | `eat` | `object_id` | Eats an open coconut, crab, fish, berries, mushroom or root | 5 min |
-| `drink` | — | Drinks at the spring or from an open coconut | 5 min |
+| `drink` | — | Drinks at the spring, from a rain catcher that holds water, or from an open coconut | 5 min |
 | `rest` | `minutes` | Sleeps 30–480 minutes; a shelter restores more | — |
 | `wait` | `minutes` | Waits 10–120 minutes | — |
 
@@ -223,6 +224,26 @@ The map shows a burning tile as `!`, the prompt names the number of burning tile
 nearest one, and the window draws the flames, their glow at night and the tooltip
 "Burning tile". Fires spread deterministically: the same island and the same actions burn
 the same way.
+
+### Crafting
+
+The agent can combine what it carries or what lies within reach into something new. A
+`craft` call names the objects in `object_ids`; the first recipe whose ingredients they
+match wins, and a combination that fits no recipe answers `no_recipe` without costing
+time. The ingredients are used up either way.
+
+| Recipe | Ingredients | Makes | Time |
+| --- | --- | --- | --- |
+| Torch | stick + palm frond + vine | Warms by 6 degrees and lets the agent see two tiles further while it is in the hand or within reach | 10 min |
+| Poultice | palm frond + vine | `use` it: ends poison and sickness and restores 25 health | 10 min |
+| Basket | vine + 2 palm fronds | Carries one object more while it is in the hand | 15 min |
+| Cooked fish | fish at a burning campfire | +35 hunger, never poisonous and never sickening | 5 min |
+| Cooked crab | a stunned crab at a burning campfire | +30 hunger, never poisonous and never sickening | 5 min |
+| Rain catcher | 3 palm fronds + 2 sticks | A structure on the agent's tile that fills with rain and can be drunk from (45 thirst) | 20 min |
+
+Cooking needs a burning campfire within reach and answers `no_fire` without one; a crab
+must be stunned first. The prompt lists all recipes, and the window draws the new things
+from their own sprite sheet.
 
 ## Costs, limits and safety
 

@@ -75,6 +75,7 @@ var beyondBrowserThoughts = map[string]string{
 const beyondBrowserDrownThought = "Ich versuche, ins tiefe Wasser zu laufen."
 const beyondBrowserGroundThought = "Ich suche festen Boden für die Schaufel."
 const beyondBrowserFireThought = "Neben mir brennt die Insel."
+const beyondBrowserCraftThought = "Aus Stock, Wedel und Liane mache ich eine Fackel."
 
 // ---- small helpers ------------------------------------------------------------
 
@@ -608,6 +609,29 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 		Tool: robinson.ToolExtinguish,
 		Args: robinson.Args{X: beyondBrowserInt(fire.X), Y: beyondBrowserInt(fire.Y)},
 	}, 0)
+	// Crafting: three things within reach become a torch, which the castaway carries from then on.
+	// The ingredients are put into the island directly, with identifiers far above the ones it hands out.
+	nextID := 1000
+	for _, o := range world.Objects {
+		if o.ID >= nextID {
+			nextID = o.ID + 1000
+		}
+	}
+	for _, s := range world.Structures {
+		if s.ID >= nextID {
+			nextID = s.ID + 1000
+		}
+	}
+	ingredients := make([]int, 0, 3)
+	for _, typ := range []string{robinson.TypeStick, robinson.TypePalmFrond, robinson.TypeVine} {
+		nextID++
+		world.Objects = append(world.Objects, &robinson.Object{ID: nextID, Type: typ, X: world.Agent.X, Y: world.Agent.Y})
+		ingredients = append(ingredients, nextID)
+	}
+	apply(beyondBrowserCraftThought, robinson.Call{
+		Tool: robinson.ToolCraft,
+		Args: robinson.Args{ObjectIDs: ingredients},
+	}, 0)
 	apply(beyondBrowserThoughts[robinson.ToolWait], robinson.Call{Tool: robinson.ToolWait, Args: robinson.Args{Minutes: beyondBrowserInt(30)}}, 0)
 	if p, ok := beyondBrowserWaterTile(world); ok {
 		apply(beyondBrowserDrownThought, robinson.Call{
@@ -620,7 +644,7 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 	for _, tool := range []struct {
 		name string
 		ok   bool
-	}{{robinson.ToolWalkTo, true}, {robinson.ToolPickUp, true}, {robinson.ToolThrow, true}, {robinson.ToolDig, true}, {robinson.ToolExtinguish, true}, {robinson.ToolWait, true}, {robinson.ToolRest, true}, {robinson.ToolWalkTo, false}} {
+	}{{robinson.ToolWalkTo, true}, {robinson.ToolPickUp, true}, {robinson.ToolThrow, true}, {robinson.ToolDig, true}, {robinson.ToolExtinguish, true}, {robinson.ToolCraft, true}, {robinson.ToolWait, true}, {robinson.ToolRest, true}, {robinson.ToolWalkTo, false}} {
 		if s.stepIndex(tool.name, tool.ok) < 0 {
 			t.Fatalf("seed %d: the planned calls lack %s (ok=%v): %s", seed, tool.name, tool.ok, s.summary())
 		}
@@ -1764,6 +1788,13 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	fx.with(func(f *beyondBrowserFixtures) { f.holdOpen, f.holdStep = true, 0 })
 	b.wait(40*time.Second, "the fire beaten out", fmt.Sprintf(`()=>{const n=[...document.querySelectorAll('.by-log-item.by-log-action')].find(x=>x.querySelector('.by-log-tool').textContent.startsWith('extinguish('));return !!n&&!n.classList.contains('is-failed')&&n.querySelector('.by-log-ok')?.textContent===%s;}`,
 		js(word("desktop.beyond_robinson_ok"))))
+
+	// The torch the castaway made of stick, frond and vine is in its hand, drawn from the crafted sheet.
+	crafted := script.after(robinson.ToolCraft, true)
+	b.wait(40*time.Second, "the torch in the hand", fmt.Sprintf(`()=>document.querySelector('.by-hud-hand-items').textContent===%s`, js(fx.hand(t, crafted.Hand))))
+	if !page.MustEval(`()=>document.querySelector('.by-hud-hand-items').textContent.length>0`).Bool() {
+		t.Fatalf("Robinson: the hand shows no torch: %s", b.dump())
+	}
 
 	// The run ends by its limit; the last state of the island is on screen.
 	b.wait(120*time.Second, "the end of the run", fmt.Sprintf(`()=>document.querySelector('.by-run-status').textContent===%s`, js(robinsonStatus("finished", "limit"))))

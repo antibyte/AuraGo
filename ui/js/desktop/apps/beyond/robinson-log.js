@@ -14,7 +14,7 @@
         hand_full: 'hand', not_carried: 'hand', already_carried: 'hand',
         stacked: 'stack', stack_full: 'stack', not_stackable: 'stack', same_object: 'stack', bad_target: 'stack', no_target: 'stack',
         no_recipe: 'recipe', no_materials: 'recipe', not_wood_pile: 'recipe', no_water: 'recipe', not_edible: 'recipe', crab_alive: 'recipe',
-        already_dug: 'terrain', not_burning: 'fire'
+        already_dug: 'terrain', not_burning: 'fire', no_fire: 'fire'
     });
 
     function errorText(T, code) {

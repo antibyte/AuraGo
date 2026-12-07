@@ -10,7 +10,7 @@
     // Procedural base colours of the eight terrains (deep water, shallow water, sand, grass, jungle, rock, cliff, spring).
     const BASE = Object.freeze(['#0c3b5e', '#1f7a9c', '#e6d3a1', '#74b24d', '#3f7f38', '#8d8d86', '#5f5a52', '#56b7dc']);
     const DECO_SIZE = Object.freeze({ palm: 2.3, bush: 1.15, boulder: 1.0, grass: 0.95, log: 1.15, flowers: 0.75 });
-    const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0 });
+    const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0, rain_catcher: 1.5 });
     const OBJECT_SIZE = 0.82;
     const AGENT_SIZE = 1.7;
     const TILE_FIRE_SIZE = 1.25;
@@ -254,20 +254,30 @@
         const OBJECT_COLOR = Object.freeze({
             stone: '#9a9a94', stick: '#8a6238', driftwood: '#a58a63', coconut: '#6b4a2b', coconut_open: '#f3ead2',
             palm_frond: '#4f9a3c', vine: '#3d7d3a', shell: '#f0d9c8', crab: '#d2603f', fish: '#7fb0c8',
-            berries: '#a8324a', mushroom: '#c9a27a', root: '#7a5a3a'
+            berries: '#a8324a', mushroom: '#c9a27a', root: '#7a5a3a',
+            torch: '#ffb347', poultice: '#8fbf6a', basket: '#b98a4e', fish_cooked: '#c98b52', crab_cooked: '#e07a4f'
         });
 
+        // The sheet and the frame of a type: the plan's own sheet first, the crafted one for what the agent makes.
+        function typeSprite(table, sheetId, key) {
+            const frame = frameOf(table, key);
+            if (frame >= 0) return { id: sheetId, frame: frame };
+            const crafted = frameOf(art.CRAFTED, key);
+            if (crafted >= 0) return { id: 'crafted', frame: crafted };
+            return null;
+        }
+
         function drawObject(o, cx, by, size) {
-            const frame = frameOf(art.OBJECT, o.type);
-            if (frame < 0 || !art.drawSprite(ctx, 'objects', frame, cx, by, size)) {
+            const sp = typeSprite(art.OBJECT, 'objects', o.type);
+            if (!sp || !art.drawSprite(ctx, sp.id, sp.frame, cx, by, size)) {
                 placeholder(cx, by, size, OBJECT_COLOR[o.type] || '#888');
             }
         }
 
         function drawStructure(s, cx, by, now) {
             const size = (BUILD_SIZE[s.kind] || 1) * r.tile;
-            const frame = frameOf(art.BUILD, s.kind);
-            if (frame < 0 || !art.drawSprite(ctx, 'builds', frame, cx, by, size)) {
+            const sp = typeSprite(art.BUILD, 'builds', s.kind);
+            if (!sp || !art.drawSprite(ctx, sp.id, sp.frame, cx, by, size)) {
                 // The cairn has no sprite: three stacked stones.
                 ctx.fillStyle = '#8f8f88';
                 for (let i = 0; i < 3; i++) {
@@ -530,13 +540,15 @@
                 const size = OBJECT_SIZE * r.tile;
                 const cx = px(ref.x);
                 const by = py(ref.y) - (ref.stack ? r.tile * 0.22 : 0);
-                return spriteBox('objects', frameOf(art.OBJECT, ref.type), cx, by, size) || ellipseBox(cx, by, size);
+                const sp = typeSprite(art.OBJECT, 'objects', ref.type);
+                return (sp && spriteBox(sp.id, sp.frame, cx, by, size)) || ellipseBox(cx, by, size);
             }
             if (it.kind === 2) {
                 const size = (BUILD_SIZE[ref.kind] || 1) * r.tile;
                 const cx = px(ref.x);
                 const by = py(ref.y);
-                return spriteBox('builds', frameOf(art.BUILD, ref.kind), cx, by, size) || cairnBox(cx, by, size);
+                const sp = typeSprite(art.BUILD, 'builds', ref.kind);
+                return (sp && spriteBox(sp.id, sp.frame, cx, by, size)) || cairnBox(cx, by, size);
             }
             if (it.kind === 4) {
                 const size = TILE_FIRE_SIZE * r.tile;

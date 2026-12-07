@@ -15,6 +15,7 @@ const (
 	ToolDig        = "dig"
 	ToolLightFire  = "light_fire"
 	ToolExtinguish = "extinguish"
+	ToolCraft      = "craft"
 	ToolEat        = "eat"
 	ToolDrink      = "drink"
 	ToolRest       = "rest"
@@ -47,6 +48,7 @@ const (
 	ErrAlreadyDug     = "already_dug"
 	ErrNotWoodPile    = "not_wood_pile"
 	ErrNotBurning     = "not_burning"
+	ErrNoFire         = "no_fire"
 )
 
 // Kinds of facts: what happened, in numbers and identifiers.
@@ -63,6 +65,8 @@ const (
 	FactBuilt        = "built"
 	FactFireLit      = "fire_lit"
 	FactExtinguished = "extinguished"
+	FactCrafted      = "crafted"
+	FactHealed       = "healed"
 	FactThrown       = "thrown"
 	FactCoconutFell  = "coconut_fell"
 	FactCrabStunned  = "crab_stunned"
@@ -90,6 +94,7 @@ const (
 	FXDig        = "dig"
 	FXFire       = "fire"
 	FXExtinguish = "extinguish"
+	FXCraft      = "craft"
 	FXEat        = "eat"
 	FXDrink      = "drink"
 	FXRest       = "rest"
@@ -105,6 +110,7 @@ const (
 	ThrowMinutes     = 2
 	StackMinutes     = 3
 	LightFireMinutes = 5
+	CookMinutes      = 5
 	EatMinutes       = 5
 	DrinkMinutes     = 5
 )
@@ -128,6 +134,16 @@ const (
 	ShelterSticks  = 2
 	StackSize      = 3
 	MaxStackHeight = 6
+	// MaxCraftObjects is the most objects one "craft" call may name; the longest recipe needs five.
+	MaxCraftObjects = 5
+	// BasketBonus is how many more objects the agent carries with a basket in the hand.
+	BasketBonus = 1
+	// PoulticeHealth is the health a poultice restores; it also ends poison and sickness.
+	PoulticeHealth = 25
+	// TorchWarmth is what a torch adds to the felt temperature, like a small fire.
+	TorchWarmth = 6
+	// TorchSight is how much further the agent sees at night with a torch in the hand or within reach.
+	TorchSight = 2
 	// LighterID is the object id that stands for the lighter in a "use" call; the lighter and the
 	// shovel are always with the agent and are not objects of the world.
 	LighterID = 0
@@ -149,12 +165,13 @@ type Call struct {
 // Args are the parameters of a tool call. Every field is optional in the JSON; the tool that needs
 // a field checks it.
 type Args struct {
-	X        *int `json:"x,omitempty"`
-	Y        *int `json:"y,omitempty"`
-	ObjectID *int `json:"object_id,omitempty"`
-	TargetID *int `json:"target_id,omitempty"`
-	Radius   *int `json:"radius,omitempty"`
-	Minutes  *int `json:"minutes,omitempty"`
+	X         *int  `json:"x,omitempty"`
+	Y         *int  `json:"y,omitempty"`
+	ObjectID  *int  `json:"object_id,omitempty"`
+	TargetID  *int  `json:"target_id,omitempty"`
+	ObjectIDs []int `json:"object_ids,omitempty"`
+	Radius    *int  `json:"radius,omitempty"`
+	Minutes   *int  `json:"minutes,omitempty"`
 }
 
 func (a Args) point() (Point, bool) {
@@ -163,6 +180,9 @@ func (a Args) point() (Point, bool) {
 	}
 	return Point{X: *a.X, Y: *a.Y}, true
 }
+
+// objectIDs returns the objects a "craft" call names, in the order of the call.
+func (a Args) objectIDs() []int { return a.ObjectIDs }
 
 func (a Args) object() (int, bool) {
 	if a.ObjectID == nil {
@@ -443,6 +463,8 @@ func dispatchTool(w *World, call Call, cs *changes) Result {
 		return lightFire(w, call.Args.TargetID, cs)
 	case ToolExtinguish:
 		return extinguish(w, call, cs)
+	case ToolCraft:
+		return craft(w, call, cs)
 	case ToolEat:
 		return eat(w, call, cs)
 	case ToolDrink:
@@ -587,7 +609,7 @@ func (w *World) freeTileNear(p Point, typ string) (Point, bool) {
 }
 
 func look(w *World, call Call) Result {
-	radius := sightRadius
+	radius := w.sight()
 	if call.Args.Radius != nil {
 		radius = *call.Args.Radius
 		if radius < LookMinRadius || radius > LookMaxRadius {
@@ -654,7 +676,7 @@ func walkTo(w *World, call Call) Result {
 	}
 	w.Agent.X, w.Agent.Y = to.X, to.Y
 	w.advance(minutes, false)
-	w.revealAround(sightRadius)
+	w.revealAround(w.sight())
 	facts := []Fact{at(Fact{Kind: FactWalked, N: len(path)}, to)}
 	fx := []Effect{{Kind: FXWalk, From: &from, To: &to, Path: path}}
 	return okResult(minutes, facts, fx)
@@ -675,7 +697,7 @@ func pickUp(w *World, call Call, cs *changes) Result {
 	if !w.inReach(o.X, o.Y) {
 		return fail(ErrTooFar)
 	}
-	if len(w.hand()) >= MaxCarried {
+	if len(w.hand()) >= w.carryLimit() {
 		return fail(ErrHandFull)
 	}
 	if w.hasOnTop(o.ID) {
@@ -741,7 +763,7 @@ func carryTo(w *World, call Call, cs *changes) Result {
 		if o.Type == TypeCrab && !o.Stunned {
 			return fail(ErrCrabAlive)
 		}
-		if len(w.hand()) >= MaxCarried {
+		if len(w.hand()) >= w.carryLimit() {
 			return fail(ErrHandFull)
 		}
 		atObject := Point{X: o.X, Y: o.Y}
@@ -770,7 +792,7 @@ func carryTo(w *World, call Call, cs *changes) Result {
 	w.known[o.ID] = true
 	cs.touch(o)
 	w.advance(minutes, false)
-	w.revealAround(sightRadius)
+	w.revealAround(w.sight())
 	facts := []Fact{at(Fact{Kind: FactCarried, Object: o.ID, Type: o.Type, N: minutes}, to)}
 	fx := []Effect{
 		{Kind: FXWalk, Object: o.ID, Type: o.Type, From: &from, To: &to, Path: path},
@@ -800,6 +822,8 @@ func use(w *World, call Call, cs *changes) Result {
 			return fail(ErrNoTarget)
 		}
 		return openCoconut(w, o, cs)
+	case o.Type == TypePoultice:
+		return applyPoultice(w, o, cs)
 	case o.Type == TypeStone:
 		tid, ok := call.Args.target()
 		if !ok {
@@ -1130,6 +1154,15 @@ func drink(w *World, cs *changes) Result {
 		facts := []Fact{{Kind: FactDrank, Type: "spring", N: SpringThirst}}
 		return okResult(DrinkMinutes, facts, []Effect{{Kind: FXDrink, Type: "spring"}})
 	}
+	// A rain catcher within reach holds the rain it collected; drinking empties it.
+	if s := w.rainCatcherInReach(); s != nil {
+		s.Water = 0
+		cs.touchStructure(s)
+		v.Thirst = clampVital(v.Thirst + RainCatcherThirst)
+		w.advance(DrinkMinutes, false)
+		facts := []Fact{{Kind: FactDrank, Object: s.ID, Type: StructureRainCatcher, N: RainCatcherThirst}}
+		return okResult(DrinkMinutes, facts, []Effect{{Kind: FXDrink, Object: s.ID, Type: StructureRainCatcher}})
+	}
 	var pick *Object
 	for _, o := range w.Objects {
 		if o.Removed || o.Type != TypeCoconutOpen {
@@ -1151,6 +1184,19 @@ func drink(w *World, cs *changes) Result {
 	facts := []Fact{{Kind: FactDrank, Object: pick.ID, Type: TypeCoconutOpen, N: thirst}}
 	fx := []Effect{{Kind: FXDrink, Object: pick.ID, Type: TypeCoconutOpen}}
 	return okResult(DrinkMinutes, facts, fx)
+}
+
+// rainCatcherInReach returns a rain catcher with water that stands on the agent's tile or next to it.
+func (w *World) rainCatcherInReach() *Structure {
+	for _, s := range w.Structures {
+		if s.Removed || s.Kind != StructureRainCatcher || s.Water < RainCatcherMinutes {
+			continue
+		}
+		if w.inReach(s.X, s.Y) {
+			return s
+		}
+	}
+	return nil
 }
 
 func (w *World) springInReach() bool {

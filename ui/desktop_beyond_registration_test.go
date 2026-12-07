@@ -358,7 +358,7 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 		t.Error("robinson-log.js shows no text for the reactions of the world")
 	}
 	// What a thing on the map is called when the pointer is over it: the structures, a tile that burns and the decoration.
-	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn} {
+	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn, robinson.StructureRainCatcher} {
 		dynamic("desktop.beyond_build_" + kind)
 	}
 	dynamic("desktop.beyond_fire_tile")
@@ -395,6 +395,7 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 		robinson.ErrBadTarget, robinson.ErrSameObject, robinson.ErrNoTarget, robinson.ErrNoRecipe,
 		robinson.ErrNoMaterials, robinson.ErrNoWater, robinson.ErrNotEdible, robinson.ErrCrabAlive,
 		robinson.ErrBadTerrain, robinson.ErrAlreadyDug, robinson.ErrNotWoodPile, robinson.ErrNotBurning,
+		robinson.ErrNoFire,
 	}
 	for _, code := range codes {
 		group, ok := groups[code]
@@ -448,7 +449,7 @@ func TestBeyondSpriteTables(t *testing.T) {
 		t.Errorf("atlas version is %d, want 1", atlas.Version)
 	}
 	want := map[string]int{
-		"agent": 16, "agent-actions": 6, "objects": 12, "fire": 4, "builds": 3,
+		"agent": 16, "agent-actions": 6, "objects": 12, "crafted": 6, "fire": 4, "builds": 3,
 		"deco": 6, "terrain": 8, "logo": 1, "icon": 1, "stuhkreis-bg": 1,
 	}
 	if len(atlas.Sheets) != len(want) {
@@ -497,6 +498,7 @@ func TestBeyondSpriteTables(t *testing.T) {
 		return table
 	}
 	objects := check("OBJECT", want["objects"])
+	crafted := check("CRAFTED", want["crafted"])
 	check("BUILD", want["builds"])
 	check("DECO", want["deco"])
 	check("ACTION", want["agent-actions"])
@@ -517,13 +519,17 @@ func TestBeyondSpriteTables(t *testing.T) {
 		}
 	}
 
-	// The plan's object sheet carries twelve sprites; the root and the cairn have none, the renderer draws a
-	// placeholder for them. A new type without a sprite must be a deliberate decision.
+	// The plan's object sheet carries twelve sprites and the crafted sheet six more; the root and the cairn have
+	// none, the renderer draws a placeholder for them. A new type without a sprite must be a deliberate decision.
 	var withoutSprite []string
 	for typeName := range robinson.ObjectTypes {
-		if _, ok := objects[typeName]; !ok {
-			withoutSprite = append(withoutSprite, typeName)
+		if _, ok := objects[typeName]; ok {
+			continue
 		}
+		if _, ok := crafted[typeName]; ok {
+			continue
+		}
+		withoutSprite = append(withoutSprite, typeName)
 	}
 	sort.Strings(withoutSprite)
 	if strings.Join(withoutSprite, ",") != robinson.TypeRoot {
@@ -531,10 +537,14 @@ func TestBeyondSpriteTables(t *testing.T) {
 	}
 	builds := beyondRegPairs(t, art, "BUILD")
 	var buildsWithoutSprite []string
-	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn} {
-		if _, ok := builds[kind]; !ok {
-			buildsWithoutSprite = append(buildsWithoutSprite, kind)
+	for _, kind := range []string{robinson.StructureCampfire, robinson.StructureWoodPile, robinson.StructureShelter, robinson.StructureCairn, robinson.StructureRainCatcher} {
+		if _, ok := builds[kind]; ok {
+			continue
 		}
+		if _, ok := crafted[kind]; ok {
+			continue
+		}
+		buildsWithoutSprite = append(buildsWithoutSprite, kind)
 	}
 	if strings.Join(buildsWithoutSprite, ",") != robinson.StructureCairn {
 		t.Errorf("structures without a sprite: %v, want [%s]", buildsWithoutSprite, robinson.StructureCairn)

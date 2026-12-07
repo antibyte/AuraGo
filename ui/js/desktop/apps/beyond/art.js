@@ -9,6 +9,10 @@
         stone: 0, stick: 1, driftwood: 2, coconut: 3, coconut_open: 4, palm_frond: 5,
         vine: 6, shell: 7, crab: 8, fish: 9, berries: 10, mushroom: 11
     });
+    // What the agent makes of the island (internal/beyond/robinson/craft.go): four things to carry and the rain catcher.
+    const CRAFTED = Object.freeze({
+        torch: 0, poultice: 1, basket: 2, fish_cooked: 3, crab_cooked: 4, rain_catcher: 5
+    });
     const BUILD = Object.freeze({ campfire: 0, wood_pile: 1, shelter: 2 });
     const DECO = Object.freeze({ palm: 0, bush: 1, boulder: 2, grass: 3, log: 4, flowers: 5 });
     const ACTION = Object.freeze({ dig: 0, throw: 1, carry: 2, fire: 3, sleep: 4, eat: 5 });
@@ -105,7 +109,7 @@
     }
 
     BY.art = {
-        BASE: BASE, OBJECT: OBJECT, BUILD: BUILD, DECO: DECO, ACTION: ACTION, AGENT_ROW: AGENT_ROW,
+        BASE: BASE, OBJECT: OBJECT, CRAFTED: CRAFTED, BUILD: BUILD, DECO: DECO, ACTION: ACTION, AGENT_ROW: AGENT_ROW,
         AGENT_COL: AGENT_COL, FIRE_FRAMES: FIRE_FRAMES, TERRAIN_FRAMES: TERRAIN_FRAMES,
         load: load, sheet: sheet, frame: frame, drawSprite: drawSprite, drawCell: drawCell,
         agentFrame: agentFrame, ready: function () {

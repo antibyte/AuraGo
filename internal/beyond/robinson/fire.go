@@ -193,6 +193,24 @@ func (w *World) douseCampfires(minutes int) {
 	}
 }
 
+// fillRainCatchers lets the rain run into the rain catchers the agent built; a full catcher can be
+// drunk from. Rain that no catcher holds is lost.
+func (w *World) fillRainCatchers(minutes int) {
+	if !isWetWeather(w.Weather().Kind) {
+		return
+	}
+	for _, s := range w.Structures {
+		if s.Removed || s.Kind != StructureRainCatcher || s.Water >= RainCatcherMinutes {
+			continue
+		}
+		s.Water += minutes
+		if s.Water > RainCatcherMinutes {
+			s.Water = RainCatcherMinutes
+		}
+		w.env.touchStructure(s)
+	}
+}
+
 // strikeLightning lets a storm set a tile alight now and then.
 func (w *World) strikeLightning() {
 	if w.Weather().Kind != WeatherStorm {

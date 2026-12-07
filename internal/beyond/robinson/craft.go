@@ -1,0 +1,224 @@
+package robinson
+
+import "sort"
+
+// A recipe is one thing the agent can make of what it finds on the island. The ingredients are
+// object types with their count; they are used up, whatever the agent carried or what lay within
+// reach. Fire is true when a burning campfire must stand within reach.
+type recipe struct {
+	Name    string
+	Needs   map[string]int
+	Fire    bool
+	Minutes int
+	// Structure is true when the recipe builds a structure instead of an object.
+	Structure bool
+}
+
+// recipes is the table of everything the agent can make. The first recipe whose ingredients the
+// given objects match wins, so a set that fits two recipes makes the earlier one.
+var recipes = []recipe{
+	{Name: TypeFishCooked, Needs: map[string]int{TypeFish: 1}, Fire: true, Minutes: CookMinutes},
+	{Name: TypeCrabCooked, Needs: map[string]int{TypeCrab: 1}, Fire: true, Minutes: CookMinutes},
+	{Name: TypeTorch, Needs: map[string]int{TypeStick: 1, TypePalmFrond: 1, TypeVine: 1}, Minutes: 10},
+	{Name: TypePoultice, Needs: map[string]int{TypePalmFrond: 1, TypeVine: 1}, Minutes: 10},
+	{Name: TypeBasket, Needs: map[string]int{TypeVine: 1, TypePalmFrond: 2}, Minutes: 15},
+	{Name: StructureRainCatcher, Needs: map[string]int{TypePalmFrond: 3, TypeStick: 2}, Minutes: 20, Structure: true},
+}
+
+// RecipeNames lists what the agent can make, in the order of the table. The prompt shows it, so
+// that the model knows what to combine without trying every pair.
+func RecipeNames() []string {
+	out := make([]string, 0, len(recipes))
+	for _, r := range recipes {
+		out = append(out, r.Name)
+	}
+	return out
+}
+
+// RecipeText renders one recipe for the prompt: "torch = stick + palm_frond + vine".
+func RecipeText(r recipe) string {
+	parts := make([]string, 0, len(r.Needs))
+	for _, typ := range sortedTypes(r.Needs) {
+		for i := 0; i < r.Needs[typ]; i++ {
+			parts = append(parts, typ)
+		}
+	}
+	text := r.Name + " = " + joinPlus(parts)
+	if r.Fire {
+		text += " (at a burning campfire)"
+	}
+	return text
+}
+
+func joinPlus(parts []string) string {
+	out := ""
+	for i, p := range parts {
+		if i > 0 {
+			out += " + "
+		}
+		out += p
+	}
+	return out
+}
+
+func sortedTypes(needs map[string]int) []string {
+	out := make([]string, 0, len(needs))
+	for typ := range needs {
+		out = append(out, typ)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// Recipes returns the table of recipes for the prompt and the tests.
+func Recipes() []recipe { return append([]recipe(nil), recipes...) }
+
+// craft combines the given objects into one new thing. The agent names the objects; the server
+// looks for the recipe they fit. A failed call changes nothing and costs no time.
+func craft(w *World, call Call, cs *changes) Result {
+	ids := call.Args.objectIDs()
+	if len(ids) == 0 {
+		return fail(ErrBadArgs)
+	}
+	if len(ids) > MaxCraftObjects {
+		return fail(ErrBadArgs)
+	}
+	seen := map[int]bool{}
+	chosen := make([]*Object, 0, len(ids))
+	counts := map[string]int{}
+	for _, id := range ids {
+		if seen[id] {
+			return fail(ErrSameObject)
+		}
+		seen[id] = true
+		o, ok := w.ObjectByID(id)
+		if !ok {
+			return fail(ErrUnknownObject)
+		}
+		if !o.Carried && !w.inReach(o.X, o.Y) {
+			return fail(ErrTooFar)
+		}
+		if w.hasOnTop(o.ID) {
+			return fail(ErrStacked)
+		}
+		chosen = append(chosen, o)
+		counts[o.Type]++
+	}
+	// A living crab cannot be cooked; the agent must stun it first.
+	for _, o := range chosen {
+		if o.Type == TypeCrab && !o.Stunned && !o.Carried {
+			return fail(ErrCrabAlive)
+		}
+	}
+	var found *recipe
+	for i := range recipes {
+		r := &recipes[i]
+		if sameNeeds(r.Needs, counts) {
+			found = r
+			break
+		}
+	}
+	if found == nil {
+		return fail(ErrNoRecipe)
+	}
+	if found.Fire && !w.burningCampfireInReach() {
+		return fail(ErrNoFire)
+	}
+	for _, o := range chosen {
+		w.removeObject(o)
+		cs.remove(o)
+	}
+	p := w.agentPoint()
+	if found.Structure {
+		s := w.addStructure(found.Name, p.X, p.Y)
+		cs.touchStructure(s)
+		w.advance(found.Minutes, false)
+		facts := []Fact{at(Fact{Kind: FactCrafted, Object: s.ID, Type: found.Name}, p)}
+		fx := []Effect{{Kind: FXCraft, Object: s.ID, Type: found.Name, To: &p}}
+		return okResult(found.Minutes, facts, fx)
+	}
+	o := w.addObject(found.Name, p.X, p.Y)
+	// What the agent just made is in its hand, so far as the hand has room for it.
+	if len(w.hand()) < w.carryLimit() {
+		o.Carried = true
+	}
+	cs.touch(o)
+	w.advance(found.Minutes, false)
+	facts := []Fact{{Kind: FactCrafted, Object: o.ID, Type: found.Name}}
+	fx := []Effect{{Kind: FXCraft, Object: o.ID, Type: found.Name, To: &p}}
+	return okResult(found.Minutes, facts, fx)
+}
+
+// sameNeeds reports whether the given types and counts are exactly what a recipe asks for.
+func sameNeeds(needs, counts map[string]int) bool {
+	if len(needs) != len(counts) {
+		return false
+	}
+	for typ, n := range needs {
+		if counts[typ] != n {
+			return false
+		}
+	}
+	return true
+}
+
+// burningCampfireInReach reports whether a campfire that burns stands on the agent's tile or next to it.
+func (w *World) burningCampfireInReach() bool {
+	for _, s := range w.Structures {
+		if s.Removed || !s.Burning || s.Kind != StructureCampfire {
+			continue
+		}
+		if w.inReach(s.X, s.Y) {
+			return true
+		}
+	}
+	return false
+}
+
+// carryLimit is how many objects the agent can carry: two, or three with a basket in the hand.
+func (w *World) carryLimit() int {
+	for _, o := range w.hand() {
+		if o.Type == TypeBasket {
+			return MaxCarried + BasketBonus
+		}
+	}
+	return MaxCarried
+}
+
+// torchInReach reports whether a torch is in the agent's hand or lies within reach; it lights the
+// night and warms like a small fire.
+func (w *World) torchInReach() bool {
+	for _, o := range w.Objects {
+		if o.Removed || o.Type != TypeTorch {
+			continue
+		}
+		if o.Carried || w.inReach(o.X, o.Y) {
+			return true
+		}
+	}
+	return false
+}
+
+// sight is how far the agent notices objects without looking around; a torch within reach lets it
+// see further.
+func (w *World) sight() int {
+	if w.torchInReach() {
+		return sightRadius + TorchSight
+	}
+	return sightRadius
+}
+
+// applyPoultice puts a poultice on the agent's wounds: it ends poison and sickness and restores
+// some health. The poultice is used up.
+func applyPoultice(w *World, o *Object, cs *changes) Result {
+	w.removeObject(o)
+	cs.remove(o)
+	v := &w.Agent.Vitals
+	v.Health = clampVital(v.Health + PoulticeHealth)
+	w.endStatus(StatusPoisoned)
+	w.endStatus(StatusSick)
+	w.advance(UseMinutes, false)
+	facts := []Fact{{Kind: FactHealed, Object: o.ID, Type: TypePoultice, N: PoulticeHealth}}
+	fx := []Effect{{Kind: FXUse, Object: o.ID, Type: TypePoultice}}
+	return okResult(UseMinutes, facts, fx)
+}

@@ -194,7 +194,7 @@
                     steps.push({ dur: SHORT_MS * 1.6, start: function () { pose('work'); }, end: function () { pose('stand'); } });
                 } else if (e.kind === 'eat' || e.kind === 'drink') {
                     steps.push({ dur: SHORT_MS * 1.3, start: function () { pose('stand', 'eat'); }, end: function () { pose('stand'); } });
-                } else if (e.kind === 'use') {
+                } else if (e.kind === 'use' || e.kind === 'craft') {
                     steps.push({ dur: SHORT_MS * 1.3, start: function () { pose('work'); }, end: function () { pose('stand'); } });
                 } else if (e.kind === 'rest') {
                     steps.push({ dur: REST_MS, start: function () { pose('stand', 'sleep'); }, end: function () { pose('stand'); } });
