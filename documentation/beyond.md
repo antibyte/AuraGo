@@ -180,6 +180,30 @@ falls by 4, thirst by 6 and energy by 5 while awake; resting restores 12, more i
 a shelter. Health falls by 3 per hour while hunger or thirst is 0 and recovers by
 1 per hour while all vitals are above 40. The run ends when health reaches 0.
 
+### The death of the castaway
+
+When his health is gone, the castaway dies: the map shows the fall and then his
+body, with the blood around it, and the log names the cause of the death in one
+sentence. The body belongs to the cause, so a castaway that the sharks ate lies
+differently than one that burned. The run ends with the reason "dead" and the
+island keeps the body on the map.
+
+| Cause | What took the last health off him |
+| --- | --- |
+| `sharks` | The water of the wreck: 10 health per ten minutes there |
+| `fire` | A tile that burns: 10 health per ten minutes while he stands in it |
+| `poison` | The poison of a mushroom, a berry or a root: 8 health at once |
+| `hunger` | Hunger at 0: 3 health an hour |
+| `thirst` | Thirst at 0: 3 health an hour |
+| `cold` | The cold from level −2 down: 2 to 9 health an hour |
+| `heat` | The heat from level +4 up: 3 to 6 health an hour |
+| `rum` | The headache of the rum: 1 health an hour |
+
+The cause that took the last health off him is the cause of the death. When
+several take health away in the same step, the vitals come first — thirst
+before hunger — then the rum, then the cold and the heat. A dead agent stays
+dead: the health does not recover at zero, so nothing heals him afterwards.
+
 ### Weather and temperature
 
 The weather changes every three hours and is the same for the same island at the

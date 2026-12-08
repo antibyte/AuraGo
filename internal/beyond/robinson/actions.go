@@ -81,6 +81,7 @@ const (
 	FactRested       = "rested"
 	FactSheltered    = "sheltered"
 	FactWaited       = "waited"
+	FactDied         = "death"
 )
 
 // Kinds of animation hints.
@@ -100,6 +101,7 @@ const (
 	FXDrink      = "drink"
 	FXRest       = "rest"
 	FXWait       = "wait"
+	FXDeath      = "death"
 )
 
 // Minutes a tool takes when nothing else is said.

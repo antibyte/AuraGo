@@ -1,0 +1,8 @@
+Use case: stylized-concept
+Asset type: 2D game sprite sheet of a blood pool spreading, seen from directly above
+Primary request: a 2x2 grid of four frames of one dark red blood pool spreading on the ground and then drying up, cartoon game art with bold dark outlines and flat colors, the four frames in the order of one animation cycle.
+Grid: exactly 2 columns and 2 rows, 4 equal square cells, one pool in each cell, wide empty gutters between the frames, no borders, no frame, no labels, no text, no numbers.
+Row 1, left to right: frame 1 - a small dark red pool; frame 2 - the pool spreads wider, a few drops around it.
+Row 2, left to right: frame 3 - the pool is at its widest, a bright red edge in it; frame 4 - the same wide pool dried up, darker and browner with dark stains in it, but exactly as wide as frame 3 and in the same place of the cell.
+Background: none. Every frame is transparent except for the pool.
+Constraints: the four frames show the same pool from the same point of view, at the same scale and in the same place of the cell; no ground, no grass, no sand, no water, no body, no characters and no shadow cast from outside.

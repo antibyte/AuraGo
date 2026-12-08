@@ -173,6 +173,7 @@ type Agent struct {
 	Felt   int      `json:"felt"`             // its level from -5 (freezing) to +5 (burning)
 	Status []Status `json:"status,omitempty"` // what the agent suffers from right now
 	Dead   bool     `json:"dead,omitempty"`
+	Cause  string   `json:"cause,omitempty"` // what killed him, empty while he lives
 }
 
 // World is one generated island with everything on it.
@@ -212,6 +213,8 @@ type World struct {
 	// lastWeather and lastFelt are what the agent was last told about.
 	lastWeather string
 	lastFelt    int
+	// lastHarm names what took the last health off the agent; it is the cause of his death.
+	lastHarm string
 }
 
 // Generate builds the island for a seed. A rejected island (land share out of range, no start
@@ -823,27 +826,53 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 		v.Energy = clampVital(v.Energy - energyPerHour*hours)
 	}
 	health := 0.0
+	cause := DeathNone
+	// The first vital that takes health off him names the cause of his death.
+	nameCause := func(c string) {
+		if cause == DeathNone {
+			cause = c
+		}
+	}
 	if v.Hunger <= 0 || v.Thirst <= 0 {
 		health -= healthStarve * hours
+		if v.Thirst <= 0 {
+			nameCause(DeathThirst)
+		} else {
+			nameCause(DeathHunger)
+		}
 	}
 	if w.hasStatus(StatusDrunk) {
 		health -= DrunkHealthPerHour * hours
+		nameCause(DeathRum)
 	}
 	// Cold costs energy and health, heat costs thirst and health; the stronger the level, the more.
 	if level := w.Agent.Felt; level < 0 {
 		cost := coldCost[-level-1]
 		v.Energy = clampVital(v.Energy + cost.energy*hours)
 		health += cost.health * hours
+		if cost.health < 0 {
+			nameCause(DeathCold)
+		}
 	} else if level > 0 {
 		cost := hotCost[level-1]
 		v.Thirst = clampVital(v.Thirst + cost.thirst*hours)
 		health += cost.health * hours
+		if cost.health < 0 {
+			nameCause(DeathHeat)
+		}
 	}
-	if v.Hunger > 40 && v.Thirst > 40 && v.Energy > 40 && health == 0 {
-		health += healthRecover * hours
+	if health < 0 && cause != DeathNone {
+		// The vitals took health off him: that is the cause of his death.
+		w.lastHarm = cause
 	}
 	v.Health = clampVital(v.Health + health)
+	// A man without health is dead; nothing may heal him afterwards.
+	w.dieIfDead(cause)
+	if v.Health > 0 && v.Hunger > 40 && v.Thirst > 40 && v.Energy > 40 && health == 0 {
+		v.Health = clampVital(v.Health + healthRecover*hours)
+	}
 	w.burnFires(minutes)
+	// The fire and the sharks kill through harm, which names the cause at once.
 	w.burnTiles(minutes)
 	w.sharkBite(minutes)
 	w.campfireSparks()
@@ -851,9 +880,6 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 	w.fillRainCatchers(minutes)
 	w.strikeLightning()
 	w.Clock = w.Clock.Advance(minutes)
-	if v.Health <= 0 {
-		w.Agent.Dead = true
-	}
 }
 
 // syncHand copies the identifiers of the carried objects into the agent so that snapshots and

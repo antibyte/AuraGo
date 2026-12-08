@@ -122,6 +122,39 @@
    "codexThread": "01a25607-24a4-7912-8e7c-1d6a57ca0c6e"
   },
   {
+   "file": "death.webp",
+   "sha256": "4be2f83195e9bd08fd607055b34fd83b314dec1cc37ecbe15a7acc1d639f0a10",
+   "bytes": 27570,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game sprite sheet of a cartoon castaway collapsing, seen from directly above and slightly in front\nPrimary request: a 2x2 grid of four frames of one cartoon castaway collapsing and falling to the ground, chibi cartoon game art with bold dark outlines and flat colors, the four frames in the order of one animation cycle.\nGrid: exactly 2 columns and 2 rows, 4 equal square cells, one frame in each cell, wide empty gutters between the frames, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: frame 1 - the castaway stands upright and looks down at himself; frame 2 - he staggers, his knees buckle and his arms fly up.\nRow 2, left to right: frame 3 - he tips over sideways, his body tilted in the fall; frame 4 - he lies on the ground, still, seen from above.\nBackground: none. Every frame is transparent except for the castaway.\nConstraints: the four frames show the same castaway in the same clothes (dark messy hair, dirty white tank top, brown loincloth, bandaged wrists) at the same scale and in the same place of the cell; the view stays the same in all four frames; no ground, no grass, no sand, no water, no blood and no shadow cast from outside.",
+   "tool": "Codex CLI image generation",
+   "source": "death.png",
+   "sourceSha256": "a827c770cf1dcf2b41762d75458dd844d00eae9ea06d8cbf3974af612a6bb1a0",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a256cc-09f4-7031-bd5e-f9ee4577a255"
+  },
+  {
+   "file": "corpse.webp",
+   "sha256": "9f43daca6f941b3b8c3baaada276eca3073125ba90d2467952a83fdad09ab493",
+   "bytes": 48198,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game sprite sheet of eight dead castaways on the ground, seen from directly above\nPrimary request: a 4x2 grid of eight cells, each with one cartoon castaway lying dead on the ground in the same pose, one cell per cause of death, chibi cartoon game art with bold dark outlines and flat colors.\nGrid: exactly 4 columns and 2 rows, 8 equal square cells, one body in each cell, wide empty gutters between the cells, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: cell 1 - a body stiff with cold, blue lips and pale skin; cell 2 - a body torn and bleeding, wounds on his side; cell 3 - a body burnt black, his clothes singed; cell 4 - a body poisoned, a greenish face and green at the mouth.\nRow 2, left to right: cell 5 - a body wasted by hunger, thin arms and legs; cell 6 - a body wasted by thirst, dry cracked lips and sunken cheeks; cell 7 - a body beaten by the sun, red burnt skin; cell 8 - a body drunk, flushed face and collapsed posture.\nBackground: none. Every cell is transparent except for the body.\nConstraints: every body is the same castaway in the same clothes (dark messy hair, dirty white tank top, brown loincloth, bandaged wrists) and in exactly the same lying pose as the reference image; only the state of the body differs from cell to cell; the view and the scale are the same in all eight cells; no ground, no grass, no sand, no water, no blood pool and no shadow cast from outside.",
+   "tool": "Codex CLI image generation",
+   "source": "corpse.png",
+   "sourceSha256": "712aff699bfaef0070e64cfaf253e487a70ab74c54f848f50c34faad1ffecf55",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a256ce-aa9f-76a0-9cdb-3e95d18750bb"
+  },
+  {
+   "file": "blood.webp",
+   "sha256": "17887df1f017e7c4801a1167d4ef227915118ee824ab2b000640cc519b856efc",
+   "bytes": 14202,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game sprite sheet of a blood pool spreading, seen from directly above\nPrimary request: a 2x2 grid of four frames of one dark red blood pool spreading on the ground and then drying up, cartoon game art with bold dark outlines and flat colors, the four frames in the order of one animation cycle.\nGrid: exactly 2 columns and 2 rows, 4 equal square cells, one pool in each cell, wide empty gutters between the frames, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: frame 1 - a small dark red pool; frame 2 - the pool spreads wider, a few drops around it.\nRow 2, left to right: frame 3 - the pool is at its widest, a bright red edge in it; frame 4 - the same wide pool dried up, darker and browner with dark stains in it, but exactly as wide as frame 3 and in the same place of the cell.\nBackground: none. Every frame is transparent except for the pool.\nConstraints: the four frames show the same pool from the same point of view, at the same scale and in the same place of the cell; no ground, no grass, no sand, no water, no body, no characters and no shadow cast from outside.",
+   "tool": "Codex CLI image generation",
+   "source": "blood.png",
+   "sourceSha256": "df39a0ffd9399ad2cedf1fb97963c04b0d6376257efac5b86fc35cc584dd4025",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a256e7-d5f5-76a0-a362-ea8101fa308e"
+  },
+  {
    "file": "logo.webp",
    "sha256": "7d6426fbbd5f9b77a1a3fe2977bc099b3033777a9415a12b2a75d261a5302089",
    "bytes": 184752,

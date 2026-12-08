@@ -12,6 +12,7 @@
     const DIG_MS = 1300;
     const REST_MS = 1100;
     const WAIT_MS = 520;
+    const DEATH_MS = 900;
 
     function facingFor(dx, dy) {
         if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'right' : (dx < 0 ? 'left' : 'down');
@@ -23,7 +24,7 @@
     function create(island) {
         const q = {
             items: [], current: null, step: -1, stepStart: 0, tempo: 1, facing: 'down',
-            anim: { agent: null, facing: 'down', hidden: new Set(), thrown: null, particles: [] },
+            anim: { agent: null, facing: 'down', hidden: new Set(), thrown: null, particles: [], death: null, deathAt: 0 },
             tool: ''
         };
 
@@ -32,6 +33,7 @@
             q.anim.facing = q.facing;
             q.anim.hidden.clear();
             q.anim.thrown = null;
+            q.anim.death = null;
         }
 
         function applyItem(item) {
@@ -198,6 +200,24 @@
                     steps.push({ dur: SHORT_MS * 1.3, start: function () { pose('work'); }, end: function () { pose('stand'); } });
                 } else if (e.kind === 'rest') {
                     steps.push({ dur: REST_MS, start: function () { pose('stand', 'sleep'); }, end: function () { pose('stand'); } });
+                } else if (e.kind === 'death') {
+                    // The fall: the castaway goes down, and the body that lies there is the one of the
+                    // cause that killed him. The tile of the fall is the one he died on, which is not
+                    // the one he came from: the state of the island follows the fall.
+                    steps.push({
+                        dur: DEATH_MS,
+                        start: function () {
+                            anim.death = { cause: type, x: to ? to.x : island.agent.x, y: to ? to.y : island.agent.y, p: 0 };
+                            anim.deathAt = q.stepStart;
+                        },
+                        progress: function (p) {
+                            if (!anim.death) return;
+                            anim.death.p = p;
+                        },
+                        end: function () {
+                            anim.death = null;
+                        }
+                    });
                 } else {
                     steps.push({ dur: WAIT_MS, start: function () { pose('stand'); } });
                 }

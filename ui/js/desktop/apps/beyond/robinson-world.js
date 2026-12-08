@@ -30,7 +30,8 @@
             status: core.asArray(a && a.status).filter(core.isObj).map(function (s) {
                 return { kind: String(s.kind || ''), minutes: Math.max(0, Math.round(Number(s.minutes) || 0)) };
             }),
-            dead: !!(a && a.dead)
+            dead: !!(a && a.dead),
+            cause: String((a && a.cause) || '')
         };
     }
 

@@ -100,7 +100,7 @@ func (w *World) sharkBite(minutes int) bool {
 		return false
 	}
 	damage := float64(SharkDamage) * float64(minutes) / float64(SharkDamageMinutes)
-	w.Agent.Vitals.Health = clampVital(w.Agent.Vitals.Health - damage)
+	w.harm(damage, DeathSharks)
 	w.react(ReactionSharks)
 	return true
 }

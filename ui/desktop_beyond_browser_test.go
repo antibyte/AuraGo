@@ -2042,7 +2042,7 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	mapJSON := page.MustEval(`async (snap) => {
 		const out = {};
 		const c = document.createElement('canvas');
-		c.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:560px;';
+		c.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:560px;z-index:2147483647;';
 		document.body.appendChild(c);
 		const r = Beyond.robinsonRender.create(c);
 		const world = Beyond.robinsonWorld.create(snap);
@@ -2276,7 +2276,37 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 			return changed;
 		};
 		out.sprayMoved = moved(true) - moved(false);
-		c.remove();
+		// The death: the castaway lies where he fell, the blood around him and the frames of the fall
+		// move while he goes down. Without the death his tile stays as it was.
+		r.draw(0, null);
+		const alivePixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+		world.agent.dead = true;
+		world.agent.cause = 'sharks';
+		r.draw(0, null);
+		const deadPixels = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+		out.corpsePixels = 0;
+		for (let i = 0; i < alivePixels.length; i += 4) {
+			if (alivePixels[i] !== deadPixels[i] || alivePixels[i + 1] !== deadPixels[i + 1] || alivePixels[i + 2] !== deadPixels[i + 2]) out.corpsePixels++;
+		}
+		// The fall: the first and the last frame of the collapse are not the same.
+		const fall = { death: { cause: 'sharks', x: world.agent.x, y: world.agent.y, p: 0 }, deathAt: 0 };
+		r.draw(0, fall);
+		const fallFirst = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+		fall.death.p = 0.99;
+		r.draw(0, fall);
+		const fallLast = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+		out.fallPixels = 0;
+		for (let i = 0; i < fallFirst.length; i += 4) {
+			if (fallFirst[i] !== fallLast[i] || fallFirst[i + 1] !== fallLast[i + 1] || fallFirst[i + 2] !== fallLast[i + 2]) out.fallPixels++;
+		}
+		// The picture for a human look: the body of the dead castaway in the middle of the map.
+		r.setZoom(4);
+		r.centerOnAgent(world.agent.x, world.agent.y);
+		r.draw(0, null);
+		c.id = 'by-death-scene';
+		// The log names the cause of the death in one sentence.
+		const T = Beyond.i18n.make({ t: (k, v) => window.t(k, v) });
+		out.deathSentence = Beyond.robinsonLog.factText(T, { kind: 'death', type: 'sharks' });
 		r.destroy();
 		return JSON.stringify(out);
 	}`, script.initial).Str()
@@ -2317,9 +2347,12 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 			Blue int `json:"blue"`
 			Land int `json:"land"`
 		} `json:"coast"`
-		ShoreTiles int  `json:"shoreTiles"`
-		Reduced    bool `json:"reduced"`
-		SprayMoved int  `json:"sprayMoved"`
+		ShoreTiles int    `json:"shoreTiles"`
+		Reduced    bool   `json:"reduced"`
+		SprayMoved int    `json:"sprayMoved"`
+		CorpsePx   int    `json:"corpsePixels"`
+		FallPx     int    `json:"fallPixels"`
+		DeathText  string `json:"deathSentence"`
 	}
 	if err := json.Unmarshal([]byte(mapJSON), &mapState); err != nil {
 		t.Fatalf("Robinson: the state of the renderer is not readable: %v (%s)", err, mapJSON)
@@ -2385,6 +2418,33 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	if !mapState.Reduced && mapState.SprayMoved < 200 {
 		t.Fatalf("Robinson: the spray at the shore does not move (%d pixels)", mapState.SprayMoved)
 	}
+	if mapState.CorpsePx < 40 {
+		t.Fatalf("Robinson: the body of the dead castaway is not drawn (%d pixels)", mapState.CorpsePx)
+	}
+	if mapState.FallPx < 40 {
+		t.Fatalf("Robinson: the fall of the dead castaway does not move (%d pixels)", mapState.FallPx)
+	}
+	if mapState.DeathText != word("desktop.beyond_death_sharks") {
+		t.Fatalf("Robinson: the log says %q about the death, want %q", mapState.DeathText, word("desktop.beyond_death_sharks"))
+	}
+	// The map with the body of the dead castaway: a picture for a human look. The canvas of the
+	// scene covers the view, so it goes away before the pointer moves over the map again.
+	if b.shotDir != "" {
+		el, err := b.page.Element("#by-death-scene")
+		if err != nil {
+			t.Fatalf("Robinson: the canvas of the dead castaway: %v", err)
+		}
+		shot, err := el.Screenshot(proto.PageCaptureScreenshotFormatPng, 100)
+		if err != nil {
+			t.Fatalf("Robinson: the picture of the dead castaway: %v", err)
+		}
+		file := filepath.Join(b.shotDir, "beyond-robinson-death.png")
+		if err := os.WriteFile(file, shot, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		t.Logf("screenshot %s", file)
+	}
+	page.MustEval(`()=>{const c=document.getElementById('by-death-scene');if(c)c.remove();}`)
 
 	// ---- 4c. The map in the view: the tooltip, the wheel, the drag and the double click ----
 	// The run is over and the island is at rest: the figure stands on its last tile and nothing moves.

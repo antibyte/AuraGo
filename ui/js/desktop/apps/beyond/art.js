@@ -30,6 +30,14 @@
     const TERRAIN_FRAMES = 9;
     // The six frames of the foam that breaks on the shore (the sheet "spray").
     const SPRAY_FRAMES = 6;
+    // The four frames of the collapse and the eight bodies of the dead castaway.
+    const DEATH_FRAMES = 4;
+    const CORPSE_FRAMES = 8;
+    // The four frames of the blood that spreads where he fell.
+    const BLOOD_FRAMES = 4;
+    // The body of every cause of death (internal/beyond/robinson/death.go): cold, sharks, fire, poison,
+    // hunger, thirst, heat and rum.
+    const CORPSE = Object.freeze({ cold: 0, sharks: 1, fire: 2, poison: 3, hunger: 4, thirst: 5, heat: 6, rum: 7 });
 
     let atlas = null;
     let loading = null;
@@ -120,6 +128,7 @@
         BASE: BASE, OBJECT: OBJECT, CRAFTED: CRAFTED, SALVAGE: SALVAGE, WRECK: WRECK, BUILD: BUILD, DECO: DECO,
         ACTION: ACTION, AGENT_ROW: AGENT_ROW,
         AGENT_COL: AGENT_COL, FIRE_FRAMES: FIRE_FRAMES, TERRAIN_FRAMES: TERRAIN_FRAMES, SPRAY_FRAMES: SPRAY_FRAMES,
+        DEATH_FRAMES: DEATH_FRAMES, CORPSE_FRAMES: CORPSE_FRAMES, BLOOD_FRAMES: BLOOD_FRAMES, CORPSE: CORPSE,
         load: load, sheet: sheet, frame: frame, drawSprite: drawSprite, drawCell: drawCell,
         agentFrame: agentFrame, ready: function () {
             return atlas !== null;

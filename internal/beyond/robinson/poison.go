@@ -66,7 +66,7 @@ func (w *World) digest(o *Object) {
 	switch {
 	case o.Poison:
 		w.setStatus(StatusPoisoned, PoisonMinutes)
-		v.Health = clampVital(v.Health - PoisonHealth)
+		w.harm(PoisonHealth, DeathPoison)
 		v.Thirst = clampVital(v.Thirst - PoisonThirst)
 		w.react(ReactionPoisoned)
 	case w.makesSick(o):

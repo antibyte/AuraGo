@@ -1,0 +1,8 @@
+Use case: stylized-concept
+Asset type: 2D game sprite sheet of a cartoon castaway collapsing, seen from directly above and slightly in front
+Primary request: a 2x2 grid of four frames of one cartoon castaway collapsing and falling to the ground, chibi cartoon game art with bold dark outlines and flat colors, the four frames in the order of one animation cycle.
+Grid: exactly 2 columns and 2 rows, 4 equal square cells, one frame in each cell, wide empty gutters between the frames, no borders, no frame, no labels, no text, no numbers.
+Row 1, left to right: frame 1 - the castaway stands upright and looks down at himself; frame 2 - he staggers, his knees buckle and his arms fly up.
+Row 2, left to right: frame 3 - he tips over sideways, his body tilted in the fall; frame 4 - he lies on the ground, still, seen from above.
+Background: none. Every frame is transparent except for the castaway.
+Constraints: the four frames show the same castaway in the same clothes (dark messy hair, dirty white tank top, brown loincloth, bandaged wrists) at the same scale and in the same place of the cell; the view stays the same in all four frames; no ground, no grass, no sand, no water, no blood and no shadow cast from outside.

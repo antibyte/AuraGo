@@ -616,10 +616,23 @@
             };
         }
 
-        function drawAgent(a, anim) {
+        function drawAgent(a, anim, now) {
             const st = agentState(a, anim);
             const cx = st.cx;
             const by = st.by;
+            // The fall: while the castaway goes down, the frames of the collapse are shown.
+            const death = core.isObj(anim) && core.isObj(anim.death) ? anim.death : null;
+            if (death) {
+                const frame = Math.min(art.DEATH_FRAMES - 1, Math.max(0, Math.floor(death.p * art.DEATH_FRAMES)));
+                art.drawSprite(ctx, 'death', frame, px(death.x), py(death.y), AGENT_SIZE * r.tile);
+                return;
+            }
+            // The corpse: the body of the cause that killed him, with the blood around it.
+            const w = r.world;
+            if (w && w.agent && w.agent.dead) {
+                drawCorpse(w.agent, anim, now);
+                return;
+            }
             // Shadow.
             ctx.fillStyle = 'rgba(0,0,0,0.28)';
             ctx.beginPath();
@@ -641,6 +654,31 @@
                 ctx.fillStyle = '#3a6ea5';
                 ctx.fillRect(cx - r.tile * 0.28, by - r.tile * 0.75, r.tile * 0.56, r.tile * 0.7);
             }
+        }
+
+        // The dead castaway: the body that lies where he fell.
+        function drawCorpse(a, anim, now) {
+            const cause = typeof a.cause === 'string' ? a.cause : '';
+            const frame = Object.prototype.hasOwnProperty.call(art.CORPSE, cause) ? art.CORPSE[cause] : 0;
+            const cx = px(a.x);
+            const by = py(a.y);
+            drawBlood(anim, now, cx, by);
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath();
+            ctx.ellipse(cx, by - r.tile * 0.08, r.tile * 0.5, r.tile * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            art.drawSprite(ctx, 'corpse', frame, cx, by, AGENT_SIZE * r.tile);
+        }
+
+        // The blood where he fell: it spreads while he goes down and dries up afterwards. The pool is
+        // wider than the body, so that it shows around him.
+        function drawBlood(anim, now, cx, by) {
+            const at = core.isObj(anim) ? Number(anim.deathAt) || 0 : 0;
+            const age = at > 0 ? Math.max(0, (now - at) / 1000) : 99;
+            const frame = Math.min(art.BLOOD_FRAMES - 1, Math.floor(age / 0.32));
+            ctx.globalAlpha = core.clamp(1 - Math.max(0, age - 0.8) * 0.07, 0.55, 1);
+            art.drawSprite(ctx, 'blood', frame, cx, by + r.tile * 0.12, r.tile * 2.3);
+            ctx.globalAlpha = 1;
         }
 
         function drawWater(now, still) {
@@ -838,6 +876,20 @@
 
         function agentBox(a, anim) {
             const st = agentState(a, anim);
+            const w = r.world;
+            // The fall and the corpse have their own place on the ground.
+            const death = core.isObj(anim) && core.isObj(anim.death) ? anim.death : null;
+            if (death) {
+                const frame = Math.min(art.DEATH_FRAMES - 1, Math.max(0, Math.floor(death.p * art.DEATH_FRAMES)));
+                return spriteBox('death', frame, px(death.x), py(death.y), AGENT_SIZE * r.tile) ||
+                    { x: px(death.x) - r.tile * 0.4, y: py(death.y) - r.tile * 0.6, w: r.tile * 0.8, h: r.tile * 0.6 };
+            }
+            if (w && w.agent && w.agent.dead) {
+                const cause = typeof w.agent.cause === 'string' ? w.agent.cause : '';
+                const frame = Object.prototype.hasOwnProperty.call(art.CORPSE, cause) ? art.CORPSE[cause] : 0;
+                return spriteBox('corpse', frame, px(w.agent.x), py(w.agent.y), AGENT_SIZE * r.tile) ||
+                    { x: px(w.agent.x) - r.tile * 0.4, y: py(w.agent.y) - r.tile * 0.5, w: r.tile * 0.8, h: r.tile * 0.5 };
+            }
             if (st.action && Object.prototype.hasOwnProperty.call(art.ACTION, st.action)) {
                 const box = spriteBox('agent-actions', art.ACTION[st.action], st.cx, st.by, AGENT_SIZE * r.tile);
                 if (box) return box;
@@ -981,7 +1033,7 @@
                 } else if (it.kind === 5) {
                     // The fins are already painted under everything else.
                 } else {
-                    drawAgent(it.ref, a);
+                    drawAgent(it.ref, a, now);
                 }
             }
 

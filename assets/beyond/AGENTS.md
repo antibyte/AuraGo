@@ -14,8 +14,9 @@ Original sprite sheets, emblem and icon for the Beyond Desktop app. Every pictur
 
 ## Local Contracts
 
-- Sheet ids and their order are fixed: `agent`, `agent-actions`, `objects`, `crafted`, `salvage`, `wreck`, `fire`, `builds`, `deco`, `terrain`, `spray`, `logo`, `icon`, `stuhkreis-bg`. Adding a sheet means extending `SHEETS` and `SPECS`, the frame tables of `art.js` and the `want` list of `TestBeyondSpriteTables`, and re-running the import.
-- The grid of a sheet is part of its contract: `salvage` holds the eight things of the wreck (4×2), `wreck` the wreck, the shark and its fin (3×1), `builds` the four structures of the island (2×2), `terrain` the nine grounds of the island (3×3: deep water, shallow water, sand, grass, jungle, rock, cliff, spring, mountain) and `spray` the six frames of the foam that breaks on the shore (3×2). A new sprite in one of them needs a new grid and a regenerated sheet, not a stretched cell.
+- Sheet ids and their order are fixed: `agent`, `agent-actions`, `objects`, `crafted`, `salvage`, `wreck`, `fire`, `builds`, `deco`, `terrain`, `spray`, `death`, `corpse`, `blood`, `logo`, `icon`, `stuhkreis-bg`. Adding a sheet means extending `SHEETS` and `SPECS`, the frame tables of `art.js` and the `want` list of `TestBeyondSpriteTables`, and re-running the import.
+- The grid of a sheet is part of its contract: `salvage` holds the eight things of the wreck (4×2), `wreck` the wreck, the shark and its fin (3×1), `builds` the four structures of the island (2×2), `terrain` the nine grounds of the island (3×3: deep water, shallow water, sand, grass, jungle, rock, cliff, spring, mountain), `spray` the six frames of the foam that breaks on the shore (3×2), `death` the four frames of the collapse (2×2), `corpse` the eight bodies of the dead castaway, one for every cause of death (4×2: cold, sharks, fire, poison, hunger, thirst, heat, rum) and `blood` the four frames of the blood that spreads where he fell (2×2: a small pool, a wider one, the widest with a bright edge, the same wide pool dried up). A new sprite in one of them needs a new grid and a regenerated sheet, not a stretched cell.
+- A sheet that shows the castaway himself is a variation of the `agent` sheet and is generated with it as a reference image; the reference is passed to the Codex CLI with `-i`, the instruction goes in through stdin. The bodies of `corpse` have an order of their own (cold, sharks, fire, poison, hunger, thirst, heat, rum) and `art.js` maps every cause of death to its body by name, so a new cause needs its own cell and its own entry in that table.
 - The import finds the grid itself: a transparent sheet is split at the empty gutters between its sprites, every cell is cropped to its content and scaled into the target cell. A sheet that breaks its contract — no real transparency, the wrong number of sprites, an empty cell, a size over its byte cap — fails the import so that it can be regenerated with an adjusted prompt. A failed import never writes a half-finished pack.
 - Raw PNGs stay outside the repository (`tmp/`). Only the WebP pack, the catalog, the prompts, the atlas and the provenance are committed.
 - Total budget: 1.5 MB for all `ui/img/beyond/*.webp`; each sheet has its own cap and the encoder steps its quality down to the sheet's floor to reach it.
@@ -32,6 +33,8 @@ Original sprite sheets, emblem and icon for the Beyond Desktop app. Every pictur
   py -3.13 scripts/build_beyond_art.py --write
   py -3.13 scripts/build_beyond_art.py --check
   ```
+
+- A sheet that is a variation of another one is generated with the picture of the other as a reference: `codex exec -i <reference.png>` takes the image, the instruction goes in through stdin because the option of the image swallows what follows it. The reference is a PNG; a WebP is not accepted by the CLI.
 
 - A sprite that a generator drew with a background instead of transparency fails the import; regenerate with a stronger transparency prompt rather than loosening `MIN_TRANSPARENT`.
 - A sheet whose grid is wrong fails with the number of bands it found; adjust the prompt (spacing, count) and regenerate.

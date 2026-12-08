@@ -457,7 +457,8 @@ func TestBeyondSpriteTables(t *testing.T) {
 	}
 	want := map[string]int{
 		"agent": 16, "agent-actions": 6, "objects": 12, "crafted": 6, "salvage": 8, "wreck": 3, "fire": 4,
-		"builds": 4, "deco": 6, "terrain": 9, "spray": 6, "logo": 1, "icon": 1, "stuhkreis-bg": 1,
+		"builds": 4, "deco": 6, "terrain": 9, "spray": 6, "death": 4, "corpse": 8, "blood": 4,
+		"logo": 1, "icon": 1, "stuhkreis-bg": 1,
 	}
 	if len(atlas.Sheets) != len(want) {
 		t.Errorf("the atlas has %d sheets, want %d", len(atlas.Sheets), len(want))
@@ -524,6 +525,21 @@ func TestBeyondSpriteTables(t *testing.T) {
 	}
 	if !strings.Contains(art, "const SPRAY_FRAMES = "+strconv.Itoa(want["spray"])+";") {
 		t.Errorf("SPRAY_FRAMES must be %d", want["spray"])
+	}
+	if !strings.Contains(art, "const DEATH_FRAMES = "+strconv.Itoa(want["death"])+";") {
+		t.Errorf("DEATH_FRAMES must be %d", want["death"])
+	}
+	if !strings.Contains(art, "const CORPSE_FRAMES = "+strconv.Itoa(want["corpse"])+";") {
+		t.Errorf("CORPSE_FRAMES must be %d", want["corpse"])
+	}
+	if !strings.Contains(art, "const BLOOD_FRAMES = "+strconv.Itoa(want["blood"])+";") {
+		t.Errorf("BLOOD_FRAMES must be %d", want["blood"])
+	}
+	// Every cause of death has its own body.
+	for _, cause := range robinson.DeathCauses {
+		if !strings.Contains(art, cause+":") {
+			t.Errorf("the cause of death %s has no body", cause)
+		}
 	}
 	for _, kind := range []string{"palm", "bush", "boulder", "grass", "log", "flowers"} {
 		if _, ok := beyondRegPairs(t, art, "DECO")[kind]; !ok {

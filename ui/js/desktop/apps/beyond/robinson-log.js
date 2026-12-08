@@ -36,6 +36,9 @@
                 return T.t('desktop.beyond_fact_temperature', { level: (n > 0 ? '+' : '') + String(n) });
             case 'reaction':
                 return T.pick('desktop.beyond_reaction_', f.type);
+            case 'death':
+                // The cause of the death of the agent (internal/beyond/robinson/death.go).
+                return T.pick('desktop.beyond_death_', f.type);
             default:
                 return '';
         }

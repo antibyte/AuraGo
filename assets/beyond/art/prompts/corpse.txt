@@ -1,0 +1,8 @@
+Use case: stylized-concept
+Asset type: 2D game sprite sheet of eight dead castaways on the ground, seen from directly above
+Primary request: a 4x2 grid of eight cells, each with one cartoon castaway lying dead on the ground in the same pose, one cell per cause of death, chibi cartoon game art with bold dark outlines and flat colors.
+Grid: exactly 4 columns and 2 rows, 8 equal square cells, one body in each cell, wide empty gutters between the cells, no borders, no frame, no labels, no text, no numbers.
+Row 1, left to right: cell 1 - a body stiff with cold, blue lips and pale skin; cell 2 - a body torn and bleeding, wounds on his side; cell 3 - a body burnt black, his clothes singed; cell 4 - a body poisoned, a greenish face and green at the mouth.
+Row 2, left to right: cell 5 - a body wasted by hunger, thin arms and legs; cell 6 - a body wasted by thirst, dry cracked lips and sunken cheeks; cell 7 - a body beaten by the sun, red burnt skin; cell 8 - a body drunk, flushed face and collapsed posture.
+Background: none. Every cell is transparent except for the body.
+Constraints: every body is the same castaway in the same clothes (dark messy hair, dirty white tank top, brown loincloth, bandaged wrists) and in exactly the same lying pose as the reference image; only the state of the body differs from cell to cell; the view and the scale are the same in all eight cells; no ground, no grass, no sand, no water, no blood pool and no shadow cast from outside.

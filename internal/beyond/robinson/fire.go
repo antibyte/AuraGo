@@ -137,7 +137,7 @@ func (w *World) burnTiles(minutes int) {
 	}
 	for _, f := range current {
 		if w.Agent.X == f.X && w.Agent.Y == f.Y {
-			w.Agent.Vitals.Health = clampVital(w.Agent.Vitals.Health - BurnHealth)
+			w.harm(BurnHealth, DeathFire)
 			w.react(ReactionBurned)
 		}
 		if !rain && w.igniteAround(f.X, f.Y, weather.Wind, 1) {
