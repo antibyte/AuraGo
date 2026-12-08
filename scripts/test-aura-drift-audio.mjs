@@ -26,10 +26,11 @@ export const AUDIO_GROUPS = [
     'weapon.oil', 'weapon.mine_drop', 'weapon.emp_charge', 'weapon.emp_pulse', 'weapon.rocket_fire', 'weapon.rocket_lock', 'weapon.mg', 'weapon.shield_on', 'weapon.shield_hit',
     'weapon.duck_launch', 'weapon.duck_quack', 'weapon.rail_charge', 'weapon.rail_fire', 'weapon.flame_loop', 'weapon.frost_throw', 'weapon.frost_burst', 'weapon.horn_blast',
     'weapon.hole_loop', 'weapon.disco_on', 'weapon.glove', 'weapon.harpoon_fire', 'weapon.harpoon_clank', 'weapon.cow_launch', 'weapon.cow_land', 'weapon.cloak_on', 'weapon.overdrive_on',
+    'weapon.banana_drop', 'weapon.banana_slip', 'weapon.trampoline_drop', 'weapon.trampoline_boing', 'weapon.anvil_drop', 'weapon.anvil_clang', 'weapon.shrink_fire', 'weapon.shrink_hit',
     'sting.perfect', 'sting.pancake', 'sting.strike', 'sting.slingshot', 'sting.moo', 'sting.trick', 'turbo.1', 'turbo.2', 'turbo.3', 'turbo.tick', 'pad.boost', 'ramp.launch',
     'land.soft', 'land.hard', 'roulette.tick', 'roulette.done', 'bomb.tick', 'bomb.blast', 'jingle.softeis', ...CARS.map(id => `horn.${id}`), 'ufo.beam',
     'ui.count', 'ui.go', 'ui.lap', 'ui.bank', 'whoosh', 'stinger.final_lap', 'stinger.disco', 'fanfare.win', 'fanfare.podium', 'fanfare.lose',
-    'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector',
+    'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector', 'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
     'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift'
 ];
 const LIMITS = { sfx: 4 * 1024 * 1024, engine: 1.5 * 1024 * 1024, music: 10 * 1024 * 1024, manifest: 128 * 1024 };
@@ -282,8 +283,9 @@ await checkMusicRuntime();
         'spider_cross', 'spider_hit', 'spider_leg', 'spider_ambient', 'spider_web', 'spider_web_snap', 'zombie_hit', 'zombie_groan',
         'shield_block', 'rocket_lock', 'emp_charge', 'emp_pulse', 'emp_hit', 'rail_charge', 'rail_fire', 'flame_start', 'flame_end', 'flame_hit', 'toast', 'frost_throw', 'frost_burst', 'horn', 'hole_open', 'hole_close',
         'disco_on', 'disco_off', 'glove', 'harpoon_fire', 'harpoon_attach', 'harpoon_break', 'cow_launch', 'cow_land', 'duck_launch', 'duck_hit', 'cloak_on', 'cloak_off', 'overdrive_on', 'overdrive_off',
+        'banana_slip', 'trampoline_bounce', 'anvil_land', 'shrink_hit', 'clean_lap', 'hit_streak',
         'elimination_warn', 'eliminated', 'bomb_given', 'bomb_pass', 'bomb_tick', 'bomb_blast', 'clock', 'sweeper', 'weather'];
-    const WEAPONS = ['oil', 'gnome_mine', 'emp', 'rocket', 'mg', 'shield', 'ducks', 'railgun', 'flamethrower', 'frost', 'air_horn', 'black_hole', 'disco', 'glove', 'harpoon', 'cow', 'cloak', 'overdrive'];
+    const WEAPONS = ['oil', 'gnome_mine', 'emp', 'rocket', 'mg', 'shield', 'ducks', 'railgun', 'flamethrower', 'frost', 'air_horn', 'black_hole', 'disco', 'glove', 'harpoon', 'cow', 'cloak', 'overdrive', 'banana', 'trampoline', 'anvil', 'shrink_ray'];
     const param = (v = 0) => ({ value: v, setValueAtTime() { return this; }, linearRampToValueAtTime() { return this; }, exponentialRampToValueAtTime() { return this; }, setTargetAtTime() { return this; }, cancelScheduledValues() { return this; } });
     class FakeNode {
         constructor() { for (const k of ['gain', 'frequency', 'detune', 'Q', 'pan', 'playbackRate', 'threshold', 'knee', 'ratio', 'attack', 'release', 'delayTime']) this[k] = param(k === 'playbackRate' ? 1 : 0); this.type = 'x'; }

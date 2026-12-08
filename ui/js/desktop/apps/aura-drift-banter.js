@@ -254,10 +254,15 @@
                 break;
             case 'stink_hit':
             case 'sticky_stick':
+            case 'banana_slip':
+            case 'shrink_hit':
                 if (evt.car === 0) {
                     const by = aiDriver(race, evt.by);
                     if (by) say('hit', by.id, driverKey(by, 'got_you'));
                 }
+                break;
+            case 'clean_lap':
+                if (evt.car === 0) say('bonus', 'marshal', marshalKey(MARSHAL_BONUS), solo);
                 break;
             case 'siphon':
                 if (evt.target === 0 && !evt.blocked && evt.taken > 0) {

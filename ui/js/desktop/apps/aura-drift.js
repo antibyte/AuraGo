@@ -324,6 +324,14 @@
                 AD.saveSettings(settings, readonly);
                 showcaseNow(spec);
             },
+            onShowcaseOrbit(delta) {
+                if (typeof renderer.orbitShowcase === 'function') renderer.orbitShowcase(delta);
+            },
+            onShowcaseHonk() {
+                audio.unlock();
+                if (typeof audio.horn === 'function') audio.horn();
+                if (typeof renderer.honkShowcase === 'function') renderer.honkShowcase();
+            },
             onCamera() {
                 settings.camera = camera.cycle();
                 AD.saveSettings(settings, readonly);
@@ -656,7 +664,7 @@
             renderer.render(race, lastPose, dt, reducedMotion);
             updateTrackPhoto();
             if (!hudBroken && playing() && !resultsShown) {
-                try { hud.render(race, dt, settings, lastPose); }
+                try { hud.render(race, dt, settings, lastPose, { is2D: renderer.kind !== 'three', lookBack: !!(lastPose && lastPose.lookBack) }); }
                 catch (error) { hudFailed(error); }
             }
             else clearHud();
@@ -718,7 +726,10 @@
                 }
                 if (race.state === 'finished' && race.cars[0].isPlayer) finishRace();
             }
-            lastPose = camera.update(race, dt, { reduced: reducedMotion, paused: paused || frozen, lowZoom: !!quality.lowZoom });
+            lastPose = camera.update(race, dt, {
+                reduced: reducedMotion, paused: paused || frozen, lowZoom: !!quality.lowZoom,
+                lookBack: playing() && !paused && !frozen && (pressed.has('KeyQ') || pressed.has('KeyB'))
+            });
             /* The graphics tier can change mid-race. Applying it reallocates the drawing buffer
                and rebuilds the composer, which empties the canvas: that has to happen before the
                render. Painted after the change, the browser composites the empty buffer and the
@@ -735,7 +746,7 @@
             }
             advanceResults(dt);
             if (!hudBroken && playing() && !paused && !resultsShown) {
-                try { hud.render(race, dt, settings, lastPose); }
+                try { hud.render(race, dt, settings, lastPose, { is2D: renderer.kind !== 'three', lookBack: !!(lastPose && lastPose.lookBack) }); }
                 catch (error) { hudFailed(error); }
             }
             else clearHud();

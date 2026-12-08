@@ -215,6 +215,16 @@ for (const dir of [1, -1]) {
     calm.trigger('slowmo');
     check('reduced motion forces time scale 1', calm.scale(0.02) === 0.02);
 }
+{
+    const race = freshRace(manifests[0]);
+    const cam = AD.createChaseCamera({ mode: 'chase' });
+    settledPose(cam, race, true);
+    const fwdPose = cam.update(race, 1 / 60, { reduced: true, lookBack: false });
+    const rearPose = cam.update(race, 1 / 60, { reduced: true, lookBack: true });
+    check('lookBack flips camera pose heading by ~180 deg',
+        rearPose.lookBack === true && !fwdPose.lookBack &&
+        Math.abs(AD.wrapAngle(rearPose.heading - fwdPose.heading - Math.PI)) < 0.05);
+}
 
 if (failures.length) {
     console.log('\n' + failures.length + ' failure(s):');

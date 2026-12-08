@@ -370,7 +370,7 @@
         /* The recovery below resets stuckTime every 0.5 s, so the marshal needs
            its own continuous count (the original 4 s rule could never fire). */
         ai.pinnedTime = pinned ? (ai.pinnedTime || 0) + AD.STEP : 0;
-        if (ai.pinnedTime > 4) AD.respawnCar(race, car);
+        if (ai.pinnedTime > 2.6) AD.respawnCar(race, car);
         else if (ai.stuckTime > 0.5 && ai.recover <= 0) {
             ai.recover = 1.1;
             ai.stuckTime = 0;

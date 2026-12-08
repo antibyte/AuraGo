@@ -19,10 +19,11 @@
         'weapon.oil', 'weapon.mine_drop', 'weapon.emp_charge', 'weapon.emp_pulse', 'weapon.rocket_fire', 'weapon.rocket_lock', 'weapon.mg', 'weapon.shield_on', 'weapon.shield_hit',
         'weapon.duck_launch', 'weapon.duck_quack', 'weapon.rail_charge', 'weapon.rail_fire', 'weapon.flame_loop', 'weapon.frost_throw', 'weapon.frost_burst', 'weapon.horn_blast',
         'weapon.hole_loop', 'weapon.disco_on', 'weapon.glove', 'weapon.harpoon_fire', 'weapon.harpoon_clank', 'weapon.cow_launch', 'weapon.cow_land', 'weapon.cloak_on', 'weapon.overdrive_on',
+        'weapon.banana_drop', 'weapon.banana_slip', 'weapon.trampoline_drop', 'weapon.trampoline_boing', 'weapon.anvil_drop', 'weapon.anvil_clang', 'weapon.shrink_fire', 'weapon.shrink_hit',
         'sting.perfect', 'sting.pancake', 'sting.strike', 'sting.slingshot', 'sting.moo', 'sting.trick', 'turbo.1', 'turbo.2', 'turbo.3', 'turbo.tick', 'pad.boost', 'ramp.launch',
         'land.soft', 'land.hard', 'roulette.tick', 'roulette.done', 'bomb.tick', 'bomb.blast', 'jingle.softeis', 'horn.<carId>', 'ufo.beam',
         'ui.count', 'ui.go', 'ui.lap', 'ui.bank', 'whoosh', 'stinger.final_lap', 'stinger.disco', 'fanfare.win', 'fanfare.podium', 'fanfare.lose',
-        'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector',
+        'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector', 'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
         'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift'
     ];
 
@@ -32,6 +33,7 @@
         'turbo.1', 'turbo.2', 'turbo.3', 'turbo.tick', 'pad.boost', 'ramp.launch', 'land.soft', 'land.hard', 'whoosh', 'tyre.squeal', 'scrape.metal',
         'sting.perfect', 'sting.trick', 'sting.slingshot', 'prop.hay', 'prop.cone', 'prop.barrel', 'prop.tyres',
         'sting.near_miss', 'sting.style_bank', 'sting.drift_link', 'sting.cloak', 'sting.sector',
+        'sting.hit_confirm', 'sting.clean_lap', 'sting.hit_streak',
         'spider.cross', 'spider.hit', 'spider.leg', 'spider.ambient', 'spider.web_shoot', 'spider.web_snap',
         'weather.thunder', 'weather.gust', 'weather.splash', 'weather.shift'
     ];
@@ -44,7 +46,8 @@
         glove: 'weapon.glove', harpoon: 'weapon.harpoon_fire', cow: 'weapon.cow_launch', cloak: 'weapon.cloak_on', overdrive: 'weapon.overdrive_on',
         popcorn: 'weapon.glove', bubblegum: 'weapon.oil',
         /* The three mean ones reuse bank groups: a hiss for the lob, a suction sweep for the hose, a zip for the bomb. */
-        stink_bomb: 'weapon.frost_throw', nitro_thief: 'weapon.cloak_on', sticky_bomb: 'weapon.harpoon_fire'
+        stink_bomb: 'weapon.frost_throw', nitro_thief: 'weapon.cloak_on', sticky_bomb: 'weapon.harpoon_fire',
+        banana: 'weapon.banana_drop', trampoline: 'weapon.trampoline_drop', anvil: 'weapon.anvil_drop', shrink_ray: 'weapon.shrink_fire'
     };
     const PROP_GROUP = { hay: 'prop.hay', cone: 'prop.cone', barrel: 'prop.barrel', tyre: 'prop.tyres' };
     const REVERB = { harbour: 0.34, industry: 0.30, metro: 0.26, glacier: 0.22, alpine: 0.16, forest: 0.12, salt: 0.06, desert: 0.06 };
@@ -384,8 +387,15 @@
                 case 'weapon_end': stopWorldLoop('flame' + evt.car); break;
                 case 'hit':
                     P(evt.heavy ? 'explosion.big' : 'explosion.small', sp);
+                    if (evt.by === 0 && evt.car !== 0) P('sting.hit_confirm', CENTER, { gain: 0.75 });
                     if (sp && sp.gain > 0.3) duck(6, 0.4);
                     break;
+                case 'banana_slip': P('weapon.banana_slip', evt.car === 0 ? CENTER : sp); break;
+                case 'trampoline_bounce': P('weapon.trampoline_boing', evt.car === 0 ? CENTER : sp); break;
+                case 'anvil_land': P('weapon.anvil_clang', sp); if (sp && sp.gain > 0.3) duck(6, 0.4); break;
+                case 'shrink_hit': P('weapon.shrink_hit', evt.car === 0 ? CENTER : sp); break;
+                case 'clean_lap': if (evt.car === 0) P('sting.clean_lap', CENTER, { gain: 0.85 }); break;
+                case 'hit_streak': if (evt.car === 0) P('sting.hit_streak', CENTER, { rate: 1 + Math.min(4, (evt.streak || 2) - 2) * 0.06, gain: 0.85 }); break;
                 case 'shield': if (fresh('shield_on' + evt.car, 0.12)) P('weapon.shield_on', sp); break;
                 case 'shield_block': P('weapon.shield_hit', sp); break;
                 case 'rocket_lock': if (evt.car === 0 || evt.target === 0) P('weapon.rocket_lock', CENTER); break;

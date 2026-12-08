@@ -424,7 +424,7 @@
             const rim = new T.DirectionalLight(new T.Color(l.sun).lerp(new T.Color(0x9ab8ff), 0.6), 2.2);
             sc.add(rim);
             sc.add(new T.HemisphereLight(new T.Color(l.hemiSky), new T.Color(l.hemiGround), l.night ? 0.8 : 0.45));
-            show = { scene: sc, cam: cam, key: key, rim: rim, stage: stage, rig: null, blob: null, blobTex: null, props: [], angle: -0.6, tpl: null, look: l };
+            show = { scene: sc, cam: cam, key: key, rim: rim, stage: stage, ring: ring, rig: null, blob: null, blobTex: null, props: [], angle: -0.6, hold: 0, honk: 0, tpl: null, look: l };
             if (showEnvKey !== showCfg.biomeId) {
                 if (showEnv) showEnv.dispose();
                 showEnv = buildEnv(l, glq.envSize, showCfg.biomeId);
@@ -485,7 +485,9 @@
         function drawShowcase(dt, reduced) {
             if (!show) buildShow();
             refreshShowcase(false);
-            if (!reduced) show.angle += dt * 0.25;
+            if (show.hold > 0) show.hold = Math.max(0, show.hold - dt);
+            else if (!reduced) show.angle += dt * 0.25;
+            if (show.honk > 0) show.honk = Math.max(0, show.honk - dt);
             const aspect = size.w / size.h;
             const cam = show.cam;
             cam.aspect = aspect;
@@ -499,7 +501,16 @@
             cam.position.set(Math.cos(a) * R * Math.cos(elev), show.centre + R * Math.sin(elev), Math.sin(a) * R * Math.cos(elev));
             cam.lookAt(0, show.centre, 0);
             cam.updateProjectionMatrix();
-            show.rig.update(showCfg.pose ? Object.assign({}, SHOW_VEHICLE, showCfg.pose) : SHOW_VEHICLE, dt, null);
+            const vPose = showCfg.pose ? Object.assign({}, SHOW_VEHICLE, showCfg.pose) : Object.assign({}, SHOW_VEHICLE);
+            if (show.honk > 0 && !reduced) {
+                const k = show.honk / 0.45;
+                vPose.z = Math.abs(Math.sin(k * Math.PI * 2)) * 0.14 * k;
+                vPose.roll = Math.sin(k * Math.PI * 4) * 0.04 * k;
+                if (show.ring && show.ring.material) show.ring.material.emissiveIntensity = 2.2 + 3.2 * k;
+            } else if (show.ring && show.ring.material) {
+                show.ring.material.emissiveIntensity = 2.2;
+            }
+            show.rig.update(vPose, dt, { night: show.look.night || show.honk > 0, reduced: reduced, time: time });
             renderer.toneMappingExposure = 1.0;
             renderer.info.reset();
             renderer.render(show.scene, cam);
@@ -598,6 +609,15 @@
                     refreshShowcase(true);
                 }
             },
+            orbitShowcase(delta) {
+                if (!show) return;
+                show.angle += Number(delta) || 0;
+                show.hold = 2.0;
+            },
+            honkShowcase() {
+                if (!show) return;
+                show.honk = 0.45;
+            },
             showcase(dt, reduced) {
                 if (lost || disposed) return;
                 time += dt;
@@ -686,14 +706,19 @@
                     const skyApi = scene.userData.agdriftSky;
                     if (skyApi && skyApi.setDisco) skyApi.setDisco(discoCount > 0);
                 }
-                if (realPost && evt.type && realPost.impulse && evt.car === 0) {
-                    if (evt.type === 'boost_pad') realPost.impulse('boost', 1);
-                    else if (evt.type === 'turbo_burst') { realPost.impulse('boost', 1); realPost.impulse('impact', 0.18); }
-                    else if (evt.type === 'overdrive_on') { realPost.impulse('boost', 0.9); realPost.impulse('impact', 0.25); }
-                    else if (evt.type === 'near_miss') realPost.impulse('impact', 0.22);
-                    else if (evt.type === 'landing' && evt.quality === 'crash') realPost.impulse('impact', 1);
-                    else if (evt.type === 'hit') realPost.impulse('impact', evt.heavy ? 1 : 0.5);
-                    else if ((evt.type === 'wall_hit' || evt.type === 'car_hit') && evt.heavy) realPost.impulse('impact', 0.55);
+                if (realPost && evt.type && realPost.impulse) {
+                    if (evt.car === 0) {
+                        if (evt.type === 'boost_pad' || evt.type === 'trampoline_bounce') realPost.impulse('boost', 1);
+                        else if (evt.type === 'turbo_burst') { realPost.impulse('boost', 1); realPost.impulse('impact', 0.18); }
+                        else if (evt.type === 'overdrive_on') { realPost.impulse('boost', 0.9); realPost.impulse('impact', 0.25); }
+                        else if (evt.type === 'near_miss') realPost.impulse('impact', 0.22);
+                        else if (evt.type === 'landing' && evt.quality === 'crash') realPost.impulse('impact', 1);
+                        else if (evt.type === 'hit' || evt.type === 'shrink_hit') realPost.impulse('impact', evt.heavy ? 1 : 0.55);
+                        else if ((evt.type === 'wall_hit' || evt.type === 'car_hit') && evt.heavy) realPost.impulse('impact', 0.55);
+                    } else if (evt.type === 'anvil_land' && lastPose) {
+                        const d = Math.hypot(evt.x - lastPose.simX, evt.y - lastPose.simY);
+                        if (d < 45) realPost.impulse('impact', 0.65 * (1 - d / 45));
+                    }
                 }
             },
             emit(r, dt) { if (fx && fx.emit) fx.emit(r, dt); },

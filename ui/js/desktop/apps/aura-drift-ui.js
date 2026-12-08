@@ -46,7 +46,7 @@
         ['steer', '← → / A D'], ['throttle', '↑ / W'], ['brake_reverse', '↓ / S'],
         ['handbrake', 'Shift'], ['drift_turbo', 'Shift'], ['nitro', 'E / Ctrl'], ['fire', 'Space'],
         ['air_roll', 'A D'], ['air_flip', 'W S'], ['air_spin', 'Shift + A D'],
-        ['camera', 'C'], ['horn', 'H'], ['rescue', 'T'], ['pause', 'P / Esc'], ['restart', 'R']
+        ['camera', 'C'], ['look_back', 'Q / B'], ['horn', 'H'], ['rescue', 'T'], ['pause', 'P / Esc'], ['restart', 'R']
     ];
 
     AD.createUI = function (root, labels, callbacks, settings, t) {
@@ -318,6 +318,29 @@
             table.appendChild(r);
         }
         pages.controls.appendChild(table);
+        if (AD.WEAPON_IDS && AD.WEAPONS) {
+            pages.controls.appendChild(el('h3', 'agdrift-arsenal-title', L('aura_drift.controls.arsenal_title', 'Weapon Arsenal')));
+            const arsenal = el('div', 'agdrift-arsenal-grid');
+            for (const wid of AD.WEAPON_IDS) {
+                const def = AD.WEAPONS[wid];
+                if (!def) continue;
+                const item = el('div', 'agdrift-arsenal-item');
+                item.style.setProperty('--wcol', def.colour || '#9fd3ff');
+                const icon = el('canvas', 'agdrift-arsenal-icon');
+                icon.width = 48; icon.height = 48;
+                icon.setAttribute('aria-hidden', 'true');
+                try {
+                    const ic = icon.getContext('2d');
+                    if (ic && typeof AD.drawWeaponGlyph === 'function') AD.drawWeaponGlyph(ic, wid, 24, 24, 38, 1);
+                } catch (_) { /* headless stub */ }
+                const info = el('div', 'agdrift-arsenal-info');
+                info.appendChild(el('strong', 'agdrift-arsenal-name', L(def.nameKey)));
+                info.appendChild(el('span', 'agdrift-arsenal-hint', L(def.hintKey)));
+                item.append(icon, info);
+                arsenal.appendChild(item);
+            }
+            pages.controls.appendChild(arsenal);
+        }
 
         /* footer: summary, start, catch-up disclosure (always visible) */
         const foot = el('footer', 'agdrift-foot');
@@ -338,14 +361,40 @@
         foot.appendChild(el('p', 'agdrift-hint agdrift-disclosure', labels.catchup));
         rail.appendChild(foot);
 
-        /* stage: caption over the live garage */
+        /* stage: caption + interactive orbit/honk over the live garage */
         const stage = el('div', 'agdrift-stage');
         const spot = el('div', 'agdrift-spot');
         const spotTitle = el('p', 'agdrift-spot-title');
         const spotSub = el('p', 'agdrift-spot-sub');
         const spotBody = el('p', 'agdrift-spot-body');
         spot.append(spotTitle, spotSub, spotBody);
-        stage.appendChild(spot);
+        const stageHint = el('p', 'agdrift-stage-hint', L('aura_drift.garage.hint'));
+        stage.append(spot, stageHint);
+        let dragId = -1, dragLastX = 0, dragMoved = 0;
+        stage.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            dragId = e.pointerId;
+            dragLastX = e.clientX;
+            dragMoved = 0;
+            stage.classList.add('is-dragging');
+            try { stage.setPointerCapture(e.pointerId); } catch (_) { /* optional */ }
+        });
+        stage.addEventListener('pointermove', e => {
+            if (e.pointerId !== dragId) return;
+            const dx = e.clientX - dragLastX;
+            dragLastX = e.clientX;
+            dragMoved += Math.abs(dx);
+            if (Math.abs(dx) > 0 && typeof callbacks.onShowcaseOrbit === 'function') callbacks.onShowcaseOrbit(-dx * 0.008);
+        });
+        const finishDrag = e => {
+            if (e.pointerId !== dragId) return;
+            const clicked = dragMoved < 6;
+            dragId = -1;
+            stage.classList.remove('is-dragging');
+            if (clicked && typeof callbacks.onShowcaseHonk === 'function') callbacks.onShowcaseHonk();
+        };
+        stage.addEventListener('pointerup', finishDrag);
+        stage.addEventListener('pointercancel', finishDrag);
         menu.append(rail, stage);
 
         /* ---- state -> DOM ------------------------------------------------ */

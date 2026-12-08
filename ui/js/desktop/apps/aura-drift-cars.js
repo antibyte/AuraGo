@@ -320,8 +320,10 @@
         const ghost = !!options.ghost;
         const index = (v.car && v.carIndex !== undefined) ? v.carIndex % AD.CARS.length : 0;
         const sprite = AD.carSprite(index);
-        const len = CAR_LENGTH * scale;
-        const wid = CAR_WIDTH * scale;
+        const shrinkK = v.shrunk > 0 ? 0.58 : 1;
+        const squashW = v.squashed > 0 ? 1.24 : 1;
+        const len = CAR_LENGTH * scale * shrinkK;
+        const wid = CAR_WIDTH * scale * shrinkK * squashW;
         const factor = len / SPRITE_W;
         const speed = Math.max(0, v.vx || 0);
 
@@ -450,6 +452,119 @@
             }
         }
         g.restore();
+    };
+
+    AD.drawWeapons2D = function (c, race, cam, ctx2d) {
+        const { worldToScreen, onScreen, theta, frame } = ctx2d;
+        const k = cam.scale;
+        for (const b of race.beams || []) {
+            if (b.type === 'rail') {
+                const p = worldToScreen(b.x, b.y, cam), q = worldToScreen(b.x2, b.y2, cam);
+                c.strokeStyle = 'rgba(244,114,182,0.9)'; c.lineWidth = Math.max(2, 0.5 * k);
+                c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
+            } else if (b.type === 'tether' || b.type === 'siphon') {
+                const a = race.cars[b.a], d = race.cars[b.b];
+                if (!a || !d) continue;
+                const p = worldToScreen(a.v.x, a.v.y, cam), q = worldToScreen(d.v.x, d.v.y, cam);
+                c.strokeStyle = b.type === 'tether' ? 'rgba(203,213,225,0.9)' : 'rgba(34,211,238,0.9)'; c.lineWidth = Math.max(1.5, 0.25 * k);
+                c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
+            } else if (b.type === 'flame') {
+                const car = race.cars[b.car], v = car && car.v;
+                if (!v) continue;
+                const p = worldToScreen(v.x + Math.cos(v.psi) * 2.4, v.y + Math.sin(v.psi) * 2.4, cam), g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], 6 * k);
+                g.addColorStop(0, 'rgba(255,220,120,0.9)'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g;
+                c.beginPath(); c.arc(p[0], p[1], 6 * k, 0, Math.PI * 2); c.fill();
+            }
+        }
+        for (const sp of (race.features && race.features.spiders) || []) {
+            if (!sp.webs) continue;
+            const p = worldToScreen(sp.x, sp.y, cam);
+            for (const web of Object.values(sp.webs)) {
+                const car = race.cars[web.car];
+                if (!car || car.v.out) continue;
+                const q = worldToScreen(car.v.x, car.v.y, cam);
+                c.strokeStyle = 'rgba(241,245,249,0.92)';
+                c.lineWidth = Math.max(1.5, (0.28 - 0.1 * (web.strain || 0)) * k);
+                c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.stroke();
+                c.strokeStyle = 'rgba(226,232,240,0.6)';
+                c.lineWidth = Math.max(1, 0.12 * k);
+                c.beginPath(); c.moveTo(p[0] + 1.5, p[1] - 1.5); c.lineTo(q[0], q[1]); c.stroke();
+            }
+        }
+        for (const h of race.hazards) {
+            const [sx, sy] = worldToScreen(h.x, h.y, cam);
+            if (!onScreen(sx, sy, h.r * k + 20)) continue;
+            if (h.type === 'oil' || h.type === 'ice' || h.type === 'stink') {
+                const ice = h.type === 'ice', stink = h.type === 'stink';
+                const g = c.createRadialGradient(sx, sy, 0, sx, sy, h.r * k);
+                g.addColorStop(0, stink ? 'rgba(190,242,100,0.62)' : ice ? 'rgba(186,230,253,0.75)' : 'rgba(30,26,44,0.8)');
+                g.addColorStop(0.7, stink ? 'rgba(132,204,22,0.42)' : ice ? 'rgba(125,211,252,0.5)' : 'rgba(10,10,14,0.66)');
+                g.addColorStop(1, stink ? 'rgba(132,204,22,0)' : ice ? 'rgba(125,211,252,0)' : 'rgba(10,10,14,0)');
+                c.fillStyle = g;
+                c.beginPath(); c.ellipse(sx, sy, h.r * k, h.r * k * 0.7, 0, 0, Math.PI * 2); c.fill();
+            } else if (h.type === 'bubblegum') {
+                AD.drawWeaponGlyph(c, 'bubblegum', sx, sy, h.r * k * 2);
+            } else if (h.type === 'black_hole') {
+                const g = c.createRadialGradient(sx, sy, 0, sx, sy, h.r * k);
+                g.addColorStop(0, 'rgba(0,0,0,0.95)'); g.addColorStop(0.35, 'rgba(76,29,149,0.5)'); g.addColorStop(1, 'rgba(76,29,149,0)');
+                c.fillStyle = g;
+                c.beginPath(); c.arc(sx, sy, h.r * k, 0, Math.PI * 2); c.fill();
+            } else if (h.type === 'disco') {
+                c.strokeStyle = 'hsla(' + (frame * 6 % 360) + ',90%,65%,0.8)'; c.lineWidth = 2;
+                c.beginPath(); c.arc(sx, sy, h.r * k, 0, Math.PI * 2); c.stroke();
+                c.fillStyle = 'rgba(255,255,255,0.8)';
+                c.beginPath(); c.arc(sx, sy, 0.9 * k, 0, Math.PI * 2); c.fill();
+            } else if (h.type === 'cow_shadow' || h.type === 'anvil_shadow') {
+                const at = h.tx !== undefined ? worldToScreen(h.tx, h.ty, cam) : [sx, sy];
+                c.fillStyle = h.type === 'anvil_shadow' ? 'rgba(244,63,94,0.35)' : 'rgba(0,0,0,0.4)';
+                c.beginPath(); c.ellipse(at[0], at[1], (h.type === 'anvil_shadow' ? h.r : 3) * k, (h.type === 'anvil_shadow' ? h.r * 0.72 : 2) * k, 0, 0, Math.PI * 2); c.fill();
+                if (h.type === 'anvil_shadow') {
+                    c.strokeStyle = '#fbbf24'; c.lineWidth = 2; c.stroke();
+                }
+            } else if (h.type === 'banana' || h.type === 'trampoline') {
+                AD.drawWeaponGlyph(c, h.type, sx, sy, h.r * k * 1.8);
+            } else {
+                const armed = h.arm > 0;
+                c.strokeStyle = armed ? '#f97316' : '#ffd166';
+                c.lineWidth = 2;
+                c.beginPath(); c.arc(sx, sy, h.r * k, 0, Math.PI * 2); c.stroke();
+                c.fillStyle = armed ? 'rgba(249,115,22,0.25)' : 'rgba(255,209,102,0.3)';
+                c.beginPath(); c.arc(sx, sy, h.r * k * 0.55, 0, Math.PI * 2); c.fill();
+                if (!armed && frame % 30 < 15) {
+                    c.fillStyle = 'rgba(255,120,60,0.9)';
+                    c.beginPath(); c.arc(sx, sy, 1.2 * k, 0, Math.PI * 2); c.fill();
+                }
+            }
+        }
+        for (const p of race.projectiles) {
+            const [sx, sy] = worldToScreen(p.x, p.y, cam);
+            if (!onScreen(sx, sy, 60)) continue;
+            const lift = (p.z || 0) * k * 0.6;
+            const px = sx - lift * Math.sin(theta), py = sy - lift * Math.cos(theta);
+            const trail = (len, colour, w) => {
+                c.strokeStyle = colour; c.lineWidth = w;
+                c.beginPath(); c.moveTo(px, py);
+                c.lineTo(px - Math.cos(p.psi) * len * k, py - Math.sin(p.psi) * len * k); c.stroke();
+            };
+            if (p.type === 'rocket' || p.type === 'harpoon') {
+                trail(8, 'rgba(255,170,100,0.7)', 2.2 * k);
+                c.fillStyle = p.type === 'rocket' ? '#fb7185' : '#e2e8f0';
+                c.beginPath(); c.arc(px, py, 1.5 * k, 0, Math.PI * 2); c.fill();
+            } else if (p.type === 'bullet') {
+                trail(3.4, 'rgba(250,204,21,0.85)', 1.2 * k);
+            } else if (p.type === 'duck') {
+                c.fillStyle = '#facc15';
+                c.beginPath(); c.arc(px, py, 1.3 * k, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#f97316'; c.fillRect(px + 1.1 * k, py - 0.3 * k, 0.8 * k, 0.6 * k);
+            } else if (p.type === 'emp_charge' || p.type === 'rail_charge') {
+                c.strokeStyle = p.type === 'emp_charge' ? '#7dd3fc' : '#f472b6'; c.lineWidth = 2;
+                c.beginPath(); c.arc(px, py, (2 + (frame % 20) * 0.15) * k, 0, Math.PI * 2); c.stroke();
+            } else {
+                c.fillStyle = p.type === 'cow' ? '#fafaf9' : p.type === 'anvil' ? '#475569' : p.type === 'shrink_bolt' ? '#e879f9' : p.type === 'glove' ? '#ef4444' : p.type === 'sticky' ? '#f43f5e' : p.type === 'stink_shot' ? '#84cc16' : '#a78bfa';
+                c.beginPath(); c.arc(px, py, 1.4 * k, 0, Math.PI * 2); c.fill();
+                c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1; c.stroke();
+            }
+        }
     };
 
     AD.clearCarSprites = function () { sprites.clear(); };

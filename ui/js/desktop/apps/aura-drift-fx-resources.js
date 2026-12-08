@@ -307,8 +307,119 @@
         metro: [F.GLOW, '#ff6fd0', '#5ff4ff', 7, 0.25, 0.9, 0.34, 2.8, 1]
     };
 
+    const CAR_GEO = { vektor: [1.35, 2.15, 0.85], kobalt: [1.35, 2.15, 0.85], lumen: [1.4, 2.25, 0.9], tundra: [1.35, 2.1, 0.9], softeis: [1.7, 2.45, 1.0], maehkoenig: [0.8, 1.15, 0.6], couch: [1.0, 1.45, 0.7], bertha: [1.8, 2.55, 1.35] };
+    const FEATHER_SETS = { cow: ['#ffffff', '#262626'], sheep: ['#fbfbf6', '#e9e6dc'], penguin: ['#16181c', '#f5f7fa'], llama: ['#e7d2b0', '#c9a97a'], crab: ['#ff7a45', '#ffd2b0'], spider: ['#6b4a3a', '#2b1d1b'], zombie: ['#7f9f5a', '#4a3a2a'] };
+
+    function makeStore(cap) {
+        const f = () => new Float32Array(cap);
+        return {
+            cap: cap, cur: 0, live: 0, x: f(), y: f(), z: f(), vx: f(), vy: f(), vz: f(), floor: f(), age: f(), life: f(), s0: f(), s1: f(), rot: f(), spin: f(),
+            c0: new Float32Array(cap * 3), c1: new Float32Array(cap * 3), a: f(), drag: f(), grav: f(), str: f(), lit: f(),
+            fr: new Uint8Array(cap), fl: new Uint8Array(cap)
+        };
+    }
+    function makePool(T, root, uniforms, cap, additive) {
+        const geo = new T.InstancedBufferGeometry();
+        geo.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+        geo.setIndex([0, 1, 2, 0, 2, 3]);
+        const mk = (name, n) => {
+            const at = new T.InstancedBufferAttribute(new Float32Array(cap * n), n);
+            at.setUsage(T.DynamicDrawUsage); geo.setAttribute(name, at);
+            return at;
+        };
+        const pos = mk('aPos', 4), color = mk('aColor', 4), misc = mk('aMisc', 4), vel = mk('aVel', 3);
+        geo.instanceCount = 0;
+        const mat = new T.ShaderMaterial({
+            uniforms: Object.assign({ uAdd: { value: additive ? 1 : 0 } }, uniforms), vertexShader: PARTICLE_VS, fragmentShader: PARTICLE_FS,
+            transparent: true, depthWrite: false, fog: false, blending: additive ? T.AdditiveBlending : T.NormalBlending
+        });
+        const mesh = new T.Mesh(geo, mat);
+        mesh.frustumCulled = false; mesh.renderOrder = additive ? 6 : 5; mesh.visible = false; mesh.name = additive ? 'fx-add' : 'fx-alpha';
+        root.add(mesh);
+        return { geo: geo, mat: mat, mesh: mesh, pos: pos, color: color, misc: misc, vel: vel, n: 0 };
+    }
+    function buildPalettes(col) {
+        return {
+            white: col('#ffffff'), hot: col('#fff3d0', 2), fire: col('#ff9a2a', 1.7), ember: col('#d8280c', 1.1), black: col('#050505'),
+            fb0: col('#ff9a3a', 1.15), fb1: col('#2a0904', 0.7), fbHot: col('#ffe2a0', 1.6), fbDark: col('#c04a14', 0.9),
+            smoke0: col('#f4f6fa'), smoke1: col('#a9b2c0'), soot0: col('#3a3a3e'), soot1: col('#17171a'), rock: col('#6c6258'),
+            turbo: [col('#4fc3ff', 2.4), col('#ff9a3c', 2.4), col('#ff5ec4', 2.4)],
+            turboSoft: [col('#4fc3ff', 1.1), col('#ff9a3c', 1.1), col('#ff5ec4', 1.1)],
+            nitroCore: col('#9fdcff', 3), nitroOut: col('#ffa23a', 2.6), nitroEnd: col('#ff4a10', 1.4),
+            railAim: col('#ff3040', 2), rope: col('#d8e2ee', 1.4), ufo0: col('#8dffb0', 1.3), ufo1: col('#b8ffd0', 1.6),
+            overOut: col('#ff4a12', 2.6), overCore: col('#ffd27a', 3),
+            party: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'].map(h => col(h, 1.1)),
+            gold: col('#ffd23c', 2.2), ice0: col('#d8f2ff', 1.4), ice1: col('#8cc8f0'), purple: col('#b34cff', 2.4), pink: col('#ff5ec4', 2.4),
+            teal: col('#5eead4', 2.2), elec: col('#9ad8ff', 3), straw0: col('#e8c85c'), straw1: col('#b58a2c'), wood: col('#a8743a'),
+            stink0: col('#d9f99d', 1.1), stink1: col('#65a30d'), siphon: col('#22d3ee', 2.2), sticky: col('#fb7185', 2), webSilk: col('#f1f5f9', 1.6)
+        };
+    }
+
+    const K_BOUNCE = 1, K_FLUTTER = 2, K_DIE = 3;
+    function stepParticles(S, pools, dt) {
+        const cap = S.cap, pa = pools[0], pb = pools[1];
+        pa.n = 0; pb.n = 0;
+        let live = 0;
+        for (let k = 0; k < cap; k++) {
+            const i = (S.cur - 1 - k + cap) % cap;
+            const life = S.life[i];
+            if (life <= 0) continue;
+            const age = S.age[i] + dt;
+            if (age >= life) { S.life[i] = 0; continue; }
+            S.age[i] = age;
+            const fl = S.fl[i], kind = fl >> 1, ground = S.floor[i] + 0.03;
+            let x = S.x[i], y = S.y[i], z = S.z[i], vx = S.vx[i], vy = S.vy[i], vz = S.vz[i];
+            if (dt > 0) {
+                const dr = Math.exp(-S.drag[i] * dt);
+                vx *= dr; vy = vy * dr - S.grav[i] * dt; vz *= dr;
+                if (kind === K_FLUTTER) { vx += Math.sin(age * 6 + i) * 5 * dt; vz += Math.cos(age * 5.3 + i * 1.7) * 5 * dt; }
+                x += vx * dt; y += vy * dt; z += vz * dt;
+                if (y < ground) {
+                    if (kind === K_DIE) { S.life[i] = 0; continue; }
+                    if (kind === K_BOUNCE && vy < 0) { y = ground; vy *= -0.4; vx *= 0.72; vz *= 0.72; } else if (vy < 0) { y = ground; vy = 0; vx *= 0.92; vz *= 0.92; }
+                }
+                S.x[i] = x; S.y[i] = y; S.z[i] = z; S.vx[i] = vx; S.vy[i] = vy; S.vz[i] = vz;
+                S.rot[i] += S.spin[i] * dt;
+            }
+            live++;
+            const t = age / life, lit = S.lit[i];
+            const size = S.s0[i] + (S.s1[i] - S.s0[i]) * (1 - (1 - t) * (1 - t));
+            const pool = fl & 1 ? pb : pa, j = pool.n++, o4 = j * 4, o3 = j * 3, c3 = i * 3;
+            const yy = lit > 0 && y < size * 0.3 ? size * 0.3 : y;
+            const al = S.a[i] * Math.min(1, t * 9) * (lit > 0 ? Math.pow(1 - t, 1.5) : (1 - t));
+            const pa4 = pool.pos.array, pc = pool.color.array, pm = pool.misc.array, pv = pool.vel.array;
+            pa4[o4] = x; pa4[o4 + 1] = yy; pa4[o4 + 2] = z; pa4[o4 + 3] = size;
+            pc[o4] = S.c0[c3] + (S.c1[c3] - S.c0[c3]) * t; pc[o4 + 1] = S.c0[c3 + 1] + (S.c1[c3 + 1] - S.c0[c3 + 1]) * t; pc[o4 + 2] = S.c0[c3 + 2] + (S.c1[c3 + 2] - S.c0[c3 + 2]) * t; pc[o4 + 3] = al;
+            pm[o4] = S.rot[i]; pm[o4 + 1] = S.fr[i]; pm[o4 + 2] = S.str[i]; pm[o4 + 3] = lit;
+            pv[o3] = vx; pv[o3 + 1] = vy; pv[o3 + 2] = vz;
+        }
+        S.live = live;
+        for (const p of pools) {
+            p.geo.instanceCount = p.n;
+            p.mesh.visible = p.n > 0;
+            if (p.n > 0) for (const at of [p.pos, p.color, p.misc, p.vel]) { at.clearUpdateRanges(); at.addUpdateRange(0, p.n * at.itemSize); at.needsUpdate = true; }
+        }
+    }
+    function createSkidRibbon(T, root, capVal) {
+        const cap = Math.max(100, capVal | 0);
+        const geo = new T.BufferGeometry();
+        const pos = new T.BufferAttribute(new Float32Array(cap * 12), 3), clr = new T.BufferAttribute(new Float32Array(cap * 16), 4);
+        pos.setUsage(T.DynamicDrawUsage); clr.setUsage(T.DynamicDrawUsage);
+        const idx = new Uint32Array(cap * 6);
+        for (let i = 0; i < cap; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2], i * 6);
+        geo.setAttribute('position', pos); geo.setAttribute('color', clr); geo.setIndex(new T.BufferAttribute(idx, 1));
+        geo.setDrawRange(0, 0);
+        const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+        const mesh = new T.Mesh(geo, mat);
+        mesh.frustumCulled = false; mesh.renderOrder = 2;
+        root.add(mesh);
+        return { cap: cap, cur: 0, filled: 0, lo: 1e9, hi: -1, full: false, geo: geo, mat: mat, mesh: mesh, pos: pos, clr: clr };
+    }
+
     AD.createFxResources = function (T) {
         return { atlas: buildAtlas(T), frames: F, surfaces: SURFACES, skidTints: SKID_TINTS, motes: MOTES,
+            carGeo: CAR_GEO, featherSets: FEATHER_SETS, makeStore: makeStore, makePool: makePool, buildPalettes: buildPalettes,
+            stepParticles: stepParticles, createSkidRibbon: createSkidRibbon,
             PARTICLE_VS, PARTICLE_FS, RING_VS, RING_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS };
     };
 })();

@@ -47,6 +47,7 @@
         let comms = null;
         const queue = [];
         let posPulse = 0, posDir = 0, slotPulse = 0, hitFlash = 0, goT = 0, clockBig = null, turboFlash = null, blast = 0;
+        let lastWeaponId = null, lastWeaponLock = 0, hintWeapon = null, hintTimer = 0, hitConfirmT = 0, hitConfirmStreak = 0;
         let slingAt = -Infinity;
         let wrongWay = 0, curRace = null, commsGrad = null;
         const splits = [null, null, null], prevBest = [Infinity, Infinity, Infinity];
@@ -392,6 +393,20 @@
                     kit.para(c, x0 + 14, y0 + g.SH - 11, (g.SW - 30) * clamp(car.fuel / 2.5, 0, 1), 6, 3);
                     c.fillStyle = col; c.fill();
                 }
+                if (hintTimer > 0 && car.weapon === hintWeapon) {
+                    const hintText = tr('weapon.' + def.id + '.hint', null, '');
+                    if (hintText) {
+                        const pw = Math.min(compact ? 190 : 250, Math.max(110, hintText.length * (compact ? 6.2 : 7.4) + 20));
+                        const px = x0 + g.SW + 6 - pw, py = y0 + g.SH + 6;
+                        c.save();
+                        c.globalAlpha = clamp(hintTimer / 0.4, 0, 1);
+                        kit.para(c, px, py, pw, compact ? 18 : 22, 6);
+                        c.fillStyle = 'rgba(6,10,24,0.84)'; c.fill();
+                        c.lineWidth = 1.4; c.strokeStyle = col; c.stroke();
+                        kit.text(c, hintText, px + pw / 2 + 2, py + (compact ? 13 : 15), compact ? 10 : 12, '#e2e8f0', { align: 'center', italic: false, weight: 700, sw: 0 });
+                        c.restore();
+                    }
+                }
             }
         }
 
@@ -608,8 +623,10 @@
             const add = (text, sub, col, icon, angle) => { if (count < 2) { y = strip(y, text, sub, col, icon, angle); count++; } };
             if (race.bomb && race.bomb.holder === 0) add(up(tr('hud.have_bomb')), me.hasBomb ? Math.max(0, race.bomb.fuse).toFixed(1) + ' s' : '', blink ? WARN_RED : WARN_AMBER, 'bomb');
             for (const p of race.projectiles) {
-                if (p.type === 'rocket' && p.target === 0 && p.owner !== 0) {
-                    add(up(weaponName('rocket')), Math.round(Math.hypot(p.x - me.x, p.y - me.y)) + ' m', blink ? WARN_RED : WARN_AMBER, 'arrow', bearing(race, p.x, p.y, pose));
+                if ((p.type === 'rocket' || p.type === 'shrink_bolt' || (p.type === 'sticky' && p.stuck < 0)) && p.target === 0 && p.owner !== 0) {
+                    const wId = p.type === 'shrink_bolt' ? 'shrink_ray' : p.type === 'sticky' ? 'sticky_bomb' : 'rocket';
+                    const col = p.type === 'shrink_bolt' ? '#e879f9' : (blink ? WARN_RED : WARN_AMBER);
+                    add(up(weaponName(wId)), Math.round(Math.hypot(p.x - me.x, p.y - me.y)) + ' m', col, 'arrow', bearing(race, p.x, p.y, pose));
                     break;
                 }
             }
@@ -620,8 +637,8 @@
                 if (Math.hypot(b.x + dx * u - me.x, b.y + dy * u - me.y) < 9) { add(up(weaponName('railgun')), '', WARN_RED, 'arrow', bearing(race, b.x, b.y, pose)); break; }
             }
             for (const h of race.hazards) {
-                if (h.type === 'cow_shadow' && h.owner !== 0 && h.land > 0 && Math.hypot(h.x - me.x, h.y - me.y) < 90) {
-                    add(up(weaponName('cow')), h.land.toFixed(1) + ' s', WARN_AMBER, 'arrow', bearing(race, h.x, h.y, pose));
+                if ((h.type === 'cow_shadow' || h.type === 'anvil_shadow') && h.owner !== 0 && h.land > 0 && Math.hypot(h.x - me.x, h.y - me.y) < 90) {
+                    add(up(weaponName(h.type === 'anvil_shadow' ? 'anvil' : 'cow')), h.land.toFixed(1) + ' s', h.type === 'anvil_shadow' && blink ? WARN_RED : WARN_AMBER, 'arrow', bearing(race, h.x, h.y, pose));
                     break;
                 }
             }
@@ -649,6 +666,8 @@
             if (v.cloak > 0) items.push([tr('hud.cloak'), v.cloak / 3, '#99f6e4']);
             if (v.overdrive > 0) items.push([tr('hud.overdrive'), v.overdrive / 3, '#f97316']);
             if (v.webbed > 0) items.push([tr('hud.webbed'), 1 - v.webbed, '#e2e8f0']);
+            if (v.shrunk > 0) items.push([tr('hud.mini'), v.shrunk / 4.5, '#e879f9']);
+            if (v.squashed > 0) items.push([tr('hud.squashed'), v.squashed / 1.6, '#94a3b8']);
             if (!items.length) return;
             const w = compact ? 86 : 118, gap = 8, total = items.length * (w + gap) - gap;
             let x = W / 2 - total / 2;
@@ -743,18 +762,67 @@
             c.restore();
         }
 
+        function drawTargetReticle(race, car, pose, opts) {
+            if (!pose || race.state !== 'running' || typeof AD.lockTarget !== 'function') return;
+            const lock = AD.lockTarget(race, car);
+            if (!lock || !lock.car || !lock.car.v) return;
+            const tv = lock.car.v;
+            let sx, sy;
+            if (opts && opts.is2D && typeof AD.project2D === 'function') {
+                const p = AD.project2D(pose, tv.x, tv.y, W, H);
+                sx = p[0]; sy = p[1];
+                if (sx < 18 || sx > W - 18 || sy < 18 || sy > H - 18) return;
+            } else if (typeof AD.projectToScreen === 'function') {
+                const ndc = AD.projectToScreen(pose, tv.x, (tv.roadZ || 0) + (tv.z || 0) + 1.0, tv.y, W / Math.max(1, H));
+                if (!ndc.visible || ndc.depth <= 1) return;
+                sx = (ndc.x * 0.5 + 0.5) * W;
+                sy = (-ndc.y * 0.5 + 0.5) * H;
+            } else return;
+            const pulse = reduced ? 1 : 1 + 0.08 * Math.sin(time * 16);
+            const r = (compact ? 18 : 24) * pulse, seg = 7;
+            const col = lock.weapon === 'shrink_ray' ? '#e879f9' : '#fb7185';
+            c.save();
+            c.strokeStyle = col; c.lineWidth = 2.4; c.lineCap = 'round';
+            for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+                c.beginPath();
+                c.moveTo(sx + dx * (r - seg), sy + dy * r);
+                c.lineTo(sx + dx * r, sy + dy * r);
+                c.lineTo(sx + dx * r, sy + dy * (r - seg));
+                c.stroke();
+            }
+            kit.text(c, up(tr('hud.lock')) + ' ' + lock.dist + 'M', sx, sy - r - 6, compact ? 9 : 11, col, { align: 'center', mono: true, weight: 900, sw: 3 });
+            c.restore();
+        }
+
+        function drawHitConfirm() {
+            if (hitConfirmT <= 0) return;
+            const cx = W / 2, cy = H * 0.44, a = clamp(hitConfirmT / 0.2, 0, 1);
+            const r0 = 7, r1 = 16;
+            c.save();
+            c.globalAlpha = a;
+            c.strokeStyle = hitConfirmStreak >= 2 ? '#ffd23c' : '#ffffff';
+            c.lineWidth = 3; c.lineCap = 'round';
+            for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+                c.beginPath(); c.moveTo(cx + dx * r0, cy + dy * r0); c.lineTo(cx + dx * r1, cy + dy * r1); c.stroke();
+            }
+            kit.text(c, up(hitConfirmStreak >= 2 ? tr('hud.hit_streak', { n: hitConfirmStreak }) : tr('hud.hit_confirm')),
+                cx, cy + 28, compact ? 11 : 13, hitConfirmStreak >= 2 ? '#ffd23c' : '#ffffff', { align: 'center', weight: 900, sw: 3 });
+            c.restore();
+        }
+
         /* A new race (restart, next cup track) starts with a clean slate. */
         function adopt(race) {
             if (race === curRace) return;
             curRace = race;
             slingAt = -Infinity;
+            lastWeaponId = null; lastWeaponLock = 0; hintWeapon = null; hintTimer = 0; hitConfirmT = 0; hitConfirmStreak = 0;
             for (let i = 0; i < 3; i++) { splits[i] = null; prevBest[i] = Infinity; }
             callouts.clear(); queue.length = 0; comms = null; animalWarn.length = 0;
             delta = newDelta();
             posPulse = 0; slotPulse = 0; hitFlash = 0; goT = 0; clockBig = null; turboFlash = null; blast = 0; wrongWay = 0;
         }
 
-        function render(race, dt, settings, pose) {
+        function render(race, dt, settings, pose, opts) {
             adopt(race);
             if (!layer) layout();
             time += dt;
@@ -770,6 +838,14 @@
             hitFlash = Math.max(0, hitFlash - dt * 2.6);
             blast = Math.max(0, blast - dt * 1.6);
             goT = Math.max(0, goT - dt);
+            hintTimer = Math.max(0, hintTimer - dt);
+            hitConfirmT = Math.max(0, hitConfirmT - dt);
+            if (car.weapon && (car.weaponLock || 0) <= 0 && (car.weapon !== lastWeaponId || lastWeaponLock > 0)) {
+                hintWeapon = car.weapon;
+                hintTimer = 2.8;
+            }
+            lastWeaponId = car.weapon || null;
+            lastWeaponLock = car.weaponLock || 0;
             if (turboFlash && (turboFlash.t -= dt) <= 0) turboFlash = null;
             if (clockBig && (clockBig.t += dt) > 0.95) clockBig = null;
             for (let i = animalWarn.length - 1; i >= 0; i--) if ((animalWarn[i].t -= dt) <= 0) animalWarn.splice(i, 1);
@@ -790,11 +866,19 @@
             if (blast > 0) { c.globalAlpha = blast * 0.5; c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
             drawSpeedLines(race, v);
             drawDraftWind(race, v);
+            drawTargetReticle(race, car, pose, opts);
+            drawHitConfirm();
             drawSpeed(race, car);
             drawWeapon(race, car);
             if (race.mode !== 'drift_attack') drawStyle(race, car);
             drawTopLeft(race, car);
             drawTower(race, car);
+            if (opts && opts.lookBack) {
+                kit.para(c, W / 2 - 74, M + 2, 148, compact ? 20 : 24, 6);
+                c.fillStyle = 'rgba(6,10,24,0.82)'; c.fill();
+                c.lineWidth = 1.6; c.strokeStyle = '#3ee6ff'; c.stroke();
+                kit.text(c, '◀ ' + up(tr('hud.rear_view')) + ' ▶', W / 2 + 3, M + (compact ? 16 : 19), compact ? 10 : 12, '#3ee6ff', { align: 'center', weight: 900, sw: 0, spacing: 1 });
+            }
             AD.drawMinimap(c, race, G.MX, G.MY, G.MS, pose ? pose.heading : v.psi, time);
             const cond = race.conditions && race.conditions.state;
             if (cond && cond.kind !== 'clear' && cond.intensity > 0.05) {
@@ -886,7 +970,29 @@
                     if (evt.car === 0) {
                         hitFlash = evt.heavy ? 0.9 : 0.55;
                         if (evt.weapon && AD.WEAPONS[evt.weapon] && evt.by !== 0) say(weaponName(evt.weapon), '#ff7a7a', 40, '', 1.2);
+                    } else if (evt.by === 0) {
+                        hitConfirmT = 0.45;
+                        if (race && race.cars && race.cars[0] && (race.cars[0].hitStreak || 0) < 2) hitConfirmStreak = 1;
                     }
+                    break;
+                case 'hit_streak':
+                    if (me) {
+                        hitConfirmT = 0.65;
+                        hitConfirmStreak = evt.streak || 2;
+                        say(tr('hud.hit_streak', { n: hitConfirmStreak }), '#ffd23c', 48, evt.bonus ? '+' + kit.number(evt.bonus) : '', 1.6);
+                    }
+                    break;
+                case 'clean_lap':
+                    if (me) say(tr('hud.clean_lap'), '#5eead4', 48, evt.bonus ? '+' + kit.number(evt.bonus) : '', 1.8);
+                    break;
+                case 'banana_slip':
+                    if (me) { hitFlash = 0.45; say(weaponName('banana'), '#fde047', 44, '', 1.2); }
+                    break;
+                case 'shrink_hit':
+                    if (me) { hitFlash = 0.6; say(weaponName('shrink_ray'), '#e879f9', 46, '', 1.4); }
+                    break;
+                case 'trampoline_bounce':
+                    if (me) say(weaponName('trampoline'), '#fb7185', 44, '', 1.1);
                     break;
                 case 'emp_hit':
                     if (evt.car === 0 && evt.by !== 0) {

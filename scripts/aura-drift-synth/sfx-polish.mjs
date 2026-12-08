@@ -61,4 +61,30 @@ def('sting.sector', 2, (v, r) => {
     return [monoReverb(o, { size: 0.3, wet: 0.1 })];
 });
 
+// Crisp arcade target hit-confirm double tick.
+def('sting.hit_confirm', 3, (v, r) => {
+    const n = secs(0.26), base = [1320, 1480, 1660][v], o = mk(n);
+    add(o, modal(base, [[1, 1, 0.045], [2.0, 0.4, 0.025]], n), 0, 0.7);
+    add(o, modal(base * 1.498, [[1, 1, 0.06], [2.0, 0.35, 0.03]], n), 0.055, 0.85);
+    add(o, noiseBurst(r, 0.02, 0.004, { hp: 3600 }), 0, 0.3);
+    return [fadeEdges(o)];
+});
+
+// Crystalline clean-lap shimmer arpeggio.
+def('sting.clean_lap', 2, (v, r) => {
+    const n = secs(0.95), o = mk(n), notes = v ? [587, 740, 880, 1175] : [523, 659, 784, 1046];
+    notes.forEach((f, i) => add(o, chime(f, 0.55, 0.28), i * 0.065, 0.55 - i * 0.04));
+    add(o, sparkle(r, 0.45, 10, 3800, 9600, 0.12), 0.12, 0.2);
+    return [fadeEdges(monoReverb(o, { size: 0.38, wet: 0.14 }))];
+});
+
+// Punchy rising hit-streak fanfare stab.
+def('sting.hit_streak', 2, (v, r) => {
+    const n = secs(0.75), o = mk(n), notes = v ? [440, 554, 659, 880] : [392, 494, 587, 784];
+    notes.forEach((f, i) => add(o, chime(f, 0.36, 0.32), i * 0.055, 0.55));
+    add(o, thump(0.16, 180, 78, 0.015, 0.05, 1.2), 0, 0.35);
+    add(o, sparkle(r, 0.4, 12, 3200, 9000, 0.14), 0.1, 0.25);
+    return [fadeEdges(monoReverb(softClip(o, 1.1), { size: 0.34, wet: 0.14 }))];
+});
+
 export const POLISH_RECIPES = R;

@@ -15,31 +15,36 @@
         return def;
     }
     const list = [
-        weapon('oil', 1, 0.9, 3.2, false, '#1b1b22', 13, 4, 0, null),
-        weapon('gnome_mine', 1, 1.1, 3.2, false, '#f97316', 14, 6, 0, 'item-gnome_mine'),
-        weapon('emp', 1, 1.4, 30, false, '#38bdf8', 2, 5, 6, null),
-        weapon('rocket', 1, 1.6, 90, false, '#fb7185', 4, 7, 6, 'item-rocket'),
-        weapon('mg', 6, 0.16, 68, true, '#facc15', 8, 8, 6, 'item-bratwurst'),
-        weapon('shield', 1, 1.2, 0, false, '#5eead4', 15, 5, 4, null),
-        weapon('ducks', 1, 1.4, 80, false, '#fde047', 6, 6, 6, 'item-rubber_duck'),
-        weapon('railgun', 1, 2.0, 220, false, '#a5f3fc', 0, 3, 5, null),
-        weapon('flamethrower', 1, 0.5, 24, true, '#fb923c', 2, 8, 5, null),
-        weapon('frost', 1, 1.2, 30, false, '#bae6fd', 8, 5, 2, 'item-frost_grenade'),
-        weapon('air_horn', 1, 1.0, 18, false, '#fbbf24', 10, 5, 2, 'item-air_horn'),
-        weapon('black_hole', 1, 1.8, 45, false, '#7c3aed', 0, 2, 7, null),
-        weapon('disco', 1, 1.4, 20, false, '#f472b6', 8, 6, 4, 'item-disco_ball'),
-        weapon('glove', 1, 1.0, 11, false, '#ef4444', 0, 5, 6, 'item-boxing_glove'),
-        weapon('harpoon', 1, 1.6, 60, false, '#94a3b8', 0, 2, 6, 'item-harpoon'),
-        weapon('cow', 1, 2.0, 180, false, '#f5f5f4', 0, 2, 5, null),
+        weapon('oil', 1, 0.9, 3.2, false, '#1b1b22', 7, 3, 0, null),
+        weapon('gnome_mine', 1, 1.1, 3.2, false, '#f97316', 9, 5, 0, 'item-gnome_mine'),
+        weapon('emp', 1, 1.4, 30, false, '#38bdf8', 3, 4, 5, null),
+        weapon('rocket', 1, 1.6, 90, false, '#fb7185', 4, 5, 5, 'item-rocket'),
+        weapon('mg', 6, 0.16, 68, true, '#facc15', 7, 5, 5, 'item-bratwurst'),
+        weapon('shield', 1, 1.2, 0, false, '#5eead4', 10, 4, 4, null),
+        weapon('ducks', 1, 1.4, 80, false, '#fde047', 6, 5, 5, 'item-rubber_duck'),
+        weapon('railgun', 1, 2.0, 220, false, '#a5f3fc', 0, 3, 4, null),
+        weapon('flamethrower', 1, 0.5, 24, true, '#fb923c', 3, 6, 4, null),
+        weapon('frost', 1, 1.2, 30, false, '#bae6fd', 6, 4, 2, 'item-frost_grenade'),
+        weapon('air_horn', 1, 1.0, 18, false, '#fbbf24', 8, 4, 2, 'item-air_horn'),
+        weapon('black_hole', 1, 1.8, 45, false, '#7c3aed', 0, 3, 5, null),
+        weapon('disco', 1, 1.4, 20, false, '#f472b6', 6, 4, 4, 'item-disco_ball'),
+        weapon('glove', 1, 1.0, 11, false, '#ef4444', 0, 4, 5, 'item-boxing_glove'),
+        weapon('harpoon', 1, 1.6, 60, false, '#94a3b8', 0, 2, 5, 'item-harpoon'),
+        weapon('cow', 1, 2.0, 180, false, '#f5f5f4', 0, 2, 4, null),
         weapon('cloak', 1, 1.2, 0, false, '#99f6e4', 0, 2, 5, null),
-        weapon('overdrive', 1, 1.2, 0, false, '#f97316', 0, 0, 6, null),
-        weapon('popcorn', 2, 0.7, 24, false, '#ffe798', 0, 4, 6, null),
-        weapon('bubblegum', 1, 0.9, 4, false, '#ff82bd', 7, 4, 0, null),
+        weapon('overdrive', 1, 1.2, 0, false, '#f97316', 0, 0, 5, null),
+        weapon('popcorn', 2, 0.7, 24, false, '#ffe798', 0, 3, 5, null),
+        weapon('bubblegum', 1, 0.9, 4, false, '#ff82bd', 7, 3, 0, null),
         /* The three mean ones: a cloud you cannot see through, a hose for someone else's nitro, and a bomb that
            rides along. Each band still adds up to 100. */
-        weapon('stink_bomb', 1, 1.3, 40, false, '#84cc16', 3, 5, 4, null),
-        weapon('nitro_thief', 1, 1.4, 34, false, '#22d3ee', 0, 3, 5, null),
-        weapon('sticky_bomb', 1, 1.5, 70, false, '#f43f5e', 0, 3, 4, null)
+        weapon('stink_bomb', 1, 1.3, 40, false, '#84cc16', 3, 4, 4, null),
+        weapon('nitro_thief', 1, 1.4, 34, false, '#22d3ee', 0, 3, 4, null),
+        weapon('sticky_bomb', 1, 1.5, 70, false, '#f43f5e', 0, 3, 4, null),
+        /* Slapstick & shrink gadgets: every weight band still sums cleanly to 100. */
+        weapon('banana', 2, 0.7, 3.2, false, '#fde047', 11, 5, 0, null),
+        weapon('trampoline', 1, 1.0, 4.0, false, '#fb7185', 10, 5, 2, null),
+        weapon('anvil', 1, 1.8, 175, false, '#64748b', 0, 4, 6, null),
+        weapon('shrink_ray', 1, 1.5, 95, false, '#e879f9', 0, 5, 6, null)
     ];
     AD.WEAPONS = {};
     for (const def of list) AD.WEAPONS[def.id] = def;
@@ -320,6 +325,39 @@
             race.projectiles.push(projectile('sticky', n.x, n.y, v.psi, Math.max(70, Math.max(0, v.vx) + 28), 3.5, car.index,
                 { target: pick ? pick.car.index : null, stuck: -1, fuse: 0 }));
             if (pick) AD.emit(race, 'sticky_lock', { car: car.index, target: pick.car.index });
+        },
+        /* Giant banana peel trap: drops behind the car and sends followers into a cartoon spin. */
+        banana(race, car, v) {
+            const b = behind(v, v.car.radius + 2.4);
+            race.hazards.push({ type: 'banana', x: b.x, y: b.y, r: 2.2, ttl: 26, arm: 0.15, age: 0, psi: v.psi, owner: car.index });
+        },
+        /* Spring trampoline pad: launches rivals high in the air without giving them trick/landing boosts. */
+        trampoline(race, car, v) {
+            const b = behind(v, v.car.radius + 2.8);
+            race.hazards.push({ type: 'trampoline', x: b.x, y: b.y, r: 2.8, ttl: 14, arm: 0.15, age: 0, uses: 3, lastBounce: -9, psi: v.psi, owner: car.index });
+        },
+        /* Cast-iron anvil drop: telegraphed ground bullseye before slamming down to pancake anyone under it. */
+        anvil(race, car, v) {
+            const lead = race.standings && race.standings[0] && race.standings[0] !== car && !race.standings[0].v.out && race.standings[0].v.cloak <= 0
+                ? race.standings[0] : null;
+            const pick = kit.nearest(race, car, 175, 0.9, true);
+            const target = pick ? pick.car : lead;
+            const dropTime = 0.95;
+            const t = target ? kit.predict(race, target.v, dropTime) : kit.alongTrack(race, v, 36 + Math.max(0, v.vx) * dropTime);
+            const shadow = { type: 'anvil_shadow', x: t.x, y: t.y, r: 4.2, ttl: dropTime + 0.08, land: dropTime, age: 0, target: target ? target.index : -1, owner: car.index };
+            race.hazards.push(shadow);
+            race.projectiles.push(projectile('anvil', t.x, t.y, v.psi, 0, dropTime, car.index,
+                { z: 28, t: 0, dropTime: dropTime, target: target ? target.index : -1, shadow: shadow }));
+            AD.emit(race, 'anvil_drop', { car: car.index, target: target ? target.index : -1, x: t.x, y: t.y });
+        },
+        /* Shrink ray: fast homing plasma bolt that shrinks hit rivals to toy scale with lower weight & top drive. */
+        shrink_ray(race, car, v) {
+            const pick = kit.nearest(race, car, 95, 0.85, true) || kit.nearest(race, car, 28, Math.PI, false);
+            const n = nose(v, 3.0);
+            const speed = Math.max(88, Math.max(0, v.vx) + 48);
+            race.projectiles.push(projectile('shrink_bolt', n.x, n.y, v.psi, speed, 2.4, car.index,
+                { target: pick ? pick.car.index : null, z: 0.6 }));
+            if (pick) AD.emit(race, 'shrink_lock', { car: car.index, target: pick.car.index });
         }
     };
 
@@ -441,7 +479,7 @@
         const v = car.v;
         for (const p of race.projectiles) {
             if (p.owner === car.index) continue;
-            if ((p.type === 'rocket' || p.type === 'duck' || p.type === 'harpoon' || p.type === 'sticky') && p.target === car.index &&
+            if ((p.type === 'rocket' || p.type === 'duck' || p.type === 'harpoon' || p.type === 'sticky' || p.type === 'shrink_bolt') && p.target === car.index &&
                 AD.distance(p.x, p.y, v.x, v.y) < 70) return true;
             if (p.type === 'rail_charge') {
                 const dx = v.x - p.x, dy = v.y - p.y;
@@ -451,7 +489,7 @@
             }
         }
         for (const h of race.hazards) {
-            if (h.type === 'cow_shadow' && h.owner !== car.index && AD.distance(h.x, h.y, v.x, v.y) < 16) return true;
+            if ((h.type === 'cow_shadow' || h.type === 'anvil_shadow') && h.owner !== car.index && AD.distance(h.x, h.y, v.x, v.y) < 16) return true;
         }
         return false;
     }
@@ -500,9 +538,33 @@
         overdrive: (race, car) => car.v.vx > 25 && !car.v.airborne && straightAhead(race, car, 120),
         stink_bomb: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= AD.WEAPONS.stink_bomb.range && Math.abs(r.lat) < 16),
         nitro_thief: (race, car) => any(race, car, (r, other) => r.fwd > 0 && r.dist <= 30 && r.ang <= 0.42 && other.v.nitro > 0.15),
-        sticky_bomb: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 60 && r.ang <= 40 * DEG)
+        sticky_bomb: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 60 && r.ang <= 40 * DEG),
+        banana: (race, car) => any(race, car, r => r.fwd < 0 && r.dist <= 32 && Math.abs(r.lat) < 7) || !!(race.standings && race.standings[0] === car && any(race, car, r => r.dist <= 65)),
+        trampoline: (race, car) => any(race, car, r => r.fwd < 0 && r.dist <= 38 && Math.abs(r.lat) < 8),
+        anvil: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 175) || !!(race.standings && race.standings[0] && race.standings[0] !== car && race.standings[0].v.cloak <= 0),
+        shrink_ray: (race, car) => any(race, car, r => r.fwd > 0 && r.dist <= 95 && r.ang <= 0.85)
     };
     const INSTANT = { shield: 0.12, cloak: 0.12, air_horn: 0.1, glove: 0.08, overdrive: 0.2, mg: 0.05, flamethrower: 0 };
+
+    const TARGETED = {
+        rocket: [120, 1.05, true], railgun: [220, 0.25, true], harpoon: [60, 0.5236, true],
+        cow: [180, Math.PI / 2, true], sticky_bomb: [70, 0.9, true], anvil: [175, 0.9, true],
+        shrink_ray: [95, 0.85, true], nitro_thief: [34, 0.42, true], glove: [11, 0.75, true]
+    };
+    AD.lockTarget = function (race, car) {
+        if (!race || !car || !race.weapons || !car.weapon || car.v.out || car.v.cloak > 0) return null;
+        const spec = TARGETED[car.weapon];
+        if (!spec) return null;
+        let pick = kit.nearest(race, car, spec[0], spec[1], spec[2]);
+        if (!pick && (car.weapon === 'rocket' || car.weapon === 'sticky_bomb' || car.weapon === 'shrink_ray')) {
+            pick = kit.nearest(race, car, 32, Math.PI, false);
+        }
+        if (!pick && car.weapon === 'anvil' && race.standings && race.standings[0] && race.standings[0] !== car && !race.standings[0].v.out && race.standings[0].v.cloak <= 0) {
+            const lead = race.standings[0];
+            return { car: lead, weapon: car.weapon, dist: Math.round(AD.distance(car.v.x, car.v.y, lead.v.x, lead.v.y)) };
+        }
+        return pick ? { car: pick.car, weapon: car.weapon, dist: Math.round(pick.rel.dist) } : null;
+    };
 
     /* A weapon that never finds its situation would block every later crate
        (a spread-out field on a long track). After STALE seconds any rival in

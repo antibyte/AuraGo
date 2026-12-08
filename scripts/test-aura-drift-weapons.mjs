@@ -91,7 +91,7 @@ console.log('Aura Drift weapons');
 check('calm stretch found for scenes', Number.isFinite(S0));
 check('AD.LEGACY_WEAPON_POOL is gone', AD.LEGACY_WEAPON_POOL === undefined);
 /* The HUD reads locale keys (T5.1 dropped the old plain-name shim), so every weapon carries nameKey and hintKey. */
-check('23 weapons, each with locale name and hint keys derived from its id', AD.WEAPON_IDS.length === 23 &&
+check('27 weapons, each with locale name and hint keys derived from its id', AD.WEAPON_IDS.length === 27 &&
     AD.WEAPON_IDS.every(id => AD.WEAPONS[id].id === id && AD.WEAPONS[id].nameKey === 'aura_drift.weapon.' + id + '.name' &&
         AD.WEAPONS[id].hintKey === 'aura_drift.weapon.' + id + '.hint' && !Object.keys(AD.WEAPONS[id]).includes('name')));
 
@@ -766,10 +766,92 @@ function aiRace(seed, steps) {
     check('60 m/s: black hole slows rival ahead',
         holeRun.race.cars[1].progress < base40.race.cars[1].progress - 8);
 
+    const base40Behind12 = runFull(null, 40, 12, 2.0);
+    const bananaRun = runFull('banana', 40, 12, 2.0);
+    check('60 m/s: banana drops peels behind and spins chaser',
+        bananaRun.evs.some(e => e.type === 'banana_slip' && e.car === 2) &&
+        bananaRun.race.cars[2].progress < base40Behind12.race.cars[2].progress - 1);
+
+    const trampRun = runFull('trampoline', 40, 12, 2.0);
+    check('60 m/s: trampoline launches chaser high into the air',
+        trampRun.evs.some(e => e.type === 'trampoline_bounce' && e.car === 2 && !e.self) &&
+        trampRun.evs.some(e => e.type === 'hit' && e.weapon === 'trampoline' && e.car === 2));
+
+    const anvilRun = runFull('anvil', 40, 12, 2.0);
+    check('60 m/s: anvil flattens rival ahead under its shadow',
+        anvilRun.evs.some(e => e.type === 'anvil_land' && e.hits >= 1) &&
+        anvilRun.evs.some(e => e.type === 'hit' && e.weapon === 'anvil' && e.car === 1));
+
+    const shrinkRun = runFull('shrink_ray', 40, 12, 2.0);
+    check('60 m/s: shrink ray shrinks rival ahead',
+        shrinkRun.evs.some(e => e.type === 'shrink_hit' && e.car === 1) &&
+        shrinkRun.race.cars[1].progress < base40Behind12.race.cars[1].progress - 3);
+
+    /* ---- scripted unit checks for banana, trampoline, anvil, shrink_ray, hit_streak, clean_lap ---- */
+    {
+        const r = scene(2), [owner, rival, shielded] = r.cars;
+        place(owner, 0, 0, 20); place(rival, -7, 0, 26); place(shielded, 50, 0, 0);
+        give(r, owner, 'banana'); AD.fireWeapon(r, owner);
+        check('banana gives 2 ammo and spawns peel behind', owner.ammo === 1 && r.hazards.some(h => h.type === 'banana'));
+        run(r, 0.5, {});
+        check('banana slips armed rival behind and emits banana_slip',
+            rival.v.spinKick !== 0 && r.events.some(e => e.type === 'banana_slip' && e.car === 1));
+    }
+    {
+        const r = scene(1), [owner, rival] = r.cars;
+        place(owner, 0, 0, 20); place(rival, -7.5, 0, 26);
+        give(r, owner, 'trampoline'); AD.fireWeapon(r, owner);
+        const pad = r.hazards.find(h => h.type === 'trampoline');
+        check('trampoline spawns pad behind owner', !!pad);
+        run(r, 0.5, {});
+        check('trampoline launches rival as a hit', rival.v.airborne && owner.tally.hitsDealt === 1 &&
+            r.events.some(e => e.type === 'trampoline_bounce' && e.car === 1 && !e.self));
+        if (pad) { pad.x = owner.v.x; pad.y = owner.v.y; pad.lastBounce = -9; }
+        owner.v.airborne = false; owner.v.z = 0; owner.tally.hitsTaken = 0;
+        run(r, AD.STEP * 2, {});
+        check('trampoline launches owner cleanly without taking a hit', owner.v.airborne && owner.tally.hitsTaken === 0);
+    }
+    {
+        const r = scene(2), [owner, rival, shielded] = r.cars;
+        place(owner, 0, 0, 0); place(rival, 24, 0, 0); place(shielded, 25, 0, 0); shielded.v.shield = 2;
+        give(r, owner, 'anvil'); AD.fireWeapon(r, owner);
+        check('anvil creates anvil_shadow and anvil projectile', r.hazards.some(h => h.type === 'anvil_shadow') && r.projectiles.some(p => p.type === 'anvil'));
+        run(r, 1.05, {});
+        check('anvil squashes exposed rival and spares shielded rival',
+            rival.v.squashed > 0 && !shielded.v.squashed && r.events.some(e => e.type === 'anvil_land' && e.hits === 1));
+    }
+    {
+        const r = scene(2), [owner, rival, shielded] = r.cars;
+        place(owner, 0, 0, 20); place(rival, 14, 0, 20); place(shielded, 60, 0, 0);
+        give(r, owner, 'shrink_ray'); AD.fireWeapon(r, owner);
+        run(r, 0.4, {});
+        check('shrink_ray shrinks rival on hit', rival.v.shrunk > 0 && r.events.some(e => e.type === 'shrink_hit' && e.car === 1));
+    }
+    {
+        const r = AD.createRace({ track, mode: 'quick', opponents: 2, weapons: false, seed: 11, showGhost: false });
+        r.countdown = 0; r.state = 'running';
+        const [owner, rival, other] = r.cars;
+        AD.applyHit(r, rival, { by: owner.index, weapon: 'mg', damage: 5 });
+        AD.applyHit(r, other, { by: owner.index, weapon: 'mg', damage: 5 });
+        const hs = r.events.find(e => e.type === 'hit_streak');
+        check('landing 2 rapid hits triggers hit_streak bonus', !!hs && hs.streak === 2 && hs.bonus === 320);
+    }
+    {
+        const r = AD.createRace({ track, mode: 'quick', opponents: 0, weapons: false, seed: 3, showGhost: false });
+        r.countdown = 0; r.state = 'running';
+        const me = r.cars[0];
+        me.started = true; me.gate = 11; me.lastS = track.length * 0.9; me.lapWallStart = me.v.wallContacts;
+        const pStart = AD.pointAt(track, 10);
+        me.v.x = pStart.x; me.v.y = pStart.y;
+        AD.stepRace(r, AD.STEP);
+        const cl = r.events.find(e => e.type === 'clean_lap');
+        check('clean_lap emits with +300 bonus when no walls were hit', !!cl && cl.bonus === 300);
+    }
+
     const actorsSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'ui', 'js', 'desktop', 'apps', 'aura-drift-actors.js'), 'utf8');
     const poolsMatch = actorsSrc.match(/const POOLS = \[([^\]]+)\]/);
     check('actors POOLS includes every hazard and projectile mesh so pools recycle cleanly',
-        !!poolsMatch && ['bubblegum', 'stink', 'stinkShot', 'sticky'].every(n => poolsMatch[1].includes("'" + n + "'")));
+        !!poolsMatch && ['bubblegum', 'stink', 'stinkShot', 'sticky', 'banana', 'trampoline', 'anvil', 'anvilShadow', 'shrinkBolt'].every(n => poolsMatch[1].includes("'" + n + "'")));
 }
 
 AD.launch = realLaunch;

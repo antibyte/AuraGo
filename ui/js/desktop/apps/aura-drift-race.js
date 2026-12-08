@@ -38,10 +38,11 @@
             input: AD.createInput(),
             driver: driver, livery: livery,
             lap: 0, gate: 0, started: false, lastS: g.s, progress: g.s,
-            lapStart: 0, bestLap: Infinity, lastLap: 0,
+            lapStart: 0, bestLap: Infinity, lastLap: 0, lapWallStart: 0,
             sector: 0, sectorStart: 0, bestSectors: [Infinity, Infinity, Infinity],
             finished: false, finishTime: 0, eliminatedAt: null,
             weapon: null, ammo: 0, cooldown: 0, weaponLock: 0, fuel: 0, holdFire: false, fireLatch: false,
+            hitStreak: 0, lastHitAt: -99,
             style: typeof AD.createStyleState === 'function' ? AD.createStyleState() : null,
             tricks: AD.createTrickState(), tally: newTally(),
             /* Opponent tuning comes from the driver, the lane from the race rng. */
@@ -205,8 +206,14 @@
                 car.lapStart = race.time;
                 car.lastLap = lapTime;
                 if (lapTime < car.bestLap) car.bestLap = lapTime;
+                const clean = car.v.wallContacts === (car.lapWallStart || 0);
+                car.lapWallStart = car.v.wallContacts;
+                if (clean && !car.ghost && car.isPlayer) {
+                    const bonus = race.mode === 'drift_attack' || !car.style || !AD.addStylePoints ? 0 : AD.addStylePoints(car, 300, false);
+                    AD.emit(race, 'clean_lap', { car: car.index, lap: car.lap, bonus: bonus, x: car.v.x, y: car.v.y });
+                }
                 if (car.isPlayer) {
-                    AD.emit(race, 'lap', { car: car.index, lap: car.lap, time: lapTime });
+                    AD.emit(race, 'lap', { car: car.index, lap: car.lap, time: lapTime, clean: clean });
                     if (car.lap === race.laps - 1 && race.laps > 1 && race.laps < 99) AD.emit(race, 'final_lap', { car: car.index });
                 }
                 if (car.lap >= race.laps && !car.finished) {
@@ -219,6 +226,7 @@
             car.gate = 1;
             car.sector = 0;
             car.sectorStart = race.time;
+            car.lapWallStart = car.v.wallContacts;
         } else if (car.started) {
             while (car.gate < 12 && s >= race.track.gates[car.gate]) car.gate++;
         }

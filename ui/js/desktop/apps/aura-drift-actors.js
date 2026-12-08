@@ -429,98 +429,13 @@
         makers.harpoon = itemMaker('harpoon', centred);
         makers.glove = itemMaker('boxing_glove', centred);
         makers.mine = itemMaker('gnome_mine', { blink: ['glow_red'] });
-        makers.holeShot = () => {
-            const core = new T.Mesh(sphereGeo, basic({ color: 0x07030f, transparent: false })), halo = sprite({ map: glowTex, color: 0xb46bff });
-            core.scale.setScalar(0.8); halo.scale.setScalar(4.5);
-            return { group: grp(core, halo) };
-        };
-        /* A slick is 14 m wide and fills the lower screen behind the car, so it must read as glossy oil on the road, not as a
-           black hole: a translucent dark pool with a soft edge, plus an additive rainbow film on the rim. */
-        const oilPool = canvasTex(128, (g, n) => {
-            const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-            gr.addColorStop(0, 'rgba(14,12,24,0.78)'); gr.addColorStop(0.62, 'rgba(18,14,30,0.66)'); gr.addColorStop(0.9, 'rgba(24,18,40,0.3)'); gr.addColorStop(1, 'rgba(24,18,40,0)');
-            g.fillStyle = gr; g.fillRect(0, 0, n, n);
-        });
-        const oilFilm = canvasTex(128, (g, n) => {
-            const cg = g.createConicGradient(0.6, n / 2, n / 2);
-            ['#ff4fa0', '#ffb347', '#7dff8a', '#4fc3ff', '#9a6bff', '#ff4fa0'].forEach((c, i, a) => cg.addColorStop(i / (a.length - 1), c));
-            g.fillStyle = cg; g.fillRect(0, 0, n, n);
-            g.globalCompositeOperation = 'destination-in';
-            const m = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-            m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(0.42, 'rgba(0,0,0,0)'); m.addColorStop(0.7, 'rgba(0,0,0,0.85)'); m.addColorStop(0.92, 'rgba(0,0,0,0.3)'); m.addColorStop(1, 'rgba(0,0,0,0)');
-            g.fillStyle = m; g.fillRect(0, 0, n, n);
-        });
-        makers.oil = () => {
-            const body = new T.Mesh(oilGeo, basic(road({ map: oilPool, color: 0xffffff, opacity: 0.9 })));
-            const sheen = new T.Mesh(oilGeo, basic(road(Object.assign({ map: oilFilm, color: 0xffffff, opacity: 0.3 }, ADD))));
-            sheen.position.y = 0.01;
-            return { group: grp(body, sheen), body: body, sheen: sheen };
-        };
-        makers.bubblegum = () => {
-            const gum = P(new T.MeshStandardMaterial({ color: 0xff74ae, roughness: 0.23, emissive: 0x5d1537 }));
-            const base = new T.Mesh(oilGeo, gum), bubble = new T.Mesh(sphereGeo, gum);
-            bubble.position.set(0.15, 0.23, -0.08); bubble.scale.set(0.5, 0.55, 0.5);
-            return { group: grp(base, bubble), bubble };
-        };
-        makers.ice = () => {
-            const disc = new T.Mesh(discGeo, P(new T.MeshStandardMaterial(road({ color: 0x8fd8f5, roughness: 0.15, envMapIntensity: 0.5, opacity: 0.78, emissive: 0x2a90d0, emissiveIntensity: 0.35 }))));
-            const cm = P(new T.MeshStandardMaterial({ color: 0xe6fbff, roughness: 0.1, transparent: true, opacity: 0.85, emissive: 0x6cc8f0, emissiveIntensity: 0.4, flatShading: true }));
-            const crystals = [];
-            for (let i = 0; i < 9; i++) {
-                const c = new T.Mesh(crystalGeo, cm);
-                c.rotation.set(Math.sin(i * 3.1) * 0.35, 0, Math.cos(i * 1.7) * 0.35);
-                c.userData.h = 0.9 + 0.9 * ((i * 53 % 7) / 7);
-                crystals.push(c);
-            }
-            return { group: grp(disc, ...crystals), disc: disc, crystals: crystals };
-        };
-        makers.hole = () => {
-            const core = new T.Mesh(sphereGeo, basic({ color: 0x030108, transparent: false })), halo = sprite({ map: glowTex, color: 0x7b3cff, opacity: 0.7 });
-            const a = sprite({ map: swirlTex, opacity: 0.95 }), b = sprite({ map: swirlTex, color: 0xa070ff, opacity: 0.8 });
-            a.scale.setScalar(15); b.scale.setScalar(24); halo.scale.setScalar(36); core.scale.setScalar(2.6);
-            for (const o of [halo, b, a, core]) o.position.y = 2.6;
-            return { group: grp(halo, b, a, core), a: a.material, b: b.material, core: core };
-        };
-        makers.disco = () => {
-            const ball = itemMaker('disco_ball', centred)(), g = grp(ball.group), spots = [];
-            const beam = new T.Mesh(coneGeo, basic(Object.assign({ color: 0xffffff, opacity: 0.07, side: T.DoubleSide }, ADD)));
-            for (let i = 0; i < 10; i++) { const s = new T.Mesh(quadGeo, glowMat({ opacity: 0.8 })); s.position.y = 0.09; spots.push(s); }
-            g.add(beam, ...spots);
-            return { group: g, ball: ball, beam: beam, spots: spots };
-        };
-        makers.shadow = () => {
-            const ring = new T.Mesh(ringGeo, basic(road({ color: 0xff3030, opacity: 0.9 }))), disc = new T.Mesh(discGeo, basic(road({ color: 0x000000, opacity: 0.4 })));
-            ring.position.y = 0.01;
-            return { group: grp(disc, ring), ring: ring, disc: disc };
-        };
-        /* The three mean weapons: a cloud you cannot see through, a lobbed canister and a bomb that rides along. */
-        const stinkTex = canvasTex(128, (g, n) => {
-            const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
-            gr.addColorStop(0, 'rgba(163,230,53,0.6)'); gr.addColorStop(0.62, 'rgba(132,204,22,0.42)'); gr.addColorStop(1, 'rgba(101,163,13,0)');
-            g.fillStyle = gr; g.fillRect(0, 0, n, n);
-        });
-        makers.stink = () => {
-            const pool = new T.Mesh(discGeo, basic(road({ map: stinkTex, color: 0xffffff, opacity: 0.8 }))), puffs = [];
-            for (let i = 0; i < 7; i++) {
-                const s = new T.Sprite(P(new T.SpriteMaterial(Object.assign({}, FLAGS, { map: glowTex, color: i % 2 ? 0xa3e635 : 0x84cc16, opacity: 0.5 }))));
-                puffs.push(s);
-            }
-            return { group: grp(pool, ...puffs), pool: pool, puffs: puffs };
-        };
-        makers.stinkShot = () => {
-            const can = new T.Mesh(sphereGeo, P(new T.MeshStandardMaterial({ color: 0x84cc16, roughness: 0.4, emissive: 0x3f6212, emissiveIntensity: 0.7 })));
-            can.scale.set(0.42, 0.58, 0.42);
-            const halo = sprite({ map: glowTex, color: 0xa3e635, opacity: 0.55 });
-            halo.scale.setScalar(2.6);
-            return { group: grp(can, halo), can: can };
-        };
-        makers.sticky = () => {
-            const body = new T.Mesh(sphereGeo, P(new T.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.3, emissive: 0x881337, emissiveIntensity: 0.8 })));
-            const cap = new T.Mesh(crystalGeo, P(new T.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })));
-            body.scale.setScalar(0.55); cap.scale.set(0.7, 0.45, 0.7); cap.position.y = 0.5;
-            const halo = sprite({ map: glowTex, color: 0xfb7185, opacity: 0.8 });
-            return { group: grp(body, cap, halo), halo: halo };
-        };
+        if (typeof AD.createWeaponMeshBuilders === 'function') {
+            AD.createWeaponMeshBuilders(T, {
+                makers, canvasTex, grp, P, basic, road, glowMat, sprite, itemMaker, centred,
+                ADD, FLAGS, discGeo, sphereGeo, iceGeo, oilGeo, crystalGeo, coneGeo, quadGeo, ringGeo,
+                glowTex, swirlTex
+            });
+        }
         function animalMaker(kind, seed) {
             return () => {
                 const man = AD.assets.manifest(), meta = Object.assign({ height: 1.6, stride: 0.5, bob: 0.05 }, (man && man.animals && man.animals[kind]) || {});
@@ -687,7 +602,8 @@
 
         /* ---- hazards, projectiles, tethers ------------------------------------------------------ */
         const POOLS = ['oil', 'bubblegum', 'ice', 'mine', 'hole', 'disco', 'shadow', 'rocket', 'bratwurst', 'duck', 'grenade', 'discoShot',
-            'harpoon', 'glove', 'holeShot', 'cowA', 'cowB', 'stink', 'stinkShot', 'sticky'];
+            'harpoon', 'glove', 'holeShot', 'cowA', 'cowB', 'stink', 'stinkShot', 'sticky',
+            'banana', 'trampoline', 'anvil', 'anvilShadow', 'shrinkBolt'];
         const place = (o, x, y, z, psi, slope) => {
             o.group.position.set(x, y, z);
             o.group.rotation.order = 'YZX';
@@ -767,6 +683,25 @@
                         s.scale.setScalar((4.4 + 2.2 * ((i * 29 % 4) / 4)) * g + 0.01);
                         s.material.opacity = 0.5 * fade;
                     });
+                } else if (h.type === 'banana') {
+                    const o = get('banana').next();
+                    const sl = sm ? (sm.slope || 0) * sm.tx : 0;
+                    place(o, h.x, hz0 + 0.04, h.y, h.psi || 0, sl);
+                    o.group.scale.setScalar(1.35 * grow * fade);
+                } else if (h.type === 'trampoline') {
+                    const o = get('trampoline').next(), ba = Math.max(0, 1 - (r.time - (h.lastBounce || -9)) / 0.35);
+                    const springY = reduced || ba <= 0 ? 0 : Math.sin(ba * Math.PI * 3) * ba * 0.42;
+                    const sl = sm ? (sm.slope || 0) * sm.tx : 0;
+                    place(o, h.x, hz0 + 0.04, h.y, h.psi || 0, sl);
+                    o.group.scale.setScalar(h.r * grow * fade);
+                    o.bounce.position.y = 0.55 - springY;
+                } else if (h.type === 'anvil_shadow') {
+                    const o = get('anvilShadow').next(), k = 1 - clamp((h.land || 0) / 0.95, 0, 1);
+                    const sl = sm ? (sm.slope || 0) * sm.tx : 0;
+                    place(o, h.x, hz0 + 0.06, h.y, 0, sl);
+                    o.disc.scale.setScalar(h.r * (0.3 + 0.7 * k)); o.disc.material.opacity = 0.16 + 0.48 * k;
+                    o.ring.scale.setScalar(h.r * (1.4 - 0.4 * k)); o.ring.material.opacity = 0.95;
+                    o.inner.scale.setScalar(h.r * (0.45 + 0.4 * (0.5 + 0.5 * Math.sin(time * 24))));
                 }
             }
         }
@@ -809,6 +744,20 @@
                         place(o, p.x, Math.max(rzOf(r, p.x, p.y), pz - 0.6), p.y, p.psi);
                         o.group.scale.setScalar(1.6);
                         animate(o, 'fly', dt); tumbleAnimal(o, clamp((p.t || 0) / (p.flight || 1.4), 0, 1), 0);
+                        break;
+                    }
+                    case 'anvil': {
+                        const o = get('anvil').next();
+                        place(o, p.x, Math.max(rzOf(r, p.x, p.y), pz), p.y, p.psi);
+                        o.group.scale.setScalar(1.5);
+                        break;
+                    }
+                    case 'shrink_bolt': {
+                        const o = get('shrinkBolt').next();
+                        place(o, p.x, pz + 0.6, p.y, p.psi);
+                        o.spin.rotation.set(time * 10, time * 14, 0);
+                        o.band.rotation.x = time * 12;
+                        o.group.scale.setScalar(1.25);
                         break;
                     }
                 }
@@ -951,7 +900,7 @@
                 root.add(blob);
             }
             return { actor: actor, rig: rig, blob: blob, template: rig.template, fx: null, launch: null,
-                st: { soot: 0, cloak: 0, over: 0, shield: 0, ice: 0, flash: 0 } };
+                st: { soot: 0, cloak: 0, over: 0, shield: 0, ice: 0, flash: 0, shrink: 0, squash: 0 } };
         }
         function dropSlot(s) {
             if (!s) return;
@@ -1018,8 +967,18 @@
                     s.rig.update(v, dt, ctx);
                     AD.carCast(s.rig, Math.hypot(v.x - viewer.x, v.y - viewer.y) < 42, gl);
                     updateCarFx(s, r, dt);
+                    s.st.shrink += ((v.shrunk > 0 ? 1 : 0) - s.st.shrink) * (1 - Math.exp(-12 * Math.max(0, dt)));
+                    const targetSq = v.squashed > 0 ? clamp(v.squashed / 0.35, 0, 1) : 0;
+                    s.st.squash += (targetSq - s.st.squash) * (1 - Math.exp(-18 * Math.max(0, dt)));
+                    const miniK = 1 - 0.45 * s.st.shrink;
+                    const sxK = miniK * (1 + 0.22 * s.st.squash), syK = miniK * (1 - 0.58 * s.st.squash), szK = miniK * (1 + 0.18 * s.st.squash);
                     if (v.steerWobble > 0 && !reduced) s.rig.group.rotation.x += Math.sin(time * 28) * 0.06;
-                    if (s.launch) applyLaunch(s, r);
+                    if (s.launch) {
+                        applyLaunch(s, r);
+                    } else {
+                        s.rig.group.scale.set(s.rig.scale * sxK, s.rig.scale * syK, s.rig.scale * szK);
+                        s.rig.group.position.y -= s.rig.cy * s.rig.scale * (1 - syK);
+                    }
                     const b = s.blob;
                     b.visible = s.rig.group.visible && !s.launch;
                     const sm = r.track && r.track.maxZ ? AD.sampleTrack(r.track, v.x, v.y) : null;
@@ -1030,7 +989,7 @@
                     const fade = clamp(1 - v.z / 7, 0, 1);
                     b.material.opacity = (gl.shadows ? 0.5 : 0.8) * fade;
                     const grow = 1 + v.z * 0.12;
-                    b.scale.set(s.rig.size.l * 1.3 * grow, 1, s.rig.size.w * 1.45 * grow);
+                    b.scale.set(s.rig.size.l * 1.3 * grow * sxK, 1, s.rig.size.w * 1.45 * grow * szK);
                 }
                 const ghost = ghostActor();
                 if (ghostSlot) {

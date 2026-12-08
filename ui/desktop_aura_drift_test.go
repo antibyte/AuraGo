@@ -19,6 +19,7 @@ var auraDriftModules = []string{
 	"aura-drift-conditions.js",
 	"aura-drift-tricks.js",
 	"aura-drift-features.js",
+	"aura-drift-spider-ai.js",
 	"aura-drift-zombie.js",
 	"aura-drift-weapons.js",
 	"aura-drift-projectiles.js",
@@ -43,6 +44,7 @@ var auraDriftModules = []string{
 	"aura-drift-flora.js",
 	"aura-drift-spider.js",
 	"aura-drift-zombie-view.js",
+	"aura-drift-weapon-meshes.js",
 	"aura-drift-actors.js",
 	"aura-drift-carlight.js",
 	"aura-drift-fx-resources.js",
@@ -196,7 +198,7 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 		"aura_drift.load_error_hint",
 		"aura_drift.style", "aura_drift.combo", "aura_drift.sector",
 		"aura_drift.best_combo", "aura_drift.conditions",
-		"aura_drift.daily_route", "aura_drift.rivals",
+		"aura_drift.daily_route", "aura_drift.rivals", "aura_drift.garage.hint",
 	}
 	// Every id-based key the shell, HUD, banter and props build at run time.
 	ids := func(prefix, suffix string, list ...string) {
@@ -212,6 +214,7 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 		"oil", "gnome_mine", "emp", "rocket", "mg", "shield", "ducks", "railgun", "flamethrower",
 		"frost", "air_horn", "black_hole", "disco", "glove", "harpoon", "cow", "cloak", "overdrive",
 		"popcorn", "bubblegum", "stink_bomb", "nitro_thief", "sticky_bomb",
+		"banana", "trampoline", "anvil", "shrink_ray",
 	}
 	modes := []string{"quick", "time_trial", "cup", "daily", "drift_attack", "elimination", "hot_potato"}
 	ids("mode.", ".desc", modes...)
@@ -238,13 +241,14 @@ func TestAuraDriftLocaleKeysCoverAllLanguages(t *testing.T) {
 		"final_lap", "lap_of", "eliminated", "next_out", "bomb", "have_bomb", "pass_it", "clock", "score", "perfect_start",
 		"wheelspin", "slingshot", "drift1", "drift2", "drift3", "near_miss", "boost", "strike", "cow_bowling", "respawn",
 		"shield", "frozen", "toast", "disco", "cloak", "overdrive", "wrong_way", "sweeper", "delta",
-		"spider_ahead", "spider_hit", "spider_web", "spider_web_snap", "webbed", "zombie_hit")
+		"spider_ahead", "spider_hit", "spider_web", "spider_web_snap", "webbed", "zombie_hit",
+		"mini", "squashed", "rear_view", "lock", "hit_confirm", "clean_lap", "hit_streak", "warn_anvil", "warn_shrink")
 	ids("settings.", "",
 		"camera", "camera_chase", "camera_high", "camera_drone", "camera_bumper", "car", "livery", "tab_mode", "tab_car",
 		"tab_track", "tab_settings", "tab_controls", "loading_assets", "fallback_note", "credits", "reset_bests")
 	ids("controls.", "",
-		"steer", "throttle", "brake_reverse", "handbrake", "drift_turbo", "nitro", "fire", "camera", "horn", "rescue",
-		"pause", "restart", "air_roll", "air_flip", "air_spin")
+		"steer", "throttle", "brake_reverse", "handbrake", "drift_turbo", "nitro", "fire", "camera", "look_back", "horn", "rescue",
+		"pause", "restart", "air_roll", "air_flip", "air_spin", "arsenal_title")
 	ids("weather.", "", "clear", "fog", "snow", "heat", "glare", "rain", "mist", "haze", "sparks")
 	ids("surface.", "", "asphalt", "salt", "wet", "gravel", "mud", "ice", "oil", "sand", "snow")
 	ids("sign.", "",

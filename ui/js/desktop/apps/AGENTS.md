@@ -4535,13 +4535,18 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.186.1 IIFE) first, then 42 app modules: core, physics, track, style, conditions, tricks,
-  features, weapons, projectiles, modes, ai, race, banter, camera, look, assets, cars, scenery,
-  render, terrain, road, sky, props, env-fx, pet-decor, actors, carlight, fx-resources, fx, post, render3d, hud, hud-fx,
+  0.186.1 IIFE) first, then 50 app modules: core, physics, track, style, conditions, tricks,
+  features, spider-ai, zombie, weapons, projectiles, modes, ai, race, banter, camera, look, assets, cars, scenery,
+  render, terrain, road, sky, bridges, props, env-fx, pet-decor, landmarks, flora, spider, zombie-view,
+  weapon-meshes, actors, carlight, fx-resources, fx, post, render3d, hud, hud-fx,
   audio-bank, engine, audio, music, ui, ui-cards, woof-lines, woof, and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
-  `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 23, `TRICKS` 16, `MODES` 7,
+  `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 27, `TRICKS` 16, `MODES` 7,
   `QUALITY` tiers, `CAMERA_MODES` chase, high, drone, bumper, `CAR_VIEW` body heights).
+  To stay below the 1100-line JS budget, `aura-drift-spider-ai.js` owns the spider loop planner
+  (`AD.SPIDER_SIM`), `aura-drift-weapon-meshes.js` builds 3D weapon/hazard meshes,
+  `aura-drift-fx-resources.js` owns `CAR_GEO`, `FEATHER_SETS`, `stepParticles` and `createSkidRibbon`,
+  and `aura-drift-cars.js` owns `AD.drawWeapons2D`.
 - Simulation: fixed 120 Hz via `AD.createScheduler` with a five-substep clamp. Only the seeded
   PRNG (`race.rng`, features rng) drives `AD.stepRace`, so input tapes replay identically at
   30, 60 and 144 render FPS. Presentation never writes simulation state; the ghost runs with
@@ -4581,18 +4586,29 @@ buttons and menu popovers remain excluded from those gestures.
   `v.vx` in `stepActor`) feeds the `aura_drift.result.top_speed` results row, and the empty
   weapon slot draws a dim crate plate instead of a dashed placeholder. `aura_drift.hud.delta`
   and `aura_drift.result.top_speed` are required in all sixteen locales.
-- Weapons (`aura-drift-weapons.js`, `aura-drift-projectiles.js`): forward projectiles (`rocket`,
-  `mg`, `ducks`, `harpoon`) inherit shooter-relative forward speed so they overtake full-speed
+- Weapons (`aura-drift-weapons.js`, `aura-drift-projectiles.js`, `aura-drift-weapon-meshes.js`): forward projectiles (`rocket`,
+  `mg`, `ducks`, `harpoon`, `shrink_bolt`) inherit shooter-relative forward speed so they overtake full-speed
   racers; `emp_charge` and `rail_charge`/`rail_aim` track the live shooter during charge; `air_horn`
   and `glove` shove rivals ahead laterally instead of boosting them forward; `hit`-source launches
-  land with `wobble`/`crash` and never award perfect-landing bursts, nitro or tricks; `'bubblegum'`
-  belongs in `aura-drift-actors.js` `POOLS` so 3D hazard meshes recycle, as do the `stink`, `stinkShot`
-  and `sticky` meshes of the three mean weapons: `stink_bomb` (lobbed cloud, 9 m for 6.5 s: wobbly
-  steering, leaking nitro, slower; thrower, shield and cloak immune), `nitro_thief` (hose onto the car
-  ahead: up to 0.6 of its nitro and 12 % braking; shield blocks, cloak hides) and `sticky_bomb` (homes,
-  sticks to the first car it touches, 1.1 s fuse: 16 damage, half speed, launch; a shield bounces it, a
-  car in the air is never touched). Guard:
-  `scripts/test-aura-drift-weapons.mjs` and `scripts/test-aura-drift-balance.mjs`.
+  land with `wobble`/`crash` and never award perfect-landing bursts, nitro or tricks; `aura-drift-actors.js` `POOLS`
+  includes `'bubblegum', 'stink', 'stinkShot', 'sticky', 'banana', 'trampoline', 'anvil', 'anvilShadow', 'shrinkBolt'`
+  so all 3D weapon meshes recycle cleanly. Four slapstick gadgets join the mean three (`stink_bomb`,
+  `nitro_thief`, `sticky_bomb`): `banana` (2 slippery peels dropped behind, 0.15 s arm, owner safe 1 s, spins rivals),
+  `trampoline` (3-use spring pad dropped behind: bounces rivals into `hit`-source air, launches owner safely via `ramp`),
+  `anvil` (`anvil_shadow` bullseye tracked until T-0.40 s, 0.95 s drop, flattens exposed cars under it with `v.squashed` for 1.6 s)
+  and `shrink_ray` (homing `shrink_bolt` setting `v.shrunk` for 4.5 s: smaller car rig, reduced steer/top drive and `0.45x` collision mass
+  in `resolveCarPair`). `AD.lockTarget` provides read-only live targeting for the HUD lock reticle; `AD.applyHit` tracks a 10 s
+  `hitStreak` (x2+ emits `hit_streak` with `160 * streak` style points) and `updateProgress` awards `clean_lap` (+300 style points
+  outside `drift_attack`) when a lap finishes with zero wall contacts. AI marshaling (`ai.pinnedTime > 2.6`) clears wall-pinned
+  cars promptly. Guard: `scripts/test-aura-drift-weapons.mjs` and `scripts/test-aura-drift-balance.mjs`.
+- Polish HUD, controls & garage: hold `Q` or `B` for `lookBack` rear-view camera (3D pose flipped 180° with `pose.lookBack`, 2D view
+  keeps north/reverse transform clean); live HUD renders `AD.lockTarget` reticle, `HIT!` crosshair flash, transient 2.6 s weapon hint pill,
+  `MINI`/`FLAT`/`REAR VIEW` status pills, and incoming `anvil_shadow`/`shrink_bolt` threat arrows (`aura-drift-hud.js`, `aura-drift-hud-fx.js`).
+  Garage showcase (`render3d.orbitShowcase`, `honkShowcase`) supports pointer drag-to-orbit and click-to-honk; the Controls tab includes a
+  27-weapon Arsenal reference grid (`aura-drift-ui.js`). Audio adds 11 own-synthesis SFX groups (`weapon.banana_drop`, `weapon.banana_slip`,
+  `weapon.trampoline_drop`, `weapon.trampoline_boing`, `weapon.anvil_drop`, `weapon.anvil_clang`, `weapon.shrink_fire`, `weapon.shrink_hit`,
+  `sting.hit_confirm`, `sting.clean_lap`, `sting.hit_streak`), bringing the pack to 242 Ogg files (verified via `earshot` MCP `measure`/`describe`:
+  true peaks -0.7 to -1.5 dBTP, 0 clipped samples).
 - Hills and crest jumps: `aura-drift-track.js` supports $C^2$ `hills` (`z`, `slope`, `curveZ`
   on samples and `AD.evalHills` / `AD.roadProfileAt` / `AD.roadHeight`) on `alpenpass`,
   `wuesten-canyon`, `wald-rallye`, `gletscherpass`, `industrie-ring` and hilly `dailyTrack`

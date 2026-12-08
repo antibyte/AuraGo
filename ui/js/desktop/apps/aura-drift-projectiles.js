@@ -58,6 +58,15 @@
         if (spec.freeze) v.frozen = Math.max(v.frozen, spec.freeze);
         if (spec.launch) AD.launch(race, target, spec.launch / mass * knock, 'hit');
         credit();
+        if (owner && owner !== target && !owner.ghost && spec.weapon) {
+            if (race.time - (owner.lastHitAt === undefined ? -99 : owner.lastHitAt) <= 10.0) owner.hitStreak = (owner.hitStreak || 0) + 1;
+            else owner.hitStreak = 1;
+            owner.lastHitAt = race.time;
+            if (owner.hitStreak >= 2) {
+                const bonus = owner.style && AD.addStylePoints ? AD.addStylePoints(owner, 160 * owner.hitStreak, false) : 0;
+                AD.emit(race, 'hit_streak', { car: owner.index, streak: owner.hitStreak, bonus: bonus, x: x, y: y });
+            }
+        }
         if (!spec.quiet) AD.emit(race, 'hit', { x: x, y: y, car: target.index, by: by, heavy: !!spec.heavy, weapon: spec.weapon });
         return true;
     };
@@ -249,6 +258,29 @@
             }
             return false;
         },
+        anvil(race, p, dt) {
+            p.t += dt;
+            if (p.shadow) {
+                p.x = p.shadow.x;
+                p.y = p.shadow.y;
+            }
+            const u = clamp(p.t / (p.dropTime || 0.95), 0, 1);
+            p.z = Math.max(0, 28 * (1 - u * u * u));
+            return false;
+        },
+        shrink_bolt(race, p, dt) {
+            const t = validTarget(race, p.target);
+            if (t) steer(p, t.v.x, t.v.y, 3.6, dt);
+            advance(p, dt);
+            const car = firstCar(race, p, 0);
+            if (!car) return false;
+            const landed = AD.applyHit(race, car, { by: p.owner, x: p.x, y: p.y, weapon: 'shrink_ray', damage: 8, speed: 0.78 });
+            if (landed) {
+                car.v.shrunk = Math.max(car.v.shrunk || 0, 4.5);
+                AD.emit(race, 'shrink_hit', { car: car.index, by: p.owner, x: car.v.x, y: car.v.y });
+            }
+            return true;
+        },
         emp_charge(race, p) {
             const owner = race.cars[p.owner];
             if (!owner || owner.v.out) return true;
@@ -331,6 +363,24 @@
         },
         harpoon(race, p) {
             AD.emit(race, 'harpoon_break', { car: p.owner, target: p.target === null ? -1 : p.target, reason: 'miss' });
+        },
+        anvil(race, p) {
+            const i = p.shadow ? race.hazards.indexOf(p.shadow) : -1;
+            if (i >= 0) race.hazards.splice(i, 1);
+            let hits = 0;
+            for (const car of race.cars) {
+                if (car.index === p.owner || car.v.out || !grounded(car)) continue;
+                if (AD.distance(car.v.x, car.v.y, p.x, p.y) >= 4.2 + car.v.car.radius * 0.5) continue;
+                const landed = AD.applyHit(race, car, {
+                    by: p.owner, x: p.x, y: p.y, weapon: 'anvil', heavy: true, shock: true,
+                    damage: 14, speed: 0.36, spin: (race.rng() < 0.5 ? -1 : 1) * 0.6
+                });
+                if (landed) {
+                    car.v.squashed = Math.max(car.v.squashed || 0, 1.6);
+                    hits++;
+                }
+            }
+            AD.emit(race, 'anvil_land', { x: p.x, y: p.y, hits: hits, by: p.owner });
         }
     };
 
@@ -409,8 +459,8 @@
     }
 
     /* Horn: removes everything physical within r. The cow's shadow and charges stay. */
-    const CLEAR_PROJECTILES = { rocket: 1, bullet: 1, duck: 1, grenade: 1, hole_shot: 1, disco_shot: 1, harpoon: 1, stink_shot: 1, sticky: 1 };
-    const CLEAR_HAZARDS = { oil: 1, ice: 1, gnome_mine: 1, bubblegum: 1, black_hole: 1, disco: 1, stink: 1 };
+    const CLEAR_PROJECTILES = { rocket: 1, bullet: 1, duck: 1, grenade: 1, hole_shot: 1, disco_shot: 1, harpoon: 1, stink_shot: 1, sticky: 1, shrink_bolt: 1 };
+    const CLEAR_HAZARDS = { oil: 1, ice: 1, gnome_mine: 1, bubblegum: 1, black_hole: 1, disco: 1, stink: 1, banana: 1, trampoline: 1 };
     AD.clearWeaponsIn = function (race, x, y, r) {
         let cleared = 0;
         for (let i = race.projectiles.length - 1; i >= 0; i--) {
@@ -490,6 +540,58 @@
                     if (car.index === h.owner || v.out || v.cloak > 0 || v.shield > 0) continue;
                     if (AD.distance(h.x, h.y, v.x, v.y) < h.r) v.steerWobble = Math.max(v.steerWobble, 0.5);
                 }
+            } else if (h.type === 'banana') {
+                if (h.arm > 0) continue;
+                let slipped = false;
+                for (const car of race.cars) {
+                    if (car.v.out || car.v.airborne || car.v.cloak > 0) continue;
+                    if (car.index === h.owner && h.age < 1.0) continue;
+                    if (AD.distance(h.x, h.y, car.v.x, car.v.y) >= h.r + car.v.car.radius * 0.65) continue;
+                    const spinDir = (car.v.r >= 0 ? 1 : -1) * 2.2;
+                    const landed = AD.applyHit(race, car, {
+                        by: h.owner, x: h.x, y: h.y, weapon: 'banana', speed: 0.62, spin: spinDir
+                    });
+                    if (landed) AD.emit(race, 'banana_slip', { car: car.index, by: h.owner, x: car.v.x, y: car.v.y });
+                    slipped = true;
+                    break;
+                }
+                if (slipped) race.hazards.splice(i, 1);
+            } else if (h.type === 'trampoline') {
+                if (h.arm > 0 || (h.uses || 0) <= 0 || race.time - (h.lastBounce || -9) < 0.35) continue;
+                for (const car of race.cars) {
+                    if (car.v.out || car.v.airborne || car.v.cloak > 0) continue;
+                    if (AD.distance(h.x, h.y, car.v.x, car.v.y) >= h.r + car.v.car.radius * 0.6) continue;
+                    const self = car.index === h.owner;
+                    if (!self && car.v.shield > 0) {
+                        AD.applyHit(race, car, { by: h.owner, x: h.x, y: h.y, weapon: 'trampoline', quiet: true });
+                        h.uses--;
+                        h.lastBounce = race.time;
+                        break;
+                    }
+                    if (self) {
+                        AD.launch(race, car, 12.5, 'ramp');
+                    } else {
+                        AD.applyHit(race, car, {
+                            by: h.owner, x: h.x, y: h.y, weapon: 'trampoline', speed: 0.72, launch: 13.5 * car.v.car.mass,
+                            spin: (race.rng() < 0.5 ? -1 : 1) * 1.1
+                        });
+                    }
+                    h.uses--;
+                    h.lastBounce = race.time;
+                    AD.emit(race, 'trampoline_bounce', { car: car.index, by: h.owner, x: h.x, y: h.y, self: self });
+                    break;
+                }
+                if (h.uses <= 0) race.hazards.splice(i, 1);
+            } else if (h.type === 'anvil_shadow') {
+                if (h.land > 0.40 && h.target >= 0) {
+                    const tgt = validTarget(race, h.target);
+                    if (tgt) {
+                        const pred = kit.predict(race, tgt.v, h.land);
+                        const blend = 1 - Math.exp(-8 * dt);
+                        h.x += (pred.x - h.x) * blend;
+                        h.y += (pred.y - h.y) * blend;
+                    }
+                }
             } else if (h.type === 'stink') {
                 /* The cloud blinds and chokes: the wheel wobbles, the nitro leaks away and the car is slowed.
                    The owner, a shield and a cloak are immune. */
@@ -531,11 +633,13 @@
         }
     };
 
-    /* Timers of frozen, steerWobble, heat, toast, cloak and overdrive (physics owns the rest). */
+    /* Timers of frozen, steerWobble, heat, toast, cloak, overdrive, shrunk and squashed (physics owns the rest). */
     AD.updateCarEffects = function (race, car, dt) {
         const v = car.v;
         if (v.frozen > 0) v.frozen = Math.max(0, v.frozen - dt);
         if (v.steerWobble > 0) v.steerWobble = Math.max(0, v.steerWobble - dt);
+        if (v.shrunk > 0) v.shrunk = Math.max(0, v.shrunk - dt);
+        if (v.squashed > 0) v.squashed = Math.max(0, v.squashed - dt);
         if (v.toast > 0) v.toast = Math.max(0, v.toast - dt);
         if (v.heat >= 1 && v.toast <= 0) {
             v.toast = 1.8;

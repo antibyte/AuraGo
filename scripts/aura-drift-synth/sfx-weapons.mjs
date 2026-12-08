@@ -178,5 +178,63 @@ def('weapon.overdrive_on', 1, (v, r) => {
     return [softClip(sum(n, [scale(rev, 0.5), whistleT, fire, thump(0.25, 140, 60, 0.03, 0.08)]), 1.7)];
 });
 
+// Giant banana peel: bouncy rubbery plop drop and a classic cartoon slide-whistle slip.
+def('weapon.banana_drop', 2, (v, r) => {
+    const n = secs(0.32), bloop = tone(0.18, t => (260 + v * 35) * Math.pow(2.1, t / 0.14), { harmonics: [[1, 1], [2, 0.28]], env: t => Math.min(1, t / 0.008) * Math.exp(-t / 0.07) });
+    return [fadeEdges(sum(n, [bloop, thump(0.14, 150, 85, 0.015, 0.04, 1.1), scale(noiseBurst(r, 0.06, 0.015, { bp: 900, q: 1.5 }), 0.4)]))];
+});
+def('weapon.banana_slip', 3, (v, r) => {
+    const n = secs(0.85), p0 = 420 + v * 45, top = 1480 + v * 90;
+    const whistle = tone(0.75, t => t < 0.24
+        ? p0 * Math.pow(top / p0, Math.pow(t / 0.24, 0.7))
+        : top * Math.pow(0.19, Math.pow((t - 0.24) / 0.51, 0.9)) * (1 + 0.025 * Math.sin(TAU * 11 * t)),
+    { harmonics: [[1, 1], [2, 0.14]], env: t => Math.min(1, t / 0.02) * Math.min(1, (0.75 - t) / 0.12) * 0.55 });
+    const skid = scale(noiseBurst(r, 0.35, 0.08, { bp: 1800, q: 2.2 }), 0.32);
+    return [fadeEdges(monoReverb(sum(n, [whistle, skid]), { size: 0.25, wet: 0.08 }))];
+});
+
+// Spring trampoline: metallic deploy clunk + juicy elastic coil-spring BOING!
+def('weapon.trampoline_drop', 2, (v, r) => {
+    const n = secs(0.38);
+    const frame = modal(360 + v * 45, [[1, 1, 0.16], [2.45, 0.5, 0.1], [4.1, 0.25, 0.06]], n);
+    return [fadeEdges(sum(n, [thump(0.18, 175, 75, 0.015, 0.05, 1.2), scale(frame, 0.55), scale(noiseBurst(r, 0.05, 0.01, { hp: 2200 }), 0.45)]))];
+});
+def('weapon.trampoline_boing', 3, (v, r) => {
+    const n = secs(0.92), f0 = 155 + v * 22;
+    const spring = tone(0.88, t => f0 * (1 + 0.72 * Math.exp(-t / 0.34) * Math.sin(TAU * (13 - 6 * t) * t + 0.5) + 1.15 * Math.exp(-t / 0.07)),
+        { harmonics: [[1, 1], [2, 0.42], [3, 0.2], [4, 0.09]], env: t => Math.min(1, t / 0.005) * Math.exp(-t / 0.32) });
+    return [fadeEdges(softClip(sum(n, [spring, thump(0.14, 160, 72, 0.012, 0.04, 1.2), scale(noiseBurst(r, 0.04, 0.008, { bp: 1400, q: 1.0 }), 0.45)]), 1.2))];
+});
+
+// Sky anvil: cartoon downward whistle while hovering/falling, followed by a blacksmith iron CLANG!
+def('weapon.anvil_drop', 2, (v, r) => {
+    const n = secs(0.9), start = 1950 + v * 120;
+    const fall = tone(0.85, t => start * Math.pow(0.21, Math.pow(t / 0.85, 1.35)) * (1 + 0.01 * Math.sin(TAU * 8 * t)),
+        { harmonics: [[1, 1], [2, 0.12]], env: t => Math.min(1, t / 0.03) * (0.35 + 0.65 * Math.pow(t / 0.85, 0.6)) * 0.45 });
+    const air = scale(whoosh(r, 0.82, 2400, 520, 1.1, 0.25), 0.35);
+    return [fadeEdges(sum(n, [fall, air]))];
+});
+def('weapon.anvil_clang', 3, (v, r) => {
+    const n = secs(1.35), root = 560 + v * 65;
+    const iron = modal(root, [[1, 1, 0.55], [2.11, 0.72, 0.42], [3.48, 0.5, 0.32], [5.17, 0.3, 0.2], [7.3, 0.16, 0.12]], n);
+    const punch = thump(0.55, 85, 34, 0.05, 0.14, 1.5);
+    const crush = scale(noiseBurst(r, 0.09, 0.015, { bp: 2600, q: 1.1 }), 0.85);
+    return [fadeEdges(monoReverb(softClip(sum(n, [scale(iron, 0.72), punch, crush]), 1.35), { size: 0.48, wet: 0.16 }))];
+});
+
+// Shrink ray: bubbly sci-fi zap fire and an upward chipmunk/zipper toy-shrink warble on hit.
+def('weapon.shrink_fire', 2, (v, r) => {
+    const n = secs(0.45), f0 = 1420 + v * 140;
+    const zap = tone(0.4, t => f0 * Math.pow(0.28, t / 0.4) * (1 + 0.18 * Math.sin(TAU * 28 * t)),
+        { harmonics: [[1, 1], [2, 0.35], [3, 0.15]], env: t => Math.min(1, t / 0.008) * Math.exp(-t / 0.16) });
+    return [fadeEdges(monoReverb(sum(n, [scale(zap, 0.65), add(mk(n), sparkle(r, 0.3, 10, 2600, 7200, 0.12), 0.02, 0.3)]), { size: 0.3, wet: 0.1 }))];
+});
+def('weapon.shrink_hit', 3, (v, r) => {
+    const n = secs(0.68), lo = 260 + v * 35;
+    const warp = tone(0.55, t => lo * Math.pow(7.5, t / 0.55) * (1 + 0.14 * Math.sin(TAU * 24 * t)),
+        { harmonics: [[1, 1], [2, 0.22]], env: t => Math.min(1, t / 0.015) * Math.pow(Math.min(1, (0.55 - t) / 0.14), 1.1) * 0.55 });
+    return [fadeEdges(monoReverb(sum(n, [warp, add(mk(n), sparkle(r, 0.48, 12, 3200, 9000, 0.14), 0.06, 0.32)]), { size: 0.32, wet: 0.1 }))];
+});
+
 export const WEAPON_RECIPES = R;
 export { airHorn };

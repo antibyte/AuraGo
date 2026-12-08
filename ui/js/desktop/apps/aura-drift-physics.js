@@ -51,6 +51,7 @@
             burst: 0, burstPower: 1, driftCharge: 0, driftLevel: 0, draftTime: 0,
             frozen: 0, steerWobble: 0, wobblePhase: 0, heat: 0, toast: 0,
             cloak: 0, overdrive: 0, towedBy: -1, towing: -1, webbed: 0,
+            shrunk: 0, squashed: 0,
             out: false, hasBomb: false, spinKick: 0
         };
     };
@@ -72,12 +73,14 @@
         v.burst = 0; v.burstPower = 1; v.driftCharge = 0; v.driftLevel = 0; v.draftTime = 0;
         v.frozen = 0; v.steerWobble = 0; v.wobblePhase = 0; v.heat = 0; v.toast = 0;
         v.cloak = 0; v.overdrive = 0; v.towedBy = -1; v.towing = -1; v.webbed = 0;
+        v.shrunk = 0; v.squashed = 0;
         v.out = false; v.hasBomb = false; v.spinKick = 0;
     };
 
     AD.vehicleState = function (v) {
         return [v.x, v.y, v.psi, v.vx, v.vy, v.r, v.steer, v.rpm, v.nitro, v.slipstream,
-            v.z, v.vz, v.roll, v.pitch, v.burst, v.planing, v.oilFilm, v.oilSide, v.webbed];
+            v.z, v.vz, v.roll, v.pitch, v.burst, v.planing, v.oilFilm, v.oilSide, v.webbed,
+            v.shrunk, v.squashed];
     };
 
     /* Road contact and drivetrain inputs are sampled on the same fixed tick as the replay. */
@@ -108,7 +111,7 @@
            -1 below -0.6 m/s) and inverted the steering in between. */
         const dir = clamp(v.vx / 0.6, -1, 1);
         const steerMag = Math.abs(dir);
-        const steerLimit = MAX_STEER * c.steerK / (1 + speed * SPEED_TAPER);
+        const steerLimit = MAX_STEER * c.steerK * (v.shrunk > 0 ? 1.08 : 1) / (1 + speed * SPEED_TAPER);
         v.steer = AD.smooth(v.steer, clamp(input.steer || 0, -1, 1) * steerLimit, STEER_BUILD_RATE, dt);
         const delta = v.steer;
 
@@ -141,6 +144,8 @@
             drive = Math.max(drive * v.burstPower, 3200 * c.mass);
         }
         if (v.steerWobble > 0) drive *= 0.80;
+        if (v.shrunk > 0) drive *= 0.78;
+        if (v.squashed > 0) drive *= 0.55;
         /* Drifting at speed refills the nitro resource (deterministic state), except during oil spins or disco wobble. */
         const draft = clamp((env && env.slipstream) || 0, 0, 1);
         v.slipstream = draft;
@@ -298,7 +303,7 @@
         let bwy = b.airborne ? b.wy : b.vx * bs + b.vy * bc;
         const relative = (bwx - awx) * nx + (bwy - awy) * ny;
         if (relative > 0) return 0;
-        const ma = a.car.mass, mb = b.car.mass;
+        const ma = a.car.mass * (a.shrunk > 0 ? 0.45 : 1), mb = b.car.mass * (b.shrunk > 0 ? 0.45 : 1);
         const impulseA = -relative * 1.24 * mb / (ma + mb);
         const impulseB = -relative * 1.24 * ma / (ma + mb);
         awx -= impulseA * nx; awy -= impulseA * ny;

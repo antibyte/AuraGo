@@ -81,11 +81,12 @@
         const h = state.h;
         const w = worldVelocity(v);
         const speed = Math.hypot(w[0], w[1]);
-        const fx = Math.cos(h), fy = Math.sin(h);
+        const fx = Math.cos(h) * (state.lookBack ? -1 : 1), fy = Math.sin(h) * (state.lookBack ? -1 : 1);
         /* bump: how far the body rises above a normal car (0..2 m). Not for the bumper view, which sits inside the car. */
         const view = AD.CAR_VIEW[v.car && v.car.id];
         const bump = params.dist > 0 && view ? clamp(view.h - 1.4, 0, 2) : 0;
-        const d = params.dist + 0.025 * speed + 1.3 * bump + (!params.reduced && params.dist > 0 ? (state.surge || 0) : 0);
+        const baseDist = state.lookBack && params.dist < 0 ? 0.5 : params.dist;
+        const d = baseDist + 0.025 * speed + 1.3 * bump + (!params.reduced && params.dist > 0 ? (state.surge || 0) : 0);
         const lift = (state.lift || 0) * 1.4;
         const dip = !params.reduced ? (state.dip || 0) : 0;
         const eyeRoad = state.eyeRoadZ !== undefined ? state.eyeRoadZ : (v.roadZ || 0);
@@ -112,7 +113,8 @@
             }
         }
         return {
-            eye: eye, target: target, fov: fov, roll: roll, heading: h,
+            eye: eye, target: target, fov: fov, roll: roll, heading: state.lookBack ? wrap(h + Math.PI) : h,
+            lookBack: !!state.lookBack,
             simX: v.x, simY: v.y, scale2d: 5.6, speed: speed, shake: state.shake || 0
         };
     };
@@ -206,13 +208,13 @@
             h: undefined, punch: 0, kick: 0, shake: 0, lift: 0, seed: 0x9e3779b9,
             scale: 5.6, lead: 0, orbit: 0, script: null, scriptT: 0,
             eyeRoadZ: undefined, targetRoadZ: undefined, minEyeY: undefined,
-            bank: 0, surge: 0, dip: 0, wasAir: false, prevVx: 0
+            bank: 0, surge: 0, dip: 0, wasAir: false, prevVx: 0, lookBack: false
         };
         const cam = {
             mode: AD.CAMERA_MODES.includes(options && options.mode) ? options.mode : 'chase',
             pose: null,
             get heading() { return st.h === undefined ? 0 : st.h; },
-            snap() { st.h = undefined; st.lead = 0; st.lift = 0; st.shake = 0; st.punch = 0; st.kick = 0; st.eyeRoadZ = undefined; st.targetRoadZ = undefined; st.minEyeY = undefined; st.bank = 0; st.surge = 0; st.dip = 0; st.wasAir = false; st.prevVx = 0; },
+            snap() { st.h = undefined; st.lead = 0; st.lift = 0; st.shake = 0; st.punch = 0; st.kick = 0; st.eyeRoadZ = undefined; st.targetRoadZ = undefined; st.minEyeY = undefined; st.bank = 0; st.surge = 0; st.dip = 0; st.wasAir = false; st.prevVx = 0; st.lookBack = false; },
             reset() { cam.snap(); cam.script('none'); },
             setMode(m) { if (AD.CAMERA_MODES.includes(m)) cam.mode = m; return cam.mode; },
             cycle() {
@@ -249,12 +251,16 @@
                         break;
                     case 'rail_fire': if (mine) cam.addShake(0.4); break;
                     case 'eliminated': case 'bomb_blast': if (mine || evt.type === 'bomb_blast') cam.addShake(0.5); break;
-                    case 'cow_land': {
+                    case 'cow_land': case 'anvil_land': {
                         const p = cam.pose;
                         const d = p ? Math.hypot(evt.x - p.simX, evt.y - p.simY) : 0;
-                        cam.addShake(clamp(0.7 * (1 - d / 70), 0, 0.7));
+                        const str = evt.type === 'anvil_land' ? 0.85 : 0.7;
+                        cam.addShake(clamp(str * (1 - d / 70), 0, str));
                         break;
                     }
+                    case 'trampoline_bounce': if (mine) { cam.kick(0.75); cam.addShake(0.25); } break;
+                    case 'shrink_hit': if (mine) { cam.addShake(0.45); } break;
+                    case 'banana_slip': if (mine) { cam.addShake(0.4); } break;
                     case 'finish': if (mine) cam.script('orbit'); break;
                     default: break;
                 }
@@ -310,6 +316,7 @@
                 } else {
                     st.eyeRoadZ = 0; st.targetRoadZ = 0; st.minEyeY = undefined;
                 }
+                st.lookBack = !!(opts.lookBack && !st.script);
                 const pose = AD.computeChasePose(st, v, params);
                 st.shake = Math.max(0, st.shake - step * 2.4);
 
@@ -322,9 +329,10 @@
                 st.scale = AD.smooth(st.scale, zoomTo, boost ? 7 : 2.4, step);
                 st.lead = AD.smooth(st.lead, reduced ? 0 : clamp(pose.speed * 0.3, 0, 24), 3, step);
                 pose.scale2d = st.scale;
-                pose.simX = v.x + Math.cos(st.h) * st.lead;
-                pose.simY = v.y + Math.sin(st.h) * st.lead;
-                pose.theta = AD.screenRotation(st.h);
+                const lookDir = st.lookBack ? st.h + Math.PI : st.h;
+                pose.simX = v.x + Math.cos(lookDir) * st.lead;
+                pose.simY = v.y + Math.sin(lookDir) * st.lead;
+                pose.theta = AD.screenRotation(pose.heading);
                 cam.pose = pose;
                 return pose;
             },

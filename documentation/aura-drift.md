@@ -31,9 +31,10 @@ the earlier top-down plan `plans/2026-11-04-aura-drift-racing-plan.md`, which is
 ## Playing
 
 Open **Aura Drift** from the Desktop start menu (Games). The garage has five tabs: mode, car,
-track, setup and keys. Pick a mode, a car and a track, then start. Selecting a track applies
-its recommended lap count (two laps, about three minutes); the Daily route always runs three
-laps.
+track, setup and keys (with a scrollable Weapon Arsenal guide for all 27 gadgets). Pick a mode,
+a car and a track, then start; drag the 3D garage showcase car to inspect it from any angle or
+click it to honk and wiggle. Selecting a track applies its recommended lap count (two laps, about
+three minutes); the Daily route always runs three laps.
 
 | Input | Action |
 | --- | --- |
@@ -43,6 +44,7 @@ laps.
 | E or Ctrl | Nitro (refilled by drifting). E is preferred: Ctrl+W closes a browser tab |
 | Up / Down in the air | Front flip (up) and back flip (down); Left / Right in the air rolls |
 | C | Cycle the camera (chase, high, drone, bumper) |
+| Q / B | Look behind (hold for rear-view camera) |
 | H | Horn |
 | T | Call the marshal back onto the road (not in time trial) |
 | P / Escape | Pause and resume |
@@ -319,8 +321,16 @@ while Space is held.
 | Stink Bomb | `stink_bomb` | 1 | 1.3 | 40 | no | Lobs a green cloud to where the nearest rival will be. Whoever drives through it cannot steer straight, leaks nitro and is slowed; the thrower, a shield and a cloak are immune |
 | Nitro Thief | `nitro_thief` | 1 | 1.4 | 34 | no | Hooks a hose onto the car ahead: up to 0.6 of its nitro runs over and it is braked by 12 %. A shield blocks the hose, a cloak hides the car |
 | Sticky Bomb | `sticky_bomb` | 1 | 1.5 | 70 | no | Homes in, sticks to the first car it touches and goes off 1.1 s later: 16 damage, half speed, a launch. A shield bounces it; a car in the air is never touched |
+| Banana Peel | `banana` | 2 | 0.7 | 3.2 | no | Drops two slippery peels behind; armed after 0.15 s (owner safe for 1 s), spinning anyone who clips one |
+| Spring Pad | `trampoline` | 1 | 1.0 | 4.0 | no | Sets a 3-use bouncy pad behind you. Rivals bounce high and take a hit; you launch cleanly |
+| Sky Anvil | `anvil` | 1 | 1.8 | 175 | no | Telegraphs a shadow bullseye and slams a heavy anvil down 0.95 s later, flattening cars under it for 1.6 s |
+| Shrink Ray | `shrink_ray` | 1 | 1.5 | 95 | no | Fires a homing purple bolt that shrinks a hit rival for 4.5 s with less grip, top drive and collision weight |
 
 The gold parcel in every other crate row opens on contact, even when the weapon slot is full.
+Clean laps (finishing a lap without touching a wall) award a `+300` style bonus (outside Drift
+Attack), and chaining weapon hits within 10 seconds earns a Road-Rage Hit-Streak multiplier. The
+HUD also shows live target lock brackets, brief `HIT!` / weapon-hint indicators and status pills
+for mini/squashed debuffs and rear-view mode.
 Nitro Soda fills the tank and gives 1.2 seconds of overdrive. Bubble Shield gives 3.5 seconds
 of protection. The Pit Fairy can appear on a damaged car and repairs up to 45 damage points.
 These parcels appear in Quick Race, Cup, Daily and Elimination when weapons are enabled.
@@ -365,7 +375,8 @@ Each landing is graded perfect, good, wobble or crash. A perfect landing multipl
 | Bumper | `bumper` | at bumper height, looks 30 m ahead | 72° |
 
 The chase camera rotates with the heading of the car, so holding a direction always moves the
-car on screen the same way. The 2D fallback rotates the world to match. Shake, speed lines and
+car on screen the same way. Holding `Q` or `B` flips to the rear-view look-back camera (`REAR VIEW`
+pill on the HUD). The 2D fallback rotates the world to match. Shake, speed lines and
 weather motion are removed by reduced motion.
 
 ## Rendering
@@ -698,13 +709,15 @@ own synthesis, 17 sound groups from approved CC0 recordings (credited in
 `ui/3d/aura-drift/audio/LICENSE.txt`). Every file is Ogg Vorbis under `ui/3d/aura-drift/audio/`,
 described by its `manifest.json`, which marks each file `own-synthesis` or with its CC0 source id.
 
-- **Sound effects (about 2.6 MB):** weapons, impacts, scrapes, tyre squeals, explosions, crate
-  and prop breaks, crowd and animal calls, biome ambience beds and comic stingers and fanfares.
-  Groups with several members are variants; one is picked at random. The polish round added five
-  own-synthesis stinger groups (12 variants) from `scripts/aura-drift-synth/sfx-polish.mjs`:
-  `sting.near_miss`, `sting.style_bank`, `sting.drift_link`, `sting.cloak` and `sting.sector`,
-  so near misses, drift-chain links, banked style, cloak changes and sector splits now have
-  their own audible feedback. The weather round added four more groups (11 variants) in
+- **Sound effects (about 2.8 MB, 242 pack files total):** weapons, impacts, scrapes, tyre squeals,
+  explosions, crate and prop breaks, crowd and animal calls, biome ambience beds and comic stingers
+  and fanfares. Groups with several members are variants; one is picked at random. The polish
+  rounds added eight own-synthesis stinger groups (`sting.near_miss`, `sting.style_bank`,
+  `sting.drift_link`, `sting.cloak`, `sting.sector`, `sting.hit_confirm`, `sting.clean_lap`,
+  `sting.hit_streak`) in `scripts/aura-drift-synth/sfx-polish.mjs`, plus eight slapstick weapon
+  groups in `sfx-weapons.mjs` (`weapon.banana_drop`, `weapon.banana_slip`, `weapon.trampoline_drop`,
+  `weapon.trampoline_boing`, `weapon.anvil_drop`, `weapon.anvil_clang`, `weapon.shrink_fire`,
+  `weapon.shrink_hit`). The weather round added four more groups (11 variants) in
   `sfx-weather.mjs`: `weather.thunder` (3, delayed by the strike distance), `weather.gust` (3),
   `weather.splash` (3, wet-road spray at speed) and `weather.shift` (2, the sky changing).
   The giant spider adds six own-synthesis groups from `sfx-world.mjs`: `spider.cross` (3 variants,

@@ -21,6 +21,9 @@
         'hud.cow_bowling': 'Cow bowling!', 'hud.respawn': 'Back on track', 'hud.shield': 'Shield',
         'hud.frozen': 'Frozen', 'hud.toast': 'Toast!', 'hud.disco': 'Disco fever', 'hud.cloak': 'Cloaked',
         'hud.overdrive': 'Overdrive', 'hud.wrong_way': 'Wrong way!', 'hud.sweeper': 'Sweeper wagon! {seconds} s left',
+        'hud.mini': 'Mini', 'hud.squashed': 'Flat', 'hud.rear_view': 'Rear view',
+        'hud.lock': 'Lock', 'hud.hit_confirm': 'Hit!', 'hud.clean_lap': 'Clean lap!',
+        'hud.hit_streak': 'Road rage x{n}!', 'hud.warn_anvil': 'Anvil incoming', 'hud.warn_shrink': 'Shrink ray',
         'landing.perfect': 'Perfect landing!', 'landing.good': 'Nice landing', 'landing.wobble': 'Wobbly',
         'landing.pancake': 'Pancake!', 'medal.bronze': 'Bronze', 'medal.silver': 'Silver', 'medal.gold': 'Gold',
         'medal.none': 'No medal'
@@ -336,6 +339,52 @@
             c.beginPath(); c.moveTo(0, -.68); c.bezierCurveTo(.08, -.86, .36, -.78, .42, -.94); c.stroke();
             star(c, .46, -.96, .2, '#fde047');
             for (const [x, y, r] of [[-.4, .8, .15], [-.06, .88, .19], [.36, .82, .14]]) { ell(c, x, y, r, r * .8); ink(c, '#fb7185'); }
+        },
+        banana(c) {
+            for (const ang of [-0.95, 0, 0.95]) {
+                c.save(); c.rotate(ang);
+                c.beginPath(); c.moveTo(-0.18, -0.35);
+                c.quadraticCurveTo(-0.42, 0.25, -0.26, 0.86);
+                c.quadraticCurveTo(0, 0.72, 0.26, 0.86);
+                c.quadraticCurveTo(0.42, 0.25, 0.18, -0.35);
+                c.closePath(); ink(c, '#fde047');
+                c.restore();
+            }
+            c.beginPath(); c.moveTo(-0.14, -0.32); c.lineTo(0, -0.92); c.lineTo(0.14, -0.32); c.closePath();
+            ink(c, '#713f12');
+            ell(c, 0, -0.92, 0.1, 0.08); ink(c, '#451a03', 0.05);
+        },
+        trampoline(c) {
+            c.save(); c.translate(0, 0.12);
+            for (const sx of [-0.58, 0.58]) line(c, '#94a3b8', 0.1, sx, 0.12, sx, 0.72);
+            ell(c, 0, 0.1, 0.92, 0.42); ink(c, '#334155');
+            ell(c, 0, 0.04, 0.82, 0.34); ink(c, '#fb7185', 0.06);
+            ell(c, 0, 0.02, 0.46, 0.19); c.fillStyle = '#fff1f2'; c.fill();
+            line(c, '#fde047', 0.1, 0, -0.26, 0, -0.82);
+            poly(c, [-0.24, -0.58, 0, -0.92, 0.24, -0.58]); ink(c, '#fde047', 0.06);
+            c.restore();
+        },
+        anvil(c) {
+            poly(c, [-0.66, 0.82, 0.66, 0.82, 0.46, 0.5, -0.46, 0.5]); ink(c, '#475569');
+            poly(c, [-0.34, 0.5, 0.34, 0.5, 0.28, -0.1, -0.28, -0.1]); ink(c, '#64748b');
+            c.beginPath();
+            c.moveTo(-0.96, -0.52); c.lineTo(-0.46, -0.52); c.lineTo(0.6, -0.52);
+            c.lineTo(0.68, -0.08); c.lineTo(-0.42, -0.08); c.quadraticCurveTo(-0.78, -0.24, -0.96, -0.52);
+            c.closePath(); ink(c, '#94a3b8');
+            line(c, '#e2e8f0', 0.07, -0.34, -0.42, 0.48, -0.42);
+            star(c, 0.74, -0.68, 0.2, '#fde047');
+        },
+        shrink_ray(c) {
+            c.save(); c.rotate(-0.45);
+            poly(c, [-0.9, -0.22, -0.1, -0.34, 0.22, -0.2, 0.22, 0.2, -0.1, 0.34, -0.9, 0.22]); ink(c, '#a21caf');
+            poly(c, [-0.64, 0.24, -0.36, 0.24, -0.44, 0.72, -0.72, 0.72]); ink(c, '#701a75');
+            line(c, '#e879f9', 0.11, 0.24, 0, 0.46, 0);
+            c.lineWidth = 0.09; c.strokeStyle = '#22d3ee';
+            c.beginPath(); c.arc(0.46, 0, 0.24, -0.8, 0.8); c.stroke();
+            c.beginPath(); c.arc(0.46, 0, 0.48, -0.75, 0.75); c.stroke();
+            c.strokeStyle = '#f0abfc';
+            c.beginPath(); c.arc(0.46, 0, 0.72, -0.65, 0.65); c.stroke();
+            c.restore();
         }
     };
     kit.GLYPHS = GLYPHS;
@@ -463,7 +512,7 @@
         }
         return p;
     }
-    const HAZARD = { oil: '#1e1b4b', gnome_mine: '#f97316', bubblegum: '#ff82bd', ice: '#7dd3fc', black_hole: '#a855f7', disco: '#f472b6', cow_shadow: '#fde68a', stink: '#84cc16' };
+    const HAZARD = { oil: '#1e1b4b', gnome_mine: '#f97316', bubblegum: '#ff82bd', ice: '#7dd3fc', black_hole: '#a855f7', disco: '#f472b6', cow_shadow: '#fde68a', stink: '#84cc16', banana: '#fde047', trampoline: '#fb7185', anvil_shadow: '#f43f5e' };
     const VIEW = 230;           /* metres from the centre to the rim */
 
     /* Circular, track-up minimap: the world rotates so the camera heading points up. */

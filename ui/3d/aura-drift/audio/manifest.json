@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "synth": "c23ee66281c9457ee1e8d6afdfda99586d3cf18067240105fd24343caf1bcad5",
+  "synth": "6c92fb28655ee93dcb342e734926d24123a0744436740e27f4ff629c22f5cfc6",
   "sfx": {
     "impact.light": [
       "sfx/impact-light-1.ogg",
@@ -225,6 +225,42 @@
     "weapon.overdrive_on": [
       "sfx/weapon-overdrive-on-1.ogg"
     ],
+    "weapon.banana_drop": [
+      "sfx/weapon-banana-drop-1.ogg",
+      "sfx/weapon-banana-drop-2.ogg"
+    ],
+    "weapon.banana_slip": [
+      "sfx/weapon-banana-slip-1.ogg",
+      "sfx/weapon-banana-slip-2.ogg",
+      "sfx/weapon-banana-slip-3.ogg"
+    ],
+    "weapon.trampoline_drop": [
+      "sfx/weapon-trampoline-drop-1.ogg",
+      "sfx/weapon-trampoline-drop-2.ogg"
+    ],
+    "weapon.trampoline_boing": [
+      "sfx/weapon-trampoline-boing-1.ogg",
+      "sfx/weapon-trampoline-boing-2.ogg",
+      "sfx/weapon-trampoline-boing-3.ogg"
+    ],
+    "weapon.anvil_drop": [
+      "sfx/weapon-anvil-drop-1.ogg",
+      "sfx/weapon-anvil-drop-2.ogg"
+    ],
+    "weapon.anvil_clang": [
+      "sfx/weapon-anvil-clang-1.ogg",
+      "sfx/weapon-anvil-clang-2.ogg",
+      "sfx/weapon-anvil-clang-3.ogg"
+    ],
+    "weapon.shrink_fire": [
+      "sfx/weapon-shrink-fire-1.ogg",
+      "sfx/weapon-shrink-fire-2.ogg"
+    ],
+    "weapon.shrink_hit": [
+      "sfx/weapon-shrink-hit-1.ogg",
+      "sfx/weapon-shrink-hit-2.ogg",
+      "sfx/weapon-shrink-hit-3.ogg"
+    ],
     "sting.perfect": [
       "sfx/sting-perfect-1.ogg"
     ],
@@ -369,6 +405,19 @@
     "sting.sector": [
       "sfx/sting-sector-1.ogg",
       "sfx/sting-sector-2.ogg"
+    ],
+    "sting.hit_confirm": [
+      "sfx/sting-hit-confirm-1.ogg",
+      "sfx/sting-hit-confirm-2.ogg",
+      "sfx/sting-hit-confirm-3.ogg"
+    ],
+    "sting.clean_lap": [
+      "sfx/sting-clean-lap-1.ogg",
+      "sfx/sting-clean-lap-2.ogg"
+    ],
+    "sting.hit_streak": [
+      "sfx/sting-hit-streak-1.ogg",
+      "sfx/sting-hit-streak-2.ogg"
     ],
     "weather.thunder": [
       "sfx/weather-thunder-1.ogg",
@@ -903,6 +952,26 @@
     {"path":"sfx/weapon-cow-land-1.ogg","bytes":11149,"sha256":"a61f25cd729d7757dc21d29042a8e7847eed9c16bec01ea15308d2cc63a3af6d","seconds":1.5,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/weapon-cloak-on-1.ogg","bytes":12602,"sha256":"4e2eb9b8ebf37e234e50566f4691e1e723d1927941cf35b2ac6374beb7724c0d","seconds":1,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/weapon-overdrive-on-1.ogg","bytes":16372,"sha256":"2013b4661ce2cbe0e8216880da86e5c6bedb67163bd2c77981ead253ece24bd4","seconds":1.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-banana-drop-1.ogg","bytes":4894,"sha256":"ae018735fb716915caff9f6b176dc69141eeb4851c968168b45b3c3d7786aafb","seconds":0.32,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-banana-drop-2.ogg","bytes":4921,"sha256":"c515ff5f14ab4842c82617cca2e4d34c84efba7b8db0940123465c5ebf2accf4","seconds":0.32,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-banana-slip-1.ogg","bytes":8145,"sha256":"aa80edfc4bde65f0c893e44eff439a2b088dfc9ec98883ddea95a74ffd1cca06","seconds":0.85,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-banana-slip-2.ogg","bytes":8176,"sha256":"ac1e47b958159fa87d7b4a64cd0ca5ebe87f808ad81432ee97defb4b294eda05","seconds":0.85,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-banana-slip-3.ogg","bytes":8210,"sha256":"71932cbd11fb025f8b294ba023a8f7eba70bf5258e63369e7833d019f0082649","seconds":0.85,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-trampoline-drop-1.ogg","bytes":4742,"sha256":"2ec7f9b0e4973a9828978e06b13d36c7f56f372c29daeae8f778ad42bbab0583","seconds":0.38,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-trampoline-drop-2.ogg","bytes":4722,"sha256":"8ececf222766d56247892b18178d3dee03e328affa6594041685e863e6f48ede","seconds":0.38,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-trampoline-boing-1.ogg","bytes":6670,"sha256":"6a0d8dadf12b51dd05d78dcaad6fe06ed0d6d822abc1e06bd6902ad195232d8c","seconds":0.92,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-trampoline-boing-2.ogg","bytes":6857,"sha256":"3d142805d379509bcc54889adc5efc1c560d2c36f9ee70106d9c61e6370f2bad","seconds":0.92,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-trampoline-boing-3.ogg","bytes":7020,"sha256":"810e0695e0c457dcbb8f441785b6cf63ca51bd1ca933925cf8d288fb9bf18147","seconds":0.92,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-anvil-drop-1.ogg","bytes":10869,"sha256":"8c2336cab215670e68db96b6ecac61ee5ba43edb653139031f34407770ccbec1","seconds":0.9,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-anvil-drop-2.ogg","bytes":10877,"sha256":"e56470d5413c761e58a063a6106bb68defb5f63c73370e9f1062cfa3db022872","seconds":0.9,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-anvil-clang-1.ogg","bytes":10714,"sha256":"d775ece9e2158694788565ad2bbc4f1fbded1079f57d3abf370bc8a139cdbcc6","seconds":1.35,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-anvil-clang-2.ogg","bytes":10806,"sha256":"863afa34383bab42c708d00a80893dd56882f797bbc6a27d67bc375eb008da6e","seconds":1.35,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-anvil-clang-3.ogg","bytes":11082,"sha256":"f976a3c4e62af49801f2d458619d26adb7f42ce5ffee7efb0489e075e24b349f","seconds":1.35,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-shrink-fire-1.ogg","bytes":8116,"sha256":"7d9020cb34668fa6682c13f3696dd902905aa07192274c5ab43b6a478fed7976","seconds":0.45,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-shrink-fire-2.ogg","bytes":8370,"sha256":"025b565c2dbbb9f52195613833be44a3b560e105dee57b5f63d59392b4da2e4d","seconds":0.45,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-shrink-hit-1.ogg","bytes":9805,"sha256":"31341d192e0eca5e013f6897315d64bff435a7250316698dd226fb31019e8f84","seconds":0.68,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-shrink-hit-2.ogg","bytes":8812,"sha256":"84e4c3c5fb25969fc41ba97c069e80c86a21e836da338579132daa31251064c8","seconds":0.68,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/weapon-shrink-hit-3.ogg","bytes":9765,"sha256":"83a3afcae1f984481cf65f1a0bfc02d8b87922f0c8d3851491282b5bb6ff4141","seconds":0.68,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/sting-perfect-1.ogg","bytes":15258,"sha256":"d31f465d7a765cc77a432cf5a5a4df90f07669be434c38c6a2a1f5ca6aaaa17a","seconds":1.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/sting-pancake-1.ogg","bytes":8891,"sha256":"c3110efa3b4306c887f0621fdae4862946627f9d848fff3f48099cf9ad7b195d","seconds":1.3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/sting-strike-1.ogg","bytes":12462,"sha256":"afcd87b982283df243af4b3b9c5043b554e859ae368746625450b8433d14f78e","seconds":1.8,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
@@ -962,6 +1031,13 @@
     {"path":"sfx/sting-cloak-2.ogg","bytes":13407,"sha256":"72d5aca428d1e283b5a7912653531b8785b20ebf29e28829c9ab3dd6653a6a5f","seconds":1.05,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/sting-sector-1.ogg","bytes":7622,"sha256":"e7ae3b0b7f1e4d682c57677b7461365a11087b77b059e650712882895499f101","seconds":0.72,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/sting-sector-2.ogg","bytes":7581,"sha256":"cfec8a05e96ed304c8832e2d8e240504778c95ff082b33eba52f32f709e6fb9f","seconds":0.72,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/sting-hit-confirm-1.ogg","bytes":4595,"sha256":"a2180bd9d5a13353fd904c43f79714df0b9dfd9dcbf6dd661b7bb784f79bee7e","seconds":0.26,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/sting-hit-confirm-2.ogg","bytes":4664,"sha256":"06c90dbd22f87a137d6d1ab1a58012c67c1e499bb7e3d461924d94d68ab8681e","seconds":0.26,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/sting-hit-confirm-3.ogg","bytes":4592,"sha256":"cc9e7c48f587b827dcca2c8ccfdaabf4fd5d75b9f9e1ba4d560085c826d52473","seconds":0.26,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/sting-clean-lap-1.ogg","bytes":11117,"sha256":"5c03b8be2b5e971cdeb640911485e3e7dde9e990312a2f57c5990399a11aab61","seconds":0.95,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/sting-clean-lap-2.ogg","bytes":11613,"sha256":"84194ea6424fbda7913863d1240fb148153a98f4ca1fe494c0230e55b792baf0","seconds":0.95,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/sting-hit-streak-1.ogg","bytes":10835,"sha256":"4bb5dcb2c6340314ae8dc3b06924093295b794e404495989012e117dd6ad86a8","seconds":0.75,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
+    {"path":"sfx/sting-hit-streak-2.ogg","bytes":11150,"sha256":"d7a8bc54ce0c06fbc49b181bafe7e881b9012ccede3bbfa19b30dd99b98798fb","seconds":0.75,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/weather-thunder-1.ogg","bytes":29325,"sha256":"4872c261fe9813133c051658b74c9ea9952252b7ac8b167e46994065ccd17be9","seconds":3,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/weather-thunder-2.ogg","bytes":32710,"sha256":"dfddab8b9cbba289352e5e49f865986aa7d455db35c4aeb867c4c1326f34f556","seconds":3.4,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},
     {"path":"sfx/weather-thunder-3.ogg","bytes":36382,"sha256":"94a4aa3bdd8b07f29f772a6f121764fddf0459ad25de765803d29c4ca8aa763c","seconds":3.8,"channels":1,"loop":false,"origin":"own-synthesis","license":"own-synthesis"},

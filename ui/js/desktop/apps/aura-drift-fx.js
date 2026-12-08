@@ -13,9 +13,6 @@
     /* Stochastic rounding: turns a rate times dt into a whole number of particles. */
     const N = x => { const f = Math.floor(x); return f + (rnd() < x - f ? 1 : 0); };
     const K_BOUNCE = 1, K_FLUTTER = 2, K_DIE = 3;
-    /* Car geometry for wheel and exhaust anchors: [rear axle back, tail back, half track]. */
-    const GEO = { vektor: [1.35, 2.15, 0.85], kobalt: [1.35, 2.15, 0.85], lumen: [1.4, 2.25, 0.9], tundra: [1.35, 2.1, 0.9], softeis: [1.7, 2.45, 1.0], maehkoenig: [0.8, 1.15, 0.6], couch: [1.0, 1.45, 0.7], bertha: [1.8, 2.55, 1.35] };
-    const GEO_DEFAULT = GEO.vektor;
 
     AD.createFx = function (T, scene, q) {
         let gl = q || AD.QUALITY.medium.gl;
@@ -24,62 +21,39 @@
         scene.add(root);
         const colour = new T.Color();
         const col = (hex, k) => { colour.set(hex); k = k || 1; return [colour.r * k, colour.g * k, colour.b * k]; };
-        const { atlas, frames: F, surfaces, skidTints: SKID, motes: MOTES,
-            PARTICLE_VS, PARTICLE_FS, RING_VS, RING_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS } = AD.createFxResources(T);
+        const res = AD.createFxResources(T);
+        const { atlas, frames: F, surfaces, skidTints: SKID, motes: MOTES, carGeo: GEO, featherSets: FEATHER_SETS,
+            makeStore, makePool, buildPalettes, stepParticles, createSkidRibbon,
+            PARTICLE_VS, PARTICLE_FS, RING_VS, RING_FS, BEAM_VS, BEAM_FS, AURA_G_VS, AURA_G_FS } = res;
+        const GEO_DEFAULT = GEO.vektor;
         const U = {
             uMap: { value: atlas }, uSunDir: { value: new T.Vector3(0, 1, 0) }, uSunCol: { value: new T.Color(1, 1, 1) },
             uAmb: { value: new T.Color(0.4, 0.4, 0.4) }, uFog: { value: new T.Color(0.7, 0.7, 0.7) }, uFogR: { value: new T.Vector2(100, 900) }
         };
 
         /* ---- palettes ------------------------------------------------------ */
-        const WHITE = col('#ffffff'), HOT = col('#fff3d0', 2), FIRE = col('#ff9a2a', 1.7), EMBER = col('#d8280c', 1.1), BLACK = col('#050505');
-        const FB0 = col('#ff9a3a', 1.15), FB1 = col('#2a0904', 0.7), FB_HOT = col('#ffe2a0', 1.6), FB_DARK = col('#c04a14', 0.9);
-        const SMOKE0 = col('#f4f6fa'), SMOKE1 = col('#a9b2c0'), SOOT0 = col('#3a3a3e'), SOOT1 = col('#17171a'), ROCK = col('#6c6258');
-        const TURBO = [col('#4fc3ff', 2.4), col('#ff9a3c', 2.4), col('#ff5ec4', 2.4)];
-        const TURBO_SOFT = [col('#4fc3ff', 1.1), col('#ff9a3c', 1.1), col('#ff5ec4', 1.1)];
-        const NITRO_CORE = col('#9fdcff', 3), NITRO_OUT = col('#ffa23a', 2.6), NITRO_END = col('#ff4a10', 1.4), RAIL_AIM = col('#ff3040', 2), ROPE = col('#d8e2ee', 1.4), UFO0 = col('#8dffb0', 1.3), UFO1 = col('#b8ffd0', 1.6), OVER_OUT = col('#ff4a12', 2.6), OVER_CORE = col('#ffd27a', 3);
-        const PARTY = ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0', '#b388ff', '#ff9f1c', '#ffffff'].map(h => col(h, 1.1));
-        const GOLD = col('#ffd23c', 2.2), ICE0 = col('#d8f2ff', 1.4), ICE1 = col('#8cc8f0'), PURPLE = col('#b34cff', 2.4), PINK = col('#ff5ec4', 2.4);
-        const TEAL = col('#5eead4', 2.2), ELEC = col('#9ad8ff', 3), STRAW0 = col('#e8c85c'), STRAW1 = col('#b58a2c'), WOOD = col('#a8743a');
-        const STINK0 = col('#d9f99d', 1.1), STINK1 = col('#65a30d'), SIPHON = col('#22d3ee', 2.2), STICKY = col('#fb7185', 2), WEB_SILK = col('#f1f5f9', 1.6);
+        const pal = buildPalettes(col);
+        const {
+            white: WHITE, hot: HOT, fire: FIRE, ember: EMBER, black: BLACK,
+            fb0: FB0, fb1: FB1, fbHot: FB_HOT, fbDark: FB_DARK,
+            smoke0: SMOKE0, smoke1: SMOKE1, soot0: SOOT0, soot1: SOOT1, rock: ROCK,
+            turbo: TURBO, turboSoft: TURBO_SOFT,
+            nitroCore: NITRO_CORE, nitroOut: NITRO_OUT, nitroEnd: NITRO_END,
+            railAim: RAIL_AIM, rope: ROPE, ufo0: UFO0, ufo1: UFO1, overOut: OVER_OUT, overCore: OVER_CORE,
+            party: PARTY, gold: GOLD, ice0: ICE0, ice1: ICE1, purple: PURPLE, pink: PINK,
+            teal: TEAL, elec: ELEC, straw0: STRAW0, straw1: STRAW1, wood: WOOD,
+            stink0: STINK0, stink1: STINK1, siphon: SIPHON, sticky: STICKY, webSilk: WEB_SILK
+        } = pal;
         const SURF = {};
         for (const key in surfaces) SURF[key] = Object.assign({}, surfaces[key], { c0: col(surfaces[key].c0), c1: col(surfaces[key].c1) });
 
         /* ---- particle store ---------------------------------------------- */
         let S = null, pools = null, dens = 1, curFloor = 0;
-        function makeStore(cap) {
-            const f = () => new Float32Array(cap);
-            return {
-                cap: cap, cur: 0, live: 0, x: f(), y: f(), z: f(), vx: f(), vy: f(), vz: f(), floor: f(), age: f(), life: f(), s0: f(), s1: f(), rot: f(), spin: f(),
-                c0: new Float32Array(cap * 3), c1: new Float32Array(cap * 3), a: f(), drag: f(), grav: f(), str: f(), lit: f(),
-                fr: new Uint8Array(cap), fl: new Uint8Array(cap)
-            };
-        }
-        function makePool(cap, additive) {
-            const geo = new T.InstancedBufferGeometry();
-            geo.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
-            geo.setIndex([0, 1, 2, 0, 2, 3]);
-            const mk = (name, n) => {
-                const at = new T.InstancedBufferAttribute(new Float32Array(cap * n), n);
-                at.setUsage(T.DynamicDrawUsage); geo.setAttribute(name, at);
-                return at;
-            };
-            const pos = mk('aPos', 4), color = mk('aColor', 4), misc = mk('aMisc', 4), vel = mk('aVel', 3);
-            geo.instanceCount = 0;
-            const mat = new T.ShaderMaterial({
-                uniforms: Object.assign({ uAdd: { value: additive ? 1 : 0 } }, U), vertexShader: PARTICLE_VS, fragmentShader: PARTICLE_FS,
-                transparent: true, depthWrite: false, fog: false, blending: additive ? T.AdditiveBlending : T.NormalBlending
-            });
-            const mesh = new T.Mesh(geo, mat);
-            mesh.frustumCulled = false; mesh.renderOrder = additive ? 6 : 5; mesh.visible = false; mesh.name = additive ? 'fx-add' : 'fx-alpha';
-            root.add(mesh);
-            return { geo: geo, mat: mat, mesh: mesh, pos: pos, color: color, misc: misc, vel: vel, n: 0 };
-        }
         function buildPools() {
             if (pools) for (const p of pools) { p.mesh.removeFromParent(); p.geo.dispose(); p.mat.dispose(); }
             const cap = Math.max(60, gl.particles | 0);
             S = makeStore(cap);
-            pools = [makePool(cap, false), makePool(cap, true)];
+            pools = [makePool(T, root, U, cap, false), makePool(T, root, U, cap, true)];
             dens = clamp(cap / 1500, 0.4, 1.5);
         }
         const cnt = n => Math.max(1, Math.round(n * (0.75 + 0.25 * dens)));
@@ -228,19 +202,7 @@
         let skid = null;
         function buildSkid() {
             if (skid) { skid.mesh.removeFromParent(); skid.geo.dispose(); skid.mat.dispose(); }
-            const cap = Math.max(100, gl.skid | 0);
-            const geo = new T.BufferGeometry();
-            const pos = new T.BufferAttribute(new Float32Array(cap * 12), 3), clr = new T.BufferAttribute(new Float32Array(cap * 16), 4);
-            pos.setUsage(T.DynamicDrawUsage); clr.setUsage(T.DynamicDrawUsage);
-            const idx = new Uint32Array(cap * 6);
-            for (let i = 0; i < cap; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2], i * 6);
-            geo.setAttribute('position', pos); geo.setAttribute('color', clr); geo.setIndex(new T.BufferAttribute(idx, 1));
-            geo.setDrawRange(0, 0);
-            const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-            const mesh = new T.Mesh(geo, mat);
-            mesh.frustumCulled = false; mesh.renderOrder = 2;
-            root.add(mesh);
-            skid = { cap: cap, cur: 0, filled: 0, lo: 1e9, hi: -1, full: false, geo: geo, mat: mat, mesh: mesh, pos: pos, clr: clr };
+            skid = createSkidRibbon(T, root, gl.skid);
         }
         /* One wheel trail: the previous end edge becomes the next start edge, so curves stay closed. */
         function skidAdd(w, x, y, z, width, c) {
@@ -382,7 +344,6 @@
             }
             if (big) for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(4, 11); bit(F.STAR, x, y0 + 1.5, z, Math.cos(an) * sp, rr(5, 12), Math.sin(an) * sp, rr(0.8, 1.4), rr(0.5, 0.9), GOLD, GOLD, 8, 0, 1.2, 1); }
         }
-        const FEATHER_SETS = { cow: ['#ffffff', '#262626'], sheep: ['#fbfbf6', '#e9e6dc'], penguin: ['#16181c', '#f5f7fa'], llama: ['#e7d2b0', '#c9a97a'], crab: ['#ff7a45', '#ffd2b0'], spider: ['#6b4a3a', '#2b1d1b'], zombie: ['#7f9f5a', '#4a3a2a'] };
         function creatureBurst(x, z, kind, ducks, y0) {
             const base = y0 || 0, set = ducks ? ['#ffe14a', '#fff2a8'] : (FEATHER_SETS[kind] || FEATHER_SETS.cow);
             const a = col(set[0]), b = col(set[1]);
@@ -676,6 +637,32 @@
                     break;
                 }
                 case 'overdrive_on': if (v) turboBurst(v, 2, 1.1); break;
+                case 'banana_slip':
+                    ringBb(ex, eFloor + 0.8, ey, 0.8, 5.2, 0.35, GOLD, 0.9);
+                    for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU; bit(F.STAR, ex, eFloor + 1, ey, Math.cos(an) * 6, rr(3, 8), Math.sin(an) * 6, 0.7, 0.6, GOLD, HOT, 8, 0, 1.1, 1); }
+                    break;
+                case 'trampoline_bounce':
+                    ring(ex, eFloor, ey, 0.8, 7, 0.45, STICKY, 0.85);
+                    for (let k = cnt(12); k > 0; k--) glow(ex + rr(-1.4, 1.4), eFloor + rr(0.3, 1.8), ey + rr(-1.4, 1.4), rr(-2, 2), rr(5, 11), rr(-2, 2), 0.55, 0.6, 0.1, WHITE, STICKY, 0.9, 0.4, F.STAR);
+                    break;
+                case 'anvil_land':
+                    ring(ex, eFloor, ey, 0.8, 10, 0.5, WHITE, 0.8);
+                    dustRing(ex, ey, 20, 9, SURF.asphalt, 3.0, eFloor);
+                    for (let k = cnt(22); k > 0; k--) { const an = rnd() * TAU, sp = rr(5, 16); spark(ex, eFloor + 0.4, ey, Math.cos(an) * sp, rr(3, 10), Math.sin(an) * sp, rr(0.3, 0.65), 0.35, HOT, FIRE); }
+                    addLight(ex, eFloor + 1.5, ey, FIRE, 90, 0.35, 18);
+                    break;
+                case 'shrink_hit':
+                    ringBb(ex, eFloor + 1.0, ey, 6, 0.6, 0.4, PINK, 0.95);
+                    for (let k = cnt(14); k > 0; k--) { const an = rnd() * TAU, d = rr(2.2, 4.2); glow(ex + Math.cos(an) * d, eFloor + rr(0.4, 1.8), ey + Math.sin(an) * d, -Math.cos(an) * d * 2.5, 0, -Math.sin(an) * d * 2.5, 0.38, 0.7, 0.1, PINK, ELEC, 0.95, 0, F.STAR); }
+                    break;
+                case 'clean_lap':
+                    confetti(ex, ey, race, false);
+                    sparkle(ex, ey, TEAL, 14, eFloor);
+                    break;
+                case 'hit_streak':
+                    ringBb(ex, eFloor + 1.2, ey, 0.8, 6, 0.4, GOLD, 0.85);
+                    sparkle(ex, ey, FIRE, 14, eFloor);
+                    break;
                 case 'eliminated': eliminated(evt, eFloor); break;
                 case 'bomb_pass':
                     for (let k = cnt(10); k > 0; k--) { const an = rnd() * TAU, sp = rr(3, 8); spark(evt.x, eFloor + 1.5, evt.y, Math.cos(an) * sp, rr(2, 6), Math.sin(an) * sp, 0.4, 0.3, GOLD, FIRE); }
@@ -1001,50 +988,6 @@
         }
 
         /* ---- frame update ------------------------------------------------------------------ */
-        function stepParticles(dt) {
-            const cap = S.cap, pa = pools[0], pb = pools[1];
-            pa.n = 0; pb.n = 0;
-            let live = 0;
-            for (let k = 0; k < cap; k++) {
-                const i = (S.cur - 1 - k + cap) % cap;
-                const life = S.life[i];
-                if (life <= 0) continue;
-                const age = S.age[i] + dt;
-                if (age >= life) { S.life[i] = 0; continue; }
-                S.age[i] = age;
-                const fl = S.fl[i], kind = fl >> 1, ground = S.floor[i] + 0.03;
-                let x = S.x[i], y = S.y[i], z = S.z[i], vx = S.vx[i], vy = S.vy[i], vz = S.vz[i];
-                if (dt > 0) {
-                    const dr = Math.exp(-S.drag[i] * dt);
-                    vx *= dr; vy = vy * dr - S.grav[i] * dt; vz *= dr;
-                    if (kind === K_FLUTTER) { vx += Math.sin(age * 6 + i) * 5 * dt; vz += Math.cos(age * 5.3 + i * 1.7) * 5 * dt; }
-                    x += vx * dt; y += vy * dt; z += vz * dt;
-                    if (y < ground) {
-                        if (kind === K_DIE) { S.life[i] = 0; continue; }
-                        if (kind === K_BOUNCE && vy < 0) { y = ground; vy *= -0.4; vx *= 0.72; vz *= 0.72; } else if (vy < 0) { y = ground; vy = 0; vx *= 0.92; vz *= 0.92; }
-                    }
-                    S.x[i] = x; S.y[i] = y; S.z[i] = z; S.vx[i] = vx; S.vy[i] = vy; S.vz[i] = vz;
-                    S.rot[i] += S.spin[i] * dt;
-                }
-                live++;
-                const t = age / life, lit = S.lit[i];
-                const size = S.s0[i] + (S.s1[i] - S.s0[i]) * (1 - (1 - t) * (1 - t));
-                const pool = fl & 1 ? pb : pa, j = pool.n++, o4 = j * 4, o3 = j * 3, c3 = i * 3;
-                const yy = lit > 0 && y < size * 0.3 ? size * 0.3 : y;
-                const al = S.a[i] * Math.min(1, t * 9) * (lit > 0 ? Math.pow(1 - t, 1.5) : (1 - t));
-                const pa4 = pool.pos.array, pc = pool.color.array, pm = pool.misc.array, pv = pool.vel.array;
-                pa4[o4] = x; pa4[o4 + 1] = yy; pa4[o4 + 2] = z; pa4[o4 + 3] = size;
-                pc[o4] = S.c0[c3] + (S.c1[c3] - S.c0[c3]) * t; pc[o4 + 1] = S.c0[c3 + 1] + (S.c1[c3 + 1] - S.c0[c3 + 1]) * t; pc[o4 + 2] = S.c0[c3 + 2] + (S.c1[c3 + 2] - S.c0[c3 + 2]) * t; pc[o4 + 3] = al;
-                pm[o4] = S.rot[i]; pm[o4 + 1] = S.fr[i]; pm[o4 + 2] = S.str[i]; pm[o4 + 3] = lit;
-                pv[o3] = vx; pv[o3 + 1] = vy; pv[o3 + 2] = vz;
-            }
-            S.live = live;
-            for (const p of pools) {
-                p.geo.instanceCount = p.n;
-                p.mesh.visible = p.n > 0;
-                if (p.n > 0) for (const at of [p.pos, p.color, p.misc, p.vel]) { at.clearUpdateRanges(); at.addUpdateRange(0, p.n * at.itemSize); at.needsUpdate = true; }
-            }
-        }
         function stepFlat(list, dt) {
             for (const r of list) {
                 if (!r.on) continue;
@@ -1081,7 +1024,7 @@
                 time += dt;
                 if (scene.fog) { U.uFog.value.copy(scene.fog.color); U.uFogR.value.set(scene.fog.near, scene.fog.far); }
                 for (let i = timers.length - 1; i >= 0; i--) { timers[i].t -= dt; if (timers[i].t <= 0) { const fn = timers[i].fn; timers.splice(i, 1); fn(); } }
-                stepParticles(dt);
+                stepParticles(S, pools, dt);
                 stepRings(dt);
                 stepAura(dt);
                 for (const b of beams) b.mat.uniforms.uTime.value = time;
