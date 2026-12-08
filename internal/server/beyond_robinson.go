@@ -306,6 +306,9 @@ func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFun
 		thinking = 0
 
 		call, parseErr := robinson.ParseCall(calls[0].Function.Name, []byte(calls[0].Function.Arguments))
+		// What the call acts on, read before the world changes it: the client names the action of the
+		// agent in plain text and needs to know what it took, used or stacked.
+		subject, target := world.ActionTypes(call.Args)
 		var res robinson.Result
 		if parseErr != nil {
 			res = robinson.RejectCall(world)
@@ -321,6 +324,7 @@ func (s *Server) runBeyondRobinson(ctx context.Context, cancel context.CancelFun
 		run.Append("action", map[string]any{
 			"step": entry.Step, "tool": entry.Tool, "args": entry.Args, "ok": res.OK, "error": res.Error,
 			"minutes": res.Minutes, "facts": res.Facts, "fx": res.FX, "world": res.World,
+			"subject": subject, "target": target,
 			"ignored": len(calls) - 1,
 			"steps":   sess.steps, "budget": run.StepBudget(),
 		})

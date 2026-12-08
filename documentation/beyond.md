@@ -113,15 +113,21 @@ and Portuguese. The text remains available in every interface language.
    zooms the island between 1× and 4×, a drag moves it, and a double click
    brings the whole island back. Hovering over a thing on the map names it:
    objects, structures, decoration, the sharks of the wreck and the figure.
-5. The sidebar holds the diary (the thoughts of the agent), the log (action,
-   result and what the island did to the agent), the tool list and the map
-   legend with the places of the island. The log, the tool list and the legend
-   are folded; their titles open them.
+5. The sidebar holds the diary (the thoughts of the agent and what it did, in plain
+   text), the log (action, result and what the island did to the agent), the tool
+   list and the map legend with the places of the island. The log, the tool list
+   and the legend are folded; their titles open them.
 6. **Tempo** (1×, 2×, 4×) sets the animation speed; **Stopp** ends the run.
 
 The steps of the run are counted in the HUD. A run that has used them up ends
 with the reason "limit" and keeps its island: the button that fills the steps
 up asks the server for 500 more steps, and the run goes on where it stopped.
+
+The diary tells in plain text what the agent did: below its thought stands the
+action of the same step — "gräbt ein Loch bei 12,14", "macht Feuer", "nimmt eine
+Kokosnuss auf". The sentence comes from the tool and its arguments and follows the
+language of the diary. A step that failed keeps its cause in the log and gets no
+line in the diary.
 
 The island is a 40×28 grid generated from the seed: deep water, shallow water,
 sand, grass, jungle, rock, cliffs and a fresh-water spring. Deep water and

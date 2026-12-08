@@ -52,6 +52,42 @@
         return parts.join(', ');
     }
 
+    // The action of the agent in plain text: "gräbt ein Loch", "macht Feuer". The name of a thing is
+    // the name of the object or of the structure it is; what is unknown is named in general.
+    function actionText(T, data) {
+        if (!core.isObj(data)) return '';
+        const tool = String(data.tool || '');
+        if (!tool) return '';
+        const args = core.isObj(data.args) ? data.args : {};
+        const nameOf = function (type) {
+            if (!type) return '';
+            const object = T.pick('desktop.beyond_obj_', type);
+            if (object) return object;
+            return T.pick('desktop.beyond_build_', type);
+        };
+        const vars = {
+            object: nameOf(String(data.subject || '')),
+            target: nameOf(String(data.target || '')),
+            x: String(Number(args.x) || 0),
+            y: String(Number(args.y) || 0),
+            minutes: String(Number(args.minutes) || 0)
+        };
+        if (!vars.object) vars.object = T.t('desktop.beyond_robinson_something');
+        if (!vars.target) vars.target = T.t('desktop.beyond_robinson_something');
+        // What the agent made is in the facts of the step.
+        if (tool === 'craft') {
+            core.asArray(data.facts).forEach(function (f) {
+                if (!core.isObj(f) || f.kind !== 'crafted' || typeof f.type !== 'string') return;
+                vars.object = nameOf(f.type) || vars.object;
+            });
+        }
+        // The lighter with the use tool is the fire.
+        if (tool === 'use' && args.object_id !== undefined && args.object_id !== null && Number(args.object_id) === 0) {
+            return T.t('desktop.beyond_action_light_fire');
+        }
+        return T.pick('desktop.beyond_action_', tool, vars);
+    }
+
     // ---- HUD ------------------------------------------------------------------
     function createHud(session, handlers) {
         const T = session.T;
@@ -217,6 +253,15 @@
         legendBody.appendChild(places);
         node.appendChild(legendBox);
 
+        // The diary entry of the thought that has no action yet: the action of the same step joins it.
+        let pending = null;
+
+        // The diary keeps the last entries only.
+        function trimJournal() {
+            while (journal.childNodes.length > MAX_JOURNAL_ITEMS) journal.removeChild(journal.firstChild);
+            journal.scrollTop = journal.scrollHeight;
+        }
+
         function addEvent(ev) {
             const data = core.isObj(ev.data) ? ev.data : {};
             if (ev.type === 'thought') {
@@ -225,11 +270,26 @@
                 item.appendChild(el('p', 'by-journal-text', core.plain(data.text)));
                 journal.appendChild(item);
                 journalEmpty.hidden = true;
-                while (journal.childNodes.length > MAX_JOURNAL_ITEMS) journal.removeChild(journal.firstChild);
-                journal.scrollTop = journal.scrollHeight;
+                trimJournal();
+                // The action of the same step joins this entry.
+                pending = item;
                 return;
             }
             if (ev.type !== 'action') return;
+            // What the agent did belongs to the diary as well, in plain text.
+            if (data.ok === true) {
+                const text = actionText(T, data);
+                if (text) {
+                    const item = pending || el('li', 'by-journal-item');
+                    item.appendChild(el('p', 'by-journal-action', text));
+                    if (!pending) {
+                        journal.appendChild(item);
+                        journalEmpty.hidden = true;
+                        trimJournal();
+                    }
+                }
+            }
+            pending = null;
             const item = el('li', 'by-log-item by-log-action');
             item.classList.toggle('is-failed', data.ok !== true);
             item.appendChild(el('span', 'by-log-kind', T.t('desktop.beyond_robinson_action')));
@@ -264,6 +324,7 @@
         function rebuild(events) {
             core.clear(list);
             core.clear(journal);
+            pending = null;
             empty.hidden = false;
             journalEmpty.hidden = false;
             core.asArray(events).forEach(addEvent);

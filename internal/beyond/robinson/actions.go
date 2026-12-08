@@ -199,6 +199,26 @@ func (a Args) target() (int, bool) {
 	return *a.TargetID, true
 }
 
+// ActionTypes returns the types of the things a call acts on: the object it takes, uses or throws and
+// the thing it puts it on. They are read before the world changes them, so that a client can name the
+// action of the agent in plain text. The target is a structure as often as an object: the fire is lit
+// on a wood pile.
+func (w *World) ActionTypes(args Args) (subject string, target string) {
+	if args.ObjectID != nil {
+		if o, ok := w.ObjectByID(*args.ObjectID); ok {
+			subject = o.Type
+		}
+	}
+	if args.TargetID != nil {
+		if o, ok := w.ObjectByID(*args.TargetID); ok {
+			target = o.Type
+		} else if s, ok := w.StructureByID(*args.TargetID); ok {
+			target = s.Kind
+		}
+	}
+	return subject, target
+}
+
 func (a Args) minutes() (int, bool) {
 	if a.Minutes == nil {
 		return 0, false

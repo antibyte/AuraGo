@@ -381,10 +381,12 @@
 .by-app .by-side-body { margin-top: 6px; }
 .by-app .by-log, .by-app .by-journal, .by-app .by-tools, .by-app .by-legend, .by-app .by-places { margin: 0; padding: 0; list-style: none; }
 .by-app .by-log { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow: auto; }
-/* The diary: the thoughts of the agent, one after the other. */
+/* The diary: the thoughts of the agent and what it did, one after the other. */
 .by-app .by-journal { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-height: 0; overflow: auto; }
 .by-app .by-journal-item { padding: 5px 8px; font-size: 12.5px; background: var(--vd-mat-well, rgba(0, 0, 0, .14)); border-radius: 6px; }
 .by-app .by-journal-text { margin: 0; overflow-wrap: anywhere; }
+/* What the agent did, in plain text, under the thought of the same step. */
+.by-app .by-journal-action { margin: 3px 0 0; color: var(--vd-muted); font-size: 12px; overflow-wrap: anywhere; }
 .by-app .by-log-item {
     display: flex;
     flex-wrap: wrap;

@@ -596,3 +596,35 @@ func TestDigLeavesAHole(t *testing.T) {
 		t.Fatalf("the snapshot has the tiles %+v, want both holes", snap.Dug)
 	}
 }
+
+// TestActionTypesNamesTheThingsTheCallActsOn pins that the types of the things a call acts on are read
+// before the world changes them: the diary of the agent names its actions in plain text.
+func TestActionTypesNamesTheThingsTheCallActsOn(t *testing.T) {
+	w := testWorld(t)
+	stone := place(w, TypeStone, 11, 12)
+	pile := w.addStructure(StructureWoodPile, 11, 13)
+
+	subject, target := w.ActionTypes(Args{ObjectID: intp(stone.ID), TargetID: intp(pile.ID)})
+	if subject != TypeStone || target != StructureWoodPile {
+		t.Fatalf("the types of the call = %q and %q, want %q and %q", subject, target, TypeStone, StructureWoodPile)
+	}
+
+	// A call that names nothing has no types.
+	subject, target = w.ActionTypes(Args{})
+	if subject != "" || target != "" {
+		t.Fatalf("the types of the empty call = %q and %q, want nothing", subject, target)
+	}
+
+	// The types are read before the world changes: the bandage is used up by the call, but its name
+	// is known before.
+	bandage := place(w, TypeBandage, 11, 12)
+	subject, target = w.ActionTypes(Args{ObjectID: intp(bandage.ID)})
+	if subject != TypeBandage || target != "" {
+		t.Fatalf("the types of the bandage = %q and %q, want %q and nothing", subject, target, TypeBandage)
+	}
+	wantOK(t, Dispatch(w, call(ToolUse, Args{ObjectID: intp(bandage.ID)})))
+	subject, _ = w.ActionTypes(Args{ObjectID: intp(bandage.ID)})
+	if subject != "" {
+		t.Fatalf("the types of the used bandage = %q, want nothing", subject)
+	}
+}

@@ -76,6 +76,7 @@ var beyondBrowserThoughts = map[string]string{
 	robinson.ToolWait:       "Ich warte kurz.",
 	robinson.ToolRest:       "Ich ruhe mich aus.",
 	robinson.ToolExtinguish: "Ich schlage das Feuer aus.",
+	robinson.ToolLightFire:  "Ich mache ein Feuer.",
 }
 
 const beyondBrowserDrownThought = "Ich versuche, ins tiefe Wasser zu laufen."
@@ -366,6 +367,28 @@ func (s *beyondBrowserScript) after(tool string, ok bool) beyondBrowserStepInfo 
 	return s.info[0]
 }
 
+// actionArgs returns the arguments of the call of the named tool in the script: the place it digs at
+// and the place it beats out the fire.
+func (s *beyondBrowserScript) actionArgs(tool string) (robinson.Args, bool) {
+	for _, step := range s.steps {
+		for _, ev := range step.events {
+			if ev.Type != "action" {
+				continue
+			}
+			data := ev.Data
+			if data["tool"] != tool {
+				continue
+			}
+			args, ok := data["args"].(robinson.Args)
+			if !ok {
+				continue
+			}
+			return args, true
+		}
+	}
+	return robinson.Args{}, false
+}
+
 func (s *beyondBrowserScript) summary() string {
 	parts := make([]string, 0, len(s.info))
 	for i, info := range s.info {
@@ -591,12 +614,16 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 	s.info = append(s.info, beyondBrowserStateOf(world, "", true, ""))
 
 	apply := func(thought string, call robinson.Call, ignored int) robinson.Result {
+		// What the call acts on, read before the world changes it: the diary names the action of the
+		// agent in plain text and needs to know what it took, used or stacked.
+		subject, target := world.ActionTypes(call.Args)
 		res := robinson.Dispatch(world, call)
 		entry := robinson.NewEntry(world, call, res)
 		steps++
 		data := map[string]any{
 			"step": entry.Step, "tool": entry.Tool, "args": entry.Args, "ok": res.OK, "error": res.Error,
 			"minutes": res.Minutes, "facts": res.Facts, "fx": res.FX, "world": res.World, "ignored": ignored,
+			"subject": subject, "target": target,
 			"steps": steps, "budget": beyondBrowserStepBudget,
 		}
 		s.steps = append(s.steps, beyondBrowserStep{
@@ -688,6 +715,15 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 		Tool: robinson.ToolCraft,
 		Args: robinson.Args{ObjectIDs: ingredients},
 	}, 0)
+	// A fire of his own: the wood lies at his feet and the lighter takes it. The fire warms him and
+	// stands on his tile, so it burns while he waits and rests.
+	nextID++
+	pile := &robinson.Structure{ID: nextID, Kind: robinson.StructureWoodPile, X: world.Agent.X, Y: world.Agent.Y}
+	world.Structures = append(world.Structures, pile)
+	apply(beyondBrowserThoughts[robinson.ToolLightFire], robinson.Call{
+		Tool: robinson.ToolLightFire,
+		Args: robinson.Args{TargetID: beyondBrowserInt(pile.ID)},
+	}, 0)
 	apply(beyondBrowserThoughts[robinson.ToolWait], robinson.Call{Tool: robinson.ToolWait, Args: robinson.Args{Minutes: beyondBrowserInt(30)}}, 0)
 	if p, ok := beyondBrowserWaterTile(world); ok {
 		apply(beyondBrowserDrownThought, robinson.Call{
@@ -700,7 +736,7 @@ func beyondBrowserRobinsonScript(t *testing.T, seed uint64, persona beyond.Perso
 	for _, tool := range []struct {
 		name string
 		ok   bool
-	}{{robinson.ToolWalkTo, true}, {robinson.ToolPickUp, true}, {robinson.ToolThrow, true}, {robinson.ToolDig, true}, {robinson.ToolExtinguish, true}, {robinson.ToolCraft, true}, {robinson.ToolWait, true}, {robinson.ToolRest, true}, {robinson.ToolWalkTo, false}} {
+	}{{robinson.ToolWalkTo, true}, {robinson.ToolPickUp, true}, {robinson.ToolThrow, true}, {robinson.ToolDig, true}, {robinson.ToolExtinguish, true}, {robinson.ToolCraft, true}, {robinson.ToolLightFire, true}, {robinson.ToolWait, true}, {robinson.ToolRest, true}, {robinson.ToolWalkTo, false}} {
 		if s.stepIndex(tool.name, tool.ok) < 0 {
 			t.Fatalf("seed %d: the planned calls lack %s (ok=%v): %s", seed, tool.name, tool.ok, s.summary())
 		}
@@ -1937,6 +1973,53 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		[]any{true, word("desktop.beyond_err_unreachable"), "rest(minutes=60)", word("desktop.beyond_robinson_ok")})
 	b.same("the last thought of the diary", `()=>{const n=[...document.querySelectorAll('.by-journal-item')];const last=n[n.length-1];return JSON.stringify([last.querySelector('.by-journal-text').textContent]);}`,
 		[]any{beyondBrowserThoughts[robinson.ToolRest]})
+	// The diary tells in plain text what the agent did: the hole it dug, the fire it lit and beat out,
+	// the torch it made. Every step that succeeded has its line; the step that failed has none.
+	diary := page.MustEval(`()=>[...document.querySelectorAll('.by-journal-action')].map(n=>n.textContent)`).Arr()
+	lines := make([]string, 0, len(diary))
+	for _, line := range diary {
+		lines = append(lines, line.Str())
+	}
+	tail := script.steps[len(script.steps)-wantEntries:]
+	okSteps := 0
+	for _, step := range tail {
+		for _, ev := range step.events {
+			if ev.Type != "action" {
+				continue
+			}
+			if ev.Data["ok"] == true {
+				okSteps++
+			}
+		}
+	}
+	if len(lines) != okSteps {
+		t.Fatalf("Robinson: the diary holds %d actions, want %d", len(lines), okSteps)
+	}
+	digArgs, ok := script.actionArgs(robinson.ToolDig)
+	if !ok || digArgs.X == nil || digArgs.Y == nil {
+		t.Fatal("Robinson: the script digs nowhere")
+	}
+	fireArgs, ok := script.actionArgs(robinson.ToolExtinguish)
+	if !ok || fireArgs.X == nil || fireArgs.Y == nil {
+		t.Fatal("Robinson: the script beats out no fire")
+	}
+	for _, want := range []string{
+		beyondBrowserFill(word("desktop.beyond_action_dig"), map[string]string{"x": strconv.Itoa(*digArgs.X), "y": strconv.Itoa(*digArgs.Y)}),
+		beyondBrowserFill(word("desktop.beyond_action_extinguish"), map[string]string{"x": strconv.Itoa(*fireArgs.X), "y": strconv.Itoa(*fireArgs.Y)}),
+		beyondBrowserFill(word("desktop.beyond_action_craft"), map[string]string{"object": word("desktop.beyond_obj_torch")}),
+		word("desktop.beyond_action_light_fire"),
+	} {
+		found := false
+		for _, got := range lines {
+			if got == want {
+				found = true
+				break
+			}
+		}
+		if !found {
+			t.Fatalf("Robinson: the diary does not tell %q: %v", want, lines)
+		}
+	}
 	b.same("the controls after the end", `()=>{const bar=document.querySelector('.by-robinson .by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([start.disabled,start.textContent,bar.querySelector('.by-select').disabled]);}`,
 		[]any{false, word("desktop.beyond_start"), false})
 	b.check("Robinson finished")

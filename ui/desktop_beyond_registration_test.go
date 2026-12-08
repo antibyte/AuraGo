@@ -338,6 +338,8 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	}
 	for _, tool := range robinson.ToolNames {
 		dynamic("desktop.beyond_tool_" + tool)
+		// Every tool has its plain text for the diary: what the agent did, in the words of the user.
+		dynamic("desktop.beyond_action_" + tool)
 	}
 	for typeName := range robinson.ObjectTypes {
 		dynamic("desktop.beyond_obj_" + typeName)
