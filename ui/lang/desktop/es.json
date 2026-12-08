@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "{count} llamadas más ignoradas",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Tiburón",
   "desktop.beyond_robinson_map_hint": "Rueda del ratón: zoom · Arrastrar: mover · Doble clic: restablecer la vista",
   "desktop.beyond_robinson_steps_count": "Pasos: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Reponer los pasos",

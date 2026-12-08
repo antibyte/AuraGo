@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "{count} aanroepen genegeerd",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Hai",
   "desktop.beyond_robinson_map_hint": "Muiswiel: zoomen · Slepen: verplaatsen · Dubbelklik: weergave herstellen",
   "desktop.beyond_robinson_steps_count": "Stappen: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Stappen aanvullen",

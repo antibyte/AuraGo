@@ -365,6 +365,8 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 		dynamic("desktop.beyond_build_" + kind)
 	}
 	dynamic("desktop.beyond_fire_tile")
+	// The sharks of the wreck are named on the map.
+	dynamic("desktop.beyond_robinson_shark")
 	for _, kind := range []string{"palm", "bush", "boulder", "grass", "log", "flowers"} {
 		dynamic("desktop.beyond_deco_" + kind)
 	}
@@ -394,7 +396,7 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	codes := []string{
 		robinson.ErrUnknownTool, robinson.ErrBadArgs, robinson.ErrUnknownObject, robinson.ErrUnknownTarget,
 		robinson.ErrUnreachable, robinson.ErrTooFar, robinson.ErrHandFull, robinson.ErrNotCarried,
-		robinson.ErrAlreadyCarried, robinson.ErrStacked, robinson.ErrStackFull, robinson.ErrNotStackable,
+		robinson.ErrAlreadyCarried, robinson.ErrStacked, robinson.ErrStackFull,
 		robinson.ErrBadTarget, robinson.ErrSameObject, robinson.ErrNoTarget, robinson.ErrNoRecipe,
 		robinson.ErrNoMaterials, robinson.ErrNoWater, robinson.ErrNotEdible, robinson.ErrCrabAlive,
 		robinson.ErrBadTerrain, robinson.ErrAlreadyDug, robinson.ErrNotWoodPile, robinson.ErrNotBurning,

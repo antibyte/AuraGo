@@ -1,6 +1,9 @@
 package robinson
 
-import "testing"
+import (
+	"sort"
+	"testing"
+)
 
 func intp(v int) *int { return &v }
 
@@ -330,8 +333,6 @@ func TestStackBuildsWoodPileAndCairn(t *testing.T) {
 	a := place(w, TypeStick, 10, 12)
 	b := place(w, TypeStick, 11, 12)
 	c := place(w, TypeStick, 9, 12)
-	stone := place(w, TypeStone, 10, 13)
-	wantFail(t, Dispatch(w, call(ToolStack, Args{ObjectID: intp(stone.ID), TargetID: intp(a.ID)})), ErrNotStackable)
 	wantFail(t, Dispatch(w, call(ToolStack, Args{ObjectID: intp(a.ID), TargetID: intp(a.ID)})), ErrSameObject)
 	wantFail(t, Dispatch(w, call(ToolStack, Args{ObjectID: intp(a.ID), TargetID: intp(99)})), ErrUnknownTarget)
 	wantFail(t, Dispatch(w, call(ToolStack, Args{ObjectID: intp(a.ID)})), ErrBadArgs)
@@ -525,5 +526,73 @@ func TestSnapshotAfterActionsCarriesTheHand(t *testing.T) {
 	snap := w.Snapshot()
 	if len(snap.Agent.Hand) != 1 || snap.Agent.Hand[0] != o.ID || snap.Clock != w.Clock {
 		t.Fatalf("snapshot = %+v", snap.Agent)
+	}
+}
+
+// TestEverythingStacksOnEverything pins that any thing can be piled on any other thing: a stone on
+// a frond, a frond on a stone, a tool on a plank. The material of the two no longer limits it.
+func TestEverythingStacksOnEverything(t *testing.T) {
+	types := make([]string, 0, len(ObjectTypes))
+	for typ := range ObjectTypes {
+		types = append(types, typ)
+	}
+	sort.Strings(types)
+	for _, baseType := range types {
+		for _, topType := range types {
+			w := testWorld(t)
+			base := place(w, baseType, w.Agent.X, w.Agent.Y)
+			top := place(w, topType, w.Agent.X, w.Agent.Y)
+			top.Carried = true
+			res := Dispatch(w, call(ToolStack, Args{ObjectID: intp(top.ID), TargetID: intp(base.ID)}))
+			wantOK(t, res)
+			if top.Stack != base.ID || top.X != base.X || top.Y != base.Y {
+				t.Fatalf("the %s does not lie on the %s: %+v", top.Type, base.Type, top)
+			}
+			if top.Removed {
+				t.Fatalf("the %s was used up by the stack", top.Type)
+			}
+		}
+	}
+}
+
+// TestAMixedStackStaysAPile pins that a pile of different things stays a pile: only three pieces of
+// wood become a wood pile and three stones a cairn.
+func TestAMixedStackStaysAPile(t *testing.T) {
+	w := testWorld(t)
+	base := place(w, TypeStick, w.Agent.X, w.Agent.Y)
+	frond := place(w, TypePalmFrond, w.Agent.X, w.Agent.Y)
+	frond.Carried = true
+	wantOK(t, Dispatch(w, call(ToolStack, Args{ObjectID: intp(frond.ID), TargetID: intp(base.ID)})))
+	stone := place(w, TypeStone, w.Agent.X, w.Agent.Y)
+	stone.Carried = true
+	wantOK(t, Dispatch(w, call(ToolStack, Args{ObjectID: intp(stone.ID), TargetID: intp(base.ID)})))
+	if countStructures(w, StructureWoodPile) != 0 || countStructures(w, StructureCairn) != 0 {
+		t.Fatalf("a pile of mixed things became a structure: %+v", w.Structures)
+	}
+}
+
+// TestDigLeavesAHole pins that a dug tile travels to the client: the delta of the step lists it and
+// the snapshot of the island keeps it.
+func TestDigLeavesAHole(t *testing.T) {
+	w := testWorld(t)
+	res := Dispatch(w, call(ToolDig, Args{X: intp(10), Y: intp(12)}))
+	wantOK(t, res)
+	if len(res.World.Dug) != 1 || res.World.Dug[0] != (Point{X: 10, Y: 12}) {
+		t.Fatalf("the delta has the tiles %+v, want the dug one", res.World.Dug)
+	}
+	snap := w.Snapshot()
+	if len(snap.Dug) != 1 || snap.Dug[0] != (Point{X: 10, Y: 12}) {
+		t.Fatalf("the snapshot has the tiles %+v, want the dug one", snap.Dug)
+	}
+	// A second dig on the same tile fails and leaves the island as it was.
+	wantFail(t, Dispatch(w, call(ToolDig, Args{X: intp(10), Y: intp(12)})), ErrAlreadyDug)
+	if len(w.Snapshot().Dug) != 1 {
+		t.Fatal("the island has more holes than dug tiles")
+	}
+	// A second tile is a second hole, and the snapshot lists them row by row.
+	wantOK(t, Dispatch(w, call(ToolDig, Args{X: intp(9), Y: intp(12)})))
+	snap = w.Snapshot()
+	if len(snap.Dug) != 2 || snap.Dug[0] != (Point{X: 9, Y: 12}) || snap.Dug[1] != (Point{X: 10, Y: 12}) {
+		t.Fatalf("the snapshot has the tiles %+v, want both holes", snap.Dug)
 	}
 }

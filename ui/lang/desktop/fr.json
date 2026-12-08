@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "{count} autres appels ignorés",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Requin",
   "desktop.beyond_robinson_map_hint": "Molette : zoom · Glisser : déplacer · Double-clic : réinitialiser la vue",
   "desktop.beyond_robinson_steps_count": "Pas : {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Recharger les pas",

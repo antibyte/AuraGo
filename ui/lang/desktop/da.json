@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "{count} kald mere ignoreret",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Haj",
   "desktop.beyond_robinson_map_hint": "Musehjul: zoom · Træk: flyt · Dobbeltklik: nulstil visningen",
   "desktop.beyond_robinson_steps_count": "Trin: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Fyld flere trin",

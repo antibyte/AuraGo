@@ -112,7 +112,7 @@ and Portuguese. The text remains available in every interface language.
    keeps him in the middle as long as a zoom level is active. The mouse wheel
    zooms the island between 1× and 4×, a drag moves it, and a double click
    brings the whole island back. Hovering over a thing on the map names it:
-   objects, structures, decoration and the figure.
+   objects, structures, decoration, the sharks of the wreck and the figure.
 5. The sidebar holds the diary (the thoughts of the agent), the log (action,
    result and what the island did to the agent), the tool list and the map
    legend with the places of the island. The log, the tool list and the legend
@@ -126,7 +126,8 @@ up asks the server for 500 more steps, and the run goes on where it stopped.
 The island is a 40×28 grid generated from the seed: deep water, shallow water,
 sand, grass, jungle, rock, cliffs and a fresh-water spring. Deep water and
 cliffs cannot be crossed; shallow water, jungle and rock take twice as long.
-Every object can be reached from the start beach.
+Every object can be reached from the start beach. The tiles the agent digs stay
+holes on the map.
 
 Each step starts with one model call. The castaway receives the full personality
 text and tendencies, the map, known objects, vitals and recent log entries.
@@ -147,8 +148,8 @@ fails, the run ends with the token-limit message.
 | `carry_to` | `object_id`, `x`, `y` | Fetches the object and brings it to the place | sum of its parts |
 | `use` | `object_id`, `target_id` | Fixed recipes: lighter on a wood pile, coconut on stone or rock, sticks and palm fronds for a shelter, a poultice on the agent, the axe on a palm, a bandage on the agent | 5 min |
 | `throw` | `object_id`, `x`, `y` | Throws up to six tiles; a hit palm drops a coconut, a hit crab is stunned, deep water loses the object | 2 min |
-| `stack` | `object_id`, `target_id` | Stacks on stones, sticks, driftwood, fronds, vines, shells, ropes, cloths, planks and nails — only within the same material | 3 min |
-| `dig` | `x`, `y` | Digs with the shovel: root, water or nothing | 20 min, energy −8 |
+| `stack` | `object_id`, `target_id` | Puts any object on any other within reach: a stone on a frond, a frond on a stone, a tool on a plank. Three sticks or driftwood become a wood pile, three stones a cairn; a pile of mixed things stays a pile | 3 min |
+| `dig` | `x`, `y` | Digs with the shovel: root, water or nothing; the hole stays visible on the map | 20 min, energy −8 |
 | `light_fire` | `target_id` | Lights a wood pile with the lighter | 5 min |
 | `extinguish` | `x`, `y` | Beats out the fire on a tile within reach; a palm frond in the hand or within reach makes it faster | 15 min, 5 min with a frond |
 | `craft` | `object_ids` | Combines the named objects into one new thing (see below) | 5–30 min |
@@ -252,11 +253,15 @@ time. The ingredients are used up either way.
 | Cooked crab | a stunned crab at a burning campfire | +30 hunger, never poisonous and never sickening | 5 min |
 | Rain catcher | 3 palm fronds + 2 sticks | A structure on the agent's tile that fills with rain and can be drunk from (45 thirst) | 20 min |
 | Bandage | cloth | `use` it: restores 10 health | 10 min |
+| Plank | driftwood | A board sawn from the driftwood of the beach | 15 min |
+| Rope | 3 vines | A rope twisted from the vines of the jungle | 15 min |
 | Hut | 3 planks + 2 nails + a rope, with the hammer in the hand | A structure on the agent's tile: four posts and a roof of planks | 30 min |
 
 Cooking needs a burning campfire within reach and answers `no_fire` without one; a crab
 must be stunned first. The hut needs the hammer in the hand and answers `no_tool` without
-it. The prompt lists all recipes, and the window draws the new things
+it. The plank and the rope are made of what the island gives, so the hut can be built
+without the planks and the rope of the wreck; only the nails come from it. The prompt lists
+all recipes, and the window draws the new things
 from their own sprite sheet.
 
 ### The shipwreck and the sharks
@@ -266,7 +271,9 @@ the start beach. Its hold holds an axe, a hammer, three planks, two nails, a rop
 cloth and a bottle of rum. The things lie on the wreck and in the water around it, so the
 agent has to swim for them. The water within three tiles of the wreck is the water of the
 sharks: every ten minutes the agent spends there costs 10 health, and the log names the
-bite. The map shows the wreck as `w`.
+bite. The map shows the wreck as `w`. The window names the sharks too: the pointer
+over the water where a fin swims says so. Only the tiles that carry a fin answer, and a
+thing that lies in that water keeps its own name.
 
 The axe of the wreck cuts down a palm: the palm leaves three fronds and a coconut behind.
 The rum is drunk, not eaten: it quenches 15 thirst and makes the agent drunk for two
@@ -277,8 +284,10 @@ used.
 ### The hut
 
 The hut is the second shelter of the island: four posts and a roof of planks. The agent
-builds it from the wreck alone — three planks, two nails and a rope, with the hammer in
-the hand — and it stands on the agent's tile. A fire that is lit within two tiles burns
+builds it from the wreck — three planks, two nails and a rope, with the hammer in
+the hand — or from the island: a plank sawn from a driftwood and a rope twisted from three
+vines take the place of the ones of the wreck, the nails still come from it. The hut stands
+on the agent's tile. A fire that is lit within two tiles burns
 the hut down, but only when the wind is 3 or more; with a calmer wind the hut stands.
 
 ### What a run costs

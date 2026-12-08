@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} मिनट",
   "desktop.beyond_robinson_ignored": "{count} और कॉल अनदेखे किए गए",
   "desktop.beyond_robinson_agent": "रॉबिन्सन",
+  "desktop.beyond_robinson_shark": "शार्क",
   "desktop.beyond_robinson_map_hint": "माउस व्हील: ज़ूम · खींचें: खिसकाएँ · डबल क्लिक: दृश्य रीसेट करें",
   "desktop.beyond_robinson_steps_count": "कदम: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "कदम भरें",

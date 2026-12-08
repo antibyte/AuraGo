@@ -350,15 +350,18 @@
             ctx.fillRect(cx - size * 0.05, by - size * 0.5, size * 0.08, size * 0.36);
         }
 
-        // The sharks around the wreck: a fin on the water of their range, circling slowly.
-        function drawSharks(now, still) {
+        // The tiles that carry a shark: the shallow water within the range of the wreck, and only
+        // those of them that hold a fin. The map draws them and the pointer finds them, so both
+        // take the list from here.
+        function sharkTiles() {
             const w = r.world;
+            if (!w) return [];
             let wreck = null;
             w.structures.forEach(function (s) {
                 if (s.kind === 'wreck' && !wreck) wreck = s;
             });
-            if (!wreck) return;
-            const frame = frameOf(art.WRECK, 'fin');
+            if (!wreck) return [];
+            const out = [];
             for (let dy = -SHARK_RANGE; dy <= SHARK_RANGE; dy++) {
                 for (let dx = -SHARK_RANGE; dx <= SHARK_RANGE; dx++) {
                     const x = wreck.x + dx;
@@ -367,19 +370,54 @@
                     const h = core.hash3(w.seed, x, y);
                     // Not every tile of the range carries a shark.
                     if (h > 0.6) continue;
-                    const phase = now / 1400 + h * 6.283;
-                    const cx = px(x + 0.5 + Math.cos(phase) * 0.22);
-                    const cy = py(y + 0.5 + Math.sin(phase * 0.8) * 0.14);
-                    const size = r.tile * 0.75;
-                    if (frame >= 0 && art.drawSprite(ctx, 'wreck', frame, cx, cy, size)) continue;
-                    ctx.fillStyle = '#3d5566';
-                    ctx.beginPath();
-                    ctx.moveTo(cx - size * 0.26, cy);
-                    ctx.lineTo(cx, cy - size * 0.46);
-                    ctx.lineTo(cx + size * 0.26, cy);
-                    ctx.closePath();
-                    ctx.fill();
+                    out.push({ x: x, y: y, h: h });
                 }
+            }
+            return out;
+        }
+
+        // The sharks around the wreck: a fin on the water of their range, circling slowly.
+        function drawSharks(now, still) {
+            const tiles = sharkTiles();
+            const frame = frameOf(art.WRECK, 'fin');
+            for (let i = 0; i < tiles.length; i++) {
+                const tile = tiles[i];
+                const phase = now / 1400 + tile.h * 6.283;
+                // The fin swims in its own tile and wanders a little around it.
+                const cx = px(tile.x) + Math.cos(phase) * r.tile * 0.22;
+                const cy = py(tile.y) + Math.sin(phase * 0.8) * r.tile * 0.14;
+                const size = r.tile * 0.75;
+                if (frame >= 0 && art.drawSprite(ctx, 'wreck', frame, cx, cy, size)) continue;
+                ctx.fillStyle = '#3d5566';
+                ctx.beginPath();
+                ctx.moveTo(cx - size * 0.26, cy);
+                ctx.lineTo(cx, cy - size * 0.46);
+                ctx.lineTo(cx + size * 0.26, cy);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // The holes the agent dug: a dark pit in the ground of the tile.
+        function drawHoles() {
+            const w = r.world;
+            const dug = core.asArray(w.dug);
+            for (let i = 0; i < dug.length; i++) {
+                const p = dug[i];
+                if (!core.isObj(p)) continue;
+                const cx = px(p.x);
+                const cy = py(p.y) - r.tile * 0.5;
+                const size = r.tile;
+                // The loose earth around the pit.
+                ctx.fillStyle = 'rgba(78,58,34,0.5)';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, size * 0.44, size * 0.35, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // The pit itself.
+                ctx.fillStyle = 'rgba(22,15,9,0.9)';
+                ctx.beginPath();
+                ctx.ellipse(cx, cy + size * 0.02, size * 0.31, size * 0.23, 0, 0, Math.PI * 2);
+                ctx.fill();
             }
         }
 
@@ -545,12 +583,17 @@
         }
 
         // Everything that stands on the island, sorted by its base line: the list draw() paints and pick() walks.
-        // kind 0 is decoration, 1 an object, 2 a structure, 3 the agent, 4 a tile that burns.
+        // kind 0 is decoration, 1 an object, 2 a structure, 3 the agent, 4 a tile that burns, 5 a shark.
+        // The sharks come first: they swim under everything, so a thing on the same tile wins over them.
         function collect(anim) {
             const w = r.world;
             const a = anim || {};
             const hidden = a.hidden instanceof Set ? a.hidden : null;
             const items = [];
+            const sharks = sharkTiles();
+            for (let i = 0; i < sharks.length; i++) {
+                items.push({ y: sharks[i].y, kind: 5, ref: sharks[i] });
+            }
             for (let i = 0; i < w.deco.length; i++) {
                 const d = w.deco[i];
                 items.push({ y: d.y + d.dy, kind: 0, ref: d });
@@ -641,10 +684,14 @@
                 const by = py(ref.y);
                 return spriteBox('fire', 0, cx, by, size) || ellipseBox(cx, by, size);
             }
+            if (it.kind === 5) {
+                // The fin swims in its tile; the whole tile answers the pointer.
+                return { x: px(ref.x) - r.tile * 0.5, y: py(ref.y) - r.tile, w: r.tile, h: r.tile };
+            }
             return agentBox(ref, anim);
         }
 
-        // pick(mx, my, anim) answers what stands under a canvas point: {kind: 'deco'|'object'|'structure'|'fire'|'agent',
+        // pick(mx, my, anim) answers what stands under a canvas point: {kind: 'deco'|'object'|'structure'|'fire'|'shark'|'agent',
         // name} or null. It walks the list of draw() backwards, so the thing in front wins; what draw() leaves out
         // (carried and hidden objects) cannot be hit.
         function pick(mx, my, anim) {
@@ -664,6 +711,7 @@
                 if (it.kind === 1) return { kind: 'object', name: it.ref.type };
                 if (it.kind === 2) return { kind: 'structure', name: it.ref.kind };
                 if (it.kind === 4) return { kind: 'fire', name: 'fire' };
+                if (it.kind === 5) return { kind: 'shark', name: 'shark' };
                 return { kind: 'agent', name: '' };
             }
             return null;
@@ -706,6 +754,8 @@
                 ctx.restore();
             }
             ctx.drawImage(layer, r.ox, r.oy, r.tile * w.width, r.tile * w.height);
+            // The holes the agent dug lie in the ground, under everything that stands on the island.
+            drawHoles();
             drawWater(now, still);
             // The sharks swim in the water of the wreck, under everything that stands on the island.
             drawSharks(now, still);
@@ -734,6 +784,8 @@
                     }
                 } else if (it.kind === 4) {
                     drawTileFire(it.ref, px(it.ref.x), py(it.ref.y), now);
+                } else if (it.kind === 5) {
+                    // The fins are already painted under everything else.
                 } else {
                     drawAgent(it.ref, a);
                 }

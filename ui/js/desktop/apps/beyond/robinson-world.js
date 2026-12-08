@@ -53,6 +53,13 @@
         });
     }
 
+    // The tiles the agent dug: a hole on the map (internal/beyond/robinson/world.go).
+    function normalizeDug(list) {
+        return core.asArray(list).filter(core.isObj).map(function (p) {
+            return { x: Number(p.x) | 0, y: Number(p.y) | 0 };
+        });
+    }
+
     function terrainAt(world, x, y) {
         if (x < 0 || y < 0 || x >= world.width || y >= world.height) return TERRAIN.DEEP;
         return world.tiles[y * world.width + x] | 0;
@@ -117,6 +124,7 @@
             objects: new Map(),
             structures: new Map(),
             fires: normalizeFires(w.fires),
+            dug: normalizeDug(w.dug),
             agent: normalizeAgent(w.agent),
             clock: normalizeClock(w.clock),
             weather: normalizeWeather(w.weather),
@@ -158,6 +166,15 @@
         if (Array.isArray(delta.palms)) {
             world.palms = delta.palms;
             world.deco = buildDeco(world);
+        }
+        // The tiles the agent dug in this step: the holes join the ones that are already there.
+        if (Array.isArray(delta.dug)) {
+            normalizeDug(delta.dug).forEach(function (p) {
+                for (let i = 0; i < world.dug.length; i++) {
+                    if (world.dug[i].x === p.x && world.dug[i].y === p.y) return;
+                }
+                world.dug.push(p);
+            });
         }
     }
 

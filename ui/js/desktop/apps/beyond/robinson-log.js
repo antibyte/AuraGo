@@ -13,7 +13,7 @@
         unknown_tool: 'unknown', unknown_object: 'unknown', unknown_target: 'unknown', bad_args: 'unknown',
         unreachable: 'unreachable', too_far: 'unreachable', bad_terrain: 'unreachable',
         hand_full: 'hand', not_carried: 'hand', already_carried: 'hand',
-        stacked: 'stack', stack_full: 'stack', not_stackable: 'stack', same_object: 'stack', bad_target: 'stack', no_target: 'stack',
+        stacked: 'stack', stack_full: 'stack', same_object: 'stack', bad_target: 'stack', no_target: 'stack',
         no_recipe: 'recipe', no_materials: 'recipe', not_wood_pile: 'recipe', no_water: 'recipe', not_edible: 'recipe',
         crab_alive: 'recipe', not_drinkable: 'recipe', no_tool: 'recipe',
         already_dug: 'terrain', not_burning: 'fire', no_fire: 'fire'

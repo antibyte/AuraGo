@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "Altre {count} chiamate ignorate",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Squalo",
   "desktop.beyond_robinson_map_hint": "Rotellina: zoom · Trascina: sposta · Doppio clic: ripristina la vista",
   "desktop.beyond_robinson_steps_count": "Passi: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Riempi i passi",

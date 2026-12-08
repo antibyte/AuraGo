@@ -149,7 +149,7 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolStack,
-			Description: "Put an object on top of another one of the same material within reach, 3 minutes. Three sticks or driftwood become a wood pile, three stones become a cairn.",
+			Description: "Put an object on top of another one within reach, 3 minutes. Any thing can be piled on any other: a stone on a frond, a frond on a stone, a tool on a plank. Three sticks or driftwood become a wood pile, three stones become a cairn; a pile of mixed things stays a pile.",
 			Parameters: objectSchema(map[string]any{
 				"object_id": idProp("id of the object to put on top"),
 				"target_id": idProp("id of the object it is stacked on"),

@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} λεπτά",
   "desktop.beyond_robinson_ignored": "Αγνοήθηκαν {count} ακόμη κλήσεις",
   "desktop.beyond_robinson_agent": "Ρόμπινσον",
+  "desktop.beyond_robinson_shark": "Καρχαρίας",
   "desktop.beyond_robinson_map_hint": "Ροδέλα ποντικιού: ζουμ · Μεταφορά: μετακίνηση · Διπλό κλικ: επαναφορά προβολής",
   "desktop.beyond_robinson_steps_count": "Βήματα: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Συμπλήρωση βημάτων",

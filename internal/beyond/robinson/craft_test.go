@@ -55,6 +55,8 @@ func TestEveryRecipeMakesItsThing(t *testing.T) {
 		{name: "crab", makes: TypeCrabCooked, object: true, needs: []string{TypeCrab}, fire: true},
 		{name: "rain catcher", makes: StructureRainCatcher, object: false, needs: []string{TypePalmFrond, TypePalmFrond, TypePalmFrond, TypeStick, TypeStick}},
 		{name: "bandage", makes: TypeBandage, object: true, needs: []string{TypeCloth}},
+		{name: "plank", makes: TypePlank, object: true, needs: []string{TypeDriftwood}},
+		{name: "rope", makes: TypeRope, object: true, needs: []string{TypeVine, TypeVine, TypeVine}},
 		{name: "hut", makes: StructureHut, object: false, needs: []string{TypePlank, TypePlank, TypePlank, TypeNails, TypeNails, TypeRope}, tool: TypeHammer},
 	}
 	for _, c := range cases {
@@ -122,6 +124,54 @@ func TestTheHutNeedsTheHammerInTheHand(t *testing.T) {
 	wantType(t, res, StructureHut)
 	if !hammer.Carried {
 		t.Fatal("the hammer was used up")
+	}
+}
+
+// craftedObject returns the thing a craft made; the facts of the world can stand in front of it.
+func craftedObject(t *testing.T, w *World, res Result) *Object {
+	t.Helper()
+	for _, f := range res.Facts {
+		if f.Kind != FactCrafted {
+			continue
+		}
+		made, ok := w.ObjectByID(f.Object)
+		if !ok {
+			t.Fatalf("the island has no new %s: %+v", f.Type, res.Facts)
+		}
+		return made
+	}
+	t.Fatalf("the result has no crafted fact: %+v", res.Facts)
+	return nil
+}
+
+// TestTheHutIsBuiltFromTheIslandAndTheWreck pins that the hut does not need the planks and the rope
+// of the wreck: a plank is sawn from a driftwood and a rope is twisted from three vines, only the
+// nails and the hammer come from the wreck.
+func TestTheHutIsBuiltFromTheIslandAndTheWreck(t *testing.T) {
+	w := testWorld(t)
+	// Three planks, sawn from three driftwood.
+	planks := make([]*Object, 0, 3)
+	for i := 0; i < 3; i++ {
+		drift := carried(w, TypeDriftwood)
+		res := Dispatch(w, craftCall(drift))
+		wantType(t, res, TypePlank)
+		planks = append(planks, craftedObject(t, w, res))
+	}
+	// A rope, twisted from three vines.
+	vines := []*Object{carried(w, TypeVine), carried(w, TypeVine), carried(w, TypeVine)}
+	res := Dispatch(w, craftCall(vines...))
+	wantType(t, res, TypeRope)
+	rope := craftedObject(t, w, res)
+	// The nails and the hammer come from the wreck.
+	nails := []*Object{carried(w, TypeNails), carried(w, TypeNails)}
+	hammer := carried(w, TypeHammer)
+	res = Dispatch(w, craftCall(append(append(planks, nails...), rope)...))
+	wantType(t, res, StructureHut)
+	if !hammer.Carried {
+		t.Fatal("the hammer was used up")
+	}
+	if countStructures(w, StructureHut) != 1 {
+		t.Fatalf("the island has %d huts, want one", countStructures(w, StructureHut))
 	}
 }
 
@@ -311,7 +361,7 @@ func TestCraftReachesTheClientAndThePrompt(t *testing.T) {
 		t.Fatalf("the hand of the delta is %v, want the torch", res.World.Agent.Hand)
 	}
 	system, _ := Build(PromptInput{World: w})
-	for _, want := range []string{"craft", TypeTorch, TypePoultice, TypeBasket, StructureRainCatcher, TypeFishCooked, TypeCrabCooked} {
+	for _, want := range []string{"craft", TypeTorch, TypePoultice, TypeBasket, StructureRainCatcher, TypeFishCooked, TypeCrabCooked, TypePlank, TypeRope} {
 		if !strings.Contains(system, want) {
 			t.Fatalf("the prompt does not name %s: %s", want, system)
 		}
@@ -334,8 +384,8 @@ func TestCraftIsDeterministic(t *testing.T) {
 }
 
 func TestRecipeTableAndNamesAreComplete(t *testing.T) {
-	if len(recipes) != 8 {
-		t.Fatalf("the table has %d recipes, want 8", len(recipes))
+	if len(recipes) != 10 {
+		t.Fatalf("the table has %d recipes, want 10", len(recipes))
 	}
 	names := map[string]bool{}
 	for _, r := range recipes {

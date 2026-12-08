@@ -12547,6 +12547,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "{count} more calls ignored",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Shark",
   "desktop.beyond_robinson_map_hint": "Mouse wheel: zoom · Drag: move · Double-click: reset the view",
   "desktop.beyond_robinson_steps_count": "Steps: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Fill up steps",

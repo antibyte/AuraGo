@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "{count} anrop till ignorerade",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Haj",
   "desktop.beyond_robinson_map_hint": "Scrollhjul: zooma · Dra: flytta · Dubbelklick: återställ vyn",
   "desktop.beyond_robinson_steps_count": "Steg: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Fyll på steg",

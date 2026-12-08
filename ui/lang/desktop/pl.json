@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "Zignorowano {count} dalszych wywołań",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Rekin",
   "desktop.beyond_robinson_map_hint": "Kółko myszy: powiększenie · Przeciągnij: przesuń · Dwuklik: resetuj widok",
   "desktop.beyond_robinson_steps_count": "Kroki: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Uzupełnij kroki",

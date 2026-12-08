@@ -12549,6 +12549,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "{count} weitere Aufrufe ignoriert",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Haifisch",
   "desktop.beyond_robinson_map_hint": "Mausrad: Zoomen · Ziehen: Verschieben · Doppelklick: Ansicht zurücksetzen",
   "desktop.beyond_robinson_steps_count": "Schritte: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Schritte auffüllen",

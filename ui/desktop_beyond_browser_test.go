@@ -295,6 +295,48 @@ type beyondBrowserScript struct {
 	fireStep int
 }
 
+// beyondBrowserHash3 is the hash of the client (ui/js/desktop/apps/beyond/core.js): the sharks and
+// the decoration of the map stand on it.
+func beyondBrowserHash3(a, b, c int) float64 {
+	h := uint32(a)*374761393 + uint32(b)*668265263 + uint32(c)*2147483647
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return float64(h) / 4294967296
+}
+
+// beyondBrowserSharkTile returns a tile of the water of the sharks that carries nothing else, so
+// that the pointer over it finds the shark and not one of the things of the wreck.
+func beyondBrowserSharkTile(script *beyondBrowserScript) (int, int, bool) {
+	wreck := robinson.Point{}
+	for _, s := range script.world.Structures {
+		if s.Kind == robinson.StructureWreck {
+			wreck = robinson.Point{X: s.X, Y: s.Y}
+		}
+	}
+	for dy := -3; dy <= 3; dy++ {
+		for dx := -3; dx <= 3; dx++ {
+			x, y := wreck.X+dx, wreck.Y+dy
+			if script.world.At(x, y) != robinson.ShallowWater {
+				continue
+			}
+			if beyondBrowserHash3(int(script.seed), x, y) > 0.6 {
+				continue
+			}
+			busy := false
+			for _, o := range script.world.Objects {
+				if !o.Removed && o.X == x && o.Y == y {
+					busy = true
+				}
+			}
+			if busy {
+				continue
+			}
+			return x, y, true
+		}
+	}
+	return 0, 0, false
+}
+
 // stateAt returns the island as it is after the given number of released steps.
 func (s *beyondBrowserScript) stateAt(released int) beyondBrowserStepInfo {
 	if released < 1 {
@@ -2005,37 +2047,110 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 			world.fires = [];
 			out.fireGone = r.pick(free.p.x, free.p.y, null);
 		}
+		// The sharks of the wreck are hit as sharks: they swim in the water of their range.
+		let shark = null;
+		let sharkTile = null;
+		for (const s of world.structures.values()) {
+			if (s.kind !== 'wreck') continue;
+			for (let dy = -3; dy <= 3 && !shark; dy++) {
+				for (let dx = -3; dx <= 3 && !shark; dx++) {
+					const x = s.x + dx;
+					const y = s.y + dy;
+					if (Beyond.robinsonWorld.terrainAt(world, x, y) !== 1) continue;
+					// Only the tiles that carry a fin answer; the things of the wreck lie in the same water.
+					let busy = false;
+					for (const o of world.objects.values()) {
+						if (!o.carried && o.x === x && o.y === y) { busy = true; break; }
+					}
+					if (busy) continue;
+					const p = at(x, y, 0.5);
+					const hit = r.pick(p.x, p.y, null);
+					if (hit && hit.kind === 'shark') {
+						shark = { kind: 'shark', name: hit.name };
+						sharkTile = { x: x, y: y };
+					}
+				}
+			}
+		}
+		out.shark = shark;
+		// A thing that lies in the water of the sharks keeps its own name.
+		if (sharkTile) {
+			const p = at(sharkTile.x, sharkTile.y, 0.4);
+			world.objects.set(9003, { id: 9003, type: 'root', x: sharkTile.x, y: sharkTile.y });
+			out.sharkObject = r.pick(p.x, p.y, null);
+			world.objects.delete(9003);
+		}
+		// A dug tile is a hole in the ground: the tile is painted darker than it was.
+		let hole = null;
+		for (let y = 0; y < world.height && !hole; y++) {
+			for (let x = 0; x < world.width && !hole; x++) {
+				const t = Beyond.robinsonWorld.terrainAt(world, x, y);
+				if (t < 2 || t === 6 || t === 7) continue;
+				if (x === world.agent.x && y === world.agent.y) continue;
+				let busy = false;
+				for (const o of world.objects.values()) {
+					if (!o.carried && o.x === x && o.y === y) { busy = true; break; }
+				}
+				if (busy) continue;
+				for (const d of world.deco) {
+					if (Math.abs(d.x - x) <= 1 && Math.abs(d.y - y) <= 1) { busy = true; break; }
+				}
+				if (busy) continue;
+				for (const st of world.structures.values()) {
+					if (st.x === x && st.y === y) { busy = true; break; }
+				}
+				if (busy) continue;
+				hole = { x: x, y: y };
+			}
+		}
+		out.holeTile = hole;
+		if (hole) {
+			r.draw(0, null);
+			const before = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+			world.dug = [hole];
+			r.draw(0, null);
+			const after = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+			let changed = 0;
+			for (let i = 0; i < before.length; i += 4) {
+				if (before[i] !== after[i] || before[i + 1] !== after[i + 1] || before[i + 2] !== after[i + 2]) changed++;
+			}
+			out.holePixels = changed;
+		}
 		c.remove();
 		r.destroy();
 		return JSON.stringify(out);
 	}`, script.initial).Str()
 	var mapState struct {
-		Tile       int            `json:"tile"`
-		Layer1     int            `json:"layer1"`
-		Tile2      int            `json:"tile2"`
-		Drift      float64        `json:"drift"`
-		KeepX      float64        `json:"keepX"`
-		KeepY      float64        `json:"keepY"`
-		KeepRight  float64        `json:"keepRight"`
-		KeepBottom float64        `json:"keepBottom"`
-		KeepLeft   float64        `json:"keepLeft"`
-		KeepTop    float64        `json:"keepTop"`
-		ZoomMax    float64        `json:"zoomMax"`
-		TileMax    int            `json:"tileMax"`
-		LayerTile  int            `json:"layerTile"`
-		LayerMax   int            `json:"layerMax"`
-		TileReset  int            `json:"tileReset"`
-		PanReset   [2]int         `json:"panReset"`
-		Agent      map[string]any `json:"agent"`
-		Outside    map[string]any `json:"outside"`
-		Deco       map[string]any `json:"deco"`
-		Object     map[string]any `json:"object"`
-		Carried    map[string]any `json:"carried"`
-		HiddenHit  map[string]any `json:"hiddenHit"`
-		Root       map[string]any `json:"root"`
-		Cairn      map[string]any `json:"cairn"`
-		Fire       map[string]any `json:"fire"`
-		FireGone   map[string]any `json:"fireGone"`
+		Tile        int            `json:"tile"`
+		Layer1      int            `json:"layer1"`
+		Tile2       int            `json:"tile2"`
+		Drift       float64        `json:"drift"`
+		KeepX       float64        `json:"keepX"`
+		KeepY       float64        `json:"keepY"`
+		KeepRight   float64        `json:"keepRight"`
+		KeepBottom  float64        `json:"keepBottom"`
+		KeepLeft    float64        `json:"keepLeft"`
+		KeepTop     float64        `json:"keepTop"`
+		ZoomMax     float64        `json:"zoomMax"`
+		TileMax     int            `json:"tileMax"`
+		LayerTile   int            `json:"layerTile"`
+		LayerMax    int            `json:"layerMax"`
+		TileReset   int            `json:"tileReset"`
+		PanReset    [2]int         `json:"panReset"`
+		Agent       map[string]any `json:"agent"`
+		Outside     map[string]any `json:"outside"`
+		Deco        map[string]any `json:"deco"`
+		Object      map[string]any `json:"object"`
+		Carried     map[string]any `json:"carried"`
+		HiddenHit   map[string]any `json:"hiddenHit"`
+		Root        map[string]any `json:"root"`
+		Cairn       map[string]any `json:"cairn"`
+		Fire        map[string]any `json:"fire"`
+		FireGone    map[string]any `json:"fireGone"`
+		Shark       map[string]any `json:"shark"`
+		SharkObject map[string]any `json:"sharkObject"`
+		HoleTile    map[string]any `json:"holeTile"`
+		HolePixels  int            `json:"holePixels"`
 	}
 	if err := json.Unmarshal([]byte(mapJSON), &mapState); err != nil {
 		t.Fatalf("Robinson: the state of the renderer is not readable: %v (%s)", err, mapJSON)
@@ -2077,6 +2192,14 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	mapHit("the root without a sprite", mapState.Root, "object", "root")
 	mapHit("the cairn without a sprite", mapState.Cairn, "structure", "cairn")
 	mapHit("the tile that burns", mapState.Fire, "fire", "fire")
+	mapHit("the shark of the wreck", mapState.Shark, "shark", "shark")
+	mapHit("the thing in the water of the sharks", mapState.SharkObject, "object", "root")
+	if mapState.HoleTile == nil {
+		t.Fatal("Robinson: the island has no tile to dig a hole into")
+	}
+	if mapState.HolePixels < 50 {
+		t.Fatalf("Robinson: the hole of the dug tile is not painted (%d pixels changed)", mapState.HolePixels)
+	}
 	if mapState.FireGone != nil {
 		t.Fatalf("Robinson: the tile is still hit as %v after the fire is out", mapState.FireGone)
 	}
@@ -2118,6 +2241,18 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	if got := tip(); got == persona {
 		t.Fatalf("Robinson: beside the frame of the figure the tooltip still says %q", got)
 	}
+	// The sharks of the wreck are named when the pointer is over their water.
+	sx, sy, ok := beyondBrowserSharkTile(script)
+	if !ok {
+		t.Fatal("Robinson: the island of the test has no shark in the water of the wreck")
+	}
+	shark := proto.Point{
+		X: canvasX + ox + (float64(sx)+0.5)*tile,
+		Y: canvasY + oy + (float64(sy)+1)*tile - 0.5*tile,
+	}
+	moveTo("over the water of the sharks", shark)
+	b.wait(5*time.Second, "the tooltip of a shark", fmt.Sprintf(`()=>{const t=document.querySelector('.by-tip');return !t.hidden&&t.textContent===%s;}`, js(word("desktop.beyond_robinson_shark"))))
+	b.shot("robinson-shark-1280x800")
 	// The wheel zooms about the pointer: the frame of the figure grows over the point beside it.
 	moveTo("over the figure", head)
 	for i := 0; i < 2; i++ {

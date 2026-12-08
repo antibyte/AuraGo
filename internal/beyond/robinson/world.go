@@ -279,6 +279,28 @@ func (w *World) At(x, y int) Terrain {
 
 func (w *World) set(x, y int, t Terrain) { w.Tiles[w.idx(x, y)] = t }
 
+// dugPoints returns the tiles the agent dug, row by row, so that a client draws the holes in a
+// fixed order.
+func (w *World) dugPoints() []Point {
+	if len(w.dug) == 0 {
+		return nil
+	}
+	out := make([]Point, 0, len(w.dug))
+	for idx, dug := range w.dug {
+		if !dug {
+			continue
+		}
+		out = append(out, Point{X: idx % Width, Y: idx / Width})
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Y != out[j].Y {
+			return out[i].Y < out[j].Y
+		}
+		return out[i].X < out[j].X
+	})
+	return out
+}
+
 func (w *World) generateTiles(seed uint64) []float64 {
 	heights := make([]float64, Width*Height)
 	cx, cy := float64(Width-1)/2, float64(Height-1)/2
@@ -811,6 +833,8 @@ type Snapshot struct {
 	Clock      Clock       `json:"clock"`
 	Weather    Weather     `json:"weather"`
 	Steps      int         `json:"steps"`
+	// Dug lists the tiles the agent dug; a client draws a hole on each of them.
+	Dug []Point `json:"dug,omitempty"`
 }
 
 // Snapshot returns the complete state of the island.
@@ -824,6 +848,7 @@ func (w *World) Snapshot() Snapshot {
 		Places: append([]Place(nil), w.Places...),
 		Fires:  w.fires(),
 		Agent:  w.Agent, Clock: w.Clock, Weather: w.Weather(), Steps: w.Steps,
+		Dug: w.dugPoints(),
 	}
 	for i, t := range w.Tiles {
 		snap.Tiles[i] = uint8(t)

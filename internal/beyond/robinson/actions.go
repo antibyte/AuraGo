@@ -35,7 +35,6 @@ const (
 	ErrAlreadyCarried = "already_carried"
 	ErrStacked        = "stacked"
 	ErrStackFull      = "stack_full"
-	ErrNotStackable   = "not_stackable"
 	ErrBadTarget      = "bad_target"
 	ErrSameObject     = "same_object"
 	ErrNoTarget       = "no_target"
@@ -239,7 +238,8 @@ type Effect struct {
 // WorldDelta is what an action changed: the agent with the vitals, the clock, the weather, the
 // changed objects and structures and the identifiers of the objects that are gone. Fires always
 // carries every burning tile, so that a client can replace its copy; Palms and RemovedStructures
-// are only there when a palm burned or a structure burned down.
+// are only there when a palm burned or a structure burned down. Dug lists the tiles the agent dug
+// in this step, so that a client can draw the holes.
 type WorldDelta struct {
 	Agent             Agent       `json:"agent"`
 	Clock             Clock       `json:"clock"`
@@ -250,6 +250,7 @@ type WorldDelta struct {
 	Fires             []Fire      `json:"fires"`
 	Palms             []Point     `json:"palms,omitempty"`
 	RemovedStructures []int       `json:"removed_structures,omitempty"`
+	Dug               []Point     `json:"dug,omitempty"`
 }
 
 // Result is the outcome of one tool call.
@@ -300,6 +301,7 @@ type changes struct {
 	removed           map[int]bool
 	removedStructures map[int]bool
 	palms             bool
+	dug               []Point
 }
 
 func newChanges() *changes {
@@ -351,6 +353,19 @@ func (c *changes) touchPalms() {
 	c.palms = true
 }
 
+// touchDug records a tile the agent dug; the delta then lists the holes.
+func (c *changes) touchDug(p Point) {
+	if c == nil {
+		return
+	}
+	for _, q := range c.dug {
+		if q == p {
+			return
+		}
+	}
+	c.dug = append(c.dug, p)
+}
+
 func (c *changes) delta(w *World) WorldDelta {
 	d := WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather(), Fires: w.fires()}
 	for _, id := range w.sortedObjectIDs() {
@@ -364,6 +379,7 @@ func (c *changes) delta(w *World) WorldDelta {
 	if c.palms {
 		d.Palms = append([]Point(nil), w.Palms...)
 	}
+	d.Dug = append([]Point(nil), c.dug...)
 	return d
 }
 
@@ -526,37 +542,25 @@ func (w *World) materials(match func(string) bool) []*Object {
 
 func isWood(typ string) bool { return typ == TypeStick || typ == TypeDriftwood }
 
-// stackGroup returns the material group of a stackable type. Everything that can be piled on
-// something else has a group; the things of the same group stack on each other.
-func stackGroup(typ string) (string, bool) {
-	switch {
-	case isWood(typ):
-		return "wood", true
-	case typ == TypeStone:
-		return "stone", true
-	case typ == TypePalmFrond || typ == TypeVine:
-		return "plant", true
-	case typ == TypeShell:
-		return "shell", true
-	case typ == TypeRope:
-		return "rope", true
-	case typ == TypeCloth:
-		return "cloth", true
-	case typ == TypePlank:
-		return "plank", true
-	case typ == TypeNails:
-		return "nails", true
-	default:
-		return "", false
+// structureForStack returns the structure a full pile of the given things becomes: three pieces of
+// wood become a wood pile, three stones a cairn. A pile of mixed things stays a pile.
+func structureForStack(members []*Object) string {
+	if len(members) == 0 {
+		return ""
 	}
-}
-
-// structureFor returns the structure three stacked pieces of a material become.
-func structureFor(group string) string {
-	switch group {
-	case "wood":
+	wood, stone := true, true
+	for _, m := range members {
+		if !isWood(m.Type) {
+			wood = false
+		}
+		if m.Type != TypeStone {
+			stone = false
+		}
+	}
+	switch {
+	case wood:
 		return StructureWoodPile
-	case "stone":
+	case stone:
 		return StructureCairn
 	default:
 		return ""
@@ -1061,13 +1065,8 @@ func stack(w *World, call Call, cs *changes) Result {
 	if !ok {
 		return fail(ErrUnknownTarget)
 	}
-	group, ok := stackGroup(o.Type)
-	if !ok {
-		return fail(ErrNotStackable)
-	}
-	if other, ok := stackGroup(t.Type); !ok || other != group {
-		return fail(ErrNotStackable)
-	}
+	// Everything the agent can carry can be piled on another thing: a stone on a frond, a frond on
+	// a stone, a tool on a plank. Only the pile itself is limited.
 	if t.Carried || t.Stack != 0 {
 		return fail(ErrBadTarget)
 	}
@@ -1093,7 +1092,7 @@ func stack(w *World, call Call, cs *changes) Result {
 	cs.touch(o)
 	members = append(members, o)
 	facts := []Fact{{Kind: FactStacked, Object: o.ID, Type: o.Type, Target: t.ID, N: len(members)}}
-	if kind := structureFor(group); kind != "" && len(members) >= StackSize {
+	if kind := structureForStack(members); kind != "" && len(members) >= StackSize {
 		for _, m := range members {
 			w.removeObject(m)
 			cs.remove(m)
@@ -1124,6 +1123,7 @@ func dig(w *World, call Call, cs *changes) Result {
 		return fail(ErrAlreadyDug)
 	}
 	w.dug[w.idx(p.X, p.Y)] = true
+	cs.touchDug(p)
 	facts := []Fact{at(Fact{Kind: FactDug}, p)}
 	switch digOutcome(w.DerivedSeed, p.X, p.Y) {
 	case digRoot:

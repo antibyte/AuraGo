@@ -27,6 +27,10 @@ var recipes = []recipe{
 	{Name: TypeBasket, Needs: map[string]int{TypeVine: 1, TypePalmFrond: 2}, Minutes: 15},
 	{Name: StructureRainCatcher, Needs: map[string]int{TypePalmFrond: 3, TypeStick: 2}, Minutes: 20, Structure: true},
 	{Name: TypeBandage, Needs: map[string]int{TypeCloth: 1}, Minutes: 10},
+	// A plank is sawn from driftwood and a rope is twisted from vines: the hut of the wreck is
+	// built from what the island gives as well.
+	{Name: TypePlank, Needs: map[string]int{TypeDriftwood: 1}, Minutes: 15},
+	{Name: TypeRope, Needs: map[string]int{TypeVine: 3}, Minutes: 15},
 	{Name: StructureHut, Needs: map[string]int{TypePlank: 3, TypeNails: 2, TypeRope: 1}, Minutes: 30, Structure: true, Tool: TypeHammer},
 }
 

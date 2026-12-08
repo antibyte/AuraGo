@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} 分钟",
   "desktop.beyond_robinson_ignored": "另有 {count} 次调用被忽略",
   "desktop.beyond_robinson_agent": "鲁滨逊",
+  "desktop.beyond_robinson_shark": "鲨鱼",
   "desktop.beyond_robinson_map_hint": "鼠标滚轮：缩放 · 拖动：移动 · 双击：重置视图",
   "desktop.beyond_robinson_steps_count": "步数：{steps} / {budget}",
   "desktop.beyond_robinson_refill": "补充步数",

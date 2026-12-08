@@ -12545,6 +12545,7 @@
   "desktop.beyond_robinson_minutes": "{minutes} min",
   "desktop.beyond_robinson_ignored": "Ignorováno dalších {count} volání",
   "desktop.beyond_robinson_agent": "Robinson",
+  "desktop.beyond_robinson_shark": "Žralok",
   "desktop.beyond_robinson_map_hint": "Kolečko myši: přiblížení · Tažení: posun · Dvojklik: obnovit zobrazení",
   "desktop.beyond_robinson_steps_count": "Kroky: {steps} / {budget}",
   "desktop.beyond_robinson_refill": "Doplnit kroky",

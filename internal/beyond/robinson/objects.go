@@ -59,22 +59,21 @@ const sightRadius = 5
 
 // ObjectType describes the properties of an object type.
 type ObjectType struct {
-	Name      string
-	Stackable bool
-	Hunger    float64 // hunger restored when eaten
-	Thirst    float64 // thirst restored when eaten or drunk
+	Name   string
+	Hunger float64 // hunger restored when eaten
+	Thirst float64 // thirst restored when eaten or drunk
 }
 
 // ObjectTypes is the table of all object types.
 var ObjectTypes = map[string]ObjectType{
-	TypeStone:       {Name: TypeStone, Stackable: true},
-	TypeStick:       {Name: TypeStick, Stackable: true},
-	TypeDriftwood:   {Name: TypeDriftwood, Stackable: true},
+	TypeStone:       {Name: TypeStone},
+	TypeStick:       {Name: TypeStick},
+	TypeDriftwood:   {Name: TypeDriftwood},
 	TypeCoconut:     {Name: TypeCoconut},
 	TypeCoconutOpen: {Name: TypeCoconutOpen, Hunger: 25, Thirst: 15},
-	TypePalmFrond:   {Name: TypePalmFrond, Stackable: true},
-	TypeVine:        {Name: TypeVine, Stackable: true},
-	TypeShell:       {Name: TypeShell, Stackable: true},
+	TypePalmFrond:   {Name: TypePalmFrond},
+	TypeVine:        {Name: TypeVine},
+	TypeShell:       {Name: TypeShell},
 	TypeCrab:        {Name: TypeCrab, Hunger: 30},
 	TypeFish:        {Name: TypeFish, Hunger: 35},
 	TypeBerries:     {Name: TypeBerries, Hunger: 10},
@@ -89,12 +88,12 @@ var ObjectTypes = map[string]ObjectType{
 	TypeBandage:    {Name: TypeBandage},
 	// The things of the shipwreck.
 	TypeAxe:    {Name: TypeAxe},
-	TypeCloth:  {Name: TypeCloth, Stackable: true},
-	TypeRope:   {Name: TypeRope, Stackable: true},
+	TypeCloth:  {Name: TypeCloth},
+	TypeRope:   {Name: TypeRope},
 	TypeRum:    {Name: TypeRum, Thirst: 15},
-	TypeNails:  {Name: TypeNails, Stackable: true},
+	TypeNails:  {Name: TypeNails},
 	TypeHammer: {Name: TypeHammer},
-	TypePlank:  {Name: TypePlank, Stackable: true},
+	TypePlank:  {Name: TypePlank},
 }
 
 // Object is one thing on the island. A carried object is in the agent's hand; a stacked object
