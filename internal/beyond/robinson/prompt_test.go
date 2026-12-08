@@ -1,6 +1,7 @@
 package robinson
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -85,6 +86,28 @@ func TestBuildRendersFactsAndArguments(t *testing.T) {
 		if !strings.Contains(user, want) {
 			t.Fatalf("the log line does not contain %q", want)
 		}
+	}
+}
+
+// TestThePromptNamesTheSharksWithoutTheirWater pins that the agent knows that sharks are in the water
+// and what they cost him, but not where they hunt: the place of the sharks is his own finding.
+func TestThePromptNamesTheSharksWithoutTheirWater(t *testing.T) {
+	in := samplePromptInput(t)
+	system, user := Build(in)
+	if !strings.Contains(system, "Sharks hunt") {
+		t.Fatalf("the system prompt does not tell the agent that sharks are in the water: %q", system)
+	}
+	if !strings.Contains(system, fmt.Sprintf("take %d health off you", SharkDamage)) {
+		t.Fatalf("the system prompt does not name what the sharks cost: %q", system)
+	}
+	// The place of the sharks is nowhere: not in the rules and not in the data of the island.
+	for _, unwanted := range []string{"around the wreck", "full of sharks", "water around the wreck"} {
+		if strings.Contains(system, unwanted) {
+			t.Fatalf("the system prompt names the place of the sharks: %q", unwanted)
+		}
+	}
+	if strings.Contains(strings.ToLower(user), "shark") {
+		t.Fatalf("the data of the island names the sharks: %q", user)
 	}
 }
 

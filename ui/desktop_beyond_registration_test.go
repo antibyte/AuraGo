@@ -386,8 +386,8 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	for _, place := range world.Places {
 		places[place.ID] = true
 	}
-	if len(places) != 9 {
-		t.Fatalf("the island has %d places, want 9", len(places))
+	if len(places) != 10 {
+		t.Fatalf("the island has %d places, want 10", len(places))
 	}
 	for id := range places {
 		dynamic("desktop.beyond_place_" + id)

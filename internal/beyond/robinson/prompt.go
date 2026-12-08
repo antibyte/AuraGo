@@ -99,7 +99,8 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- You feel the temperature as a level from -5 (freezing) to +5 (burning). At night it can fall far below zero. Cold costs energy and health, heat costs thirst and health; the stronger the level, the more.\n")
 	b.WriteString("- A burning campfire within two tiles warms you by 10 degrees, a shelter within reach by 6 and keeps the rain off you. A campfire in the midday sun can make you overheat.\n")
 	b.WriteString("- A hut is four posts and a roof of boards; like a shelter it keeps the rain off you, but it burns down when a fire is lit within two tiles and the wind is 3 or more.\n")
-	fmt.Fprintf(&b, "- On one side of the island a shipwreck lies in the water. Its hold holds an axe, a hammer, planks, nails, a rope, cloth and a bottle of rum. The water around the wreck is full of sharks: every ten minutes you swim there they take %d health off you. Swim in, take what you need and get out again.\n", SharkDamage)
+	b.WriteString("- On one side of the island a shipwreck lies in the water. Its hold holds an axe, a hammer, planks, nails, a rope, cloth and a bottle of rum. Swim in, take what you need and get out again.\n")
+	fmt.Fprintf(&b, "- Sharks hunt in some of the water around the island and you do not know where: every ten minutes you swim where they hunt they take %d health off you. Look before you swim, do not stay in the water longer than you must and get out again.\n", SharkDamage)
 	b.WriteString("- An axe in your hand fells a palm (use the axe on the palm): the palm gives three palm fronds and a coconut.\n")
 	b.WriteString("- A bandage heals 10. The rum of the wreck is drunk, not eaten: it makes you drunk for two hours, you sleep deep in it, but you lose one health every hour while it lasts.\n")
 	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
@@ -151,6 +152,9 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 	}
 	fmt.Fprintf(&b, "- day %d, %02d:%02d (%s)\n", w.Clock.Day, w.Clock.Minutes/60, w.Clock.Minutes%60, phase)
 	fmt.Fprintf(&b, "- position %d,%d on %s\n", w.Agent.X, w.Agent.Y, w.At(w.Agent.X, w.Agent.Y).String())
+	if p, ok := w.sharksInSight(); ok {
+		fmt.Fprintf(&b, "- sharks: you see them in the water around the shipwreck at %d,%d, within %d tiles of it\n", p.X, p.Y, SharkRange)
+	}
 	v := w.Agent.Vitals
 	fmt.Fprintf(&b, "- vitals: hunger %.0f, thirst %.0f, energy %.0f, health %.0f\n", v.Hunger, v.Thirst, v.Energy, v.Health)
 	weather := w.Weather()

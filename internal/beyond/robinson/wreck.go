@@ -104,3 +104,65 @@ func (w *World) sharkBite(minutes int) bool {
 	w.react(ReactionSharks)
 	return true
 }
+
+// sharksInSight reports the water of the sharks the agent sees from where he stands: the wreck is the
+// middle of it, and the fins show themselves when he comes to the water around it.
+func (w *World) sharksInSight() (Point, bool) {
+	if w.wreck == (Point{}) {
+		return Point{}, false
+	}
+	if abs(w.Agent.X-w.wreck.X) > SharkRange || abs(w.Agent.Y-w.wreck.Y) > SharkRange {
+		return Point{}, false
+	}
+	return w.wreck, true
+}
+
+// wreckBeach returns the beach that lies closest to the wreck and that the agent can walk to over
+// the land: his first stop at the water of the sharks.
+func (w *World) wreckBeach() (Point, bool) {
+	if w.wreck == (Point{}) {
+		return Point{}, false
+	}
+	best, bestD := Point{}, -1
+	for p := range w.dryShore() {
+		d := abs(p.X-w.wreck.X) + abs(p.Y-w.wreck.Y)
+		if bestD < 0 || d < bestD {
+			best, bestD = p, d
+		}
+	}
+	if bestD < 0 {
+		return Point{}, false
+	}
+	return best, true
+}
+
+// dryShore returns the tiles of sand that the agent can walk to from where he stands without
+// swimming.
+func (w *World) dryShore() map[Point]bool {
+	land := map[Point]bool{}
+	queue := []Point{w.agentPoint()}
+	for len(queue) > 0 {
+		p := queue[0]
+		queue = queue[1:]
+		if land[p] {
+			continue
+		}
+		land[p] = true
+		for _, n := range neighbours(p) {
+			if !w.InBounds(n.X, n.Y) || land[n] {
+				continue
+			}
+			if t := w.At(n.X, n.Y); t == DeepWater || t == ShallowWater {
+				continue
+			}
+			queue = append(queue, n)
+		}
+	}
+	shore := map[Point]bool{}
+	for p := range land {
+		if w.At(p.X, p.Y) == Sand {
+			shore[p] = true
+		}
+	}
+	return shore
+}

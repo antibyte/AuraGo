@@ -698,6 +698,9 @@ func (w *World) derivePlaces() {
 	}
 	if w.wreck != (Point{}) {
 		add("shipwreck", w.wreck, 3)
+		if p, ok := w.wreckBeach(); ok {
+			add("wreck_beach", p, 2)
+		}
 	}
 }
 

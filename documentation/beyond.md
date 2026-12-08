@@ -310,6 +310,20 @@ bite. The map shows the wreck as `w`. The window names the sharks too: the point
 over the water where a fin swims says so. Only the tiles that carry a fin answer, and a
 thing that lies in that water keeps its own name.
 
+The castaway knows that sharks hunt in the water, but not where they hunt: the rules
+tell him that they are out there and what they cost him, his map shows the wreck and
+never the fins, and looking around does not show them either. He is told to look before
+he swims and to stay in the water as short as he can.
+
+One place of the island leads him to the water: the beach by the shipwreck, the tile of
+sand closest to the wreck that he can walk to over the land. When he stands there, the
+fins show themselves and his prompt tells him where the water of the sharks is: the
+three tiles around the wreck. The cargo of the wreck lies in that water, so he has to
+weigh the risk — every ten minutes he swims there, ten health are gone.
+
+Where the sharks hunt he learns the hard way, from the bite that the log names — and the
+log is in the prompt of his next step.
+
 The axe of the wreck cuts down a palm: the palm leaves three fronds and a coconut behind.
 The rum is drunk, not eaten: it quenches 15 thirst and makes the agent drunk for two
 hours — a sleep then restores half as much energy again, and the headache costs 1 health
