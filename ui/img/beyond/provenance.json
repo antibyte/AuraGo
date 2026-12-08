@@ -101,13 +101,25 @@
   },
   {
    "file": "terrain.webp",
-   "sha256": "b1d77faab4eb025dcaab5df7c6d71f99136cba963b54c3acc91d4c5f224f0e14",
-   "bytes": 62586,
-   "prompt": "Use case: stylized-concept\nAsset type: 2D game terrain tiles for a top-down island survival game\nPrimary request: a 4x2 grid of eight square terrain tiles seen directly from above, painterly flat game art with soft hand-painted texture and no outlines.\nGrid: exactly 4 columns and 2 rows, 8 equal square tiles, no gutters, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: deep ocean water (dark blue with soft wave shapes), shallow lagoon water (light turquoise), beach sand (pale warm sand with fine grains), grass (fresh green meadow).\nRow 2, left to right: jungle floor (dark green with leaf litter), bare rock (grey stone with cracks), cliff rock (dark grey vertical rock face with strong shadows), spring pool (clear blue water with a stone rim).\nBackground: none. Every tile is opaque and fills its whole square edge to edge; no transparency anywhere in the image.\nConstraints: each tile is a uniform texture without objects, characters, plants or shadows cast from outside; the eight tiles have the same painterly style and brightness.",
+   "sha256": "fe299b806c031aa2e596c7b0353f0223899c80c4a725c5b869bdaa9003c060df",
+   "bytes": 70506,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game terrain tiles for a top-down island survival game\nPrimary request: a square image with a 3x3 grid of nine square terrain tiles seen directly from above, painterly flat game art with soft hand-painted texture and no outlines.\nGrid: exactly 3 columns and 3 rows, 9 equal square tiles, no gutters, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: deep ocean water (dark blue with soft wave shapes), shallow lagoon water (light turquoise), beach sand (pale warm sand with fine grains).\nRow 2, left to right: grass (fresh green meadow), jungle floor (dark green with leaf litter), bare rock (grey stone with cracks).\nRow 3, left to right: cliff rock (dark grey vertical rock face with strong shadows), spring pool (clear blue water with a stone rim), mountain (a rocky peak seen from above with a bare light summit and dark slopes in shadow).\nBackground: none. Every tile is opaque and fills its whole square edge to edge; no transparency anywhere in the image.\nConstraints: each tile is a uniform texture without objects, characters, plants or shadows cast from outside; the nine tiles have the same painterly style and brightness.",
    "tool": "Codex CLI image generation",
    "source": "terrain.png",
-   "sourceSha256": "27fafb3c68e1ae2ab0600175dbb03266282c240b35699764f9e14d943b05d464",
-   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack."
+   "sourceSha256": "7532c0ebf4a829d0bb55dee27b8388fa14542fd3ac67b876c581b3d77e78466e",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a25605-4b9e-7233-9d5a-145e63e73d67"
+  },
+  {
+   "file": "spray.webp",
+   "sha256": "c8057fffc8957bdb9c85a04ecc445d1901f455a5435f9f684dc294428925ea92",
+   "bytes": 21112,
+   "prompt": "Use case: stylized-concept\nAsset type: 2D game sprite sheet of a sea foam splash, seen from directly above\nPrimary request: a 3x2 grid of six frames of one white sea foam splash breaking on a shore, painterly flat game art with soft edges and no outlines, the six frames in the order of one animation cycle.\nGrid: exactly 3 columns and 2 rows, 6 equal square cells, one frame in each cell, wide empty gutters between the frames, no borders, no frame, no labels, no text, no numbers.\nRow 1, left to right: frame 1 - a low white foam line forming on the water; frame 2 - the foam rises into a small crest; frame 3 - the crest breaks into a crown of white spray.\nRow 2, left to right: frame 4 - the spray falls back as scattered white droplets; frame 5 - only a thin ring of foam is left; frame 6 - the foam has faded to a few small bubbles.\nBackground: none. Every frame is transparent except for the white foam and the spray droplets.\nConstraints: the six frames show the same splash from the same point of view, at the same scale and in the same place of the cell; the foam is white with a faint blue shadow at its lower edge; no water surface, no sand, no beach, no rocks, no characters and no shadows cast from outside.",
+   "tool": "Codex CLI image generation",
+   "source": "spray.png",
+   "sourceSha256": "2d5cac203c3965e087855356ff257b092a1948cf170ebbbfe3487b0af9c0989c",
+   "note": "Original generated art for AuraGo Beyond; not copied from any third-party game or asset pack.",
+   "codexThread": "01a25607-24a4-7912-8e7c-1d6a57ca0c6e"
   },
   {
    "file": "logo.webp",

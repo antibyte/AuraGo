@@ -1853,8 +1853,8 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	script := fx.script(beyondBrowserSeedA)
 	tools := len(robinson.ToolNames)
 	terrains := fx.countKeys("desktop.beyond_terrain_")
-	if terrains != 8 {
-		t.Fatalf("Robinson: the table has %d terrain names, want 8", terrains)
+	if terrains != 9 {
+		t.Fatalf("Robinson: the table has %d terrain names, want 9", terrains)
 	}
 	b.same("the idle Robinson view", `()=>{const v=document.querySelector('.by-robinson');const idle=v.querySelector('.by-hint.by-idle');const bar=v.querySelector('.by-toolbar');const start=bar.querySelector('.by-btn-primary');return JSON.stringify([idle.hidden,idle.textContent,v.querySelector('.by-hud').hidden,start.disabled,start.textContent,v.querySelector('.by-seed').textContent,document.querySelectorAll('.by-tools .by-tool').length,document.querySelectorAll('.by-legend .by-legend-item').length,document.querySelectorAll('.by-places .by-place').length,bar.querySelector('.by-select').options.length,document.querySelectorAll('.by-tempo [data-tempo]').length,bar.querySelector('.by-select').options[0].textContent]);}`,
 		[]any{false, word("desktop.beyond_robinson_idle"), true, false, word("desktop.beyond_start"), "", tools, terrains, 0, len(beyond.Personas) + 1, 3, word("desktop.beyond_robinson_persona_random")})
@@ -2199,6 +2199,83 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 			}
 			out.holePixels = changed;
 		}
+		// The mountain of the island: a terrain of its own on one side of the island, and the layer
+		// paints it like the other grounds.
+		let mountain = null;
+		let mountains = 0;
+		for (let y = 0; y < world.height; y++) {
+			for (let x = 0; x < world.width; x++) {
+				if (Beyond.robinsonWorld.terrainAt(world, x, y) !== 8) continue;
+				mountains++;
+				if (!mountain) mountain = { x: x, y: y };
+			}
+		}
+		out.mountain = mountain;
+		out.mountains = mountains;
+		// The coast of the island is round: the corner of a land tile that looks to the water belongs
+		// to the water, while the middle of the tile keeps the ground.
+		const corners = [
+			{ n1: [0, -1], n2: [-1, 0], at: [0, 0] },
+			{ n1: [0, -1], n2: [1, 0], at: [1, 0] },
+			{ n1: [1, 0], n2: [0, 1], at: [1, 1] },
+			{ n1: [-1, 0], n2: [0, 1], at: [0, 1] }
+		];
+		const lt = Math.max(1, Math.round(s.layerTile * s.dpr));
+		const lctx = s.layer.getContext('2d');
+		const sea = (px, py) => {
+			const d = lctx.getImageData(px, py, 1, 1).data;
+			return d[2] > d[0] + 20 ? 1 : 0;
+		};
+		let coast = null;
+		for (let y = 0; y < world.height && !coast; y++) {
+			for (let x = 0; x < world.width && !coast; x++) {
+				const t = Beyond.robinsonWorld.terrainAt(world, x, y);
+				if (t < 2 || t > 5) continue;
+				for (const co of corners) {
+					const w1 = Beyond.robinsonWorld.terrainAt(world, x + co.n1[0], y + co.n1[1]) <= 1;
+					const w2 = Beyond.robinsonWorld.terrainAt(world, x + co.n2[0], y + co.n2[1]) <= 1;
+					if (!w1 || !w2) continue;
+					const cx = x * lt + (co.at[0] ? lt - 4 : 0);
+					const cy = y * lt + (co.at[1] ? lt - 4 : 0);
+					const mx = x * lt + Math.floor(lt / 2) - 2;
+					const my = y * lt + Math.floor(lt / 2) - 2;
+					let blue = 0;
+					for (let dy = 0; dy < 4; dy++) {
+						for (let dx = 0; dx < 4; dx++) {
+							blue += sea(cx + dx, cy + dy);
+						}
+					}
+					let land = 0;
+					for (let dy = 0; dy < 4; dy++) {
+						for (let dx = 0; dx < 4; dx++) {
+							land += sea(mx + dx, my + dy);
+						}
+					}
+					coast = { blue: blue, land: land };
+					break;
+				}
+			}
+		}
+		out.coast = coast;
+		// The spray at the shore: the foam breaks and falls back. The water moves on its own, the
+		// spray adds its own movement to it.
+		out.shoreTiles = s.shore.length;
+		out.reduced = Beyond.core.reducedMotion();
+		const moved = (keep) => {
+			const shore = s.shore;
+			if (!keep) s.shore = [];
+			r.draw(0, null);
+			const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+			r.draw(2400, null);
+			const b = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+			s.shore = shore;
+			let changed = 0;
+			for (let i = 0; i < a.length; i += 4) {
+				if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) changed++;
+			}
+			return changed;
+		};
+		out.sprayMoved = moved(true) - moved(false);
 		c.remove();
 		r.destroy();
 		return JSON.stringify(out);
@@ -2234,6 +2311,15 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 		SharkObject map[string]any `json:"sharkObject"`
 		HoleTile    map[string]any `json:"holeTile"`
 		HolePixels  int            `json:"holePixels"`
+		Mountain    map[string]any `json:"mountain"`
+		Mountains   int            `json:"mountains"`
+		Coast       struct {
+			Blue int `json:"blue"`
+			Land int `json:"land"`
+		} `json:"coast"`
+		ShoreTiles int  `json:"shoreTiles"`
+		Reduced    bool `json:"reduced"`
+		SprayMoved int  `json:"sprayMoved"`
 	}
 	if err := json.Unmarshal([]byte(mapJSON), &mapState); err != nil {
 		t.Fatalf("Robinson: the state of the renderer is not readable: %v (%s)", err, mapJSON)
@@ -2285,6 +2371,19 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	}
 	if mapState.FireGone != nil {
 		t.Fatalf("Robinson: the tile is still hit as %v after the fire is out", mapState.FireGone)
+	}
+	if mapState.Mountains < 1 || mapState.Mountain == nil {
+		t.Fatalf("Robinson: the island of the test has no mountain (%d tiles)", mapState.Mountains)
+	}
+	if mapState.Coast.Blue < 6 || mapState.Coast.Land != 0 {
+		t.Fatalf("Robinson: the coast of the island is not round: %d pixels of the water in the corner of the land, %d in its middle",
+			mapState.Coast.Blue, mapState.Coast.Land)
+	}
+	if mapState.ShoreTiles < 1 {
+		t.Fatal("Robinson: the island of the test has no shore for the spray")
+	}
+	if !mapState.Reduced && mapState.SprayMoved < 200 {
+		t.Fatalf("Robinson: the spray at the shore does not move (%d pixels)", mapState.SprayMoved)
 	}
 
 	// ---- 4c. The map in the view: the tooltip, the wheel, the drag and the double click ----

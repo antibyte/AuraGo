@@ -39,7 +39,7 @@ MAX_UPSCALE = 1.25
 MIN_TRANSPARENT = 0.25   # share of fully transparent pixels every alpha sheet must reach
 
 SHEETS = ["agent", "agent-actions", "objects", "crafted", "salvage", "wreck", "fire", "builds", "deco",
-          "terrain", "logo", "icon", "stuhkreis-bg"]
+          "terrain", "spray", "logo", "icon", "stuhkreis-bg"]
 
 # cols/rows: grid of the final sheet. cell: edge of one square cell in pixels. mode:
 #   sheet  - one shared scale for all cells, anchored bottom-centre (walk cycle, flames)
@@ -69,8 +69,10 @@ SPECS = {
                           cut=8, thr=24, q=88, floor=68, cap=110000),
     "deco":          dict(kind="deco", cols=3, rows=2, cell=192, alpha=True, mode="cell",
                           cut=8, thr=24, q=88, floor=68, cap=170000),
-    "terrain":       dict(kind="terrain", cols=4, rows=2, cell=256, alpha=False, mode="opaque",
+    "terrain":       dict(kind="terrain", cols=3, rows=3, cell=256, alpha=False, mode="opaque",
                           q=84, floor=60, cap=220000),
+    "spray":         dict(kind="spray", cols=3, rows=2, cell=160, alpha=True, mode="sheet",
+                          cut=8, thr=24, q=88, floor=68, cap=90000),
     "logo":          dict(kind="logo", cols=1, rows=1, width=1200, alpha=True, mode="logo",
                           cut=8, thr=24, q=90, floor=72, cap=200000, min_transparent=0.05),
     "icon":          dict(kind="icon", cols=1, rows=1, cell=512, alpha=True, mode="icon",

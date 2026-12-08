@@ -39,7 +39,14 @@ const (
 	levelSand    = 0.34
 	levelGrass   = 0.52
 	levelJungle  = 0.66
+	// mountainSeed draws the side of the island that carries the mountain.
+	mountainSeed = 0x4D4F554E
 )
+
+// SmoothingPasses is how often the height field is blurred before it is cut into the terrains: the
+// coast of the island then follows a curve instead of the staircase of the tiles. The test turns it
+// off to compare the coast with and without the smoothing.
+var SmoothingPasses = 4
 
 // Hourly rates of the vitals.
 const (
@@ -67,9 +74,10 @@ const (
 	Rock
 	Cliff
 	Spring
+	Mountain
 )
 
-var terrainNames = [...]string{"deep_water", "shallow_water", "sand", "grass", "jungle", "rock", "cliff", "spring"}
+var terrainNames = [...]string{"deep_water", "shallow_water", "sand", "grass", "jungle", "rock", "cliff", "spring", "mountain"}
 
 // String returns the language-neutral identifier of the terrain.
 func (t Terrain) String() string {
@@ -87,7 +95,7 @@ func (t Terrain) MoveMinutes() int {
 	switch t {
 	case DeepWater, Cliff:
 		return 0
-	case Jungle, Rock, ShallowWater:
+	case Jungle, Rock, Mountain, ShallowWater:
 		return 6
 	default:
 		return 3
@@ -233,8 +241,8 @@ func build(seed uint64) (*World, error) {
 		Clock:       Clock{Day: 1, Minutes: StartHour * 60},
 		lastFelt:    feltUnknown,
 	}
-	heights := w.generateTiles(seed)
-	w.addCliffs(heights)
+	heights := w.generateTiles(seed, SmoothingPasses)
+	w.addMountain(heights)
 
 	land, total := w.landShare()
 	if share := float64(land) / float64(total); share < MinLandShare || share > MaxLandShare {
@@ -301,7 +309,7 @@ func (w *World) dugPoints() []Point {
 	return out
 }
 
-func (w *World) generateTiles(seed uint64) []float64 {
+func (w *World) generateTiles(seed uint64, passes int) []float64 {
 	heights := make([]float64, Width*Height)
 	cx, cy := float64(Width-1)/2, float64(Height-1)/2
 	for y := 0; y < Height; y++ {
@@ -317,10 +325,44 @@ func (w *World) generateTiles(seed uint64) []float64 {
 				0.38*valueNoise(seed^0x9E3779B97F4A7C15, float64(x)/4.2, float64(y)/4.2)
 			h := (0.42 + 0.58*n) * fall * landScale
 			heights[w.idx(x, y)] = h
-			w.set(x, y, terrainFor(h))
 		}
 	}
+	// The coast of the island follows a curve, not the staircase of the tiles: the height field is
+	// smoothed before it is cut into the terrains.
+	heights = smoothHeights(heights, passes)
+	for i, h := range heights {
+		w.Tiles[i] = terrainFor(h)
+	}
 	return heights
+}
+
+// smoothHeights blurs the height field with a binomial kernel, so that the coast of the island and
+// the line between its terrains run round instead of angular.
+func smoothHeights(heights []float64, passes int) []float64 {
+	out := make([]float64, len(heights))
+	copy(out, heights)
+	kernel := []float64{1, 4, 6, 4, 1, 4, 16, 24, 16, 4, 6, 24, 36, 24, 6, 4, 16, 24, 16, 4, 1, 4, 6, 4, 1}
+	weight := 256.0
+	for p := 0; p < passes; p++ {
+		next := make([]float64, len(out))
+		for y := 0; y < Height; y++ {
+			for x := 0; x < Width; x++ {
+				sum := 0.0
+				for ky := 0; ky < 5; ky++ {
+					for kx := 0; kx < 5; kx++ {
+						nx, ny := x+kx-2, y+ky-2
+						if nx < 0 || ny < 0 || nx >= Width || ny >= Height {
+							continue
+						}
+						sum += out[ny*Width+nx] * kernel[ky*5+kx]
+					}
+				}
+				next[y*Width+x] = sum / weight
+			}
+		}
+		out = next
+	}
+	return out
 }
 
 func terrainFor(h float64) Terrain {
@@ -340,22 +382,76 @@ func terrainFor(h float64) Terrain {
 	}
 }
 
-// addCliffs turns the highest point of the island into an impassable cliff.
-func (w *World) addCliffs(heights []float64) {
-	best, bestH := -1, -1.0
-	for i, h := range heights {
-		if h > bestH {
-			best, bestH = i, h
+// addMountain raises a small mountain on one side of the island and gives it a cliff face towards
+// the sea. The side is drawn from the seed; the south belongs to the start beach. The mountain
+// itself can be walked over, the cliff cannot.
+func (w *World) addMountain(heights []float64) {
+	side := int(lattice(w.DerivedSeed^mountainSeed, 3, 7) * 3)
+	// The candidates of that side, the highest first.
+	candidates := make([]Point, 0, 64)
+	for y := 0; y < Height; y++ {
+		for x := 0; x < Width; x++ {
+			if !mountainSide(side, x, y) || heights[w.idx(x, y)] < levelSand {
+				continue
+			}
+			candidates = append(candidates, Point{X: x, Y: y})
 		}
 	}
-	if best < 0 {
+	sort.Slice(candidates, func(i, j int) bool {
+		return heights[w.idx(candidates[i].X, candidates[i].Y)] > heights[w.idx(candidates[j].X, candidates[j].Y)]
+	})
+	for _, peak := range candidates {
+		mountain, ok := w.mountainCone(peak, side)
+		if !ok {
+			continue
+		}
+		// The cliff face looks to the sea: the tiles of the mountain that lie in that direction. The
+		// cliff is impassable, so the mountain is climbed from the land side.
+		for _, p := range mountain {
+			onEdge := (side == 0 && p.Y < peak.Y) || (side == 1 && p.X > peak.X) || (side == 2 && p.X < peak.X)
+			if onEdge {
+				w.set(p.X, p.Y, Cliff)
+			}
+		}
 		return
 	}
-	px, py := best%Width, best/Width
-	for _, p := range []Point{{px, py}, {px - 1, py}, {px + 1, py}, {px, py - 1}, {px, py + 1}} {
-		if w.InBounds(p.X, p.Y) && w.At(p.X, p.Y) != DeepWater && w.At(p.X, p.Y) != ShallowWater {
-			w.set(p.X, p.Y, Cliff)
+}
+
+// mountainCone puts the cone of the mountain around the peak: a small pile of rock that stands
+// wholly on the land and wholly inside the side of the island.
+func (w *World) mountainCone(peak Point, side int) ([]Point, bool) {
+	mountain := make([]Point, 0, 13)
+	for dy := -2; dy <= 2; dy++ {
+		for dx := -2; dx <= 2; dx++ {
+			if dx*dx+dy*dy > 4 {
+				continue
+			}
+			x, y := peak.X+dx, peak.Y+dy
+			if !w.InBounds(x, y) || !mountainSide(side, x, y) {
+				return nil, false
+			}
+			if t := w.At(x, y); t == DeepWater || t == ShallowWater {
+				return nil, false
+			}
+			mountain = append(mountain, Point{X: x, Y: y})
 		}
+	}
+	for _, p := range mountain {
+		w.set(p.X, p.Y, Mountain)
+	}
+	return mountain, true
+}
+
+// mountainSide reports whether the tile lies in the region of the named side of the island: north,
+// east or west. The south is left to the start beach.
+func mountainSide(side, x, y int) bool {
+	switch side {
+	case 0:
+		return y < Height/3
+	case 1:
+		return x >= 2*Width/3
+	default:
+		return x < Width/3
 	}
 }
 

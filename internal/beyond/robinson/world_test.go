@@ -294,3 +294,129 @@ func TestSnapshotCarriesTheWholeIsland(t *testing.T) {
 		t.Fatalf("snapshot agent = %+v", snap.Agent)
 	}
 }
+
+// TestTheIslandHasAMountainWithACliff pins that every island carries a small mountain on one of its
+// sides, with a cliff face towards the sea: the mountain can be walked over, the cliff cannot.
+func TestTheIslandHasAMountainWithACliff(t *testing.T) {
+	for seed := uint64(1); seed <= 40; seed++ {
+		w, err := Generate(seed)
+		if err != nil {
+			t.Fatalf("seed %d: %v", seed, err)
+		}
+		mountains, cliffs := 0, 0
+		for y := 0; y < Height; y++ {
+			for x := 0; x < Width; x++ {
+				switch w.At(x, y) {
+				case Mountain:
+					mountains++
+				case Cliff:
+					cliffs++
+				}
+			}
+		}
+		if mountains == 0 {
+			t.Fatalf("seed %d: the island has no mountain", seed)
+		}
+		if cliffs == 0 {
+			t.Fatalf("seed %d: the mountain has no cliff", seed)
+		}
+		// The mountain stands wholly on one side of the island: north, east or west.
+		peaks := make([]Point, 0, 16)
+		for y := 0; y < Height; y++ {
+			for x := 0; x < Width; x++ {
+				if w.At(x, y) == Mountain {
+					peaks = append(peaks, Point{X: x, Y: y})
+				}
+			}
+		}
+		whole := 0
+		for s := 0; s < 3; s++ {
+			all := true
+			for _, p := range peaks {
+				if !mountainSide(s, p.X, p.Y) {
+					all = false
+					break
+				}
+			}
+			if all {
+				whole++
+			}
+		}
+		if whole == 0 {
+			t.Fatalf("seed %d: the mountain stands in the middle of the island", seed)
+		}
+		// The cliff stands next to the mountain.
+		near := false
+		for y := 0; y < Height && !near; y++ {
+			for x := 0; x < Width && !near; x++ {
+				if w.At(x, y) != Cliff {
+					continue
+				}
+				for _, d := range []Point{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}} {
+					if w.At(x+d.X, y+d.Y) == Mountain {
+						near = true
+						break
+					}
+				}
+			}
+		}
+		if !near {
+			t.Fatalf("seed %d: the cliff does not stand next to the mountain", seed)
+		}
+		// The start beach and the spring lie outside the mountain.
+		if w.At(w.Agent.X, w.Agent.Y) == Mountain {
+			t.Fatalf("seed %d: the mountain stands on the start beach", seed)
+		}
+	}
+	if Cliff.Passable() {
+		t.Fatal("the cliff must not be passable")
+	}
+	if !Mountain.Passable() || Mountain.MoveMinutes() <= 3 {
+		t.Fatal("the mountain must be passable and slow")
+	}
+}
+
+// TestTheCoastOfTheIslandIsRound pins that the shore follows a curve: the smoothed island has fewer
+// corners along its coast than the island of the same heights without the smoothing.
+func TestTheCoastOfTheIslandIsRound(t *testing.T) {
+	before, after := 0, 0
+	for seed := uint64(1); seed <= 20; seed++ {
+		raw := newTestWorld()
+		raw.generateTiles(seed, 0)
+		smooth := newTestWorld()
+		smooth.generateTiles(seed, SmoothingPasses)
+		before += coastCorners(raw)
+		after += coastCorners(smooth)
+	}
+	if after >= before {
+		t.Fatalf("the coasts of twenty islands have %d corners after the smoothing, want fewer than %d", after, before)
+	}
+}
+
+// newTestWorld returns an island without a world around it: only the tiles of the terrain.
+func newTestWorld() *World {
+	return &World{Tiles: make([]Terrain, Width*Height), known: make(map[int]bool), dug: make(map[int]bool), nextID: 1}
+}
+
+// coastCorners counts the corners of the shore: every corner of a land tile whose two neighbours are
+// water and whose diagonal is water as well. The staircase of the tiles has many of them.
+func coastCorners(w *World) int {
+	water := func(x, y int) bool {
+		t := w.At(x, y)
+		return t == DeepWater || t == ShallowWater
+	}
+	count := 0
+	for y := 0; y < Height; y++ {
+		for x := 0; x < Width; x++ {
+			if water(x, y) {
+				continue
+			}
+			for _, c := range [][2]int{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}} {
+				if water(x+c[0], y) && water(x, y+c[1]) && water(x+c[0], y+c[1]) {
+					count++
+				}
+			}
+		}
+	}
+	return count
+}

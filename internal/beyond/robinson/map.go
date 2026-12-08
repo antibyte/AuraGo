@@ -15,6 +15,7 @@ const (
 	SymRock         = 'r'
 	SymCliff        = '#'
 	SymSpring       = '*'
+	SymMountain     = '^'
 	SymPalm         = 'P'
 	SymCampfire     = 'F'
 	SymWoodPile     = 'W'
@@ -36,6 +37,7 @@ var terrainSymbols = [...]rune{
 	Rock:         SymRock,
 	Cliff:        SymCliff,
 	Spring:       SymSpring,
+	Mountain:     SymMountain,
 }
 
 func terrainSymbol(t Terrain) rune {
@@ -67,8 +69,8 @@ func structureSymbol(kind string) rune {
 // Legend explains the symbols of the map.
 func Legend() string {
 	return "legend: ~ deep water (impassable) | , shallow water (slow) | s sand | g grass | j jungle (slow) | " +
-		"r rock (slow) | # cliff (impassable) | * spring (fresh water) | P palm | F campfire | W wood pile | " +
-		"H shelter | h hut | C cairn | w shipwreck | ! burning tile | A you"
+		"r rock (slow) | # cliff (impassable) | * spring (fresh water) | ^ mountain (slow) | P palm | F campfire | " +
+		"W wood pile | H shelter | h hut | C cairn | w shipwreck | ! burning tile | A you"
 }
 
 // Map renders the island as an ASCII map with axes and a legend. Objects are not drawn; the prompt

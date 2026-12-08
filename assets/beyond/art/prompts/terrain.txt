@@ -1,8 +1,9 @@
 Use case: stylized-concept
 Asset type: 2D game terrain tiles for a top-down island survival game
-Primary request: a 4x2 grid of eight square terrain tiles seen directly from above, painterly flat game art with soft hand-painted texture and no outlines.
-Grid: exactly 4 columns and 2 rows, 8 equal square tiles, no gutters, no borders, no frame, no labels, no text, no numbers.
-Row 1, left to right: deep ocean water (dark blue with soft wave shapes), shallow lagoon water (light turquoise), beach sand (pale warm sand with fine grains), grass (fresh green meadow).
-Row 2, left to right: jungle floor (dark green with leaf litter), bare rock (grey stone with cracks), cliff rock (dark grey vertical rock face with strong shadows), spring pool (clear blue water with a stone rim).
+Primary request: a square image with a 3x3 grid of nine square terrain tiles seen directly from above, painterly flat game art with soft hand-painted texture and no outlines.
+Grid: exactly 3 columns and 3 rows, 9 equal square tiles, no gutters, no borders, no frame, no labels, no text, no numbers.
+Row 1, left to right: deep ocean water (dark blue with soft wave shapes), shallow lagoon water (light turquoise), beach sand (pale warm sand with fine grains).
+Row 2, left to right: grass (fresh green meadow), jungle floor (dark green with leaf litter), bare rock (grey stone with cracks).
+Row 3, left to right: cliff rock (dark grey vertical rock face with strong shadows), spring pool (clear blue water with a stone rim), mountain (a rocky peak seen from above with a bare light summit and dark slopes in shadow).
 Background: none. Every tile is opaque and fills its whole square edge to edge; no transparency anywhere in the image.
-Constraints: each tile is a uniform texture without objects, characters, plants or shadows cast from outside; the eight tiles have the same painterly style and brightness.
+Constraints: each tile is a uniform texture without objects, characters, plants or shadows cast from outside; the nine tiles have the same painterly style and brightness.

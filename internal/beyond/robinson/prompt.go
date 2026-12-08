@@ -103,6 +103,7 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- An axe in your hand fells a palm (use the axe on the palm): the palm gives three palm fronds and a coconut.\n")
 	b.WriteString("- A bandage heals 10. The rum of the wreck is drunk, not eaten: it makes you drunk for two hours, you sleep deep in it, but you lose one health every hour while it lasts.\n")
 	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
+	b.WriteString("- On one side of the island a small mountain rises (the ^ tiles); it is slow to climb and its cliff (#) looks to the sea, and a cliff cannot be walked over.\n")
 	b.WriteString("- Food can be poisonous: a mushroom, a berry or a root sometimes is, and you only learn it after you have eaten it. Raw fish and raw crab can make you sick for two hours.\n")
 	fmt.Fprintf(&b, "- Fire spreads: a burning campfire sets grass and jungle next to it alight when the wind is %d or more, a burning tile spreads whatever the weather. A burning tile burns for %d minutes, hurts you and burns what stands on it. Rain puts burning tiles out quickly and a campfire after %d minutes of rain; its fuel stays. Beat a fire out with extinguish: %d minutes, %d with a palm frond in your hand or within reach.\n", CampfireSparkWind, FireTileMinutes, FireRainMinutes, ExtinguishMinutes, ExtinguishFrondMinutes)
 	b.WriteString("- You can make new things with craft (object_ids = the objects you combine): ")

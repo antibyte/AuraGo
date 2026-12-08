@@ -4,7 +4,7 @@
     const BY = root.Beyond = root.Beyond || {};
     const core = BY.core;
     const el = core.el;
-    const TERRAIN_NAMES = Object.freeze(['deep_water', 'shallow_water', 'sand', 'grass', 'jungle', 'rock', 'cliff', 'spring']);
+    const TERRAIN_NAMES = Object.freeze(['deep_water', 'shallow_water', 'sand', 'grass', 'jungle', 'rock', 'cliff', 'spring', 'mountain']);
     const MAX_LOG_ITEMS = 300;
     const MAX_JOURNAL_ITEMS = 60;
 

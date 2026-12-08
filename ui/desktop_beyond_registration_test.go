@@ -372,7 +372,7 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	for _, kind := range []string{"palm", "bush", "boulder", "grass", "log", "flowers"} {
 		dynamic("desktop.beyond_deco_" + kind)
 	}
-	for terrain := robinson.DeepWater; terrain <= robinson.Spring; terrain++ {
+	for terrain := robinson.DeepWater; terrain <= robinson.Mountain; terrain++ {
 		dynamic("desktop.beyond_terrain_" + terrain.String())
 	}
 	for _, vital := range []string{"hunger", "thirst", "energy", "health"} {
@@ -457,7 +457,7 @@ func TestBeyondSpriteTables(t *testing.T) {
 	}
 	want := map[string]int{
 		"agent": 16, "agent-actions": 6, "objects": 12, "crafted": 6, "salvage": 8, "wreck": 3, "fire": 4,
-		"builds": 4, "deco": 6, "terrain": 8, "logo": 1, "icon": 1, "stuhkreis-bg": 1,
+		"builds": 4, "deco": 6, "terrain": 9, "spray": 6, "logo": 1, "icon": 1, "stuhkreis-bg": 1,
 	}
 	if len(atlas.Sheets) != len(want) {
 		t.Errorf("the atlas has %d sheets, want %d", len(atlas.Sheets), len(want))
@@ -521,6 +521,9 @@ func TestBeyondSpriteTables(t *testing.T) {
 	}
 	if !strings.Contains(art, "const TERRAIN_FRAMES = "+strconv.Itoa(want["terrain"])+";") {
 		t.Errorf("TERRAIN_FRAMES must be %d", want["terrain"])
+	}
+	if !strings.Contains(art, "const SPRAY_FRAMES = "+strconv.Itoa(want["spray"])+";") {
+		t.Errorf("SPRAY_FRAMES must be %d", want["spray"])
 	}
 	for _, kind := range []string{"palm", "bush", "boulder", "grass", "log", "flowers"} {
 		if _, ok := beyondRegPairs(t, art, "DECO")[kind]; !ok {

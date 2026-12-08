@@ -27,7 +27,9 @@
     const AGENT_COL = Object.freeze({ stand: 0, stepA: 1, stepB: 2, work: 3 });
     const AGENT = Object.freeze({ cols: 4, rows: 4 });
     const FIRE_FRAMES = 4;
-    const TERRAIN_FRAMES = 8;
+    const TERRAIN_FRAMES = 9;
+    // The six frames of the foam that breaks on the shore (the sheet "spray").
+    const SPRAY_FRAMES = 6;
 
     let atlas = null;
     let loading = null;
@@ -117,7 +119,7 @@
     BY.art = {
         BASE: BASE, OBJECT: OBJECT, CRAFTED: CRAFTED, SALVAGE: SALVAGE, WRECK: WRECK, BUILD: BUILD, DECO: DECO,
         ACTION: ACTION, AGENT_ROW: AGENT_ROW,
-        AGENT_COL: AGENT_COL, FIRE_FRAMES: FIRE_FRAMES, TERRAIN_FRAMES: TERRAIN_FRAMES,
+        AGENT_COL: AGENT_COL, FIRE_FRAMES: FIRE_FRAMES, TERRAIN_FRAMES: TERRAIN_FRAMES, SPRAY_FRAMES: SPRAY_FRAMES,
         load: load, sheet: sheet, frame: frame, drawSprite: drawSprite, drawCell: drawCell,
         agentFrame: agentFrame, ready: function () {
             return atlas !== null;

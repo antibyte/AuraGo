@@ -130,10 +130,15 @@ language of the diary. A step that failed keeps its cause in the log and gets no
 line in the diary.
 
 The island is a 40×28 grid generated from the seed: deep water, shallow water,
-sand, grass, jungle, rock, cliffs and a fresh-water spring. Deep water and
-cliffs cannot be crossed; shallow water, jungle and rock take twice as long.
-Every object can be reached from the start beach. The tiles the agent digs stay
-holes on the map.
+sand, grass, jungle, rock, cliffs, a fresh-water spring and a small mountain.
+The heights are smoothed before they are cut into the terrains, so the coast of
+the island follows a curve and not the staircase of the tiles; on the map the
+corners of the land that look to the water are round and the foam breaks on
+them. Deep water and cliffs cannot be crossed; shallow water, jungle, rock and
+the mountain take twice as long. One side of the island carries the mountain —
+north, east or west, drawn from the seed; the south belongs to the start
+beach — and its cliff looks to the sea. Every object can be reached from the
+start beach. The tiles the agent digs stay holes on the map.
 
 Each step starts with one model call. The castaway receives the full personality
 text and tendencies, the map, known objects, vitals and recent log entries.

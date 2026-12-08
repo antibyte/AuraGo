@@ -7,7 +7,7 @@
     const WIDTH = 40;
     const HEIGHT = 28;
     // The terrain numbers of the server (internal/beyond/robinson/world.go).
-    const TERRAIN = Object.freeze({ DEEP: 0, SHALLOW: 1, SAND: 2, GRASS: 3, JUNGLE: 4, ROCK: 5, CLIFF: 6, SPRING: 7 });
+    const TERRAIN = Object.freeze({ DEEP: 0, SHALLOW: 1, SAND: 2, GRASS: 3, JUNGLE: 4, ROCK: 5, CLIFF: 6, SPRING: 7, MOUNTAIN: 8 });
     // The kinds of weather and the range of the felt temperature of the server.
     const WEATHER_KINDS = Object.freeze(['clear', 'cloudy', 'rain', 'storm']);
     const MIN_FELT = -5;
@@ -92,7 +92,7 @@
         for (let y = 0; y < world.height; y++) {
             for (let x = 0; x < world.width; x++) {
                 const terrain = terrainAt(world, x, y);
-                if (terrain < TERRAIN.SAND || terrain === TERRAIN.CLIFF || terrain === TERRAIN.SPRING) continue;
+                if (terrain < TERRAIN.SAND || terrain === TERRAIN.CLIFF || terrain === TERRAIN.SPRING || terrain === TERRAIN.MOUNTAIN) continue;
                 const r = core.hash3(seed, x, y);
                 const r2 = core.hash3(seed ^ 0x5bd1e995, x, y);
                 let kind = '';

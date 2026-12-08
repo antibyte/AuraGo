@@ -7,8 +7,20 @@
     const world = BY.robinsonWorld;
     const TERRAIN = world.TERRAIN;
 
-    // Procedural base colours of the eight terrains (deep water, shallow water, sand, grass, jungle, rock, cliff, spring).
-    const BASE = Object.freeze(['#0c3b5e', '#1f7a9c', '#e6d3a1', '#74b24d', '#3f7f38', '#8d8d86', '#5f5a52', '#56b7dc']);
+    // Procedural base colours of the nine terrains (deep water, shallow water, sand, grass, jungle, rock, cliff, spring, mountain).
+    const BASE = Object.freeze(['#0c3b5e', '#1f7a9c', '#e6d3a1', '#74b24d', '#3f7f38', '#8d8d86', '#5f5a52', '#56b7dc', '#7a736a']);
+    // The four corners of a tile: the two edges that meet in the corner and the tile behind it.
+    // u1 and u2 point from the corner into the tile along its edges, n1 and n2 are the neighbours
+    // across those edges, d the neighbour behind the corner.
+    const SHORE_CORNERS = Object.freeze([
+        { u1: [1, 0], n1: [0, -1], u2: [0, 1], n2: [-1, 0], d: [-1, -1] },
+        { u1: [-1, 0], n1: [0, -1], u2: [0, 1], n2: [1, 0], d: [1, -1] },
+        { u1: [0, -1], n1: [1, 0], u2: [-1, 0], n2: [0, 1], d: [1, 1] },
+        { u1: [0, -1], n1: [-1, 0], u2: [1, 0], n2: [0, 1], d: [-1, 1] }
+    ]);
+    // The point of each corner of a tile, in tiles.
+    const CORNER_X = Object.freeze([0, 1, 1, 0]);
+    const CORNER_Y = Object.freeze([0, 0, 1, 1]);
     const DECO_SIZE = Object.freeze({ palm: 2.3, bush: 1.15, boulder: 1.0, grass: 0.95, log: 1.15, flowers: 0.75 });
     const BUILD_SIZE = Object.freeze({ campfire: 1.3, wood_pile: 1.2, shelter: 1.9, cairn: 1.0, rain_catcher: 1.5, hut: 1.9, wreck: 2.2 });
     const OBJECT_SIZE = 0.82;
@@ -36,7 +48,7 @@
         const ctx = canvas.getContext('2d');
         const r = {
             canvas: canvas, world: null, tile: 0, tile0: 0, zoom: 1, panX: 0, panY: 0, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0,
-            layer: null, layerTile: 0, layerKey: '', seaKey: '', water: [], sea: null, zooming: false, zoomTimer: 0,
+            layer: null, layerTile: 0, layerKey: '', seaKey: '', water: [], shore: [], sea: null, zooming: false, zoomTimer: 0,
             // The tile the agent stands on; a change of it moves the view while a zoom level is active.
             agentX: -1, agentY: -1
         };
@@ -59,6 +71,8 @@
         }
 
         // The static terrain: base colours, the Codex texture at low opacity and soft borders between terrains.
+        // The shore of the island is round: the corners of the land that look to the water are cut by an
+        // arc, so that the coast follows a curve instead of the staircase of the tiles.
         function buildLayer() {
             const w = r.world;
             const tile = r.layerTile;
@@ -68,47 +82,206 @@
             lctx.setTransform(scale, 0, 0, scale, 0, 0);
             lctx.imageSmoothingEnabled = true;
             r.water = [];
-            for (let y = 0; y < w.height; y++) {
-                for (let x = 0; x < w.width; x++) {
-                    const t = world.terrainAt(w, x, y);
-                    lctx.globalAlpha = 1;
-                    lctx.fillStyle = BASE[t] || BASE[0];
-                    lctx.fillRect(x * tile, y * tile, tile, tile);
-                    lctx.globalAlpha = t <= TERRAIN.SHALLOW ? 0.35 : 0.45;
-                    if (!art.drawCell(lctx, 'terrain', t, x * tile, y * tile, tile)) {
-                        lctx.globalAlpha = 1;
-                    }
-                    if (t <= TERRAIN.SHALLOW) r.water.push({ x: x, y: y, deep: t === TERRAIN.DEEP });
-                }
-            }
-            // Soft borders: a strip of the neighbour's colour fades into the tile.
-            const strip = Math.max(2, tile * 0.42);
-            const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-            for (let y = 0; y < w.height; y++) {
-                for (let x = 0; x < w.width; x++) {
-                    const t = world.terrainAt(w, x, y);
-                    for (let i = 0; i < edges.length; i++) {
-                        const nx = x + edges[i][0];
-                        const ny = y + edges[i][1];
-                        const n = world.terrainAt(w, nx, ny);
-                        if (n === t) continue;
+            r.shore = [];
+            // The water comes first: the land is painted over it, so that the round shore shows the
+            // water in its corners.
+            for (let pass = 0; pass < 2; pass++) {
+                for (let y = 0; y < w.height; y++) {
+                    for (let x = 0; x < w.width; x++) {
+                        const t = world.terrainAt(w, x, y);
+                        const sea = t <= TERRAIN.SHALLOW;
+                        if ((pass === 0) !== sea) continue;
                         const x0 = x * tile;
                         const y0 = y * tile;
-                        let grad;
-                        if (edges[i][0] === 1) grad = lctx.createLinearGradient(x0 + tile - strip, 0, x0 + tile, 0);
-                        else if (edges[i][0] === -1) grad = lctx.createLinearGradient(x0 + strip, 0, x0, 0);
-                        else if (edges[i][1] === 1) grad = lctx.createLinearGradient(0, y0 + tile - strip, 0, y0 + tile);
-                        else grad = lctx.createLinearGradient(0, y0 + strip, 0, y0);
-                        grad.addColorStop(0, 'rgba(0,0,0,0)');
-                        grad.addColorStop(1, BASE[n] || BASE[0]);
-                        lctx.globalAlpha = 0.55;
-                        lctx.fillStyle = grad;
-                        if (edges[i][0] !== 0) lctx.fillRect(edges[i][0] === 1 ? x0 + tile - strip : x0, y0, strip, tile);
-                        else lctx.fillRect(x0, edges[i][1] === 1 ? y0 + tile - strip : y0, tile, strip);
+                        let clipped = false;
+                        lctx.globalAlpha = 1;
+                        lctx.fillStyle = BASE[t] || BASE[0];
+                        if (sea) {
+                            lctx.fillRect(x0, y0, tile, tile);
+                        } else {
+                            const corners = shoreCorners(w, x, y, tile);
+                            if (corners) {
+                                // The water that lies in the round corners of the land.
+                                fillShore(w, x, y, tile, corners);
+                                lctx.save();
+                                tilePath(lctx, x0, y0, tile, corners);
+                                lctx.clip();
+                                clipped = true;
+                            }
+                            lctx.fillRect(x0, y0, tile, tile);
+                        }
+                        // The mountain shows its peak, the other grounds lie under their texture.
+                        lctx.globalAlpha = t === TERRAIN.MOUNTAIN ? 0.8 : (t <= TERRAIN.SHALLOW ? 0.35 : 0.45);
+                        if (!art.drawCell(lctx, 'terrain', t, x0, y0, tile)) {
+                            lctx.globalAlpha = 1;
+                        }
+                        // Soft borders: a strip of the neighbour's colour fades into the tile.
+                        const strip = Math.max(2, tile * 0.42);
+                        const edges = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                        for (let i = 0; i < edges.length; i++) {
+                            const nx = x + edges[i][0];
+                            const ny = y + edges[i][1];
+                            const n = world.terrainAt(w, nx, ny);
+                            if (n === t) continue;
+                            // The shore keeps its edge to the land: the water is not painted over the
+                            // rounded coast of its neighbour.
+                            if (sea && n > TERRAIN.SHALLOW) continue;
+                            let grad;
+                            if (edges[i][0] === 1) grad = lctx.createLinearGradient(x0 + tile - strip, 0, x0 + tile, 0);
+                            else if (edges[i][0] === -1) grad = lctx.createLinearGradient(x0 + strip, 0, x0, 0);
+                            else if (edges[i][1] === 1) grad = lctx.createLinearGradient(0, y0 + tile - strip, 0, y0 + tile);
+                            else grad = lctx.createLinearGradient(0, y0 + strip, 0, y0);
+                            grad.addColorStop(0, 'rgba(0,0,0,0)');
+                            grad.addColorStop(1, BASE[n] || BASE[0]);
+                            lctx.globalAlpha = 0.55;
+                            lctx.fillStyle = grad;
+                            if (edges[i][0] !== 0) lctx.fillRect(edges[i][0] === 1 ? x0 + tile - strip : x0, y0, strip, tile);
+                            else lctx.fillRect(x0, edges[i][1] === 1 ? y0 + tile - strip : y0, tile, strip);
+                        }
+                        lctx.globalAlpha = 1;
+                        if (clipped) lctx.restore();
+                        if (sea) {
+                            r.water.push({ x: x, y: y, deep: t === TERRAIN.DEEP });
+                            const shore = shoreNeighbour(w, x, y);
+                            if (shore) r.shore.push({ x: x, y: y, p: core.hash3(w.seed, x, y), dx: shore.dx, dy: shore.dy });
+                        }
                     }
                 }
             }
+        }
+
+        // shoreCorners returns the radius of the four corners of a land tile and the water that lies
+        // in them: the corners that look to the water are round, the ones inside the island are
+        // straight. The radius is at most half a tile, so that the arcs of two neighbouring tiles meet
+        // exactly. A corner that bites into the tile is cut as well, and the water of the bay shows in it.
+        function shoreCorners(w, x, y, tile) {
+            const sea = function (tx, ty) {
+                return world.terrainAt(w, tx, ty) <= TERRAIN.SHALLOW;
+            };
+            const R = tile * 0.5;
+            const half = R * 0.5;
+            const out = [];
+            let any = false;
+            for (let i = 0; i < 4; i++) {
+                const c = SHORE_CORNERS[i];
+                const n1 = sea(x + c.n1[0], y + c.n1[1]);
+                const n2 = sea(x + c.n2[0], y + c.n2[1]);
+                if (n1 && n2) {
+                    // Two waters meet in the corner: each of them takes the half along its edge.
+                    out.push({ r: R, w1: c.n1, w2: c.n2, split: true });
+                    any = true;
+                } else if (n1 || n2) {
+                    const only = n1 ? c.n1 : c.n2;
+                    out.push({ r: half, w1: only, w2: only, split: false });
+                    any = true;
+                } else if (sea(x + c.d[0], y + c.d[1])) {
+                    // The bay lies behind the corner: its water takes the whole corner.
+                    out.push({ r: half, w1: c.d, w2: c.d, split: false });
+                    any = true;
+                } else {
+                    out.push({ r: 0, w1: null, w2: null, split: false });
+                }
+            }
+            return any ? out : null;
+        }
+
+        // fillShore paints the water that lies in the round corners of a land tile: without it the
+        // corners would show the open sea behind the island instead of the water of the shore.
+        function fillShore(w, x, y, tile, corners) {
+            const x0 = x * tile;
+            const y0 = y * tile;
+            for (let i = 0; i < 4; i++) {
+                const c = corners[i];
+                if (!c.r) continue;
+                const g = SHORE_CORNERS[i];
+                const p = [x0 + CORNER_X[i] * tile, y0 + CORNER_Y[i] * tile];
+                if (c.split) {
+                    paintLens(w, x, y, tile, g, p, c.r, c.w1, 'first');
+                    paintLens(w, x, y, tile, g, p, c.r, c.w2, 'second');
+                } else {
+                    paintLens(w, x, y, tile, g, p, c.r, c.w1, 'all');
+                }
+            }
+        }
+
+        // paintLens fills a round corner of a land tile with the water that lies there: the colour and
+        // the texture of the neighbouring water tile, so that the coast shows no seam.
+        function paintLens(w, x, y, tile, g, p, r, offset, mode) {
+            const wx = x + offset[0];
+            const wy = y + offset[1];
+            const wt = world.terrainAt(w, wx, wy);
+            lctx.save();
+            lctx.beginPath();
+            lensPath(g, p, r, mode);
+            lctx.clip();
             lctx.globalAlpha = 1;
+            lctx.fillStyle = BASE[wt] || BASE[0];
+            lctx.fillRect(x * tile, y * tile, tile, tile);
+            lctx.globalAlpha = 0.35;
+            art.drawCell(lctx, 'terrain', wt, wx * tile, wy * tile, tile);
+            lctx.globalAlpha = 1;
+            lctx.restore();
+        }
+
+        // lensPath traces the water in a round corner of a land tile: the whole corner, or the half of
+        // it that lies along the first or the second edge. The curve is the one of the land itself,
+        // so that the two fit without a seam.
+        function lensPath(g, p, r, mode) {
+            const e1 = [p[0] + g.u1[0] * r, p[1] + g.u1[1] * r];
+            const e2 = [p[0] + g.u2[0] * r, p[1] + g.u2[1] * r];
+            const c1 = [p[0] + g.u1[0] * r * 0.5, p[1] + g.u1[1] * r * 0.5];
+            const c2 = [p[0] + g.u2[0] * r * 0.5, p[1] + g.u2[1] * r * 0.5];
+            const m = [p[0] + (g.u1[0] + g.u2[0]) * r * 0.25, p[1] + (g.u1[1] + g.u2[1]) * r * 0.25];
+            lctx.beginPath();
+            if (mode === 'first') {
+                lctx.moveTo(e1[0], e1[1]);
+                lctx.quadraticCurveTo(c1[0], c1[1], m[0], m[1]);
+                lctx.lineTo(p[0], p[1]);
+            } else if (mode === 'second') {
+                lctx.moveTo(m[0], m[1]);
+                lctx.quadraticCurveTo(c2[0], c2[1], e2[0], e2[1]);
+                lctx.lineTo(p[0], p[1]);
+            } else {
+                lctx.moveTo(e1[0], e1[1]);
+                lctx.quadraticCurveTo(p[0], p[1], e2[0], e2[1]);
+                lctx.lineTo(p[0], p[1]);
+            }
+            lctx.closePath();
+        }
+
+        // tilePath builds the path of a tile: every corner is cut by a curve, the ones that bite into
+        // the tile the other way round.
+        function tilePath(ctx, x0, y0, size, corners) {
+            const r = [corners[0].r, corners[1].r, corners[2].r, corners[3].r];
+            ctx.beginPath();
+            ctx.moveTo(x0 + r[0], y0);
+            ctx.lineTo(x0 + size - r[1], y0);
+            if (r[1]) ctx.quadraticCurveTo(x0 + size, y0, x0 + size, y0 + r[1]);
+            ctx.lineTo(x0 + size, y0 + size - r[2]);
+            if (r[2]) ctx.quadraticCurveTo(x0 + size, y0 + size, x0 + size - r[2], y0 + size);
+            ctx.lineTo(x0 + r[3], y0 + size);
+            if (r[3]) ctx.quadraticCurveTo(x0, y0 + size, x0, y0 + size - r[3]);
+            ctx.lineTo(x0, y0 + r[0]);
+            if (r[0]) ctx.quadraticCurveTo(x0, y0, x0 + r[0], y0);
+            ctx.closePath();
+        }
+
+        // shoreNeighbour reports whether the land touches the tile and in which direction it lies:
+        // the spray of the shore breaks on that edge.
+        function shoreNeighbour(w, x, y) {
+            const land = function (tx, ty) {
+                return world.terrainAt(w, tx, ty) > TERRAIN.SHALLOW;
+            };
+            const edges = [[-1, 0], [0, -1], [1, 0], [0, 1]];
+            let dx = 0;
+            let dy = 0;
+            for (let i = 0; i < edges.length; i++) {
+                if (!land(x + edges[i][0], y + edges[i][1])) continue;
+                dx += edges[i][0];
+                dy += edges[i][1];
+            }
+            if (!dx && !dy) return null;
+            return { dx: dx, dy: dy };
         }
 
         // One deep-water tile as a repeating pattern: the area around the map is open sea, not a dark band.
@@ -490,6 +663,27 @@
                 ctx.fillStyle = 'rgba(255,255,255,' + alpha[b] + ')';
                 for (let i = 0; i < rects.length; i += 4) ctx.fillRect(rects[i], rects[i + 1], rects[i + 2], rects[i + 3]);
             }
+            drawSpray(t, still);
+        }
+
+        // The spray at the shore: the foam breaks on the land and falls back, a little on every tile
+        // and never on all of them at once.
+        function drawSpray(t, still) {
+            if (!r.shore.length) return;
+            const frames = art.SPRAY_FRAMES;
+            for (let i = 0; i < r.shore.length; i++) {
+                const tile = r.shore[i];
+                const ph = still ? 0 : (t * 0.22 + tile.p) % 1;
+                if (ph > 0.62) continue;
+                const frame = Math.min(frames - 1, Math.floor((ph / 0.62) * frames));
+                // The foam lies on the edge of the water that looks to the land.
+                const len = Math.max(1, Math.sqrt(tile.dx * tile.dx + tile.dy * tile.dy));
+                const cx = px(tile.x) + (tile.dx / len) * r.tile * 0.28;
+                const cy = py(tile.y) - r.tile * 0.5 + (tile.dy / len) * r.tile * 0.28;
+                ctx.globalAlpha = 0.3 + 0.4 * Math.sin((ph / 0.62) * Math.PI);
+                art.drawSprite(ctx, 'spray', frame, cx, cy, r.tile * 0.95);
+            }
+            ctx.globalAlpha = 1;
         }
 
         // The weather over the island: clouds drift across it, rain falls in streaks, a storm darkens it.
