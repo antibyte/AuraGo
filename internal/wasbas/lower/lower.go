@@ -78,6 +78,7 @@ type lowerer struct {
 	initIDs  map[ast.Expr]int
 	gen      map[string]*ir.Func
 	dispatch map[dispatchKey]*ir.Func
+	clo      *closureState
 	ctx      context.Context
 	stopped  bool
 }
@@ -112,15 +113,28 @@ func (l *lowerer) run() {
 	main.Src = l.src(file)
 	l.funcs[l.prog.Main] = main
 	for _, p := range l.prog.Procs {
+		// Lambdas come from Info.Lambdas (declareLambdas), whether or not Procs lists them.
+		if p.Role == sema.RoleLambda {
+			continue
+		}
 		f := l.m.NewFunc(p.IRName(), ir.FuncUser, l.paramTypes(p), l.resultTypes(p))
 		f.Src = l.src(p.Decl)
 		l.funcs[p] = f
 	}
+	l.declareLambdas()
 	if l.cancelled() {
 		return
 	}
 	l.lowerProc(l.prog.Main, main)
 	for _, p := range l.prog.Procs {
+		if l.cancelled() {
+			return
+		}
+		if p.Role != sema.RoleLambda {
+			l.lowerProc(p, l.funcs[p])
+		}
+	}
+	for _, p := range l.closures().lambdas {
 		if l.cancelled() {
 			return
 		}
@@ -142,6 +156,7 @@ func (l *lowerer) assignStmtIDs(f *ast.File) {
 	ast.Inspect(f, func(n ast.Node) bool {
 		s, ok := n.(ast.Stmt)
 		if !ok {
+			l.lambdaStmt(n)
 			return true
 		}
 		switch s := s.(type) {
@@ -232,6 +247,8 @@ func (l *lowerer) irType(t types.Type) ir.Type {
 		return ir.Ref(l.classHeap(t.(*types.ClassType)))
 	case types.Interface, types.Nothing:
 		return ir.Ref(l.objectHeap())
+	case types.Proc:
+		return ir.Ref(l.closureHeap())
 	}
 	panic(internalf("type %s has no IR form", t))
 }
@@ -247,7 +264,10 @@ func copyOut(s *sema.Symbol) bool {
 
 func (l *lowerer) paramTypes(p *sema.Proc) []ir.Type {
 	var ts []ir.Type
-	if p.Me != nil {
+	switch {
+	case p.Role == sema.RoleLambda:
+		ts = append(ts, ir.Ref(l.envHeap(p)))
+	case p.Me != nil:
 		ts = append(ts, l.irType(p.Me.Type))
 	}
 	for _, s := range p.Params {
@@ -275,7 +295,11 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 	fs.sealed[entry] = true
 	fs.b = entry
 	params := entry.Params
-	if p.Me != nil {
+	switch {
+	case p.Role == sema.RoleLambda:
+		fs.envPrologue(params[0])
+		params = params[1:]
+	case p.Me != nil:
 		fs.writeVar(p.Me, params[0])
 		params = params[1:]
 	}
@@ -286,9 +310,14 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 		fs.mainPrologue()
 	}
 	fs.copyInParams()
+	fs.cellPrologue()
 	fs.exit = f.NewBlock()
 	fs.memberPrologue()
-	fs.stmts(p.Body)
+	if p.Role == sema.RoleLambda {
+		fs.lambdaBody()
+	} else {
+		fs.stmts(p.Body)
+	}
 	fs.finishLabels()
 	fs.jump(fs.exit)
 	fs.seal(fs.exit)
@@ -300,7 +329,7 @@ func (l *lowerer) lowerProc(p *sema.Proc, f *ir.Func) {
 func (fs *fnState) results() []*ir.Value {
 	var out []*ir.Value
 	if fs.proc.Result != nil {
-		out = append(out, fs.readVar(fs.proc.Result))
+		out = append(out, fs.load(fs.proc.Result))
 	}
 	for _, s := range fs.proc.Params {
 		if copyOut(s) {

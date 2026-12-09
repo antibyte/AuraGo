@@ -1,0 +1,8 @@
+op 10
+op 4
+op 21
+evens 8 big 20 all 23
+pt 5,2 origin 0
+area 2.25
+area 4 grown 16
+x-y 5000000000 False

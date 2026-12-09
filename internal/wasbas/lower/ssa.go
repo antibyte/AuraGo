@@ -35,6 +35,12 @@ type fnState struct {
 	prologue int
 
 	flow flowState
+
+	// Closures (D5): the symbols whose current cell is the SSA variable cellKey{sym}, and Me
+	// inside a lambda with its type.
+	cells  map[*sema.Symbol]bool
+	envMe  *ir.Value
+	meType types.Type
 }
 
 func newFnState(l *lowerer, p *sema.Proc, f *ir.Func) *fnState {
@@ -110,14 +116,14 @@ func (fs *fnState) readIn(b *ir.Block, key any) *ir.Value {
 	preds := uniqueBlocks(b.Preds)
 	switch {
 	case !fs.sealed[b]:
-		v = b.AddParam(fs.l.irType(fs.varType(key)))
+		v = b.AddParam(fs.keyIR(key))
 		fs.incomplete[b] = append(fs.incomplete[b], phiReq{key, v})
 	case len(preds) == 0:
-		v = fs.zeroAtEntry(fs.varType(key))
+		v = fs.keyZero(key)
 	case len(preds) == 1:
 		v = fs.readIn(preds[0], key)
 	default:
-		v = b.AddParam(fs.l.irType(fs.varType(key)))
+		v = b.AddParam(fs.keyIR(key))
 		fs.writeIn(b, key, v)
 		v = fs.fillPhi(b, key, v)
 	}
@@ -180,7 +186,7 @@ func (fs *fnState) dropTrivial(b *ir.Block, key any, param *ir.Value) *ir.Value 
 		same = a
 	}
 	if same == nil {
-		same = fs.zeroAtEntry(fs.varType(key))
+		same = fs.keyZero(key)
 	}
 	b.Params = append(b.Params[:idx], b.Params[idx+1:]...)
 	for k := idx; k < len(b.Params); k++ {
@@ -264,7 +270,7 @@ func (fs *fnState) zero(t types.Type) *ir.Value {
 		return fs.newStruct(t.(*types.StructType))
 	case types.String:
 		return fs.strConst("")
-	case types.Class, types.Interface, types.Nothing:
+	case types.Class, types.Interface, types.Nothing, types.Proc:
 		return fs.null(t)
 	}
 	return fs.zeroIR(fs.l.irType(t))

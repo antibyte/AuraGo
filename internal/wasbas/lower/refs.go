@@ -46,9 +46,12 @@ func (fs *fnState) objectExpr(e ast.Expr) (*ir.Value, types.Type, bool) {
 	return nil, nil, false
 }
 
-// me returns the current object and its type, the owner class or TYPE. D5 reads it from the
-// environment inside a lambda.
+// me returns the current object and its type, the owner class or TYPE. Inside a lambda it is
+// the Me that the environment holds (envPrologue).
 func (fs *fnState) me() (*ir.Value, types.Type) {
+	if fs.envMe != nil {
+		return fs.envMe, fs.meType
+	}
 	if fs.proc == nil || fs.proc.Me == nil {
 		panic(internalf("Me outside an instance member"))
 	}

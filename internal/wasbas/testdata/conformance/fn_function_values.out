@@ -1,0 +1,7 @@
+11 9
+alias True False True
+swapped 9 11 True
+safe 0 4
+fresh False 2
+slot True
+slot True 0 10

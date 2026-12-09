@@ -106,12 +106,19 @@ func (fs *fnState) load(sym *sema.Symbol) *ir.Value {
 		v.Global = g
 		return v
 	}
+	if fs.inCell(sym) {
+		return fs.cellLoad(sym)
+	}
 	return fs.readVar(sym)
 }
 
 func (fs *fnState) store(sym *sema.Symbol, v *ir.Value) {
 	if g := fs.l.globals[sym]; g != nil {
 		fs.v(ir.OpGlobalSet, ir.Void, v).Global = g
+		return
+	}
+	if fs.inCell(sym) {
+		fs.cellStore(sym, v)
 		return
 	}
 	fs.writeVar(sym, v)
@@ -151,6 +158,7 @@ func (fs *fnState) dim(s *ast.DimStmt) {
 		if sym.Storage == sema.StorageStatic {
 			continue
 		}
+		fs.dimCell(sym)
 		switch {
 		case dv.Init != nil && sym.Type.Kind() == types.Array:
 			// "Dim a() As T = x" and "Dim b = x" bind the array that x gives (P4a-20).

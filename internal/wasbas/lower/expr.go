@@ -72,6 +72,8 @@ func (fs *fnState) natural(e ast.Expr) (*ir.Value, types.Type) {
 		return fs.strConst(e.Value), types.TString
 	case *ast.ArrayLit:
 		return fs.arrayLit(e)
+	case *ast.LambdaExpr:
+		return fs.closure(e)
 	case *ast.BoolLit:
 		if e.Value {
 			return fs.i32(-1), types.TBoolean
@@ -355,6 +357,8 @@ func (fs *fnState) call(c *sema.Call) (*ir.Value, types.Type) {
 		return fs.methodCall(c)
 	case sema.CallCtor:
 		return fs.ctorCall(c)
+	case sema.CallClosure:
+		return fs.closureCall(c)
 	}
 	return fs.builtinCall(c)
 }

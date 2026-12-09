@@ -1,0 +1,7 @@
+look 20
+look 30
+11 12 21 13 22
+local total 7
+after reset 101
+param 12
+new pair 11
