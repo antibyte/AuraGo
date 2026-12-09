@@ -68,7 +68,7 @@
 
         function plainOf(key) {
             const segs = T.segments(key, state);
-            return segs.length ? SG.text.plain(segs, { unknown: T.p('word.unknown') }) : T.p(key);
+            return segs.length ? SG.text.plain(segs) : T.p(key);
         }
 
         // Segments of a text key for the DOM views (glyph for an unknown word); a plain string when the key has none.

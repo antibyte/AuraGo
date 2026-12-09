@@ -150,7 +150,15 @@
                 }
                 break;
             }
-            case 'move': SG.world.enter(pack, draft, v, events); break;
+            case 'move':
+                SG.world.enter(pack, draft, v, events);
+                // A move ends an open talk, as the leave command does (also when the target is the same place).
+                if (draft.talk) {
+                    const talker = draft.talk.person;
+                    draft.talk = null;
+                    events.push({ t: 'talk', person: talker, on: false });
+                }
+                break;
             case 'learn': {
                 if (!Array.isArray(draft.sets[v.set])) draft.sets[v.set] = [];
                 if (draft.sets[v.set].indexOf(v.id) < 0) {

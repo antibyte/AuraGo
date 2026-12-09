@@ -315,6 +315,10 @@ function countWords(SG, story, table, prefix, text) {
     return total;
 }
 
+// Ending lines are counted like pacing.js does: 1.. while the key exists, at most MAX_ENDING_LINES.
+const ENDING_LINES_MAX = 12;
+const ENDING_WORDS = 160;
+
 function checkWords(SG, pack, table, prefix, errors) {
     const count = (text) => countWords(SG, pack.story, table, prefix, text);
     const cap = (suffix, max) => {
@@ -331,6 +335,14 @@ function checkWords(SG, pack, table, prefix, errors) {
     }
     for (const id of keys(pack.beats)) {
         for (let n = 1; n <= Number(obj(pack.beats[id]).lines || 0); n += 1) cap(`beat.${id}.${n}`, BEAT_WORDS);
+    }
+    for (const id of list(pack.story.endings)) {
+        for (let n = 1; n <= ENDING_LINES_MAX; n += 1) {
+            const key = `${prefix}ending.${id}.${n}`;
+            if (typeof table[key] !== 'string') break;
+            const words = count(table[key]);
+            if (words > ENDING_WORDS) errors.push(`words: ${key} has ${words} words (max ${ENDING_WORDS})`);
+        }
     }
     for (const id of keys(pack.windows)) {
         const win = obj(pack.windows[id]);

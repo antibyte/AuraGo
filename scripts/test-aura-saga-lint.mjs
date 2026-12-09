@@ -143,6 +143,16 @@ await check('a record marker counts as its longest variant text', () => {
     expectError(result, (e) => e.includes(`${DESC} has 95 words (max 90)`), 'marker words counted');
 });
 
+await check('an ending line over 160 words is an error, 160 passes', () => {
+    const id = BASE_FILES.story.endings[0];
+    const key = `${PREFIX}ending.${id}.1`;
+    assert.ok(key in BASE_TABLE, `probe table has ${key}`);
+    const ok = mutate((files, table) => { table[key] = Array(160).fill('Wort').join(' '); });
+    assert.ok(!ok.errors.some((e) => e.includes(key)), `160 words pass; errors: ${ok.errors.join(' | ')}`);
+    const bad = mutate((files, table) => { table[key] = Array(161).fill('Wort').join(' '); });
+    expectError(bad, (e) => e.includes(`${key} has 161 words (max 160)`), 'ending cap reported');
+});
+
 await check('a broken table file is a clean lint error', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-saga-lint-'));
     try {

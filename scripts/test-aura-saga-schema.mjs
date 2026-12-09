@@ -135,6 +135,18 @@ await check('error: unknown meter in a cost', () => expectError((f) => {
     f.things.glocke.verbs.use[0].cost = { gold: 1 };
 }, 'things.json', 'unknown meter "gold"'));
 
+await check('topic lines: 0 needs a beat effect, negative is refused', () => {
+    const errorsOf = (topic) => {
+        const files = validPack();
+        files.dialogue.faehrmann.topics.push(topic);
+        return j(SG.packSchema.check(files));
+    };
+    assert.deepEqual(errorsOf({ id: 'stumm', lines: 0, do: [{ beat: 'prolog' }] }), []);
+    assert.ok(errorsOf({ id: 'stumm', lines: 0 }).some((e) => e.includes('a topic with no lines must play a beat')));
+    assert.ok(errorsOf({ id: 'stumm', lines: 0, do: [{ set: 'x' }] }).some((e) => e.includes('a topic with no lines must play a beat')));
+    assert.ok(errorsOf({ id: 'stumm', lines: -1, do: [{ beat: 'prolog' }] }).some((e) => e.includes('must be a whole number >= 0')));
+});
+
 await check('error: too few fallbacks', () => expectError((f) => {
     f.windows.begegnung.fallbacks = [{ id: 'a' }];
 }, 'windows.json', 'needs at least 2 fallbacks, has 1'));

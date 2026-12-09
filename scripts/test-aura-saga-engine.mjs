@@ -371,6 +371,48 @@ await check('apply never mutates its input state', () => {
     assert.ok(steps >= 20, 'only ' + steps + ' steps ran');
 });
 
+// ---- move ends a talk --------------------------------------------------------------------------
+
+function moveTalkPack() {
+    const files = plain(FILES);
+    files.dialogue.faehrmann.topics.push({ id: 'reise', do: [{ beat: 'weg' }] }, { id: 'rat', do: [{ beat: 'still' }] });
+    files.beats.weg = { lines: 1, choices: [{ id: 'los', do: [{ move: 'ufer' }] }] };
+    files.beats.still = { lines: 1, choices: [{ id: 'ok', do: [] }] };
+    return SG.pack.build(files);
+}
+
+await check('a move in a beat choice played from a topic ends the talk', () => {
+    const mp = moveTalkPack();
+    const talking = SG.engine.apply(mp, SG.engine.start(mp, 's').state, 'talk:faehrmann').state;
+    const a = SG.engine.apply(mp, talking, 'topic:reise');
+    assert.deepEqual(plain(a.state.talk), { person: 'faehrmann' }, 'the talk is still open while the beat waits');
+    const b = SG.engine.apply(mp, a.state, 'choose:los');
+    assert.equal(b.state.talk, null);
+    assert.equal(b.state.place, 'ufer');
+    assert.ok(plain(b.events).some((e) => e.t === 'talk' && e.person === 'faehrmann' && e.on === false), 'talk-off event emitted');
+});
+
+await check('a silent topic (lines 0) plays its beat and logs no speaker line', () => {
+    const files = plain(FILES);
+    files.dialogue.faehrmann.topics.push({ id: 'stumm', lines: 0, do: [{ beat: 'still' }] });
+    files.beats.still = { lines: 1, choices: [{ id: 'ok', do: [] }] };
+    const mp = SG.pack.build(files);
+    const talking = SG.engine.apply(mp, SG.engine.start(mp, 's').state, 'talk:faehrmann').state;
+    const a = SG.engine.apply(mp, talking, 'topic:stumm');
+    const texts = plain(a.events).filter((e) => e.t === 'text');
+    assert.ok(texts.length >= 1 && texts.every((e) => !e.key.includes('topic.faehrmann.stumm') && e.speaker !== 'faehrmann'),
+        JSON.stringify(texts));
+});
+
+await check('a beat without a move played from a topic leaves the talk open', () => {
+    const mp = moveTalkPack();
+    const talking = SG.engine.apply(mp, SG.engine.start(mp, 's').state, 'talk:faehrmann').state;
+    const a = SG.engine.apply(mp, talking, 'topic:rat');
+    const b = SG.engine.apply(mp, a.state, 'choose:ok');
+    assert.deepEqual(plain(b.state.talk), { person: 'faehrmann' });
+    assert.equal(b.state.place, 'steg');
+});
+
 // ---- applyTalk --------------------------------------------------------------------------------
 
 function talkPack() {

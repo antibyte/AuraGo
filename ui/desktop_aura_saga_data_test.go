@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -26,10 +27,11 @@ type auraSagaDataShelf struct {
 }
 
 type auraSagaDataStories struct {
-	ID    string   `json:"id"`
-	Shelf any      `json:"shelf"`
-	Art   []string `json:"art"`
-	Atlas bool     `json:"atlas"`
+	ID      string   `json:"id"`
+	Shelf   any      `json:"shelf"`
+	Art     []string `json:"art"`
+	Atlas   bool     `json:"atlas"`
+	Endings *int     `json:"endings"`
 }
 
 func TestAuraSagaShelf(t *testing.T) {
@@ -78,6 +80,16 @@ func TestAuraSagaShelf(t *testing.T) {
 			if _, err := os.Stat(filepath.Join(dir, name+".json")); err != nil {
 				t.Errorf("story %s: pack file %s.json is missing", story.ID, name)
 			}
+		}
+		var storyFile struct {
+			Endings []string `json:"endings"`
+		}
+		if raw, err := os.ReadFile(filepath.Join(dir, "story.json")); err != nil {
+			t.Errorf("story %s: read story.json: %v", story.ID, err)
+		} else if err := json.Unmarshal(raw, &storyFile); err != nil {
+			t.Errorf("story %s: story.json is not valid: %v", story.ID, err)
+		} else if story.Endings == nil || *story.Endings != len(storyFile.Endings) {
+			t.Errorf("story %s: shelf endings is %v, story.json lists %d", story.ID, story.Endings, len(storyFile.Endings))
 		}
 		for _, art := range story.Art {
 			if !auraSagaDataNameRE.MatchString(art) {
@@ -175,9 +187,27 @@ const auraSagaDataStoryTextCap = 512 << 10
 // The tables must not live under lang/, because the server merges every JSON there into the global i18n table.
 func TestAuraSagaStoryText(t *testing.T) {
 	const packRoot = "3d/aura-saga/v1"
+	if auraSagaDataCheckStoryText(packRoot, t.Errorf, t.Fatalf) == 0 {
+		t.Error("no story folder with a text/ folder found")
+	}
+	langs, err := os.ReadDir(auraSagaDataLocaleDir)
+	if err != nil {
+		t.Fatalf("read %s: %v", auraSagaDataLocaleDir, err)
+	}
+	for _, e := range langs {
+		if e.IsDir() {
+			t.Errorf("%s/%s: story text belongs in %s/<story>/text/, not under lang/", auraSagaDataLocaleDir, e.Name(), packRoot)
+		}
+	}
+}
+
+// auraSagaDataCheckStoryText checks every folder under packRoot that has a story.json or a text/ child.
+// It returns how many folders had a readable text/ folder.
+func auraSagaDataCheckStoryText(packRoot string, errorf, fatalf func(string, ...any)) int {
 	stories, err := os.ReadDir(packRoot)
 	if err != nil {
-		t.Fatalf("read %s: %v", packRoot, err)
+		fatalf("read %s: %v", packRoot, err)
+		return 0
 	}
 	checked := 0
 	for _, st := range stories {
@@ -185,13 +215,20 @@ func TestAuraSagaStoryText(t *testing.T) {
 			continue
 		}
 		story := st.Name()
-		if _, err := os.Stat(filepath.Join(packRoot, story, "story.json")); err != nil {
-			continue // a folder without a pack (only art or audio so far) has no text yet
+		_, storyErr := os.Stat(filepath.Join(packRoot, story, "story.json"))
+		textInfo, textErr := os.Stat(filepath.Join(packRoot, story, "text"))
+		hasText := textErr == nil && textInfo.IsDir()
+		if storyErr != nil && !hasText {
+			continue // only art or audio so far
+		}
+		if storyErr != nil {
+			errorf("%s/%s has a text/ folder but no story.json", packRoot, story)
+			continue
 		}
 		dir := filepath.Join(packRoot, story, "text")
 		entries, err := os.ReadDir(dir)
 		if err != nil {
-			t.Errorf("read %s: %v", dir, err)
+			errorf("read %s: %v", dir, err)
 			continue
 		}
 		checked++
@@ -205,7 +242,7 @@ func TestAuraSagaStoryText(t *testing.T) {
 		}
 		sort.Strings(names)
 		if !(len(names) == 1 && names[0] == "de.json") && strings.Join(names, ",") != strings.Join(want, ",") {
-			t.Errorf("%s must hold de.json alone or all 16 locales, found %v", dir, names)
+			errorf("%s must hold de.json alone or all 16 locales, found %v", dir, names)
 			continue
 		}
 		prefix := "saga." + story + "."
@@ -214,20 +251,24 @@ func TestAuraSagaStoryText(t *testing.T) {
 			file := filepath.Join(dir, name)
 			raw, err := os.ReadFile(file)
 			if err != nil {
-				t.Errorf("read %s: %v", file, err)
+				errorf("read %s: %v", file, err)
 				continue
 			}
 			if len(raw) > auraSagaDataStoryTextCap {
-				t.Errorf("%s is %d bytes, over the cap of %d", file, len(raw), auraSagaDataStoryTextCap)
+				errorf("%s is %d bytes, over the cap of %d", file, len(raw), auraSagaDataStoryTextCap)
 			}
 			var table map[string]string
 			if err := json.Unmarshal(raw, &table); err != nil {
-				t.Errorf("%s is not a flat JSON object of strings: %v", file, err)
+				errorf("%s is not a flat JSON object of strings: %v", file, err)
+				continue
+			}
+			if table == nil {
+				errorf("%s is null, not a JSON object", file)
 				continue
 			}
 			for key := range table {
 				if !strings.HasPrefix(key, prefix) {
-					t.Errorf("%s: key %s does not start with %s", file, key, prefix)
+					errorf("%s: key %s does not start with %s", file, key, prefix)
 				}
 			}
 			if first == nil {
@@ -236,26 +277,47 @@ func TestAuraSagaStoryText(t *testing.T) {
 			}
 			for key := range first {
 				if _, ok := table[key]; !ok {
-					t.Errorf("%s lacks key %s that %s has", file, key, names[0])
+					errorf("%s lacks key %s that %s has", file, key, names[0])
 				}
 			}
 			for key := range table {
 				if _, ok := first[key]; !ok {
-					t.Errorf("%s has key %s that %s lacks", file, key, names[0])
+					errorf("%s has key %s that %s lacks", file, key, names[0])
 				}
 			}
 		}
 	}
-	if checked == 0 {
-		t.Error("no story folder with a text/ folder found")
-	}
-	langs, err := os.ReadDir(auraSagaDataLocaleDir)
-	if err != nil {
-		t.Fatalf("read %s: %v", auraSagaDataLocaleDir, err)
-	}
-	for _, e := range langs {
-		if e.IsDir() {
-			t.Errorf("%s/%s: story text belongs in %s/<story>/text/, not under lang/", auraSagaDataLocaleDir, e.Name(), packRoot)
+	return checked
+}
+
+// TestAuraSagaStoryTextCatchesBrokenData proves the story text guard fails on data it used to skip.
+func TestAuraSagaStoryTextCatchesBrokenData(t *testing.T) {
+	root := t.TempDir()
+	write := func(rel, content string) {
+		path := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
 		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("orphan/text/de.json", `{"saga.orphan.a":"x"}`) // text/ without story.json
+	write("nulltable/story.json", `{}`)
+	write("nulltable/text/de.json", `null`)
+	write("notext/story.json", `{}`)
+	write("good/story.json", `{}`)
+	write("good/text/de.json", `{"saga.good.a":"x"}`)
+	var got []string
+	collect := func(format string, args ...any) { got = append(got, fmt.Sprintf(format, args...)) }
+	auraSagaDataCheckStoryText(root, collect, collect)
+	joined := strings.Join(got, "\n")
+	for _, want := range []string{"orphan has a text/ folder but no story.json", "de.json is null", "read " + filepath.Join(root, "notext", "text")} {
+		if !strings.Contains(joined, want) {
+			t.Errorf("missing error %q in:\n%s", want, joined)
+		}
+	}
+	if strings.Contains(joined, "good") {
+		t.Errorf("good folder was flagged:\n%s", joined)
 	}
 }

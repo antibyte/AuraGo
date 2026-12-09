@@ -97,16 +97,16 @@ A place, shortened:
 "street": { "image": "street", "exits": { "n": { "to": "market" }, "down": { "to": "ford", "when": { "flag": "gate_open" } } },
   "things": ["well"], "people": [{ "id": "brannoch", "when": { "seen": "boat_offer" } }],
   "sprites": [{ "sheet": "heron", "clip": "idle", "x": 0.72, "y": 0.61 }], "fx": ["mist"], "ambience": "water",
-  "variants": [{ "when": { "meter": "tide", "gte": 5 }, "image": "street-drowned", "text": "drowned",
+  "variants": [{ "when": { "meter": "tide", "gte": 5 }, "image": "street-drowned", "text": true,
                  "exits": { "down": null, "boat": { "to": "sunken" } } }] }
 ```
 
 **Conditions (closed set):** `all`, `any`, `not`, `flag`, `meter` with `eq|gte|lte|between`, `has`, `at`, `visited`,
-`seen`, `chapter`, `phase`, `slot` with `contains|count`, `inSet`, `record`, `ending`, `chance` (seeded).
+`seen`, `chapter`, `phase`, `slot` with `contains|gte|lte`, `inSet`, `record`, `ending`, `chance` (seeded).
 
 **Effects (closed set):** `set`/`clear`, `add`/`set` meter (clamped), `give`/`take`, `move`, `learn`,
 `slotPut`/`slotRemove`, `record`, `beat`, `phase`/`chapter` advance, `journal`, `cue` (music, sfx, sprite, fx, grade),
-`ending`, `chronicle`. Any verb, topic or choice may carry `cost: { meter: n }`.
+`ending`. Any verb, topic or choice may carry `cost: { meter: n }`.
 
 How the five story mechanics map onto this, with no story-specific code:
 
@@ -114,7 +114,7 @@ How the five story mechanics map onto this, with no story-specific code:
 |---|---|---|
 | Bremsfenster | 12 watches | meter `watches` with a counter HUD; `cost` on investigations; a rule forces the Automatik ending at 0 without quorum |
 | Brief und Siegel | town book, oath-helpers, three days | choices that `record` an entry and its variant; the epilogue quotes them with `{record:…}` (a key, so the quote is exact in every locale); meter 0–7; chapters with phases and `open` times on places |
-| Das siebte Jahr | water level, tide words | meter `tide`; place `variants` swap picture, text and exits; words are a set, written as `[[word:id]]` and drawn from a small glyph atlas until learned |
+| Das siebte Jahr | water level, tide words | meter `tide`; place `variants` swap picture, text and exits; words are a set, written as `[[word:<set>.<member>]]` and drawn from a small glyph atlas until learned |
 | Die Zwölften | twelve rules, the count | 12 chapters with day and night phases; story-defined verbs (whistle, count, look back) with per-locale aliases; breaking a rule is a reaction that sets a flag, adds to meter `count` and unlocks knowledge; a dream window with 12 instances |
 | Restschuld | vault, rent | `slots.vault` (5 of 8 fragments); endings test `slot contains`; rent as chapter steps and rules; the AI persona of Ilse-R is assembled from persona fragments per vault fragment |
 

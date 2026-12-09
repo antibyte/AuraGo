@@ -132,6 +132,18 @@ await check('a sheet the pack uses but the atlas lacks is an error', () => {
     expectError(root, (t) => t.includes('sheet ghost') && t.includes('not in the atlas'), 'missing sheet reported');
 });
 
+await check('a window sprite sheet that the atlas lacks is an error', () => {
+    const root = copyProbe();
+    editJson(packFile(root, 'probe', 'windows.json'), (w) => { w[Object.keys(w)[0]].sprites = ['ghost']; });
+    expectError(root, (t) => t.includes('sheet ghost') && t.includes('windows.json') && t.includes('not in the atlas'), 'window sprite reported');
+});
+
+await check('a shelf endings count that differs from story.json is an error', () => {
+    const root = copyProbe();
+    editJson(packFile(root, 'shelf.json'), (s) => { s.stories.find((e) => e.id === 'probe').endings += 1; });
+    expectError(root, (t) => t.includes('shelf.json') && t.includes('endings'), 'endings count reported');
+});
+
 await check('a music file that songs.json does not describe is an error', () => {
     const root = copyProbe();
     editJson(path.join(root, 'assets', 'aura-saga', 'stories', 'probe', 'songs.json'), (s) => { s.songs = {}; });

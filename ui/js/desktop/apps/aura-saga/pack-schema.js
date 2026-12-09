@@ -488,8 +488,12 @@
                 optCond(cx, F, at(tp, 'when'), t.when);
                 optBool(cx, F, at(tp, 'once'), t.once);
                 optCost(cx, F, at(tp, 'cost'), t.cost);
-                optInt(cx, F, at(tp, 'lines'), t.lines, 1);
+                optInt(cx, F, at(tp, 'lines'), t.lines, 0);
                 optEffects(cx, F, at(tp, 'do'), t.do);
+                // lines 0 is a silent topic (a person who does not speak the players' language): it must play a beat.
+                if (t.lines === 0 && !(Array.isArray(t.do) && t.do.some((e) => isObj(e) && e.beat !== undefined))) {
+                    err(cx, F, at(tp, 'lines'), 'a topic with no lines must play a beat');
+                }
             });
         });
     }

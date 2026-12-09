@@ -80,6 +80,8 @@ command wins. Its text key is `thing.<id>.<verb>.<say>`, and `say` defaults to `
 
 `dialogue.json`: greetings (first matching `say` wins) and topics. A topic is offered while its `when` holds, unless
 it is a `once` topic that has been seen. Defaults: `once` false, `lines` 1.
+`lines: 0` makes a silent topic (a person who does not speak the players' language): it needs no `topic.<tree>.<id>.<n>`
+key, must play a `{ "beat": id }` effect in its `do`, and renders as narration without a speaker label.
 
 ```json
 { "kind": { "greet": [ { "when": { "inSet": "words", "id": "licht" }, "say": "wieder" }, { "say": "erst" } ],
@@ -302,7 +304,7 @@ costs the effect, not the game: run the linter.
   reuses raws that exist), `... build <story>` (crop, scale, clean alpha, encode WebP, check everything before writing),
   `... contact <story>` (contact sheets in `contact/`).
 - Water level: draw it into the picture and use a variant picture per level (the probe's `ufer` and `ufer_flut`); the
-  `pegel` effect is for places without a picture (lint warns about `pegel` on a place or variant that has one).
+  waterline fx (`type: "waterline"` in story.json `fx`, conventionally named `pegel`, bound to a meter) is for places without a picture (lint warns about it on a place or variant that has one). It is a stage fx, not an effect.
 - Judge the contact sheets before building: no people on place pictures, nothing the player can take, no text or logos,
   sheets without boiling frames (a restless sheet ships as a still frame, `frames: [0]`), fog and transparency inside the
   limits the builder prints. Then judge the composites on the stage, not the sheets alone.
@@ -387,6 +389,32 @@ Authoring patterns that the contract makes necessary:
   a dead end, and it is why the simulator's random walks always finish.
 - Write one scripted walkthrough per ending into the story's own test, as `scripts/test-aura-saga-probe.mjs` does.
   For a full-size story that is the proof that each ending can be reached; the simulator only adds evidence.
+
+## Authoring rules from P5
+
+1. Word markers stand where the sentence survives without them: after a carrier noun and a colon, or as an apposition
+   (`ein Zeichen: [[word:flutworte.licht]]`). DOM views show an unknown word as a glyph; plain text (the stage card)
+   shows `…`; the narrator drops it.
+2. No absolute `setMeter` in beats or choices for a rising meter. A raise is a guarded rule
+   `all[<trigger>, {meter: m, lte: k-1}] -> setMeter k`: `setMeter` is absolute and would lower a higher value.
+3. Every `advance` belongs to exactly one owner; guard rules that advance with `{chapter: ...}`.
+4. File order in rules.json: clocks; floors ascending; the chain in order; outcome rules before the rule that starts
+   the next act; warnings; epilogue journal rules; endings.
+5. A `move` ends an open talk (also when it comes from a beat's choice played during the talk), with the same
+   `talk` off event as the leave command.
+6. Variants: the first match wins, so list the deeper stage first. A variant that declares `things` or `people`
+   replaces the base list (repeat persistent people there). There is no "person present" condition: windows and verbs
+   that need a person repeat the person's presence condition.
+7. A story verb lists only while one of its cases matches; its cases come from a `things` entry with the verb's id.
+   Give an always-available clock verb a case without `when`.
+8. Seen keys use tree ids (`topic:<tree>.<topic>`, `beat:<id>`). AI secret gates accept only `flag:`, `beat:`,
+   `topic:`.
+9. Clock pattern with a second clock: a `once: false` rule counting commands in the final chapter gives the last act
+   its own time, so the climax can neither be skipped by early play nor starve late play.
+10. Endings: every ending is reached via `set ende` + `set wahl_<ending>` and a shared post-choice beat, then the
+    epilogue journal rules, then the ending rule, including the failure ending.
+11. Limits the linter enforces: an ending line (`ending.<id>.<n>`) has at most 160 words; a window's `sprites` must be
+    sheets of the atlas; the shelf entry's `endings` equals the length of story.json `endings`.
 
 ## Verification
 

@@ -81,7 +81,10 @@ function usage(pack) {
     }
     for (const [id, person] of Object.entries(obj(pack.people))) sheet(obj(person).sheet, `people.json person ${id}`);
     for (const [id, beat] of Object.entries(obj(pack.beats))) pic(obj(obj(beat).scene).image, `beats.json beat ${id}`);
-    for (const [id, win] of Object.entries(obj(pack.windows))) list(obj(win).images).forEach((n) => pic(n, `windows.json window ${id}`));
+    for (const [id, win] of Object.entries(obj(pack.windows))) {
+        list(obj(win).images).forEach((n) => pic(n, `windows.json window ${id}`));
+        list(obj(win).sprites).forEach((n) => sheet(n, `windows.json window ${id}`));
+    }
     for (const [id, s] of Object.entries(obj(obj(pack.story).sprites))) sheet(obj(s).sheet, `story.json sprites.${id}`);
     return { pictures, sheets };
 }
@@ -159,6 +162,9 @@ export function checkAssets(root, storyId) {
     const entry = list(obj(shelf).stories).find((s) => obj(s).id === storyId) || null;
     const spec = readJson(specFile, 'art-spec.json', out, false);
     const artList = list(obj(entry).art);
+    if (entry && obj(entry).endings !== list(obj(pack.story).endings).length) {
+        err('shelf.json', `endings is ${obj(entry).endings} but story.json lists ${list(obj(pack.story).endings).length}`);
+    }
     const listed = new Set(artList.filter((n) => typeof n === 'string'));
     const artFiles = listDir(artDir);
     const audioFiles = listDir(audioDir);
