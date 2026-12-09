@@ -30,7 +30,8 @@ const RESERVED_FORMS = [
 ];
 const RESERVED_PREFIX_RE = /^(?:ref|wb|rt|cls)-/;
 const CALLOUTS = { TIP: 'Tip', NOTE: 'Note', WARNING: 'Warning', QBASIC: 'QBasic and VB' };
-const BASIC_ATTRS = new Set(['title', 'stdin', 'keys', 'graphics', 'frames', 'error', 'runtime-error', 'no-run', 'fragment', 'project', 'file']);
+const BASIC_ATTRS = new Set(['title', 'stdin', 'keys', 'hold', 'graphics', 'frames', 'error', 'runtime-error', 'no-run', 'fragment', 'project', 'file']);
+const HOLD_RE = /^([A-Za-z0-9]+)@([0-9]{1,6})(?:\+([0-9]{1,6}))?$/;
 const FLAG_ATTRS = new Set(['graphics', 'no-run', 'fragment']);
 const MODE_ATTRS = ['graphics', 'error', 'runtime-error', 'no-run', 'fragment'];
 const RUNNING_MODES = new Set(['run', 'graphics', 'runtime-error']);
@@ -303,12 +304,14 @@ export function renderSyntax(text) {
 
 /**
  * exampleImage is img/ex-<16 hex>.png over everything that decides the picture: the files, the frame
- * count, the stdin and keys text and the digest of the runtime assets the screenshot harness serves.
+ * count, the stdin and keys text, the digest of the runtime assets the screenshot harness serves and,
+ * only when there are any, the hold presses (M4b B5), so an example without them keeps its name.
  */
-export function exampleImage(files, frames, stdin = '', keys = '', assetsDigest = '') {
+export function exampleImage(files, frames, stdin = '', keys = '', assetsDigest = '', hold = []) {
   const hash = createHash('sha256');
   for (const f of files) hash.update(`${f.name}\x00${f.text}\x00`, 'utf8');
   hash.update(`frames=${frames}\x00stdin=${stdin}\x00keys=${keys}\x00assets=${assetsDigest}`, 'utf8');
+  if (hold.length) hash.update(`\x00hold=${hold.map((p) => `${p.key}@${p.frame}+${p.hold}`).join(' ')}`, 'utf8');
   return `img/ex-${hash.digest('hex').slice(0, 16)}.png`;
 }
 
@@ -414,6 +417,37 @@ function parseDirective(ctx, content, line) {
   return { kind, names };
 }
 
+/**
+ * parseHold reads the hold attribute of a run or graphics example (M4b B5): presses separated by spaces, each
+ * KEY@frame or KEY@frame+frames. KEY is the name of a KEY_ constant without KEY_ (case-insensitive, as host.KeyCode
+ * reads it; kept upper-case). frame is when the key goes down: 0 is before the first Flip, n after Flip n. frames is
+ * how long it stays down, 1 or more (default 1). Overlapping presses of one key keep it down until the last one
+ * ends, as in the Go key script. A graphics example shows frame `frames`, so its presses must start before it.
+ * Returns {presses: [{frame, key, hold}], error}.
+ */
+function parseHold(text, lookups, frames) {
+  const presses = [];
+  const words = String(text).split(/\s+/).filter(Boolean);
+  if (!words.length) return { presses, error: `'hold' needs at least one press, such as hold="RIGHT@0+30"` };
+  for (const word of words) {
+    const m = HOLD_RE.exec(word);
+    const hold = m && m[3] !== undefined ? Number(m[3]) : 1;
+    if (!m || hold < 1) {
+      return { presses, error: `bad press '${word}' in hold; write KEY@frame or KEY@frame+frames, such as RIGHT@0+30, with frame 0 or more and frames 1 or more (at most 6 digits each)` };
+    }
+    const constant = lookups.builtins.get(`key_${m[1].toLowerCase()}`);
+    if (!constant || constant.kind !== 'const') {
+      return { presses, error: `unknown key '${m[1]}' in hold; use the name of a KEY_ constant without KEY_, such as RIGHT or SPACE` };
+    }
+    const frame = Number(m[2]);
+    if (frames > 0 && frame >= frames) {
+      return { presses, error: `the press '${word}' in hold starts at frame ${frame}, but the screenshot shows frame ${frames}; start it earlier` };
+    }
+    presses.push({ frame, key: m[1].toUpperCase(), hold });
+  }
+  return { presses, error: '' };
+}
+
 function basicOptions(ctx, attrs, line) {
   let ok = true;
   const fail = (message) => {
@@ -452,6 +486,16 @@ function basicOptions(ctx, attrs, line) {
   for (const name of ['stdin', 'keys']) {
     if (attrs.has(name) && !RUNNING_MODES.has(mode)) fail(`'${name}' needs a mode that runs the program`);
   }
+  let hold = [];
+  if (attrs.has('hold')) {
+    if (mode !== 'run' && mode !== 'graphics') {
+      fail("'hold' needs a run or graphics example");
+    } else {
+      const parsed = parseHold(attrs.get('hold'), ctx.lookups, frames);
+      if (parsed.error) fail(parsed.error);
+      else hold = parsed.presses;
+    }
+  }
   const project = attrs.get('project');
   const file = attrs.get('file');
   if ((project === undefined) !== (file === undefined)) {
@@ -467,6 +511,7 @@ function basicOptions(ctx, attrs, line) {
     title: attrs.get('title') || '',
     stdin: attrs.get('stdin') || '',
     keys: attrs.get('keys') || '',
+    hold,
     frames,
     error,
     runtimeError,
@@ -557,11 +602,12 @@ function takeFence(state, ctx, src, i, out) {
     mode: opts.mode,
     stdin: opts.stdin,
     keys: opts.keys,
+    hold: opts.hold,
     frames: opts.frames,
     output,
     error: opts.error,
     runtimeError: opts.runtimeError,
-    image: opts.mode === 'graphics' ? exampleImage(files, opts.frames, opts.stdin, opts.keys, ctx.assetsDigest) : '',
+    image: opts.mode === 'graphics' ? exampleImage(files, opts.frames, opts.stdin, opts.keys, ctx.assetsDigest, opts.hold) : '',
     project: opts.project,
   };
   ctx.examples.push(example);

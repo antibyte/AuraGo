@@ -87,6 +87,7 @@ export async function renderScreenshots(ctx) {
         frames: example.frames > 0 ? example.frames : 1,
         stdin: typeof example.stdin === 'string' && example.stdin !== '' ? example.stdin.split('\n') : [],
         keys: typeof example.keys === 'string' ? example.keys : '',
+        hold: Array.isArray(example.hold) ? example.hold : [],
         assets: '/__assets/',
       };
       const result = await page.evaluate('globalThis.wbmShot.run(' + JSON.stringify(spec) + ')', SHOT_TIMEOUT_MS);

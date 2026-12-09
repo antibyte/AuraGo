@@ -32,6 +32,7 @@ import (
 	"aurago/internal/wasbas/parser"
 	"aurago/internal/wasbas/prelude"
 	"aurago/internal/wasbas/project"
+	"aurago/internal/wasbas/service"
 	"aurago/internal/wasbas/source"
 )
 
@@ -41,22 +42,25 @@ type ExampleFile struct {
 	Text string `json:"text"`
 }
 
-// Example is one entry of examples.json (Part 0 section 6).
+// Example is one entry of examples.json (Part 0 section 6). Hold is the key
+// script of the hold attribute (section 20.2 B5); RunExample passes it as
+// interp.Options.KeyEvents.
 type Example struct {
-	ID           string        `json:"id"`
-	Chapter      string        `json:"chapter"`
-	Source       string        `json:"source"`
-	Line         int           `json:"line"`
-	Title        string        `json:"title"`
-	Files        []ExampleFile `json:"files"`
-	Mode         string        `json:"mode"`
-	Stdin        string        `json:"stdin"`
-	Keys         string        `json:"keys"`
-	Frames       int           `json:"frames"`
-	Output       *string       `json:"output"`
-	Error        string        `json:"error"`
-	RuntimeError int           `json:"runtimeError"`
-	Image        string        `json:"image"`
+	ID           string          `json:"id"`
+	Chapter      string          `json:"chapter"`
+	Source       string          `json:"source"`
+	Line         int             `json:"line"`
+	Title        string          `json:"title"`
+	Files        []ExampleFile   `json:"files"`
+	Mode         string          `json:"mode"`
+	Stdin        string          `json:"stdin"`
+	Keys         string          `json:"keys"`
+	Hold         []host.KeyEvent `json:"hold"`
+	Frames       int             `json:"frames"`
+	Output       *string         `json:"output"`
+	Error        string          `json:"error"`
+	RuntimeError int             `json:"runtimeError"`
+	Image        string          `json:"image"`
 }
 
 // HashFile is one input file of the source hash: a path relative to the repo
@@ -123,7 +127,9 @@ func AssetLoader(dir string) host.AssetLoader {
 // RunExample checks one example as Part 0 section 10.1 describes: run and
 // runtime-error compare the output (trailing newlines trimmed) when the
 // example has one; graphics runs MaxFrames frames; error, no-run and fragment
-// only compile or parse.
+// only compile or parse. The hold presses of run and graphics examples are the
+// run's key script, interp.Options.KeyEvents, checked by
+// service.ValidateKeyEvents as service.Run checks them (section 20.2 B5).
 func RunExample(ctx context.Context, e Example, assets host.AssetLoader) error {
 	files := make([]project.File, 0, len(e.Files))
 	for _, f := range e.Files {
@@ -161,7 +167,10 @@ func RunExample(ctx context.Context, e Example, assets host.AssetLoader) error {
 	if diag.HasErrors(res.Diagnostics) || res.Module == nil {
 		return fmt.Errorf("does not compile:\n%s", formatDiags(res.FileSet, res.Diagnostics))
 	}
-	opts := interp.Options{Stdin: stdinLines(e.Stdin), Keys: e.Keys, Assets: assets}
+	if err := service.ValidateKeyEvents(e.Hold); err != nil {
+		return fmt.Errorf("hold: %w", err)
+	}
+	opts := interp.Options{Stdin: stdinLines(e.Stdin), Keys: e.Keys, KeyEvents: e.Hold, Assets: assets}
 	if e.Mode == "graphics" {
 		opts.MaxFrames = e.Frames
 	}

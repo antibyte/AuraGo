@@ -18,12 +18,13 @@ canvas { display: block; }
 <body>
 <script>
 // Screenshot harness of the handbook build (Part 0 H-17, §9.5). screenshots.mjs opens this page through serve.mjs
-// and calls wbmShot.run(spec) once per graphics example; spec is {wasm, map, frames, stdin, keys, assets}.
+// and calls wbmShot.run(spec) once per graphics example; spec is {wasm, map, frames, stdin, keys, hold, assets}.
 // The harness drives WasBasRuntime.createRunnerSession with its own env:
 //   - a virtual clock that moves only when no tick, fetch or decode is pending;
 //   - frames exactly 1/60 s apart;
 //   - a canvas device whose clock is the virtual one, and a silent audio device;
 //   - the example's keys typed when the run starts, and its Input lines typed when the runner asks;
+//   - the example's hold presses as the runtime's key script (see the wbmShot installer);
 //   - assets fetched from /__assets/.
 // The wbmShot installer sets host.maxFrames, so Flip number frames + 1 ends the run with the frame limit and the
 // canvas keeps frame number frames. That is the picture the Go example test's MaxFrames run ends on. runner.js's
@@ -47,12 +48,25 @@ canvas { display: block; }
 
   let current = null;
 
-  // The runner's createHost call passes no maxFrames. This installer runs inside it, after the runtime's own
-  // modules, and sets the limit of the run being shot.
-  R.modules.wbmShot = function (host) {
+  // The runner's createHost call passes no maxFrames and no keyEvents. This installer runs inside it, after the
+  // runtime's own modules, and sets the limit of the run being shot. An example with hold presses (handbook Part 0
+  // section 20.2 B5) gets the runtime's own headless key script, the mirror of interp.Options.KeyEvents: input.js
+  // is installed again with the presses as options.keyEvents, which checks them and applies frame 0 at once
+  // (before the first Flip). The runner performs a Flip with a time stamp, and gfx2d.js runs the key script only
+  // on a headless Flip, so the wrapper runs it after each Flip with the frame count that Flip reached. KeyDown
+  // reads the same counters, so the picture shows the state of the Go run. session.keydown is not used: it also
+  // feeds the InKey queue, turns F5 into the IDE shortcut and does not count a second press of a held key.
+  R.modules.wbmShot = function (host, options) {
     if (!current || current.host) return;
     current.host = host;
     host.maxFrames = current.frames;
+    if (current.hold.length === 0) return;
+    R.modules.input(host, Object.assign({}, options, { keyEvents: current.hold }));
+    const flip = host.performers.flip;
+    host.performers.flip = function (now) {
+      flip(now);
+      if (typeof now === 'number') host.input.script(host.gfx.frames);
+    };
   };
 
   // keyEvents turns a keys string (the format of interp.Options.Keys) into keydown events for session.keydown.
@@ -115,6 +129,8 @@ canvas { display: block; }
     if (frames < 1 || frames > 600) throw new Error('frames must be 1 to 600, got ' + spec.frames);
     const keys = keyEvents(String(spec.keys || ''));
     if (keys.length > KEYS_MAX) throw new Error('more than ' + KEYS_MAX + ' keys');
+    // The hold presses ({frame, key, hold}, handbook Part 0 section 20.2 B5); input.js checks them like Go does.
+    const hold = Array.isArray(spec.hold) ? spec.hold : [];
     const lines = (Array.isArray(spec.stdin) ? spec.stdin : []).map(function (line) {
       return keyEvents(String(line)).concat([{ key: 'Enter' }]);
     });
@@ -294,7 +310,7 @@ canvas { display: block; }
       }
     }
 
-    current = { frames: frames, host: null };
+    current = { frames: frames, host: null, hold: hold };
     const shot = current;
     session = R.createRunnerSession(env);
     try {

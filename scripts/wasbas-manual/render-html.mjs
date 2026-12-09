@@ -124,6 +124,7 @@ function exampleJson(ex) {
     mode: ex.mode,
     stdin: ex.stdin,
     keys: ex.keys,
+    hold: ex.hold.map((p) => ({ frame: p.frame, key: p.key, hold: p.hold })),
     frames: ex.frames,
     output: ex.output,
     error: ex.error,

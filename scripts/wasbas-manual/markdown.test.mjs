@@ -31,6 +31,8 @@ const reference = {
       signatures: [{ label: 'Len(s As String) As Integer', params: [{ name: 's', type: 'String', optional: false, default: '' }], returns: 'Integer' }],
     },
     { name: 'LineInput', aliases: ['Line Input'], kind: 'statement', category: 'console', doc: '', example: '', suspends: true, signatures: [] },
+    { name: 'KEY_RIGHT', aliases: [], kind: 'const', category: 'input', doc: '', example: '', suspends: false, signatures: [] },
+    { name: 'KEY_SPACE', aliases: [], kind: 'const', category: 'input', doc: '', example: '', suspends: false, signatures: [] },
   ],
   topics: [],
 };
@@ -319,6 +321,20 @@ test('the screenshot name follows the keys text', () => {
   const image = (keys) => render(chapter('shot', ['', `${F}basic graphics keys="${keys}"`, 'Screen 320, 180', F, ''])).parsed.examples[0].image;
   assert.match(image('a'), /^img\/ex-[0-9a-f]{16}\.png$/);
   assert.notEqual(image('a'), image('b'));
+});
+
+// M4b B5: hold="KEY@frame+frames ..." scripts held keys for run and graphics examples; the screenshot name changes
+// only when there are presses.
+test('a hold attribute lists key presses and is checked', () => {
+  const shot = (attrs) => render(chapter('hold', ['', `${F}basic graphics frames=10${attrs}`, 'Screen 320, 180', F, '']));
+  const held = shot(' hold="right@0+3 SPACE@5"');
+  assert.deepEqual(held.errors, []);
+  assert.deepEqual(held.parsed.examples[0].hold, [{ frame: 0, key: 'RIGHT', hold: 3 }, { frame: 5, key: 'SPACE', hold: 1 }]);
+  assert.notEqual(held.parsed.examples[0].image, shot('').parsed.examples[0].image);
+  const bad = render(chapter('bad', ['', `${F}basic hold="RITE@0"`, 'Print 1', F, '', `${F}basic no-run hold="RIGHT@0"`, 'Do', 'Loop', F, '']));
+  assert.deepEqual(bad.errors.map((e) => e.line), [7, 11]);
+  assert.match(bad.errors[0].message, /unknown key 'RITE' in hold/);
+  assert.match(bad.errors[1].message, /'hold' needs a run or graphics example/);
 });
 
 test('repeated headings get entry-scoped and numbered anchors', () => {
