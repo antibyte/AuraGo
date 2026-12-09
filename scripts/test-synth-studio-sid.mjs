@@ -831,12 +831,117 @@ function p2aWorker() {
     send({ type: 'close' }); assert.equal(self.closed, true);
 }
 
+// Fake engine: records calls; render ends at `endAt` frames when LENGTH_MS is set.
+function p2aFakeEngine(name, calls, fullEnd) {
+    let playing = false, pos = 0, ended = false, length = 0, sub = 0;
+    const log = (...a) => calls.push(a.join(' '));
+    return { name,
+        create: () => 1, destroy: () => log('destroy'), setRoms: () => log('roms'),
+        load: () => { log('load'); pos = 0; ended = false; playing = false; },
+        loadSong: () => { log('loadSong'); pos = 0; ended = false; playing = false; },
+        selectSubtune: (h, n) => { log('select', n); sub = n; pos = 0; ended = false; if (name === 'goat') playing = false; },
+        setPlaying: (h, on) => { log('playing', on ? 1 : 0); playing = !!on; },
+        playSong: (h, s, o, r) => { log('playSong', s, o, r); sub = s; playing = true; pos = 0; ended = false; },
+        playPatterns: (h, s, p, r) => { log('playPatterns', s, p.join(','), r); playing = true; },
+        isEnded: () => ended,
+        render: (h, n) => { log('render', n); let f = n; if (playing && length && pos + n >= length) { if (!fullEnd) f = Math.max(0, length - pos); ended = true; } if (playing) pos += f; const out = new Float32Array(2 * n).fill(0.5, 0, 2 * f); return { frames: f, out }; },
+        setCtls: (h, list) => { for (const [c, v] of list) { log('ctl', c, v); if (c === 8) { length = v; pos = 0; ended = false; } } },
+        setCtl: (h, c, v) => log('ctl', c, v),
+        setVoiceMute: (h, s, v, m) => log('mute', s, v, m ? 1 : 0),
+        setCell: (h, ...a) => log('cell', a.join(',')), setOrder: (h, s, v, l, r) => log('order', s, v, Array.from(l).join(','), r),
+        setInstrument: (h, s, rec) => log('instr', s, rec.length), setTable: (h, ...a) => log('table', a.join(',')),
+        jam: (h, v, n, i) => log('jam', v, n, i), release: (h, v) => log('release', v),
+        saveSong: () => Uint8Array.of(1, 2, 3), regs: () => new Uint8Array(96),
+        state: () => ({ playing: playing ? 1 : 0, subtune: sub, filterPos: 0, tempo: 6, voices: [0, 1, 2].map(() => ({ order: 0, pattern: 0, row: 0, wavePos: 0, pulsePos: 0, instr: 0 })) }),
+        info: (h, k) => (k === 2 ? 1 : k === 3 ? sub : k === 4 ? 1 : k === 16 ? pos : null) };
+}
+
+function p2aWorkletRig(A, engineName, fullEnd) {
+    const calls = [], out = [];
+    let proc = null;
+    const fakeAbi = Object.assign({}, A, { instantiateSync: () => p2aFakeEngine(engineName, calls, fullEnd),
+        readInfo: () => ({ engine: engineName, subtunes: 2, startSubtune: 1 }) });
+    const saved = {};
+    const g = { AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (m) => out.push(m), onmessage: null }; } },
+        registerProcessor: (n, C) => { assert.equal(n, 'aurago-sid'); proc = new C(); }, SynthStudioSidAbi: fakeAbi };
+    globalThis.sampleRate = 44100; // a real AudioWorkletGlobalScope always has it; init() and process() read it at run time
+    for (const k of Object.keys(g)) { saved[k] = Object.getOwnPropertyDescriptor(globalThis, k); globalThis[k] = g[k]; }
+    try { new Function(fs.readFileSync('ui/js/desktop/apps/synth-studio-sid-worklet.js', 'utf8'))(); }
+    finally { for (const k of Object.keys(g)) { if (saved[k]) Object.defineProperty(globalThis, k, saved[k]); else delete globalThis[k]; } }
+    const send = (m) => { out.length = 0; proc.port.onmessage({ data: m }); return out.slice(); };
+    const pump = (quanta) => { const L = new Float32Array(128), R = new Float32Array(128); for (let i = 0; i < quanta; i++) proc.process([], [[L, R]]); return L; };
+    return { calls, out, send, pump };
+}
+
+function p2aWorklet() {
+    const A = p2aAbi();
+    if (!A) { p2aSkip('worklet (synth-studio-sid-abi.js missing; plan 1)'); return; }
+    const sp = p2aWorkletRig(A, 'sidplay');
+    assert.equal(sp.send({ type: 'play' })[0].code, 20, 'before init');
+    assert.deepEqual(sp.send({ type: 'init', bytes: new Uint8Array(1), engine: 'sidplay', roms: null })[0], { type: 'ready', engine: 'sidplay', abi: 1 });
+    assert.deepEqual(sp.send({ type: 'stop' }), [], 'stop before load does nothing');
+    sp.send({ type: 'mute', sid: 0, voice: 2, mute: true });
+    sp.calls.length = 0;
+    const loaded = sp.send({ type: 'load', id: 1, bytes: new Uint8Array(8), ctl: [[8, 1000]], play: true });
+    assert.deepEqual(sp.calls.slice(0, 5), ['ctl 8 1000', 'load', 'select 1', 'mute 0 2 1', 'playing 1']);
+    assert.deepEqual([loaded[0].type, loaded[0].ok, loaded[0].id], ['loaded', true, 1]); assert.equal(loaded[1].type, 'snap');
+    sp.calls.length = 0; sp.out.length = 0;
+    sp.pump(400);
+    const ended = sp.out.filter((m) => m.type === 'ended');
+    assert.equal(ended.length, 1, 'ended once with loop off');
+    assert.ok(sp.calls.includes('playing 0'));
+    sp.calls.length = 0; sp.pump(8);
+    assert.ok(!sp.calls.some((c) => c.startsWith('render')), 'sidplay is idle after the end');
+    sp.send({ type: 'loop', on: true }); sp.send({ type: 'play' });
+    sp.out.length = 0; sp.calls.length = 0; sp.pump(400);
+    assert.equal(sp.out.filter((m) => m.type === 'ended').length, 0, 'loop on never ends');
+    assert.ok(sp.calls.filter((c) => c === 'select 1').length >= 1, 'gapless re-select');
+    sp.send({ type: 'stop' });
+    assert.ok(sp.calls.includes('playing 0'));
+
+    // Plan 1 engines return the full frame count at a natural end and only flag isEnded(); that must still end or loop.
+    const fe = p2aWorkletRig(A, 'sidplay', true);
+    fe.send({ type: 'init', bytes: new Uint8Array(1), engine: 'sidplay', roms: null });
+    fe.send({ type: 'load', id: 1, bytes: new Uint8Array(8), ctl: [[8, 1000]], play: true });
+    fe.out.length = 0; fe.pump(400);
+    assert.equal(fe.out.filter((m) => m.type === 'ended').length, 1, 'full-frame natural end ends once with loop off');
+    fe.send({ type: 'loop', on: true }); fe.send({ type: 'play' });
+    fe.out.length = 0; fe.calls.length = 0; fe.pump(400);
+    assert.equal(fe.out.filter((m) => m.type === 'ended').length, 0, 'full-frame end loops with loop on');
+    assert.ok(fe.calls.filter((c) => c === 'select 1').length >= 1, 'full-frame end re-selects gaplessly');
+
+    const gt = p2aWorkletRig(A, 'goat');
+    gt.send({ type: 'init', bytes: new Uint8Array(1), engine: 'goat' });
+    assert.deepEqual(gt.send({ type: 'noteOn', key: 'kb:KeyZ', voice: 0, note: 0x90, instr: 1 }), [], 'jam before load ignored');
+    gt.send({ type: 'load', id: 2, bytes: new Uint8Array(8), subtune: 1, position: { order: 3, row: 4 }, play: true });
+    assert.ok(gt.calls.includes('loadSong') && gt.calls.includes('select 1') && gt.calls.includes('playSong 1 3 4'));
+    gt.send({ type: 'cells', list: Uint8Array.of(0, 1, 0x90, 1, 0, 0, 2, 3, 0xBD, 0, 15, 6) });
+    assert.ok(gt.calls.includes('cell 0,1,144,1,0,0') && gt.calls.includes('cell 2,3,189,0,15,6'));
+    gt.send({ type: 'tables', list: Uint8Array.of(0, 0, 0x41, 0) }); assert.ok(gt.calls.includes('table 0,0,65,0'));
+    gt.send({ type: 'order', subtune: 0, voice: 1, list: Uint8Array.of(1, 2), restart: 1 }); assert.ok(gt.calls.includes('order 0 1 1,2 1'));
+    gt.send({ type: 'stop' }); gt.calls.length = 0;
+    gt.send({ type: 'noteOn', key: 'kb:KeyZ', voice: 0, note: 0x90, instr: 1 });
+    gt.send({ type: 'noteOn', key: 'midi:60', voice: 0, note: 0x91, instr: 1 });
+    gt.send({ type: 'noteOff', key: 'kb:KeyZ' });
+    assert.ok(!gt.calls.includes('release 0'), 'a replaced key does not release the voice');
+    gt.send({ type: 'noteOff', key: 'midi:60' }); assert.ok(gt.calls.includes('release 0'));
+    gt.calls.length = 0; gt.pump(Math.ceil(44100 * 3 / 128) + 20);
+    const renders = gt.calls.filter((c) => c.startsWith('render')).length;
+    assert.ok(renders >= 258 && renders <= 262, 'about 3 s tail then silence: ' + renders);
+    const saved = gt.send({ type: 'save', id: 9 })[0];
+    assert.deepEqual([saved.type, saved.id, Array.from(new Uint8Array(saved.bytes))], ['saved', 9, [1, 2, 3]]);
+    const snap = gt.send({ type: 'playSong', subtune: 0, order: 0, row: 0 })[0];
+    assert.deepEqual([snap.type, snap.playing, snap.clock, snap.sids, snap.regs.length, snap.goat.tempo], ['snap', true, 1, 1, 96, 6]);
+    gt.send({ type: 'close' }); assert.ok(gt.calls.includes('destroy'));
+}
+
 async function p2aRuntime() {
     p2aModelCore();
     p2aModelExtras();
     p2aEditor();
     p2aOracle();
     p2aWorker();
+    p2aWorklet();
     // p2aRuntime: end of calls
 }
 // ==== end p2aRuntime ====
