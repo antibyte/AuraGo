@@ -921,6 +921,78 @@
       "chapter": "first-game",
       "title": "Exercise 5"
     },
+    "structure": {
+      "chapter": "structure",
+      "title": "Structure of a program"
+    },
+    "structure--lines-and-statements": {
+      "chapter": "structure",
+      "title": "Lines and statements"
+    },
+    "structure--comments": {
+      "chapter": "structure",
+      "title": "Comments"
+    },
+    "structure--metacommands": {
+      "chapter": "structure",
+      "title": "Metacommands"
+    },
+    "structure--continuing-a-line": {
+      "chapter": "structure",
+      "title": "Continuing a line"
+    },
+    "structure--option-statements": {
+      "chapter": "structure",
+      "title": "Option statements"
+    },
+    "structure--the-entry-file": {
+      "chapter": "structure",
+      "title": "The entry file"
+    },
+    "structure--ending-a-program": {
+      "chapter": "structure",
+      "title": "Ending a program"
+    },
+    "structure--lines-that-are-not-supported": {
+      "chapter": "structure",
+      "title": "Lines that are not supported"
+    },
+    "structure--summary": {
+      "chapter": "structure",
+      "title": "Summary"
+    },
+    "structure--common-mistakes": {
+      "chapter": "structure",
+      "title": "Common mistakes"
+    },
+    "structure--exercises": {
+      "chapter": "structure",
+      "title": "Exercises"
+    },
+    "structure--solutions": {
+      "chapter": "structure",
+      "title": "Solutions"
+    },
+    "structure--exercise-1": {
+      "chapter": "structure",
+      "title": "Exercise 1"
+    },
+    "structure--exercise-2": {
+      "chapter": "structure",
+      "title": "Exercise 2"
+    },
+    "structure--exercise-3": {
+      "chapter": "structure",
+      "title": "Exercise 3"
+    },
+    "structure--exercise-4": {
+      "chapter": "structure",
+      "title": "Exercise 4"
+    },
+    "structure--exercise-5": {
+      "chapter": "structure",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

@@ -3787,6 +3787,380 @@
       "image": ""
     },
     {
+      "id": "structure-1",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 26,
+      "title": "Colons and comments",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Statements on one line are separated by colons\nDim a As Integer: Dim b As Integer\na = 1: b = 2: Print a + b\nREM This line is a comment that starts with the keyword REM\nPrint \"sum\"; a + b ' an apostrophe starts a comment at the end of a line\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\nsum 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-2",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 48,
+      "title": "Three kinds of comment",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "/' This block comment\n   covers two lines '/\nREM A line that starts with REM\nPrint \"after the block\"  ' a trailing comment\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after the block\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-3",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 85,
+      "title": "Continuing a long statement",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer\ntotal = 1 + 2 + _\n        3 + 4\nPrint \"total is \" & _\n      total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "total is 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-4",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 117,
+      "title": "Example 11.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Explicit On\ncount = 1\nPrint count\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-5",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 127,
+      "title": "Example 11.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"hello\"\nOption Checked On\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1026",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-6",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 132,
+      "title": "Example 11.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Strict On\nPrint \"hello\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1025",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-7",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 165,
+      "title": "Stopping with End",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"before\"\nEnd 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-8",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 179,
+      "title": "Stop does nothing in this build",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"one\"\nStop\nPrint \"two\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "one\ntwo\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-9",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 199,
+      "title": "Example 11.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "GoSub Greet\nPrint \"back\"\nEnd\nGreet:\nPrint \"hello\"\nReturn\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-10",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 224,
+      "title": "Example 11.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Exit Sub only makes sense inside a Sub, so this top-level use is an error\nExit Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1020",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-11",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 229,
+      "title": "Example 11.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Explicit On\n' total is never declared with Dim\ntotal = total + 1\nPrint total\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-12",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 236,
+      "title": "Example 11.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "'$ALIGN\nPrint \"hello\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1006",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-13",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 255,
+      "title": "Hello and World on one line",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Hello\": Print \"World\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Hello\nWorld\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-14",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 265,
+      "title": "One long string",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Wasm \" & _\n      \"BASIC \" & _\n      \"rules\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Wasm BASIC rules\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-15",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 276,
+      "title": "A block comment over two lines",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "/' This block comment\n   covers two lines '/\nPrint \"shown\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "shown\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-16",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 289,
+      "title": "The option moved to the top",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Explicit Off\nPrint \"a\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "structure-17",
+      "chapter": "structure",
+      "source": "en/11-structure.md",
+      "line": 299,
+      "title": "Start and End 2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"start\"\nEnd 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

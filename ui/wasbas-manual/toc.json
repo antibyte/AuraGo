@@ -1204,6 +1204,108 @@
       ]
     },
     {
+      "id": "language",
+      "numeral": "II",
+      "title": "The language",
+      "color": "#2F6FDE",
+      "chapters": [
+        {
+          "id": "structure",
+          "label": "11",
+          "title": "Structure of a program",
+          "summary": "Lines, statements, comments, continuation, options, the entry file, and how a program ends.",
+          "file": "chapters/structure.html",
+          "sections": [
+            {
+              "id": "structure--lines-and-statements",
+              "title": "Lines and statements",
+              "level": 2
+            },
+            {
+              "id": "structure--comments",
+              "title": "Comments",
+              "level": 2
+            },
+            {
+              "id": "structure--metacommands",
+              "title": "Metacommands",
+              "level": 3
+            },
+            {
+              "id": "structure--continuing-a-line",
+              "title": "Continuing a line",
+              "level": 2
+            },
+            {
+              "id": "structure--option-statements",
+              "title": "Option statements",
+              "level": 2
+            },
+            {
+              "id": "structure--the-entry-file",
+              "title": "The entry file",
+              "level": 2
+            },
+            {
+              "id": "structure--ending-a-program",
+              "title": "Ending a program",
+              "level": 2
+            },
+            {
+              "id": "structure--lines-that-are-not-supported",
+              "title": "Lines that are not supported",
+              "level": 2
+            },
+            {
+              "id": "structure--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "structure--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "structure--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "structure--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "structure--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "structure--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "structure--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "structure--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "structure--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "reference",
       "numeral": "V",
       "title": "Reference A–Z",

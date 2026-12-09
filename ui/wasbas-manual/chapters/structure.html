@@ -1,0 +1,247 @@
+<article class="wbm-chapter" data-chapter="structure" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 11</p><h1 id="structure">Structure of a program</h1><p class="wbm-chapter-summary">Lines, statements, comments, continuation, options, the entry file, and how a program ends.</p></header>
+<p>A WasBas program is a text file made of lines. Each line holds one statement, or several statements separated by
+colons. This chapter describes the shape of that text: how the parser splits lines into statements, which characters
+start comments, how a long statement continues over several lines, where the <code>Option</code> statements may stand, which file
+starts the program, and how <code>End</code> and <code>Stop</code> finish a run. Later chapters describe the statements themselves. The
+statements in this chapter are the ones that frame every program.</p>
+<h2 id="structure--lines-and-statements">Lines and statements</h2>
+<p>A statement ends at the end of its line. A line may hold up to 10000 characters, and a source file may be up to 2 MiB. A project may contain up to 200
+files. Both limits are checked before the program runs, so a file that exceeds them stops with an error and nothing
+else happens.</p>
+<pre class="wbm-syntax">statement <span class="wbm-opt">[: statement ...]</span></pre>
+<p>A colon joins two statements on one line. Colons are useful for short groups of statements, such as a counter and its
+start value. Long blocks belong on separate lines, because the reader sees the structure more easily there.</p>
+<figure class="wbm-example" data-example="structure-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Colons and comments</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Statements on one line are separated by colons</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span>: <span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+a <span class="hl-op">=</span> <span class="hl-num">1</span>: b <span class="hl-op">=</span> <span class="hl-num">2</span>: <span class="hl-kw">Print</span> a <span class="hl-op">+</span> b
+<span class="hl-com">REM This line is a comment that starts with the keyword REM</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sum&quot;</span>; a <span class="hl-op">+</span> b <span class="hl-com">' an apostrophe starts a comment at the end of a line</span></code></pre>
+<pre class="wbm-output"> 3
+sum 3</pre>
+</figure>
+<p>Blank lines are allowed anywhere, and a line that holds only a comment counts as blank. Keywords are not case
+sensitive, so <code>print</code>, <code>PRINT</code> and <code>Print</code> are the same statement. This manual writes keywords with a capital first
+letter.</p>
+<h2 id="structure--comments">Comments</h2>
+<p>Three forms make a comment. An apostrophe starts a comment that runs to the end of the line. The keyword <code>REM</code> starts
+a comment that also runs to the end of the line. A block comment starts with <code>/'</code> and ends with <code>'/</code>. It may span
+several lines and may sit in the middle of a line.</p>
+<figure class="wbm-example" data-example="structure-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Three kinds of comment</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">/' This block comment
+   covers two lines '/</span>
+<span class="hl-com">REM A line that starts with REM</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after the block&quot;</span>  <span class="hl-com">' a trailing comment</span></code></pre>
+<pre class="wbm-output">after the block</pre>
+</figure>
+<p>A block comment that is never closed is reported as WB1005.</p>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Use an apostrophe for ordinary notes. Keep block comments for paragraphs that you want to hide for a while, and
+remember that <code>/'</code> inside a string is plain text.</p>
+</aside>
+<h3 id="structure--metacommands">Metacommands</h3>
+<p>A line whose only content is <code>'$</code> followed by a name is a metacommand. It is an instruction to the compiler, not a
+comment. This build knows three metacommands:</p>
+<ul>
+<li><code>'$DYNAMIC</code> and <code>'$STATIC</code> are accepted and ignored. They have no effect on the program.</li>
+<li><code>'$DIALECT: DEFAULT</code> is accepted and selects the dialect that this manual describes.</li>
+<li><code>'$DIALECT: QB</code> asks for the QBasic dialect. This build does not provide it, so the line is reported as WB4001.</li>
+</ul>
+<p>Any other name after <code>'$</code> is reported as WB1006. A metacommand must stand alone on its line, so
+<code>Print 1 '$DYNAMIC</code> is an ordinary comment.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic programs often start with <code>DEFINT</code> or <code>'$DYNAMIC</code>. WasBas has no <code>DEFINT</code> statement. Declare each variable
+with <code>As</code>, and see types for the types and suffixes that WasBas uses.</p>
+</aside>
+<h2 id="structure--continuing-a-line">Continuing a line</h2>
+<p>A statement that is too wide for one line may continue on the next line. End the first line with an underscore. The lexer joins the
+two lines as if they were one. The underscore must be the last thing on the line.</p>
+<figure class="wbm-example" data-example="structure-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Continuing a long statement</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+total <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-op">+</span> <span class="hl-num">2</span> <span class="hl-op">+</span> _
+        <span class="hl-num">3</span> <span class="hl-op">+</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total is &quot;</span> <span class="hl-op">&amp;</span> _
+      total</code></pre>
+<pre class="wbm-output">total is 10</pre>
+</figure>
+<p>Inside brackets a line break does not end the statement, so the continuation is often not needed there. Parenthesized
+arguments and array literals may span lines without an underscore. The underscore is still the clearest sign to a
+reader.</p>
+<h2 id="structure--option-statements">Option statements</h2>
+<p>Option statements set rules for the whole program. This build knows two of them:</p>
+<pre class="wbm-syntax">Option Explicit On | Off
+Option Checked On | Off</pre>
+<p><code>Option Explicit</code> controls whether a variable must be declared before it is used. It is On by default. With <code>Option Explicit On</code> an undeclared name is reported as WB2001. With <code>Option Explicit Off</code> an undeclared name becomes a <code>Double</code>
+variable, as described in types.</p>
+<p><code>Option Checked</code> controls what happens when an <code>Integer</code> or <code>Long</code> result overflows. It is Off by default, so the value
+wraps around. With <code>Option Checked On</code> the overflow raises runtime error 6. The detailed rules are in operators and
+types.</p>
+<figure class="wbm-example" data-example="structure-4" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 11.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Explicit <span class="hl-kw">On</span>
+count <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> count</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+</figure>
+<p>An Option statement must come before the other statements of the entry file. A comment or a blank line before it is
+allowed. An Option statement that appears after other code is reported as WB1026. Any other option name, such as
+<code>Option Strict On</code>, is reported as WB1025.</p>
+<figure class="wbm-example" data-example="structure-5" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 11.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span>
+<span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1026</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="structure-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 11.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Strict <span class="hl-kw">On</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1025</code>.</p>
+</figure>
+<p>Only the Option statements of the entry file take effect. An Option statement in another file of a project is ignored.
+A project manifest may also set the checked and explicit options. The manifest is described in the chapter on
+modules, modules.</p>
+<h2 id="structure--the-entry-file">The entry file</h2>
+<p>A program starts in one file, which is called the entry file. The rule for choosing it is fixed:</p>
+<ol>
+<li>The <code>entry</code> field of the project manifest <code>wasbas.json</code>, if the manifest sets one.</li>
+<li>Otherwise <code>src/main.bas</code>, if that file exists.</li>
+<li>Otherwise <code>main.bas</code>, if that file exists.</li>
+<li>Otherwise the only <code>.bas</code> file of the project.</li>
+<li>If none of these applies, the project has no entry file. The rule returns an empty path.</li>
+</ol>
+<p>The statements at the top level of the entry file run from the first line to the last, unless <code>End</code> or the end of the
+program stops them earlier. Subs and Functions declared in the file are available to the top-level statements no matter
+where they stand. A program does not need a <code>Main</code> procedure. You may still wrap the start of a program in a Sub and
+call it from the top, as the chapter on procedures shows in procedures.</p>
+<h2 id="structure--ending-a-program">Ending a program</h2>
+<p>A program ends when the last statement of the entry file has run. <code>End</code> stops it at once, from any place in the
+program, including inside a procedure. It may be followed by an exit code, which is a number expression:</p>
+<pre class="wbm-syntax">End <span class="wbm-opt">[code]</span></pre>
+<figure class="wbm-example" data-example="structure-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Stopping with End</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output">before</pre>
+</figure>
+<p>The output shows only the text. The code 3 becomes the exit code of the process, and a script that started the program
+can read it. A plain <code>End</code> gives the exit code 0.</p>
+<p><code>Stop</code> is part of the language, and the parser accepts it, but this build generates no code for it. The statement does
+not pause the program and does not end it.</p>
+<figure class="wbm-example" data-example="structure-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Stop does nothing in this build</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;one&quot;</span>
+<span class="hl-kw">Stop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span></code></pre>
+<pre class="wbm-output">one
+two</pre>
+</figure>
+<p>Code that follows an <code>End</code> with no label in between cannot run. The checker reports it as WB3002, a warning. Code after a label
+is reachable again when a <code>GoTo</code> jumps to that label, as control-flow shows.</p>
+<h2 id="structure--lines-that-are-not-supported">Lines that are not supported</h2>
+<p><code>GoSub</code>, <code>Return</code> used with <code>GoSub</code>, and the <code>On … GoTo</code> and <code>On … GoSub</code> forms are not supported in this build of the
+default dialect. The parser reports each of them as WB4001. The same code applies to the QBasic dialect and to the
+keywords reserved for later versions, such as <code>With</code>, <code>Module</code> and <code>Structure</code>. The control chapter, control-flow,
+gives the working alternatives.</p>
+<figure class="wbm-example" data-example="structure-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 11.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">GoSub</span> Greet
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;back&quot;</span>
+<span class="hl-kw">End</span>
+Greet:
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span>
+<span class="hl-kw">Return</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+</figure>
+<h2 id="structure--summary">Summary</h2>
+<ul>
+<li>A statement ends at the end of its line. Colons join statements on one line.</li>
+<li>Comments start with an apostrophe or the keyword <code>REM</code>. Block comments run from <code>/'</code> to <code>'/</code>.</li>
+<li>A line ends with an underscore to continue the statement on the next line.</li>
+<li>The metacommands <code>'$DYNAMIC</code> and <code>'$STATIC</code> do nothing, and <code>'$DIALECT: QB</code> is not supported.</li>
+<li><code>Option Explicit</code> and <code>Option Checked</code> must come before the other statements of the entry file.</li>
+<li>The entry file is chosen by the manifest, by <code>src/main.bas</code>, by <code>main.bas</code>, or by the only <code>.bas</code> file.</li>
+<li><code>End</code> with an optional code stops the program at once. <code>Stop</code> generates no code in this build.</li>
+<li><code>GoSub</code>, <code>On … GoTo</code> and the reserved words are not supported and are reported as WB4001.</li>
+</ul>
+<h2 id="structure--common-mistakes">Common mistakes</h2>
+<p>Most mistakes in the structure of a program are caught by the checker before the run starts. The examples below show
+the error codes you will meet. Each one is a small, complete program that fails.</p>
+<figure class="wbm-example" data-example="structure-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 11.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Exit Sub only makes sense inside a Sub, so this top-level use is an error</span>
+<span class="hl-kw">Exit</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a>.</p>
+</figure>
+<figure class="wbm-example" data-example="structure-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 11.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Explicit <span class="hl-kw">On</span>
+<span class="hl-com">' total is never declared with Dim</span>
+total <span class="hl-op">=</span> total <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> total</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="structure-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 11.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">'$ALIGN</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1006</code>.</p>
+</figure>
+<h2 id="structure--exercises">Exercises</h2>
+<ol>
+<li>Write a program that prints <code>Hello</code> and <code>World</code> on one line, using a colon to join the two <code>Print</code> statements.</li>
+<li>Write a <code>Print</code> statement whose text is built from three string pieces joined with <code>&amp;</code>, spread over three lines with
+underscores.</li>
+<li>Add a block comment that covers two lines above a <code>Print</code> statement, and check that the program still prints only
+the <code>Print</code> output.</li>
+<li>Find the mistake in this program and write the corrected version: <code>Print &quot;a&quot;</code> followed by <code>Option Explicit Off</code>.</li>
+<li>Write a program that prints <code>start</code>, ends with <code>End 2</code>, and explain in one sentence where the exit code appears.</li>
+</ol>
+<h2 id="structure--solutions">Solutions</h2>
+<h3 id="structure--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="structure-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Hello and World on one line</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;Hello&quot;</span>: <span class="hl-kw">Print</span> <span class="hl-str">&quot;World&quot;</span></code></pre>
+<pre class="wbm-output">Hello
+World</pre>
+</figure>
+<h3 id="structure--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="structure-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">One long string</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;Wasm &quot;</span> <span class="hl-op">&amp;</span> _
+      <span class="hl-str">&quot;BASIC &quot;</span> <span class="hl-op">&amp;</span> _
+      <span class="hl-str">&quot;rules&quot;</span></code></pre>
+<pre class="wbm-output">Wasm BASIC rules</pre>
+</figure>
+<h3 id="structure--exercise-3">Exercise 3</h3>
+<figure class="wbm-example" data-example="structure-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A block comment over two lines</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">/' This block comment
+   covers two lines '/</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span></code></pre>
+<pre class="wbm-output">shown</pre>
+</figure>
+<h3 id="structure--exercise-4">Exercise 4</h3>
+<p>The option statement comes after a statement, so it is reported as WB1026. The fix moves it to the top.</p>
+<figure class="wbm-example" data-example="structure-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The option moved to the top</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Explicit Off
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span></code></pre>
+<pre class="wbm-output">a</pre>
+</figure>
+<h3 id="structure--exercise-5">Exercise 5</h3>
+<figure class="wbm-example" data-example="structure-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Start and End 2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;start&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">start</pre>
+</figure>
+<p>The text <code>start</code> is written to the output, and the process ends with exit code 2. The output block cannot show the exit
+code.</p>
+</article>

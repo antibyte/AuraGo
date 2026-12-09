@@ -1842,6 +1842,150 @@
       "words": "score is 7"
     },
     {
+      "id": "structure",
+      "chapter": "structure",
+      "kind": "chapter",
+      "title": "Structure of a program",
+      "text": "Lines, statements, comments, continuation, options, the entry file, and how a program ends.",
+      "words": ""
+    },
+    {
+      "id": "structure--lines-and-statements",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Lines and statements",
+      "text": "A statement ends at the end of its line. A line may hold up to 10000 characters, and a source file may be up to 2 MiB. A project may contain up to 200 files. Both limits are checked before the program runs, so a file that exceeds them stops with an error and nothing else happens. A colon joins two…",
+      "words": "on one colons useful for short groups such as counter start value long blocks belong separate because reader sees structure more easily there blank allowed anywhere holds only comment counts keywords not case sensitive print same this manual writes capital first letter"
+    },
+    {
+      "id": "structure--comments",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Comments",
+      "text": "Three forms make a comment. An apostrophe starts a comment that runs to the end of the line. The keyword REM starts a comment that also runs to the end of the line. A block comment starts with /' and ends with '/. It may span several lines and may sit in the middle of a line. A block comment that i…",
+      "words": "is never closed reported as wb1005 use for ordinary notes keep paragraphs you want hide while remember inside string plain text"
+    },
+    {
+      "id": "structure--metacommands",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Metacommands",
+      "text": "A line whose only content is '$ followed by a name is a metacommand. It is an instruction to the compiler, not a comment. This build knows three metacommands: '$DYNAMIC and '$STATIC are accepted and ignored. They have no effect on the program. '$DIALECT: DEFAULT is accepted and selects the dialect…",
+      "words": "that manual describes qb asks for qbasic does provide so reported as wb4001 any other after wb1006 must stand alone its print 1 ordinary programs often start with defint or wasbas has statement declare each variable see types suffixes uses"
+    },
+    {
+      "id": "structure--continuing-a-line",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Continuing a line",
+      "text": "A statement that is too wide for one line may continue on the next line. End the first line with an underscore. The lexer joins the two lines as if they were one. The underscore must be the last thing on the line. Inside brackets a line break does not end the statement, so the continuation is often…",
+      "words": "needed there parenthesized arguments and array literals span without still clearest sign to reader"
+    },
+    {
+      "id": "structure--option-statements",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Option statements",
+      "text": "Option statements set rules for the whole program. This build knows two of them: Option Explicit controls whether a variable must be declared before it is used. It is On by default. With Option Explicit On an undeclared name is reported as WB2001. With Option Explicit Off an undeclared name becomes…",
+      "words": "double described in types checked what happens when integer or long result overflows so value wraps around overflow raises runtime error 6 detailed are operators and statement come other entry file comment blank line allowed that appears after code wb1026 any such strict wb1025 only take effect another project ignored manifest may also options chapter modules"
+    },
+    {
+      "id": "structure--the-entry-file",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "The entry file",
+      "text": "A program starts in one file, which is called the entry file. The rule for choosing it is fixed: The entry field of the project manifest wasbas.json, if the manifest sets one. Otherwise src/main.bas, if that file exists. Otherwise main.bas, if that file exists. Otherwise the only .bas file of the p…",
+      "words": "none these applies has no returns an empty path statements at top level run from first line to last unless end or stops them earlier subs and functions declared are available matter where they stand does not need procedure you may still wrap start sub call as chapter on procedures shows"
+    },
+    {
+      "id": "structure--ending-a-program",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Ending a program",
+      "text": "A program ends when the last statement of the entry file has run. End stops it at once, from any place in the program, including inside a procedure. It may be followed by an exit code, which is a number expression: The output shows only the text. The code 3 becomes the exit code of the process, and…",
+      "words": "script that started can read plain gives 0 stop part language parser accepts but this build generates no for does not pause follows with label between cannot checker reports as wb3002 warning after reachable again goto jumps to control flow"
+    },
+    {
+      "id": "structure--lines-that-are-not-supported",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Lines that are not supported",
+      "text": "GoSub, Return used with GoSub, and the On … GoTo and On … GoSub forms are not supported in this build of the default dialect. The parser reports each of them as WB4001. The same code applies to the QBasic dialect and to the keywords reserved for later versions, such as With, Module and Structure. T…",
+      "words": "control chapter flow gives working alternatives"
+    },
+    {
+      "id": "structure--summary",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A statement ends at the end of its line. Colons join statements on one line. Comments start with an apostrophe or the keyword REM. Block comments run from /' to '/. A line ends with an underscore to continue the statement on the next line. The metacommands '$DYNAMIC and '$STATIC do nothing, and '$D…",
+      "words": "$dialect qb is not supported option explicit checked must come before other entry file chosen by manifest src main bas only optional code stops program once stop generates no in this build gosub goto reserved words are reported as wb4001"
+    },
+    {
+      "id": "structure--common-mistakes",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "Most mistakes in the structure of a program are caught by the checker before the run starts. The examples below show the error codes you will meet. Each one is a small, complete program that fails.",
+      "words": ""
+    },
+    {
+      "id": "structure--exercises",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a program that prints Hello and World on one line, using a colon to join the two Print statements. Write a Print statement whose text is built from three string pieces joined with &, spread over three lines with underscores. Add a block comment that covers two lines above a Print statement, a…",
+      "words": "check still only output find mistake in this corrected version followed by option explicit off start ends end 2 explain sentence where exit code appears"
+    },
+    {
+      "id": "structure--solutions",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "structure--exercise-1",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "structure--exercise-2",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "structure--exercise-3",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "structure--exercise-4",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The option statement comes after a statement, so it is reported as WB1026. The fix moves it to the top.",
+      "words": ""
+    },
+    {
+      "id": "structure--exercise-5",
+      "chapter": "structure",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The text start is written to the output, and the process ends with exit code 2. The output block cannot show the exit code.",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",
