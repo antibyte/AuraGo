@@ -1,0 +1,209 @@
+<article class="wbm-chapter" data-chapter="compile-errors" data-part="appendix">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Appendix A</p><h1 id="compile-errors">Compile errors</h1><p class="wbm-chapter-summary">Every WB diagnostic with its message, a program that causes it, and the fix.</p></header>
+<p>Before a program runs, WasBas checks all of it. Each problem the check finds is a <em>diagnostic</em>. This appendix lists
+every diagnostic by its code. Each entry explains the cause, shows a short program that triggers the diagnostic, and
+shows the corrected program. A few codes cannot come from an ordinary program, such as the internal errors; their
+entries say when they appear.</p>
+<h2 id="compile-errors--reading-a-diagnostic">Reading a diagnostic</h2>
+<p>A diagnostic has a position, a severity, a code and a message. The WasBas IDE shows diagnostics in its problems list.
+In text form, the error from the <code>Exit For</code> example in <a class="wbm-xref" href="#loops" data-anchor="loops">Chapter 7</a> reads:</p>
+<pre class="wbm-text">main.bas:5:19: error WB1020: 'Exit For' is not inside a For block</pre>
+<p>From left to right:</p>
+<ul>
+<li><code>main.bas</code> is the file, and <code>5:19</code> the line and the column where the problem starts. Lines and columns count
+from 1.</li>
+<li><code>error</code> is the severity.</li>
+<li><code>WB1020</code> is the code. A code never changes from one version of WasBas to the next, so it always leads to the same
+entry in this appendix.</li>
+<li>The rest is the message, with names from your program filled in. Each entry below shows the message as a template,
+in which a word in braces, such as <code>{kind}</code>, stands for the part that is filled in.</li>
+</ul>
+<p>In the IDE, the ? button next to a problem opens its entry here.</p>
+<h2 id="compile-errors--severities">Severities</h2>
+<p>Every code has a fixed severity:</p>
+<ul>
+<li><strong>Error.</strong> The program cannot run until you fix the problem. Most codes are errors.</li>
+<li><strong>Warning.</strong> The program compiles and runs, but part of it probably does not do what you meant. Examples are a
+variable that is never used, or a value that is rounded although you did not ask for it. Most warnings point at a
+real mistake, so fix them too.</li>
+</ul>
+<h2 id="compile-errors--code-ranges">Code ranges</h2>
+<p>The number of a code tells you which part of the check found the problem:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Codes</th>
+<th>Found while</th>
+<th>Typical problems</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WB1001–WB1032</td>
+<td>reading the program text</td>
+<td>invalid characters and literals, blocks without their end, <code>Exit</code> or <code>Continue</code> outside their block</td>
+</tr>
+<tr>
+<td>WB2001–WB2016</td>
+<td>resolving names</td>
+<td>undeclared or duplicate names, labels, the wrong number of arguments</td>
+</tr>
+<tr>
+<td>WB2101–WB2132</td>
+<td>checking types</td>
+<td>type mismatches, operators, conversions, arrays, constants, <code>For</code> and <code>For Each</code> loops</td>
+</tr>
+<tr>
+<td>WB2201–WB2221</td>
+<td>checking classes</td>
+<td>inheritance, interfaces, constructors, operators, enums, properties, lambdas, type arguments</td>
+</tr>
+<tr>
+<td>WB2301</td>
+<td>expanding generics</td>
+<td>an error inside one use of a generic class or function</td>
+</tr>
+<tr>
+<td>WB2401–WB2404</td>
+<td>checking exceptions</td>
+<td><code>Throw</code>, <code>Catch</code>, and jumps into or out of <code>Try</code> blocks</td>
+</tr>
+<tr>
+<td>WB3001–WB3204</td>
+<td>looking for likely mistakes</td>
+<td>the warnings: unused variables, unreachable code, implicit rounding, <code>ByRef</code> aliasing</td>
+</tr>
+<tr>
+<td>WB4001–WB4003</td>
+<td>checking the language level</td>
+<td>features this version of WasBas does not support, the structure of modules</td>
+</tr>
+<tr>
+<td>WB5001–WB5009</td>
+<td>checking limits</td>
+<td>nesting depth, source size, program size, compile time</td>
+</tr>
+<tr>
+<td>WB6002–WB6005</td>
+<td>loading the project</td>
+<td>the <code>wasbas.json</code> file, the entry file, missing modules; WB6003 is a warning</td>
+</tr>
+<tr>
+<td>WB9001–WB9003</td>
+<td>inside the compiler</td>
+<td>a bug in WasBas; please report it together with the program that caused it</td>
+</tr>
+</tbody>
+</table></div>
+<section class="wbm-entry" data-anchor="wb-1020">
+<h2 id="wb-1020">WB1020</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB1020</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">'Exit <var>kind</var>' is not inside a <var>kind</var> block</p>
+</div>
+<h4 id="wb-1020--cause">Cause</h4>
+<p>An <code>Exit</code> statement names a block that does not surround it. Each kind of <code>Exit</code> belongs inside its own block:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Statement</th>
+<th>Must stand inside</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Exit For</code></td>
+<td>a <code>For</code> or <code>For Each</code> loop</td>
+</tr>
+<tr>
+<td><code>Exit Do</code></td>
+<td>a <code>Do</code> loop</td>
+</tr>
+<tr>
+<td><code>Exit While</code></td>
+<td>a <code>While</code> loop</td>
+</tr>
+<tr>
+<td><code>Exit Sub</code></td>
+<td>a <code>Sub</code></td>
+</tr>
+<tr>
+<td><code>Exit Function</code></td>
+<td>a <code>Function</code></td>
+</tr>
+<tr>
+<td><code>Exit Select</code></td>
+<td>a <code>Select Case</code> block</td>
+</tr>
+<tr>
+<td><code>Exit Try</code></td>
+<td>a <code>Try</code> block</td>
+</tr>
+</tbody>
+</table></div>
+<p>The block may be several levels out: <code>Exit For</code> inside a <code>Do</code> loop that stands inside a <code>For</code> loop leaves the <code>For</code>
+loop. The error usually follows an edit: a loop changed its kind, a <code>Sub</code> became a <code>Function</code>, or the <code>Exit</code> moved out
+of its block. Here a <code>Sub</code> became a <code>Function</code> and kept its <code>Exit Sub</code>:</p>
+<figure class="wbm-example" data-example="compile-errors-1" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Sub became a Function, but it still leaves with Exit Sub</span>
+<span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> n <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Half(<span class="hl-num">10</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a>.</p>
+</figure>
+<h4 id="wb-1020--fix">Fix</h4>
+<p>Name the block that the statement stands in. A <code>Function</code> can be left with <code>Exit Function</code>, but <code>Return</code> with a
+value is usually clearer, because it states the result:</p>
+<figure class="wbm-example" data-example="compile-errors-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Return leaves the Function with a value</span>
+<span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> n <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Return</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Half(<span class="hl-num">10</span>)</code></pre>
+<pre class="wbm-output"> 5</pre>
+</figure>
+</section>
+<section class="wbm-entry" data-anchor="wb-1021">
+<h2 id="wb-1021">WB1021</h2>
+<div class="wbm-diag">
+<p><code class="wbm-code-badge">WB1021</code> <span class="wbm-severity">Error</span></p>
+<p class="wbm-template">'Continue <var>kind</var>' is not inside a <var>kind</var> loop</p>
+</div>
+<h4 id="wb-1021--cause">Cause</h4>
+<p>A <code>Continue</code> statement names a kind of loop that does not surround it. <code>Continue For</code> belongs inside a <code>For</code> or
+<code>For Each</code> loop, <code>Continue Do</code> inside a <code>Do</code> loop, and <code>Continue While</code> inside a <code>While</code> loop. The loop may be several
+levels out; <code>Continue</code> then goes on with the next pass of that loop. Only loops can be continued: <code>Continue</code> followed
+by any other word, such as <code>Continue Sub</code>, is error WB1010 instead.</p>
+<figure class="wbm-example" data-example="compile-errors-3" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The loop is a While loop, so Continue For has no loop to continue</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">10</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Continue</span> <span class="hl-kw">For</span>
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Wend</span>
+<span class="hl-kw">Print</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-1021" data-anchor="wb-1021">WB1021</a>.</p>
+</figure>
+<h4 id="wb-1021--fix">Fix</h4>
+<p>Name the kind of loop that the statement stands in:</p>
+<figure class="wbm-example" data-example="compile-errors-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Continue While goes back to the test of the While loop</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">While</span> n <span class="hl-op">&lt;</span> <span class="hl-num">10</span>
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Continue</span> <span class="hl-kw">While</span>
+    <span class="hl-kw">Print</span> n;
+<span class="hl-kw">Wend</span>
+<span class="hl-kw">Print</span></code></pre>
+<pre class="wbm-output"> 1 3 5 7 9</pre>
+</figure>
+</section>
+</article>

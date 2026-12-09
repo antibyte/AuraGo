@@ -1,6 +1,134 @@
 {
   "version": 1,
   "anchors": {
+    "loops": {
+      "chapter": "loops",
+      "title": "Repeating things"
+    },
+    "loops--why-loops": {
+      "chapter": "loops",
+      "title": "Why loops"
+    },
+    "loops--for-next": {
+      "chapter": "loops",
+      "title": "For … Next"
+    },
+    "loops--counting-up": {
+      "chapter": "loops",
+      "title": "Counting up"
+    },
+    "loops--step-sizes": {
+      "chapter": "loops",
+      "title": "Step sizes"
+    },
+    "loops--counting-down": {
+      "chapter": "loops",
+      "title": "Counting down"
+    },
+    "loops--the-counter-after-the-loop": {
+      "chapter": "loops",
+      "title": "The counter after the loop"
+    },
+    "loops--changing-the-bounds-inside-the-loop": {
+      "chapter": "loops",
+      "title": "Changing the bounds inside the loop"
+    },
+    "loops--while-wend": {
+      "chapter": "loops",
+      "title": "While … Wend"
+    },
+    "loops--reading-until-a-stop-value": {
+      "chapter": "loops",
+      "title": "Reading until a stop value"
+    },
+    "loops--do-loop": {
+      "chapter": "loops",
+      "title": "Do … Loop"
+    },
+    "loops--testing-at-the-top": {
+      "chapter": "loops",
+      "title": "Testing at the top"
+    },
+    "loops--testing-at-the-bottom": {
+      "chapter": "loops",
+      "title": "Testing at the bottom"
+    },
+    "loops--the-endless-do-loop": {
+      "chapter": "loops",
+      "title": "The endless Do … Loop"
+    },
+    "loops--choosing-the-right-loop": {
+      "chapter": "loops",
+      "title": "Choosing the right loop"
+    },
+    "loops--leaving-early-and-skipping-ahead": {
+      "chapter": "loops",
+      "title": "Leaving early and skipping ahead"
+    },
+    "loops--exit": {
+      "chapter": "loops",
+      "title": "Exit"
+    },
+    "loops--continue": {
+      "chapter": "loops",
+      "title": "Continue"
+    },
+    "loops--nested-loops": {
+      "chapter": "loops",
+      "title": "Nested loops"
+    },
+    "loops--loops-that-draw": {
+      "chapter": "loops",
+      "title": "Loops that draw"
+    },
+    "loops--common-mistakes": {
+      "chapter": "loops",
+      "title": "Common mistakes"
+    },
+    "loops--the-loop-that-never-ends": {
+      "chapter": "loops",
+      "title": "The loop that never ends"
+    },
+    "loops--off-by-one": {
+      "chapter": "loops",
+      "title": "Off by one"
+    },
+    "loops--exit-outside-its-loop": {
+      "chapter": "loops",
+      "title": "Exit outside its loop"
+    },
+    "loops--summary": {
+      "chapter": "loops",
+      "title": "Summary"
+    },
+    "loops--exercises": {
+      "chapter": "loops",
+      "title": "Exercises"
+    },
+    "loops--solutions": {
+      "chapter": "loops",
+      "title": "Solutions"
+    },
+    "loops--exercise-1": {
+      "chapter": "loops",
+      "title": "Exercise 1"
+    },
+    "loops--exercise-2": {
+      "chapter": "loops",
+      "title": "Exercise 2"
+    },
+    "loops--exercise-3": {
+      "chapter": "loops",
+      "title": "Exercise 3"
+    },
+    "loops--exercise-4": {
+      "chapter": "loops",
+      "title": "Exercise 4"
+    },
+    "loops--exercise-5": {
+      "chapter": "loops",
+      "title": "Exercise 5"
+    },
     "fixture": {
       "chapter": "fixture",
       "title": "Fixture"
@@ -60,9 +188,278 @@
     "rt-9--cause": {
       "chapter": "fixture",
       "title": "Cause"
+    },
+    "reference-f": {
+      "chapter": "reference-f",
+      "title": "False to Function"
+    },
+    "ref-false": {
+      "chapter": "reference-f",
+      "title": "False"
+    },
+    "ref-false--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-false--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-false--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-finally": {
+      "chapter": "reference-f",
+      "title": "Finally"
+    },
+    "ref-finally--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-finally--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-finally--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-finally--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-finally--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-fix": {
+      "chapter": "reference-f",
+      "title": "Fix"
+    },
+    "ref-fix--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-fix--returns": {
+      "chapter": "reference-f",
+      "title": "Returns"
+    },
+    "ref-fix--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-fix--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-fix--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-fix--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-fixedstep": {
+      "chapter": "reference-f",
+      "title": "FixedStep"
+    },
+    "ref-fixedstep--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-fixedstep--returns": {
+      "chapter": "reference-f",
+      "title": "Returns"
+    },
+    "ref-fixedstep--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-fixedstep--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-fixedstep--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-fixedstep--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-flip": {
+      "chapter": "reference-f",
+      "title": "Flip"
+    },
+    "ref-flip--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-flip--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-flip--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-flip--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-for": {
+      "chapter": "reference-f",
+      "title": "For … Next"
+    },
+    "ref-for--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-for--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-for--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-for--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-for--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-freeimage": {
+      "chapter": "reference-f",
+      "title": "FreeImage"
+    },
+    "ref-freeimage--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-freeimage--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-freeimage--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-freeimage--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-freeimage--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-freesound": {
+      "chapter": "reference-f",
+      "title": "FreeSound"
+    },
+    "ref-freesound--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-freesound--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-freesound--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-freesound--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-freesound--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "ref-function": {
+      "chapter": "reference-f",
+      "title": "Function"
+    },
+    "ref-function--parameters": {
+      "chapter": "reference-f",
+      "title": "Parameters"
+    },
+    "ref-function--returns": {
+      "chapter": "reference-f",
+      "title": "Returns"
+    },
+    "ref-function--errors": {
+      "chapter": "reference-f",
+      "title": "Errors"
+    },
+    "ref-function--remarks": {
+      "chapter": "reference-f",
+      "title": "Remarks"
+    },
+    "ref-function--example": {
+      "chapter": "reference-f",
+      "title": "Example"
+    },
+    "ref-function--see-also": {
+      "chapter": "reference-f",
+      "title": "See also"
+    },
+    "compile-errors": {
+      "chapter": "compile-errors",
+      "title": "Compile errors"
+    },
+    "compile-errors--reading-a-diagnostic": {
+      "chapter": "compile-errors",
+      "title": "Reading a diagnostic"
+    },
+    "compile-errors--severities": {
+      "chapter": "compile-errors",
+      "title": "Severities"
+    },
+    "compile-errors--code-ranges": {
+      "chapter": "compile-errors",
+      "title": "Code ranges"
+    },
+    "wb-1020": {
+      "chapter": "compile-errors",
+      "title": "WB1020"
+    },
+    "wb-1020--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1020--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
+    },
+    "wb-1021": {
+      "chapter": "compile-errors",
+      "title": "WB1021"
+    },
+    "wb-1021--cause": {
+      "chapter": "compile-errors",
+      "title": "Cause"
+    },
+    "wb-1021--fix": {
+      "chapter": "compile-errors",
+      "title": "Fix"
     }
   },
   "names": {
+    "false": "ref-false",
+    "finally": "ref-finally",
+    "fix": "ref-fix",
+    "fixedstep": "ref-fixedstep",
+    "flip": "ref-flip",
+    "for": "ref-for",
+    "freeimage": "ref-freeimage",
+    "freesound": "ref-freesound",
+    "function": "ref-function",
     "input": "ref-input",
     "len": "ref-len",
     "line input": "ref-input",
@@ -70,6 +467,8 @@
     "list": "cls-list",
     "list.add": "cls-list-add",
     "rt9": "rt-9",
+    "wb1020": "wb-1020",
+    "wb1021": "wb-1021",
     "wb2207": "wb-2207"
   }
 }

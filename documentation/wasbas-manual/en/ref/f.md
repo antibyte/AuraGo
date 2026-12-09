@@ -1,0 +1,463 @@
+---
+id: reference-f
+title: False to Function
+summary: The keywords and builtins from False to Function, with their forms, rules and examples.
+---
+
+This part of the reference covers every keyword and builtin whose name starts with F. Each entry gives the form, the
+rules and an example.
+
+## False {#ref-false}
+
+*Keyword*
+
+```syntax
+False
+```
+
+The `Boolean` value for "no". Every comparison that does not hold gives `False`, and every new `Boolean` variable
+starts as `False`.
+
+#### Remarks
+- Converted to a number, `False` is 0 and `True` is -1. In a condition, 0 counts as false and any other number as
+  true.
+- `Print` and the `&` operator write `False` as the word False, without a leading space.
+- `Not False` is `True`.
+
+#### Example
+```basic
+' A comparison gives True or False; as a number False is 0
+Dim done As Boolean
+Print "a new Boolean starts as " & done
+done = 3 > 5
+Print "3 > 5 is " & done
+Print "as a number:"; CInt(False)
+Print "Not False is " & (Not False)
+```
+```output
+a new Boolean starts as False
+3 > 5 is False
+as a number: 0
+Not False is True
+```
+
+> [!QBASIC]
+> QBasic has no `Boolean` type and no `False` keyword; its programs often declare `CONST FALSE = 0`. WasBas keeps
+> the QBasic numbers: converted to a number, `False` is 0 and `True` is -1, as in Visual Basic.
+
+#### See also
+`True` · `Not` · `Boolean` · `CInt`
+
+## Finally {#ref-finally}
+
+*Keyword*
+
+```syntax
+Try
+    *statements*
+[*catch clauses*]
+Finally
+    *final statements*
+End Try
+```
+
+Starts the last clause of a `Try` block. The *final statements* run on every way out of the block: after the
+*statements* finish, after a `Catch` clause has handled an error, and when `Exit`, `Continue`, `Return` or an
+unhandled error leaves the block early.
+
+#### Parameters
+- *statements* — the code that may fail.
+- *catch clauses* — zero or more `Catch` clauses that handle errors.
+- *final statements* — code that must run in every case, such as putting back a setting that the *statements*
+  changed.
+
+#### Errors
+- A `Try` block needs at least one `Catch` clause or a `Finally` clause; without both it is compile error WB1013.
+- `Finally` must be the last clause. A `Catch` after it is compile error WB1031.
+- `Return`, and an `Exit` or `Continue` that would leave the *final statements*, are compile error WB2404.
+
+#### Remarks
+- When no `Catch` clause of the block handles an error, the *final statements* run first. Then the error continues
+  to the next `Try` outside, or ends the program.
+- `Exit Try` in the *statements* or in a `Catch` clause jumps to `Finally`.
+- A `Try` block may have a `Finally` clause and no `Catch` clause at all. Use this form for cleanup that must happen
+  while the error itself is handled further out.
+
+#### Example
+```basic
+' Finally runs whether the division works or fails
+Dim divisor As Integer
+For divisor = 2 To 0 Step -2
+    Try
+        Print "12 \ " & divisor & " = " & (12 \ divisor)
+    Catch e As RuntimeError
+        Print "error " & e.Number & ": " & e.Message
+    Finally
+        Print "done with " & divisor
+    End Try
+Next
+```
+```output
+12 \ 2 = 6
+done with 2
+error 11: Division by zero
+done with 0
+```
+
+> [!QBASIC]
+> QBasic has no `Try` statement. `Try`, `Catch` and `Finally` work as in Visual Basic .NET.
+
+#### See also
+`Try` · `Catch` · `Throw`
+
+## Fix {#ref-fix}
+
+{{signatures Fix}}
+
+Removes the fractional part of a number, so the result moves toward zero: `Fix(2.7)` is 2 and `Fix(-2.7)` is -2.
+
+#### Parameters
+- *x* — the number to cut.
+
+#### Returns
+A number of the same type as *x*. `Fix(2.7)` is the `Double` value 2, and `Fix(7)` is the `Integer` 7.
+
+#### Errors
+None.
+
+#### Remarks
+- For positive numbers `Fix` and `Int` agree. For negative numbers `Fix` moves toward zero and `Int` moves down:
+  `Fix(-2.7)` is -2, `Int(-2.7)` is -3.
+- To store the result in an `Integer` variable, convert it with `CInt(Fix(x))`. Assigning a `Double` to an
+  `Integer` directly rounds to the nearest whole number and gives warning WB3101.
+
+#### Example
+```basic
+' Fix drops the fraction; Int rounds down
+Print "Fix(3.7) = " & Fix(3.7)
+Print "Fix(-3.7) = " & Fix(-3.7)
+Print "Int(-3.7) = " & Int(-3.7)
+```
+```output
+Fix(3.7) = 3
+Fix(-3.7) = -3
+Int(-3.7) = -4
+```
+
+> [!QBASIC]
+> `FIX` in QBasic and `Fix` in Visual Basic behave the same way.
+
+#### See also
+`Int` · `CInt` · `Abs`
+
+## FixedStep {#ref-fixedstep}
+
+{{signatures FixedStep}}
+
+Returns `True` while enough frame time is saved up for one more update of *step* seconds, and uses up that time.
+Placed in a `Do While FixedStep(step) … Loop`, it runs a game's updates at a fixed rate, however fast or slow the
+display is.
+
+#### Parameters
+- *step* — the length of one update in seconds, such as `1 / 60`.
+
+#### Returns
+A `Boolean`.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *step* is 0, negative or not a finite number.
+
+#### Remarks
+- WasBas keeps an account of frame time. Each [[Flip]] adds the time the frame took, and each call that returns
+  `True` takes *step* seconds out. The account never holds more than 0.25 seconds, so after a long pause, such as a
+  hidden browser tab, the game does not race through hundreds of updates.
+- Before the first `Flip` the account is empty, so a game's first frame runs no update.
+- On a fast display the loop runs in only some frames, on a slow one several times per frame. Either way the game
+  moves at the same speed.
+- A run without a display, such as the handbook's checks, counts every frame as exactly 1/60 second.
+
+#### Example
+```basic
+' Thirty frames, with updates at 120 steps per second
+Dim frame As Integer
+Dim updates As Integer
+For frame = 1 To 30
+    Do While FixedStep(1 / 120)
+        updates += 1
+    Loop
+    Flip
+Next
+Print "updates: " & updates
+```
+```output
+updates: 58
+```
+
+Each frame saves 1/60 second, enough for two steps of 1/120 second. The first frame has nothing saved yet, so only the
+29 frames after it run two updates each. On a real display the count follows the time that really passed.
+
+#### See also
+[[Flip]] · `DeltaTime` · `SetFPS` · `Millisecs`
+
+## Flip {#ref-flip}
+
+{{signatures Flip}}
+
+Shows the frame drawn so far and waits until it is time for the next one.
+
+#### Errors
+None.
+
+#### Remarks
+- Drawing commands paint a frame that nobody sees yet. `Flip` puts that frame on the screen, then waits for the
+  display's next refresh, or longer when `SetFPS` limits the frame rate.
+- A game loop calls `Flip` once per pass, after the whole frame is drawn: clear the screen, draw everything, `Flip`.
+- Until a program calls `Flip` for the first time, WasBas shows its drawing without one, so a still picture needs no
+  `Flip`. Once a program has called `Flip`, the screen changes only at `Flip`.
+- Each `Flip` adds the frame's duration to the time that `DeltaTime` and [[FixedStep]] read. A run without a
+  display, such as the handbook's checks, counts every frame as 1/60 second.
+
+#### Example
+```basic graphics frames=30 title="A growing circle"
+' Each pass draws one frame, and Flip shows it
+Screen 320, 180
+Dim frame As Integer
+For frame = 1 To 30
+    Cls RGB(16, 24, 48)
+    Circle 160, 90, frame * 2, RGB(255, 200, 0)
+    Flip
+Next
+```
+
+The picture shows frame 30, the last one.
+
+> [!QBASIC]
+> QBasic has no `Flip`. Smooth animation there needs a second screen page and `PCOPY`; in WasBas, `Flip` does that
+> work.
+
+#### See also
+[[FixedStep]] · `Cls` · `SetFPS` · `DeltaTime`
+
+## For … Next {#ref-for}
+
+*Statement*
+
+```syntax
+For *counter* = *start* To *end* [Step *step*]
+    *statements*
+Next [*counter*]
+
+For Each *item* [As *type*] In *source*
+    *statements*
+Next [*item*]
+```
+
+Repeats statements with a counter that runs through a range of numbers. As `For Each`, it repeats them once for every
+element of an array or a collection.
+
+#### Parameters
+- *counter* — a numeric variable, declared before the loop. It cannot be an array element or a field, and `For`
+  cannot declare it.
+- *start*, *end* — the first value and the limit, converted to the type of *counter*.
+- *step* — the amount added after each pass, 1 when omitted. It may be negative, and with a `Single` or `Double`
+  counter it may be fractional.
+- *item* — the element variable of `For Each`. Without `As`, a name that is not declared yet becomes a new variable
+  of the element type, which exists only inside the loop.
+- *type* — the type of a new *item* variable. Each element is converted to it.
+- *source* — an array of any rank, an array literal such as `{1, 2, 3}`, a `List`, or a class or TYPE with an
+  `Integer` `Count` and a Default `Item` property.
+
+#### Errors
+- Compile error WB2115 when *counter* is not a numeric variable.
+- Compile error WB1015 when the name after `Next` differs from the counter.
+- Compile error WB2129 when `For Each` gets a *source* it cannot walk.
+- Compile error WB1027 when a `For` loop starts inside a single-line `If`.
+- With `Option Checked`, a counter that overflows its type raises runtime error 6 (Overflow).
+
+#### Remarks
+- *start*, *end* and *step* are evaluated once, before the first pass. Changing a variable used in them does not
+  change the loop.
+- The counter is tested before every pass. With a step of 0 or more the loop runs while *counter* is at most *end*;
+  with a negative step, while it is at least *end*. A loop whose *start* is already past *end* runs zero times.
+- After the loop ends on its own, the counter holds the first value that failed the test. After `Exit For`, it keeps
+  its current value.
+- The step is added to whatever the counter holds at `Next`, so assigning to the counter inside the body changes the
+  passes that follow.
+- `Step 0` never moves the counter: the loop runs forever unless *start* is past *end*.
+- `Exit For` leaves the innermost `For` or `For Each` loop, and `Continue For` goes on with its next value.
+- `For Each` walks arrays in storage order, row by row. For a collection it reads `Count` once, before the first
+  pass.
+
+#### Example
+```basic
+' For counts with a number; For Each visits the items of an array
+Dim i As Integer
+For i = 10 To 0 Step -5
+    Print i;
+Next i
+Print
+Dim planets() As String = {"Mercury", "Venus", "Earth"}
+For Each planet In planets
+    Print planet & " has " & Len(planet) & " letters"
+Next
+```
+```output
+ 10 5 0
+Mercury has 7 letters
+Venus has 5 letters
+Earth has 5 letters
+```
+
+> [!QBASIC]
+> - QBasic's `NEXT j, i` closes two loops at once; WasBas needs one `Next` per `For`.
+> - Visual Basic .NET can declare the counter in the loop, as in `For i As Integer = 1 To 10`. In WasBas, declare it
+>   with `Dim` first. `For Each` does accept `As`.
+> - As in QBasic, the end value and the step are evaluated only once.
+
+#### See also
+[[loops|Chapter 7: Repeating things]] · `Do` · `While` · `Exit` · `Continue`
+
+## FreeImage {#ref-freeimage}
+
+{{signatures FreeImage}}
+
+Frees an image and the memory it uses. Its handle becomes invalid.
+
+#### Parameters
+- *img* — a handle that `CreateImage` or `LoadImage` returned.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *img* is not the handle of a live image: 0, a number that was never
+returned, or an image that is already freed. Every later use of a freed handle raises the same error.
+
+#### Remarks
+- A program can hold at most 1024 images at the same time. Creating one more raises runtime error 7 (Out of memory).
+  Free the images you no longer need, for example the images of a finished level.
+- WasBas does not reuse handle numbers. Every new image gets the next number, even after `FreeImage`.
+- All images are freed when the program ends.
+
+#### Example
+```basic
+' Each pass makes a scratch image, measures it and frees it again
+Dim n As Integer
+Dim img As Integer
+For n = 1 To 3
+    img = CreateImage(16 * n, 16)
+    Print "image"; img; " is"; ImageWidth(img); " pixels wide"
+    FreeImage img
+Next
+```
+```output
+image 1 is 16 pixels wide
+image 2 is 32 pixels wide
+image 3 is 48 pixels wide
+```
+
+#### See also
+[[FreeSound]] · `CreateImage` · `LoadImage` · `ImageWidth`
+
+## FreeSound {#ref-freesound}
+
+{{signatures FreeSound}}
+
+Stops every voice of a sound and frees it. Its handle becomes invalid.
+
+#### Parameters
+- *snd* — a handle that `LoadSound` returned.
+
+#### Errors
+Runtime error 5 (Illegal function call) when *snd* is not the handle of a live sound: 0, a number that was never
+returned, or a sound that is already freed.
+
+#### Remarks
+- Freeing a sound that is playing stops it at once.
+- Tones queued with `Sound` and `Beep` are not loaded sounds and need no `FreeSound`.
+- Free the sound effects that the program no longer needs, for example when a level with its own sounds ends.
+
+#### Example
+```basic no-run
+' Play an effect, give it a second to sound, then free it
+Dim splash As Integer = LoadSound("assets/splash.wav")
+PlaySound splash
+Sleep 1000
+FreeSound splash
+Print "splash freed"
+```
+
+The program needs a sound file `assets/splash.wav` in its project, so the handbook does not run it. `FreeSound`
+stops the sound, which is why the program waits a second before it frees it.
+
+#### See also
+[[FreeImage]] · `LoadSound` · `PlaySound` · `StopSound`
+
+## Function {#ref-function}
+
+*Statement*
+
+```syntax
+[{Public | Private}] Function *name*[(Of *T*, ...)]([*parameter*, ...]) As *type*
+    *statements*
+End Function
+```
+
+Declares a procedure that computes a value and returns it to the caller.
+
+#### Parameters
+- *name* — the name of the function. Inside the body, the bare name also stands for the result: assigning to it sets
+  the value the function returns.
+- *T* — the type parameters of a generic function.
+- *parameter* — `[Optional] [ByVal | ByRef] name[()] As type [= default]`. Parameters are `ByVal` unless marked
+  `ByRef`, and an `Optional` parameter needs a constant default.
+- *type* — the type of the result.
+
+#### Returns
+The value given to `Return`, or the last value assigned to the function's name. Without either, the default value of
+*type*: 0, the empty string, `False` or `Nothing`.
+
+#### Errors
+- Compile error WB2009 when `As` *type* is missing.
+- Compile error WB1023 when a `Return` inside the function has no value.
+- Warning WB3003 when a path through the body can end without a result.
+- Runtime error 28 (Out of stack space) when a function calls itself too deeply.
+
+#### Remarks
+- Call a function inside an expression, with parentheses: `y = Square(4)`. Arguments match the parameters by
+  position or by name, as in `Area(width:=3, height:=4)`.
+- `Return` *value* ends the function at once with that value. `Exit Function` ends it with the value assigned so far.
+- A function can stand anywhere in the file, and it runs only when it is called. It may call itself.
+- Several functions may share a name when their parameter types differ. WasBas picks the right one when it compiles
+  the call.
+- In a module other than the main file, `Public Function` makes the function visible to other modules. Inside a
+  `Class` or `TYPE`, a function is a method.
+- `Function(x) x * 2`, with no name, is a lambda: a function written inside an expression.
+
+#### Example
+```basic
+' Two functions: one returns with Return, one assigns to its name
+Function Square(n As Integer) As Integer
+    Return n * n
+End Function
+
+Function Average(a As Double, b As Double) As Double
+    Average = (a + b) / 2
+End Function
+
+Dim i As Integer
+For i = 1 To 4
+    Print Square(i);
+Next
+Print
+Print "average: " & Average(3, 4)
+```
+```output
+ 1 4 9 16
+average: 3.5
+```
+
+> [!QBASIC]
+> QBasic marks the result type of a `FUNCTION` with a suffix, as in `FUNCTION Half! (x!)`, and has no `Return` with
+> a value; a function there assigns to its own name, which WasBas accepts too. `As` *type* and `Return` *value* work
+> as in Visual Basic .NET.
+
+#### See also
+`Sub` · `Return` · `Exit` · `Optional` · `ByRef`

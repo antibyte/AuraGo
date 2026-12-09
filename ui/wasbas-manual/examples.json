@@ -2,6 +2,636 @@
   "version": 1,
   "examples": [
     {
+      "id": "loops-1",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 16,
+      "title": "Five greetings, the long way",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One Print statement for every guest\nPrint \"Welcome, guest 1\"\nPrint \"Welcome, guest 2\"\nPrint \"Welcome, guest 3\"\nPrint \"Welcome, guest 4\"\nPrint \"Welcome, guest 5\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "Welcome, guest 1\nWelcome, guest 2\nWelcome, guest 3\nWelcome, guest 4\nWelcome, guest 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-2",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 35,
+      "title": "Five greetings with a loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The Print statement is written once and runs five times\nDim guest As Integer\nFor guest = 1 To 5\n    Print \"Welcome, guest \" & guest\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "Welcome, guest 1\nWelcome, guest 2\nWelcome, guest 3\nWelcome, guest 4\nWelcome, guest 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-3",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 81,
+      "title": "Adding up 1 to 10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Add the whole numbers from 1 to 10\nDim n As Integer\nDim total As Integer\nFor n = 1 To 10\n    total = total + n\nNext\nPrint \"1 + 2 + ... + 10 = \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "1 + 2 + ... + 10 = 55\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-4",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 105,
+      "title": "Counting in fives",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count from 0 to 20 in steps of 5\nDim n As Integer\nFor n = 0 To 20 Step 5\n    Print n;\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 0 5 10 15 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-5",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 125,
+      "title": "Quarter steps",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Double counter moves in steps of 0.25\nDim x As Double\nFor x = 0 To 1 Step 0.25\n    Print x;\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 0 0.25 0.5 0.75 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-6",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 146,
+      "title": "Countdown",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count down from 5 to 1\nDim seconds As Integer\nFor seconds = 5 To 1 Step -1\n    Print seconds & \"...\"\nNext\nPrint \"Liftoff.\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "5...\n4...\n3...\n2...\n1...\nLiftoff.\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-7",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 166,
+      "title": "A loop that runs zero times",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Counting up from 5 to 1 ends before the first pass\nDim seconds As Integer\nDim passes As Integer\nFor seconds = 5 To 1\n    passes += 1\nNext\nPrint \"passes: \" & passes\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "passes: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-8",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 183,
+      "title": "The counter after Next",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' After the loop the counter is one step past the end\nDim i As Integer\nFor i = 1 To 3\n    Print \"inside: \" & i\nNext\nPrint \"after: \" & i\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "inside: 1\ninside: 2\ninside: 3\nafter: 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-9",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 206,
+      "title": "The end value is read once",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Raising last inside the loop does not make the loop longer\nDim i As Integer\nDim last As Integer = 3\nFor i = 1 To last\n    Print i;\n    last = 10\nNext\nPrint\nPrint \"last is now \" & last\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 1 2 3\nlast is now 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-10",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 225,
+      "title": "Changing the counter",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Setting the counter to 8 skips the values in between\nDim i As Integer\nFor i = 1 To 10\n    Print i;\n    If i = 3 Then i = 8\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 1 2 3 9 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-11",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 255,
+      "title": "Doubling until past 1000",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' How many doublings take 1 past 1000?\nDim n As Integer = 1\nDim steps As Integer\nWhile n <= 1000\n    n *= 2\n    steps += 1\nWend\nPrint \"after \" & steps & \" doublings n is \" & n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "after 10 doublings n is 1024\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-12",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 277,
+      "title": "Adding numbers until 0",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Add up numbers; the value 0 ends the input\nDim value As Integer\nDim total As Integer\nInput \"Number (0 to stop)\"; value\nWhile value <> 0\n    total += value\n    Input \"Number (0 to stop)\"; value\nWend\nPrint \"Total: \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "12\n7\n30\n0",
+      "keys": "",
+      "frames": 0,
+      "output": "Number (0 to stop)? 12\nNumber (0 to stop)? 7\nNumber (0 to stop)? 30\nNumber (0 to stop)? 0\nTotal: 49\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-13",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 316,
+      "title": "Halving",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Halve a size until it drops below 1\nDim size As Double = 100\nDo While size >= 1\n    Print size;\n    size /= 2\nLoop\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 100 50 25 12.5 6.25 3.125 1.5625\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-14",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 332,
+      "title": "Years until the savings double",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Grow 100 by 10 percent a year until it reaches 200\nDim money As Double = 100\nDim years As Integer\nDo Until money >= 200\n    money *= 1.1\n    years += 1\nLoop\nPrint \"years: \" & years\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "years: 8\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-15",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 357,
+      "title": "Adding numbers, asking once",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The test at the bottom lets the Input statement appear once\nDim value As Integer\nDim total As Integer\nDo\n    Input \"Number (0 to stop)\"; value\n    total += value\nLoop Until value = 0\nPrint \"Total: \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "12\n7\n30\n0",
+      "keys": "",
+      "frames": 0,
+      "output": "Number (0 to stop)? 12\nNumber (0 to stop)? 7\nNumber (0 to stop)? 30\nNumber (0 to stop)? 0\nTotal: 49\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-16",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 389,
+      "title": "The first square above 200",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Try 1, 2, 3, ... until the square is larger than 200\nDim n As Integer\nDo\n    n += 1\n    If n * n > 200 Then Exit Do\nLoop\nPrint n & \" squared is \" & n * n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "15 squared is 225\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-17",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 431,
+      "title": "Searching with Exit For",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Find the smallest number that both 6 and 8 divide\nDim n As Integer\nFor n = 1 To 100\n    If n Mod 6 = 0 And n Mod 8 = 0 Then Exit For\nNext\nPrint \"found: \" & n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "found: 24\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-18",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 458,
+      "title": "Skipping with Continue For",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print 1 to 10, leaving out the multiples of 3\nDim n As Integer\nFor n = 1 To 10\n    If n Mod 3 = 0 Then Continue For\n    Print n;\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 1 2 4 5 7 8 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-19",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 485,
+      "title": "Multiplication table",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Rows 1 to 9, columns 1 to 9\nDim row As Integer\nDim col As Integer\nDim product As Integer\nFor row = 1 To 9\n    For col = 1 To 9\n        product = row * col\n        If product < 10 Then Print \" \";\n        Print product;\n    Next\n    Print\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "  1  2  3  4  5  6  7  8  9\n  2  4  6  8 10 12 14 16 18\n  3  6  9 12 15 18 21 24 27\n  4  8 12 16 20 24 28 32 36\n  5 10 15 20 25 30 35 40 45\n  6 12 18 24 30 36 42 48 54\n  7 14 21 28 35 42 49 56 63\n  8 16 24 32 40 48 56 64 72\n  9 18 27 36 45 54 63 72 81\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-20",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 516,
+      "title": "A triangle of stars",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Row 1 has one star, row 2 has two, and so on\nDim row As Integer\nDim star As Integer\nFor row = 1 To 5\n    For star = 1 To row\n        Print \"*\";\n    Next\n    Print\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "*\n**\n***\n****\n*****\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-21",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 549,
+      "title": "A row of circles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Eight circles, each further right, larger and warmer in color\nScreen 640, 360\nCls RGB(20, 24, 40)\nDim i As Integer\nFor i = 1 To 8\n    Circle i * 72 - 4, 180, 6 + i * 3, RGB(60 + i * 24, 140, 255 - i * 20)\nNext\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-e6579e092f2d1669.png"
+    },
+    {
+      "id": "loops-22",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 566,
+      "title": "A checkerboard",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two nested loops draw 8 rows of 8 squares\nScreen 640, 360\nCls RGB(40, 40, 40)\nDim row As Integer\nDim col As Integer\nFor row = 0 To 7\n    For col = 0 To 7\n        If (row + col) Mod 2 = 0 Then\n            Rect 160 + col * 40, 20 + row * 40, 40, 40, RGB(235, 220, 190)\n        Else\n            Rect 160 + col * 40, 20 + row * 40, 40, 40, RGB(120, 80, 50)\n        End If\n    Next\nNext\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-f258b7a918200cc3.png"
+    },
+    {
+      "id": "loops-23",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 592,
+      "title": "An endless loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: nothing in the body changes n\nDim n As Integer = 1\nDo While n <= 5\n    Print n\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-24",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 609,
+      "title": "Counting the passes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 0 To 10 and 1 To 10 differ by one pass\nDim i As Integer\nDim passes As Integer\nFor i = 0 To 10\n    passes += 1\nNext\nPrint \"0 To 10 runs \" & passes & \" times\"\npasses = 0\nFor i = 1 To 10\n    passes += 1\nNext\nPrint \"1 To 10 runs \" & passes & \" times\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "0 To 10 runs 11 times\n1 To 10 runs 10 times\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-25",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 636,
+      "title": "Exit For in a Do loop",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the loop is a Do loop, so Exit For has no loop to leave\nDim n As Integer\nDo\n    n += 1\n    If n = 5 Then Exit For\nLoop\nPrint n\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": null,
+      "error": "WB1020",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-26",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 680,
+      "title": "Solution 1: even numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The even numbers from 2 to 20\nDim n As Integer\nFor n = 2 To 20 Step 2\n    Print n;\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 2 4 6 8 10 12 14 16 18 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-27",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 696,
+      "title": "Solution 2: 10 factorial",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Multiply 1 * 2 * ... * 10\nDim n As Integer\nDim product As Integer = 1\nFor n = 1 To 10\n    product *= n\nNext\nPrint \"10 factorial = \" & product\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "10 factorial = 3628800\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-28",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 713,
+      "title": "Solution 3: powers of 2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The powers of 2 below 1000\nDim power As Integer = 1\nWhile power < 1000\n    Print power;\n    power *= 2\nWend\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 1 2 4 8 16 32 64 128 256 512\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-29",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 730,
+      "title": "Solution 4: stars counting down",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Five stars in the first row, one in the last\nDim row As Integer\nDim star As Integer\nFor row = 5 To 1 Step -1\n    For star = 1 To row\n        Print \"*\";\n    Next\n    Print\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "*****\n****\n***\n**\n*\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "loops-30",
+      "chapter": "loops",
+      "source": "en/07-loops.md",
+      "line": 754,
+      "title": "Solution 5: guessing game",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Guess the secret number; the loop ends at the right guess\nConst Secret = 37\nDim guess As Integer\nDim tries As Integer\nDo\n    Input \"Your guess\"; guess\n    tries += 1\n    If guess > Secret Then\n        Print \"Too high.\"\n    ElseIf guess < Secret Then\n        Print \"Too low.\"\n    End If\nLoop Until guess = Secret\nPrint \"Right. You needed \" & tries & \" tries.\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "50\n25\n37",
+      "keys": "",
+      "frames": 0,
+      "output": "Your guess? 50\nToo high.\nYour guess? 25\nToo low.\nYour guess? 37\nRight. You needed 3 tries.\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "fixture-1",
       "chapter": "fixture",
       "source": "en/90-fixture.md",
@@ -192,6 +822,279 @@
       "output": "Before\n",
       "error": "",
       "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "reference-f-1",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 28,
+      "title": "Example F.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A comparison gives True or False; as a number False is 0\nDim done As Boolean\nPrint \"a new Boolean starts as \" & done\ndone = 3 > 5\nPrint \"3 > 5 is \" & done\nPrint \"as a number:\"; CInt(False)\nPrint \"Not False is \" & (Not False)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "a new Boolean starts as False\n3 > 5 is False\nas a number: 0\nNot False is True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-2",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 87,
+      "title": "Example F.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Finally runs whether the division works or fails\nDim divisor As Integer\nFor divisor = 2 To 0 Step -2\n    Try\n        Print \"12 \\ \" & divisor & \" = \" & (12 \\ divisor)\n    Catch e As RuntimeError\n        Print \"error \" & e.Number & \": \" & e.Message\n    Finally\n        Print \"done with \" & divisor\n    End Try\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "12 \\ 2 = 6\ndone with 2\nerror 11: Division by zero\ndone with 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-3",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 135,
+      "title": "Example F.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Fix drops the fraction; Int rounds down\nPrint \"Fix(3.7) = \" & Fix(3.7)\nPrint \"Fix(-3.7) = \" & Fix(-3.7)\nPrint \"Int(-3.7) = \" & Int(-3.7)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "Fix(3.7) = 3\nFix(-3.7) = -3\nInt(-3.7) = -4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-4",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 180,
+      "title": "Example F.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Thirty frames, with updates at 120 steps per second\nDim frame As Integer\nDim updates As Integer\nFor frame = 1 To 30\n    Do While FixedStep(1 / 120)\n        updates += 1\n    Loop\n    Flip\nNext\nPrint \"updates: \" & updates\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "updates: 58\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-5",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 221,
+      "title": "A growing circle",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each pass draws one frame, and Flip shows it\nScreen 320, 180\nDim frame As Integer\nFor frame = 1 To 30\n    Cls RGB(16, 24, 48)\n    Circle 160, 90, frame * 2, RGB(255, 200, 0)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "frames": 30,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-5904f0cffb76444e.png"
+    },
+    {
+      "id": "reference-f-6",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 292,
+      "title": "Example F.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' For counts with a number; For Each visits the items of an array\nDim i As Integer\nFor i = 10 To 0 Step -5\n    Print i;\nNext i\nPrint\nDim planets() As String = {\"Mercury\", \"Venus\", \"Earth\"}\nFor Each planet In planets\n    Print planet & \" has \" & Len(planet) & \" letters\"\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 10 5 0\nMercury has 7 letters\nVenus has 5 letters\nEarth has 5 letters\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-7",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 340,
+      "title": "Example F.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each pass makes a scratch image, measures it and frees it again\nDim n As Integer\nDim img As Integer\nFor n = 1 To 3\n    img = CreateImage(16 * n, 16)\n    Print \"image\"; img; \" is\"; ImageWidth(img); \" pixels wide\"\n    FreeImage img\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "image 1 is 16 pixels wide\nimage 2 is 32 pixels wide\nimage 3 is 48 pixels wide\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-8",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 378,
+      "title": "Example F.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Play an effect, give it a second to sound, then free it\nDim splash As Integer = LoadSound(\"assets/splash.wav\")\nPlaySound splash\nSleep 1000\nFreeSound splash\nPrint \"splash freed\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-f-9",
+      "chapter": "reference-f",
+      "source": "en/ref/f.md",
+      "line": 435,
+      "title": "Example F.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two functions: one returns with Return, one assigns to its name\nFunction Square(n As Integer) As Integer\n    Return n * n\nEnd Function\n\nFunction Average(a As Double, b As Double) As Double\n    Average = (a + b) / 2\nEnd Function\n\nDim i As Integer\nFor i = 1 To 4\n    Print Square(i);\nNext\nPrint\nPrint \"average: \" & Average(3, 4)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 1 4 9 16\naverage: 3.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-1",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 81,
+      "title": "Example A.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Sub became a Function, but it still leaves with Exit Sub\nFunction Half(n As Integer) As Integer\n    If n < 0 Then Exit Sub\n    Return n \\ 2\nEnd Function\nPrint Half(10)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": null,
+      "error": "WB1020",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-2",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 94,
+      "title": "Example A.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Return leaves the Function with a value\nFunction Half(n As Integer) As Integer\n    If n < 0 Then Return 0\n    Return n \\ 2\nEnd Function\nPrint Half(10)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-3",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 116,
+      "title": "Example A.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The loop is a While loop, so Continue For has no loop to continue\nDim n As Integer\nWhile n < 10\n    n += 1\n    If n Mod 2 = 0 Then Continue For\n    Print n;\nWend\nPrint\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": null,
+      "error": "WB1021",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "compile-errors-4",
+      "chapter": "compile-errors",
+      "source": "en/appendix/a-compile-errors.md",
+      "line": 130,
+      "title": "Example A.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Continue While goes back to the test of the While loop\nDim n As Integer\nWhile n < 10\n    n += 1\n    If n Mod 2 = 0 Then Continue While\n    Print n;\nWend\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 1 3 5 7 9\n",
+      "error": "",
+      "runtimeError": 0,
       "image": ""
     }
   ]

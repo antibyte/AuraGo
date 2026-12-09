@@ -12,6 +12,170 @@
       "color": "#1D9E75",
       "chapters": [
         {
+          "id": "loops",
+          "label": "7",
+          "title": "Repeating things",
+          "summary": "Repeat work with For, While and Do, and leave a loop early.",
+          "file": "chapters/loops.html",
+          "sections": [
+            {
+              "id": "loops--why-loops",
+              "title": "Why loops",
+              "level": 2
+            },
+            {
+              "id": "loops--for-next",
+              "title": "For … Next",
+              "level": 2
+            },
+            {
+              "id": "loops--counting-up",
+              "title": "Counting up",
+              "level": 3
+            },
+            {
+              "id": "loops--step-sizes",
+              "title": "Step sizes",
+              "level": 3
+            },
+            {
+              "id": "loops--counting-down",
+              "title": "Counting down",
+              "level": 3
+            },
+            {
+              "id": "loops--the-counter-after-the-loop",
+              "title": "The counter after the loop",
+              "level": 3
+            },
+            {
+              "id": "loops--changing-the-bounds-inside-the-loop",
+              "title": "Changing the bounds inside the loop",
+              "level": 3
+            },
+            {
+              "id": "loops--while-wend",
+              "title": "While … Wend",
+              "level": 2
+            },
+            {
+              "id": "loops--reading-until-a-stop-value",
+              "title": "Reading until a stop value",
+              "level": 3
+            },
+            {
+              "id": "loops--do-loop",
+              "title": "Do … Loop",
+              "level": 2
+            },
+            {
+              "id": "loops--testing-at-the-top",
+              "title": "Testing at the top",
+              "level": 3
+            },
+            {
+              "id": "loops--testing-at-the-bottom",
+              "title": "Testing at the bottom",
+              "level": 3
+            },
+            {
+              "id": "loops--the-endless-do-loop",
+              "title": "The endless Do … Loop",
+              "level": 3
+            },
+            {
+              "id": "loops--choosing-the-right-loop",
+              "title": "Choosing the right loop",
+              "level": 2
+            },
+            {
+              "id": "loops--leaving-early-and-skipping-ahead",
+              "title": "Leaving early and skipping ahead",
+              "level": 2
+            },
+            {
+              "id": "loops--exit",
+              "title": "Exit",
+              "level": 3
+            },
+            {
+              "id": "loops--continue",
+              "title": "Continue",
+              "level": 3
+            },
+            {
+              "id": "loops--nested-loops",
+              "title": "Nested loops",
+              "level": 2
+            },
+            {
+              "id": "loops--loops-that-draw",
+              "title": "Loops that draw",
+              "level": 2
+            },
+            {
+              "id": "loops--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "loops--the-loop-that-never-ends",
+              "title": "The loop that never ends",
+              "level": 3
+            },
+            {
+              "id": "loops--off-by-one",
+              "title": "Off by one",
+              "level": 3
+            },
+            {
+              "id": "loops--exit-outside-its-loop",
+              "title": "Exit outside its loop",
+              "level": 3
+            },
+            {
+              "id": "loops--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "loops--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "loops--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "loops--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "loops--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "loops--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "loops--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "loops--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
+        },
+        {
           "id": "fixture",
           "label": "90",
           "title": "Fixture",
@@ -71,6 +235,110 @@
             {
               "id": "rt-9",
               "title": "9 · Subscript out of range",
+              "level": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reference",
+      "numeral": "V",
+      "title": "Reference A–Z",
+      "color": "#5F6B7A",
+      "chapters": [
+        {
+          "id": "reference-f",
+          "label": "Reference F",
+          "title": "False to Function",
+          "summary": "The keywords and builtins from False to Function, with their forms, rules and examples.",
+          "file": "chapters/reference-f.html",
+          "sections": [
+            {
+              "id": "ref-false",
+              "title": "False",
+              "level": 2
+            },
+            {
+              "id": "ref-finally",
+              "title": "Finally",
+              "level": 2
+            },
+            {
+              "id": "ref-fix",
+              "title": "Fix",
+              "level": 2
+            },
+            {
+              "id": "ref-fixedstep",
+              "title": "FixedStep",
+              "level": 2
+            },
+            {
+              "id": "ref-flip",
+              "title": "Flip",
+              "level": 2
+            },
+            {
+              "id": "ref-for",
+              "title": "For … Next",
+              "level": 2
+            },
+            {
+              "id": "ref-freeimage",
+              "title": "FreeImage",
+              "level": 2
+            },
+            {
+              "id": "ref-freesound",
+              "title": "FreeSound",
+              "level": 2
+            },
+            {
+              "id": "ref-function",
+              "title": "Function",
+              "level": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appendix",
+      "numeral": "",
+      "title": "Appendices",
+      "color": "#6B7280",
+      "chapters": [
+        {
+          "id": "compile-errors",
+          "label": "Appendix A",
+          "title": "Compile errors",
+          "summary": "Every WB diagnostic with its message, a program that causes it, and the fix.",
+          "file": "chapters/compile-errors.html",
+          "sections": [
+            {
+              "id": "compile-errors--reading-a-diagnostic",
+              "title": "Reading a diagnostic",
+              "level": 2
+            },
+            {
+              "id": "compile-errors--severities",
+              "title": "Severities",
+              "level": 2
+            },
+            {
+              "id": "compile-errors--code-ranges",
+              "title": "Code ranges",
+              "level": 2
+            },
+            {
+              "id": "wb-1020",
+              "title": "WB1020",
+              "level": 2
+            },
+            {
+              "id": "wb-1021",
+              "title": "WB1021",
               "level": 2
             }
           ]

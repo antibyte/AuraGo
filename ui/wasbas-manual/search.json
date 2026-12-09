@@ -2,6 +2,230 @@
   "version": 1,
   "docs": [
     {
+      "id": "loops",
+      "chapter": "loops",
+      "kind": "chapter",
+      "title": "Repeating things",
+      "text": "Repeat work with For, While and Do, and leave a loop early."
+    },
+    {
+      "id": "loops--why-loops",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Why loops",
+      "text": "Suppose you want to welcome five guests by number. Without a loop, you write one Print statement per guest: The five lines differ in one number only. Fifty guests would need fifty lines, and a new greeting would need fifty edits. A loop states the work once and lets the computer repeat it: The stat…"
+    },
+    {
+      "id": "loops--for-next",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "For … Next",
+      "text": "Use For … Next when you know how many passes you need before the loop starts. This is its form: The counter is a numeric variable that you declare with Dim before the loop. For sets it to start and runs the body. After each pass it adds step, or 1 when there is no Step, and it runs the body again a…"
+    },
+    {
+      "id": "loops--counting-up",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Counting up",
+      "text": "Adding up a series of numbers is a typical job for a loop. The variable total collects the sum, and each pass adds the current value of the counter: total starts at 0, like every new Integer. After the first pass it holds 1, after the second 3, after the third 6, and after the tenth 55. A variable…"
+    },
+    {
+      "id": "loops--step-sizes",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Step sizes",
+      "text": "Step sets how much the counter changes after each pass. With Step 5 the counter visits every fifth number: The semicolon after Print n keeps the cursor on the line, and the empty Print after the loop ends the line. Print writes a space in front of every number that has no minus sign, so the numbers…"
+    },
+    {
+      "id": "loops--counting-down",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Counting down",
+      "text": "A negative step makes the counter count down. The loop then runs as long as the counter is not below end: Leave out Step -1 and the same loop does not run at all. For tests the counter before every pass, the first one included, and when the loop counts up, a start of 5 has already passed an end of…"
+    },
+    {
+      "id": "loops--the-counter-after-the-loop",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "The counter after the loop",
+      "text": "When a For loop ends on its own, the counter holds the first value that failed the test, one step past end: If you need the last value the body saw, keep it in a variable of its own. A loop that you leave with Exit For is different: there the counter keeps the value it had when the loop stopped, as…"
+    },
+    {
+      "id": "loops--changing-the-bounds-inside-the-loop",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Changing the bounds inside the loop",
+      "text": "For reads start, end and step once, when the loop begins. Changing a variable that gave the end value has no effect on the number of passes: The counter is a different matter. It is an ordinary variable, and the next pass continues from whatever value it holds at Next: A loop that changes its own c…"
+    },
+    {
+      "id": "loops--while-wend",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "While … Wend",
+      "text": "A While loop repeats as long as a condition is true. Use it when you cannot know the number of passes in advance: While tests the condition before each pass. When the condition is false, the program continues after Wend; when it is false the very first time, the body never runs. Something in the bo…"
+    },
+    {
+      "id": "loops--reading-until-a-stop-value",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Reading until a stop value",
+      "text": "A loop that reads input often stops at a sentinel, a special value that means \"no more data\". This program adds up numbers until the user types 0: When the handbook runs this program, it types the answers 12, 7, 30 and 0, and the console shows each answer after its question, as it does when you typ…"
+    },
+    {
+      "id": "loops--do-loop",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Do … Loop",
+      "text": "Do … Loop is the most flexible loop. Its condition can stand at the top, at the bottom, or nowhere, and it can repeat while a condition holds or until it does."
+    },
+    {
+      "id": "loops--testing-at-the-top",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Testing at the top",
+      "text": "Do While behaves like While … Wend: it tests before each pass and runs the body while the condition is true. Do Until turns the test around and repeats until the condition becomes true. Choose the form that reads more naturally. \"Until the savings reach 200\" is clearer than \"while the savings are b…"
+    },
+    {
+      "id": "loops--testing-at-the-bottom",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Testing at the bottom",
+      "text": "With the condition after Loop, the test comes after each pass, so the body runs at least once. That is what the input loop from the previous section needs: ask first, then decide. The last answer, 0, goes into the total as well, which changes nothing. A Do loop can have its condition at the top or…"
+    },
+    {
+      "id": "loops--the-endless-do-loop",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "The endless Do … Loop",
+      "text": "A Do … Loop without a condition repeats forever. That sounds like a mistake, but it is the right tool when the decision to stop falls in the middle of the body. Exit Do ends the loop at that point: Games use the same shape. Their main loop runs until the player quits, and the code that notices the…"
+    },
+    {
+      "id": "loops--choosing-the-right-loop",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Choosing the right loop",
+      "text": "Each loop can do the work of the others, but one of them usually says most clearly what you mean: You want to Use The body runs repeat a known number of times, or count through a range For … Next once per counter value, possibly zero times repeat while something is true Do While … Loop or While … W…"
+    },
+    {
+      "id": "loops--leaving-early-and-skipping-ahead",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Leaving early and skipping ahead",
+      "text": ""
+    },
+    {
+      "id": "loops--exit",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Exit",
+      "text": "Exit For, Exit Do and Exit While leave a loop at once, and the program continues after its Next, Loop or Wend. Use them when the body finds its answer before the loop would end on its own: n Mod 6 is the remainder when n is divided by 6, so it is 0 exactly when 6 divides n. Because Exit For ended t…"
+    },
+    {
+      "id": "loops--continue",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Continue",
+      "text": "Continue skips the rest of the body and starts the next pass. In a For loop the counter moves on to its next value first; in a Do or While loop the condition is tested again. In a While or Do loop, Continue jumps straight back to the test, and the rest of the body does not run. If the line that mov…"
+    },
+    {
+      "id": "loops--nested-loops",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Nested loops",
+      "text": "The body of a loop can contain another loop. The inner loop then runs completely during every pass of the outer one, which makes it a nested loop. A multiplication table is the classic case: the outer loop walks the rows, the inner loop the columns. The extra space in front of the one-digit product…"
+    },
+    {
+      "id": "loops--loops-that-draw",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Loops that draw",
+      "text": "On the graphics screen, a loop becomes a picture. The next program uses a handful of commands that Chapter 8 explains in full. Screen opens a drawing area 640 pixels wide and 360 pixels high. Cls fills it with a color, and RGB(red, green, blue) mixes that color from three values between 0 and 255.…"
+    },
+    {
+      "id": "loops--common-mistakes",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": ""
+    },
+    {
+      "id": "loops--the-loop-that-never-ends",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "The loop that never ends",
+      "text": "An endless loop is a loop whose condition never changes. This one forgets to increase n, so n <= 5 stays true: The program prints 1 again and again until you press Stop in the WasBas toolbar, which is why the handbook does not run it. The fix is the missing line n += 1 in the body. When a program h…"
+    },
+    {
+      "id": "loops--off-by-one",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Off by one",
+      "text": "An off-by-one error makes a loop run one pass too many or too few. Common causes are a range that starts at 0 instead of 1 and a test with < where <= was meant: A range from a to b holds b - a + 1 values. When in doubt, run the loop with a small end value and count the passes, or print the counter…"
+    },
+    {
+      "id": "loops--exit-outside-its-loop",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Exit outside its loop",
+      "text": "Exit and Continue must stand inside a loop of the kind they name. This program started as a For loop and became a Do loop, but its Exit For stayed behind: WasBas does not run this program. It reports WB1020, \"'Exit For' is not inside a For block\", and points at the Exit. Write Exit Do instead. The…"
+    },
+    {
+      "id": "loops--summary",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Summary",
+      "text": "For … Next repeats with a counter. start, end and step are read once, and the counter is tested before every pass, so a loop can run zero times. A negative Step counts down. After a loop ends on its own, the counter is one step past end. While … Wend, Do While … Loop and Do Until … Loop test before…"
+    },
+    {
+      "id": "loops--exercises",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Print the even numbers from 2 to 20 on one line. Use a For loop to compute 1 × 2 × 3 × … × 10, the number called 10 factorial. With a While loop, print on one line the powers of 2 that are smaller than 1000: 1, 2, 4, 8 and so on. Print a triangle of stars that starts with a row of five stars and en…"
+    },
+    {
+      "id": "loops--solutions",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Solutions",
+      "text": ""
+    },
+    {
+      "id": "loops--exercise-1",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Start at 2 and step by 2:"
+    },
+    {
+      "id": "loops--exercise-2",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The product starts at 1, not 0, because multiplying by 0 would give 0 at every step:"
+    },
+    {
+      "id": "loops--exercise-3",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Test before each pass, and double after printing:"
+    },
+    {
+      "id": "loops--exercise-4",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "Let the outer loop count down with Step -1; the inner loop stays as it was:"
+    },
+    {
+      "id": "loops--exercise-5",
+      "chapter": "loops",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The player has to guess at least once, so the test belongs at the bottom of a Do loop. The handbook plays with the guesses 50, 25 and 37:"
+    },
+    {
       "id": "fixture",
       "chapter": "fixture",
       "kind": "chapter",
@@ -84,6 +308,118 @@
       "kind": "rt",
       "title": "9 · Subscript out of range",
       "text": ""
+    },
+    {
+      "id": "reference-f",
+      "chapter": "reference-f",
+      "kind": "chapter",
+      "title": "False to Function",
+      "text": "The keywords and builtins from False to Function, with their forms, rules and examples."
+    },
+    {
+      "id": "ref-false",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "False",
+      "text": "Keyword The Boolean value for \"no\". Every comparison that does not hold gives False, and every new Boolean variable starts as False. Converted to a number, False is 0 and True is -1. In a condition, 0 counts as false and any other number as true. Print and the & operator write False as the word Fal…"
+    },
+    {
+      "id": "ref-finally",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "Finally",
+      "text": "Keyword Starts the last clause of a Try block. The final statements run on every way out of the block: after the statements finish, after a Catch clause has handled an error, and when Exit, Continue, Return or an unhandled error leaves the block early. statements — the code that may fail. catch cla…"
+    },
+    {
+      "id": "ref-fix",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "Fix",
+      "text": "Removes the fractional part of a number, so the result moves toward zero: Fix(2.7) is 2 and Fix(-2.7) is -2. x — the number to cut. A number of the same type as x. Fix(2.7) is the Double value 2, and Fix(7) is the Integer 7. None. For positive numbers Fix and Int agree. For negative numbers Fix mov…"
+    },
+    {
+      "id": "ref-fixedstep",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FixedStep",
+      "text": "Returns True while enough frame time is saved up for one more update of step seconds, and uses up that time. Placed in a Do While FixedStep(step) … Loop, it runs a game's updates at a fixed rate, however fast or slow the display is. step — the length of one update in seconds, such as 1 / 60. A Bool…"
+    },
+    {
+      "id": "ref-flip",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "Flip",
+      "text": "Shows the frame drawn so far and waits until it is time for the next one. None. Drawing commands paint a frame that nobody sees yet. Flip puts that frame on the screen, then waits for the display's next refresh, or longer when SetFPS limits the frame rate. A game loop calls Flip once per pass, afte…"
+    },
+    {
+      "id": "ref-for",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "For … Next",
+      "text": "Statement Repeats statements with a counter that runs through a range of numbers. As For Each, it repeats them once for every element of an array or a collection. counter — a numeric variable, declared before the loop. It cannot be an array element or a field, and For cannot declare it. start, end…"
+    },
+    {
+      "id": "ref-freeimage",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FreeImage",
+      "text": "Frees an image and the memory it uses. Its handle becomes invalid. img — a handle that CreateImage or LoadImage returned. Runtime error 5 (Illegal function call) when img is not the handle of a live image: 0, a number that was never returned, or an image that is already freed. Every later use of a…"
+    },
+    {
+      "id": "ref-freesound",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "FreeSound",
+      "text": "Stops every voice of a sound and frees it. Its handle becomes invalid. snd — a handle that LoadSound returned. Runtime error 5 (Illegal function call) when snd is not the handle of a live sound: 0, a number that was never returned, or a sound that is already freed. Freeing a sound that is playing s…"
+    },
+    {
+      "id": "ref-function",
+      "chapter": "reference-f",
+      "kind": "ref",
+      "title": "Function",
+      "text": "Statement Declares a procedure that computes a value and returns it to the caller. name — the name of the function. Inside the body, the bare name also stands for the result: assigning to it sets the value the function returns. T — the type parameters of a generic function. parameter — [Optional] […"
+    },
+    {
+      "id": "compile-errors",
+      "chapter": "compile-errors",
+      "kind": "chapter",
+      "title": "Compile errors",
+      "text": "Every WB diagnostic with its message, a program that causes it, and the fix."
+    },
+    {
+      "id": "compile-errors--reading-a-diagnostic",
+      "chapter": "compile-errors",
+      "kind": "section",
+      "title": "Reading a diagnostic",
+      "text": "A diagnostic has a position, a severity, a code and a message. The WasBas IDE shows diagnostics in its problems list. In text form, the error from the Exit For example in Chapter 7 reads: From left to right: main.bas is the file, and 5:19 the line and the column where the problem starts. Lines and…"
+    },
+    {
+      "id": "compile-errors--severities",
+      "chapter": "compile-errors",
+      "kind": "section",
+      "title": "Severities",
+      "text": "Every code has a fixed severity: Error. The program cannot run until you fix the problem. Most codes are errors. Warning. The program compiles and runs, but part of it probably does not do what you meant. Examples are a variable that is never used, or a value that is rounded although you did not as…"
+    },
+    {
+      "id": "compile-errors--code-ranges",
+      "chapter": "compile-errors",
+      "kind": "section",
+      "title": "Code ranges",
+      "text": "The number of a code tells you which part of the check found the problem: Codes Found while Typical problems WB1001–WB1032 reading the program text invalid characters and literals, blocks without their end, Exit or Continue outside their block WB2001–WB2016 resolving names undeclared or duplicate n…"
+    },
+    {
+      "id": "wb-1020",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1020",
+      "text": "An Exit statement names a block that does not surround it. Each kind of Exit belongs inside its own block: Statement Must stand inside Exit For a For or For Each loop Exit Do a Do loop Exit While a While loop Exit Sub a Sub Exit Function a Function Exit Select a Select Case block Exit Try a Try blo…"
+    },
+    {
+      "id": "wb-1021",
+      "chapter": "compile-errors",
+      "kind": "wb",
+      "title": "WB1021",
+      "text": "A Continue statement names a kind of loop that does not surround it. Continue For belongs inside a For or For Each loop, Continue Do inside a Do loop, and Continue While inside a While loop. The loop may be several levels out; Continue then goes on with the next pass of that loop. Only loops can be…"
     }
   ]
 }

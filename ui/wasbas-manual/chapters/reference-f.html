@@ -1,0 +1,476 @@
+<article class="wbm-chapter" data-chapter="reference-f" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference F</p><h1 id="reference-f">False to Function</h1><p class="wbm-chapter-summary">The keywords and builtins from False to Function, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword and builtin whose name starts with F. Each entry gives the form, the
+rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-false">
+<h2 id="ref-false">False</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">False</pre>
+<p>The <code>Boolean</code> value for &quot;no&quot;. Every comparison that does not hold gives <code>False</code>, and every new <code>Boolean</code> variable
+starts as <code>False</code>.</p>
+<h4 id="ref-false--remarks">Remarks</h4>
+<ul>
+<li>Converted to a number, <code>False</code> is 0 and <code>True</code> is -1. In a condition, 0 counts as false and any other number as
+true.</li>
+<li><code>Print</code> and the <code>&amp;</code> operator write <code>False</code> as the word False, without a leading space.</li>
+<li><code>Not False</code> is <code>True</code>.</li>
+</ul>
+<h4 id="ref-false--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A comparison gives True or False; as a number False is 0</span>
+<span class="hl-kw">Dim</span> done <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a new Boolean starts as &quot;</span> <span class="hl-op">&amp;</span> done
+done <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-op">&gt;</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;3 &gt; 5 is &quot;</span> <span class="hl-op">&amp;</span> done
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;as a number:&quot;</span>; <span class="hl-fn">CInt</span>(<span class="hl-kw">False</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Not False is &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">Not</span> <span class="hl-kw">False</span>)</code></pre>
+<pre class="wbm-output">a new Boolean starts as False
+3 &gt; 5 is False
+as a number: 0
+Not False is True</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no <code>Boolean</code> type and no <code>False</code> keyword; its programs often declare <code>CONST FALSE = 0</code>. WasBas keeps
+the QBasic numbers: converted to a number, <code>False</code> is 0 and <code>True</code> is -1, as in Visual Basic.</p>
+</aside>
+<h4 id="ref-false--see-also">See also</h4>
+<p><code>True</code> · <code>Not</code> · <code>Boolean</code> · <code>CInt</code></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-finally">
+<h2 id="ref-finally">Finally</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Try
+    <var>statements</var>
+<span class="wbm-opt">[<var>catch clauses</var>]</span>
+Finally
+    <var>final statements</var>
+End Try</pre>
+<p>Starts the last clause of a <code>Try</code> block. The <em>final statements</em> run on every way out of the block: after the
+<em>statements</em> finish, after a <code>Catch</code> clause has handled an error, and when <code>Exit</code>, <code>Continue</code>, <code>Return</code> or an
+unhandled error leaves the block early.</p>
+<h4 id="ref-finally--parameters">Parameters</h4>
+<ul>
+<li><em>statements</em> — the code that may fail.</li>
+<li><em>catch clauses</em> — zero or more <code>Catch</code> clauses that handle errors.</li>
+<li><em>final statements</em> — code that must run in every case, such as putting back a setting that the <em>statements</em>
+changed.</li>
+</ul>
+<h4 id="ref-finally--errors">Errors</h4>
+<ul>
+<li>A <code>Try</code> block needs at least one <code>Catch</code> clause or a <code>Finally</code> clause; without both it is compile error WB1013.</li>
+<li><code>Finally</code> must be the last clause. A <code>Catch</code> after it is compile error WB1031.</li>
+<li><code>Return</code>, and an <code>Exit</code> or <code>Continue</code> that would leave the <em>final statements</em>, are compile error WB2404.</li>
+</ul>
+<h4 id="ref-finally--remarks">Remarks</h4>
+<ul>
+<li>When no <code>Catch</code> clause of the block handles an error, the <em>final statements</em> run first. Then the error continues
+to the next <code>Try</code> outside, or ends the program.</li>
+<li><code>Exit Try</code> in the <em>statements</em> or in a <code>Catch</code> clause jumps to <code>Finally</code>.</li>
+<li>A <code>Try</code> block may have a <code>Finally</code> clause and no <code>Catch</code> clause at all. Use this form for cleanup that must happen
+while the error itself is handled further out.</li>
+</ul>
+<h4 id="ref-finally--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Finally runs whether the division works or fails</span>
+<span class="hl-kw">Dim</span> divisor <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> divisor <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">0</span> <span class="hl-kw">Step</span> <span class="hl-op">-</span><span class="hl-num">2</span>
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;12 \ &quot;</span> <span class="hl-op">&amp;</span> divisor <span class="hl-op">&amp;</span> <span class="hl-str">&quot; = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">12</span> <span class="hl-op">\</span> divisor)
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> e.Message
+    <span class="hl-kw">Finally</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;done with &quot;</span> <span class="hl-op">&amp;</span> divisor
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">12 \ 2 = 6
+done with 2
+error 11: Division by zero
+done with 0</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no <code>Try</code> statement. <code>Try</code>, <code>Catch</code> and <code>Finally</code> work as in Visual Basic .NET.</p>
+</aside>
+<h4 id="ref-finally--see-also">See also</h4>
+<p><code>Try</code> · <code>Catch</code> · <code>Throw</code></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-fix">
+<h2 id="ref-fix">Fix</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Fix(x As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+<tr><td><code>Fix(x As Long) As Long</code></td><td><code>Long</code></td></tr>
+<tr><td><code>Fix(x As Single) As Single</code></td><td><code>Single</code></td></tr>
+<tr><td><code>Fix(x As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Removes the fractional part of a number, so the result moves toward zero: <code>Fix(2.7)</code> is 2 and <code>Fix(-2.7)</code> is -2.</p>
+<h4 id="ref-fix--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the number to cut.</li>
+</ul>
+<h4 id="ref-fix--returns">Returns</h4>
+<p>A number of the same type as <em>x</em>. <code>Fix(2.7)</code> is the <code>Double</code> value 2, and <code>Fix(7)</code> is the <code>Integer</code> 7.</p>
+<h4 id="ref-fix--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-fix--remarks">Remarks</h4>
+<ul>
+<li>For positive numbers <code>Fix</code> and <code>Int</code> agree. For negative numbers <code>Fix</code> moves toward zero and <code>Int</code> moves down:
+<code>Fix(-2.7)</code> is -2, <code>Int(-2.7)</code> is -3.</li>
+<li>To store the result in an <code>Integer</code> variable, convert it with <code>CInt(Fix(x))</code>. Assigning a <code>Double</code> to an
+<code>Integer</code> directly rounds to the nearest whole number and gives warning WB3101.</li>
+</ul>
+<h4 id="ref-fix--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Fix drops the fraction; Int rounds down</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Fix(3.7) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Fix</span>(<span class="hl-num">3.7</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Fix(-3.7) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Fix</span>(<span class="hl-op">-</span><span class="hl-num">3.7</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Int(-3.7) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-op">-</span><span class="hl-num">3.7</span>)</code></pre>
+<pre class="wbm-output">Fix(3.7) = 3
+Fix(-3.7) = -3
+Int(-3.7) = -4</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p><code>FIX</code> in QBasic and <code>Fix</code> in Visual Basic behave the same way.</p>
+</aside>
+<h4 id="ref-fix--see-also">See also</h4>
+<p><code>Int</code> · <code>CInt</code> · <code>Abs</code></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-fixedstep">
+<h2 id="ref-fixedstep">FixedStep</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FixedStep(step As Double) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns <code>True</code> while enough frame time is saved up for one more update of <em>step</em> seconds, and uses up that time.
+Placed in a <code>Do While FixedStep(step) … Loop</code>, it runs a game's updates at a fixed rate, however fast or slow the
+display is.</p>
+<h4 id="ref-fixedstep--parameters">Parameters</h4>
+<ul>
+<li><em>step</em> — the length of one update in seconds, such as <code>1 / 60</code>.</li>
+</ul>
+<h4 id="ref-fixedstep--returns">Returns</h4>
+<p>A <code>Boolean</code>.</p>
+<h4 id="ref-fixedstep--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>step</em> is 0, negative or not a finite number.</p>
+<h4 id="ref-fixedstep--remarks">Remarks</h4>
+<ul>
+<li>WasBas keeps an account of frame time. Each <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> adds the time the frame took, and each call that returns
+<code>True</code> takes <em>step</em> seconds out. The account never holds more than 0.25 seconds, so after a long pause, such as a
+hidden browser tab, the game does not race through hundreds of updates.</li>
+<li>Before the first <code>Flip</code> the account is empty, so a game's first frame runs no update.</li>
+<li>On a fast display the loop runs in only some frames, on a slow one several times per frame. Either way the game
+moves at the same speed.</li>
+<li>A run without a display, such as the handbook's checks, counts every frame as exactly 1/60 second.</li>
+</ul>
+<h4 id="ref-fixedstep--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Thirty frames, with updates at 120 steps per second</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> updates <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">30</span>
+    <span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">FixedStep</span>(<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">120</span>)
+        updates <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Loop</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;updates: &quot;</span> <span class="hl-op">&amp;</span> updates</code></pre>
+<pre class="wbm-output">updates: 58</pre>
+</figure>
+<p>Each frame saves 1/60 second, enough for two steps of 1/120 second. The first frame has nothing saved yet, so only the
+29 frames after it run two updates each. On a real display the count follows the time that really passed.</p>
+<h4 id="ref-fixedstep--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <code>DeltaTime</code> · <code>SetFPS</code> · <code>Millisecs</code></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-flip">
+<h2 id="ref-flip">Flip</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Flip</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Shows the frame drawn so far and waits until it is time for the next one.</p>
+<h4 id="ref-flip--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-flip--remarks">Remarks</h4>
+<ul>
+<li>Drawing commands paint a frame that nobody sees yet. <code>Flip</code> puts that frame on the screen, then waits for the
+display's next refresh, or longer when <code>SetFPS</code> limits the frame rate.</li>
+<li>A game loop calls <code>Flip</code> once per pass, after the whole frame is drawn: clear the screen, draw everything, <code>Flip</code>.</li>
+<li>Until a program calls <code>Flip</code> for the first time, WasBas shows its drawing without one, so a still picture needs no
+<code>Flip</code>. Once a program has called <code>Flip</code>, the screen changes only at <code>Flip</code>.</li>
+<li>Each <code>Flip</code> adds the frame's duration to the time that <code>DeltaTime</code> and <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> read. A run without a
+display, such as the handbook's checks, counts every frame as 1/60 second.</li>
+</ul>
+<h4 id="ref-flip--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-5" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A growing circle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each pass draws one frame, and Flip shows it</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">30</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, frame <span class="hl-op">*</span> <span class="hl-num">2</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-5904f0cffb76444e.png" alt="Screenshot of A growing circle" width="320" height="180">
+</figure>
+<p>The picture shows frame 30, the last one.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no <code>Flip</code>. Smooth animation there needs a second screen page and <code>PCOPY</code>; in WasBas, <code>Flip</code> does that
+work.</p>
+</aside>
+<h4 id="ref-flip--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> · <code>Cls</code> · <code>SetFPS</code> · <code>DeltaTime</code></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-for">
+<h2 id="ref-for">For … Next</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">For <var>counter</var> = <var>start</var> To <var>end</var> <span class="wbm-opt">[Step <var>step</var>]</span>
+    <var>statements</var>
+Next <span class="wbm-opt">[<var>counter</var>]</span>
+
+For Each <var>item</var> <span class="wbm-opt">[As <var>type</var>]</span> In <var>source</var>
+    <var>statements</var>
+Next <span class="wbm-opt">[<var>item</var>]</span></pre>
+<p>Repeats statements with a counter that runs through a range of numbers. As <code>For Each</code>, it repeats them once for every
+element of an array or a collection.</p>
+<h4 id="ref-for--parameters">Parameters</h4>
+<ul>
+<li><em>counter</em> — a numeric variable, declared before the loop. It cannot be an array element or a field, and <code>For</code>
+cannot declare it.</li>
+<li><em>start</em>, <em>end</em> — the first value and the limit, converted to the type of <em>counter</em>.</li>
+<li><em>step</em> — the amount added after each pass, 1 when omitted. It may be negative, and with a <code>Single</code> or <code>Double</code>
+counter it may be fractional.</li>
+<li><em>item</em> — the element variable of <code>For Each</code>. Without <code>As</code>, a name that is not declared yet becomes a new variable
+of the element type, which exists only inside the loop.</li>
+<li><em>type</em> — the type of a new <em>item</em> variable. Each element is converted to it.</li>
+<li><em>source</em> — an array of any rank, an array literal such as <code>{1, 2, 3}</code>, a <code>List</code>, or a class or TYPE with an
+<code>Integer</code> <code>Count</code> and a Default <code>Item</code> property.</li>
+</ul>
+<h4 id="ref-for--errors">Errors</h4>
+<ul>
+<li>Compile error WB2115 when <em>counter</em> is not a numeric variable.</li>
+<li>Compile error WB1015 when the name after <code>Next</code> differs from the counter.</li>
+<li>Compile error WB2129 when <code>For Each</code> gets a <em>source</em> it cannot walk.</li>
+<li>Compile error WB1027 when a <code>For</code> loop starts inside a single-line <code>If</code>.</li>
+<li>With <code>Option Checked</code>, a counter that overflows its type raises runtime error 6 (Overflow).</li>
+</ul>
+<h4 id="ref-for--remarks">Remarks</h4>
+<ul>
+<li><em>start</em>, <em>end</em> and <em>step</em> are evaluated once, before the first pass. Changing a variable used in them does not
+change the loop.</li>
+<li>The counter is tested before every pass. With a step of 0 or more the loop runs while <em>counter</em> is at most <em>end</em>;
+with a negative step, while it is at least <em>end</em>. A loop whose <em>start</em> is already past <em>end</em> runs zero times.</li>
+<li>After the loop ends on its own, the counter holds the first value that failed the test. After <code>Exit For</code>, it keeps
+its current value.</li>
+<li>The step is added to whatever the counter holds at <code>Next</code>, so assigning to the counter inside the body changes the
+passes that follow.</li>
+<li><code>Step 0</code> never moves the counter: the loop runs forever unless <em>start</em> is past <em>end</em>.</li>
+<li><code>Exit For</code> leaves the innermost <code>For</code> or <code>For Each</code> loop, and <code>Continue For</code> goes on with its next value.</li>
+<li><code>For Each</code> walks arrays in storage order, row by row. For a collection it reads <code>Count</code> once, before the first
+pass.</li>
+</ul>
+<h4 id="ref-for--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' For counts with a number; For Each visits the items of an array</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">10</span> <span class="hl-kw">To</span> <span class="hl-num">0</span> <span class="hl-kw">Step</span> <span class="hl-op">-</span><span class="hl-num">5</span>
+    <span class="hl-kw">Print</span> i;
+<span class="hl-kw">Next</span> i
+<span class="hl-kw">Print</span>
+<span class="hl-kw">Dim</span> planets() <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> {<span class="hl-str">&quot;Mercury&quot;</span>, <span class="hl-str">&quot;Venus&quot;</span>, <span class="hl-str">&quot;Earth&quot;</span>}
+<span class="hl-kw">For</span> Each planet In planets
+    <span class="hl-kw">Print</span> planet <span class="hl-op">&amp;</span> <span class="hl-str">&quot; has &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(planet) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; letters&quot;</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output"> 10 5 0
+Mercury has 7 letters
+Venus has 5 letters
+Earth has 5 letters</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<ul>
+<li>QBasic's <code>NEXT j, i</code> closes two loops at once; WasBas needs one <code>Next</code> per <code>For</code>.</li>
+<li>Visual Basic .NET can declare the counter in the loop, as in <code>For i As Integer = 1 To 10</code>. In WasBas, declare it
+with <code>Dim</code> first. <code>For Each</code> does accept <code>As</code>.</li>
+<li>As in QBasic, the end value and the step are evaluated only once.</li>
+</ul>
+</aside>
+<h4 id="ref-for--see-also">See also</h4>
+<p><a class="wbm-xref" href="#loops" data-anchor="loops">Chapter 7: Repeating things</a> · <code>Do</code> · <code>While</code> · <code>Exit</code> · <code>Continue</code></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-freeimage">
+<h2 id="ref-freeimage">FreeImage</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FreeImage img As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Frees an image and the memory it uses. Its handle becomes invalid.</p>
+<h4 id="ref-freeimage--parameters">Parameters</h4>
+<ul>
+<li><em>img</em> — a handle that <code>CreateImage</code> or <code>LoadImage</code> returned.</li>
+</ul>
+<h4 id="ref-freeimage--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>img</em> is not the handle of a live image: 0, a number that was never
+returned, or an image that is already freed. Every later use of a freed handle raises the same error.</p>
+<h4 id="ref-freeimage--remarks">Remarks</h4>
+<ul>
+<li>A program can hold at most 1024 images at the same time. Creating one more raises runtime error 7 (Out of memory).
+Free the images you no longer need, for example the images of a finished level.</li>
+<li>WasBas does not reuse handle numbers. Every new image gets the next number, even after <code>FreeImage</code>.</li>
+<li>All images are freed when the program ends.</li>
+</ul>
+<h4 id="ref-freeimage--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each pass makes a scratch image, measures it and frees it again</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> img <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> n <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    img <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span class="hl-num">16</span> <span class="hl-op">*</span> n, <span class="hl-num">16</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;image&quot;</span>; img; <span class="hl-str">&quot; is&quot;</span>; <span class="hl-fn">ImageWidth</span>(img); <span class="hl-str">&quot; pixels wide&quot;</span>
+    <span class="hl-fn">FreeImage</span> img
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">image 1 is 16 pixels wide
+image 2 is 32 pixels wide
+image 3 is 48 pixels wide</pre>
+</figure>
+<h4 id="ref-freeimage--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-freesound" data-anchor="ref-freesound">FreeSound</a> · <code>CreateImage</code> · <code>LoadImage</code> · <code>ImageWidth</code></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-freesound">
+<h2 id="ref-freesound">FreeSound</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>FreeSound snd As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Stops every voice of a sound and frees it. Its handle becomes invalid.</p>
+<h4 id="ref-freesound--parameters">Parameters</h4>
+<ul>
+<li><em>snd</em> — a handle that <code>LoadSound</code> returned.</li>
+</ul>
+<h4 id="ref-freesound--errors">Errors</h4>
+<p>Runtime error 5 (Illegal function call) when <em>snd</em> is not the handle of a live sound: 0, a number that was never
+returned, or a sound that is already freed.</p>
+<h4 id="ref-freesound--remarks">Remarks</h4>
+<ul>
+<li>Freeing a sound that is playing stops it at once.</li>
+<li>Tones queued with <code>Sound</code> and <code>Beep</code> are not loaded sounds and need no <code>FreeSound</code>.</li>
+<li>Free the sound effects that the program no longer needs, for example when a level with its own sounds ends.</li>
+</ul>
+<h4 id="ref-freesound--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-8" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Play an effect, give it a second to sound, then free it</span>
+<span class="hl-kw">Dim</span> splash <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/splash.wav&quot;</span>)
+<span class="hl-fn">PlaySound</span> splash
+<span class="hl-fn">Sleep</span> <span class="hl-num">1000</span>
+<span class="hl-fn">FreeSound</span> splash
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;splash freed&quot;</span></code></pre>
+</figure>
+<p>The program needs a sound file <code>assets/splash.wav</code> in its project, so the handbook does not run it. <code>FreeSound</code>
+stops the sound, which is why the program waits a second before it frees it.</p>
+<h4 id="ref-freesound--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-freeimage" data-anchor="ref-freeimage">FreeImage</a> · <code>LoadSound</code> · <code>PlaySound</code> · <code>StopSound</code></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-function">
+<h2 id="ref-function">Function</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax"><span class="wbm-opt">[{Public | Private}]</span> Function <var>name</var><span class="wbm-opt">[(Of <var>T</var>, ...)]</span>(<span class="wbm-opt">[<var>parameter</var>, ...]</span>) As <var>type</var>
+    <var>statements</var>
+End Function</pre>
+<p>Declares a procedure that computes a value and returns it to the caller.</p>
+<h4 id="ref-function--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the function. Inside the body, the bare name also stands for the result: assigning to it sets
+the value the function returns.</li>
+<li><em>T</em> — the type parameters of a generic function.</li>
+<li><em>parameter</em> — <code>[Optional] [ByVal | ByRef] name[()] As type [= default]</code>. Parameters are <code>ByVal</code> unless marked
+<code>ByRef</code>, and an <code>Optional</code> parameter needs a constant default.</li>
+<li><em>type</em> — the type of the result.</li>
+</ul>
+<h4 id="ref-function--returns">Returns</h4>
+<p>The value given to <code>Return</code>, or the last value assigned to the function's name. Without either, the default value of
+<em>type</em>: 0, the empty string, <code>False</code> or <code>Nothing</code>.</p>
+<h4 id="ref-function--errors">Errors</h4>
+<ul>
+<li>Compile error WB2009 when <code>As</code> <em>type</em> is missing.</li>
+<li>Compile error WB1023 when a <code>Return</code> inside the function has no value.</li>
+<li>Warning WB3003 when a path through the body can end without a result.</li>
+<li>Runtime error 28 (Out of stack space) when a function calls itself too deeply.</li>
+</ul>
+<h4 id="ref-function--remarks">Remarks</h4>
+<ul>
+<li>Call a function inside an expression, with parentheses: <code>y = Square(4)</code>. Arguments match the parameters by
+position or by name, as in <code>Area(width:=3, height:=4)</code>.</li>
+<li><code>Return</code> <em>value</em> ends the function at once with that value. <code>Exit Function</code> ends it with the value assigned so far.</li>
+<li>A function can stand anywhere in the file, and it runs only when it is called. It may call itself.</li>
+<li>Several functions may share a name when their parameter types differ. WasBas picks the right one when it compiles
+the call.</li>
+<li>In a module other than the main file, <code>Public Function</code> makes the function visible to other modules. Inside a
+<code>Class</code> or <code>TYPE</code>, a function is a method.</li>
+<li><code>Function(x) x * 2</code>, with no name, is a lambda: a function written inside an expression.</li>
+</ul>
+<h4 id="ref-function--example">Example</h4>
+<figure class="wbm-example" data-example="reference-f-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example F.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two functions: one returns with Return, one assigns to its name</span>
+<span class="hl-kw">Function</span> Square(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> n <span class="hl-op">*</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Function</span> Average(a <span class="hl-kw">As</span> <span class="hl-type">Double</span>, b <span class="hl-kw">As</span> <span class="hl-type">Double</span>) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    Average <span class="hl-op">=</span> (a <span class="hl-op">+</span> b) <span class="hl-op">/</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-kw">Print</span> Square(i);
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;average: &quot;</span> <span class="hl-op">&amp;</span> Average(<span class="hl-num">3</span>, <span class="hl-num">4</span>)</code></pre>
+<pre class="wbm-output"> 1 4 9 16
+average: 3.5</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic marks the result type of a <code>FUNCTION</code> with a suffix, as in <code>FUNCTION Half! (x!)</code>, and has no <code>Return</code> with
+a value; a function there assigns to its own name, which WasBas accepts too. <code>As</code> <em>type</em> and <code>Return</code> <em>value</em> work
+as in Visual Basic .NET.</p>
+</aside>
+<h4 id="ref-function--see-also">See also</h4>
+<p><code>Sub</code> · <code>Return</code> · <code>Exit</code> · <code>Optional</code> · <code>ByRef</code></p>
+</section>
+</article>
