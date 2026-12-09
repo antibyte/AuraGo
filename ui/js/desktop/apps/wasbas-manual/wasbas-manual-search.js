@@ -1,6 +1,7 @@
 // WasBas Handbook search (handbook Part 0 section 8): a client-side index over /wasbas-manual/search.json. Tokens are
 // lower-case runs of letters, digits, $ and _. A document matches when every query token is a prefix of a token of its
-// title or its text. Documents whose title holds every token come first, then the kinds ref, cls, wb and rt, then
+// title or its text, or of the rest of its section (the words list of search.json, which ranks below a title or text
+// match). Documents whose title holds every token come first, then the kinds ref, cls, wb and rt, then
 // sections and chapters; ties prefer exact title tokens, shorter titles, then the book order. At most 50 results.
 // snippet() cuts the text around the first match and marks the matched prefixes. Classic script; adds
 // window.WasBasManualParts.search.
@@ -29,7 +30,8 @@
             doc: { id: doc.id, chapter: String(doc.chapter || ''), kind: String(doc.kind || ''), title: String(doc.title || ''), text: String(doc.text || '') },
             order,
             title: unique(tokenize(doc.title)),
-            text: unique(tokenize(doc.text))
+            text: unique(tokenize(doc.text)),
+            words: unique(tokenize(doc.words))
         }));
     }
 
@@ -54,19 +56,23 @@
         for (const entry of entries) {
             let inTitle = 0;
             let exact = 0;
+            let weak = 0;
             let ok = true;
             for (const word of words) {
                 if (hasPrefix(entry.title, word)) {
                     inTitle++;
                     if (entry.title.indexOf(word) >= 0) exact++;
                 } else if (!hasPrefix(entry.text, word)) {
-                    ok = false;
-                    break;
+                    if (!hasPrefix(entry.words, word)) {
+                        ok = false;
+                        break;
+                    }
+                    weak++;
                 }
             }
-            if (ok) hits.push({ entry, titleMatch: inTitle === words.length, exact });
+            if (ok) hits.push({ entry, titleMatch: inTitle === words.length, exact, weak });
         }
-        hits.sort((a, b) => (Number(b.titleMatch) - Number(a.titleMatch)) || (rank(a) - rank(b)) || (b.exact - a.exact) ||
+        hits.sort((a, b) => (Number(b.titleMatch) - Number(a.titleMatch)) || (a.weak - b.weak) || (rank(a) - rank(b)) || (b.exact - a.exact) ||
             (a.entry.title.length - b.entry.title.length) || (a.entry.order - b.entry.order));
         return hits.slice(0, LIMIT).map(hit => Object.assign({ titleMatch: hit.titleMatch }, hit.entry.doc));
     }

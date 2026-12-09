@@ -17,6 +17,10 @@
     const CHAPTER_FILE_RE = /^chapters\/[a-z0-9][a-z0-9-]*\.html$/;
     const ANCHOR_RE = /^[a-z0-9][a-z0-9-]{0,127}$/;
     const SEARCH_PREFIX = 'search:';
+    const COMPILE_ERRORS_CHAPTER = 'compile-errors';
+    const RUNTIME_ERRORS_CHAPTER = 'runtime-errors';
+    const WB_CODE_RE = /^wb-[0-9]+$/;
+    const RT_CODE_RE = /^rt-[0-9]+$/;
     const HISTORY_MAX = 100;
     const SEARCH_DELAY_MS = 140;
     const CONTEXT_DELAY_MS = 400;
@@ -124,7 +128,14 @@
         const key = value.toLowerCase();
         if (key.startsWith(SEARCH_PREFIX)) return { search: value.slice(SEARCH_PREFIX.length).trim() };
         const named = own(model.names, key);
-        return locate(model, key) || (typeof named === 'string' ? locate(model, named) : null) || { search: value };
+        const found = locate(model, key) || (typeof named === 'string' ? locate(model, named) : null);
+        if (found) return found;
+        // An undocumented WB code or runtime error opens its appendix chapter instead of a useless search.
+        const compile = model.byId.get(COMPILE_ERRORS_CHAPTER);
+        let fallback = null;
+        if (WB_CODE_RE.test(key)) fallback = compile;
+        else if (RT_CODE_RE.test(key)) fallback = model.byId.get(RUNTIME_ERRORS_CHAPTER) || compile;
+        return fallback ? { chapter: fallback, target: '' } : { search: value };
     }
 
     function createApp(container, windowId, context) {

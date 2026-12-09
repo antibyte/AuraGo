@@ -141,6 +141,20 @@ function refreshShotSizes(ctx) {
   }
 }
 
+// pdfInputHash is the build.json pdf.inputHash: SHA-256 over the sourceHash line and one
+// "<path> <sha256 of the LF-normalized bytes>" line for every text output except build.json,
+// sorted by path, each line ending in LF. Screenshots are not in it (their names come from
+// examples.json). internal/wasbas/manual/fresh_test.go recomputes it from the files on disk.
+function pdfInputHash(ctx) {
+  const lines = [ctx.sourceHash];
+  const rels = [...ctx.outputs.keys()].filter((rel) => rel !== 'build.json' && TEXT_OUTPUT_RE.test(rel)).sort();
+  for (const rel of rels) {
+    const data = ctx.outputs.get(rel);
+    lines.push(`${rel} ${sha256Hex(crlfToLf(typeof data === 'string' ? Buffer.from(data, 'utf8') : Buffer.from(data)))}`);
+  }
+  return sha256Hex(Buffer.from(lines.map((line) => line + String.fromCharCode(10)).join(''), 'utf8'));
+}
+
 // writeBuildInfo adds build.json to ctx.outputs (CR-M1-6, CR-M3-2, CR-M3-4).
 async function writeBuildInfo(ctx) {
   const previous = readJsonOrNull(path.join(ctx.outDir, 'build.json'));
@@ -159,7 +173,9 @@ async function writeBuildInfo(ctx) {
     if (!pdfData || !ctx.pdfInfo) problems.push({ file: '', line: 0, message: `build: the full build has no ${PDF_NAME}; the M3 stages are not installed yet, use --html-only` });
     if (problems.length) throw new BuildFailure(problems);
     images = Object.fromEntries(Object.keys(sums).sort().map((key) => [key, sums[key]]));
-    pdf = { sha256: sha256Hex(pdfData), pages: ctx.pdfInfo.pages };
+    pdf = { sha256: sha256Hex(pdfData), pages: ctx.pdfInfo.pages, inputHash: pdfInputHash(ctx) };
+  } else if (ctx.options.htmlOnly) {
+    ctx.log(`--html-only keeps the old PDF and screenshots, which are now stale: ${STALE_HINT} before committing`);
   }
   ctx.outputs.set('build.json', jsonText({ version: 1, sourceHash: ctx.sourceHash, images, pdf }));
 }
@@ -217,6 +233,22 @@ function writeOutputs(ctx) {
   for (const rel of staleFiles(ctx, !ctx.options.htmlOnly)) fs.rmSync(path.join(ctx.outDir, rel), { force: true });
 }
 
+// checkPdfAndImages reports the freshness gaps an --html-only build leaves: a screenshot that
+// examples.json names but build.json or the disk lacks, and a PDF that is missing or was built
+// from other text outputs (F1).
+function checkPdfAndImages(ctx) {
+  const messages = [];
+  const info = readJsonOrNull(path.join(ctx.outDir, 'build.json')) || {};
+  const recorded = info.images && typeof info.images === 'object' ? info.images : {};
+  for (const image of new Set(ctx.examples.examples.map((ex) => ex.image).filter(Boolean))) {
+    if (!Object.prototype.hasOwnProperty.call(recorded, image)) messages.push(`screenshot ui/wasbas-manual/${image} is not in build.json images; the PDF and the screenshots are stale`);
+    else if (!readFileOrNull(path.join(ctx.outDir, image))) messages.push(`screenshot ui/wasbas-manual/${image} is missing on disk; the screenshots are stale`);
+  }
+  if (!info.pdf || typeof info.pdf !== 'object') messages.push('build.json has no pdf entry; the PDF is stale');
+  else if (info.pdf.inputHash !== pdfInputHash(ctx)) messages.push(`${PDF_NAME} was built from other text outputs (pdf.inputHash differs); the PDF and the screenshots are stale`);
+  return messages;
+}
+
 function checkOutputs(ctx) {
   const differing = [];
   for (const [rel, data] of ctx.outputs) {
@@ -226,12 +258,14 @@ function checkOutputs(ctx) {
     if (!same) differing.push(rel);
   }
   differing.push(...staleFiles(ctx, false));
-  if (!differing.length) {
+  const problems = checkPdfAndImages(ctx);
+  if (!differing.length && !problems.length) {
     ctx.log('up to date');
     return 0;
   }
   for (const rel of differing.sort()) console.error(`wasbas-manual: ui/wasbas-manual/${rel} is stale`);
-  console.error(`wasbas-manual: ${differing.length} output file(s) differ: ${STALE_HINT}`);
+  for (const message of problems) console.error(`wasbas-manual: ${message}`);
+  console.error(`wasbas-manual: ${differing.length + problems.length} problem(s): ${STALE_HINT}`);
   return 1;
 }
 

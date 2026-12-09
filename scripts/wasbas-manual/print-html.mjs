@@ -46,7 +46,9 @@ function esc(value) {
 }
 
 function cssString(value) {
-  return '"' + String(value).replace(/[\\"]/g, (c) => '\\' + c).replace(/[\r\n\f]/g, ' ') + '"';
+  // < > & become CSS hex escapes, so a title cannot close the <style> block that holds this string.
+  return '"' + String(value).replace(/[\\"]/g, (c) => '\\' + c).replace(/[\r\n\f]/g, ' ')
+    .replace(/[<>&]/g, (c) => '\\' + c.charCodeAt(0).toString(16) + ' ') + '"';
 }
 
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);

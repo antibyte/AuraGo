@@ -2,9 +2,11 @@
 // that manual.json lists: chapter fragments, toc.json, index.json,
 // examples.json, search.json and the copied figures. buildManual is pure (all
 // input passed in, outputs returned as a Map); renderHtml is the build stage.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { normalizeContent } from './hash.mjs';
 import { createHighlighter, escapeHtml } from './highlight.mjs';
 import { clipText, createLookups, createMarkdown, namesForAnchor, namesForName, parseFrontMatter } from './markdown.mjs';
 
@@ -78,6 +80,39 @@ export function chapterLabels(partId, chapterPath) {
   return { label: number, head: `Chapter ${number}`, caption: number, id: '' };
 }
 
+/**
+ * assetsDigestOf hashes every file of the runtime assets directory (the one the screenshot harness serves
+ * as /__assets/), sorted by relative path: name NUL bytes NUL, text files with LF line ends. '' when the
+ * directory is missing or empty.
+ */
+export function assetsDigestOf(dir) {
+  const files = [];
+  const walk = (rel) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(path.join(dir, rel), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const child = rel ? `${rel}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) walk(child);
+      else if (entry.isFile()) files.push(child);
+    }
+  };
+  walk('');
+  if (!files.length) return '';
+  files.sort((a, b) => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8')));
+  const hash = createHash('sha256');
+  for (const rel of files) {
+    hash.update(Buffer.from(rel, 'utf8'));
+    hash.update(Buffer.from([0]));
+    hash.update(normalizeContent(rel, fs.readFileSync(path.join(dir, rel))));
+    hash.update(Buffer.from([0]));
+  }
+  return hash.digest('hex');
+}
+
 function exampleJson(ex) {
   return {
     id: ex.id,
@@ -103,11 +138,11 @@ function exampleJson(ex) {
  * the bytes of assets/<name> or null; shotSize(example) gives the screenshot
  * size. Returns {problems} or {problems: [], outputs, toc, index, examples, search}.
  */
-export function buildManual({ manual, manualText, sources, reference, diagnostics, readAsset, shotSize }) {
+export function buildManual({ manual, manualText, sources, reference, diagnostics, readAsset, shotSize, assetsDigest = '' }) {
   const problems = [];
   const atSource = (p) => ({ file: SRC_PREFIX + p.file, line: p.line, message: p.message });
   const lookups = createLookups(reference, diagnostics);
-  const md = createMarkdown({ lookups, highlight: createHighlighter(reference) });
+  const md = createMarkdown({ lookups, highlight: createHighlighter(reference), assetsDigest });
 
   const chapters = [];
   const ids = new Map();
@@ -179,8 +214,8 @@ export function buildManual({ manual, manualText, sources, reference, diagnostic
     outputs.set(`chapters/${ch.front.id}.html`, `${head}${rendered.html}</article>\n`);
     for (const img of ch.parsed.images) if (!figures.has(img.name)) figures.set(img.name, { file: ch.file, line: img.line });
     for (const ex of ch.parsed.examples) examples.push(exampleJson(ex));
-    docs.push({ id: ch.front.id, chapter: ch.front.id, kind: 'chapter', title: ch.front.title, text: clipText(ch.front.summary) });
-    for (const d of ch.parsed.docs) docs.push({ id: d.id, chapter: d.chapter, kind: d.kind, title: d.title, text: d.text });
+    docs.push({ id: ch.front.id, chapter: ch.front.id, kind: 'chapter', title: ch.front.title, text: clipText(ch.front.summary), words: '' });
+    for (const d of ch.parsed.docs) docs.push({ id: d.id, chapter: d.chapter, kind: d.kind, title: d.title, text: d.text, words: d.words });
   }
   for (const [name, where] of figures) {
     const data = readAsset(name);
@@ -230,6 +265,7 @@ export function renderHtml(ctx) {
     diagnostics: ctx.diagnostics,
     readAsset: (name) => readFileOrNull(path.join(ctx.srcDir, 'assets', name)),
     shotSize: (example) => guessShotSize(ctx.outDir, example),
+    assetsDigest: assetsDigestOf(path.join(ctx.srcDir, 'assets')),
   });
   if (result.problems.length) return result.problems;
   for (const [rel, data] of result.outputs) ctx.outputs.set(rel, data);

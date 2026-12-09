@@ -18,6 +18,9 @@ const ELLIPSIS = String.fromCodePoint(0x2026);
 const BACKSLASH = String.fromCodePoint(0x5c);
 
 const SEARCH_TEXT_MAX = 300;
+const ANCHOR_MAX = 128;
+const NAME_RE = /^[A-Za-z][A-Za-z0-9$_.]*$/;
+const SPLIT_RE = /[^\p{L}\p{N}$_]+/u;
 const ANCHOR_RE = /^[a-z0-9][a-z0-9-]*$/;
 const RESERVED_FORMS = [
   ['ref', /^ref-[a-z][a-z0-9]*$/],
@@ -140,6 +143,22 @@ export function slugify(text) {
 export function clipText(text) {
   const s = String(text).replace(/\s+/g, ' ').trim();
   return s.length <= SEARCH_TEXT_MAX ? s : `${s.slice(0, SEARCH_TEXT_MAX - 1).trimEnd()}${ELLIPSIS}`;
+}
+
+/**
+ * restWords lists the unique lower-case words of the whole section text that are not in the known text
+ * (title and clipped text), space separated, in first-seen order. The tokenizer is the one of
+ * ui/js/desktop/apps/wasbas-manual/wasbas-manual-search.js.
+ */
+export function restWords(whole, known) {
+  const seen = new Set(String(known).toLowerCase().split(SPLIT_RE).filter(Boolean));
+  const out = [];
+  for (const w of String(whole).toLowerCase().split(SPLIT_RE)) {
+    if (!w || seen.has(w)) continue;
+    seen.add(w);
+    out.push(w);
+  }
+  return out.join(' ');
 }
 
 /**
@@ -271,11 +290,14 @@ export function renderSyntax(text) {
   return { html, error };
 }
 
-/** exampleImage is img/ex-<16 hex>.png over the files and the frame count (Part 0 section 6). */
-export function exampleImage(files, frames) {
+/**
+ * exampleImage is img/ex-<16 hex>.png over everything that decides the picture: the files, the frame
+ * count, the stdin and keys text and the digest of the runtime assets the screenshot harness serves.
+ */
+export function exampleImage(files, frames, stdin = '', keys = '', assetsDigest = '') {
   const hash = createHash('sha256');
   for (const f of files) hash.update(`${f.name}\x00${f.text}\x00`, 'utf8');
-  hash.update(`frames=${frames}`, 'utf8');
+  hash.update(`frames=${frames}\x00stdin=${stdin}\x00keys=${keys}\x00assets=${assetsDigest}`, 'utf8');
   return `img/ex-${hash.digest('hex').slice(0, 16)}.png`;
 }
 
@@ -294,6 +316,8 @@ function prepareHeading(ctx, open, inline, line) {
     problem(ctx, line, `invalid anchor {#${id}}; use [a-z0-9][a-z0-9-]* with a letter`);
   } else if (RESERVED_PREFIX_RE.test(id) && !anchorKind(id)) {
     problem(ctx, line, `anchor {#${id}} starts with a reserved prefix but is not ref-<name>, wb-<digits>, rt-<number> or cls-<class>[-<member>]`);
+  } else if (id.length > ANCHOR_MAX) {
+    problem(ctx, line, `the anchor {#${id.slice(0, 40)}...} of the heading "${inline.content}" has ${id.length} characters; the limit is ${ANCHOR_MAX}`);
   } else {
     open.meta = { explicit: id };
   }
@@ -304,7 +328,12 @@ function markCallout(ctx, src, i, drop, line) {
   const inline = src[i + 2];
   if (!para || para.type !== 'paragraph_open' || !inline || inline.type !== 'inline') return;
   const m = CALLOUT_RE.exec(inline.content);
-  if (!m) return;
+  if (!m) {
+    if (inline.content.startsWith('[!')) {
+      problem(ctx, line, 'a callout marker is a line of its own: [!TIP], [!NOTE], [!WARNING] or [!QBASIC], with the text on the next lines');
+    }
+    return;
+  }
   const kind = m[1];
   if (!CALLOUTS[kind]) {
     problem(ctx, line, `unknown callout [!${kind}]; use [!TIP], [!NOTE], [!WARNING] or [!QBASIC]`);
@@ -366,8 +395,9 @@ function parseDirective(ctx, content, line) {
     return { kind, entry };
   }
   const names = arg.split(',').map((s) => s.trim());
-  if (names.some((n) => !/[A-Za-z]/.test(n))) {
-    problem(ctx, line, `every name in {{names}} needs a letter: '${arg}'`);
+  const badName = names.find((n) => !NAME_RE.test(n));
+  if (badName !== undefined) {
+    problem(ctx, line, `a name in {{names}} must match ${NAME_RE}, got '${badName}'`);
     return null;
   }
   return { kind, names };
@@ -520,7 +550,7 @@ function takeFence(state, ctx, src, i, out) {
     output,
     error: opts.error,
     runtimeError: opts.runtimeError,
-    image: opts.mode === 'graphics' ? exampleImage(files, opts.frames) : '',
+    image: opts.mode === 'graphics' ? exampleImage(files, opts.frames, opts.stdin, opts.keys, ctx.assetsDigest) : '',
     project: opts.project,
   };
   ctx.examples.push(example);
@@ -606,6 +636,15 @@ function checkInline(ctx, inline, firstLine) {
       }
     } else if (c.type === 'link_open') {
       problem(ctx, firstLine, 'Markdown links are not supported; use [[target]] or [[target|text]]');
+    } else if (c.type === 'text') {
+      if (ctx.bracketLine !== firstLine && (c.content.includes('[[') || c.content.includes(']]'))) {
+        ctx.bracketLine = firstLine;
+        problem(ctx, firstLine, `a cross reference [[target|text]] did not parse; inside a table write ${BACKSLASH}| for the bar of a cross reference`);
+      }
+      const open = c.content.indexOf('{{');
+      if (open >= 0 && c.content.indexOf('}}', open) >= 0) {
+        problem(ctx, firstLine, 'a {{...}} directive must be a paragraph of its own, not part of running text');
+      }
     }
   }
 }
@@ -643,6 +682,7 @@ function finishRule(state) {
         anchor = base;
         for (let k = 2; explicit.has(anchor) || automatic.has(anchor); k += 1) anchor = `${base}-${k}`;
         automatic.add(anchor);
+        if (anchor.length > ANCHOR_MAX) problem(ctx, lastLine, `the automatic anchor of the heading "${title}" has ${anchor.length} characters; the limit is ${ANCHOR_MAX}; give it a shorter {#anchor}`);
       }
       if (level === 4 && !entries.length) problem(ctx, lastLine, '#### headings are only allowed inside an entry (under a heading with a ref-, wb-, rt- or cls- anchor)');
       t.meta = { ...(t.meta || {}), anchor, title };
@@ -670,7 +710,11 @@ function finishRule(state) {
     out.push(t);
   }
   closeEntries(0);
-  for (const d of ctx.docs) d.text = clipText(d.text);
+  for (const d of ctx.docs) {
+    const whole = d.text;
+    d.text = clipText(whole);
+    d.words = restWords(whole, `${d.title} ${d.text}`);
+  }
   state.tokens = out;
 }
 
@@ -805,7 +849,7 @@ function installRenderRules(md, lookups, highlight) {
  * resolve(target) returns an anchor id or null; hasAnchor(id) is a boolean;
  * shotSize(example) returns {width, height} for a graphics example.
  */
-export function createMarkdown({ lookups, highlight }) {
+export function createMarkdown({ lookups, highlight, assetsDigest = '' }) {
   const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
   md.inline.ruler.before('link', 'wbm_xref', xrefRule);
   md.core.ruler.before('inline', 'wbm_blocks', blockRule);
@@ -826,6 +870,7 @@ export function createMarkdown({ lookups, highlight }) {
         images: [],
         docs: [],
         projects: new Set(),
+        assetsDigest,
         exampleCount: 0,
       };
       const tokens = md.parse(body, { wbm: ctx });

@@ -1,7 +1,13 @@
 package manual
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"io/fs"
+	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -10,8 +16,9 @@ const staleMessage = "ui/wasbas-manual is stale: run npm run build:wasbas-manual
 
 // pdfInfo is the pdf field of build.json (null until the first full build).
 type pdfInfo struct {
-	SHA256 string `json:"sha256"`
-	Pages  int    `json:"pages"`
+	SHA256    string `json:"sha256"`
+	Pages     int    `json:"pages"`
+	InputHash string `json:"inputHash"`
 }
 
 // buildInfo is ui/wasbas-manual/build.json.
@@ -23,7 +30,9 @@ type buildInfo struct {
 }
 
 // TestFresh recomputes the source hash and checks the PDF and screenshot
-// hashes recorded in build.json.
+// hashes recorded in build.json, that the PDF was built from the text outputs
+// now on disk (pdf.inputHash) and that every screenshot examples.json names is
+// in build.json and on disk (an --html-only build leaves both stale).
 func TestFresh(t *testing.T) {
 	root := repoRoot(t)
 	out := filepath.Join(root, "ui", "wasbas-manual")
@@ -37,12 +46,77 @@ func TestFresh(t *testing.T) {
 		t.Logf("source hash %s, build.json has %s", got, info.SourceHash)
 		t.Fatal(staleMessage)
 	}
-	if info.PDF != nil {
+	if info.PDF == nil {
+		t.Errorf("build.json has no pdf entry: %s", staleMessage)
+	} else {
 		checkFileHash(t, filepath.Join(out, "wasbas-handbook.pdf"), info.PDF.SHA256)
+		input, err := pdfInputHash(out, info.SourceHash)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if input != info.PDF.InputHash {
+			t.Errorf("pdf.inputHash %s, the text outputs hash to %s: %s", info.PDF.InputHash, input, staleMessage)
+		}
 	}
 	for rel, want := range info.Images {
 		checkFileHash(t, filepath.Join(out, filepath.FromSlash(rel)), want)
 	}
+	examples, err := LoadExamples(filepath.Join(out, "examples.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range examples {
+		if e.Image == "" {
+			continue
+		}
+		if _, ok := info.Images[e.Image]; !ok {
+			t.Errorf("screenshot %s of example %s is not in build.json images: %s", e.Image, e.ID, staleMessage)
+		}
+		if _, err := os.Stat(filepath.Join(out, filepath.FromSlash(e.Image))); err != nil {
+			t.Errorf("screenshot %s of example %s is missing on disk: %s", e.Image, e.ID, staleMessage)
+		}
+	}
+}
+
+// pdfInputHash recomputes build.json pdf.inputHash: SHA-256 over the
+// sourceHash line and one "<path> <sha256 of the LF-normalized bytes>" line for
+// every .json, .html and .svg file under out except build.json, sorted by path,
+// each line ending in LF. scripts/wasbas-manual/build.mjs computes the same.
+func pdfInputHash(out, sourceHash string) (string, error) {
+	var rels []string
+	err := filepath.WalkDir(out, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.Type().IsRegular() {
+			return nil
+		}
+		rel, err := filepath.Rel(out, p)
+		if err != nil {
+			return err
+		}
+		rel = filepath.ToSlash(rel)
+		if rel != "build.json" && textExts[extOf(rel)] {
+			rels = append(rels, rel)
+		}
+		return nil
+	})
+	if err != nil {
+		return "", err
+	}
+	slices.Sort(rels)
+	var sb strings.Builder
+	sb.WriteString(sourceHash + "\x0a")
+	for _, rel := range rels {
+		data, err := os.ReadFile(filepath.Join(out, filepath.FromSlash(rel)))
+		if err != nil {
+			return "", err
+		}
+		sum := sha256.Sum256(NormalizeContent(rel, data))
+		sb.WriteString(rel + " " + hex.EncodeToString(sum[:]) + "\x0a")
+	}
+	sum := sha256.Sum256([]byte(sb.String()))
+	return hex.EncodeToString(sum[:]), nil
 }
 
 // checkFileHash reports a missing file or a SHA-256 that differs from want.

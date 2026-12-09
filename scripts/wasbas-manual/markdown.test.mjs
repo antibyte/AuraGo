@@ -242,7 +242,7 @@ test('renders every source extension once', () => {
   assert.equal(r.names.get('list'), 'cls-list');
   assert.equal(r.names.get('list.add'), 'cls-list-add');
   assert.deepEqual(r.parsed.sections.map((s) => s.id), ['sample--loops', 'ref-len', 'ref-input', 'wb-1020', 'rt-9', 'cls-list', 'cls-list-add']);
-  assert.deepEqual(r.parsed.docs.find((d) => d.id === 'ref-len'), { id: 'ref-len', chapter: 'sample', kind: 'ref', title: 'Len', text: 'Returns the length.' });
+  assert.deepEqual(r.parsed.docs.find((d) => d.id === 'ref-len'), { id: 'ref-len', chapter: 'sample', kind: 'ref', title: 'Len', text: 'Returns the length.', words: '' });
 });
 
 test('an unknown cross reference fails', () => {
@@ -253,6 +253,37 @@ test('an unknown cross reference fails', () => {
 test('an unknown fence attribute fails', () => {
   const r = render(chapter('bad', ['', `${F}basic colour=red`, 'Print 1', F, '']));
   assert.deepEqual(r.errors, [{ file: FILE, line: 7, message: "unknown attribute 'colour' on a basic block" }]);
+});
+
+test('a cross reference with a bar inside a table cell fails', () => {
+  const r = render(chapter('bad', ['', '| A | B |', '|---|---|', '| [[Len|the length]] | x |', '']));
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0].message, /inside a table write \\\| for the bar of a cross reference/);
+});
+
+test('a callout marker with text on its line and a directive in running text fail', () => {
+  const r = render(chapter('bad', ['', '> [!TIP] text on the same line', '', 'Use {{names Len}} in the middle of a sentence.', '']));
+  assert.equal(r.errors.length, 2);
+  assert.match(r.errors[0].message, /callout marker is a line of its own/);
+  assert.match(r.errors[1].message, /directive must be a paragraph of its own/);
+});
+
+test('an anchor longer than 128 characters fails', () => {
+  const r = render(chapter('bad', ['', `## ${'a'.repeat(130)}`, '']));
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0].message, /has \d+ characters; the limit is 128/);
+});
+
+test('a {{names}} entry with a bad name fails', () => {
+  const r = render(chapter('bad', ['', '## Len {#ref-len}', '', '{{names Len, Bad Name}}', '']));
+  assert.equal(r.errors.length, 1);
+  assert.match(r.errors[0].message, /a name in \{\{names\}\} must match .*, got 'Bad Name'/);
+});
+
+test('the screenshot name follows the keys text', () => {
+  const image = (keys) => render(chapter('shot', ['', `${F}basic graphics keys="${keys}"`, 'Screen 320, 180', F, ''])).parsed.examples[0].image;
+  assert.match(image('a'), /^img\/ex-[0-9a-f]{16}\.png$/);
+  assert.notEqual(image('a'), image('b'));
 });
 
 test('repeated headings get entry-scoped and numbered anchors', () => {
