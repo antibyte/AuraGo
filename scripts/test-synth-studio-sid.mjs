@@ -1346,10 +1346,31 @@ function p2bEditor(h) {
   assert.ok(src.includes("'aurago:synth-studio:sid-editor:1'"), 'editor prefs key');
 }
 
+function p2bPanel(h) {
+  const { assert, rd } = h;
+  const src = rd('ui/js/desktop/apps/synth-studio-sid.js');
+  assert.ok(src.split('\n').length < 800, 'the panel stays under 800 lines');
+  const sandbox = {};
+  h.load('ui/js/desktop/apps/synth-studio-sid.js', sandbox);
+  assert.equal(typeof (sandbox.SynthStudioSid && sandbox.SynthStudioSid.create), 'function', 'SynthStudioSid.create');
+  for (const a of ['new', 'open', 'save', 'save-as', 'upload', 'download', 'export-sid', 'export-prg', 'export-wav', 'view-editor', 'view-player']) {
+    assert.ok(src.includes("'" + a + "'"), 'toolbar action ' + a);
+  }
+  for (const attr of ['data-sd-ready', 'data-sd-state="', 'data-sd-view="', 'data-sd-peak="', 'data-sd-banner', 'data-sd-retry', 'data-sd-actions',
+    'data-sd-dirty', 'data-sd-docstate', 'data-sd-viewhost="', 'data-sd-drawer', 'data-sd-drawertabs', 'data-sd-drawerbody']) {
+    assert.ok(src.includes(attr), 'panel DOM contract ' + attr);
+  }
+  assert.ok(src.includes("ask(tr('mode_sid'), tr('sd_close_confirm'))"), 'guardClose asks with mode_sid and sd_close_confirm');
+  assert.ok(src.includes("'aurago:synth-studio:sid-ui:1'"), 'panel prefs key');
+  assert.ok(src.includes("ensureLive('goat', { owner: 'editor' })"), 'the editor owns one goat engine');
+  assert.ok(src.includes('setTimeout(saveDraftNow, 1500)'), 'drafts are debounced by 1500 ms');
+}
+
 async function p2bWiring() {
   const h = await p2bHelpers();
   p2bKeys(h);
   p2bEditor(h);
+  p2bPanel(h);
 }
 
 async function main() {
