@@ -2154,6 +2154,142 @@
       "words": ""
     },
     {
+      "id": "operators",
+      "chapter": "operators",
+      "kind": "chapter",
+      "title": "Operators and precedence",
+      "text": "Arithmetic, integer division and Mod, string joining, comparisons and logic, with the full precedence table.",
+      "words": ""
+    },
+    {
+      "id": "operators--arithmetic",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Arithmetic",
+      "text": "The arithmetic operators are +, -, *, /, \\, Mod and ^. Unary - and + change the sign of one value. +, - and * give the wider of their two operand types, so two Integer values give an Integer, and an Integer with a Double gives a Double. A result that does not fit is subject to the overflow rules in…",
+      "words": "always divides as decimal its except when both operands single which case whole numbers discards fraction before it each rounded number halves going even neighbour remainder division same way for takes left raises power rounding can surprise you fractions next example shows effect nearest 7 5 becomes 8 6 zero divisor stops program runtime error 11 by applies variable holding checker reports constant at compile time wb2114"
+    },
+    {
+      "id": "operators--text",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Text",
+      "text": "The & operator joins two values into one String. It accepts numbers, Booleans and strings, and it converts a number to its text without a leading space. The + operator also joins two strings, but it does not accept a number. A number and a string with + is WB2102, a type mismatch in an operator. &…",
+      "words": "has lower precedence than so x 2 3 product 6 table at end of chapter gives full order"
+    },
+    {
+      "id": "operators--comparisons",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Comparisons",
+      "text": "The comparison operators are =, <>, <, <=, > and >=. They compare two numbers, two strings, two Booleans, or two values of the same enumeration. The result is a Boolean. Two numbers of different types are compared after the narrower one is converted to the wider type. Two strings are compared by th…",
+      "words": "their utf 16 code units so uppercase letters come before lowercase ones last line false because sum decimal fractions in double precision not exactly 0 3 with small tolerance when exact value matters see for details isnot object references accept nothing used class instances which classes describes have precedence as other"
+    },
+    {
+      "id": "operators--logic",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Logic",
+      "text": "The logic operators are Not, And, Or, Xor, Eqv and Imp, together with the short-circuit forms AndAlso and OrElse. Applied to two Boolean values, they give a Boolean. Applied to whole numbers, they work bit by bit on the two's complement value. A Boolean is -1 for True and 0 for False, which is why…",
+      "words": "bitwise agree logical ones booleans when both operands equal only left operand right integers"
+    },
+    {
+      "id": "operators--short-circuit-operators",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Short-circuit operators",
+      "text": "AndAlso and OrElse evaluate their right operand only when the left operand does not already decide the result. And and Or always evaluate both operands, from left to right. The following program prints the tag of each function call that runs, so the output shows which calls were skipped. The output…",
+      "words": "b d never ran use would fail be expensive if settled answer two accept boolean put cheap safe test on side then passes"
+    },
+    {
+      "id": "operators--assignment-operators",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Assignment operators",
+      "text": "The compound assignment operators read the variable, apply an operator, and store the result back in the same variable. They are +=, -=, *=, /=, \\=, ^= and &=. There is no Mod=, so write x = x Mod 3 for that case.",
+      "words": ""
+    },
+    {
+      "id": "operators--precedence",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Precedence",
+      "text": "The parser decides the order of operations with a fixed table. A higher level binds more tightly. Within one level, all binary operators are left-associative, so 10 - 4 - 3 is (10 - 4) - 3. The table lists the operators from the highest level to the lowest. Level Operators Kind 14 ^ binary 13 -, +…",
+      "words": "unary 12 11 mod 9 8 7 isnot 6 not 5 and andalso or orelse xor 2 eqv 1 imp two rows need note minus less than which operand read at comparisons also because 64 512 many mathematics texts it other way add parentheses when you mean second reading cost nothing run time use them whenever reader might think about"
+    },
+    {
+      "id": "operators--common-mistakes",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "A few mistakes come back often: a + used for text and numbers, division by zero, and a comparison chained the way it reads in mathematics. The last example is the chained comparison. The first comparison produces a Boolean, and a Boolean cannot be compared with the number 3. Write 1 < 2 And 2 < 3 i…",
+      "words": "instead"
+    },
+    {
+      "id": "operators--summary",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Summary",
+      "text": "/ gives a decimal result. \\ and Mod round their operands to whole numbers, and Mod takes the sign of the left operand. ^ gives a Double, and it binds more tightly than unary minus, so -2 ^ 2 is -4. & joins text, and it binds less tightly than +. Comparisons give a Boolean. Strings compare by UTF-16…",
+      "words": "code unit logic operators work on booleans bit integers andalso orelse skip right when they can compound are precedence table fixes order all binary associative"
+    },
+    {
+      "id": "operators--exercises",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Print the average of the three integers 4, 7 and 9 as a decimal number, and then as a whole number with \\. Write a test that prints True when a number is even and False when it is odd, using Mod. Predict the output of Print 2 + 3 & \"x\", then run it to check. Print the result of d <> 0 AndAlso 10 \\…",
+      "words": "1 set explain why program does not stop error 11 differs from"
+    },
+    {
+      "id": "operators--solutions",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "operators--exercise-1",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The first line is the decimal result. The \\ form drops the fraction.",
+      "words": ""
+    },
+    {
+      "id": "operators--exercise-2",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "operators--exercise-3",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The + binds more tightly than &, so the sum 5 is joined with the text.",
+      "words": ""
+    },
+    {
+      "id": "operators--exercise-4",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The left operand is False, so AndAlso does not evaluate 10 \\ d, and the division by zero never runs.",
+      "words": ""
+    },
+    {
+      "id": "operators--exercise-5",
+      "chapter": "operators",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "With parentheses, the minus sign belongs to the number -2, which is then squared. Without them, the power is computed first and the minus sign is applied to the result.",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

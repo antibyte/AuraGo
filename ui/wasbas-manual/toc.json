@@ -1411,6 +1411,95 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "operators",
+          "label": "13",
+          "title": "Operators and precedence",
+          "summary": "Arithmetic, integer division and Mod, string joining, comparisons and logic, with the full precedence table.",
+          "file": "chapters/operators.html",
+          "sections": [
+            {
+              "id": "operators--arithmetic",
+              "title": "Arithmetic",
+              "level": 2
+            },
+            {
+              "id": "operators--text",
+              "title": "Text",
+              "level": 2
+            },
+            {
+              "id": "operators--comparisons",
+              "title": "Comparisons",
+              "level": 2
+            },
+            {
+              "id": "operators--logic",
+              "title": "Logic",
+              "level": 2
+            },
+            {
+              "id": "operators--short-circuit-operators",
+              "title": "Short-circuit operators",
+              "level": 3
+            },
+            {
+              "id": "operators--assignment-operators",
+              "title": "Assignment operators",
+              "level": 2
+            },
+            {
+              "id": "operators--precedence",
+              "title": "Precedence",
+              "level": 2
+            },
+            {
+              "id": "operators--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "operators--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "operators--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "operators--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "operators--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "operators--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "operators--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "operators--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "operators--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

@@ -1,0 +1,366 @@
+<article class="wbm-chapter" data-chapter="operators" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 13</p><h1 id="operators">Operators and precedence</h1><p class="wbm-chapter-summary">Arithmetic, integer division and Mod, string joining, comparisons and logic, with the full precedence table.</p></header>
+<p>An operator combines values into a new value. <code>+</code> adds two numbers, <code>&amp;</code> joins two strings, <code>=</code> asks whether two values
+are equal, and <code>And</code> combines two conditions. This chapter lists every operator that WasBas accepts, explains what each
+one does with each type, and gives the precedence table that the parser uses. When an expression has more than one
+operator, the precedence table decides which operation runs first. Values and their types are described in <a class="wbm-xref" href="#types" data-anchor="types">types</a>.</p>
+<h2 id="operators--arithmetic">Arithmetic</h2>
+<p>The arithmetic operators are <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>\</code>, <code>Mod</code> and <code>^</code>. Unary <code>-</code> and <code>+</code> change the sign of one value.</p>
+<ul>
+<li><code>+</code>, <code>-</code> and <code>*</code> give the wider of their two operand types, so two <code>Integer</code> values give an <code>Integer</code>, and an
+<code>Integer</code> with a <code>Double</code> gives a <code>Double</code>. A result that does not fit is subject to the overflow rules in <a class="wbm-xref" href="#types" data-anchor="types">types</a>.</li>
+<li><code>/</code> always divides as a decimal. Its result is a <code>Double</code>, except when both operands are <code>Single</code>, in which case the
+result is a <code>Single</code>.</li>
+<li><code>\</code> divides whole numbers and discards the fraction. Before it divides, each operand is rounded to a whole number,
+with halves going to the even neighbour.</li>
+<li><code>Mod</code> gives the remainder of a division. Its operands are rounded the same way as for <code>\</code>. The result takes the sign
+of the left operand.</li>
+<li><code>^</code> raises a number to a power. Its result is a <code>Double</code>.</li>
+</ul>
+<figure class="wbm-example" data-example="operators-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The four division forms</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">7</span> <span class="hl-op">/</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">7</span> <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">7</span> <span class="hl-kw">Mod</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-num">2</span> <span class="hl-op">^</span> <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">7</span> <span class="hl-kw">Mod</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output"> 3.5
+ 3
+ 1
+ 1024
+-1</pre>
+</figure>
+<p>Rounding before integer division can surprise you when the operands are fractions. The next example shows the effect.
+The rounding is to the nearest even whole number, so 7.5 becomes 8 and 6.5 becomes 6.</p>
+<figure class="wbm-example" data-example="operators-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Integer division rounds its operands</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">7.5</span> <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">6.5</span> <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">2.5</span> <span class="hl-kw">Mod</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">3.5</span> <span class="hl-kw">Mod</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">2.5</span> <span class="hl-op">\</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-num">9.4</span> <span class="hl-op">\</span> <span class="hl-num">2.6</span></code></pre>
+<pre class="wbm-output"> 4
+ 3
+ 0
+ 0
+-2
+ 3</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>A <code>Mod</code> with a zero divisor stops the program with runtime error 11, &quot;Division by zero&quot;, and the same applies to a
+divisor that is a variable holding zero. The checker reports a constant zero divisor at compile time as WB2114.</p>
+</aside>
+<h2 id="operators--text">Text</h2>
+<p>The <code>&amp;</code> operator joins two values into one <code>String</code>. It accepts numbers, Booleans and strings, and it converts a number
+to its text without a leading space. The <code>+</code> operator also joins two strings, but it does not accept a number. A number
+and a string with <code>+</code> is WB2102, a type mismatch in an operator.</p>
+<figure class="wbm-example" data-example="operators-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Joining text with &amp;</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> name <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Ada&quot;</span>
+<span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">36</span>
+<span class="hl-kw">Print</span> name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is &quot;</span> <span class="hl-op">&amp;</span> age
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-num">2</span> <span class="hl-op">*</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output">Ada is 36
+x6</pre>
+</figure>
+<p><code>&amp;</code> has a lower precedence than <code>+</code> and <code>*</code>, so <code>&quot;x&quot; &amp; 2 * 3</code> joins <code>&quot;x&quot;</code> with the product 6. The precedence table at the
+end of the chapter gives the full order.</p>
+<h2 id="operators--comparisons">Comparisons</h2>
+<p>The comparison operators are <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code>. They compare two numbers, two strings, two Booleans, or
+two values of the same enumeration. The result is a <code>Boolean</code>. Two numbers of different types are compared after the
+narrower one is converted to the wider type. Two strings are compared by their UTF-16 code units, so the uppercase
+letters come before the lowercase ones.</p>
+<figure class="wbm-example" data-example="operators-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Comparisons with numbers and strings</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;apple&quot;</span> <span class="hl-op">&lt;</span> <span class="hl-str">&quot;banana&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Zebra&quot;</span> <span class="hl-op">&lt;</span> <span class="hl-str">&quot;apple&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-num">10</span> <span class="hl-op">=</span> <span class="hl-num">10.0</span>
+<span class="hl-kw">Print</span> <span class="hl-num">3</span> <span class="hl-op">&lt;&gt;</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-num">0.1</span> <span class="hl-op">+</span> <span class="hl-num">0.2</span> <span class="hl-op">=</span> <span class="hl-num">0.3</span></code></pre>
+<pre class="wbm-output">True
+True
+True
+True
+False</pre>
+</figure>
+<p>The last line is False because the sum of two decimal fractions in <code>Double</code> precision is not exactly 0.3. Compare
+decimal values with a small tolerance when the exact value matters, and see <a class="wbm-xref" href="#types" data-anchor="types">types</a> for the details.</p>
+<p><code>Is</code> and <code>IsNot</code> compare object references and accept <code>Nothing</code>. They are used with class instances, which classes
+describes. They have the same precedence as the other comparisons.</p>
+<h2 id="operators--logic">Logic</h2>
+<p>The logic operators are <code>Not</code>, <code>And</code>, <code>Or</code>, <code>Xor</code>, <code>Eqv</code> and <code>Imp</code>, together with the short-circuit forms <code>AndAlso</code> and
+<code>OrElse</code>. Applied to two <code>Boolean</code> values, they give a <code>Boolean</code>. Applied to whole numbers, they work bit by bit on the
+two's complement value. A <code>Boolean</code> is -1 for <code>True</code> and 0 for <code>False</code>, which is why the bitwise forms agree with the
+logical ones on Booleans.</p>
+<figure class="wbm-example" data-example="operators-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Logic on Booleans and on bits</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> f <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">False</span>
+<span class="hl-kw">Print</span> t <span class="hl-kw">And</span> f
+<span class="hl-kw">Print</span> t <span class="hl-kw">Or</span> f
+<span class="hl-kw">Print</span> t <span class="hl-kw">Xor</span> t
+<span class="hl-kw">Print</span> <span class="hl-kw">Not</span> f
+<span class="hl-kw">Print</span> t <span class="hl-kw">And</span> <span class="hl-num">6</span>
+<span class="hl-kw">Print</span> <span class="hl-kw">Not</span> <span class="hl-num">12</span></code></pre>
+<pre class="wbm-output">False
+True
+False
+True
+ 6
+-13</pre>
+</figure>
+<p><code>Eqv</code> is true when both operands are equal, and <code>Imp</code> is false only when the left operand is true and the right operand is
+false. Both work on Booleans and bit by bit on integers.</p>
+<figure class="wbm-example" data-example="operators-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Eqv and Imp</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-kw">True</span> <span class="hl-kw">Eqv</span> <span class="hl-kw">False</span>
+<span class="hl-kw">Print</span> <span class="hl-kw">True</span> <span class="hl-kw">Imp</span> <span class="hl-kw">False</span>
+<span class="hl-kw">Print</span> <span class="hl-kw">False</span> <span class="hl-kw">Imp</span> <span class="hl-kw">False</span>
+<span class="hl-kw">Print</span> <span class="hl-kw">True</span> <span class="hl-kw">Xor</span> <span class="hl-kw">True</span></code></pre>
+<pre class="wbm-output">False
+False
+True
+False</pre>
+</figure>
+<h3 id="operators--short-circuit-operators">Short-circuit operators</h3>
+<p><code>AndAlso</code> and <code>OrElse</code> evaluate their right operand only when the left operand does not already decide the result. <code>And</code>
+and <code>Or</code> always evaluate both operands, from left to right. The following program prints the tag of each function call
+that runs, so the output shows which calls were skipped.</p>
+<figure class="wbm-example" data-example="operators-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Which calls run</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Function</span> Probe(v <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>, tag <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+    <span class="hl-kw">Print</span> tag;
+    <span class="hl-kw">Return</span> v
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Probe(<span class="hl-kw">False</span>, <span class="hl-str">&quot;a&quot;</span>) <span class="hl-kw">AndAlso</span> Probe(<span class="hl-kw">True</span>, <span class="hl-str">&quot;b&quot;</span>)
+<span class="hl-kw">Print</span> Probe(<span class="hl-kw">True</span>, <span class="hl-str">&quot;c&quot;</span>) <span class="hl-kw">OrElse</span> Probe(<span class="hl-kw">True</span>, <span class="hl-str">&quot;d&quot;</span>)
+<span class="hl-kw">Print</span> Probe(<span class="hl-kw">False</span>, <span class="hl-str">&quot;e&quot;</span>) <span class="hl-kw">And</span> Probe(<span class="hl-kw">True</span>, <span class="hl-str">&quot;f&quot;</span>)
+<span class="hl-kw">Print</span> Probe(<span class="hl-kw">True</span>, <span class="hl-str">&quot;g&quot;</span>) <span class="hl-kw">Or</span> Probe(<span class="hl-kw">False</span>, <span class="hl-str">&quot;h&quot;</span>)</code></pre>
+<pre class="wbm-output">aFalse
+cTrue
+efFalse
+ghTrue</pre>
+</figure>
+<p>The output shows that <code>b</code> and <code>d</code> never ran. Use <code>AndAlso</code> and <code>OrElse</code> when the right operand would fail or be
+expensive if the left operand already settled the answer. The two short-circuit operators accept only <code>Boolean</code>
+operands.</p>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Put the cheap or safe test on the left of <code>AndAlso</code>. The right side then runs only when the left side passes.</p>
+</aside>
+<h2 id="operators--assignment-operators">Assignment operators</h2>
+<p>The compound assignment operators read the variable, apply an operator, and store the result back in the same variable.
+They are <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>\=</code>, <code>^=</code> and <code>&amp;=</code>. There is no <code>Mod=</code>, so write <code>x = x Mod 3</code> for that case.</p>
+<figure class="wbm-example" data-example="operators-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Compound assignment</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">10</span>
+n <span class="hl-op">+=</span> <span class="hl-num">5</span>
+n <span class="hl-op">*=</span> <span class="hl-num">2</span>
+n <span class="hl-op">\=</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> n
+<span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span>
+s <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;b&quot;</span>
+<span class="hl-kw">Print</span> s</code></pre>
+<pre class="wbm-output"> 7
+ab</pre>
+</figure>
+<h2 id="operators--precedence">Precedence</h2>
+<p>The parser decides the order of operations with a fixed table. A higher level binds more tightly. Within one level, all
+binary operators are left-associative, so <code>10 - 4 - 3</code> is <code>(10 - 4) - 3</code>. The table lists the operators from the
+highest level to the lowest.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Level</th>
+<th>Operators</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14</td>
+<td><code>^</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>-</code>, <code>+</code></td>
+<td>unary</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>*</code>, <code>/</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>\</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>Mod</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>+</code>, <code>-</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>&amp;</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>Is</code>, <code>IsNot</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>Not</code></td>
+<td>unary</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>And</code>, <code>AndAlso</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Or</code>, <code>OrElse</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Xor</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Eqv</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>Imp</code></td>
+<td>binary</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two rows need a note. The unary minus binds less tightly than <code>^</code>, so <code>-2 ^ 2</code> is <code>-(2 ^ 2)</code>, which is -4. The <code>Not</code>
+operand is read at the level of the comparisons, so <code>Not 1 = 2</code> is <code>Not (1 = 2)</code>. Also, because <code>^</code> is left-associative,
+<code>2 ^ 3 ^ 2</code> is <code>(2 ^ 3) ^ 2</code>, which is 64 and not 512. Many mathematics texts read it the other way, so add parentheses
+when you mean the second reading.</p>
+<figure class="wbm-example" data-example="operators-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Precedence in practice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">2</span> <span class="hl-op">+</span> <span class="hl-num">3</span> <span class="hl-op">*</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> (<span class="hl-num">2</span> <span class="hl-op">+</span> <span class="hl-num">3</span>) <span class="hl-op">*</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">2</span> <span class="hl-op">^</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">2</span> <span class="hl-op">^</span> <span class="hl-num">3</span> <span class="hl-op">^</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-num">1</span> <span class="hl-op">+</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">+</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-kw">Not</span> <span class="hl-num">1</span> <span class="hl-op">=</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output"> 14
+ 20
+-4
+ 64
+a3
+True
+True</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Parentheses cost nothing at run time. Use them whenever a reader might need to think about the precedence table.</p>
+</aside>
+<h2 id="operators--common-mistakes">Common mistakes</h2>
+<p>A few mistakes come back often: a <code>+</code> used for text and numbers, division by zero, and a comparison chained the way
+it reads in mathematics.</p>
+<figure class="wbm-example" data-example="operators-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 13.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-str">&quot;age &quot;</span> <span class="hl-op">+</span> <span class="hl-num">36</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="operators-11" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 13.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> z <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-num">10</span> <span class="hl-kw">Mod</span> z</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 11: Division by zero.</p>
+</figure>
+<figure class="wbm-example" data-example="operators-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 13.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">&lt;</span> <span class="hl-num">2</span> <span class="hl-op">&lt;</span> <span class="hl-num">3</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+</figure>
+<p>The last example is the chained comparison. The first comparison produces a <code>Boolean</code>, and a <code>Boolean</code> cannot be compared
+with the number 3. Write <code>1 &lt; 2 And 2 &lt; 3</code> instead.</p>
+<h2 id="operators--summary">Summary</h2>
+<ul>
+<li><code>/</code> gives a decimal result. <code>\</code> and <code>Mod</code> round their operands to whole numbers, and <code>Mod</code> takes the sign of the left
+operand.</li>
+<li><code>^</code> gives a <code>Double</code>, and it binds more tightly than unary minus, so <code>-2 ^ 2</code> is -4.</li>
+<li><code>&amp;</code> joins text, and it binds less tightly than <code>+</code>.</li>
+<li>Comparisons give a <code>Boolean</code>. Strings compare by UTF-16 code unit.</li>
+<li>Logic operators work on Booleans, and bit by bit on integers. <code>AndAlso</code> and <code>OrElse</code> skip the right operand when they can.</li>
+<li>The compound operators are <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>\=</code>, <code>^=</code> and <code>&amp;=</code>.</li>
+<li>The precedence table fixes the order. All binary operators are left-associative.</li>
+</ul>
+<h2 id="operators--exercises">Exercises</h2>
+<ol>
+<li>Print the average of the three integers 4, 7 and 9 as a decimal number, and then as a whole number with <code>\</code>.</li>
+<li>Write a test that prints <code>True</code> when a number is even and <code>False</code> when it is odd, using <code>Mod</code>.</li>
+<li>Predict the output of <code>Print 2 + 3 &amp; &quot;x&quot;</code>, then run it to check.</li>
+<li>Print the result of <code>d &lt;&gt; 0 AndAlso 10 \ d &gt; 1</code> with <code>d</code> set to 0, and explain why the program does not stop with
+error 11.</li>
+<li>Print <code>(-2) ^ 2</code> and explain why it differs from <code>-2 ^ 2</code>.</li>
+</ol>
+<h2 id="operators--solutions">Solutions</h2>
+<h3 id="operators--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="operators-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The average of 4, 7 and 9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-op">+</span> <span class="hl-num">7</span> <span class="hl-op">+</span> <span class="hl-num">9</span>
+<span class="hl-kw">Print</span> total <span class="hl-op">/</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> total <span class="hl-op">\</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output"> 6.666666666666667
+ 6</pre>
+</figure>
+<p>The first line is the decimal result. The <code>\</code> form drops the fraction.</p>
+<h3 id="operators--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="operators-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Even or odd</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">8</span>
+<span class="hl-kw">Print</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+n <span class="hl-op">=</span> <span class="hl-num">9</span>
+<span class="hl-kw">Print</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">0</span></code></pre>
+<pre class="wbm-output">True
+False</pre>
+</figure>
+<h3 id="operators--exercise-3">Exercise 3</h3>
+<figure class="wbm-example" data-example="operators-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Plus before ampersand</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">2</span> <span class="hl-op">+</span> <span class="hl-num">3</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot;x&quot;</span></code></pre>
+<pre class="wbm-output">5x</pre>
+</figure>
+<p>The <code>+</code> binds more tightly than <code>&amp;</code>, so the sum 5 is joined with the text.</p>
+<h3 id="operators--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="operators-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Short-circuit guard</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> d <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">AndAlso</span> <span class="hl-num">10</span> <span class="hl-op">\</span> d <span class="hl-op">&gt;</span> <span class="hl-num">1</span></code></pre>
+<pre class="wbm-output">False</pre>
+</figure>
+<p>The left operand is False, so <code>AndAlso</code> does not evaluate <code>10 \ d</code>, and the division by zero never runs.</p>
+<h3 id="operators--exercise-5">Exercise 5</h3>
+<figure class="wbm-example" data-example="operators-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Parentheses change the sign</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> (<span class="hl-op">-</span><span class="hl-num">2</span>) <span class="hl-op">^</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">2</span> <span class="hl-op">^</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output"> 4
+-4</pre>
+</figure>
+<p>With parentheses, the minus sign belongs to the number -2, which is then squared. Without them, the power is computed
+first and the minus sign is applied to the result.</p>
+</article>

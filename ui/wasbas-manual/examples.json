@@ -4645,6 +4645,380 @@
       "image": ""
     },
     {
+      "id": "operators-1",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 26,
+      "title": "The four division forms",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 7 / 2\nPrint 7 \\ 2\nPrint 7 Mod 3\nPrint 2 ^ 10\nPrint -7 Mod 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3.5\n 3\n 1\n 1024\n-1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-2",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 44,
+      "title": "Integer division rounds its operands",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 7.5 \\ 2\nPrint 6.5 \\ 2\nPrint 2.5 Mod 2\nPrint 3.5 Mod 2\nPrint -2.5 \\ 1\nPrint 9.4 \\ 2.6\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\n 3\n 0\n 0\n-2\n 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-3",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 71,
+      "title": "Joining text with &",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim name As String = \"Ada\"\nDim age As Integer = 36\nPrint name & \" is \" & age\nPrint \"x\" & 2 * 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Ada is 36\nx6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-4",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 92,
+      "title": "Comparisons with numbers and strings",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"apple\" < \"banana\"\nPrint \"Zebra\" < \"apple\"\nPrint 10 = 10.0\nPrint 3 <> 4\nPrint 0.1 + 0.2 = 0.3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "True\nTrue\nTrue\nTrue\nFalse\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-5",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 120,
+      "title": "Logic on Booleans and on bits",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim t As Boolean = True\nDim f As Boolean = False\nPrint t And f\nPrint t Or f\nPrint t Xor t\nPrint Not f\nPrint t And 6\nPrint Not 12\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False\nTrue\nFalse\nTrue\n 6\n-13\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-6",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 142,
+      "title": "Eqv and Imp",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print True Eqv False\nPrint True Imp False\nPrint False Imp False\nPrint True Xor True\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False\nFalse\nTrue\nFalse\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-7",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 161,
+      "title": "Which calls run",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Function Probe(v As Boolean, tag As String) As Boolean\n    Print tag;\n    Return v\nEnd Function\nPrint Probe(False, \"a\") AndAlso Probe(True, \"b\")\nPrint Probe(True, \"c\") OrElse Probe(True, \"d\")\nPrint Probe(False, \"e\") And Probe(True, \"f\")\nPrint Probe(True, \"g\") Or Probe(False, \"h\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "aFalse\ncTrue\nefFalse\nghTrue\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-8",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 190,
+      "title": "Compound assignment",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 10\nn += 5\nn *= 2\nn \\= 4\nPrint n\nDim s As String = \"a\"\ns &= \"b\"\nPrint s\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 7\nab\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-9",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 233,
+      "title": "Precedence in practice",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 2 + 3 * 4\nPrint (2 + 3) * 4\nPrint -2 ^ 2\nPrint 2 ^ 3 ^ 2\nPrint \"a\" & 1 + 2\nPrint 1 + 2 = 3\nPrint Not 1 = 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 14\n 20\n-4\n 64\na3\nTrue\nTrue\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-10",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 260,
+      "title": "Example 13.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"age \" + 36\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-11",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 264,
+      "title": "Example 13.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim z As Integer = 0\nPrint 10 Mod z\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 11,
+      "image": ""
+    },
+    {
+      "id": "operators-12",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 269,
+      "title": "Example 13.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 1 < 2 < 3\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-13",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 300,
+      "title": "The average of 4, 7 and 9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 4 + 7 + 9\nPrint total / 3\nPrint total \\ 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 6.666666666666667\n 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-14",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 314,
+      "title": "Even or odd",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Integer = 8\nPrint n Mod 2 = 0\nn = 9\nPrint n Mod 2 = 0\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "True\nFalse\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-15",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 327,
+      "title": "Plus before ampersand",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 2 + 3 & \"x\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "5x\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-16",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 338,
+      "title": "Short-circuit guard",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim d As Integer = 0\nPrint d <> 0 AndAlso 10 \\ d > 1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-17",
+      "chapter": "operators",
+      "source": "en/13-operators.md",
+      "line": 350,
+      "title": "Parentheses change the sign",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print (-2) ^ 2\nPrint -2 ^ 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\n-4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

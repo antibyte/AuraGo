@@ -1077,6 +1077,74 @@
       "chapter": "types",
       "title": "Exercise 5"
     },
+    "operators": {
+      "chapter": "operators",
+      "title": "Operators and precedence"
+    },
+    "operators--arithmetic": {
+      "chapter": "operators",
+      "title": "Arithmetic"
+    },
+    "operators--text": {
+      "chapter": "operators",
+      "title": "Text"
+    },
+    "operators--comparisons": {
+      "chapter": "operators",
+      "title": "Comparisons"
+    },
+    "operators--logic": {
+      "chapter": "operators",
+      "title": "Logic"
+    },
+    "operators--short-circuit-operators": {
+      "chapter": "operators",
+      "title": "Short-circuit operators"
+    },
+    "operators--assignment-operators": {
+      "chapter": "operators",
+      "title": "Assignment operators"
+    },
+    "operators--precedence": {
+      "chapter": "operators",
+      "title": "Precedence"
+    },
+    "operators--common-mistakes": {
+      "chapter": "operators",
+      "title": "Common mistakes"
+    },
+    "operators--summary": {
+      "chapter": "operators",
+      "title": "Summary"
+    },
+    "operators--exercises": {
+      "chapter": "operators",
+      "title": "Exercises"
+    },
+    "operators--solutions": {
+      "chapter": "operators",
+      "title": "Solutions"
+    },
+    "operators--exercise-1": {
+      "chapter": "operators",
+      "title": "Exercise 1"
+    },
+    "operators--exercise-2": {
+      "chapter": "operators",
+      "title": "Exercise 2"
+    },
+    "operators--exercise-3": {
+      "chapter": "operators",
+      "title": "Exercise 3"
+    },
+    "operators--exercise-4": {
+      "chapter": "operators",
+      "title": "Exercise 4"
+    },
+    "operators--exercise-5": {
+      "chapter": "operators",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
