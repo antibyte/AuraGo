@@ -3842,6 +3842,150 @@
       "words": ""
     },
     {
+      "id": "drawing-commands",
+      "chapter": "drawing-commands",
+      "kind": "chapter",
+      "title": "Drawing commands",
+      "text": "Draw points, lines and shapes, set line widths, transparency and blend modes, and read and write pixels.",
+      "words": ""
+    },
+    {
+      "id": "drawing-commands--coordinates-and-colors",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Coordinates and colors",
+      "text": "The screen has its origin in the top left corner. The x coordinate grows to the right, and the y coordinate grows downward, as in a book. Every coordinate is measured in pixels, and it may have a fraction. A shape with fractional coordinates is drawn at that exact position, so its edges blend into…",
+      "words": "background pset exception takes whole pixel contains point 10 7 20 2 paints color one integer rgb builds from red green blue values 0 255 result form hrrggbb only lowest 24 bits count 8 are ignored there no depth order later drawing always over earlier next program gradient time each column own row value of picture 256 wide 64 high window scales up fit"
+    },
+    {
+      "id": "drawing-commands--points-and-lines",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Points and lines",
+      "text": "Line x1, y1, x2, y2, color draws a straight line from the first point to the second, in the current line width. LineWidth sets that width in pixels. It takes a value from 0.1 to 64, and a value outside that range is moved to the nearest limit. The width stays in force until the next LineWidth. The…",
+      "words": "also applies outlines of shapes section an outline centered on its edge so half lies inside shape setting graphics state every later not only one cls does reset"
+    },
+    {
+      "id": "drawing-commands--rectangles-circles-ellipses-and-triangles",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Rectangles, circles, ellipses and triangles",
+      "text": "Four commands draw shapes. Each takes its position, its size, a color and an optional filled flag: Rect takes the top left corner of the box, and Circle and Ellipse take the center. Triangle takes its three corners. Without the filled argument a shape is filled. Pass False to draw only its outline.…",
+      "words": "next example draws both kinds with no nothing width or height 0 less invisible so radius on either axis command same as equal radii"
+    },
+    {
+      "id": "drawing-commands--transparency-with-setalpha",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Transparency with SetAlpha",
+      "text": "SetAlpha a sets the alpha of all later drawing, where 0 is fully transparent and 1 is fully opaque. A value above 1 is treated as 1, a value below 0 as 0, and a value that is not a number as 1. Alpha applies to shapes, points, lines, text and images. A Cls ignores alpha and always paints an opaque…",
+      "words": "color stays in force for rest program until next set it back when follows must be"
+    },
+    {
+      "id": "drawing-commands--blend-modes-with-setblend",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Blend modes with SetBlend",
+      "text": "SetBlend mode chooses how each new pixel combines with the pixel already on the screen. It takes one of three modes: Mode Name Effect 0 normal The new pixel replaces the old one, which is the default. 1 add The red, green and blue values of both pixels are added, and the result is capped at the max…",
+      "words": "maximum 2 multiply multiplied so always darker than either any other raises runtime error 5 program stops adds color to a black background two overlapping circles brighten where they meet needs light show its because multiplying by gives next example shows draws then panel over set back end later drawing in same again apply images as well shapes cls ignores alpha"
+    },
+    {
+      "id": "drawing-commands--pixels-of-the-screen-and-of-images",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Pixels of the screen and of images",
+      "text": "PSet paints one pixel of the screen, as the gradient above shows. There is no matching command that reads a pixel of the screen. A program that needs the colors it has drawn must keep them in its own variables. Images have their own pixels, and two commands work on them. SetPixel img, x, y, color p…",
+      "words": "image handle names getpixel returns number createimage loadimage return explains full both take coordinates count from 0 s top left corner rules apply to either opaque or transparent negative makes any other using only lowest 24 bits 1 for also point outside does not raise an error new entirely until you paint at 3 was made again never painted so report value 16711680 hff0000 red rgb 255 freeimage releases when longer"
+    },
+    {
+      "id": "drawing-commands--common-mistakes",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "drawing-commands--a-point-without-a-color",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "A point without a color",
+      "text": "Every drawing command needs a color. PSet takes three arguments: the position and the color. A call with only two arguments has the wrong number of arguments, so the checker reports WB2010, \"'PSet' expects 3 argument(s) but got 2\": Add the color, as in PSet 10, 10, RGB(255, 255, 255). The same rule…",
+      "words": "applies to line rect circle ellipse triangle"
+    },
+    {
+      "id": "drawing-commands--a-blend-mode-that-does-not-exist",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "A blend mode that does not exist",
+      "text": "The blend modes are 0, 1 and 2. A mode of 3 raises runtime error 5, and the program stops at that line: Look up the mode you need in the table above and use its number.",
+      "words": ""
+    },
+    {
+      "id": "drawing-commands--summary",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Coordinates count pixels from the top left corner, with y growing downward. PSet paints the pixel that contains a point. Line draws a line in the current width. LineWidth sets the width from 0.1 to 64, and it stays in force. Rect, Circle, Ellipse and Triangle draw filled shapes by default. Pass Fal…",
+      "words": "false as last argument for an outline no size nothing outlines are centered on their edges setalpha transparency of later drawing setblend chooses normal add or multiply 2 setpixel getpixel work image not screen returns transparent outside"
+    },
+    {
+      "id": "drawing-commands--exercises",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Draw a grid of 10 columns and 6 rows of outlined squares, each 30 pixels wide, with a light gray color. Draw twenty bands across a 320-pixel screen, from dark blue at the top to dark orange at the bottom, with one filled Rect for each band. Draw a wheel of twelve spokes around the center (160, 100)…",
+      "words": "spoke 80 long 2 create by image paint its diagonal red count getpixel print five bars different heights as rectangles an outline line width"
+    },
+    {
+      "id": "drawing-commands--solutions",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "drawing-commands--exercise-1",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The loops place the squares at a step of 30 pixels, so there is no gap between them:",
+      "words": ""
+    },
+    {
+      "id": "drawing-commands--exercise-2",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "Each band is 10 pixels high, and the color moves a little from band to band:",
+      "words": ""
+    },
+    {
+      "id": "drawing-commands--exercise-3",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Each spoke starts at the center and ends 80 pixels away. The angle of each spoke is 0.5236 radian more than the one before, so twelve spokes make a full turn:",
+      "words": ""
+    },
+    {
+      "id": "drawing-commands--exercise-4",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The first loop paints the diagonal, and the second loop checks every pixel with GetPixel:",
+      "words": ""
+    },
+    {
+      "id": "drawing-commands--exercise-5",
+      "chapter": "drawing-commands",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "Each bar is 40 pixels wide, and the outline of the screen is drawn last, so it lies over the bars at the edges:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

@@ -9511,6 +9511,292 @@
       "image": ""
     },
     {
+      "id": "drawing-commands-1",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 27,
+      "title": "A gradient of pixels",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' PSet paints one pixel at a time; the color changes across the columns and the rows\nScreen 256, 64\nDim x As Integer\nDim y As Integer\nFor x = 0 To 255\n    For y = 0 To 63\n        PSet x, y, RGB(x, 255 - x, y * 4)\n    Next\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-932e1ac1d58c6eb4.png"
+    },
+    {
+      "id": "drawing-commands-2",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 48,
+      "title": "Lines of two widths",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The upper fan has thin lines; the lower fan has thick lines\nScreen 320, 180\nCls RGB(12, 16, 28)\nDim i As Integer\nFor i = 0 To 8\n    Line 20, 40, 20 + i * 36, 10, RGB(120, 220, 255)\nNext\nLineWidth 6\nFor i = 0 To 8\n    Line 20, 140, 20 + i * 36, 170, RGB(255, 170, 60)\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-d7dea7123f02278f.png"
+    },
+    {
+      "id": "drawing-commands-3",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 80,
+      "title": "Filled and outlined shapes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The top row is filled, the middle row is outlined, the bottom row has two triangles\nScreen 320, 240\nCls RGB(12, 16, 28)\nRect 20, 20, 80, 50, RGB(255, 120, 90)\nCircle 150, 45, 25, RGB(120, 220, 120)\nEllipse 240, 45, 40, 22, RGB(120, 160, 255)\nRect 20, 100, 80, 50, RGB(255, 120, 90), False\nCircle 150, 125, 25, RGB(120, 220, 120), False\nEllipse 240, 125, 40, 22, RGB(120, 160, 255), False\nTriangle 40, 230, 100, 230, 70, 160, RGB(255, 220, 90)\nTriangle 200, 230, 280, 230, 240, 160, RGB(255, 220, 90), False\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-19ed8c2fcfc25cab.png"
+    },
+    {
+      "id": "drawing-commands-4",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 104,
+      "title": "Semi-transparent circles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' With SetAlpha 0.5 each circle is half see-through, so the overlaps blend\nScreen 320, 180\nCls RGB(12, 16, 28)\nSetAlpha 0.5\nCircle 120, 90, 60, RGB(255, 80, 80)\nCircle 170, 90, 60, RGB(80, 255, 120)\nCircle 145, 130, 60, RGB(80, 140, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-345164a6511c5af8.png"
+    },
+    {
+      "id": "drawing-commands-5",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 132,
+      "title": "Add and multiply",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Left: add brightens the overlap. Right: multiply darkens it on a light panel\nScreen 320, 180\nCls RGB(0, 0, 0)\nSetBlend 1\nCircle 70, 90, 50, RGB(200, 60, 40)\nCircle 110, 90, 50, RGB(40, 120, 200)\nSetBlend 0\nRect 180, 0, 140, 180, RGB(240, 230, 200)\nSetBlend 2\nCircle 230, 70, 40, RGB(255, 80, 80)\nCircle 270, 110, 40, RGB(80, 140, 255)\nSetBlend 0\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-1f0e31611e7dec34.png"
+    },
+    {
+      "id": "drawing-commands-6",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 167,
+      "title": "Reading pixels back",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Paint two pixels of a 4 x 4 image, then read them back\nDim img As Integer\nimg = CreateImage(4, 4)\nSetPixel img, 0, 0, RGB(255, 0, 0)\nSetPixel img, 2, 1, RGB(0, 255, 0)\nSetPixel img, 3, 3, -1\nPrint \"red: \" & GetPixel(img, 0, 0)\nPrint \"green: \" & GetPixel(img, 2, 1)\nPrint \"untouched: \" & GetPixel(img, 1, 1)\nPrint \"outside: \" & GetPixel(img, 9, 9)\nFreeImage img\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "red: 16711680\ngreen: 65280\nuntouched: -1\noutside: -1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "drawing-commands-7",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 198,
+      "title": "A point without a color",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: PSet needs a color as its third argument\nPSet 10, 10\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2010",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "drawing-commands-8",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 210,
+      "title": "Blend mode 3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the blend modes are 0, 1 and 2; there is no mode 3\nSetBlend 1\nSetBlend 3\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "drawing-commands-9",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 242,
+      "title": "Solution 1: a grid of squares",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Ten columns and six rows of outlined squares\nScreen 320, 200\nCls RGB(12, 16, 28)\nDim col As Integer\nDim row As Integer\nFor row = 0 To 5\n    For col = 0 To 9\n        Rect 20 + col * 30, 20 + row * 30, 30, 30, RGB(200, 200, 200), False\n    Next\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-d0fb198569ac6c3b.png"
+    },
+    {
+      "id": "drawing-commands-10",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 259,
+      "title": "Solution 2: bands from blue to orange",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Twenty filled bands, each a little redder and less blue than the one above\nScreen 320, 200\nDim band As Integer\nFor band = 0 To 19\n    Rect 0, band * 10, 320, 10, RGB(20 + band * 10, 40 + band * 5, 120 - band * 5)\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-2002e7ba6aba0df2.png"
+    },
+    {
+      "id": "drawing-commands-11",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 273,
+      "title": "Solution 3: a wheel",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Twelve spokes around the center, each 80 pixels long\nScreen 320, 200\nCls RGB(12, 16, 28)\nLineWidth 2\nDim spoke As Integer\nDim angle As Double\nFor spoke = 0 To 11\n    angle = spoke * 0.5236\n    Line 160, 100, 160 + 80 * Cos(angle), 100 + 80 * Sin(angle), RGB(255, 220, 90)\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-d6c322401fbbe718.png"
+    },
+    {
+      "id": "drawing-commands-12",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 290,
+      "title": "Solution 4: counting red pixels",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Paint the diagonal of a 10 by 10 image and count the red pixels\nDim img As Integer\nDim x As Integer\nDim y As Integer\nDim red As Integer\nimg = CreateImage(10, 10)\nFor x = 0 To 9\n    SetPixel img, x, x, RGB(255, 0, 0)\nNext\nFor x = 0 To 9\n    For y = 0 To 9\n        If GetPixel(img, x, y) = RGB(255, 0, 0) Then red += 1\n    Next\nNext\nPrint \"red pixels: \" & red\nFreeImage img\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "red pixels: 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "drawing-commands-13",
+      "chapter": "drawing-commands",
+      "source": "en/24-drawing-commands.md",
+      "line": 316,
+      "title": "Solution 5: five bars and a frame",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Five filled bars with an outline around the screen\nScreen 320, 200\nCls RGB(12, 16, 28)\nDim bar As Integer\nFor bar = 0 To 4\n    Rect 30 + bar * 56, 180 - (bar + 1) * 30, 40, (bar + 1) * 30, RGB(120, 220, 255)\nNext\nLineWidth 2\nRect 0, 0, ScreenWidth(), ScreenHeight(), RGB(255, 255, 255), False\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-4605d14f037706dd.png"
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

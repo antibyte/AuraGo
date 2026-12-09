@@ -2518,6 +2518,100 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "drawing-commands",
+          "label": "24",
+          "title": "Drawing commands",
+          "summary": "Draw points, lines and shapes, set line widths, transparency and blend modes, and read and write pixels.",
+          "file": "chapters/drawing-commands.html",
+          "sections": [
+            {
+              "id": "drawing-commands--coordinates-and-colors",
+              "title": "Coordinates and colors",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--points-and-lines",
+              "title": "Points and lines",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--rectangles-circles-ellipses-and-triangles",
+              "title": "Rectangles, circles, ellipses and triangles",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--transparency-with-setalpha",
+              "title": "Transparency with SetAlpha",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--blend-modes-with-setblend",
+              "title": "Blend modes with SetBlend",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--pixels-of-the-screen-and-of-images",
+              "title": "Pixels of the screen and of images",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--a-point-without-a-color",
+              "title": "A point without a color",
+              "level": 3
+            },
+            {
+              "id": "drawing-commands--a-blend-mode-that-does-not-exist",
+              "title": "A blend mode that does not exist",
+              "level": 3
+            },
+            {
+              "id": "drawing-commands--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "drawing-commands--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "drawing-commands--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "drawing-commands--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "drawing-commands--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "drawing-commands--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

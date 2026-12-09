@@ -1921,6 +1921,78 @@
       "chapter": "screen",
       "title": "Exercise 5"
     },
+    "drawing-commands": {
+      "chapter": "drawing-commands",
+      "title": "Drawing commands"
+    },
+    "drawing-commands--coordinates-and-colors": {
+      "chapter": "drawing-commands",
+      "title": "Coordinates and colors"
+    },
+    "drawing-commands--points-and-lines": {
+      "chapter": "drawing-commands",
+      "title": "Points and lines"
+    },
+    "drawing-commands--rectangles-circles-ellipses-and-triangles": {
+      "chapter": "drawing-commands",
+      "title": "Rectangles, circles, ellipses and triangles"
+    },
+    "drawing-commands--transparency-with-setalpha": {
+      "chapter": "drawing-commands",
+      "title": "Transparency with SetAlpha"
+    },
+    "drawing-commands--blend-modes-with-setblend": {
+      "chapter": "drawing-commands",
+      "title": "Blend modes with SetBlend"
+    },
+    "drawing-commands--pixels-of-the-screen-and-of-images": {
+      "chapter": "drawing-commands",
+      "title": "Pixels of the screen and of images"
+    },
+    "drawing-commands--common-mistakes": {
+      "chapter": "drawing-commands",
+      "title": "Common mistakes"
+    },
+    "drawing-commands--a-point-without-a-color": {
+      "chapter": "drawing-commands",
+      "title": "A point without a color"
+    },
+    "drawing-commands--a-blend-mode-that-does-not-exist": {
+      "chapter": "drawing-commands",
+      "title": "A blend mode that does not exist"
+    },
+    "drawing-commands--summary": {
+      "chapter": "drawing-commands",
+      "title": "Summary"
+    },
+    "drawing-commands--exercises": {
+      "chapter": "drawing-commands",
+      "title": "Exercises"
+    },
+    "drawing-commands--solutions": {
+      "chapter": "drawing-commands",
+      "title": "Solutions"
+    },
+    "drawing-commands--exercise-1": {
+      "chapter": "drawing-commands",
+      "title": "Exercise 1"
+    },
+    "drawing-commands--exercise-2": {
+      "chapter": "drawing-commands",
+      "title": "Exercise 2"
+    },
+    "drawing-commands--exercise-3": {
+      "chapter": "drawing-commands",
+      "title": "Exercise 3"
+    },
+    "drawing-commands--exercise-4": {
+      "chapter": "drawing-commands",
+      "title": "Exercise 4"
+    },
+    "drawing-commands--exercise-5": {
+      "chapter": "drawing-commands",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
