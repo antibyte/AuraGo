@@ -12,9 +12,7 @@ import (
 // generic and lambda rows, Part E the Try and Throw rows.
 func TestPendingFeatures(t *testing.T) {
 	for _, tc := range []struct{ src, want, feature string }{
-		{"Dim f As Function(Integer) As Integer\n", "WB4001@1:10", "Function types"},
 		{"Dim p As Pair(Of Integer)\n", "WB4001@1:10", "Generics"},
-		{"Dim g = Function(x As Integer) x * 2\n", "WB4001@1:9", "Lambda"},
 		{"Dim m = Pick(Of Integer)(1, 2)\n", "WB4001@1:9", "Generics"},
 		{"Try\n    Print 1\nCatch\nEnd Try\n", "WB4001@1:1", "Try"},
 		{"Throw\n", "WB4001@1:1", "Throw"},

@@ -695,10 +695,10 @@ func memberList(t types.Type, name string) []*types.Member {
 }
 
 // skipLabelScan keeps collectLabels out of declarations whose bodies are
-// procedures of their own.
+// procedures of their own, and out of lambdas (each has its own labels).
 func skipLabelScan(n ast.Node) bool {
 	switch n.(type) {
-	case *ast.ClassDecl, *ast.InterfaceDecl, *ast.EnumDecl, *ast.TypeDecl:
+	case *ast.ClassDecl, *ast.InterfaceDecl, *ast.EnumDecl, *ast.TypeDecl, *ast.LambdaExpr:
 		return true
 	}
 	return false

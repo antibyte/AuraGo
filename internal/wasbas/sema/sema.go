@@ -108,6 +108,7 @@ type checker struct {
 	// Part C state: the prelude (prelude.go), lambdas (lambdas.go) and
 	// generic instances (generics.go).
 	preludeState
+	lambdaState
 }
 
 func newChecker(opts Options) *checker {

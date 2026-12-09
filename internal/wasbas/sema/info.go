@@ -45,6 +45,8 @@ type Info struct {
 	TypeRefs map[*ast.TypeRef]types.Type
 	// ForEach describes every checked For Each statement.
 	ForEach map[*ast.ForEachStmt]*ForEachInfo
+	// Lambdas maps every checked lambda to its procedure (Part C).
+	Lambdas map[*ast.LambdaExpr]*Proc
 }
 
 func newInfo() *Info {
@@ -65,6 +67,7 @@ func newInfo() *Info {
 		Props:     map[ast.Expr]*PropRef{},
 		TypeRefs:  map[*ast.TypeRef]types.Type{},
 		ForEach:   map[*ast.ForEachStmt]*ForEachInfo{},
+		Lambdas:   map[*ast.LambdaExpr]*Proc{},
 	}
 }
 
@@ -273,9 +276,18 @@ type Proc struct {
 // IRName is the IR function name of p: "<prefix>.<name>" for a procedure of an
 // imported module and "<name>" in the entry module, "#n" appended for overload
 // n >= 2; Member.IRName for methods, constructors, operators and accessors;
-// "<class>.__init" for the field initializer procedure.
+// "<class>.__init" for the field initializer procedure; "<parent>$lambda<k>"
+// for a lambda, with "$main" for a lambda at the top level.
 func (p *Proc) IRName() string {
 	switch {
+	case p.Role == RoleLambda:
+		parent := "$main"
+		if p.Parent != nil {
+			if n := p.Parent.IRName(); n != "" {
+				parent = n
+			}
+		}
+		return parent + p.Name
 	case p.Role == RoleInit:
 		return types.IRName(p.Owner) + ".__init"
 	case p.Member != nil:

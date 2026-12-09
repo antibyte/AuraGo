@@ -74,12 +74,16 @@ func targetTyped(x ast.Expr) bool {
 }
 
 // fitsTarget reports whether a target-typed argument can bind to type to: an
-// array literal needs a one-dimensional array; a lambda is left to its own
-// check (WB4001 in P4a).
+// array literal needs a one-dimensional array; a lambda needs a function type
+// that lambdaFits (as many parameters, Sub for Sub, Function for Function).
 func fitsTarget(x ast.Expr, to types.Type) bool {
-	if _, isLit := x.(*ast.ArrayLit); isLit {
+	switch x := x.(type) {
+	case *ast.ArrayLit:
 		at, ok := to.(*types.ArrayType)
 		return ok && at.Rank == 1
+	case *ast.LambdaExpr:
+		sig, ok := to.(*types.Signature)
+		return ok && lambdaFits(x, sig)
 	}
 	return true
 }

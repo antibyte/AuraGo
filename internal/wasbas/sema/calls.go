@@ -89,6 +89,9 @@ func (c *checker) callStmt(s *ast.CallStmt) {
 		return
 	}
 	c.info.Uses[id] = sym
+	if c.closureStmt(s, sym) {
+		return
+	}
 	if sym.Kind == SymMember {
 		c.memberCallStmt(s)
 		return

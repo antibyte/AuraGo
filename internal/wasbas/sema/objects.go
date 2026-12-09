@@ -322,6 +322,9 @@ func (c *checker) stmtMember(node ast.Node, sel *ast.Ident, r recvInfo, args []a
 		return
 	}
 	if ms[0].Kind != types.MemberMethod {
+		if c.closureMember(node, sel, r, ms[0], args) {
+			return
+		}
 		c.report("WB2004", sel.S, "name", sel.Name)
 		c.exprs(args)
 		return
@@ -335,9 +338,13 @@ func (c *checker) stmtMember(node ast.Node, sel *ast.Ident, r recvInfo, args []a
 	c.info.Calls[node] = res
 }
 
-// callValue applies arguments to a class or TYPE value through its Default
-// property: "o(i)" reads o.Item(i). handled is false when there is none.
+// callValue applies arguments to a value: a function value is called
+// (CallClosure); a class or TYPE value goes through its Default property,
+// "o(i)" reads o.Item(i). handled is false when neither applies.
 func (c *checker) callValue(e *ast.CallExpr, t types.Type) (types.Type, bool) {
+	if sig, ok := t.(*types.Signature); ok {
+		return c.closureCall(e, sig)
+	}
 	m := types.DefaultProperty(t)
 	if m == nil {
 		return nil, false

@@ -237,13 +237,20 @@ func (c *checker) implicitVar(id *ast.Ident) *Symbol {
 func (c *checker) use(sym *Symbol) { sym.Used = true }
 
 // resolveType resolves a TypeRef to a basic type, a TYPE, a class, an
-// interface or an enum, or with Rank to an array of it, and records it in
-// Info.TypeRefs. Function types and (Of ...) arguments are WB4001 until Part C.
+// interface, an enum or a function type, or with Rank to an array of it, and
+// records it in Info.TypeRefs. specialType handles the TypeRefs that are not
+// a plain name.
 func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
-	if tr == nil || c.pendingTypeRef(tr) || tr.Name == nil {
+	if tr == nil {
 		return nil
 	}
-	t := c.namedType(tr)
+	t, handled := c.specialType(tr)
+	if !handled {
+		if tr.Name == nil {
+			return nil
+		}
+		t = c.namedType(tr)
+	}
 	if t != nil && tr.Rank > 0 {
 		t = c.arrayOf(t, tr.Rank, tr.S)
 	}
@@ -252,6 +259,15 @@ func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
 	}
 	c.info.TypeRefs[tr] = t
 	return t
+}
+
+// specialType resolves function types (Part C); (Of ...) arguments stay
+// WB4001 until generics (pendingTypeRef). handled is false for a plain name.
+func (c *checker) specialType(tr *ast.TypeRef) (types.Type, bool) {
+	if tr.Func != nil {
+		return c.funcType(tr.Func), true
+	}
+	return nil, c.pendingTypeRef(tr)
 }
 
 // namedType resolves the name of a TypeRef: a primitive, or a type declared in

@@ -7,8 +7,8 @@ import (
 )
 
 // The P4a constructs that later parts implement give a clean WB4001 until then
-// (Part B contract C5): lambdas, generics and function types (Part C), Try and
-// Throw (Part E). Each part deletes its cases here and its rows in
+// (Part B contract C5): generics (Part C), Try and Throw (Part E). Each part
+// deletes its cases here and its rows in
 // pending_test.go.
 func init() {
 	stmtHandlers = append(stmtHandlers, (*checker).pendingStmt)
@@ -57,12 +57,6 @@ func (c *checker) pendingStmt(s ast.Stmt) bool {
 
 func (c *checker) pendingExpr(e ast.Expr) (types.Type, bool) {
 	switch e := e.(type) {
-	case *ast.LambdaExpr:
-		n := len("Function")
-		if e.Sub {
-			n = len("Sub")
-		}
-		c.unsupported(keywordSpan(e.S, n), "Lambda")
 	case *ast.GenericExpr:
 		c.unsupported(e.S, "Generics")
 	default:
@@ -71,12 +65,10 @@ func (c *checker) pendingExpr(e ast.Expr) (types.Type, bool) {
 	return nil, true
 }
 
-// pendingTypeRef reports WB4001 for a function type or a TypeRef with (Of ...)
-// arguments and returns true; resolveType then yields nil.
+// pendingTypeRef reports WB4001 for a TypeRef with (Of ...) arguments and
+// returns true; resolveType then yields nil.
 func (c *checker) pendingTypeRef(tr *ast.TypeRef) bool {
 	switch {
-	case tr.Func != nil:
-		c.unsupported(tr.S, "Function types")
 	case len(tr.Args) > 0:
 		c.unsupported(tr.S, "Generics")
 	default:
