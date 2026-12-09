@@ -1,0 +1,359 @@
+<article class="wbm-chapter" data-chapter="arrays" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 16</p><h1 id="arrays">Arrays</h1><p class="wbm-chapter-summary">Fixed and dynamic arrays, bounds, several dimensions, ReDim, Preserve, Erase, LBound and UBound, and arrays as parameters.</p></header>
+<p>An array holds a numbered row of values of one type. Each value is an element, and its number is the index, which you
+write in parentheses after the array's name. Arrays let a program keep many values under one name, such as the scores of
+a class or the cells of a board, and a loop can visit them one after another. This chapter describes how an array is
+declared, how its bounds are set, how a dynamic array changes size, how several dimensions work, and how arrays are
+passed to procedures. The loop statements that go over arrays are described in <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a>, and the procedure rules
+that apply to array parameters are in <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</p>
+<h2 id="arrays--declaring-a-fixed-array">Declaring a fixed array</h2>
+<p>A fixed array has bounds that are set when it is declared. The number in parentheses after the name is the upper bound,
+and the lower bound is 0 unless you say otherwise. An array declared with <code>Dim a(3)</code> therefore has four elements, with
+indexes 0, 1, 2 and 3.</p>
+<pre class="wbm-syntax">Dim name(upper) As type
+Dim name(lower To upper) As type</pre>
+<figure class="wbm-example" data-example="arrays-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Upper bounds and the element count</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    a(i) <span class="hl-op">=</span> i <span class="hl-op">*</span> i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> a(<span class="hl-num">3</span>); <span class="hl-fn">UBound</span>(a)</code></pre>
+<pre class="wbm-output"> 9 3</pre>
+</figure>
+<p>The second form gives both bounds, and the lower bound may be negative. The bounds may be any <code>Integer</code> expression that
+is known when the statement runs, so <code>Dim b(n * 2) As Integer</code> is valid when <code>n</code> is a variable. A bound that is a <code>Long</code>
+is WB2105, because the index must be an <code>Integer</code>.</p>
+<figure class="wbm-example" data-example="arrays-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Explicit and negative lower bounds</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> b(<span class="hl-op">-</span><span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    b(i) <span class="hl-op">=</span> <span class="hl-str">&quot;b&quot;</span> <span class="hl-op">&amp;</span> i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">LBound</span>(a); <span class="hl-fn">UBound</span>(a)
+<span class="hl-kw">Print</span> <span class="hl-fn">LBound</span>(b); <span class="hl-fn">UBound</span>(b)
+<span class="hl-kw">Print</span> b(<span class="hl-op">-</span><span class="hl-num">2</span>); b(<span class="hl-num">0</span>); b(<span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output"> 1 5
+-2 2
+b-2b0b2</pre>
+</figure>
+<p>A bound pair whose lower end is above its upper end gives a negative size, and the program stops with runtime error 9.
+An array may hold at most 16777216 elements, and a larger request stops the program with runtime error 7.</p>
+<h3 id="arrays--default-values">Default values</h3>
+<p>Every element starts with a default value that depends on its type. A numeric element is 0, a <code>Boolean</code> element is <code>False</code>,
+and a <code>String</code> element is the empty string. The example below shows the empty strings as <code>[]</code>.</p>
+<figure class="wbm-example" data-example="arrays-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Elements start with default values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> names(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
+names(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Ann&quot;</span>
+names(<span class="hl-num">3</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Cy&quot;</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    s <span class="hl-op">=</span> s <span class="hl-op">&amp;</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> names(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> s
+<span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(names(<span class="hl-num">0</span>))</code></pre>
+<pre class="wbm-output">[][Ann][][Cy]
+ 0</pre>
+</figure>
+<h3 id="arrays--subscripts-and-range-checks">Subscripts and range checks</h3>
+<p>An index outside the bounds of its dimension stops the program with runtime error 9, &quot;Subscript out of range&quot;. The
+example below uses the index 4 for an array whose largest index is 3.</p>
+<figure class="wbm-example" data-example="arrays-4" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 16.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> a(<span class="hl-num">4</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 9: Subscript out of range.</p>
+</figure>
+<p>The index must be an <code>Integer</code>. A <code>Long</code> index is WB2105, and the fix is to convert the index with <code>CInt</code> or to declare
+the variable as <code>Integer</code>.</p>
+<h2 id="arrays--several-dimensions">Several dimensions</h2>
+<p>An array with more than one dimension has one index for each dimension, separated by commas. The number of dimensions is
+the rank. The declaration <code>Dim m(2, 3)</code> makes a rank-2 array with three rows of indexes 0 to 2 and four columns of indexes
+0 to 3, which is 12 elements in all.</p>
+<figure class="wbm-example" data-example="arrays-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A two-dimensional table</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> m(<span class="hl-num">2</span>, <span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> r <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    <span class="hl-kw">For</span> c <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+        m(r, c) <span class="hl-op">=</span> r <span class="hl-op">*</span> <span class="hl-num">10</span> <span class="hl-op">+</span> c
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">For</span> r <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    <span class="hl-kw">For</span> c <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+        <span class="hl-kw">Print</span> m(r, c);
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Print</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(m, <span class="hl-num">1</span>); <span class="hl-fn">UBound</span>(m, <span class="hl-num">2</span>); <span class="hl-fn">LBound</span>(m, <span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output"> 0 1 2 3
+ 10 11 12 13
+ 20 21 22 23
+ 2 3 0</pre>
+</figure>
+<p>The last line shows <code>UBound</code> and <code>LBound</code> for each dimension. Their use is described in the next section.</p>
+<h2 id="arrays--dynamic-arrays-and-redim">Dynamic arrays and ReDim</h2>
+<p>A dynamic array is declared with empty parentheses, as in <code>Dim a() As Integer</code>. It has no size until a <code>ReDim</code> statement
+allocates it. Until then its bounds are 0 and -1, so <code>UBound</code> is -1, and any index is out of range.</p>
+<pre class="wbm-syntax">Dim name() As type
+ReDim <span class="wbm-opt">[Preserve]</span> name(bounds)</pre>
+<p><code>ReDim</code> allocates the array with the bounds that you give, and the new elements start with their default values. A second
+<code>ReDim</code> gives the array new bounds and discards the old elements, unless you add <code>Preserve</code>.</p>
+<figure class="wbm-example" data-example="arrays-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Unallocated, allocated, and reallocated</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">LBound</span>(a); <span class="hl-fn">UBound</span>(a)
+<span class="hl-kw">ReDim</span> a(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">LBound</span>(a); <span class="hl-fn">UBound</span>(a); a(<span class="hl-num">3</span>)
+a(<span class="hl-num">3</span>) <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">ReDim</span> a(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">LBound</span>(a); <span class="hl-fn">UBound</span>(a); a(<span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output"> 0-1
+ 0 3 0
+ 1 2 0</pre>
+</figure>
+<h3 id="arrays--redim-preserve">ReDim Preserve</h3>
+<p><code>ReDim Preserve</code> keeps the elements whose indexes lie in both the old and the new bounds. Elements outside the common range
+are lost, and new elements take their default values. The lower bound may move, and the example below moves it.</p>
+<figure class="wbm-example" data-example="arrays-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Preserve keeps the common range</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> a(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>)
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    a(i) <span class="hl-op">=</span> i <span class="hl-op">*</span> <span class="hl-num">10</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">ReDim</span> <span class="hl-kw">Preserve</span> a(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>)
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-kw">Print</span> a(i);
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">ReDim</span> <span class="hl-kw">Preserve</span> a(<span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>)
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+    <span class="hl-kw">Print</span> a(i);
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">ReDim</span> <span class="hl-kw">Preserve</span> a(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(a); a(<span class="hl-num">0</span>); a(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output"> 10 20 30 0 0
+ 20 30 0
+ 1 0 0</pre>
+</figure>
+<p><code>Preserve</code> works for an array of any rank, as long as the rank does not change. A two-dimensional table is enlarged the
+same way: <code>ReDim Preserve m(2, 2)</code> keeps every element whose two indexes lie inside both the old and the new bounds.</p>
+<p>A <code>ReDim</code> may not change the rank of an array, which is WB2117. A <code>ReDim</code> of an array declared with fixed bounds is WB2116,
+because only dynamic arrays may be resized.</p>
+<figure class="wbm-example" data-example="arrays-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 16.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> f(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> f(<span class="hl-num">5</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2116</code>.</p>
+</figure>
+<h3 id="arrays--erase">Erase</h3>
+<p><code>Erase</code> releases the contents of an array. For a dynamic array, the array becomes unallocated again, with bounds 0 and -1.
+For a fixed array, every element is reset to its default value, and the bounds stay as they were.</p>
+<figure class="wbm-example" data-example="arrays-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Erase and ReDim again</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> a(<span class="hl-num">2</span>)
+a(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Erase</span> a
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(a)
+<span class="hl-kw">ReDim</span> a(<span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> a(<span class="hl-num">1</span>); <span class="hl-fn">UBound</span>(a)</code></pre>
+<pre class="wbm-output">-1
+ 0 2</pre>
+</figure>
+<h2 id="arrays--lbound-and-ubound">LBound and UBound</h2>
+<p><code>LBound</code> gives the lowest index of a dimension, and <code>UBound</code> gives the highest. Both take an optional second argument, the
+dimension number, which starts at 1. Without it, the first dimension is used. A dimension number outside the rank is
+runtime error 9.</p>
+<figure class="wbm-example" data-example="arrays-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Bounds of each dimension</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> g(,) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(g, <span class="hl-num">1</span>); <span class="hl-fn">UBound</span>(g, <span class="hl-num">2</span>)
+<span class="hl-kw">ReDim</span> g(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>, <span class="hl-op">-</span><span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">LBound</span>(g); <span class="hl-fn">UBound</span>(g); <span class="hl-fn">LBound</span>(g, <span class="hl-num">2</span>); <span class="hl-fn">UBound</span>(g, <span class="hl-num">2</span>)
+g(<span class="hl-num">3</span>, <span class="hl-op">-</span><span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;corner&quot;</span>
+<span class="hl-kw">Print</span> g(<span class="hl-num">3</span>, <span class="hl-op">-</span><span class="hl-num">1</span>); <span class="hl-fn">Len</span>(g(<span class="hl-num">1</span>, <span class="hl-num">0</span>))</code></pre>
+<pre class="wbm-output">-1-1
+ 1 3-1 1
+corner 0</pre>
+</figure>
+<p>The declaration <code>Dim g(,) As String</code> gives a rank-2 dynamic array. Its first <code>UBound</code> is -1 because nothing is allocated
+yet.</p>
+<h2 id="arrays--arrays-as-parameters">Arrays as parameters</h2>
+<p>An array parameter is declared with empty parentheses, as in <code>a() As Integer</code>. An array argument is always passed by
+reference. The procedure works on the caller's array, and it does not receive a copy, so changes are visible after the call.
+This rule is not affected by <code>ByVal</code> or <code>ByRef</code>. The procedures in this example fill an array and add up its elements.</p>
+<figure class="wbm-example" data-example="arrays-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Arrays are passed by reference</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Fill(a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, v <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-fn">LBound</span>(a) <span class="hl-kw">To</span> <span class="hl-fn">UBound</span>(a)
+        a(i) <span class="hl-op">=</span> v <span class="hl-op">+</span> i
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Function</span> Total(a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-fn">LBound</span>(a) <span class="hl-kw">To</span> <span class="hl-fn">UBound</span>(a)
+        Total <span class="hl-op">=</span> Total <span class="hl-op">+</span> a(i)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> nums(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+Fill nums, <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> nums(<span class="hl-num">1</span>); nums(<span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> Total(nums)</code></pre>
+<pre class="wbm-output"> 11 14
+ 50</pre>
+</figure>
+<p>The parameter has no fixed size, so the procedure reads its bounds with <code>LBound</code> and <code>UBound</code>. A call may pass any array of
+the same rank and element type.</p>
+<h2 id="arrays--array-literals-and-whole-array-assignment">Array literals and whole-array assignment</h2>
+<p>An array literal lists its elements in braces, as in <code>{4, 5, 6}</code>. A literal without a target has the lowest bound 0. When
+the literal is assigned to a dynamic array variable, the variable takes its shape and element type from the literal.</p>
+<figure class="wbm-example" data-example="arrays-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Assigning a literal to a dynamic array</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+a <span class="hl-op">=</span> {<span class="hl-num">4</span>, <span class="hl-num">5</span>, <span class="hl-num">6</span>}
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(a); a(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output"> 2 4</pre>
+</figure>
+<p>Whole-array assignment is allowed only for dynamic array variables and for the result of a Function. Assigning an array to
+a fixed array is WB4001, so copy the elements with a loop instead.</p>
+<figure class="wbm-example" data-example="arrays-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 16.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> y(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+x <span class="hl-op">=</span> y</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+</figure>
+<p>Arrays of arrays are not supported, and an array of a user-defined type or class is declared like any other array.</p>
+<h2 id="arrays--common-mistakes">Common mistakes</h2>
+<p>The mistakes below are the ones that the checker reports most often for arrays.</p>
+<figure class="wbm-example" data-example="arrays-14" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 16.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> l <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> a(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> a(l)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2105</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="arrays-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 16.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> f(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> f(<span class="hl-num">5</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2116</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="arrays-16" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 16.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Print</span> a(<span class="hl-op">-</span><span class="hl-num">1</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 9: Subscript out of range.</p>
+</figure>
+<figure class="wbm-example" data-example="arrays-17" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 16.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> m(,) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> m(<span class="hl-num">3</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2117</code>.</p>
+</figure>
+<h2 id="arrays--summary">Summary</h2>
+<ul>
+<li>A fixed array is declared with an upper bound, or with <code>lower To upper</code>. Its elements start with default values.</li>
+<li>A dynamic array is declared with <code>()</code> and allocated with <code>ReDim</code>. Its bounds are 0 and -1 until then.</li>
+<li><code>ReDim</code> replaces the contents, and <code>ReDim Preserve</code> keeps the common range. The rank can not change.</li>
+<li><code>Erase</code> releases a dynamic array, and it resets a fixed array to its default values.</li>
+<li><code>LBound</code> and <code>UBound</code> give the bounds of any dimension, and a dimension outside the rank is runtime error 9.</li>
+<li>An array parameter is passed by reference, so the procedure works on the caller's array.</li>
+<li>A whole array may be assigned only to a dynamic variable, and an index must be an <code>Integer</code>.</li>
+</ul>
+<h2 id="arrays--exercises">Exercises</h2>
+<ol>
+<li>Declare an array of five squares with the bounds 1 To 5, fill it with a loop, and print the element at index 5.</li>
+<li>Declare a table with two rows and three columns, fill it with the product of the row and column numbers, and print the
+row with index 2.</li>
+<li>Declare a dynamic array, allocate three elements, then use <code>ReDim Preserve</code> to add a fourth element. Print the values of
+the first three elements.</li>
+<li>Declare a dynamic array, fill it, and use <code>Erase</code> to empty it. Print <code>UBound</code> before and after.</li>
+<li>Write a <code>Sub</code> named <code>ReverseItems</code> that reverses an <code>Integer</code> array in place, and call it on an array of 1 To 4 values.</li>
+</ol>
+<h2 id="arrays--solutions">Solutions</h2>
+<h3 id="arrays--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="arrays-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The squares from 1 to 5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> sq(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    sq(i) <span class="hl-op">=</span> i <span class="hl-op">*</span> i
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> sq(<span class="hl-num">5</span>)</code></pre>
+<pre class="wbm-output"> 25</pre>
+</figure>
+<h3 id="arrays--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="arrays-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A product table</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> t(<span class="hl-num">1</span>, <span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> r <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">1</span>
+    <span class="hl-kw">For</span> c <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+        t(r, c) <span class="hl-op">=</span> (r <span class="hl-op">+</span> <span class="hl-num">1</span>) <span class="hl-op">*</span> (c <span class="hl-op">+</span> <span class="hl-num">1</span>)
+    <span class="hl-kw">Next</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">For</span> c <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    <span class="hl-kw">Print</span> t(<span class="hl-num">1</span>, c);
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span></code></pre>
+<pre class="wbm-output"> 2 4 6</pre>
+</figure>
+<p>Row index 1 is the second row of the table, so its values are the products of 2 with 1, 2 and 3.</p>
+<h3 id="arrays--exercise-3">Exercise 3</h3>
+<figure class="wbm-example" data-example="arrays-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Growing an array with Preserve</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> v() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> v(<span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>)
+v(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">1</span>: v(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">2</span>: v(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">ReDim</span> <span class="hl-kw">Preserve</span> v(<span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> v(<span class="hl-num">0</span>); v(<span class="hl-num">1</span>); v(<span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output"> 1 2 3</pre>
+</figure>
+<h3 id="arrays--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="arrays-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Erase a dynamic array</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> e() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">ReDim</span> e(<span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(e)
+<span class="hl-kw">Erase</span> e
+<span class="hl-kw">Print</span> <span class="hl-fn">UBound</span>(e)</code></pre>
+<pre class="wbm-output"> 4
+-1</pre>
+</figure>
+<h3 id="arrays--exercise-5">Exercise 5</h3>
+<figure class="wbm-example" data-example="arrays-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Reversing an array in place</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> ReverseItems(a() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> j <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    i <span class="hl-op">=</span> <span class="hl-fn">LBound</span>(a)
+    j <span class="hl-op">=</span> <span class="hl-fn">UBound</span>(a)
+    <span class="hl-kw">Do</span> <span class="hl-kw">While</span> i <span class="hl-op">&lt;</span> j
+        t <span class="hl-op">=</span> a(i)
+        a(i) <span class="hl-op">=</span> a(j)
+        a(j) <span class="hl-op">=</span> t
+        i <span class="hl-op">+=</span> <span class="hl-num">1</span>
+        j <span class="hl-op">-=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Loop</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> d(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+d(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">1</span>: d(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">2</span>: d(<span class="hl-num">3</span>) <span class="hl-op">=</span> <span class="hl-num">3</span>: d(<span class="hl-num">4</span>) <span class="hl-op">=</span> <span class="hl-num">4</span>
+ReverseItems d
+<span class="hl-kw">Print</span> d(<span class="hl-num">1</span>); d(<span class="hl-num">2</span>); d(<span class="hl-num">3</span>); d(<span class="hl-num">4</span>)</code></pre>
+<pre class="wbm-output"> 4 3 2 1</pre>
+</figure>
+</article>

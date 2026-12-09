@@ -4,7 +4,7 @@
 returns nothing. A <code>Function</code> does a job and gives back a value. Procedures take parameters, which are the values that
 the caller hands over, and a caller may pass them by value or by reference. This chapter describes every part of
 that: the declarations, the parameter modes, the optional and named arguments, the rules for local and global names,
-the <code>Static</code> locals that keep their value between calls, and recursion. Arrays as parameters are covered in arrays,
+the <code>Static</code> locals that keep their value between calls, and recursion. Arrays as parameters are covered in <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>,
 and the rules for user-defined types and classes are covered in classes.</p>
 <h2 id="procedures--sub-and-function">Sub and Function</h2>
 <p>A <code>Sub</code> is called as a statement. A <code>Function</code> is called inside an expression, and it gives back one value that its
@@ -162,7 +162,7 @@ Bump v
 <p>An element of an array or a field of a user-defined type is a variable, so it can be passed <code>ByRef</code> and it is copied back
 to its place. This is the same rule as for a plain variable.</p>
 <p>Arrays are different. An array argument is always passed by reference, and the procedure works on the same array as the
-caller, without a copy. arrays shows the complete rules.</p>
+caller, without a copy. <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> shows the complete rules.</p>
 <h2 id="procedures--optional-parameters">Optional parameters</h2>
 <p>An <code>Optional</code> parameter may be omitted by the caller. It needs a constant default value, which is used when the argument
 is left out.</p>

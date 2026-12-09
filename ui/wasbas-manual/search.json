@@ -2594,6 +2594,166 @@
       "words": ""
     },
     {
+      "id": "arrays",
+      "chapter": "arrays",
+      "kind": "chapter",
+      "title": "Arrays",
+      "text": "Fixed and dynamic arrays, bounds, several dimensions, ReDim, Preserve, Erase, LBound and UBound, and arrays as parameters.",
+      "words": ""
+    },
+    {
+      "id": "arrays--declaring-a-fixed-array",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Declaring a fixed array",
+      "text": "A fixed array has bounds that are set when it is declared. The number in parentheses after the name is the upper bound, and the lower bound is 0 unless you say otherwise. An array declared with Dim a(3) therefore has four elements, with indexes 0, 1, 2 and 3. The second form gives both bounds, and…",
+      "words": "may be negative any integer expression known statement runs so b n as valid variable long wb2105 because index must pair whose end above its size program stops runtime error 9 hold at most 16777216 larger request 7"
+    },
+    {
+      "id": "arrays--default-values",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Default values",
+      "text": "Every element starts with a default value that depends on its type. A numeric element is 0, a Boolean element is False, and a String element is the empty string. The example below shows the empty strings as [].",
+      "words": ""
+    },
+    {
+      "id": "arrays--subscripts-and-range-checks",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Subscripts and range checks",
+      "text": "An index outside the bounds of its dimension stops the program with runtime error 9, \"Subscript out of range\". The example below uses the index 4 for an array whose largest index is 3. The index must be an Integer. A Long index is WB2105, and the fix is to convert the index with CInt or to declare…",
+      "words": "variable as"
+    },
+    {
+      "id": "arrays--several-dimensions",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Several dimensions",
+      "text": "An array with more than one dimension has one index for each dimension, separated by commas. The number of dimensions is the rank. The declaration Dim m(2, 3) makes a rank-2 array with three rows of indexes 0 to 2 and four columns of indexes 0 to 3, which is 12 elements in all. The last line shows…",
+      "words": "ubound lbound their use described next section"
+    },
+    {
+      "id": "arrays--dynamic-arrays-and-redim",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Dynamic arrays and ReDim",
+      "text": "A dynamic array is declared with empty parentheses, as in Dim a() As Integer. It has no size until a ReDim statement allocates it. Until then its bounds are 0 and -1, so UBound is -1, and any index is out of range. ReDim allocates the array with the bounds that you give, and the new elements start…",
+      "words": "their default values second gives discards old unless add preserve"
+    },
+    {
+      "id": "arrays--redim-preserve",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "ReDim Preserve",
+      "text": "ReDim Preserve keeps the elements whose indexes lie in both the old and the new bounds. Elements outside the common range are lost, and new elements take their default values. The lower bound may move, and the example below moves it. Preserve works for an array of any rank, as long as the rank does…",
+      "words": "not change a two dimensional table is enlarged same way m 2 every element inside which wb2117 declared with fixed wb2116 because only dynamic arrays be resized"
+    },
+    {
+      "id": "arrays--erase",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Erase",
+      "text": "Erase releases the contents of an array. For a dynamic array, the array becomes unallocated again, with bounds 0 and -1. For a fixed array, every element is reset to its default value, and the bounds stay as they were.",
+      "words": ""
+    },
+    {
+      "id": "arrays--lbound-and-ubound",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "LBound and UBound",
+      "text": "LBound gives the lowest index of a dimension, and UBound gives the highest. Both take an optional second argument, the dimension number, which starts at 1. Without it, the first dimension is used. A dimension number outside the rank is runtime error 9. The declaration Dim g(,) As String gives a ran…",
+      "words": "2 dynamic array its because nothing allocated yet"
+    },
+    {
+      "id": "arrays--arrays-as-parameters",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Arrays as parameters",
+      "text": "An array parameter is declared with empty parentheses, as in a() As Integer. An array argument is always passed by reference. The procedure works on the caller's array, and it does not receive a copy, so changes are visible after the call. This rule is not affected by ByVal or ByRef. The procedures…",
+      "words": "example fill add up its elements has no fixed size reads bounds lbound ubound may pass any of same rank element type"
+    },
+    {
+      "id": "arrays--array-literals-and-whole-array-assignment",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Array literals and whole-array assignment",
+      "text": "An array literal lists its elements in braces, as in {4, 5, 6}. A literal without a target has the lowest bound 0. When the literal is assigned to a dynamic array variable, the variable takes its shape and element type from the literal. Whole-array assignment is allowed only for dynamic array varia…",
+      "words": "variables result of function assigning fixed wb4001 so copy with loop instead arrays are not supported user defined or class declared like any other"
+    },
+    {
+      "id": "arrays--common-mistakes",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "The mistakes below are the ones that the checker reports most often for arrays.",
+      "words": ""
+    },
+    {
+      "id": "arrays--summary",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A fixed array is declared with an upper bound, or with lower To upper. Its elements start with default values. A dynamic array is declared with () and allocated with ReDim. Its bounds are 0 and -1 until then. ReDim replaces the contents, and ReDim Preserve keeps the common range. The rank can not c…",
+      "words": "change erase releases it resets lbound ubound give of any dimension outside runtime error 9 parameter passed by reference so procedure works on caller s whole may be assigned only variable index must integer"
+    },
+    {
+      "id": "arrays--exercises",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Declare an array of five squares with the bounds 1 To 5, fill it with a loop, and print the element at index 5. Declare a table with two rows and three columns, fill it with the product of the row and column numbers, and print the row with index 2. Declare a dynamic array, allocate three elements,…",
+      "words": "then use redim preserve add fourth values first erase empty ubound before after write sub named reverseitems that reverses integer in place call on 4"
+    },
+    {
+      "id": "arrays--solutions",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "arrays--exercise-1",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "arrays--exercise-2",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "Row index 1 is the second row of the table, so its values are the products of 2 with 1, 2 and 3.",
+      "words": ""
+    },
+    {
+      "id": "arrays--exercise-3",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "arrays--exercise-4",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "arrays--exercise-5",
+      "chapter": "arrays",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

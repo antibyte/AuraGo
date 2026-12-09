@@ -6119,6 +6119,490 @@
       "image": ""
     },
     {
+      "id": "arrays-1",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 25,
+      "title": "Upper bounds and the element count",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a(3) As Integer\nDim i As Integer\nFor i = 0 To 3\n    a(i) = i * i\nNext\nPrint a(3); UBound(a)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 9 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-2",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 41,
+      "title": "Explicit and negative lower bounds",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a(1 To 5) As Integer\nDim b(-2 To 2) As String\nDim i As Integer\nFor i = -2 To 2\n    b(i) = \"b\" & i\nNext\nPrint LBound(a); UBound(a)\nPrint LBound(b); UBound(b)\nPrint b(-2); b(0); b(2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 5\n-2 2\nb-2b0b2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-3",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 66,
+      "title": "Elements start with default values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim names(3) As String\nDim i As Integer\nDim s As String\nnames(1) = \"Ann\"\nnames(3) = \"Cy\"\nFor i = 0 To 3\n    s = s & \"[\" & names(i) & \"]\"\nNext\nPrint s\nPrint Len(names(0))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[][Ann][][Cy]\n 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-4",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 88,
+      "title": "Example 16.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a(3) As Integer\nPrint a(4)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "arrays-5",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 102,
+      "title": "A two-dimensional table",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim m(2, 3) As Integer\nDim r As Integer\nDim c As Integer\nFor r = 0 To 2\n    For c = 0 To 3\n        m(r, c) = r * 10 + c\n    Next\nNext\nFor r = 0 To 2\n    For c = 0 To 3\n        Print m(r, c);\n    Next\n    Print\nNext\nPrint UBound(m, 1); UBound(m, 2); LBound(m, 2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0 1 2 3\n 10 11 12 13\n 20 21 22 23\n 2 3 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-6",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 141,
+      "title": "Unallocated, allocated, and reallocated",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a() As Integer\nPrint LBound(a); UBound(a)\nReDim a(3)\nPrint LBound(a); UBound(a); a(3)\na(3) = 7\nReDim a(1 To 2)\nPrint LBound(a); UBound(a); a(2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0-1\n 0 3 0\n 1 2 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-7",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 161,
+      "title": "Preserve keeps the common range",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a() As Integer\nDim i As Integer\nReDim a(1 To 3)\nFor i = 1 To 3\n    a(i) = i * 10\nNext\nReDim Preserve a(1 To 5)\nFor i = 1 To 5\n    Print a(i);\nNext\nPrint\nReDim Preserve a(2 To 4)\nFor i = 2 To 4\n    Print a(i);\nNext\nPrint\nReDim Preserve a(1)\nPrint UBound(a); a(0); a(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 10 20 30 0 0\n 20 30 0\n 1 0 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-8",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 193,
+      "title": "Example 16.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim f(3) As Integer\nReDim f(5)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2116",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-9",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 203,
+      "title": "Erase and ReDim again",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a() As Integer\nReDim a(2)\na(1) = 5\nErase a\nPrint UBound(a)\nReDim a(2)\nPrint a(1); UBound(a)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-1\n 0 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-10",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 223,
+      "title": "Bounds of each dimension",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim g(,) As String\nPrint UBound(g, 1); UBound(g, 2)\nReDim g(1 To 3, -1 To 1)\nPrint LBound(g); UBound(g); LBound(g, 2); UBound(g, 2)\ng(3, -1) = \"corner\"\nPrint g(3, -1); Len(g(1, 0))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-1-1\n 1 3-1 1\ncorner 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-11",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 246,
+      "title": "Arrays are passed by reference",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Fill(a() As Integer, v As Integer)\n    Dim i As Integer\n    For i = LBound(a) To UBound(a)\n        a(i) = v + i\n    Next\nEnd Sub\nFunction Total(a() As Integer) As Long\n    Dim i As Integer\n    For i = LBound(a) To UBound(a)\n        Total = Total + a(i)\n    Next\nEnd Function\nDim nums(1 To 4) As Integer\nFill nums, 10\nPrint nums(1); nums(4)\nPrint Total(nums)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 11 14\n 50\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-12",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 277,
+      "title": "Assigning a literal to a dynamic array",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a() As Integer\na = {4, 5, 6}\nPrint UBound(a); a(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-13",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 289,
+      "title": "Example 16.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x(2) As Integer\nDim y(2) As Integer\nx = y\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-14",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 301,
+      "title": "Example 16.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim l As Long = 1\nDim a(3) As Integer\nPrint a(l)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2105",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-15",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 307,
+      "title": "Example 16.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim f(3) As Integer\nReDim f(5)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2116",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-16",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 312,
+      "title": "Example 16.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a(3) As Integer\nPrint a(-1)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    },
+    {
+      "id": "arrays-17",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 317,
+      "title": "Example 16.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim m(,) As Integer\nReDim m(3)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2117",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-18",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 346,
+      "title": "The squares from 1 to 5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim sq(1 To 5) As Integer\nDim i As Integer\nFor i = 1 To 5\n    sq(i) = i * i\nNext\nPrint sq(5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-19",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 360,
+      "title": "A product table",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim t(1, 2) As Integer\nDim r As Integer\nDim c As Integer\nFor r = 0 To 1\n    For c = 0 To 2\n        t(r, c) = (r + 1) * (c + 1)\n    Next\nNext\nFor c = 0 To 2\n    Print t(1, c);\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2 4 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-20",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 382,
+      "title": "Growing an array with Preserve",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim v() As Integer\nReDim v(0 To 2)\nv(0) = 1: v(1) = 2: v(2) = 3\nReDim Preserve v(0 To 3)\nPrint v(0); v(1); v(2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 2 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-21",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 395,
+      "title": "Erase a dynamic array",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim e() As Integer\nReDim e(4)\nPrint UBound(e)\nErase e\nPrint UBound(e)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\n-1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "arrays-22",
+      "chapter": "arrays",
+      "source": "en/16-arrays.md",
+      "line": 409,
+      "title": "Reversing an array in place",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub ReverseItems(a() As Integer)\n    Dim i As Integer\n    Dim j As Integer\n    Dim t As Integer\n    i = LBound(a)\n    j = UBound(a)\n    Do While i < j\n        t = a(i)\n        a(i) = a(j)\n        a(j) = t\n        i += 1\n        j -= 1\n    Loop\nEnd Sub\nDim d(1 To 4) As Integer\nd(1) = 1: d(2) = 2: d(3) = 3: d(4) = 4\nReverseItems d\nPrint d(1); d(2); d(3); d(4)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4 3 2 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

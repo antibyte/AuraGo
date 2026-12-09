@@ -1297,6 +1297,86 @@
       "chapter": "procedures",
       "title": "Exercise 5"
     },
+    "arrays": {
+      "chapter": "arrays",
+      "title": "Arrays"
+    },
+    "arrays--declaring-a-fixed-array": {
+      "chapter": "arrays",
+      "title": "Declaring a fixed array"
+    },
+    "arrays--default-values": {
+      "chapter": "arrays",
+      "title": "Default values"
+    },
+    "arrays--subscripts-and-range-checks": {
+      "chapter": "arrays",
+      "title": "Subscripts and range checks"
+    },
+    "arrays--several-dimensions": {
+      "chapter": "arrays",
+      "title": "Several dimensions"
+    },
+    "arrays--dynamic-arrays-and-redim": {
+      "chapter": "arrays",
+      "title": "Dynamic arrays and ReDim"
+    },
+    "arrays--redim-preserve": {
+      "chapter": "arrays",
+      "title": "ReDim Preserve"
+    },
+    "arrays--erase": {
+      "chapter": "arrays",
+      "title": "Erase"
+    },
+    "arrays--lbound-and-ubound": {
+      "chapter": "arrays",
+      "title": "LBound and UBound"
+    },
+    "arrays--arrays-as-parameters": {
+      "chapter": "arrays",
+      "title": "Arrays as parameters"
+    },
+    "arrays--array-literals-and-whole-array-assignment": {
+      "chapter": "arrays",
+      "title": "Array literals and whole-array assignment"
+    },
+    "arrays--common-mistakes": {
+      "chapter": "arrays",
+      "title": "Common mistakes"
+    },
+    "arrays--summary": {
+      "chapter": "arrays",
+      "title": "Summary"
+    },
+    "arrays--exercises": {
+      "chapter": "arrays",
+      "title": "Exercises"
+    },
+    "arrays--solutions": {
+      "chapter": "arrays",
+      "title": "Solutions"
+    },
+    "arrays--exercise-1": {
+      "chapter": "arrays",
+      "title": "Exercise 1"
+    },
+    "arrays--exercise-2": {
+      "chapter": "arrays",
+      "title": "Exercise 2"
+    },
+    "arrays--exercise-3": {
+      "chapter": "arrays",
+      "title": "Exercise 3"
+    },
+    "arrays--exercise-4": {
+      "chapter": "arrays",
+      "title": "Exercise 4"
+    },
+    "arrays--exercise-5": {
+      "chapter": "arrays",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

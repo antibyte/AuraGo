@@ -1698,6 +1698,110 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "arrays",
+          "label": "16",
+          "title": "Arrays",
+          "summary": "Fixed and dynamic arrays, bounds, several dimensions, ReDim, Preserve, Erase, LBound and UBound, and arrays as parameters.",
+          "file": "chapters/arrays.html",
+          "sections": [
+            {
+              "id": "arrays--declaring-a-fixed-array",
+              "title": "Declaring a fixed array",
+              "level": 2
+            },
+            {
+              "id": "arrays--default-values",
+              "title": "Default values",
+              "level": 3
+            },
+            {
+              "id": "arrays--subscripts-and-range-checks",
+              "title": "Subscripts and range checks",
+              "level": 3
+            },
+            {
+              "id": "arrays--several-dimensions",
+              "title": "Several dimensions",
+              "level": 2
+            },
+            {
+              "id": "arrays--dynamic-arrays-and-redim",
+              "title": "Dynamic arrays and ReDim",
+              "level": 2
+            },
+            {
+              "id": "arrays--redim-preserve",
+              "title": "ReDim Preserve",
+              "level": 3
+            },
+            {
+              "id": "arrays--erase",
+              "title": "Erase",
+              "level": 3
+            },
+            {
+              "id": "arrays--lbound-and-ubound",
+              "title": "LBound and UBound",
+              "level": 2
+            },
+            {
+              "id": "arrays--arrays-as-parameters",
+              "title": "Arrays as parameters",
+              "level": 2
+            },
+            {
+              "id": "arrays--array-literals-and-whole-array-assignment",
+              "title": "Array literals and whole-array assignment",
+              "level": 2
+            },
+            {
+              "id": "arrays--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "arrays--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "arrays--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "arrays--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "arrays--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "arrays--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "arrays--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "arrays--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "arrays--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },
