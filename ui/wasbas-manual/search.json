@@ -4706,6 +4706,134 @@
       "words": ""
     },
     {
+      "id": "time",
+      "chapter": "time",
+      "kind": "chapter",
+      "title": "Time",
+      "text": "Read the clock with Timer and Millisecs, pause with Sleep, measure the frame time with DeltaTime, and move things at the same speed on every display.",
+      "words": ""
+    },
+    {
+      "id": "time--timer-and-millisecs",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Timer and Millisecs",
+      "text": "Timer() returns the time of day as a Double, in seconds. In the IDE it counts from midnight in local time, with the milliseconds as the fraction. Millisecs() returns an Integer, the milliseconds since the program started. In the IDE both follow the real clock: Use Millisecs to measure how long some…",
+      "words": "something takes when you need such on screen does not jump at is so wraps around negative number after about 24 8 days that runs longer than should differences values their size run without display virtual starts 0 handbook then start too moves two ways only sleep adds its every flip one frame which 16 or 17 sixty calls add exactly 1000 keeps step second next example measures pause reads before 1500 prints difference tenths rounding makes answer same where lasts 1 5 little more count frames take rounded whole"
+    },
+    {
+      "id": "time--waiting-with-sleep",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Waiting with Sleep",
+      "text": "Sleep pauses the program for a number of milliseconds: ms is an Integer. In the IDE, Sleep 500 waits half a second. The rest of the browser keeps running while the program waits, so the window stays responsive. A Sleep with a shorter wait than 200 milliseconds does not change the status line of the…",
+      "words": "short pause animation flood changes without or negative time it key press and used up can read that afterwards inkey run display no one returns at once advance virtual clock 0 either next example title would point handbook goes on picture graphics loop screen sleeps nothing drawn until frame to move things steady pace game use flip deltatime rather because follow frames"
+    },
+    {
+      "id": "time--deltatime-and-frame-time",
+      "chapter": "time",
+      "kind": "section",
+      "title": "DeltaTime and frame time",
+      "text": "DeltaTime() returns the seconds that the last frame took, as a Double. A frame is the time between two Flip calls. Before the first Flip, DeltaTime() returns 1/60 of a second: In the IDE, DeltaTime is the real time between two Flip calls, and it never returns more than 0.25 second. That limit keeps…",
+      "words": "hidden browser tab from making next jump far run without display counts every exactly so always handbook example prints milliseconds rounded to whole for one setfps fixedstep control how often frames come screen explains them with examples this chapter uses only which tells program much has passed"
+    },
+    {
+      "id": "time--frame-rate-independent-movement",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Frame-rate independent movement",
+      "text": "Suppose a ball moves 4 pixels in every frame. On a display that shows 60 frames a second, it crosses 240 pixels in one second. On a display that shows 30 frames a second, the same ball needs two seconds, and on a display that shows 120 frames a second it needs half a second. The ball's speed depend…",
+      "words": "depends of player sees different game each machine cure is to measure per multiply by deltatime distance then times time sum distances over whatever next program bars first bar with handbook both reach place after which virtual picture where are at x slower than orange falls behind blue stays faster gets ahead reason plays differently so use for keep speeds or units update object check values stay sensible"
+    },
+    {
+      "id": "time--fixed-steps",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Fixed steps",
+      "text": "Some updates need a fixed step, such as a physics rule that works best at 60 updates a second, whatever the frame rate is. screen explains FixedStep in full, with its account of saved frame time. The short form of the rule is this: each Flip adds the frame time to an account, FixedStep(step) return…",
+      "words": "returns true while holds enough for one and uses up first has no so it runs update every later saves 1 which exactly next example counts over sixty frames none other 59 30 needs two about half many caps 0 25 long pause produces few never hundreds them once"
+    },
+    {
+      "id": "time--common-mistakes",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "time--a-speed-per-frame-on-a-display-that-varies",
+      "chapter": "time",
+      "kind": "section",
+      "title": "A speed per frame on a display that varies",
+      "text": "A program that adds a fixed amount per frame, as the orange bar in the example above does, looks right on the handbook's clock, where every frame is exactly 1/60 second. On a display with another frame rate it moves at the wrong speed. The program does not stop with an error, which makes the mistak…",
+      "words": "mistake hard to notice multiply by deltatime for anything should move known"
+    },
+    {
+      "id": "time--a-frame-rate-limit-that-is-too-high",
+      "chapter": "time",
+      "kind": "section",
+      "title": "A frame rate limit that is too high",
+      "text": "SetFPS takes a number from 0 to 1000. A larger number raises runtime error 5 (Illegal function call), and the program stops at the SetFPS line: Use 0 to remove the limit, or a number such as 60 for a limit of 60 frames a second.",
+      "words": ""
+    },
+    {
+      "id": "time--summary",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Timer() returns the time of day in seconds, and Millisecs() the milliseconds since the program started. In a run without a display, both count a virtual clock that starts at 0. Sleep ms pauses the program for ms milliseconds. Sleep alone waits for a key in the IDE, and returns at once in a run with…",
+      "words": "deltatime last frame it is 1 60 before first flip every multiply speed pixels per second by to move things same on fixedstep runs updates steady rate none setfps takes 1000 larger value raises runtime error 5"
+    },
+    {
+      "id": "time--exercises",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Use Millisecs to measure a Sleep 300, and print the result rounded to the nearest 50 milliseconds. Print the seconds that Timer gained during Sleep 2000, rounded to whole seconds. Move a ball at 150 pixels per second with DeltaTime over 90 frames, and print its position as a whole number. Use a bas…",
+      "words": "basic program flip count updates of fixedstep 1 30 60"
+    },
+    {
+      "id": "time--solutions",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "time--exercise-1",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The pause is 300 milliseconds, and rounding to the nearest 50 gives 300 in the handbook and in the IDE:",
+      "words": ""
+    },
+    {
+      "id": "time--exercise-2",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "Sleep 2000 lasts two seconds, so the difference of the two readings is 2:",
+      "words": ""
+    },
+    {
+      "id": "time--exercise-3",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Each frame moves the ball by 150 times DeltaTime(), which is 2.5 pixels in a run without a display. After 90 frames the ball is at x = 225:",
+      "words": ""
+    },
+    {
+      "id": "time--exercise-4",
+      "chapter": "time",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The first frame runs no update. Each step needs two frames of saved time, so the updates come in frames 3, 5, 7 and so on up to 59, which makes 29 updates:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

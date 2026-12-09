@@ -106,7 +106,7 @@ the same speed on every display. Before the first <code>Flip</code>, <code>Delta
 returns more than 0.25 second, so a hidden browser tab does not make the next frame jump far. A run without a display, such as
 the checks of this handbook, counts every frame as exactly 1/60 second, as the example shows.</p>
 <p><code>Millisecs()</code> returns the milliseconds since the program started. A run without a display advances it with each <code>Flip</code>, by 16 or
-17 milliseconds a frame. time describes <code>Millisecs</code>, <code>Timer</code> and <code>Sleep</code> together.</p>
+17 milliseconds a frame. <a class="wbm-xref" href="#time" data-anchor="time">time</a> describes <code>Millisecs</code>, <code>Timer</code> and <code>Sleep</code> together.</p>
 <h3 id="screen--limiting-the-frame-rate-with-setfps">Limiting the frame rate with SetFPS</h3>
 <p><code>SetFPS n</code> asks <code>Flip</code> to show at most <em>n</em> frames each second. <code>SetFPS 0</code> removes the limit, and the frames then come at the rate
 of the display. The value must be from 0 to 1000; any other value raises runtime error 5.</p>

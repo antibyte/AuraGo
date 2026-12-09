@@ -11262,6 +11262,248 @@
       "image": ""
     },
     {
+      "id": "time-1",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 40,
+      "title": "Measuring a pause with Timer",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Measure a pause of 1500 milliseconds in tenths of a second\nDim start As Double\nstart = Timer()\nSleep 1500\nPrint \"tenths of a second: \" & CInt((Timer() - start) * 10)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "tenths of a second: 15\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "time-2",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 54,
+      "title": "Timing sixty frames with Millisecs",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sixty frames of the virtual clock add up to exactly one second\nDim startMs As Integer\nDim frame As Integer\nstartMs = Millisecs()\nFor frame = 1 To 60\n    Flip\nNext\nPrint \"60 frames took about \" & CInt((Millisecs() - startMs) / 1000) & \" second\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "60 frames took about 1 second\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "time-3",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 85,
+      "title": "A title that waits for a key",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without a number, Sleep waits for a key in the IDE; the handbook run goes on at once\nPrint \"press any key to start\"\nSleep\nPrint \"started\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "press any key to start\nstarted\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "time-4",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 115,
+      "title": "The frame time of the first frames",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Before the first Flip the frame time is 1/60 second, about 17 ms\nPrint \"first frame: \" & CInt(DeltaTime() * 1000) & \" ms\"\nFlip\nPrint \"after one Flip: \" & CInt(DeltaTime() * 1000) & \" ms\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first frame: 17 ms\nafter one Flip: 17 ms\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "time-5",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 140,
+      "title": "Per frame and per second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The orange bar moves 4 pixels per frame; the blue bar moves 240 pixels per second\nScreen 320, 120\nDim perFrame As Integer\nDim perSecond As Double\nDim frame As Integer\nFor frame = 1 To 60\n    perFrame += 4\n    perSecond += 240 * DeltaTime()\n    Cls RGB(12, 16, 28)\n    Rect perFrame, 30, 30, 20, RGB(255, 170, 60)\n    Rect perSecond, 70, 30, 20, RGB(120, 220, 255)\n    DrawText 8, 8, \"per frame: orange, per second: blue\", RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-19ffe1ca4dc5721f.png"
+    },
+    {
+      "id": "time-6",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 176,
+      "title": "Updates at sixty steps a second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the fixed steps of 1/60 second during sixty frames\nDim frame As Integer\nDim updates As Integer\nFor frame = 1 To 60\n    Do While FixedStep(1 / 60)\n        updates += 1\n    Loop\n    Flip\nNext\nPrint \"updates in 60 frames: \" & updates\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "updates in 60 frames: 59\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "time-7",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 209,
+      "title": "A frame rate above 1000",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: SetFPS takes a number from 0 to 1000\nSetFPS 2000\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "time-8",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 239,
+      "title": "Solution 1: a measured pause",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Measure a pause of 300 milliseconds, rounded to 50 ms\nDim startMs As Integer\nstartMs = Millisecs()\nSleep 300\nPrint \"pause about \" & CInt((Millisecs() - startMs) / 50) * 50 & \" ms\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pause about 300 ms\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "time-9",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 254,
+      "title": "Solution 2: seconds of Timer",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The difference of Timer before and after a pause of two seconds\nDim start As Double\nstart = Timer()\nSleep 2000\nPrint \"seconds gained: \" & CInt(Timer() - start)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "seconds gained: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "time-10",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 270,
+      "title": "Solution 3: a ball at 150 pixels a second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball moves 150 pixels per second, measured by the frame time\nDim x As Double\nDim frame As Integer\nFor frame = 1 To 90\n    x += 150 * DeltaTime()\n    Flip\nNext\nPrint \"x after 90 frames: \" & CInt(x)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x after 90 frames: 225\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "time-11",
+      "chapter": "time",
+      "source": "en/30-time.md",
+      "line": 289,
+      "title": "Solution 4: updates at thirty steps a second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the fixed steps of 1/30 second during sixty frames\nDim frame As Integer\nDim updates As Integer\nFor frame = 1 To 60\n    Do While FixedStep(1 / 30)\n        updates += 1\n    Loop\n    Flip\nNext\nPrint \"updates: \" & updates\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "updates: 29\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

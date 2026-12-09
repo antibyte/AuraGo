@@ -3082,6 +3082,90 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "time",
+          "label": "30",
+          "title": "Time",
+          "summary": "Read the clock with Timer and Millisecs, pause with Sleep, measure the frame time with DeltaTime, and move things at the same speed on every display.",
+          "file": "chapters/time.html",
+          "sections": [
+            {
+              "id": "time--timer-and-millisecs",
+              "title": "Timer and Millisecs",
+              "level": 2
+            },
+            {
+              "id": "time--waiting-with-sleep",
+              "title": "Waiting with Sleep",
+              "level": 2
+            },
+            {
+              "id": "time--deltatime-and-frame-time",
+              "title": "DeltaTime and frame time",
+              "level": 2
+            },
+            {
+              "id": "time--frame-rate-independent-movement",
+              "title": "Frame-rate independent movement",
+              "level": 2
+            },
+            {
+              "id": "time--fixed-steps",
+              "title": "Fixed steps",
+              "level": 2
+            },
+            {
+              "id": "time--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "time--a-speed-per-frame-on-a-display-that-varies",
+              "title": "A speed per frame on a display that varies",
+              "level": 3
+            },
+            {
+              "id": "time--a-frame-rate-limit-that-is-too-high",
+              "title": "A frame rate limit that is too high",
+              "level": 3
+            },
+            {
+              "id": "time--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "time--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "time--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "time--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "time--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "time--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "time--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
         }
       ]
     },

@@ -2353,6 +2353,70 @@
       "chapter": "input-devices",
       "title": "Exercise 5"
     },
+    "time": {
+      "chapter": "time",
+      "title": "Time"
+    },
+    "time--timer-and-millisecs": {
+      "chapter": "time",
+      "title": "Timer and Millisecs"
+    },
+    "time--waiting-with-sleep": {
+      "chapter": "time",
+      "title": "Waiting with Sleep"
+    },
+    "time--deltatime-and-frame-time": {
+      "chapter": "time",
+      "title": "DeltaTime and frame time"
+    },
+    "time--frame-rate-independent-movement": {
+      "chapter": "time",
+      "title": "Frame-rate independent movement"
+    },
+    "time--fixed-steps": {
+      "chapter": "time",
+      "title": "Fixed steps"
+    },
+    "time--common-mistakes": {
+      "chapter": "time",
+      "title": "Common mistakes"
+    },
+    "time--a-speed-per-frame-on-a-display-that-varies": {
+      "chapter": "time",
+      "title": "A speed per frame on a display that varies"
+    },
+    "time--a-frame-rate-limit-that-is-too-high": {
+      "chapter": "time",
+      "title": "A frame rate limit that is too high"
+    },
+    "time--summary": {
+      "chapter": "time",
+      "title": "Summary"
+    },
+    "time--exercises": {
+      "chapter": "time",
+      "title": "Exercises"
+    },
+    "time--solutions": {
+      "chapter": "time",
+      "title": "Solutions"
+    },
+    "time--exercise-1": {
+      "chapter": "time",
+      "title": "Exercise 1"
+    },
+    "time--exercise-2": {
+      "chapter": "time",
+      "title": "Exercise 2"
+    },
+    "time--exercise-3": {
+      "chapter": "time",
+      "title": "Exercise 3"
+    },
+    "time--exercise-4": {
+      "chapter": "time",
+      "title": "Exercise 4"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

@@ -1,0 +1,239 @@
+<article class="wbm-chapter" data-chapter="time" data-part="media">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 30</p><h1 id="time">Time</h1><p class="wbm-chapter-summary">Read the clock with Timer and Millisecs, pause with Sleep, measure the frame time with DeltaTime, and move things at the same speed on every display.</p></header>
+<p>A game lives in time. A ball should cross the screen in the same number of seconds on a fast computer and on a slow one, a timer
+should count down in real seconds, and a program should pause for a moment without freezing the picture. WasBas gives you four
+tools for this. <code>Timer</code> and <code>Millisecs</code> read the clock, <code>Sleep</code> pauses the program, and <code>DeltaTime</code> tells you how long the last
+frame took. Together they let you write movement that depends on time and not on the speed of the display.</p>
+<p>The clock of a running program has two faces, and this chapter explains both. In the IDE, <code>Timer</code> shows the time of day and
+<code>Millisecs</code> counts from the start of the program, both in real time. In the handbook, and in any run without a display, the clock
+is a <em>virtual clock</em>. It starts at 0, it moves only when the program calls <code>Sleep</code> or <code>Flip</code>, and it gives the same numbers on every
+run. The examples here print only values that are the same in both: a difference rounded to a whole unit, or a count.</p>
+<h2 id="time--timer-and-millisecs">Timer and Millisecs</h2>
+<p><code>Timer()</code> returns the time of day as a <code>Double</code>, in seconds. In the IDE it counts from midnight in local time, with the
+milliseconds as the fraction. <code>Millisecs()</code> returns an <code>Integer</code>, the milliseconds since the program started. In the IDE both
+follow the real clock:</p>
+<pre class="wbm-syntax">Timer()
+Millisecs()</pre>
+<p>Use <code>Millisecs</code> to measure how long something takes. Use <code>Timer</code> when you need the time of day, such as a clock on the screen.
+<code>Millisecs</code> does not jump at midnight, and <code>Timer</code> does. <code>Millisecs</code> is an <code>Integer</code>, so it wraps around to a negative number after
+about 24.8 days, and a program that runs longer than that should measure differences of the values, not their size.</p>
+<p>In a run without a display, the virtual clock starts at 0 in the handbook. <code>Timer</code> then returns 0 at the start, and <code>Millisecs</code>
+returns 0 too. The clock moves in two ways only. <code>Sleep</code> adds its time, and every <code>Flip</code> adds the time of one frame, which is 16
+or 17 milliseconds. Sixty <code>Flip</code> calls add exactly 1000 milliseconds, so the virtual clock keeps step with a real second.</p>
+<p>The next example measures a pause. It reads <code>Timer</code> before and after a <code>Sleep</code> of 1500 milliseconds, and it prints the difference in
+tenths of a second. The rounding makes the answer the same in the handbook, where the pause lasts exactly 1.5 seconds, and in the
+IDE, where it lasts a little more:</p>
+<figure class="wbm-example" data-example="time-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Measuring a pause with Timer</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Measure a pause of 1500 milliseconds in tenths of a second</span>
+<span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+start <span class="hl-op">=</span> <span class="hl-fn">Timer</span>()
+<span class="hl-fn">Sleep</span> <span class="hl-num">1500</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;tenths of a second: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>((<span class="hl-fn">Timer</span>() <span class="hl-op">-</span> start) <span class="hl-op">*</span> <span class="hl-num">10</span>)</code></pre>
+<pre class="wbm-output">tenths of a second: 15</pre>
+</figure>
+<p>The next example measures a frame count with <code>Millisecs</code>. Sixty frames take a real second, and the program prints the answer
+rounded to whole seconds:</p>
+<figure class="wbm-example" data-example="time-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Timing sixty frames with Millisecs</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Sixty frames of the virtual clock add up to exactly one second</span>
+<span class="hl-kw">Dim</span> startMs <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+startMs <span class="hl-op">=</span> <span class="hl-fn">Millisecs</span>()
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;60 frames took about &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>((<span class="hl-fn">Millisecs</span>() <span class="hl-op">-</span> startMs) <span class="hl-op">/</span> <span class="hl-num">1000</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; second&quot;</span></code></pre>
+<pre class="wbm-output">60 frames took about 1 second</pre>
+</figure>
+<h2 id="time--waiting-with-sleep">Waiting with Sleep</h2>
+<p><code>Sleep</code> pauses the program for a number of milliseconds:</p>
+<pre class="wbm-syntax">Sleep <span class="wbm-opt">[<var>ms</var>]</span></pre>
+<p><em>ms</em> is an <code>Integer</code>. In the IDE, <code>Sleep 500</code> waits half a second. The rest of the browser keeps running while the program waits, so
+the window stays responsive. A <code>Sleep</code> with a shorter wait than 200 milliseconds does not change the status line of the IDE, so a
+short pause in an animation does not flood the status with changes.</p>
+<p><code>Sleep</code> without a number, or with a negative number, does not wait for a time. In the IDE it waits for a key press, and the key
+press is not used up: the program can read that key afterwards with <code>InKey</code>. In a run without a display, a <code>Sleep</code> with no number
+or a negative one returns at once and does not advance the virtual clock, and a <code>Sleep</code> with 0 does not advance it either. The
+next example pauses at a title. In the IDE it would wait for a key press at that point, and the handbook run goes on at once:</p>
+<figure class="wbm-example" data-example="time-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A title that waits for a key</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a number, Sleep waits for a key in the IDE; the handbook run goes on at once</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;press any key to start&quot;</span>
+<span class="hl-fn">Sleep</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;started&quot;</span></code></pre>
+<pre class="wbm-output">press any key to start
+started</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>A <code>Sleep</code> pauses the program, not the picture. In a graphics loop, the picture stays on the screen while the program sleeps, and
+nothing is drawn until the next frame. To move things at a steady pace in a game loop, use <code>Flip</code> and <code>DeltaTime</code> rather than
+<code>Sleep</code>, because <code>Sleep</code> does not follow the frames of the display.</p>
+</aside>
+<h2 id="time--deltatime-and-frame-time">DeltaTime and frame time</h2>
+<p><code>DeltaTime()</code> returns the seconds that the last frame took, as a <code>Double</code>. A frame is the time between two <code>Flip</code> calls. Before the
+first <code>Flip</code>, <code>DeltaTime()</code> returns 1/60 of a second:</p>
+<pre class="wbm-syntax">DeltaTime()</pre>
+<p>In the IDE, <code>DeltaTime</code> is the real time between two <code>Flip</code> calls, and it never returns more than 0.25 second. That limit keeps a
+hidden browser tab from making the next frame jump far. A run without a display counts every frame as exactly 1/60 second, so
+<code>DeltaTime</code> is always 1/60 in the handbook. The next example prints the frame time in milliseconds, rounded to whole milliseconds,
+for the first frame and for the second one:</p>
+<figure class="wbm-example" data-example="time-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The frame time of the first frames</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Before the first Flip the frame time is 1/60 second, about 17 ms</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first frame: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">DeltaTime</span>() <span class="hl-op">*</span> <span class="hl-num">1000</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; ms&quot;</span>
+<span class="hl-fn">Flip</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after one Flip: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">DeltaTime</span>() <span class="hl-op">*</span> <span class="hl-num">1000</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; ms&quot;</span></code></pre>
+<pre class="wbm-output">first frame: 17 ms
+after one Flip: 17 ms</pre>
+</figure>
+<p><code>SetFPS</code> and <code>FixedStep</code> control how often frames come, and <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> explains them with examples. This chapter uses only
+<code>DeltaTime</code>, which tells a program how much time has passed.</p>
+<h2 id="time--frame-rate-independent-movement">Frame-rate independent movement</h2>
+<p>Suppose a ball moves 4 pixels in every frame. On a display that shows 60 frames a second, it crosses 240 pixels in one second. On a
+display that shows 30 frames a second, the same ball needs two seconds, and on a display that shows 120 frames a second it needs
+half a second. The ball's speed depends on the speed of the display, and the player sees a different game on each machine.</p>
+<p>The cure is to measure the speed in pixels per second and multiply it by <code>DeltaTime()</code> in every frame. The distance of one frame is
+then the speed times the time of the frame, and the sum of the distances over one second is the speed, whatever the frame rate is.
+The next program moves two bars. The first bar moves 4 pixels per frame, and the second moves 240 pixels per second with
+<code>DeltaTime</code>. In the handbook both bars reach the same place after 60 frames, which is one second of virtual time:</p>
+<figure class="wbm-example" data-example="time-5" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Per frame and per second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The orange bar moves 4 pixels per frame; the blue bar moves 240 pixels per second</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> perFrame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> perSecond <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    perFrame <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    perSecond <span class="hl-op">+=</span> <span class="hl-num">240</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>()
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Rect</span> perFrame, <span class="hl-num">30</span>, <span class="hl-num">30</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">170</span>, <span class="hl-num">60</span>)
+    <span class="hl-fn">Rect</span> perSecond, <span class="hl-num">70</span>, <span class="hl-num">30</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">220</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">DrawText</span> <span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-str">&quot;per frame: orange, per second: blue&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-19ffe1ca4dc5721f.png" alt="Screenshot of Per frame and per second" width="320" height="120">
+</figure>
+<p>The picture shows frame 60, where both bars are at x = 240. On a display that is slower than 60 frames a second, the orange bar
+falls behind, and the blue bar stays on time. On a faster display the orange bar gets ahead. Movement that depends on frames is the
+reason that a game plays differently on each machine, so use <code>DeltaTime</code> for every speed of a game.</p>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Keep the speeds of a game in pixels per second, or in the units of the game per second. Multiply by <code>DeltaTime()</code> in the
+update of each object, and check that the values stay sensible: a speed of 240 pixels per second is 4 pixels per frame at 60
+frames a second.</p>
+</aside>
+<h2 id="time--fixed-steps">Fixed steps</h2>
+<p>Some updates need a fixed step, such as a physics rule that works best at 60 updates a second, whatever the frame rate is.
+<a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> explains <code>FixedStep</code> in full, with its account of saved frame time. The short form of the rule is this: each <code>Flip</code>
+adds the frame time to an account, <code>FixedStep(step)</code> returns <code>True</code> while the account holds enough time for one step, and each
+<code>True</code> uses up one step.</p>
+<p>The first frame has no saved time, so it runs no update. Every later frame saves 1/60 second, which is exactly one step of 1/60
+second. The next example counts the updates over sixty frames. The first frame runs none, and each of the other 59 frames runs one:</p>
+<figure class="wbm-example" data-example="time-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Updates at sixty steps a second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count the fixed steps of 1/60 second during sixty frames</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> updates <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    <span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">FixedStep</span>(<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">60</span>)
+        updates <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Loop</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;updates in 60 frames: &quot;</span> <span class="hl-op">&amp;</span> updates</code></pre>
+<pre class="wbm-output">updates in 60 frames: 59</pre>
+</figure>
+<p>A step of 1/30 second needs two frames of saved time, so it runs about half as many updates. The account caps the saved time at
+0.25 second, so a long pause produces a few updates and never hundreds of them at once.</p>
+<h2 id="time--common-mistakes">Common mistakes</h2>
+<h3 id="time--a-speed-per-frame-on-a-display-that-varies">A speed per frame on a display that varies</h3>
+<p>A program that adds a fixed amount per frame, as the orange bar in the example above does, looks right on the handbook's clock,
+where every frame is exactly 1/60 second. On a display with another frame rate it moves at the wrong speed. The program does not
+stop with an error, which makes the mistake hard to notice. Multiply the speed by
+<code>DeltaTime()</code> for anything that should move at a known speed.</p>
+<h3 id="time--a-frame-rate-limit-that-is-too-high">A frame rate limit that is too high</h3>
+<p><code>SetFPS</code> takes a number from 0 to 1000. A larger number raises runtime error 5 (Illegal function call), and the program
+stops at the <code>SetFPS</code> line:</p>
+<figure class="wbm-example" data-example="time-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A frame rate above 1000</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: SetFPS takes a number from 0 to 1000</span>
+<span class="hl-fn">SetFPS</span> <span class="hl-num">2000</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>Use 0 to remove the limit, or a number such as 60 for a limit of 60 frames a second.</p>
+<h2 id="time--summary">Summary</h2>
+<ul>
+<li><code>Timer()</code> returns the time of day in seconds, and <code>Millisecs()</code> the milliseconds since the program started. In a run without a display, both count a virtual clock that starts at 0.</li>
+<li><code>Sleep ms</code> pauses the program for <em>ms</em> milliseconds. <code>Sleep</code> alone waits for a key in the IDE, and returns at once in a run without a display.</li>
+<li><code>DeltaTime()</code> returns the seconds of the last frame. It is 1/60 before the first <code>Flip</code> and in every run without a display.</li>
+<li>Multiply a speed in pixels per second by <code>DeltaTime()</code> to move things at the same speed on every display.</li>
+<li><code>FixedStep(1 / 60)</code> runs the updates at a steady rate, and the first frame runs none.</li>
+<li><code>SetFPS</code> takes 0 to 1000. A larger value raises runtime error 5.</li>
+</ul>
+<h2 id="time--exercises">Exercises</h2>
+<ol>
+<li>Use <code>Millisecs</code> to measure a <code>Sleep 300</code>, and print the result rounded to the nearest 50 milliseconds.</li>
+<li>Print the seconds that <code>Timer</code> gained during <code>Sleep 2000</code>, rounded to whole seconds.</li>
+<li>Move a ball at 150 pixels per second with <code>DeltaTime</code> over 90 frames, and print its position as a whole number. Use a basic program and <code>Flip</code>.</li>
+<li>Count the updates of <code>FixedStep(1 / 30)</code> over 60 frames, and print the number.</li>
+</ol>
+<h2 id="time--solutions">Solutions</h2>
+<h3 id="time--exercise-1">Exercise 1</h3>
+<p>The pause is 300 milliseconds, and rounding to the nearest 50 gives 300 in the handbook and in the IDE:</p>
+<figure class="wbm-example" data-example="time-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a measured pause</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Measure a pause of 300 milliseconds, rounded to 50 ms</span>
+<span class="hl-kw">Dim</span> startMs <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+startMs <span class="hl-op">=</span> <span class="hl-fn">Millisecs</span>()
+<span class="hl-fn">Sleep</span> <span class="hl-num">300</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pause about &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>((<span class="hl-fn">Millisecs</span>() <span class="hl-op">-</span> startMs) <span class="hl-op">/</span> <span class="hl-num">50</span>) <span class="hl-op">*</span> <span class="hl-num">50</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot; ms&quot;</span></code></pre>
+<pre class="wbm-output">pause about 300 ms</pre>
+</figure>
+<h3 id="time--exercise-2">Exercise 2</h3>
+<p><code>Sleep 2000</code> lasts two seconds, so the difference of the two readings is 2:</p>
+<figure class="wbm-example" data-example="time-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: seconds of Timer</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The difference of Timer before and after a pause of two seconds</span>
+<span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+start <span class="hl-op">=</span> <span class="hl-fn">Timer</span>()
+<span class="hl-fn">Sleep</span> <span class="hl-num">2000</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;seconds gained: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Timer</span>() <span class="hl-op">-</span> start)</code></pre>
+<pre class="wbm-output">seconds gained: 2</pre>
+</figure>
+<h3 id="time--exercise-3">Exercise 3</h3>
+<p>Each frame moves the ball by 150 times <code>DeltaTime()</code>, which is 2.5 pixels in a run without a display. After 90 frames the ball is
+at x = 225:</p>
+<figure class="wbm-example" data-example="time-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a ball at 150 pixels a second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball moves 150 pixels per second, measured by the frame time</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    x <span class="hl-op">+=</span> <span class="hl-num">150</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>()
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x after 90 frames: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(x)</code></pre>
+<pre class="wbm-output">x after 90 frames: 225</pre>
+</figure>
+<h3 id="time--exercise-4">Exercise 4</h3>
+<p>The first frame runs no update. Each step needs two frames of saved time, so the updates come in frames 3, 5, 7 and so on up to 59,
+which makes 29 updates:</p>
+<figure class="wbm-example" data-example="time-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: updates at thirty steps a second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count the fixed steps of 1/30 second during sixty frames</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> updates <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    <span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">FixedStep</span>(<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">30</span>)
+        updates <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Loop</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;updates: &quot;</span> <span class="hl-op">&amp;</span> updates</code></pre>
+<pre class="wbm-output">updates: 29</pre>
+</figure>
+</article>
