@@ -75,7 +75,7 @@ Tests (Part 0 §12, remapped):
 - Create `internal/wasbas/lower/members.go`: fields, Shared members, direct method calls, accessors, user operators, TYPE members, `T(args)` (D2)
 - Create `internal/wasbas/lower/refs.go`: `Me`, `Nothing`, reference conversions, `Is`/`IsNot` (D2)
 - Create `internal/wasbas/lower/dispatch.go`: CHA, `$virt_…`, `$iface_…`, `$isa_…` (D3)
-- Create `internal/wasbas/lower/casts.go`: class tests, `TypeOf`, `DirectCast`, `CType`, `TryCast`, `raiseWhen` (D3)
+- Create `internal/wasbas/lower/casts.go`: class tests, `TypeOf`, `DirectCast`, `CType`, `TryCast`, `testCast`, `instanceOf`, `isaFunc` (D3)
 - Create `internal/wasbas/lower/foreach.go`: For Each over arrays and Count/Item objects (D4)
 - Create `internal/wasbas/lower/literals.go`: array literals, ParamArray packing, array assignment and `Dim b = <array>` (D4)
 - Create `internal/wasbas/lower/closures.go`: cells, environments, lambda functions, closures, `$call_<k>` (D5)
@@ -126,7 +126,7 @@ These are the lowering hook points Part E extends in batch 5. All of them exist 
    - the direct `OpCheck*` emissions in `binary`, `f2i` and `convert` (expr.go) and in `elemLval` and `bound` (arrays.go);
    - `fs.checkNull(x)` (members.go, D2), which emits every error-91 check: receivers, fields, properties and closure calls.
    `ir.TestOf(op)` (D1) gives each check its test op. `test.X` takes the check's operands without the stmt id.
-2. **Raises.** Every raise path goes through `fs.raise` (ssa.go). That includes `raiseIfNonZero`, `fs.raiseWhen(cond, num)` (casts.go, D3: a failed `DirectCast`/`CType` raises 13), and `__Raise` (intrinsics.go, D6).
+2. **Raises.** Every raise path goes through `fs.raise` (ssa.go). That includes `raiseIfNonZero`, the failed `DirectCast`/`CType` branch of `castExpr` (casts.go, D3: `testCast` sends a failure to a block that calls `fs.raise(fs.i32(13))`), and `__Raise` (intrinsics.go, D6).
 3. **Calls that may throw.**
    - `fs.callFunc(f, args...)` (members.go, D2) emits every `OpCall` to a user procedure, method, accessor, operator, constructor, init proc, dispatcher (`$virt_…`, `$iface_…`, `$call_…`) or lambda; `userCall` (calls.go) goes through it.
    - rtlib calls go through `fs.rt` (ssa.go) and may raise.
@@ -136,7 +136,7 @@ These are the lowering hook points Part E extends in batch 5. All of them exist 
 6. **Objects.**
    - `fs.newObject(call)` (classes.go, D2) allocates with `$new_C_<IRName>` and runs the constructor; it is usable for `New RuntimeError(n)`.
    - `fs.fieldGet(obj, ct, f)` and `fs.fieldSet(obj, ct, f, v)` (members.go, D2) access an instance field of declaring class `ct`; they are usable for `__stmt`.
-   - `fs.classTest(x, ct)` (casts.go, D3) is the cid range test (null gives 0) that `Catch e As T` needs.
+   - `fs.instanceOf(v, to)` (casts.go, D3) is the i32 class test for a non-Nothing object: the cid range test for a class, `$isa_<I>` for an interface. `Catch e As T` must test `test.null` first, as `testCast` and `typeOfExpr` do.
 7. **Generated functions.** `l.genFunc` (structs.go) builds every `FuncGen`: `$new_…`, `$copy_…`, `$virt_…`, `$iface_…`, `$isa_…`, `$call_…`, `$eq_…` and `$hash_str`. These are the functions the unwind post-pass rewrites.
 
 ### Task D1: IR class types, reference ops and test ops
