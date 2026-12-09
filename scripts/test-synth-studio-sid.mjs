@@ -354,8 +354,183 @@ async function p1Engines() {
     console.log('  p1Engines ok');
 }
 
+// ==== p2aRuntime (plan 2a) ====
+const P2A_MODEL = 'ui/js/desktop/apps/synth-studio-sid-model.js';
+const p2aM = () => loadUmd(P2A_MODEL);
+const p2aBytes = (...parts) => {
+    const out = [];
+    for (const p of parts) {
+        if (typeof p === 'number') out.push(p & 255);
+        else if (typeof p === 'string') for (let i = 0; i < p.length; i++) out.push(p.charCodeAt(i) & 255);
+        else for (const b of p) out.push(b & 255);
+    }
+    return Uint8Array.from(out);
+};
+const p2aStr = (s, n) => { const a = new Array(n).fill(0); for (let i = 0; i < Math.min(n, s.length); i++) a[i] = s.charCodeAt(i); return a; };
+const p2aRow = (note, instr = 0, cmd = 0, data = 0) => [note, instr, cmd, data];
+const p2aRows = (n, fill) => { const out = []; for (let i = 0; i < n; i++) out.push(...(fill ? fill(i) : p2aRow(0xBD))); return out; };
+const p2aExpectCode = (fn, code) => assert.throws(fn, (e) => e && e.code === code, 'expected ' + code);
+
+// A GTS5 song at the limits: 31-char name, 128-row pattern, pattern 207, instrument 63, full wave table.
+function p2aEdgeSong(M) {
+    const s = M.emptySong();
+    s.name = 'N'.repeat(31); s.author = 'Author'; s.copyright = '2026 Test';
+    s.subtunes[0][0] = { list: Uint8Array.from([0xF3, 0xD2, 3, 0xEE, 207]), restart: 1 };
+    s.subtunes[0][1] = { list: Uint8Array.from([1]), restart: 0 };
+    s.subtunes[0][2] = { list: Uint8Array.from([2, 4]), restart: 1 };
+    s.subtunes[1][0] = { list: Uint8Array.from([5]), restart: 0 };
+    s.subtunes[1][1] = { list: Uint8Array.from([5]), restart: 0 };
+    s.subtunes[1][2] = { list: Uint8Array.from([5]), restart: 0 };
+    s.patterns[3] = Uint8Array.from(p2aRows(128, (i) => (i === 0 ? p2aRow(0x90, 63, 15, 5) : i === 127 ? p2aRow(0xBE) : p2aRow(0xBD))));
+    s.patterns[4] = Uint8Array.from(p2aRow(0xBF, 0, 4, 2));
+    s.patterns[207] = Uint8Array.from(p2aRows(16, (i) => p2aRow(i % 2 ? 0xBD : 0x60 + i, 1, 0, 0)));
+    s.instruments[1] = Object.assign(s.instruments[1], { ad: 0x09, sr: 0xA0, wave: 1, pulse: 1, name: 'Lead' });
+    s.instruments[63] = Object.assign(s.instruments[63], { ad: 0x11, sr: 0x22, wave: 3, speed: 1, vibDelay: 4, gateTimer: 0x82, firstWave: 0x41, name: 'F'.repeat(15) });
+    for (let i = 0; i < 255; i++) { s.tables[0].left[i] = 0x10 + (i % 0xC0); s.tables[0].right[i] = i; }
+    s.tables[1].left.set([0x88, 0x20, 0xFF]); s.tables[1].right.set([0x00, 0x10, 0x02]);
+    s.tables[3].left[0] = 0x01; s.tables[3].right[0] = 0x30;
+    return s;
+}
+
+// GTS4: legato flags move into gateTimer; pulse speeds are NOT doubled.
+function p2aGts(ident, { pulseRow = [0x10, 0x20], firstWave = 0x89, tables = 4 } = {}) {
+    // Deviation: the plan fixture had a malformed order section; one subtune, three voices of [pattern 0, end, restart 0].
+    const order = [1, 2, 0x00, 0xFF, 0x00, 2, 0x00, 0xFF, 0x00, 2, 0x00, 0xFF, 0x00];
+    const instr = [2, 0x09, 0x00, 0, 1, 0, 0, 0, 0x02, firstWave, ...p2aStr('A', 16),
+                      0x0A, 0x00, 0, 0, 0, 0, 0, 0x02, 0x00, ...p2aStr('B', 16)];
+    const tbl = [];
+    for (let t = 0; t < tables; t++) tbl.push(...(t === 1 ? [1, pulseRow[0], pulseRow[1]] : [0]));
+    const pat = [1, 3, ...p2aRow(0x90, 1, 0, 0), ...p2aRow(0xBD), ...p2aRow(0xFF)];
+    return p2aBytes(ident, p2aStr('S', 32), p2aStr('', 32), p2aStr('', 32), order, instr, tbl, pat);
+}
+
+// GTS2: 3 tables; vibrato and portamento parameters become speed-table pointers (gsong.c 249-328).
+function p2aGts2() {
+    const order = [1, 2, 0x00, 0xFF, 0x00, 2, 0x00, 0xFF, 0x00, 2, 0x00, 0xFF, 0x00];
+    const instr = [1, 0x09, 0x00, 0, 0, 0, 0x00, 0x23, 0x02, 0x09, ...p2aStr('V', 16)];
+    const tbl = [0, 0, 0];
+    const pat = [1, 4, ...p2aRow(0x90, 1, 1, 0x40), ...p2aRow(0xBD, 0, 4, 0x23), ...p2aRow(0xBD, 0, 14, 0x65), ...p2aRow(0xFF)];
+    return p2aBytes('GTS2', p2aStr('', 32), p2aStr('', 32), p2aStr('', 32), order, instr, tbl, pat);
+}
+
+// GTS!: GoatTracker 1 song (gsong.c 330-806), values worked out by hand in plan 2a.
+function p2aGts1() {
+    const order = [1, 2, 0x00, 0xFF, 0x00, 2, 0x00, 0xFF, 0x00, 2, 0x00, 0xFF, 0x00];
+    const instr = [0x09, 0x00, 0x80, 0x00, 0x00, 0x00, 0x00, 4, ...p2aStr('Lead', 16), 0x41, 0x00, 0xFF, 0x00];
+    for (let c = 2; c < 32; c++) instr.push(...new Array(8 + 16).fill(0));
+    const rows = [0x18, 0x0F, 0x06, 0x18, 0x0D, 0x01, 0x1A, 0x00, 0x47, 0x5E, 0x00, 0x00, 0x5F, 0x07, 0xF8, 0xFF, 0x00, 0x00];
+    const filt = new Array(256).fill(0); filt[4] = 0x40; filt[5] = 0x31; filt[6] = 0x00; filt[7] = 0x01;
+    return p2aBytes('GTS!', p2aStr('Old', 32), p2aStr('', 32), p2aStr('', 32), order, instr, [1, rows.length], rows, filt);
+}
+
+function p2aModelCore() {
+    const M = p2aM();
+    assert.equal(M.LIMITS.patterns, 208); assert.equal(M.LIMITS.rows, 128); assert.equal(M.NOTE.REST, 0xBD);
+    assert.equal(M.CMD.length, 16); assert.equal(M.CMD[15], 'setTempo'); assert.equal(M.ORDER.TRANSUP, 0xF0);
+    assert.ok(Object.isFrozen(M.LIMITS) && Object.isFrozen(M.DEFAULT_SETTINGS));
+
+    const e = M.emptySong();
+    assert.deepEqual(Array.from(e.subtunes[0][2].list), [2]); assert.equal(e.subtunes[1][0].list.length, 0);
+    assert.equal(e.patterns.length, 208); assert.equal(e.patterns[100].length, 64 * 4); assert.equal(e.patterns[100][0], 0xBD);
+    assert.equal(e.instruments[5].gateTimer, 2); assert.equal(e.instruments[5].firstWave, 9); assert.equal(e.instruments[0].firstWave, 0);
+    const eb = M.serialize(e);
+    assert.equal(eb.length, 902);
+    assert.equal(String.fromCharCode(...eb.subarray(0, 4)), 'GTS5');
+    assert.deepEqual(Array.from(eb.subarray(100, 113)), [1, 2, 0, 0xFF, 0, 2, 1, 0xFF, 0, 2, 2, 0xFF, 0]);
+    assert.deepEqual(Array.from(eb.subarray(113, 120)), [0, 0, 0, 0, 0, 3, 65]);
+    assert.equal(M.detectSong(eb), 'GTS5'); assert.equal(M.detectSong(p2aBytes('XXXX')), null);
+
+    const edge = p2aEdgeSong(M);
+    M.validate(edge);
+    const b = M.serialize(edge);
+    assert.deepEqual(Array.from(M.serialize(M.parse(b))), Array.from(b), 'GTS5 round trip');
+    const back = M.parse(b);
+    assert.equal(back.name, 'N'.repeat(31)); assert.equal(back.patterns[3].length, 128 * 4); assert.equal(back.patterns[4].length, 4);
+    assert.equal(back.instruments[63].name, 'F'.repeat(15)); assert.equal(back.tables[0].right[254], 254);
+    assert.equal(back.subtunes[0][0].restart, 1); assert.equal(M.subtuneCount(back), 2);
+
+    p2aExpectCode(() => M.parse(p2aBytes('ABCD', new Array(200).fill(0))), 'unsupported_format');
+    p2aExpectCode(() => M.parse(b.subarray(0, 150)), 'truncated');
+    p2aExpectCode(() => M.parse(new Uint8Array(1048577)), 'file_too_large');
+    const many = Uint8Array.from(b); many[100] = 33;
+    p2aExpectCode(() => M.parse(many), 'too_many_subtunes');
+    // Deviation: the plan only cleared the END mark, which leaves a legal 65-row pattern; make it 129 rows without an END so it is really too long.
+    const noEnd0 = M.serialize(e); noEnd0[noEnd0.length - 4] = 0xBD; noEnd0[noEnd0.length - 261] = 129;
+    const noEnd = p2aBytes(noEnd0, p2aRows(64));
+    p2aExpectCode(() => M.parse(noEnd), 'pattern_too_long');
+
+    const g4 = M.parse(p2aGts('GTS4'));
+    assert.equal(g4.instruments[1].firstWave, 0x09); assert.equal(g4.instruments[1].gateTimer, 0x82);
+    assert.equal(g4.instruments[2].gateTimer, 0x42); assert.equal(g4.tables[1].right[0], 0x20);
+    assert.equal(g4.instruments[3].gateTimer, 2);
+    const g3 = M.parse(p2aGts('GTS3', { pulseRow: [0x10, 0xF0] }));
+    assert.equal(g3.tables[1].right[0], 0xE0, 'GTS3 pulse speed doubled');
+    assert.equal(M.parse(p2aGts('GTS3', { pulseRow: [0x10, 0x50] })).tables[1].right[0], 0x7F, 'clamped');
+    assert.equal(M.parse(p2aGts('GTS4'), { multiplier: 0 }).instruments[3].gateTimer, 1);
+
+    const g2 = M.parse(p2aGts2());
+    assert.equal(g2.instruments[1].speed, 1); assert.equal(g2.instruments[1].vibDelay, 0);
+    assert.deepEqual([g2.tables[3].left[0], g2.tables[3].right[0]], [2, 0x30]);
+    assert.deepEqual(Array.from(g2.patterns[0].subarray(0, 12)), [0x90, 1, 1, 2, 0xBD, 0, 4, 1, 0xBD, 0, 14, 3]);
+    assert.deepEqual([g2.tables[3].left[1], g2.tables[3].right[1], g2.tables[3].left[2], g2.tables[3].right[2]], [1, 0, 6, 5]);
+
+    const g1 = M.parse(p2aGts1());
+    assert.equal(g1.name, 'Old');
+    assert.deepEqual(Array.from(g1.patterns[0]), [0x78, 1, 15, 6, 0x78, 1, 10, 1, 0x7A, 2, 0, 0, 0xBE, 0, 0, 0, 0xBD, 0, 13, 8]);
+    assert.deepEqual(Array.from(g1.tables[0].left.subarray(0, 7)), [0x41, 0xFF, 0x41, 0, 0, 0, 0xFF]);
+    assert.deepEqual(Array.from(g1.tables[0].right.subarray(0, 7)), [0, 0, 0, 4, 7, 0, 4]);
+    assert.deepEqual([g1.tables[1].left[0], g1.tables[1].left[1], g1.tables[2].left[0], g1.tables[2].right[0], g1.tables[2].right[1]], [0x88, 0xFF, 0xB0, 0x40, 1]);
+    assert.equal(g1.instruments[2].name, 'Lead047'); assert.equal(g1.instruments[2].wave, 3); assert.equal(g1.instruments[1].pulse, 1);
+    assert.equal(g1.instruments[31].wave, 3); assert.equal(g1.instruments[32].wave, 0);
+
+    assert.deepEqual(M.decodeOrder(5), { type: 'pattern', value: 5 });
+    assert.deepEqual(M.decodeOrder(0xD3), { type: 'repeat', value: 3 });
+    assert.deepEqual(M.decodeOrder(0xE1), { type: 'transpose', value: -15 });
+    assert.equal(M.decodeOrder(0xFF).type, 'invalid');
+    for (const v of [0, 207, 0xD0, 0xDF, 0xE0, 0xF0, 0xFE]) assert.equal(M.encodeOrder(M.decodeOrder(v)), v);
+    assert.deepEqual(M.patternAt(edge, 0, 0, 0), { pattern: 3, transpose: 3, repeat: 2 });
+    assert.deepEqual(M.patternAt(edge, 0, 0, 3), { pattern: 207, transpose: -2, repeat: 0 });
+    assert.equal(M.patternAt(edge, 0, 0, 9), null);
+    assert.equal(M.freePattern(e), 3); assert.equal(M.freePattern(edge), 0); assert.equal(M.freePattern(edge, new Set([0])), 6); // deviation: pattern 0 is unreferenced and default in the edge song
+
+    assert.equal(M.noteName(0x60), 'C-0'); assert.equal(M.noteName(0xBC), 'G#7'); assert.equal(M.noteName(0xBD), '...');
+    assert.equal(M.noteName(0xBE), '---'); assert.equal(M.noteName(0xBF), '+++'); assert.equal(M.noteName(0x10), '???');
+    assert.equal(M.noteForKey('KeyZ', 4), 0x90); assert.equal(M.noteForKey('Digit2', 0), 0x6D); assert.equal(M.noteForKey('KeyP', 7), null);
+    assert.equal(M.noteForKey('KeyA', 3), null); assert.equal(M.midiToNote(60), 0x90); assert.equal(M.midiToNote(105), null);
+
+    assert.equal(M.startTempo(e, 0), 6); assert.equal(M.startTempo(edge, 0), 5);
+    const op = M.setStartTempo(e, 0, 8);
+    assert.deepEqual(op, { type: 'cells', cells: [{ pattern: 0, row: 0, cmd: 15, data: 8 }] });
+    const busy = M.emptySong(); busy.patterns[0][2] = 3;
+    p2aExpectCode(() => M.setStartTempo(busy, 0, 8), 'no_free_command');
+    p2aExpectCode(() => M.setStartTempo(e, 0, 2), 'bad_value');
+
+    const bad = M.emptySong(); bad.subtunes[0][0] = { list: Uint8Array.from([0, 1]), restart: 2 };
+    p2aExpectCode(() => M.validate(bad), 'bad_value');
+    bad.subtunes[0][0] = { list: new Uint8Array(255), restart: 0 };
+    p2aExpectCode(() => M.validate(bad), 'order_too_long');
+
+    // Deviation 1 (plan 1 review fixes): validate mirrors the engine's order-list grammar.
+    const grammar = (list, restart = 0) => { const s = M.emptySong(); s.subtunes[0][0] = { list: Uint8Array.from(list), restart }; return s; };
+    M.validate(grammar([0xE5, 0xD2, 1, 2]));
+    for (const list of [[1, 0xE5], [1, 0xD2], [0xE5, 0xE6, 1], [0xD2, 0xE5, 1], [0xE5, 0xD2]]) {
+        assert.throws(() => M.validate(grammar(list)), (x) => x && x.code === 'bad_value' && /subtune 0 voice 0/.test(x.detail), 'grammar ' + list);
+    }
+    // Deviation 2: a GTS5 voice list with restart >= length parses to restart 0 and the result validates.
+    const playOnce = M.serialize(M.emptySong()); playOnce[104] = 5;
+    const po = M.parse(playOnce);
+    assert.equal(po.subtunes[0][0].restart, 0); M.validate(po);
+}
+
+async function p2aRuntime() {
+    p2aModelCore();
+    // p2aRuntime: end of calls
+}
+// ==== end p2aRuntime ====
+
 async function main() {
     await p1Engines();
+    await p2aRuntime();
     console.log('synth-studio-sid: all checks passed');
 }
 
