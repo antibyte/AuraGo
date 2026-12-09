@@ -170,7 +170,16 @@ func (b *auraSagaBrowser) openAgain() {
 // place with offers.
 func (b *auraSagaBrowser) startProbe() {
 	b.t.Helper()
-	b.wait(10*time.Second, "the cover has focus", `()=>document.activeElement&&document.activeElement.classList.contains('sg-cover')`)
+	// The shelf focuses its first cover, which is the public story now; the dev story sits behind it. Enter starts the cover
+	// the shelf selected (not the focused node), so move the selection with the arrow key until the probe cover has it.
+	b.wait(10*time.Second, "a cover has focus", `()=>document.activeElement&&document.activeElement.classList.contains('sg-cover')`)
+	for i := 0; i < 4 && b.str(`()=>document.activeElement.dataset.sgStory||''`) != "probe"; i++ {
+		b.key(input.ArrowRight)
+		b.sleep(150 * time.Millisecond)
+	}
+	if got := b.str(`()=>document.activeElement.dataset.sgStory||''`); got != "probe" {
+		b.t.Fatalf("shelf: the probe cover did not take the focus (%q)", got)
+	}
 	b.key(input.Enter)
 	b.wait(40*time.Second, "play screen", `()=>document.querySelector('.sg-app')?.dataset.sgScreen==='play'`)
 	// The shelf is gone and nothing was clicked: the focus must already be inside the app, or Enter and Space would go nowhere.

@@ -132,6 +132,11 @@
                 offs.push(kit.on(primary, 'click', function () { open('new'); }, session.signal));
             }
             const rec = { node: node, primary: primary, id: entry.id, resume: auto === 'ok' };
+            // Enter acts on the cover that has focus, not on the one the arrow keys last chose.
+            offs.push(kit.on(node, 'focusin', function () {
+                const i = covers.indexOf(rec);
+                if (i >= 0) at = i;
+            }, session.signal));
             return rec;
         }
 

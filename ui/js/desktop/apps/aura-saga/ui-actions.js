@@ -194,7 +194,9 @@
                 const b = button('compass', host, o.custom ? 'sg-exit sg-exit--custom' : 'sg-exit', null, { kind: 'offer', offer: o });
                 kit.attr(b, 'data-sg-dir', o.dir);
                 if (!o.custom) b.appendChild(kit.el('span', 'sg-exit-dir', T.p('dir_short.' + o.dir)));
-                b.appendChild(kit.el('span', 'sg-exit-to', o.custom ? o.label : o.toName));
+                const toText = o.custom ? o.label : o.toName;
+                const longest = String(toText || '').split(/\s+/).reduce(function (m, w) { return Math.max(m, Array.from(w).length); }, 0);
+                b.appendChild(kit.el('span', 'sg-exit-to' + (longest >= 13 ? ' sg-exit-to--longer' : longest >= 10 ? ' sg-exit-to--long' : ''), toText));
                 const note = o.enabled === false ? o.whyText : o.costText;
                 b.appendChild(kit.el('span', 'sg-exit-cost', note));
                 if (o.enabled === false) off(b, true, o.why);

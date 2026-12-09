@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { check, summary, readPackFiles, readJson, probeLang } from './aura-saga-test-kit.mjs';
 import { loadApp } from './aura-saga-dom-kit.mjs';
 
-const NEED = ['kit', 'stage-paint', 'ui-log', 'ui-input', 'ui-actions', 'ui-hud', 'ui-panels', 'ui-page', 'ui-menu'];
+const NEED = ['kit', 'stage-paint', 'ui-log', 'ui-input', 'ui-actions', 'ui-hud', 'ui-panels', 'ui-page', 'ui-menu', 'ui-shelf'];
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const DIR = 'ui/3d/aura-saga/v1/probe';
 
@@ -803,6 +803,45 @@ await check('unknown words are glyphs in ending page, journal and records; learn
     check1(env.find(panelOf('records'), 'sg-rec').children[1], true, gloss);
     page.ending({ title: segs(learned), lines: [segs(learned)], found: 1, total: 2 });
     check1(env.find(page.el, 'sg-page-title'), true, gloss);
+});
+
+await check('compass: long exit names get a size class by their longest word', () => {
+    const { env, SG, session, host, build, ctx } = setup();
+    const actions = SG.uiActions.create(host, session, { run() {} });
+    const set = plain(build());
+    const names = { n: 'Das Ufer', ne: 'Lampengang', e: 'Gezeitengrund', se: 'Rathalle der Müller zum Fluss', s: 'Schwellenhaus', sw: 'Brückenplatz' };
+    set.exits = Object.keys(names).map((d) => Object.assign({}, set.exits[0], { dir: d, toName: names[d], enabled: true, custom: false }));
+    actions.render(set, { ctx });
+    const cls = (d) => env.find(env.byData(actions.parts.compass, 'dir', d), 'sg-exit-to').className.split(/\s+/).filter((c) => c.indexOf('sg-exit-to--') === 0);
+    assert.deepEqual(cls('n'), [], 'short name');
+    assert.deepEqual(cls('ne'), ['sg-exit-to--long'], '10 characters');
+    assert.deepEqual(cls('e'), ['sg-exit-to--longer'], '13 characters');
+    assert.deepEqual(cls('se'), [], 'a long name made of short words');
+    assert.deepEqual(cls('s'), ['sg-exit-to--longer'], 'Schwellenhaus is 13');
+    assert.deepEqual(cls('sw'), ['sg-exit-to--long'], 'Brückenplatz is 12 characters (umlaut counts once)');
+    actions.dispose();
+});
+
+await check('shelf: Enter opens the focused cover, arrows still move', () => {
+    const { env, SG, session, host } = setup();
+    const opened = [];
+    const shelf = SG.uiShelf.create(host, session, { open: (id, mode) => opened.push(id + ':' + mode) });
+    const entry = (id) => ({ id, look: {}, title: { en: id }, sourceLocale: 'en', endings: 1, tagline: { en: '' }, shelf: 'main' });
+    shelf.render([entry('aaa'), entry('bbb'), entry('ccc')], { stories: {} }, {}, []);
+    const covers = env.findAll(shelf.el, 'sg-cover');
+    assert.equal(covers.length, 3);
+    covers[1].focus();
+    shelf.activate();
+    assert.deepEqual(opened, ['bbb:new'], 'the focused cover opens');
+    env.find(covers[2], 'sg-btn').focus();
+    shelf.activate();
+    assert.deepEqual(opened, ['bbb:new', 'ccc:new'], 'focus inside a cover counts too');
+    shelf.move(-1);
+    assert.equal(env.document.activeElement, covers[1], 'arrow keys move from the focused cover');
+    shelf.move(1);
+    shelf.move(1);
+    assert.equal(env.document.activeElement, covers[0], 'and wrap');
+    shelf.dispose();
 });
 
 summary();

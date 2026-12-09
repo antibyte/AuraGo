@@ -378,7 +378,9 @@
     text-align: center; line-height: 1.15; overflow: hidden;
 }
 .sg-app .sg-exit-dir { font-size: .72em; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--sg-rail-soft); text-transform: lowercase; }
-.sg-app .sg-exit-to { max-width: 100%; font-family: var(--sg-font); font-size: 1em; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.sg-app .sg-exit-to { max-width: 100%; font-family: var(--sg-font); font-size: 1em; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; hyphens: auto; }
+.sg-app .sg-exit-to--long { font-size: .86em; }
+.sg-app .sg-exit-to--longer { font-size: .76em; }
 .sg-app .sg-exit-cost { font-size: .72em; color: var(--sg-rail-soft); font-variant-numeric: tabular-nums; }
 .sg-app .sg-exit:hover:not(:disabled):not([aria-disabled=true]), .sg-app .sg-compass-look:hover { background: var(--sg-key-hover); }
 .sg-app .sg-exit:active:not(:disabled):not([aria-disabled=true]), .sg-app .sg-compass-look:active { background: var(--sg-key-on-bg); color: var(--sg-key-on-ink); box-shadow: var(--sg-key-on-edge); }
