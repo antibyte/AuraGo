@@ -19546,6 +19546,248 @@
       "image": ""
     },
     {
+      "id": "reference-o-1",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 41,
+      "title": "Example O.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' On ... GoTo is not supported; Select Case does the same job\nDim choice As Integer = 2\nOn choice GoTo first, second\nfirst:\nPrint \"first\"\nsecond:\nPrint \"second\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-2",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 51,
+      "title": "Example O.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The supported form of a choice by number\nDim choice As Integer = 2\nSelect Case choice\n    Case 1\n        Print \"first\"\n    Case 2\n        Print \"second\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "second\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-3",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 106,
+      "title": "Example O.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A small vector type with + and an equality operator\nClass Vec\n    Public X As Integer\n    Public Y As Integer\n    Sub New(x As Integer, y As Integer)\n        Me.X = x\n        Me.Y = y\n    End Sub\n    Operator +(a As Vec, b As Vec) As Vec\n        Return New Vec(a.X + b.X, a.Y + b.Y)\n    End Operator\n    Operator =(a As Vec, b As Vec) As Boolean\n        Return a.X = b.X And a.Y = b.Y\n    End Operator\nEnd Class\nDim p As New Vec(1, 2)\nDim q As Vec = p + New Vec(3, 4)\nPrint \"x=\" & q.X & \" y=\" & q.Y\nPrint \"equal: \" & (q = New Vec(4, 6))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x=4 y=6\nequal: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-4",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 132,
+      "title": "Example O.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A binary operator such as * needs two parameters; this one has one\nClass Vec\n    Public X As Integer\n    Public Operator *(a As Vec) As Vec\n        Return a\n    End Operator\nEnd Class\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2213",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-5",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 177,
+      "title": "Example O.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Checked Off lets an Integer wrap around past its largest value\nOption Checked Off\nDim a As Integer = 2147483647\na += 1\nPrint a\nPrint a - 1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-2147483648\n 2147483647\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-6",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 190,
+      "title": "Example O.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An Option statement must come first in the file\nPrint \"hello\"\nOption Explicit Off\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1026",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-7",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 196,
+      "title": "Example O.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Only Explicit and Checked are known options\nOption Strict On\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1025",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-8",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 224,
+      "title": "Example O.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Optional parameters take their defaults; named arguments skip ahead\nFunction Tiles(w As Integer, Optional h As Integer = 1, Optional pad As String = \".\") As String\n    Dim s As String\n    Dim i As Integer\n    For i = 1 To w * h\n        s = s & pad\n    Next\n    Return w & \"x\" & h & \" \" & s\nEnd Function\nPrint Tiles(3)\nPrint Tiles(2, pad:=\"#\")\nPrint Tiles(1, h:=3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "3x1 ...\n2x1 ##\n1x3 ...\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-9",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 276,
+      "title": "Example O.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Boolean Or is True when one side is; numbers combine bit by bit\nDim a As Boolean = False\nDim b As Boolean = True\nPrint \"Boolean: \" & (a Or b)\nPrint \"bits: \" & (5 Or 2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Boolean: True\nbits: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-10",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 288,
+      "title": "Example O.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Or is not defined for a String operand\nDim s As String = \"a\"\nPrint s Or 1\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-o-11",
+      "chapter": "reference-o",
+      "source": "en/ref/o.md",
+      "line": 323,
+      "title": "Example O.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The right side is not evaluated once the left side is True\nFunction Check() As Boolean\n    Print \"Check was called\"\n    Return True\nEnd Function\nPrint \"first: \" & (True OrElse Check())\nPrint \"second: \" & (False OrElse Check())\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first: True\nCheck was called\nsecond: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

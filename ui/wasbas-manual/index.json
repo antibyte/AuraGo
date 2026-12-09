@@ -6793,6 +6793,162 @@
       "chapter": "reference-n",
       "title": "See also"
     },
+    "reference-o": {
+      "chapter": "reference-o",
+      "title": "On to OrElse"
+    },
+    "ref-on": {
+      "chapter": "reference-o",
+      "title": "On"
+    },
+    "ref-on--parameters": {
+      "chapter": "reference-o",
+      "title": "Parameters"
+    },
+    "ref-on--errors": {
+      "chapter": "reference-o",
+      "title": "Errors"
+    },
+    "ref-on--remarks": {
+      "chapter": "reference-o",
+      "title": "Remarks"
+    },
+    "ref-on--example": {
+      "chapter": "reference-o",
+      "title": "Example"
+    },
+    "ref-on--see-also": {
+      "chapter": "reference-o",
+      "title": "See also"
+    },
+    "ref-operator": {
+      "chapter": "reference-o",
+      "title": "Operator"
+    },
+    "ref-operator--parameters": {
+      "chapter": "reference-o",
+      "title": "Parameters"
+    },
+    "ref-operator--returns": {
+      "chapter": "reference-o",
+      "title": "Returns"
+    },
+    "ref-operator--errors": {
+      "chapter": "reference-o",
+      "title": "Errors"
+    },
+    "ref-operator--remarks": {
+      "chapter": "reference-o",
+      "title": "Remarks"
+    },
+    "ref-operator--example": {
+      "chapter": "reference-o",
+      "title": "Example"
+    },
+    "ref-operator--see-also": {
+      "chapter": "reference-o",
+      "title": "See also"
+    },
+    "ref-option": {
+      "chapter": "reference-o",
+      "title": "Option"
+    },
+    "ref-option--parameters": {
+      "chapter": "reference-o",
+      "title": "Parameters"
+    },
+    "ref-option--errors": {
+      "chapter": "reference-o",
+      "title": "Errors"
+    },
+    "ref-option--remarks": {
+      "chapter": "reference-o",
+      "title": "Remarks"
+    },
+    "ref-option--example": {
+      "chapter": "reference-o",
+      "title": "Example"
+    },
+    "ref-option--see-also": {
+      "chapter": "reference-o",
+      "title": "See also"
+    },
+    "ref-optional": {
+      "chapter": "reference-o",
+      "title": "Optional"
+    },
+    "ref-optional--parameters": {
+      "chapter": "reference-o",
+      "title": "Parameters"
+    },
+    "ref-optional--remarks": {
+      "chapter": "reference-o",
+      "title": "Remarks"
+    },
+    "ref-optional--example": {
+      "chapter": "reference-o",
+      "title": "Example"
+    },
+    "ref-optional--see-also": {
+      "chapter": "reference-o",
+      "title": "See also"
+    },
+    "ref-or": {
+      "chapter": "reference-o",
+      "title": "Or"
+    },
+    "ref-or--parameters": {
+      "chapter": "reference-o",
+      "title": "Parameters"
+    },
+    "ref-or--returns": {
+      "chapter": "reference-o",
+      "title": "Returns"
+    },
+    "ref-or--errors": {
+      "chapter": "reference-o",
+      "title": "Errors"
+    },
+    "ref-or--remarks": {
+      "chapter": "reference-o",
+      "title": "Remarks"
+    },
+    "ref-or--example": {
+      "chapter": "reference-o",
+      "title": "Example"
+    },
+    "ref-or--see-also": {
+      "chapter": "reference-o",
+      "title": "See also"
+    },
+    "ref-orelse": {
+      "chapter": "reference-o",
+      "title": "OrElse"
+    },
+    "ref-orelse--parameters": {
+      "chapter": "reference-o",
+      "title": "Parameters"
+    },
+    "ref-orelse--returns": {
+      "chapter": "reference-o",
+      "title": "Returns"
+    },
+    "ref-orelse--errors": {
+      "chapter": "reference-o",
+      "title": "Errors"
+    },
+    "ref-orelse--remarks": {
+      "chapter": "reference-o",
+      "title": "Remarks"
+    },
+    "ref-orelse--example": {
+      "chapter": "reference-o",
+      "title": "Example"
+    },
+    "ref-orelse--see-also": {
+      "chapter": "reference-o",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -6981,6 +7137,12 @@
     "next": "ref-next",
     "not": "ref-not",
     "nothing": "ref-nothing",
+    "on": "ref-on",
+    "operator": "ref-operator",
+    "option": "ref-option",
+    "optional": "ref-optional",
+    "or": "ref-or",
+    "orelse": "ref-orelse",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

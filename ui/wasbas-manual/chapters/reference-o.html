@@ -1,0 +1,308 @@
+<article class="wbm-chapter" data-chapter="reference-o" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference O</p><h1 id="reference-o">On to OrElse</h1><p class="wbm-chapter-summary">The keywords and operators from On to OrElse, with their forms, rules and examples. On and GoSub are not supported.</p></header>
+<p>This part of the reference covers every keyword and operator whose name starts with O. <code>On ... GoTo</code> and <code>On ... GoSub</code>
+are not supported in WasBas, and the entry explains what the compiler says. <code>Operator</code> declares an operator for a class,
+<code>Option</code> sets the compile-time rules for a file, and <code>Optional</code> marks a parameter that may be left out. <code>Or</code> and <code>OrElse</code>
+combine values, with <code>OrElse</code> stopping early.</p>
+<section class="wbm-entry" data-anchor="ref-on">
+<h2 id="ref-on">On</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">On <var>expression</var> GoTo <var>label</var><span class="wbm-opt">[, <var>label</var>...]</span>
+On <var>expression</var> GoSub <var>label</var><span class="wbm-opt">[, <var>label</var>...]</span></pre>
+<p><code>On ... GoTo</code> and <code>On ... GoSub</code> choose one line label from a list, by the value of an expression. WasBas does not support
+them. Writing either form is compile error WB4001 in every program.</p>
+<h4 id="ref-on--parameters">Parameters</h4>
+<ul>
+<li><em>expression</em> — the number that would pick the label.</li>
+<li><em>label</em> — the line label to jump to or call.</li>
+</ul>
+<h4 id="ref-on--errors">Errors</h4>
+<ul>
+<li>Compile error WB4001 with the feature name <code>On ... GoTo</code> or <code>On ... GoSub</code>. The message reads <code>'{feature}' is not supported in this version of WasBas</code>.</li>
+</ul>
+<h4 id="ref-on--remarks">Remarks</h4>
+<ul>
+<li><code>On</code> is not a block, so there is no <code>End On</code>.</li>
+<li>To choose one of several actions, use Select Case. It takes the same number and is clearer to read:
+<code>Select Case choice</code> with <code>Case 1</code>, <code>Case 2</code> and so on.</li>
+<li><code>GoSub</code> is not supported either, so there is no <code>Return</code> that goes back to a caller in the old style. Use a <code>Sub</code> or a
+<code>Function</code> and a call to it. <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> and Return describe the two forms.</li>
+<li><a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> describes the <code>GoTo</code> statement, which jumps to one label.</li>
+</ul>
+<h4 id="ref-on--example">Example</h4>
+<figure class="wbm-example" data-example="reference-o-1" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' On ... GoTo is not supported; Select Case does the same job</span>
+<span class="hl-kw">Dim</span> choice <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">On</span> choice <span class="hl-kw">GoTo</span> first, second
+first:
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first&quot;</span>
+second:
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;second&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB4001</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="reference-o-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The supported form of a choice by number</span>
+<span class="hl-kw">Dim</span> choice <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> choice
+    <span class="hl-kw">Case</span> <span class="hl-num">1</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;first&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">2</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;second&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">second</pre>
+</figure>
+<h4 id="ref-on--see-also">See also</h4>
+<p>Select Case · <a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a> · <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> · Return · WB4001 · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-operator">
+<h2 id="ref-operator">Operator</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Operator <var>symbol</var> (<span class="wbm-opt">[<var>left</var> As <var>T</var>]</span><span class="wbm-opt">[, <var>right</var> As <var>T</var>]</span>) As <var>R</var>
+    <var>statements</var>
+End Operator</pre>
+<p>Declares an operator of a class or <code>TYPE</code>, so that the values of that type can be used with the symbol. The statement is
+written inside the class or the <code>TYPE</code>. An operator is always <code>Shared</code>, so it is called with its operands and not with an
+object.</p>
+<h4 id="ref-operator--parameters">Parameters</h4>
+<ul>
+<li><em>symbol</em> — the operator to define. The symbols are <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code>, <code>\</code>, <code>^</code>, <code>&amp;</code>, <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code>,
+<code>Mod</code>, <code>And</code>, <code>Or</code>, <code>Xor</code> and <code>Not</code>.</li>
+<li><em>left</em>, <em>right</em> — the operands, of the class type or of another type. A unary operator takes one parameter. A binary
+operator takes two.</li>
+<li><em>R</em> — the type that the operator gives.</li>
+</ul>
+<h4 id="ref-operator--returns">Returns</h4>
+<p>The operator's result, of type <em>R</em>. The expression that uses the symbol has that type.</p>
+<h4 id="ref-operator--errors">Errors</h4>
+<ul>
+<li>Compile error WB2212 when no parameter of the operator's type is given: <code>Operator '{op}' needs a parameter of type '{type}'</code>.</li>
+<li>Compile error WB2213 when the operator takes the wrong number of parameters: <code>Operator '{op}' takes {expected} parameter(s)</code>.</li>
+<li>Compile error WB2214 when a modifier is used on a member that does not allow it: <code>'{modifier}' is not allowed on {what}</code>.</li>
+</ul>
+<h4 id="ref-operator--remarks">Remarks</h4>
+<ul>
+<li><code>a + b</code> calls the operator with <code>a</code> and <code>b</code> as its two parameters.</li>
+<li>A class that defines <code>Operator Mod</code> can be used with the <code>Mod</code> keyword. See <a class="wbm-xref" href="#ref-mod" data-anchor="ref-mod">Mod</a>.</li>
+<li><a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> lists the built-in operators and <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes class members.</li>
+</ul>
+<h4 id="ref-operator--example">Example</h4>
+<figure class="wbm-example" data-example="reference-o-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A small vector type with + and an equality operator</span>
+<span class="hl-kw">Class</span> Vec
+    Public X <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public Y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        <span class="hl-kw">Me</span>.X <span class="hl-op">=</span> x
+        <span class="hl-kw">Me</span>.Y <span class="hl-op">=</span> y
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Operator</span> <span class="hl-op">+</span>(a <span class="hl-kw">As</span> Vec, b <span class="hl-kw">As</span> Vec) <span class="hl-kw">As</span> Vec
+        <span class="hl-kw">Return</span> <span class="hl-kw">New</span> Vec(a.X <span class="hl-op">+</span> b.X, a.Y <span class="hl-op">+</span> b.Y)
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+    <span class="hl-kw">Operator</span> <span class="hl-op">=</span>(a <span class="hl-kw">As</span> Vec, b <span class="hl-kw">As</span> Vec) <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+        <span class="hl-kw">Return</span> a.X <span class="hl-op">=</span> b.X <span class="hl-kw">And</span> a.Y <span class="hl-op">=</span> b.Y
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> <span class="hl-kw">New</span> Vec(<span class="hl-num">1</span>, <span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> q <span class="hl-kw">As</span> Vec <span class="hl-op">=</span> p <span class="hl-op">+</span> <span class="hl-kw">New</span> Vec(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x=&quot;</span> <span class="hl-op">&amp;</span> q.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot; y=&quot;</span> <span class="hl-op">&amp;</span> q.Y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;equal: &quot;</span> <span class="hl-op">&amp;</span> (q <span class="hl-op">=</span> <span class="hl-kw">New</span> Vec(<span class="hl-num">4</span>, <span class="hl-num">6</span>))</code></pre>
+<pre class="wbm-output">x=4 y=6
+equal: True</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-o-4" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A binary operator such as * needs two parameters; this one has one</span>
+<span class="hl-kw">Class</span> Vec
+    Public X <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public <span class="hl-kw">Operator</span> <span class="hl-op">*</span>(a <span class="hl-kw">As</span> Vec) <span class="hl-kw">As</span> Vec
+        <span class="hl-kw">Return</span> a
+    <span class="hl-kw">End</span> <span class="hl-kw">Operator</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2213</code>.</p>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no classes and no operator overloading. The operators in this entry are only a feature of WasBas classes.</p>
+</aside>
+<h4 id="ref-operator--see-also">See also</h4>
+<p><a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> · <a class="wbm-xref" href="#ref-mod" data-anchor="ref-mod">Mod</a> · <a class="wbm-xref" href="#ref-not" data-anchor="ref-not">Not</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> · WB2212 · WB2213 · WB2214</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-option">
+<h2 id="ref-option">Option</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Option Explicit On | Off
+Option Checked On | Off</pre>
+<p>Sets a rule for the whole file. <code>Option Explicit</code> says whether every variable must be declared. <code>Option Checked</code> says
+whether integer arithmetic is checked for overflow. The statement must come before all other statements in the file.</p>
+<h4 id="ref-option--parameters">Parameters</h4>
+<ul>
+<li><em>Explicit</em> — <code>On</code> requires every variable to be declared with <code>Dim</code> before use. <code>Off</code> allows an undeclared variable to be
+used. The default is <code>On</code>.</li>
+<li><em>Checked</em> — <code>On</code> checks integer and <code>Long</code> arithmetic for overflow. <code>Off</code> lets the result wrap around. The default is
+<code>Off</code>. A program's manifest can set either option, and the <code>Option</code> statement changes it for the file.</li>
+</ul>
+<h4 id="ref-option--errors">Errors</h4>
+<ul>
+<li>Compile error WB1025 when the option name is not <code>Explicit</code> or <code>Checked</code>: <code>Unknown option '{name}'</code>.</li>
+<li>Compile error WB1026 when an <code>Option</code> statement comes after another statement: <code>Option statements must come before all other statements</code>.</li>
+</ul>
+<h4 id="ref-option--remarks">Remarks</h4>
+<ul>
+<li>An <code>Option</code> statement that is left out keeps the default. The program does not need to write the default.</li>
+<li><code>Option Explicit Off</code> is useful for a quick test, but a program that is kept should declare its variables.</li>
+<li><a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> shows where the options go in a program, and <a class="wbm-xref" href="#types" data-anchor="types">types</a> describes the integer types.</li>
+</ul>
+<h4 id="ref-option--example">Example</h4>
+<figure class="wbm-example" data-example="reference-o-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Checked Off lets an Integer wrap around past its largest value</span>
+<span class="hl-kw">Option</span> Checked Off
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+a <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> a
+<span class="hl-kw">Print</span> a <span class="hl-op">-</span> <span class="hl-num">1</span></code></pre>
+<pre class="wbm-output">-2147483648
+ 2147483647</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-o-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An Option statement must come first in the file</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;hello&quot;</span>
+<span class="hl-kw">Option</span> Explicit Off</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1026</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="reference-o-7" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Only Explicit and Checked are known options</span>
+<span class="hl-kw">Option</span> Strict <span class="hl-kw">On</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1025</code>.</p>
+</figure>
+<h4 id="ref-option--see-also">See also</h4>
+<p><a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · WB1025 · WB1026</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-optional">
+<h2 id="ref-optional">Optional</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Sub|Function <var>name</var>(<var>param</var> As <var>T</var>, Optional <var>param</var> As <var>T</var> = <var>default</var>)</pre>
+<p>Marks a parameter that the caller may leave out. The default value is used when the caller gives no argument for it.</p>
+<h4 id="ref-optional--parameters">Parameters</h4>
+<ul>
+<li><em>default</em> — the value that the parameter takes when no argument is given. It is written after <code>=</code>, and it has the
+parameter's type.</li>
+</ul>
+<h4 id="ref-optional--remarks">Remarks</h4>
+<ul>
+<li>The caller can leave out an optional argument, or name it with <code>name:=value</code>. Named arguments bind by name after the
+positional ones, so <code>Tiles(pad:=&quot;*&quot;, h:=2, w:=2)</code> is valid, and an omitted optional parameter takes its default.</li>
+<li><a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> shows the forms of Sub and Function.</li>
+</ul>
+<h4 id="ref-optional--example">Example</h4>
+<figure class="wbm-example" data-example="reference-o-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Optional parameters take their defaults; named arguments skip ahead</span>
+<span class="hl-kw">Function</span> Tiles(w <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">Optional</span> h <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>, <span class="hl-kw">Optional</span> pad <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;.&quot;</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> w <span class="hl-op">*</span> h
+        s <span class="hl-op">=</span> s <span class="hl-op">&amp;</span> pad
+    <span class="hl-kw">Next</span>
+    <span class="hl-kw">Return</span> w <span class="hl-op">&amp;</span> <span class="hl-str">&quot;x&quot;</span> <span class="hl-op">&amp;</span> h <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> s
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> Tiles(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> Tiles(<span class="hl-num">2</span>, pad<span class="hl-op">:=</span><span class="hl-str">&quot;#&quot;</span>)
+<span class="hl-kw">Print</span> Tiles(<span class="hl-num">1</span>, h<span class="hl-op">:=</span><span class="hl-num">3</span>)</code></pre>
+<pre class="wbm-output">3x1 ...
+2x1 ##
+1x3 ...</pre>
+</figure>
+<h4 id="ref-optional--see-also">See also</h4>
+<p>Sub · <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> · <a class="wbm-xref" href="#ref-option" data-anchor="ref-option">Option</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-or">
+<h2 id="ref-or">Or</h2>
+<p><em>Operator</em></p>
+<pre class="wbm-syntax">left Or right</pre>
+<p>Combines two values with a bitwise or for whole numbers, or with a logical or for <code>Boolean</code> values. The logical form
+always evaluates both sides.</p>
+<h4 id="ref-or--parameters">Parameters</h4>
+<ul>
+<li><em>left</em>, <em>right</em> — two <code>Boolean</code> values, or two whole numbers (<code>Integer</code> or <code>Long</code>).</li>
+</ul>
+<h4 id="ref-or--returns">Returns</h4>
+<p>For <code>Boolean</code> operands, <code>True</code> when either side is <code>True</code>. For whole numbers, a bit is set when it is set in either
+operand.</p>
+<h4 id="ref-or--errors">Errors</h4>
+<ul>
+<li>Compile error WB2102 when an operand is not a <code>Boolean</code> or a whole number, for example a <code>String</code>: <code>Operator 'Or' is not defined for {left} and {right}</code>.</li>
+</ul>
+<h4 id="ref-or--remarks">Remarks</h4>
+<ul>
+<li><code>Or</code> evaluates both sides, even when the left side is <code>True</code>. Use <a class="wbm-xref" href="#ref-orelse" data-anchor="ref-orelse">OrElse</a> to stop after the left side when it
+decides the result.</li>
+<li>Bitwise <code>Or</code> on numbers is used for flags, as in <code>flags = 1 Or 4</code>.</li>
+<li>A class can define its own <code>Or</code> with <code>Operator Or</code>. See <a class="wbm-xref" href="#ref-operator" data-anchor="ref-operator">Operator</a>.</li>
+</ul>
+<h4 id="ref-or--example">Example</h4>
+<figure class="wbm-example" data-example="reference-o-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Boolean Or is True when one side is; numbers combine bit by bit</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">False</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Boolean: &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-kw">Or</span> b)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;bits: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">5</span> <span class="hl-kw">Or</span> <span class="hl-num">2</span>)</code></pre>
+<pre class="wbm-output">Boolean: True
+bits: 7</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-o-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Or is not defined for a String operand</span>
+<span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span>
+<span class="hl-kw">Print</span> s <span class="hl-kw">Or</span> <span class="hl-num">1</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+</figure>
+<h4 id="ref-or--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-orelse" data-anchor="ref-orelse">OrElse</a> · <a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> · Xor · <a class="wbm-xref" href="#ref-not" data-anchor="ref-not">Not</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> · WB2102</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-orelse">
+<h2 id="ref-orelse">OrElse</h2>
+<p><em>Operator</em></p>
+<pre class="wbm-syntax">left OrElse right</pre>
+<p>A short-circuit <code>Or</code> for <code>Boolean</code> values. The right side is evaluated only when the left side is <code>False</code>.</p>
+<h4 id="ref-orelse--parameters">Parameters</h4>
+<ul>
+<li><em>left</em>, <em>right</em> — two <code>Boolean</code> values.</li>
+</ul>
+<h4 id="ref-orelse--returns">Returns</h4>
+<p><code>True</code> when either side is <code>True</code>, and <code>False</code> when both are <code>False</code>.</p>
+<h4 id="ref-orelse--errors">Errors</h4>
+<ul>
+<li>Compile error WB2102 when an operand is not <code>Boolean</code>, because <code>OrElse</code> is defined only for two <code>Boolean</code> values.</li>
+</ul>
+<h4 id="ref-orelse--remarks">Remarks</h4>
+<ul>
+<li>When <em>left</em> is <code>True</code>, the result is <code>True</code> and <em>right</em> is not evaluated, so a call on the right side does not run.</li>
+<li><code>OrElse</code> is the one to use for a check that guards a second one. Write <code>If index &lt; 0 OrElse list(index) = 0</code> so that
+<code>list(index)</code> is read only when <code>index</code> is not below 0.</li>
+<li>For whole numbers there is no short-circuit form; use <a class="wbm-xref" href="#ref-or" data-anchor="ref-or">Or</a>.</li>
+</ul>
+<h4 id="ref-orelse--example">Example</h4>
+<figure class="wbm-example" data-example="reference-o-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example O.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The right side is not evaluated once the left side is True</span>
+<span class="hl-kw">Function</span> Check() <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Check was called&quot;</span>
+    <span class="hl-kw">Return</span> <span class="hl-kw">True</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">True</span> <span class="hl-kw">OrElse</span> Check())
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;second: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">False</span> <span class="hl-kw">OrElse</span> Check())</code></pre>
+<pre class="wbm-output">first: True
+Check was called
+second: True</pre>
+</figure>
+<h4 id="ref-orelse--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-or" data-anchor="ref-or">Or</a> · <a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> · WB2102</p>
+</section>
+</article>

@@ -33,7 +33,7 @@ partner of that value does not fit in its type.</li>
 <h4 id="ref-abs--remarks">Remarks</h4>
 <ul>
 <li>Without <code>Option Checked On</code>, the smallest <code>Integer</code> stays negative: <code>Abs(-2147483648)</code> is -2147483648. Integer
-arithmetic wraps around by default, as Option explains.</li>
+arithmetic wraps around by default, as <a class="wbm-xref" href="#ref-option" data-anchor="ref-option">Option</a> explains.</li>
 <li><code>Abs</code> does not change <em>x</em>. It returns a new value.</li>
 <li><code>Single</code> and <code>Double</code> values never overflow here, so <code>Abs</code> of a <code>Double</code> has no error case.</li>
 </ul>
@@ -63,7 +63,7 @@ depth: 5000000000</pre>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
 </figure>
 <h4 id="ref-abs--see-also">See also</h4>
-<p>Sgn · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> · Option · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+<p>Sgn · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> · <a class="wbm-xref" href="#ref-option" data-anchor="ref-option">Option</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-and">
 <h2 id="ref-and">And</h2>
@@ -108,7 +108,7 @@ The chapter <a class="wbm-xref" href="#operators" data-anchor="operators">operat
 both positive: True</pre>
 </figure>
 <h4 id="ref-and--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> · Or · <a class="wbm-xref" href="#ref-not" data-anchor="ref-not">Not</a> · <a class="wbm-xref" href="#ref-boolean" data-anchor="ref-boolean">Boolean</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a></p>
+<p><a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> · <a class="wbm-xref" href="#ref-or" data-anchor="ref-or">Or</a> · <a class="wbm-xref" href="#ref-not" data-anchor="ref-not">Not</a> · <a class="wbm-xref" href="#ref-boolean" data-anchor="ref-boolean">Boolean</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-andalso">
 <h2 id="ref-andalso">AndAlso</h2>
@@ -133,7 +133,7 @@ not compile.</li>
 runs only when <code>divisor</code> is not zero.</li>
 <li>A function call on the right side runs only when the left side is <code>True</code>. A call that changes a variable therefore
 changes it only in that case.</li>
-<li>OrElse is the same form for <code>Or</code>: it skips its right side when the left side is <code>True</code>.</li>
+<li><a class="wbm-xref" href="#ref-orelse" data-anchor="ref-orelse">OrElse</a> is the same form for <code>Or</code>: it skips its right side when the left side is <code>True</code>.</li>
 <li>Use <a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> when both sides must be evaluated, or when the operands are whole numbers.</li>
 </ul>
 <h4 id="ref-andalso--example">Example</h4>
@@ -160,7 +160,7 @@ skipped divisor 0</pre>
 .NET, where it works the same way.</p>
 </aside>
 <h4 id="ref-andalso--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> · OrElse · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#ref-boolean" data-anchor="ref-boolean">Boolean</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+<p><a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> · <a class="wbm-xref" href="#ref-orelse" data-anchor="ref-orelse">OrElse</a> · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#ref-boolean" data-anchor="ref-boolean">Boolean</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-as">
 <h2 id="ref-as">As</h2>

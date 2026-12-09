@@ -1,0 +1,339 @@
+---
+id: reference-o
+title: On to OrElse
+summary: The keywords and operators from On to OrElse, with their forms, rules and examples. On and GoSub are not supported.
+---
+
+This part of the reference covers every keyword and operator whose name starts with O. `On ... GoTo` and `On ... GoSub`
+are not supported in WasBas, and the entry explains what the compiler says. `Operator` declares an operator for a class,
+`Option` sets the compile-time rules for a file, and `Optional` marks a parameter that may be left out. `Or` and `OrElse`
+combine values, with `OrElse` stopping early.
+
+## On {#ref-on}
+
+*Keyword*
+
+```syntax
+On *expression* GoTo *label*[, *label*...]
+On *expression* GoSub *label*[, *label*...]
+```
+
+`On ... GoTo` and `On ... GoSub` choose one line label from a list, by the value of an expression. WasBas does not support
+them. Writing either form is compile error WB4001 in every program.
+
+#### Parameters
+- *expression* — the number that would pick the label.
+- *label* — the line label to jump to or call.
+
+#### Errors
+- Compile error WB4001 with the feature name `On ... GoTo` or `On ... GoSub`. The message reads `'{feature}' is not
+  supported in this version of WasBas`.
+
+#### Remarks
+- `On` is not a block, so there is no `End On`.
+- To choose one of several actions, use [[Select|Select Case]]. It takes the same number and is clearer to read:
+  `Select Case choice` with `Case 1`, `Case 2` and so on.
+- `GoSub` is not supported either, so there is no `Return` that goes back to a caller in the old style. Use a `Sub` or a
+  `Function` and a call to it. [[GoSub]] and [[Return]] describe the two forms.
+- [[GoTo]] describes the `GoTo` statement, which jumps to one label.
+
+#### Example
+```basic error=WB4001
+' On ... GoTo is not supported; Select Case does the same job
+Dim choice As Integer = 2
+On choice GoTo first, second
+first:
+Print "first"
+second:
+Print "second"
+```
+
+```basic
+' The supported form of a choice by number
+Dim choice As Integer = 2
+Select Case choice
+    Case 1
+        Print "first"
+    Case 2
+        Print "second"
+End Select
+```
+```output
+second
+```
+
+#### See also
+[[Select|Select Case]] · [[GoTo]] · [[GoSub]] · [[Return]] · [[WB4001]] · [[control-flow]]
+
+## Operator {#ref-operator}
+
+*Keyword*
+
+```syntax
+Operator *symbol* ([*left* As *T*][, *right* As *T*]) As *R*
+    *statements*
+End Operator
+```
+
+Declares an operator of a class or `TYPE`, so that the values of that type can be used with the symbol. The statement is
+written inside the class or the `TYPE`. An operator is always `Shared`, so it is called with its operands and not with an
+object.
+
+#### Parameters
+- *symbol* — the operator to define. The symbols are `+`, `-`, `*`, `/`, `\`, `^`, `&`, `=`, `<>`, `<`, `>`, `<=`, `>=`,
+  `Mod`, `And`, `Or`, `Xor` and `Not`.
+- *left*, *right* — the operands, of the class type or of another type. A unary operator takes one parameter. A binary
+  operator takes two.
+- *R* — the type that the operator gives.
+
+#### Returns
+The operator's result, of type *R*. The expression that uses the symbol has that type.
+
+#### Errors
+- Compile error WB2212 when no parameter of the operator's type is given: `Operator '{op}' needs a parameter of type
+  '{type}'`.
+- Compile error WB2213 when the operator takes the wrong number of parameters: `Operator '{op}' takes {expected}
+  parameter(s)`.
+- Compile error WB2214 when a modifier is used on a member that does not allow it: `'{modifier}' is not allowed on
+  {what}`.
+
+#### Remarks
+- `a + b` calls the operator with `a` and `b` as its two parameters.
+- A class that defines `Operator Mod` can be used with the `Mod` keyword. See [[Mod]].
+- [[operators]] lists the built-in operators and [[classes]] describes class members.
+
+#### Example
+```basic
+' A small vector type with + and an equality operator
+Class Vec
+    Public X As Integer
+    Public Y As Integer
+    Sub New(x As Integer, y As Integer)
+        Me.X = x
+        Me.Y = y
+    End Sub
+    Operator +(a As Vec, b As Vec) As Vec
+        Return New Vec(a.X + b.X, a.Y + b.Y)
+    End Operator
+    Operator =(a As Vec, b As Vec) As Boolean
+        Return a.X = b.X And a.Y = b.Y
+    End Operator
+End Class
+Dim p As New Vec(1, 2)
+Dim q As Vec = p + New Vec(3, 4)
+Print "x=" & q.X & " y=" & q.Y
+Print "equal: " & (q = New Vec(4, 6))
+```
+```output
+x=4 y=6
+equal: True
+```
+
+```basic error=WB2213
+' A binary operator such as * needs two parameters; this one has one
+Class Vec
+    Public X As Integer
+    Public Operator *(a As Vec) As Vec
+        Return a
+    End Operator
+End Class
+```
+
+> [!QBASIC]
+> QBasic has no classes and no operator overloading. The operators in this entry are only a feature of WasBas classes.
+
+#### See also
+[[operators]] · [[Mod]] · [[Not]] · [[classes]] · [[WB2212]] · [[WB2213]] · [[WB2214]]
+
+## Option {#ref-option}
+
+*Statement*
+
+```syntax
+Option Explicit On | Off
+Option Checked On | Off
+```
+
+Sets a rule for the whole file. `Option Explicit` says whether every variable must be declared. `Option Checked` says
+whether integer arithmetic is checked for overflow. The statement must come before all other statements in the file.
+
+#### Parameters
+- *Explicit* — `On` requires every variable to be declared with `Dim` before use. `Off` allows an undeclared variable to be
+  used. The default is `On`.
+- *Checked* — `On` checks integer and `Long` arithmetic for overflow. `Off` lets the result wrap around. The default is
+  `Off`. A program's manifest can set either option, and the `Option` statement changes it for the file.
+
+#### Errors
+- Compile error WB1025 when the option name is not `Explicit` or `Checked`: `Unknown option '{name}'`.
+- Compile error WB1026 when an `Option` statement comes after another statement: `Option statements must come before all
+  other statements`.
+
+#### Remarks
+- An `Option` statement that is left out keeps the default. The program does not need to write the default.
+- `Option Explicit Off` is useful for a quick test, but a program that is kept should declare its variables.
+- [[structure]] shows where the options go in a program, and [[types]] describes the integer types.
+
+#### Example
+```basic
+' Checked Off lets an Integer wrap around past its largest value
+Option Checked Off
+Dim a As Integer = 2147483647
+a += 1
+Print a
+Print a - 1
+```
+```output
+-2147483648
+ 2147483647
+```
+
+```basic error=WB1026
+' An Option statement must come first in the file
+Print "hello"
+Option Explicit Off
+```
+
+```basic error=WB1025
+' Only Explicit and Checked are known options
+Option Strict On
+```
+
+#### See also
+[[structure]] · [[types]] · [[Dim]] · [[WB1025]] · [[WB1026]]
+
+## Optional {#ref-optional}
+
+*Keyword*
+
+```syntax
+Sub|Function *name*(*param* As *T*, Optional *param* As *T* = *default*)
+```
+
+Marks a parameter that the caller may leave out. The default value is used when the caller gives no argument for it.
+
+#### Parameters
+- *default* — the value that the parameter takes when no argument is given. It is written after `=`, and it has the
+  parameter's type.
+
+#### Remarks
+- The caller can leave out an optional argument, or name it with `name:=value`. Named arguments bind by name after the
+  positional ones, so `Tiles(pad:="*", h:=2, w:=2)` is valid, and an omitted optional parameter takes its default.
+- [[procedures]] shows the forms of Sub and Function.
+
+#### Example
+```basic
+' Optional parameters take their defaults; named arguments skip ahead
+Function Tiles(w As Integer, Optional h As Integer = 1, Optional pad As String = ".") As String
+    Dim s As String
+    Dim i As Integer
+    For i = 1 To w * h
+        s = s & pad
+    Next
+    Return w & "x" & h & " " & s
+End Function
+Print Tiles(3)
+Print Tiles(2, pad:="#")
+Print Tiles(1, h:=3)
+```
+```output
+3x1 ...
+2x1 ##
+1x3 ...
+```
+
+#### See also
+[[Sub]] · [[Function]] · [[procedures]] · [[Option]]
+
+## Or {#ref-or}
+
+*Operator*
+
+```syntax
+left Or right
+```
+
+Combines two values with a bitwise or for whole numbers, or with a logical or for `Boolean` values. The logical form
+always evaluates both sides.
+
+#### Parameters
+- *left*, *right* — two `Boolean` values, or two whole numbers (`Integer` or `Long`).
+
+#### Returns
+For `Boolean` operands, `True` when either side is `True`. For whole numbers, a bit is set when it is set in either
+operand.
+
+#### Errors
+- Compile error WB2102 when an operand is not a `Boolean` or a whole number, for example a `String`: `Operator 'Or' is not
+  defined for {left} and {right}`.
+
+#### Remarks
+- `Or` evaluates both sides, even when the left side is `True`. Use [[OrElse]] to stop after the left side when it
+  decides the result.
+- Bitwise `Or` on numbers is used for flags, as in `flags = 1 Or 4`.
+- A class can define its own `Or` with `Operator Or`. See [[Operator]].
+
+#### Example
+```basic
+' Boolean Or is True when one side is; numbers combine bit by bit
+Dim a As Boolean = False
+Dim b As Boolean = True
+Print "Boolean: " & (a Or b)
+Print "bits: " & (5 Or 2)
+```
+```output
+Boolean: True
+bits: 7
+```
+
+```basic error=WB2102
+' Or is not defined for a String operand
+Dim s As String = "a"
+Print s Or 1
+```
+
+#### See also
+[[OrElse]] · [[And]] · [[Xor]] · [[Not]] · [[operators]] · [[WB2102]]
+
+## OrElse {#ref-orelse}
+
+*Operator*
+
+```syntax
+left OrElse right
+```
+
+A short-circuit `Or` for `Boolean` values. The right side is evaluated only when the left side is `False`.
+
+#### Parameters
+- *left*, *right* — two `Boolean` values.
+
+#### Returns
+`True` when either side is `True`, and `False` when both are `False`.
+
+#### Errors
+- Compile error WB2102 when an operand is not `Boolean`, because `OrElse` is defined only for two `Boolean` values.
+
+#### Remarks
+- When *left* is `True`, the result is `True` and *right* is not evaluated, so a call on the right side does not run.
+- `OrElse` is the one to use for a check that guards a second one. Write `If index < 0 OrElse list(index) = 0` so that
+  `list(index)` is read only when `index` is not below 0.
+- For whole numbers there is no short-circuit form; use [[Or]].
+
+#### Example
+```basic
+' The right side is not evaluated once the left side is True
+Function Check() As Boolean
+    Print "Check was called"
+    Return True
+End Function
+Print "first: " & (True OrElse Check())
+Print "second: " & (False OrElse Check())
+```
+```output
+first: True
+Check was called
+second: True
+```
+
+#### See also
+[[Or]] · [[AndAlso]] · [[operators]] · [[WB2102]]

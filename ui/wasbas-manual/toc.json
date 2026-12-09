@@ -5209,6 +5209,45 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-o",
+          "label": "Reference O",
+          "title": "On to OrElse",
+          "summary": "The keywords and operators from On to OrElse, with their forms, rules and examples. On and GoSub are not supported.",
+          "file": "chapters/reference-o.html",
+          "sections": [
+            {
+              "id": "ref-on",
+              "title": "On",
+              "level": 2
+            },
+            {
+              "id": "ref-operator",
+              "title": "Operator",
+              "level": 2
+            },
+            {
+              "id": "ref-option",
+              "title": "Option",
+              "level": 2
+            },
+            {
+              "id": "ref-optional",
+              "title": "Optional",
+              "level": 2
+            },
+            {
+              "id": "ref-or",
+              "title": "Or",
+              "level": 2
+            },
+            {
+              "id": "ref-orelse",
+              "title": "OrElse",
+              "level": 2
+            }
+          ]
         }
       ]
     },

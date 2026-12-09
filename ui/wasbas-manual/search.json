@@ -7930,6 +7930,62 @@
       "words": "compare with is if b then true using member such field method property raises runtime error 91 not set new creates so that has been given longer classes errors"
     },
     {
+      "id": "reference-o",
+      "chapter": "reference-o",
+      "kind": "chapter",
+      "title": "On to OrElse",
+      "text": "The keywords and operators from On to OrElse, with their forms, rules and examples. On and GoSub are not supported.",
+      "words": ""
+    },
+    {
+      "id": "ref-on",
+      "chapter": "reference-o",
+      "kind": "ref",
+      "title": "On",
+      "text": "Keyword On ... GoTo and On ... GoSub choose one line label from a list, by the value of an expression. WasBas does not support them. Writing either form is compile error WB4001 in every program. expression — the number that would pick the label. label — the line label to jump to or call. Compile er…",
+      "words": "with feature name message reads supported this version block so there no end several actions use select case it takes same clearer read choice 1 2 return goes back caller old style sub function describe two forms describes statement which jumps control flow"
+    },
+    {
+      "id": "ref-operator",
+      "chapter": "reference-o",
+      "kind": "ref",
+      "title": "Operator",
+      "text": "Keyword Declares an operator of a class or TYPE, so that the values of that type can be used with the symbol. The statement is written inside the class or the TYPE. An operator is always Shared, so it is called with its operands and not with an object. symbol — the operator to define. The symbols a…",
+      "words": "are mod xor left right another unary takes one parameter binary two r gives s result expression uses has compile error wb2212 when no given op needs wb2213 wrong number parameters expected wb2214 modifier on member does allow allowed what b calls as defines see operators lists built in classes describes members qbasic overloading this entry only feature wasbas"
+    },
+    {
+      "id": "ref-option",
+      "chapter": "reference-o",
+      "kind": "ref",
+      "title": "Option",
+      "text": "Statement Sets a rule for the whole file. Option Explicit says whether every variable must be declared. Option Checked says whether integer arithmetic is checked for overflow. The statement must come before all other statements in the file. Explicit — On requires every variable to be declared with…",
+      "words": "dim use off allows an undeclared used default checks and long lets result wrap around program s manifest can set either changes it compile error wb1025 when name not or unknown wb1026 comes after another that left out keeps does need write useful quick test but kept should declare its variables structure shows where options go types describes"
+    },
+    {
+      "id": "ref-optional",
+      "chapter": "reference-o",
+      "kind": "ref",
+      "title": "Optional",
+      "text": "Keyword Marks a parameter that the caller may leave out. The default value is used when the caller gives no argument for it. default — the value that the parameter takes when no argument is given. It is written after =, and it has the parameter's type. The caller can leave out an optional argument,…",
+      "words": "or name with named arguments bind by positional ones so tiles pad h 2 w valid omitted its procedures shows forms of sub function option"
+    },
+    {
+      "id": "ref-or",
+      "chapter": "reference-o",
+      "kind": "ref",
+      "title": "Or",
+      "text": "Operator Combines two values with a bitwise or for whole numbers, or with a logical or for Boolean values. The logical form always evaluates both sides. left, right — two Boolean values, or two whole numbers (Integer or Long). For Boolean operands, True when either side is True. For whole numbers,…",
+      "words": "bit set it in operand compile error wb2102 an not number example string defined and even use orelse to stop after decides result on used flags as 1 4 class can define its own see xor operators"
+    },
+    {
+      "id": "ref-orelse",
+      "chapter": "reference-o",
+      "kind": "ref",
+      "title": "OrElse",
+      "text": "Operator A short-circuit Or for Boolean values. The right side is evaluated only when the left side is False. left, right — two Boolean values. True when either side is True, and False when both are False. Compile error WB2102 when an operand is not Boolean, because OrElse is defined only for two B…",
+      "words": "result so call on does run one to use check that guards second write if index 0 list read below whole numbers there no form andalso operators"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",
