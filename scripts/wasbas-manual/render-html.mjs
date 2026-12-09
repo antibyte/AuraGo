@@ -133,13 +133,34 @@ function exampleJson(ex) {
 }
 
 /**
+ * pendingLines turns the pending cross references of a partial manual into the build log lines of M4b B2,
+ * "pending link <target> (<file>:<line>)": one per distinct target (case-insensitive, as names are), at its first
+ * occurrence, in document order.
+ */
+function pendingLines(pending) {
+  const seen = new Set();
+  const lines = [];
+  for (const p of pending) {
+    const key = p.target.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    lines.push(`pending link ${p.target} (${SRC_PREFIX}${p.file}:${p.line})`);
+  }
+  return lines;
+}
+
+/**
  * buildManual renders the whole manual in memory. sources maps a chapter path
  * ("07-loops") to {file: "en/07-loops.md", text}; readAsset(name) returns
  * the bytes of assets/<name> or null; shotSize(example) gives the screenshot
- * size. Returns {problems} or {problems: [], outputs, toc, index, examples, search}.
+ * size. Returns {problems} or {problems: [], outputs, toc, index, examples, search, pending}.
+ * While manual.coverage is "partial" an unresolved cross reference renders as its text and pending holds one log
+ * line per distinct target; with "complete" it is a problem (M4b B2).
  */
 export function buildManual({ manual, manualText, sources, reference, diagnostics, readAsset, shotSize, assetsDigest = '' }) {
   const problems = [];
+  const pendingLinks = manual.coverage === 'partial';
+  const pending = [];
   const atSource = (p) => ({ file: SRC_PREFIX + p.file, line: p.line, message: p.message });
   const lookups = createLookups(reference, diagnostics);
   const md = createMarkdown({ lookups, highlight: createHighlighter(reference), assetsDigest });
@@ -206,8 +227,9 @@ export function buildManual({ manual, manualText, sources, reference, diagnostic
   const docs = [];
   const figures = new Map();
   for (const ch of chapters) {
-    const rendered = md.renderChapter(ch.parsed, { resolve, hasAnchor, shotSize });
+    const rendered = md.renderChapter(ch.parsed, { resolve, hasAnchor, shotSize, pendingLinks });
     problems.push(...rendered.errors.map(atSource));
+    pending.push(...rendered.pending);
     const id = escapeHtml(ch.front.id);
     const head = `<article class="wbm-chapter" data-chapter="${id}" data-part="${escapeHtml(ch.part.id)}">\n`
       + `<header class="wbm-chapter-head"><p class="wbm-chapter-label">${escapeHtml(ch.labels.head)}</p><h1 id="${id}">${escapeHtml(ch.front.title)}</h1><p class="wbm-chapter-summary">${escapeHtml(ch.front.summary)}</p></header>\n`;
@@ -252,7 +274,7 @@ export function buildManual({ manual, manualText, sources, reference, diagnostic
   outputs.set('index.json', jsonText(index));
   outputs.set('examples.json', jsonText(examplesDoc));
   outputs.set('search.json', jsonText(search));
-  return { problems: [], outputs, toc, index, examples: examplesDoc, search };
+  return { problems: [], outputs, toc, index, examples: examplesDoc, search, pending: pendingLines(pending) };
 }
 
 /** renderHtml is the HTML stage: fills ctx.outputs, ctx.toc, ctx.index, ctx.examples and ctx.search. */
@@ -268,6 +290,7 @@ export function renderHtml(ctx) {
     assetsDigest: assetsDigestOf(path.join(ctx.srcDir, 'assets')),
   });
   if (result.problems.length) return result.problems;
+  for (const line of result.pending) ctx.log(line);
   for (const [rel, data] of result.outputs) ctx.outputs.set(rel, data);
   ctx.toc = result.toc;
   ctx.index = result.index;

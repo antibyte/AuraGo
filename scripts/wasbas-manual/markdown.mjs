@@ -102,6 +102,17 @@ export function anchorKind(anchor) {
 }
 
 /**
+ * pendingForm tells whether an unresolved cross reference may stay pending while coverage is "partial" (M4b B2):
+ * its target must have the form of a name (the {{names}} rule) or of an anchor id (with a letter, at most 128
+ * characters, and ref-, wb-, rt- and cls- only in their reserved forms).
+ */
+function pendingForm(target) {
+  if (NAME_RE.test(target)) return true;
+  if (!ANCHOR_RE.test(target) || !/[a-z]/.test(target) || target.length > ANCHOR_MAX) return false;
+  return !RESERVED_PREFIX_RE.test(target) || anchorKind(target) !== '';
+}
+
+/**
  * namesForAnchor lists the lower-case index.json names a reserved anchor
  * registers: ref-x gives x plus the name and aliases of a builtin whose name or
  * alias without '$' is x; cls-a gives a, cls-a-b gives a.b; wb-N gives wbN;
@@ -831,7 +842,12 @@ function installRenderRules(md, lookups, highlight) {
     const r = env.render;
     const anchor = r.resolve(target);
     if (!anchor) {
-      r.errors.push({ file: r.file, line, message: `unknown cross reference [[${target}]]` });
+      if (r.pendingLinks && pendingForm(target)) {
+        r.pending.push({ file: r.file, line, target });
+      } else {
+        const hint = r.pendingLinks ? '; a pending link needs an anchor id or a name as its target' : '';
+        r.errors.push({ file: r.file, line, message: `unknown cross reference [[${target}]]${hint}` });
+      }
       return escapeHtml(text);
     }
     const a = escapeHtml(anchor);
@@ -845,9 +861,12 @@ function installRenderRules(md, lookups, highlight) {
  * createMarkdown returns {parseChapter, renderChapter}.
  *   parseChapter({file, chapterId, captionKey, body}) -> {file, chapterId,
  *     tokens, anchors, sections, examples, names, images, docs, errors}
- *   renderChapter(parsed, {resolve, hasAnchor, shotSize}) -> {html, errors}
+ *   renderChapter(parsed, {resolve, hasAnchor, shotSize, pendingLinks}) -> {html, errors, pending}
  * resolve(target) returns an anchor id or null; hasAnchor(id) is a boolean;
- * shotSize(example) returns {width, height} for a graphics example.
+ * shotSize(example) returns {width, height} for a graphics example. With
+ * pendingLinks (coverage "partial", M4b B2) an unresolved cross reference whose
+ * target has the form of an anchor id or a name renders as its text and is
+ * listed in pending as {file, line, target}; otherwise it is an error.
  */
 export function createMarkdown({ lookups, highlight, assetsDigest = '' }) {
   const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
@@ -887,11 +906,12 @@ export function createMarkdown({ lookups, highlight, assetsDigest = '' }) {
         errors: ctx.errors,
       };
     },
-    renderChapter(parsed, { resolve, hasAnchor, shotSize }) {
+    renderChapter(parsed, { resolve, hasAnchor, shotSize, pendingLinks = false }) {
       const errors = [];
-      const env = { render: { file: parsed.file, resolve, hasAnchor, shotSize, errors } };
+      const pending = [];
+      const env = { render: { file: parsed.file, resolve, hasAnchor, shotSize, pendingLinks, errors, pending } };
       const html = md.renderer.render(parsed.tokens, md.options, env);
-      return { html, errors };
+      return { html, errors, pending };
     },
   };
 }

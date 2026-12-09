@@ -7,6 +7,7 @@ import test from 'node:test';
 import { hashInput } from './hash.mjs';
 import { createHighlighter } from './highlight.mjs';
 import { createLookups, createMarkdown, namesForAnchor, namesForName, parseFrontMatter } from './markdown.mjs';
+import { buildManual } from './render-html.mjs';
 
 const F = '`'.repeat(3);
 const MIDDOT = String.fromCodePoint(0xb7);
@@ -248,6 +249,40 @@ test('renders every source extension once', () => {
 test('an unknown cross reference fails', () => {
   const r = render(chapter('bad', ['', 'First line.', 'See [[Nowhere]] here.', '']));
   assert.deepEqual(r.errors, [{ file: FILE, line: 8, message: 'unknown cross reference [[Nowhere]]' }]);
+});
+
+// M4b B2: while manual.json says "coverage": "partial", an unresolved [[target]] renders as its text and the build
+// logs one pending line per distinct target; with "complete" every unresolved reference is an error.
+test('an unresolved cross reference is pending while coverage is partial', () => {
+  const text = chapter('pend', ['', 'See [[Nowhere]] and [[Nowhere|the missing entry]].', '']);
+  const build = (coverage) => {
+    const manual = {
+      title: 'T',
+      subtitle: 'S',
+      edition: 'E',
+      language: 'L',
+      coverage,
+      parts: [{ id: 'start', numeral: 'I', title: 'Start', color: '#1D9E75', chapters: ['01-pend'] }],
+    };
+    return buildManual({
+      manual,
+      manualText: JSON.stringify(manual, null, 2),
+      sources: new Map([['01-pend', { file: 'en/01-pend.md', text }]]),
+      reference,
+      diagnostics,
+      readAsset: () => null,
+      shotSize: () => ({ width: 320, height: 180 }),
+    });
+  };
+  const partial = build('partial');
+  assert.deepEqual(partial.problems, []);
+  assert.deepEqual(partial.pending, ['pending link Nowhere (documentation/wasbas-manual/en/01-pend.md:7)']);
+  const html = partial.outputs.get('chapters/pend.html');
+  assert.ok(html.includes('<p>See Nowhere and the missing entry.</p>'), html);
+  assert.ok(!html.includes('wbm-xref'));
+  const complete = build('complete');
+  const unknown = { file: 'documentation/wasbas-manual/en/01-pend.md', line: 7, message: 'unknown cross reference [[Nowhere]]' };
+  assert.deepEqual(complete.problems, [unknown, unknown]);
 });
 
 test('an unknown fence attribute fails', () => {
