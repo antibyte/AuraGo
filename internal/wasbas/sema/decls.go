@@ -416,6 +416,10 @@ func (c *checker) dimStmt(s *ast.DimStmt) {
 
 // dimVar declares one variable (P0-7). A Dim at the top level outside any block
 // declares a global; Static gives static storage; everything else is local.
+// The initializer is checked against the declared type, so an array literal
+// takes its element type from it (P4a-20); a fixed array still has no
+// initializer. An array without bounds is dynamic, whether declared "T()" or
+// inferred from an array initializer.
 func (c *checker) dimVar(v *ast.DimVar, static bool) *Symbol {
 	var elem types.Type
 	if v.Type != nil {
@@ -425,10 +429,14 @@ func (c *checker) dimVar(v *ast.DimVar, static bool) *Symbol {
 		c.bound(b.Lower, static)
 		c.bound(b.Upper, static)
 	}
+	vt := elem
+	if v.Rank > 0 && elem != nil {
+		vt = types.NewArray(elem, v.Rank)
+	}
 	var it types.Type
 	if v.Init != nil {
-		it = c.expr(v.Init)
-		if v.Rank > 0 {
+		it = c.exprWant(v.Init, vt)
+		if v.Rank > 0 && !v.Dynamic {
 			c.report("WB4001", v.Init.Span(), "feature", "Array initializer")
 			it = nil
 		}
@@ -437,18 +445,11 @@ func (c *checker) dimVar(v *ast.DimVar, static bool) *Symbol {
 	case v.Type == nil && v.Init == nil:
 		c.report("WB2009", v.Name.S, "name", v.Name.Name)
 	case v.Type == nil && it != nil:
-		if _, isArray := it.(*types.ArrayType); isArray {
-			c.report("WB4001", v.Init.Span(), "feature", "Array assignment")
-		} else {
-			elem = it
-		}
-	case elem != nil && it != nil:
-		c.coerce(v.Init, it, elem, ctxAssign)
+		vt = c.inferVar(v, it)
+	case vt != nil && it != nil:
+		c.coerce(v.Init, it, vt, ctxAssign)
 	}
-	vt := elem
-	if v.Rank > 0 && elem != nil {
-		vt = types.NewArray(elem, v.Rank)
-	}
+	_, isArray := vt.(*types.ArrayType)
 	storage := StorageLocal
 	switch {
 	case static:
@@ -456,9 +457,9 @@ func (c *checker) dimVar(v *ast.DimVar, static bool) *Symbol {
 	case c.proc == c.prog.Main && c.scope == c.global:
 		storage = StorageGlobal
 	}
-	sym := c.declareVar(v.Name, vt, storage, v.Dynamic)
-	if static && v.Init != nil && it != nil && elem != nil {
-		c.staticInit(sym, v.Init, elem)
+	sym := c.declareVar(v.Name, vt, storage, v.Dynamic || (isArray && len(v.Dims) == 0))
+	if static && v.Init != nil && it != nil && vt != nil {
+		c.staticInit(sym, v.Init, vt)
 	}
 	return sym
 }
@@ -536,16 +537,10 @@ func (c *checker) reDim(s *ast.ReDimStmt) {
 			c.bound(b.Lower, false)
 			c.bound(b.Upper, false)
 		}
-		sym := c.resolve(it.Name)
-		if sym == nil || sym.Type == nil {
+		sym, at := c.arrayVar(it.Name)
+		if sym == nil {
 			continue
 		}
-		at, ok := sym.Type.(*types.ArrayType)
-		if !ok || (sym.Kind != SymVar && sym.Kind != SymParam) {
-			c.report("WB2107", it.Name.S, "name", it.Name.Name)
-			continue
-		}
-		sym.Written = true
 		if !sym.Dynamic {
 			c.report("WB2116", it.Name.S, "name", it.Name.Name)
 			continue
@@ -563,14 +558,6 @@ func (c *checker) reDim(s *ast.ReDimStmt) {
 
 func (c *checker) erase(s *ast.EraseStmt) {
 	for _, id := range s.Names {
-		sym := c.resolve(id)
-		if sym == nil || sym.Type == nil {
-			continue
-		}
-		if _, ok := sym.Type.(*types.ArrayType); !ok || (sym.Kind != SymVar && sym.Kind != SymParam) {
-			c.report("WB2107", id.S, "name", id.Name)
-			continue
-		}
-		sym.Written = true
+		c.arrayVar(id)
 	}
 }

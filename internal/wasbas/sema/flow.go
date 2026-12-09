@@ -102,6 +102,8 @@ func bodies(s ast.Stmt) [][]ast.Stmt {
 		return [][]ast.Stmt{s.Body}
 	case *ast.WhileStmt:
 		return [][]ast.Stmt{s.Body}
+	case *ast.ForEachStmt:
+		return [][]ast.Stmt{s.Body}
 	}
 	return nil
 }

@@ -85,7 +85,7 @@ func (c *checker) assign(s *ast.AssignStmt) {
 	c.compound = s.Op != ast.Assign
 	tt, root := c.target(s.Target, "Assignment")
 	c.compound = false
-	vt := c.expr(s.Value)
+	vt := c.exprWant(s.Value, tt)
 	if tt == nil || vt == nil {
 		return
 	}
@@ -150,7 +150,8 @@ func (c *checker) target(e ast.Expr, what string) (types.Type, *Symbol) {
 }
 
 // targetName checks a bare name as a target: a variable, parameter or result
-// variable (P0-18), but not a whole array.
+// variable (P0-18). A whole array is a target only when it is dynamic or a
+// function result (P4a-20); otherwise it is WB4001.
 func (c *checker) targetName(id *ast.Ident) (types.Type, *Symbol) {
 	sym := c.resolve(id)
 	if sym == nil {
@@ -164,7 +165,7 @@ func (c *checker) targetName(id *ast.Ident) (types.Type, *Symbol) {
 	if sym.Type == nil {
 		return nil, nil
 	}
-	if _, isArray := sym.Type.(*types.ArrayType); isArray {
+	if _, isArray := sym.Type.(*types.ArrayType); isArray && !wholeArrayTarget(sym) {
 		c.report("WB4001", id.S, "feature", "Array assignment")
 		return nil, nil
 	}
@@ -318,8 +319,12 @@ func (c *checker) returnStmt(s *ast.ReturnStmt) {
 	if s.Value == nil {
 		return
 	}
-	t := c.expr(s.Value)
 	res := c.proc.Result
+	var want types.Type
+	if res != nil {
+		want = res.Type
+	}
+	t := c.exprWant(s.Value, want)
 	if res == nil {
 		return
 	}

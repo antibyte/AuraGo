@@ -15,9 +15,10 @@ type Index struct {
 }
 
 // IndexDecl is one declaration. Kind is "variable", "constant", "parameter",
-// "sub", "function", "type", "field" or "label". Type is types.Type.String()
-// and "" for labels. Container is the ID of the enclosing procedure or TYPE,
-// or -1 at the top level. Doc may be "" in P1.
+// "sub", "function", "type", "class", "interface", "enum", "field", "method",
+// "property" or "label". Type is types.Type.String() and "" for labels.
+// Container is the ID of the enclosing procedure, member or declared type,
+// or -1 at the top level. Doc may be "".
 type IndexDecl struct {
 	ID        int
 	Name      string
@@ -96,9 +97,45 @@ func indexKind(sym *Symbol) string {
 		}
 		return "sub"
 	case SymType:
-		return "type"
+		return indexTypeKind(sym.Type)
 	case SymLabel:
 		return "label"
+	case SymMember:
+		return indexMemberKind(sym.Member)
+	}
+	return ""
+}
+
+// indexTypeKind names a declared type: "class", "interface", "enum", or
+// "type" for a TYPE.
+func indexTypeKind(t types.Type) string {
+	switch t.(type) {
+	case *types.ClassType:
+		return "class"
+	case *types.InterfaceType:
+		return "interface"
+	case *types.EnumType:
+		return "enum"
+	}
+	return "type"
+}
+
+// indexMemberKind names a member. Fields are "field"; constants and enum
+// members are "constant"; methods, constructors and operators are "method";
+// properties are "property".
+func indexMemberKind(m *types.Member) string {
+	if m == nil {
+		return ""
+	}
+	switch m.Kind {
+	case types.MemberField:
+		return "field"
+	case types.MemberConst:
+		return "constant"
+	case types.MemberMethod, types.MemberCtor, types.MemberOperator:
+		return "method"
+	case types.MemberProperty:
+		return "property"
 	}
 	return ""
 }
@@ -129,7 +166,12 @@ func buildIndex(c *checker) *Index {
 			continue
 		}
 		container := -1
-		if sym.Kind != SymProc && sym.Proc != nil {
+		switch {
+		case sym.Kind == SymMember && sym.Owner != nil:
+			if id, ok := declOf[sym.Owner]; ok {
+				container = id
+			}
+		case sym.Kind != SymProc && sym.Proc != nil:
 			if id, ok := procOf[sym.Proc]; ok {
 				container = id
 			}
@@ -139,6 +181,14 @@ func buildIndex(c *checker) *Index {
 		switch sym.Kind {
 		case SymProc:
 			procOf[sym.Proc] = id
+		case SymMember:
+			if info := c.prog.Members[sym.Member]; info != nil {
+				for _, p := range []*Proc{info.Proc, info.Get, info.Set} {
+					if p != nil {
+						procOf[p] = id
+					}
+				}
+			}
 		case SymType:
 			if st, ok := sym.Type.(*types.StructType); ok {
 				for _, f := range st.Fields {
@@ -150,6 +200,12 @@ func buildIndex(c *checker) *Index {
 	for id, sym := range c.info.Uses {
 		if d, ok := declOf[sym]; ok {
 			ix.Refs = append(ix.Refs, IndexRef{Decl: d, Span: id.S})
+		} else if sym != nil && sym.Kind == SymMember && sym.Member != nil && sym.Member.Field != nil {
+			// A TYPE field used by name inside a TYPE member: its member
+			// symbol has no declaration of its own, the field entry does.
+			if d, ok := fieldOf[sym.Member.Field]; ok {
+				ix.Refs = append(ix.Refs, IndexRef{Decl: d, Span: id.S})
+			}
 		}
 	}
 	for sel, f := range c.info.Fields {
@@ -167,5 +223,13 @@ func buildIndex(c *checker) *Index {
 		}
 		return a.Decl < b.Decl
 	})
+	refs := ix.Refs[:0]
+	for _, r := range ix.Refs {
+		if n := len(refs); n > 0 && refs[n-1] == r {
+			continue
+		}
+		refs = append(refs, r)
+	}
+	ix.Refs = refs
 	return ix
 }
