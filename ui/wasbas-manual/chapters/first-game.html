@@ -1,0 +1,411 @@
+<article class="wbm-chapter" data-chapter="first-game" data-part="start">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 10</p><h1 id="first-game">Your first game</h1><p class="wbm-chapter-summary">Build a catch-the-stars game one step at a time, from a basket on the screen to a finished game with lives and a score.</p></header>
+<p>This chapter builds a small game called <em>catch the stars</em>. A star falls from the top of the screen, and the player
+moves a basket left and right to catch it. Each caught star adds a point to the score. A star that falls past the
+basket costs a life, and the game ends when the lives are used up. The game uses every idea of the first nine
+chapters: the screen and the drawing commands, variables, decisions, loops, the game loop, <code>DeltaTime</code> and the keys.</p>
+<p>You build the game in five steps. Each step is a complete program that you can run, and each one adds one idea to the
+step before it:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Step</th>
+<th>What it adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>a screen with the basket</td>
+</tr>
+<tr>
+<td>2</td>
+<td>a star that falls at a steady speed</td>
+</tr>
+<tr>
+<td>3</td>
+<td>the basket moves with the keys</td>
+</tr>
+<tr>
+<td>4</td>
+<td>a caught star adds a point, and a new star starts at the top</td>
+</tr>
+<tr>
+<td>5</td>
+<td>a missed star costs a life, and the game ends</td>
+</tr>
+</tbody>
+</table></div>
+<p>After the five steps, the finished game is shown in full, with a score bar and a row of lives. The handbook's examples
+press keys for you with the <code>keys</code> attribute, so you can see the basket move in each step. In the IDE, type a and d to
+move the basket yourself. Type the letters in lower case, because <code>&quot;a&quot;</code> and <code>&quot;A&quot;</code> are different characters.</p>
+<h2 id="first-game--step-1-the-basket">Step 1: the basket</h2>
+<p>The first step opens the screen and draws the basket near the bottom. It draws one frame and stops:</p>
+<figure class="wbm-example" data-example="first-game-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Step 1: the basket</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Step 1: open the screen and draw the basket near the bottom</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">128</span>, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-13d11a8abc8e9ea4.png" alt="Screenshot of Step 1: the basket" width="320" height="240">
+</figure>
+<p>The basket is a box 60 pixels wide and 12 pixels high. Its top left corner is at <code>128, 210</code>, so it sits at the bottom of
+the screen. The <code>x</code> position starts at a multiple of 4, because the basket moves 4 pixels at a time and the edges of the
+screen then match its limits exactly. The screen is 240 pixels high, which leaves room below the basket. Every later step uses this screen size.</p>
+<h2 id="first-game--step-2-a-falling-star">Step 2: a falling star</h2>
+<p>The star falls at a steady speed. The speed is a constant of 120 pixels per second, and the position of the star is a
+<code>Double</code>, because <code>STAR_SPEED * DeltaTime</code> is a fraction of a pixel. When the star passes the bottom of the screen, the
+program starts it again at the top. The example runs for 90 frames:</p>
+<figure class="wbm-example" data-example="first-game-2" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Step 2: a falling star</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Step 2: a star falls at 120 pixels per second</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Const</span> STAR_SPEED <span class="hl-op">=</span> <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> starY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Do</span>
+    starY <span class="hl-op">+=</span> STAR_SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> starY <span class="hl-op">&gt;</span> <span class="hl-num">240</span> <span class="hl-kw">Then</span> starY <span class="hl-op">=</span> <span class="hl-num">0</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> <span class="hl-num">128</span>, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Circle</span> <span class="hl-num">90</span>, starY, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-bfb18344e368e33f.png" alt="Screenshot of Step 2: a falling star" width="320" height="240">
+</figure>
+<p>The star is a circle with a radius of 6 pixels. Its <code>x</code> position is 90, which is outside the basket for now. Step 4
+gives the star a changing <code>x</code> position.</p>
+<h2 id="first-game--step-3-moving-the-basket">Step 3: moving the basket</h2>
+<p>The basket moves with the A and D keys. <code>InKey</code> returns the next typed character, or <code>&quot;&quot;</code> when none is waiting. The
+program reads one character per frame and moves the basket 4 pixels for each <code>a</code> or <code>d</code>. The two checks <code>basketX &gt; 0</code>
+and <code>basketX &lt; 260</code> keep the basket inside the screen. The example types twelve <code>d</code> characters, so the basket moves
+right by 48 pixels:</p>
+<figure class="wbm-example" data-example="first-game-3" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Step 3: the basket moves</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Step 3: the A and D keys move the basket, and it stays on the screen</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">And</span> basketX <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">-=</span> <span class="hl-num">4</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;d&quot;</span> <span class="hl-kw">And</span> basketX <span class="hl-op">&lt;</span> <span class="hl-num">260</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-550bd947e0575f75.png" alt="Screenshot of Step 3: the basket moves" width="320" height="240">
+</figure>
+<p>The variable <code>k</code> holds the character of this frame. Call <code>InKey</code> once per frame and store the result. A second call in
+the same frame would take a second character out of the queue.</p>
+<h2 id="first-game--step-4-catching-a-star">Step 4: catching a star</h2>
+<p>Now the star and the basket meet. Each time the star passes the basket line, the program compares the star's <code>x</code>
+position with the basket. When the star is over the basket, the score goes up by one. Either way, a new star starts
+at the top, at a new <code>x</code> position. The score is shown as a bar at the top left: each point makes the bar 10 pixels
+wider.</p>
+<p>The new position comes from <code>(starX * 7 + 37) Mod 280 + 20</code>. This formula is not random. It gives a different
+number from 20 to 299 each time, so the stars do not all fall in the same column. math explains <code>Rnd</code>, which gives
+real random numbers.</p>
+<p>The example types ten <code>a</code> characters. The basket moves to <code>x = 88</code>, which still covers the first star at <code>x = 90</code>.
+That star reaches the basket after 106 frames and is caught. The example runs for 150 frames, so the second star is
+still falling in the picture:</p>
+<figure class="wbm-example" data-example="first-game-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Step 4: catching a star</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Step 4: a caught star adds a point, and a new star starts at the top</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Const</span> STAR_SPEED <span class="hl-op">=</span> <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Dim</span> starX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">90</span>
+<span class="hl-kw">Dim</span> starY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">-=</span> <span class="hl-num">4</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;d&quot;</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    starY <span class="hl-op">+=</span> STAR_SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> starY <span class="hl-op">&gt;</span> <span class="hl-num">210</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">If</span> starX <span class="hl-op">&gt;=</span> basketX <span class="hl-kw">And</span> starX <span class="hl-op">&lt;=</span> basketX <span class="hl-op">+</span> <span class="hl-num">60</span> <span class="hl-kw">Then</span> score <span class="hl-op">+=</span> <span class="hl-num">1</span>
+        starY <span class="hl-op">=</span> <span class="hl-num">0</span>
+        starX <span class="hl-op">=</span> (starX <span class="hl-op">*</span> <span class="hl-num">7</span> <span class="hl-op">+</span> <span class="hl-num">37</span>) <span class="hl-kw">Mod</span> <span class="hl-num">280</span> <span class="hl-op">+</span> <span class="hl-num">20</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> <span class="hl-num">10</span>, <span class="hl-num">10</span>, score <span class="hl-op">*</span> <span class="hl-num">10</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">60</span>)
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Circle</span> starX, starY, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-9b28dc2d6e222ee2.png" alt="Screenshot of Step 4: catching a star" width="320" height="240">
+</figure>
+<p>The test <code>starY &gt; 210</code> is true when the star has passed the top of the basket. The inner test checks the basket. A star
+that is not caught also starts again, so the program does not count misses yet. Step 5 adds that.</p>
+<h2 id="first-game--step-5-lives-and-the-end-of-the-game">Step 5: lives and the end of the game</h2>
+<p>A missed star costs a life. The game starts with three lives, and the loop runs as long as one is left. When the loop
+ends, the program prints the final score. This version has no drawing for the lives, so it runs in the handbook as an
+ordinary program with output. The keys make the same moves as in step 4, and the output shows the game's end:</p>
+<figure class="wbm-example" data-example="first-game-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Step 5: lives and the end of the game</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Step 5: a missed star costs a life, and the game ends when the lives run out</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Const</span> STAR_SPEED <span class="hl-op">=</span> <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Dim</span> starX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">90</span>
+<span class="hl-kw">Dim</span> starY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> lives <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> lives <span class="hl-op">&gt;</span> <span class="hl-num">0</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">-=</span> <span class="hl-num">4</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;d&quot;</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    starY <span class="hl-op">+=</span> STAR_SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> starY <span class="hl-op">&gt;</span> <span class="hl-num">210</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">If</span> starX <span class="hl-op">&gt;=</span> basketX <span class="hl-kw">And</span> starX <span class="hl-op">&lt;=</span> basketX <span class="hl-op">+</span> <span class="hl-num">60</span> <span class="hl-kw">Then</span> score <span class="hl-op">+=</span> <span class="hl-num">1</span> <span class="hl-kw">Else</span> lives <span class="hl-op">-=</span> <span class="hl-num">1</span>
+        starY <span class="hl-op">=</span> <span class="hl-num">0</span>
+        starX <span class="hl-op">=</span> (starX <span class="hl-op">*</span> <span class="hl-num">7</span> <span class="hl-op">+</span> <span class="hl-num">37</span>) <span class="hl-kw">Mod</span> <span class="hl-num">280</span> <span class="hl-op">+</span> <span class="hl-num">20</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Circle</span> starX, starY, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Game over. Score: &quot;</span> <span class="hl-op">&amp;</span> score</code></pre>
+<pre class="wbm-output">Game over. Score: 5</pre>
+</figure>
+<p>The <code>Do While lives &gt; 0</code> loop tests its condition before each frame, so the game stops as soon as the last life is
+lost. The single-line <code>If</code> on the catch test adds a point when the star is over the basket, and takes a life when
+it is not. The stars come in this order: 90, 127, 106, 239, 50, 127, 106, 239. The basket covers 88 to 148, so the
+first three and the sixth and seventh stars are caught, and the fourth, fifth and eighth are missed. The game ends
+after the eighth star with a score of 5.</p>
+<p>The step 5 program prints its result as text, so the handbook can compare it with the expected output. The finished
+game below draws the lives and the score instead, and it stops after 150 frames.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The listings of steps 1 to 4 run in the handbook for a fixed number of frames. In the IDE, each one runs until you
+press Stop. Step 5 ends by itself, because the lives run out.</p>
+</aside>
+<h2 id="first-game--the-finished-game">The finished game</h2>
+<p>The finished game combines the steps. It keeps the basket inside the screen, it draws the score as a bar and the lives
+as small red circles, and the loop ends when the lives are used up. Type a and d to move the basket. The example types
+ten <code>a</code> characters, and it runs for 150 frames:</p>
+<figure class="wbm-example" data-example="first-game-6" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Catch the stars</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The finished game: catch falling stars, keep your lives, watch the score bar</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Const</span> STAR_SPEED <span class="hl-op">=</span> <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Dim</span> starX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">90</span>
+<span class="hl-kw">Dim</span> starY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> lives <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> lives <span class="hl-op">&gt;</span> <span class="hl-num">0</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">And</span> basketX <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">-=</span> <span class="hl-num">4</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;d&quot;</span> <span class="hl-kw">And</span> basketX <span class="hl-op">&lt;</span> <span class="hl-num">260</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    starY <span class="hl-op">+=</span> STAR_SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> starY <span class="hl-op">&gt;</span> <span class="hl-num">210</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">If</span> starX <span class="hl-op">&gt;=</span> basketX <span class="hl-kw">And</span> starX <span class="hl-op">&lt;=</span> basketX <span class="hl-op">+</span> <span class="hl-num">60</span> <span class="hl-kw">Then</span> score <span class="hl-op">+=</span> <span class="hl-num">1</span> <span class="hl-kw">Else</span> lives <span class="hl-op">-=</span> <span class="hl-num">1</span>
+        starY <span class="hl-op">=</span> <span class="hl-num">0</span>
+        starX <span class="hl-op">=</span> (starX <span class="hl-op">*</span> <span class="hl-num">7</span> <span class="hl-op">+</span> <span class="hl-num">37</span>) <span class="hl-kw">Mod</span> <span class="hl-num">280</span> <span class="hl-op">+</span> <span class="hl-num">20</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> <span class="hl-num">10</span>, <span class="hl-num">10</span>, score <span class="hl-op">*</span> <span class="hl-num">10</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">60</span>)
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> lives
+        <span class="hl-fn">Circle</span> <span class="hl-num">300</span> <span class="hl-op">-</span> i <span class="hl-op">*</span> <span class="hl-num">14</span>, <span class="hl-num">14</span>, <span class="hl-num">5</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">80</span>, <span class="hl-num">80</span>)
+    <span class="hl-kw">Next</span>
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Circle</span> starX, starY, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-57feed7354a522bf.png" alt="Screenshot of Catch the stars" width="320" height="240">
+</figure>
+<p>The finished game has no <code>Sub</code> or <code>Function</code>. Procedures, which split a program into named parts, are covered in
+procedures. Every part here is one of the ideas of the first nine chapters.</p>
+<h2 id="first-game--common-mistakes">Common mistakes</h2>
+<h3 id="first-game--a-misspelled-variable">A misspelled variable</h3>
+<p>A name that the program never declares is an error. This version of the basket loop writes <code>basketPos</code> where the
+program declares <code>basketX</code>:</p>
+<figure class="wbm-example" data-example="first-game-7" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A name that was never declared</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the program declares basketX, but the loop changes basketPos</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Do</span>
+    basketPos <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+</figure>
+<p>The compiler reports WB2001, &quot;'basketPos' is not declared&quot;. The fix is to use the name that you declared, or to
+declare the new name with <code>Dim</code> before the loop.</p>
+<h3 id="first-game--a-fraction-stored-in-an-integer">A fraction stored in an Integer</h3>
+<p>The star position in step 2 is a <code>Double</code> for a reason. An <code>Integer</code> keeps no fraction, so a small step is rounded
+away. The next program adds 0.4 three times to an <code>Integer</code>:</p>
+<figure class="wbm-example" data-example="first-game-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A fraction stored in an Integer</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: each 0.4 is rounded to 0, so the Integer never grows</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    x <span class="hl-op">+=</span> <span class="hl-num">0.4</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x is &quot;</span> <span class="hl-op">&amp;</span> x</code></pre>
+<pre class="wbm-output">x is 0</pre>
+</figure>
+<p>The compiler gives a warning, WB3101, about the implicit rounding, and the program still runs. Heed the warning. The
+fix is a <code>Double</code> for the position, as in step 2. The drawing commands take <code>Double</code> coordinates, so a position kept
+as a <code>Double</code> is not rounded at all.</p>
+<h3 id="first-game--reading-the-keys-more-than-once-in-a-frame">Reading the keys more than once in a frame</h3>
+<p>A frame that calls <code>InKey</code> twice takes two characters out of the queue, so the basket can skip a key that the player
+typed. Read the keys once, at the top of each frame, into a variable such as <code>k</code>, and test that variable for the rest
+of the frame.</p>
+<h2 id="first-game--summary">Summary</h2>
+<ul>
+<li>A game is a loop: each frame reads the input, updates the positions, draws the scene and calls <code>Flip</code>.</li>
+<li><code>DeltaTime</code> keeps the speed of the star the same on every display.</li>
+<li><code>InKey</code> returns the next typed character. Read it once per frame into a variable.</li>
+<li>Decisions with <code>If</code> decide whether the basket is inside the screen, whether a star is caught, and whether the game
+is over.</li>
+<li>The <code>Do While</code> loop ends the game when the lives run out. The finished game also draws the score and the lives.</li>
+</ul>
+<h2 id="first-game--exercises">Exercises</h2>
+<ol>
+<li>Make the basket 80 pixels wide, and change the catch test so that it still covers the whole basket.</li>
+<li>The star falls at 180 pixels per second instead of 120. Print the number of frames the first star needs to reach
+the basket. Use the same keys as step 4.</li>
+<li>Print the x positions of the next five stars, after the one at <code>x = 90</code>.</li>
+<li>Move the basket with the arrow keys: <code>KeyDown(KEY_LEFT)</code> moves it left and <code>KeyDown(KEY_RIGHT)</code> moves it right.
+Use the <code>hold</code> attribute to press the arrow keys in the example.</li>
+<li>Give the player five lives instead of three. Print the final score when the game ends. Use the same keys as step 5.</li>
+</ol>
+<h2 id="first-game--solutions">Solutions</h2>
+<h3 id="first-game--exercise-1">Exercise 1</h3>
+<p>The basket is wider, so the right edge of the catch test moves with it. The basket also moves within the screen up to
+<code>x = 240</code>, which keeps all 80 pixels visible:</p>
+<figure class="wbm-example" data-example="first-game-9" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a wider basket</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The basket is 80 pixels wide; the catch test uses the new width</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Const</span> STAR_SPEED <span class="hl-op">=</span> <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Dim</span> starX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">90</span>
+<span class="hl-kw">Dim</span> starY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">And</span> basketX <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">-=</span> <span class="hl-num">4</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;d&quot;</span> <span class="hl-kw">And</span> basketX <span class="hl-op">&lt;</span> <span class="hl-num">240</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    starY <span class="hl-op">+=</span> STAR_SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> starY <span class="hl-op">&gt;</span> <span class="hl-num">210</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">If</span> starX <span class="hl-op">&gt;=</span> basketX <span class="hl-kw">And</span> starX <span class="hl-op">&lt;=</span> basketX <span class="hl-op">+</span> <span class="hl-num">80</span> <span class="hl-kw">Then</span> score <span class="hl-op">+=</span> <span class="hl-num">1</span>
+        starY <span class="hl-op">=</span> <span class="hl-num">0</span>
+        starX <span class="hl-op">=</span> (starX <span class="hl-op">*</span> <span class="hl-num">7</span> <span class="hl-op">+</span> <span class="hl-num">37</span>) <span class="hl-kw">Mod</span> <span class="hl-num">280</span> <span class="hl-op">+</span> <span class="hl-num">20</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> <span class="hl-num">10</span>, <span class="hl-num">10</span>, score <span class="hl-op">*</span> <span class="hl-num">10</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">60</span>)
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">80</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Circle</span> starX, starY, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-d7d0215869f2b0db.png" alt="Screenshot of Solution 1: a wider basket" width="320" height="240">
+</figure>
+<h3 id="first-game--exercise-2">Exercise 2</h3>
+<p>At 180 pixels per second the star moves 3 pixels in each frame. The condition <code>starY &gt; 210</code> first holds at frame 71,
+because 3 times 71 is 213. The program counts the frames until then, and it leaves the loop at once:</p>
+<figure class="wbm-example" data-example="first-game-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: frames until the first catch</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count the frames until the first star reaches the basket</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Const</span> STAR_SPEED <span class="hl-op">=</span> <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Dim</span> starY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> frames <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">-=</span> <span class="hl-num">4</span>
+    frames <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    starY <span class="hl-op">+=</span> STAR_SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> starY <span class="hl-op">&gt;</span> <span class="hl-num">210</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Do</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Circle</span> <span class="hl-num">90</span>, starY, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;the first star reached the basket after &quot;</span> <span class="hl-op">&amp;</span> frames <span class="hl-op">&amp;</span> <span class="hl-str">&quot; frames&quot;</span></code></pre>
+<pre class="wbm-output">the first star reached the basket after 71 frames</pre>
+</figure>
+<h3 id="first-game--exercise-3">Exercise 3</h3>
+<p>Each new position comes from the formula of step 4. The loop applies the formula five times and prints each result:</p>
+<figure class="wbm-example" data-example="first-game-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: the next five star positions</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Apply the step 4 formula five times, starting from the first star at x = 90</span>
+<span class="hl-kw">Dim</span> starX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">90</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    starX <span class="hl-op">=</span> (starX <span class="hl-op">*</span> <span class="hl-num">7</span> <span class="hl-op">+</span> <span class="hl-num">37</span>) <span class="hl-kw">Mod</span> <span class="hl-num">280</span> <span class="hl-op">+</span> <span class="hl-num">20</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;star at &quot;</span> <span class="hl-op">&amp;</span> starX
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">star at 127
+star at 106
+star at 239
+star at 50
+star at 127</pre>
+</figure>
+<h3 id="first-game--exercise-4">Exercise 4</h3>
+<p>The keys are held down rather than typed, so the program uses <code>KeyDown</code>. The <code>hold</code> attribute presses the left arrow
+for 20 frames from the start, and the right arrow for 10 frames from frame 25. The left press moves the basket 60
+pixels left, from 128 to 68, and the right press moves it 30 pixels right, so the basket ends at <code>x = 98</code>:</p>
+<figure class="wbm-example" data-example="first-game-12" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: the arrow keys</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' KeyDown moves the basket while an arrow key is held down</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_LEFT</span>) <span class="hl-kw">And</span> basketX <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">-=</span> <span class="hl-num">3</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_RIGHT</span>) <span class="hl-kw">And</span> basketX <span class="hl-op">&lt;</span> <span class="hl-num">260</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">+=</span> <span class="hl-num">3</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-e368769ca3be5207.png" alt="Screenshot of Solution 4: the arrow keys" width="320" height="240">
+</figure>
+<h3 id="first-game--exercise-5">Exercise 5</h3>
+<p>Five lives let the player miss two more stars than before. The stars come in the same order as before, and the basket
+covers 88 to 148. Counting from the first star, stars 4, 5, 8, 9 and 12 are missed, and the fifth miss, on star 12,
+ends the game. The player catches the other seven stars, so the score is 7:</p>
+<figure class="wbm-example" data-example="first-game-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: five lives</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Five lives: the game ends when the fifth life is lost</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">240</span>
+<span class="hl-kw">Const</span> STAR_SPEED <span class="hl-op">=</span> <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> basketX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">128</span>
+<span class="hl-kw">Dim</span> starX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">90</span>
+<span class="hl-kw">Dim</span> starY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> lives <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span> <span class="hl-kw">While</span> lives <span class="hl-op">&gt;</span> <span class="hl-num">0</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">-=</span> <span class="hl-num">4</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;d&quot;</span> <span class="hl-kw">Then</span> basketX <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    starY <span class="hl-op">+=</span> STAR_SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> starY <span class="hl-op">&gt;</span> <span class="hl-num">210</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">If</span> starX <span class="hl-op">&gt;=</span> basketX <span class="hl-kw">And</span> starX <span class="hl-op">&lt;=</span> basketX <span class="hl-op">+</span> <span class="hl-num">60</span> <span class="hl-kw">Then</span> score <span class="hl-op">+=</span> <span class="hl-num">1</span> <span class="hl-kw">Else</span> lives <span class="hl-op">-=</span> <span class="hl-num">1</span>
+        starY <span class="hl-op">=</span> <span class="hl-num">0</span>
+        starX <span class="hl-op">=</span> (starX <span class="hl-op">*</span> <span class="hl-num">7</span> <span class="hl-op">+</span> <span class="hl-num">37</span>) <span class="hl-kw">Mod</span> <span class="hl-num">280</span> <span class="hl-op">+</span> <span class="hl-num">20</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> basketX, <span class="hl-num">210</span>, <span class="hl-num">60</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">80</span>)
+    <span class="hl-fn">Circle</span> starX, starY, <span class="hl-num">6</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">230</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Game over. Score: &quot;</span> <span class="hl-op">&amp;</span> score</code></pre>
+<pre class="wbm-output">Game over. Score: 7</pre>
+</figure>
+</article>

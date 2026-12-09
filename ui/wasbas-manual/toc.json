@@ -1101,6 +1101,105 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "first-game",
+          "label": "10",
+          "title": "Your first game",
+          "summary": "Build a catch-the-stars game one step at a time, from a basket on the screen to a finished game with lives and a score.",
+          "file": "chapters/first-game.html",
+          "sections": [
+            {
+              "id": "first-game--step-1-the-basket",
+              "title": "Step 1: the basket",
+              "level": 2
+            },
+            {
+              "id": "first-game--step-2-a-falling-star",
+              "title": "Step 2: a falling star",
+              "level": 2
+            },
+            {
+              "id": "first-game--step-3-moving-the-basket",
+              "title": "Step 3: moving the basket",
+              "level": 2
+            },
+            {
+              "id": "first-game--step-4-catching-a-star",
+              "title": "Step 4: catching a star",
+              "level": 2
+            },
+            {
+              "id": "first-game--step-5-lives-and-the-end-of-the-game",
+              "title": "Step 5: lives and the end of the game",
+              "level": 2
+            },
+            {
+              "id": "first-game--the-finished-game",
+              "title": "The finished game",
+              "level": 2
+            },
+            {
+              "id": "first-game--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "first-game--a-misspelled-variable",
+              "title": "A misspelled variable",
+              "level": 3
+            },
+            {
+              "id": "first-game--a-fraction-stored-in-an-integer",
+              "title": "A fraction stored in an Integer",
+              "level": 3
+            },
+            {
+              "id": "first-game--reading-the-keys-more-than-once-in-a-frame",
+              "title": "Reading the keys more than once in a frame",
+              "level": 3
+            },
+            {
+              "id": "first-game--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "first-game--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "first-game--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "first-game--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "first-game--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "first-game--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "first-game--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "first-game--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

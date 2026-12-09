@@ -3490,6 +3490,303 @@
       "image": "img/ex-0b097865807d2b51.png"
     },
     {
+      "id": "first-game-1",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 31,
+      "title": "Step 1: the basket",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 1: open the screen and draw the basket near the bottom\nScreen 320, 240\nCls RGB(16, 24, 48)\nRect 128, 210, 60, 12, RGB(200, 150, 80)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-13d11a8abc8e9ea4.png"
+    },
+    {
+      "id": "first-game-2",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 49,
+      "title": "Step 2: a falling star",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 2: a star falls at 120 pixels per second\nScreen 320, 240\nConst STAR_SPEED = 120\nDim starY As Double\nDo\n    starY += STAR_SPEED * DeltaTime\n    If starY > 240 Then starY = 0\n    Cls RGB(16, 24, 48)\n    Rect 128, 210, 60, 12, RGB(200, 150, 80)\n    Circle 90, starY, 6, RGB(255, 230, 90)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-bfb18344e368e33f.png"
+    },
+    {
+      "id": "first-game-3",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 74,
+      "title": "Step 3: the basket moves",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 3: the A and D keys move the basket, and it stays on the screen\nScreen 320, 240\nDim basketX As Integer = 128\nDim k As String\nDo\n    k = InKey\n    If k = \"a\" And basketX > 0 Then basketX -= 4\n    If k = \"d\" And basketX < 260 Then basketX += 4\n    Cls RGB(16, 24, 48)\n    Rect basketX, 210, 60, 12, RGB(200, 150, 80)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "dddddddddddd",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-550bd947e0575f75.png"
+    },
+    {
+      "id": "first-game-4",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 107,
+      "title": "Step 4: catching a star",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 4: a caught star adds a point, and a new star starts at the top\nScreen 320, 240\nConst STAR_SPEED = 120\nDim basketX As Integer = 128\nDim starX As Integer = 90\nDim starY As Double\nDim score As Integer\nDim k As String\nDo\n    k = InKey\n    If k = \"a\" Then basketX -= 4\n    If k = \"d\" Then basketX += 4\n    starY += STAR_SPEED * DeltaTime\n    If starY > 210 Then\n        If starX >= basketX And starX <= basketX + 60 Then score += 1\n        starY = 0\n        starX = (starX * 7 + 37) Mod 280 + 20\n    End If\n    Cls RGB(16, 24, 48)\n    Rect 10, 10, score * 10, 8, RGB(255, 220, 60)\n    Rect basketX, 210, 60, 12, RGB(200, 150, 80)\n    Circle starX, starY, 6, RGB(255, 230, 90)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "aaaaaaaaaa",
+      "hold": [],
+      "frames": 150,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-9b28dc2d6e222ee2.png"
+    },
+    {
+      "id": "first-game-5",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 143,
+      "title": "Step 5: lives and the end of the game",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 5: a missed star costs a life, and the game ends when the lives run out\nScreen 320, 240\nConst STAR_SPEED = 120\nDim basketX As Integer = 128\nDim starX As Integer = 90\nDim starY As Double\nDim score As Integer\nDim lives As Integer = 3\nDim k As String\nDo While lives > 0\n    k = InKey\n    If k = \"a\" Then basketX -= 4\n    If k = \"d\" Then basketX += 4\n    starY += STAR_SPEED * DeltaTime\n    If starY > 210 Then\n        If starX >= basketX And starX <= basketX + 60 Then score += 1 Else lives -= 1\n        starY = 0\n        starX = (starX * 7 + 37) Mod 280 + 20\n    End If\n    Cls RGB(16, 24, 48)\n    Rect basketX, 210, 60, 12, RGB(200, 150, 80)\n    Circle starX, starY, 6, RGB(255, 230, 90)\n    Flip\nLoop\nPrint \"Game over. Score: \" & score\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "aaaaaaaaaa",
+      "hold": [],
+      "frames": 0,
+      "output": "Game over. Score: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-game-6",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 193,
+      "title": "Catch the stars",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The finished game: catch falling stars, keep your lives, watch the score bar\nScreen 320, 240\nConst STAR_SPEED = 120\nDim basketX As Integer = 128\nDim starX As Integer = 90\nDim starY As Double\nDim score As Integer\nDim lives As Integer = 3\nDim i As Integer\nDim k As String\nDo While lives > 0\n    k = InKey\n    If k = \"a\" And basketX > 0 Then basketX -= 4\n    If k = \"d\" And basketX < 260 Then basketX += 4\n    starY += STAR_SPEED * DeltaTime\n    If starY > 210 Then\n        If starX >= basketX And starX <= basketX + 60 Then score += 1 Else lives -= 1\n        starY = 0\n        starX = (starX * 7 + 37) Mod 280 + 20\n    End If\n    Cls RGB(16, 24, 48)\n    Rect 10, 10, score * 10, 8, RGB(255, 220, 60)\n    For i = 1 To lives\n        Circle 300 - i * 14, 14, 5, RGB(255, 80, 80)\n    Next\n    Rect basketX, 210, 60, 12, RGB(200, 150, 80)\n    Circle starX, starY, 6, RGB(255, 230, 90)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "aaaaaaaaaa",
+      "hold": [],
+      "frames": 150,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-57feed7354a522bf.png"
+    },
+    {
+      "id": "first-game-7",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 235,
+      "title": "A name that was never declared",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the program declares basketX, but the loop changes basketPos\nScreen 320, 240\nDim basketX As Integer = 128\nDo\n    basketPos += 4\n    Cls RGB(16, 24, 48)\n    Rect basketX, 210, 60, 12, RGB(200, 150, 80)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-game-8",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 255,
+      "title": "A fraction stored in an Integer",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: each 0.4 is rounded to 0, so the Integer never grows\nDim x As Integer = 0\nDim i As Integer\nFor i = 1 To 3\n    x += 0.4\nNext\nPrint \"x is \" & x\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x is 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-game-9",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 304,
+      "title": "Solution 1: a wider basket",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The basket is 80 pixels wide; the catch test uses the new width\nScreen 320, 240\nConst STAR_SPEED = 120\nDim basketX As Integer = 128\nDim starX As Integer = 90\nDim starY As Double\nDim score As Integer\nDim k As String\nDo\n    k = InKey\n    If k = \"a\" And basketX > 0 Then basketX -= 4\n    If k = \"d\" And basketX < 240 Then basketX += 4\n    starY += STAR_SPEED * DeltaTime\n    If starY > 210 Then\n        If starX >= basketX And starX <= basketX + 80 Then score += 1\n        starY = 0\n        starX = (starX * 7 + 37) Mod 280 + 20\n    End If\n    Cls RGB(16, 24, 48)\n    Rect 10, 10, score * 10, 8, RGB(255, 220, 60)\n    Rect basketX, 210, 80, 12, RGB(200, 150, 80)\n    Circle starX, starY, 6, RGB(255, 230, 90)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "aaaaaaaaaa",
+      "hold": [],
+      "frames": 150,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-d7d0215869f2b0db.png"
+    },
+    {
+      "id": "first-game-10",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 336,
+      "title": "Solution 2: frames until the first catch",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the frames until the first star reaches the basket\nScreen 320, 240\nConst STAR_SPEED = 180\nDim basketX As Integer = 128\nDim starY As Double\nDim frames As Integer\nDim k As String\nDo\n    k = InKey\n    If k = \"a\" Then basketX -= 4\n    frames += 1\n    starY += STAR_SPEED * DeltaTime\n    If starY > 210 Then Exit Do\n    Cls RGB(16, 24, 48)\n    Rect basketX, 210, 60, 12, RGB(200, 150, 80)\n    Circle 90, starY, 6, RGB(255, 230, 90)\n    Flip\nLoop\nPrint \"the first star reached the basket after \" & frames & \" frames\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "aaaaaaaaaa",
+      "hold": [],
+      "frames": 0,
+      "output": "the first star reached the basket after 71 frames\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-game-11",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 365,
+      "title": "Solution 3: the next five star positions",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Apply the step 4 formula five times, starting from the first star at x = 90\nDim starX As Integer = 90\nDim i As Integer\nFor i = 1 To 5\n    starX = (starX * 7 + 37) Mod 280 + 20\n    Print \"star at \" & starX\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "star at 127\nstar at 106\nstar at 239\nstar at 50\nstar at 127\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "first-game-12",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 388,
+      "title": "Solution 4: the arrow keys",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' KeyDown moves the basket while an arrow key is held down\nScreen 320, 240\nDim basketX As Double = 128\nDo\n    If KeyDown(KEY_LEFT) And basketX > 0 Then basketX -= 3\n    If KeyDown(KEY_RIGHT) And basketX < 260 Then basketX += 3\n    Cls RGB(16, 24, 48)\n    Rect basketX, 210, 60, 12, RGB(200, 150, 80)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "LEFT",
+          "hold": 20
+        },
+        {
+          "frame": 25,
+          "key": "RIGHT",
+          "hold": 10
+        }
+      ],
+      "frames": 40,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-e368769ca3be5207.png"
+    },
+    {
+      "id": "first-game-13",
+      "chapter": "first-game",
+      "source": "en/10-first-game.md",
+      "line": 407,
+      "title": "Solution 5: five lives",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Five lives: the game ends when the fifth life is lost\nScreen 320, 240\nConst STAR_SPEED = 120\nDim basketX As Integer = 128\nDim starX As Integer = 90\nDim starY As Double\nDim score As Integer\nDim lives As Integer = 5\nDim k As String\nDo While lives > 0\n    k = InKey\n    If k = \"a\" Then basketX -= 4\n    If k = \"d\" Then basketX += 4\n    starY += STAR_SPEED * DeltaTime\n    If starY > 210 Then\n        If starX >= basketX And starX <= basketX + 60 Then score += 1 Else lives -= 1\n        starY = 0\n        starX = (starX * 7 + 37) Mod 280 + 20\n    End If\n    Cls RGB(16, 24, 48)\n    Rect basketX, 210, 60, 12, RGB(200, 150, 80)\n    Circle starX, starY, 6, RGB(255, 230, 90)\n    Flip\nLoop\nPrint \"Game over. Score: \" & score\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "aaaaaaaaaa",
+      "hold": [],
+      "frames": 0,
+      "output": "Game over. Score: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

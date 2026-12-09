@@ -845,6 +845,82 @@
       "chapter": "moving-pictures",
       "title": "Exercise 5"
     },
+    "first-game": {
+      "chapter": "first-game",
+      "title": "Your first game"
+    },
+    "first-game--step-1-the-basket": {
+      "chapter": "first-game",
+      "title": "Step 1: the basket"
+    },
+    "first-game--step-2-a-falling-star": {
+      "chapter": "first-game",
+      "title": "Step 2: a falling star"
+    },
+    "first-game--step-3-moving-the-basket": {
+      "chapter": "first-game",
+      "title": "Step 3: moving the basket"
+    },
+    "first-game--step-4-catching-a-star": {
+      "chapter": "first-game",
+      "title": "Step 4: catching a star"
+    },
+    "first-game--step-5-lives-and-the-end-of-the-game": {
+      "chapter": "first-game",
+      "title": "Step 5: lives and the end of the game"
+    },
+    "first-game--the-finished-game": {
+      "chapter": "first-game",
+      "title": "The finished game"
+    },
+    "first-game--common-mistakes": {
+      "chapter": "first-game",
+      "title": "Common mistakes"
+    },
+    "first-game--a-misspelled-variable": {
+      "chapter": "first-game",
+      "title": "A misspelled variable"
+    },
+    "first-game--a-fraction-stored-in-an-integer": {
+      "chapter": "first-game",
+      "title": "A fraction stored in an Integer"
+    },
+    "first-game--reading-the-keys-more-than-once-in-a-frame": {
+      "chapter": "first-game",
+      "title": "Reading the keys more than once in a frame"
+    },
+    "first-game--summary": {
+      "chapter": "first-game",
+      "title": "Summary"
+    },
+    "first-game--exercises": {
+      "chapter": "first-game",
+      "title": "Exercises"
+    },
+    "first-game--solutions": {
+      "chapter": "first-game",
+      "title": "Solutions"
+    },
+    "first-game--exercise-1": {
+      "chapter": "first-game",
+      "title": "Exercise 1"
+    },
+    "first-game--exercise-2": {
+      "chapter": "first-game",
+      "title": "Exercise 2"
+    },
+    "first-game--exercise-3": {
+      "chapter": "first-game",
+      "title": "Exercise 3"
+    },
+    "first-game--exercise-4": {
+      "chapter": "first-game",
+      "title": "Exercise 4"
+    },
+    "first-game--exercise-5": {
+      "chapter": "first-game",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
