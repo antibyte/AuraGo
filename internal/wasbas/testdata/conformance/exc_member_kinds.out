@@ -1,0 +1,5 @@
+set: outside 0..99 level 5
+operator: outside 0..99 still 7 True
+ctor: outside 0..99 True
+item: outside 0..1 now 10
+item set: 9 err 9 Subscript out of range

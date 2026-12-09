@@ -1,0 +1,6 @@
+places 4,0 8,3 5,0
+sum 17,3 quarter 4.25,0.75
+fastest 2, bounced 2, rest 1,0
+by x 4 5 8
+trip len 5 unit 0.6,0.8 twice 1.2,1.6 dot 2
+neg -3,-4 diff 2,3 True True still 0

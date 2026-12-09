@@ -1,0 +1,15 @@
+log: go
+GO!
+pressed 1 (ok)
+cancel does nothing
+pressed 2 (ok)
+[cancel
+ok does nothing
+tick 11
+tick 12
+tick 1
+tick 13
+collected 1,2,3,
+> all
+ALL!
+handlers 3 pressed 3

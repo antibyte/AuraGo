@@ -1,0 +1,7 @@
+sizes 5 4 dupes 2
+{1 2 3 4 5 6 7} {4 5}
+{1 2 3} {1 2 3 6 7}
+tints 2 2 True False
+removed True False left 1
+tags acb 3 True
+cleared 0 False

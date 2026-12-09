@@ -1,0 +1,9 @@
+14 13 18
+742 749 750
+pipeline 6 7 14 10 5 (4 steps)
+folded 5 -1
+plain 9
+squares 16
+plus one 9
+same rule True False
+fresh False 2

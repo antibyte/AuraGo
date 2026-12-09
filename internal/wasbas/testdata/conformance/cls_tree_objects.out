@@ -1,0 +1,6 @@
+keys 20 30 40 50 60 65 70 80
+depth 4 made 8
+find 60: 60 hi 65 lo True
+missing True root True
+5 1 made 9
+a+b+c (3) True

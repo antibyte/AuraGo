@@ -1,0 +1,12 @@
+words 11
+t: the the the
+c: cat cat
+a: and a and
+d: dog
+s: saw
+b: bird
+groups 6
+ranked the=3 cat=2 and=2 dog=1 saw=1 a=1 bird=1
+True 0 6
+ones 4 left 3 the cat True 6
+keys the cat dog saw a bird and

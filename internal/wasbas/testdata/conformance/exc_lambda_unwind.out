@@ -1,0 +1,12 @@
+sort stopped: no eights after 2 compares
+order 5 3 8 1
+removeall stopped at 8 after 3 checks, count 4
+nothing 91 Object variable not set
+skip tick 3
+skip tick 6
+total 19
+  in 12
+  out 4
+  in 3
+  out 0
+div 11

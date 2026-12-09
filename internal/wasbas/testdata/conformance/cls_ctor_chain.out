@@ -1,0 +1,6 @@
+V(a) sees vehicle/4
+  now vehicle/4 wheels 4
+V(b!) sees truck/0 vehicle/4 T15
+  now truck/15 vehicle/4 wheels 4
+V(tank!) sees tanker() truck/0 vehicle/4 T16 Kwater
+  now tanker(water) truck/16 vehicle/18 wheels 18

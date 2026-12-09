@@ -1,0 +1,16 @@
+  chain ended at 1
+result 1
+  checked 6
+  checked 3
+  chain ended at 3
+parse error 2: parse: odd 3
+  chain ended at 400
+other: too big 400 1000
+  chain ended at 900
+app error 9: too big 900
+  guarded 0
+  guarded 4
+  guarded 5
+skipped, half 2, caught 5
+  guarded 11
+rethrown parse: odd 11 1000

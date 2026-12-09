@@ -1,0 +1,6 @@
+goods [big/8 x2] b3/3 [box/4 x1]
+sorted b3 box big box at 1
+priced 2 bill 13 big at 1
+removed 1 left 2 [box/4 x1]
+[big/11 x2] 7
+b1/3 True 2

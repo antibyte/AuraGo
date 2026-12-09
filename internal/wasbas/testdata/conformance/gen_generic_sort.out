@@ -1,0 +1,6 @@
+ints 3 7 7 19 25 42 find 19 at 3, 8 at -1
+strs apple banana fig pear find fig at 2
+dbls -1 0.25 2.5 reversed 2.5 0.25 -1 at 2
+widen 1 0
+reversed strs pear 3
+empty -1 -1

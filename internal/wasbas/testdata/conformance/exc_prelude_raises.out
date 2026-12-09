@@ -1,0 +1,10 @@
+list 9: Subscript out of range
+map 9 err 9 Subscript out of range
+empty 1 -> 5 Illegal function call
+empty 2 -> 5 Illegal function call
+empty 3 -> 5 Illegal function call
+catch-all 9
+finally count 1 items 2
+inner finally
+outer Subscript out of range
+err 9 Subscript out of range got 0
