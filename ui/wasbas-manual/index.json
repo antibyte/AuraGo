@@ -9537,6 +9537,74 @@
       "chapter": "reference-v",
       "title": "See also"
     },
+    "reference-w": {
+      "chapter": "reference-w",
+      "title": "Wend to Width"
+    },
+    "ref-wend": {
+      "chapter": "reference-w",
+      "title": "Wend"
+    },
+    "ref-wend--remarks": {
+      "chapter": "reference-w",
+      "title": "Remarks"
+    },
+    "ref-wend--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "ref-wend--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "ref-while": {
+      "chapter": "reference-w",
+      "title": "While … Wend"
+    },
+    "ref-while--parameters": {
+      "chapter": "reference-w",
+      "title": "Parameters"
+    },
+    "ref-while--errors": {
+      "chapter": "reference-w",
+      "title": "Errors"
+    },
+    "ref-while--remarks": {
+      "chapter": "reference-w",
+      "title": "Remarks"
+    },
+    "ref-while--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "ref-while--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
+    "ref-width": {
+      "chapter": "reference-w",
+      "title": "Width"
+    },
+    "ref-width--parameters": {
+      "chapter": "reference-w",
+      "title": "Parameters"
+    },
+    "ref-width--errors": {
+      "chapter": "reference-w",
+      "title": "Errors"
+    },
+    "ref-width--remarks": {
+      "chapter": "reference-w",
+      "title": "Remarks"
+    },
+    "ref-width--example": {
+      "chapter": "reference-w",
+      "title": "Example"
+    },
+    "ref-width--see-also": {
+      "chapter": "reference-w",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -9843,6 +9911,9 @@
     "vec3.y": "cls-vec3-y",
     "vec3.z": "cls-vec3-z",
     "wb1020": "wb-1020",
-    "wb1021": "wb-1021"
+    "wb1021": "wb-1021",
+    "wend": "ref-wend",
+    "while": "ref-while",
+    "width": "ref-width"
   }
 }

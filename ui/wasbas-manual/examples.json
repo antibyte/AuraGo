@@ -22604,6 +22604,94 @@
       "image": ""
     },
     {
+      "id": "reference-w-1",
+      "chapter": "reference-w",
+      "source": "en/ref/w.md",
+      "line": 30,
+      "title": "Example W.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Wend closes the loop; the program goes on after it\nDim seconds As Integer = 3\nWhile seconds > 0\n    Print seconds & \"...\"\n    seconds -= 1\nWend\nPrint \"go\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "3...\n2...\n1...\ngo\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-w-2",
+      "chapter": "reference-w",
+      "source": "en/ref/w.md",
+      "line": 85,
+      "title": "Example W.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Halve a value until the loop has halved it three times; Exit While stops it early\nDim value As Integer = 100\nDim halvings As Integer\nWhile value > 1\n    value \\= 2\n    halvings += 1\n    If halvings = 3 Then Exit While\nWend\nPrint \"value \" & value & \" after \" & halvings & \" halvings\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "value 12 after 3 halvings\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-w-3",
+      "chapter": "reference-w",
+      "source": "en/ref/w.md",
+      "line": 127,
+      "title": "Example W.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Width 40 gives a narrower text screen; a comma starts a new line after the third zone\nWidth 40\nPrint \"a\", \"b\", \"c\", \"d\"\nPrint \"ready\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a             b             c\nd\nready\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-w-4",
+      "chapter": "reference-w",
+      "source": "en/ref/w.md",
+      "line": 139,
+      "title": "Example W.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Only 40 and 80 columns exist, so 60 stops the program\nPrint \"before\"\nWidth 60\nPrint \"never printed\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

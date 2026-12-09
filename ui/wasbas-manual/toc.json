@@ -5826,6 +5826,30 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "reference-w",
+          "label": "Reference W",
+          "title": "Wend to Width",
+          "summary": "The While loop, its closing keyword Wend, and the Width statement, with their forms, rules and examples.",
+          "file": "chapters/reference-w.html",
+          "sections": [
+            {
+              "id": "ref-wend",
+              "title": "Wend",
+              "level": 2
+            },
+            {
+              "id": "ref-while",
+              "title": "While … Wend",
+              "level": 2
+            },
+            {
+              "id": "ref-width",
+              "title": "Width",
+              "level": 2
+            }
+          ]
         }
       ]
     },

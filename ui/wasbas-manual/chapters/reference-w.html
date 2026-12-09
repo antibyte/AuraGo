@@ -1,0 +1,143 @@
+<article class="wbm-chapter" data-chapter="reference-w" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference W</p><h1 id="reference-w">Wend to Width</h1><p class="wbm-chapter-summary">The While loop, its closing keyword Wend, and the Width statement, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers the <code>While … Wend</code> loop with its closing keyword <code>Wend</code>, and the <code>Width</code> statement that
+sets the size of the text screen. Each entry gives the form, the rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-wend">
+<h2 id="ref-wend">Wend</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">While <var>condition</var>
+    <var>statements</var>
+Wend</pre>
+<p>A secondary keyword of <a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a>. It closes a <code>While</code> loop, and the program continues after it. Every <code>While</code> needs its
+<code>Wend</code>, and a <code>Wend</code> needs a <code>While</code> before it.</p>
+<h4 id="ref-wend--remarks">Remarks</h4>
+<ul>
+<li><code>Wend</code> is the only word that closes a <code>While</code> loop. WasBas has no <code>End While</code>.</li>
+<li>A <code>While</code> without its <code>Wend</code> is compile error WB1013 (&quot;'While' is missing its 'Wend'&quot;).</li>
+<li>A <code>Wend</code> without a <code>While</code> before it is compile error WB1014 (&quot;'Wend' has no matching 'While'&quot;).</li>
+<li>The <code>Do While … Loop</code> form in <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> does the same work, and closes with <code>Loop</code>.</li>
+</ul>
+<h4 id="ref-wend--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Wend closes the loop; the program goes on after it</span>
+<span class="hl-kw">Dim</span> seconds <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">While</span> seconds <span class="hl-op">&gt;</span> <span class="hl-num">0</span>
+    <span class="hl-kw">Print</span> seconds <span class="hl-op">&amp;</span> <span class="hl-str">&quot;...&quot;</span>
+    seconds <span class="hl-op">-=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Wend</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;go&quot;</span></code></pre>
+<pre class="wbm-output">3...
+2...
+1...
+go</pre>
+</figure>
+<h4 id="ref-wend--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-while">
+<h2 id="ref-while">While … Wend</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">While <var>condition</var>
+    <var>statements</var>
+Wend</pre>
+<p>Repeats <em>statements</em> as long as <em>condition</em> is true. The condition is tested before each pass, so the body does not run at
+all when the condition is false from the start.</p>
+<h4 id="ref-while--parameters">Parameters</h4>
+<ul>
+<li><em>condition</em> — an expression that gives a <code>Boolean</code>, or a number, where 0 is false and any other number is true.</li>
+<li><em>statements</em> — the body of the loop. It runs once for every pass.</li>
+</ul>
+<h4 id="ref-while--errors">Errors</h4>
+<ul>
+<li>Compile error WB1013 when the <code>While</code> has no <code>Wend</code>.</li>
+<li>Compile error WB1014 when a <code>Wend</code> has no <code>While</code>.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1020" data-anchor="wb-1020">WB1020</a> when an <code>Exit While</code> stands outside a <code>While</code> loop.</li>
+<li>Compile error <a class="wbm-xref" href="#wb-1021" data-anchor="wb-1021">WB1021</a> when a <code>Continue While</code> stands outside a <code>While</code> loop.</li>
+</ul>
+<h4 id="ref-while--remarks">Remarks</h4>
+<ul>
+<li>The loop works like <code>Do While … Loop</code>. The test comes before each pass.</li>
+<li>Make sure that the body changes the condition. Otherwise the loop never ends, as the chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> explains.</li>
+<li><code>Exit While</code> leaves the loop at once, and the program continues after the <code>Wend</code>.</li>
+<li><code>Continue While</code> skips the rest of the body and tests the condition again.</li>
+<li>Loops may be nested. <code>Exit While</code> and <code>Continue While</code> act on the innermost <code>While</code> loop around them.</li>
+<li>Use <code>While</code> when the number of passes is not known before the loop starts. Use <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> when it is known.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has the same <code>WHILE … WEND</code> loop, and WasBas keeps its spelling. Visual Basic .NET closes the loop with
+<code>End While</code> instead of <code>Wend</code>.</p>
+</aside>
+<h4 id="ref-while--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Halve a value until the loop has halved it three times; Exit While stops it early</span>
+<span class="hl-kw">Dim</span> value <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Dim</span> halvings <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">While</span> value <span class="hl-op">&gt;</span> <span class="hl-num">1</span>
+    value <span class="hl-op">\=</span> <span class="hl-num">2</span>
+    halvings <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">If</span> halvings <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">While</span>
+<span class="hl-kw">Wend</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;value &quot;</span> <span class="hl-op">&amp;</span> value <span class="hl-op">&amp;</span> <span class="hl-str">&quot; after &quot;</span> <span class="hl-op">&amp;</span> halvings <span class="hl-op">&amp;</span> <span class="hl-str">&quot; halvings&quot;</span></code></pre>
+<pre class="wbm-output">value 12 after 3 halvings</pre>
+</figure>
+<h4 id="ref-while--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-wend" data-anchor="ref-wend">Wend</a> · <a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-width">
+<h2 id="ref-width">Width</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Console</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Width cols As Integer, rows As Integer = -1</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the size of the text screen to <em>cols</em> columns and <em>rows</em> rows, and clears the screen. The text screen is the screen
+that <code>Print</code> and <code>Input</code> use. The graphics screen that <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> opens is not changed.</p>
+<h4 id="ref-width--parameters">Parameters</h4>
+<ul>
+<li><em>cols</em> — the number of columns: 40 or 80.</li>
+<li><em>rows</em> — the number of rows: 25, 43 or 50. The default, -1, keeps the number of rows that the screen has.</li>
+</ul>
+<h4 id="ref-width--errors">Errors</h4>
+<p>Runtime error rt5 (Illegal function call) when <em>cols</em> is not 40 or 80, or when <em>rows</em> is not -1, 25, 43 or 50. The
+size is not changed, and the program stops.</p>
+<h4 id="ref-width--remarks">Remarks</h4>
+<ul>
+<li><code>Width</code> clears the text screen, as <a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> does with no colour.</li>
+<li>A comma in <a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> moves to the next print zone, and a zone is 14 columns wide. A comma whose zone would start beyond
+the last column of the screen starts a new line instead. With 40 columns the zones start at columns 0, 14 and 28.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic's <code>WIDTH</code> also sets the columns and the lines of the text screen, with the same kind of values.</p>
+</aside>
+<h4 id="ref-width--example">Example</h4>
+<figure class="wbm-example" data-example="reference-w-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Width 40 gives a narrower text screen; a comma starts a new line after the third zone</span>
+<span class="hl-fn">Width</span> <span class="hl-num">40</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a&quot;</span>, <span class="hl-str">&quot;b&quot;</span>, <span class="hl-str">&quot;c&quot;</span>, <span class="hl-str">&quot;d&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ready&quot;</span></code></pre>
+<pre class="wbm-output">a             b             c
+d
+ready</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-w-4" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example W.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Only 40 and 80 columns exist, so 60 stops the program</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before&quot;</span>
+<span class="hl-fn">Width</span> <span class="hl-num">60</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span></code></pre>
+<pre class="wbm-output">before</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-width--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cls" data-anchor="ref-cls">Cls</a> · <a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> · <a class="wbm-xref" href="#ref-locate" data-anchor="ref-locate">Locate</a> · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a></p>
+</section>
+</article>

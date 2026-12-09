@@ -8866,6 +8866,38 @@
       "words": ""
     },
     {
+      "id": "reference-w",
+      "chapter": "reference-w",
+      "kind": "chapter",
+      "title": "Wend to Width",
+      "text": "The While loop, its closing keyword Wend, and the Width statement, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-wend",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "Wend",
+      "text": "Keyword A secondary keyword of While. It closes a While loop, and the program continues after it. Every While needs its Wend, and a Wend needs a While before it. Wend is the only word that closes a While loop. WasBas has no End While. A While without its Wend is compile error WB1013 (\"'While' is mi…",
+      "words": "missing wb1014 matching do form in does same work with exit continue loops"
+    },
+    {
+      "id": "ref-while",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "While … Wend",
+      "text": "Statement Repeats statements as long as condition is true. The condition is tested before each pass, so the body does not run at all when the condition is false from the start. condition — an expression that gives a Boolean, or a number, where 0 is false and any other number is true. statements — t…",
+      "words": "of loop it runs once for every compile error wb1013 has no wb1014 wb1020 exit stands outside wb1021 continue works like do test comes make sure changes otherwise never ends chapter loops explains leaves program continues after skips rest tests again may be nested act on innermost around them use passes known starts qbasic same wasbas keeps its spelling visual basic net closes with end instead"
+    },
+    {
+      "id": "ref-width",
+      "chapter": "reference-w",
+      "kind": "ref",
+      "title": "Width",
+      "text": "Sets the size of the text screen to cols columns and rows rows, and clears the screen. The text screen is the screen that Print and Input use. The graphics screen that Screen opens is not changed. cols — the number of columns: 40 or 80. rows — the number of rows: 25, 43 or 50. The default, -1, keep…",
+      "words": "keeps has runtime error rt5 illegal function call when program stops as cls does with no colour a comma in moves next zone 14 wide whose would start beyond last column starts new line instead zones at 0 28 qbasic s also lines same kind values locate color"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",
