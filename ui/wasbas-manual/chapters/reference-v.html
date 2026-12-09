@@ -1,0 +1,530 @@
+<article class="wbm-chapter" data-chapter="reference-v" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference V</p><h1 id="reference-v">Val to Vec3</h1><p class="wbm-chapter-summary">The builtin Val and the prelude types Vec2 and Vec3, with their members, operators and examples.</p></header>
+<p>This part of the reference covers the string function <code>Val</code> and the two vector types of the prelude, <code>Vec2</code> and <code>Vec3</code>.
+The vector types are available in every program without an import. Each member and each operator is described with an
+example.</p>
+<section class="wbm-entry" data-anchor="ref-val">
+<h2 id="ref-val">Val</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Val(s As String) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Reads the number at the start of <em>s</em> and returns it as a <code>Double</code>. Reading stops at the first character that cannot
+belong to the number. When <em>s</em> does not start with a number, the result is 0.</p>
+<h4 id="ref-val--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the text to read.</li>
+</ul>
+<h4 id="ref-val--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-val--errors">Errors</h4>
+<p>None. <code>Val</code> never raises an error. A number that is too large for a <code>Double</code> reads as <code>Inf</code>.</p>
+<h4 id="ref-val--remarks">Remarks</h4>
+<ul>
+<li>Leading spaces are skipped, so <code>Val(&quot;  12&quot;)</code> is 12.</li>
+<li>A number may start with a sign, <code>+</code> or <code>-</code>. It may have a decimal point, and a bare point such as <code>12.</code> reads as 12.</li>
+<li>An exponent follows the digits, with the letter <code>E</code> or <code>D</code>, and an optional sign: <code>Val(&quot;2E-2&quot;)</code> is 0.02 and
+<code>Val(&quot;1.5D3&quot;)</code> is 1500.</li>
+<li>The prefixes <code>&amp;H</code> for hexadecimal, <code>&amp;O</code> for octal and <code>&amp;B</code> for binary are read as well, in either letter case. So
+<code>Val(&quot;&amp;HFF&quot;)</code> and <code>Val(&quot;&amp;hff&quot;)</code> are both 255, and <code>Val(&quot;&amp;B101&quot;)</code> is 5.</li>
+<li>A prefixed number is not limited to 32 bits. <code>Val(&quot;&amp;HFFFFFFFF&quot;)</code> is 4294967295.</li>
+<li>Reading stops at the first invalid character. <code>Val(&quot;&amp;H1G&quot;)</code> is 1 and <code>Val(&quot;3.25xyz&quot;)</code> is 3.25.</li>
+<li><code>Val(&quot;&amp;&quot;)</code> is 0, because a prefix with no digits is not a number.</li>
+<li><code>Val</code> reads only the number at the start, and does not check the rest. For text that holds only a whole number, <code>CInt</code>
+turns the result into an <code>Integer</code>.</li>
+<li><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> is the reverse function. It writes a number as text.</li>
+</ul>
+<h4 id="ref-val--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Val reads the number at the start of a string and gives 0 when there is none</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;42 + 1 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Val</span>(<span class="hl-str">&quot;42&quot;</span>) <span class="hl-op">+</span> <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;3.5 meters reads as &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;3.5 meters&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;abc reads as &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;abc&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;&amp;HFF reads as &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;&amp;HFF&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;2E-2 reads as &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;2E-2&quot;</span>)</code></pre>
+<pre class="wbm-output">42 + 1 = 43
+3.5 meters reads as 3.5
+abc reads as 0
+&amp;HFF reads as 255
+2E-2 reads as 0.02</pre>
+</figure>
+<h4 id="ref-val--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec2">
+<h2 id="cls-vec2">Vec2</h2>
+<p><em>Type</em></p>
+<pre class="wbm-syntax">Vec2(<var>x</var>, <var>y</var>)</pre>
+<p>A two-dimensional vector: a value with an <code>X</code> part and a <code>Y</code> part. Vectors hold positions, speeds and directions in a
+game. <code>Vec2</code> is a public type of the prelude, so a program uses it without an import. It is a <code>TYPE</code>, as described in
+the chapter <a class="wbm-xref" href="#user-types" data-anchor="user-types">user-types</a>, so a <code>Vec2</code> is a value: assigning one to another copies both parts.</p>
+<p>A variable declared without a value holds (0, 0). Create a vector with its constructor, as in <code>Vec2(3, 4)</code>. Both parts
+are <code>Double</code> values, and an <code>Integer</code> argument is converted to <code>Double</code>.</p>
+<p>The operators of <code>Vec2</code> are:</p>
+<ul>
+<li><code>a + b</code> and <code>a - b</code> add and subtract two vectors part by part.</li>
+<li><code>-a</code> gives the vector with both parts negated.</li>
+<li><code>a * s</code> and <code>s * a</code> multiply both parts by the number <em>s</em>.</li>
+<li><code>a / s</code> divides both parts by the number <em>s</em>. Dividing by 0 gives <code>Inf</code> and raises no error.</li>
+<li><code>a = b</code> is <code>True</code> when both parts are equal, and <code>a &lt;&gt; b</code> is <code>True</code> when at least one part differs.</li>
+<li><code>a += b</code>, <code>a -= b</code>, <code>a *= s</code> and <code>a /= s</code> update the variable in place.</li>
+</ul>
+<h4 id="cls-vec2--remarks">Remarks</h4>
+<ul>
+<li>Two vectors cannot be multiplied with <code>*</code>. The product of two vectors is not defined, and the compiler reports
+WB2102. Use <a class="wbm-xref" href="#cls-vec2-dot" data-anchor="cls-vec2-dot">Vec2.Dot</a> for the dot product instead.</li>
+<li>The <code>=</code> operator decides the comparison in the lists of the library. <a class="wbm-xref" href="#cls-list-contains" data-anchor="cls-list-contains">List.Contains</a>, <a class="wbm-xref" href="#cls-list-indexof" data-anchor="cls-list-indexof">List.IndexOf</a> and
+<a class="wbm-xref" href="#cls-list-remove" data-anchor="cls-list-remove">List.Remove</a> find a <code>Vec2</code> by its value.</li>
+<li>The members <a class="wbm-xref" href="#cls-vec2-length" data-anchor="cls-vec2-length">Vec2.Length</a>, <a class="wbm-xref" href="#cls-vec2-normalized" data-anchor="cls-vec2-normalized">Vec2.Normalized</a> and <a class="wbm-xref" href="#cls-vec2-dot" data-anchor="cls-vec2-dot">Vec2.Dot</a> are methods. Call them with parentheses after the
+name, as in <code>a.Length()</code>. The parts are read and written as fields, as in <code>a.X</code>.</li>
+<li>The chapter <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> describes how a program defines operators for its own types.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>Names are not case-sensitive. A parameter named <code>x</code> in a <code>Sub New</code> would hide the field <code>X</code>, so an assignment to <code>X</code>
+would set the parameter. Give parameters of your own constructors other names, such as <code>px</code> and <code>py</code>, and set the
+fields with <code>Me.X = px</code>.</p>
+</aside>
+<h4 id="cls-vec2--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two vectors: add them, scale them, and measure them</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">1</span>, <span class="hl-op">-</span><span class="hl-num">2</span>)
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> a <span class="hl-op">+</span> b
+<span class="hl-kw">Dim</span> scaled <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> a <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sum: &quot;</span> <span class="hl-op">&amp;</span> total.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> total.Y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;twice a: &quot;</span> <span class="hl-op">&amp;</span> scaled.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> scaled.Y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length of a: &quot;</span> <span class="hl-op">&amp;</span> a.Length()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a dot b: &quot;</span> <span class="hl-op">&amp;</span> a.Dot(b)</code></pre>
+<pre class="wbm-output">sum: 4, 2
+twice a: 6, 8
+length of a: 5
+a dot b: -5</pre>
+</figure>
+<h4 id="cls-vec2--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> · <a class="wbm-xref" href="#user-types" data-anchor="user-types">user-types</a> · <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> · <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a></p>
+<section class="wbm-entry" data-anchor="cls-vec2-new">
+<h3 id="cls-vec2-new">Vec2.New</h3>
+<pre class="wbm-syntax">Vec2(<var>x</var>, <var>y</var>)</pre>
+<p>The constructor. It creates a vector with the part <code>X</code> equal to <em>x</em> and the part <code>Y</code> equal to <em>y</em>.</p>
+<h4 id="cls-vec2-new--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the <code>X</code> part, a <code>Double</code>.</li>
+<li><em>y</em> — the <code>Y</code> part, a <code>Double</code>.</li>
+</ul>
+<h4 id="cls-vec2-new--returns">Returns</h4>
+<p>The new <code>Vec2</code>.</p>
+<h4 id="cls-vec2-new--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec2-new--remarks">Remarks</h4>
+<ul>
+<li>Write the constructor as <code>Vec2(3, 4)</code>. The result can be assigned, passed to a procedure, or added to a list.</li>
+<li>Every argument is converted to <code>Double</code>, so <code>Vec2(3, 4)</code> and <code>Vec2(3.0, 4.0)</code> are the same vector.</li>
+</ul>
+<h4 id="cls-vec2-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The constructor takes the X part and the Y part</span>
+<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">1.5</span>, <span class="hl-op">-</span><span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;p: &quot;</span> <span class="hl-op">&amp;</span> p.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> p.Y
+<span class="hl-kw">Dim</span> origin <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;origin length: &quot;</span> <span class="hl-op">&amp;</span> origin.Length()</code></pre>
+<pre class="wbm-output">p: 1.5, -2
+origin length: 0</pre>
+</figure>
+<h4 id="cls-vec2-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> · <a class="wbm-xref" href="#cls-vec2-x" data-anchor="cls-vec2-x">Vec2.X</a> · <a class="wbm-xref" href="#cls-vec2-y" data-anchor="cls-vec2-y">Vec2.Y</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec2-dot">
+<h3 id="cls-vec2-dot">Vec2.Dot</h3>
+<pre class="wbm-syntax"><var>a</var>.Dot(<var>b</var>)</pre>
+<p>Returns the dot product of the vectors <em>a</em> and <em>b</em>: the product of their <code>X</code> parts plus the product of their <code>Y</code> parts.</p>
+<h4 id="cls-vec2-dot--parameters">Parameters</h4>
+<ul>
+<li><em>b</em> — the other <code>Vec2</code>.</li>
+</ul>
+<h4 id="cls-vec2-dot--returns">Returns</h4>
+<p>A <code>Double</code>. Two vectors at a right angle have the dot product 0. A vector's dot product with itself is the square of its
+length.</p>
+<h4 id="cls-vec2-dot--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec2-dot--remarks">Remarks</h4>
+<ul>
+<li>The result is a number, not a vector. Use it to measure how much two directions agree.</li>
+<li><code>a.Dot(a)</code> gives the square of <a class="wbm-xref" href="#cls-vec2-length" data-anchor="cls-vec2-length">Vec2.Length</a>, without the square root.</li>
+</ul>
+<h4 id="cls-vec2-dot--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Perpendicular vectors have a dot product of 0; a vector dotted with itself is its squared length</span>
+<span class="hl-kw">Dim</span> east <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">1</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> north <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">0</span>, <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;east dot north: &quot;</span> <span class="hl-op">&amp;</span> east.Dot(north)
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a dot a: &quot;</span> <span class="hl-op">&amp;</span> a.Dot(a)</code></pre>
+<pre class="wbm-output">east dot north: 0
+a dot a: 25</pre>
+</figure>
+<h4 id="cls-vec2-dot--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> · <a class="wbm-xref" href="#cls-vec3-dot" data-anchor="cls-vec3-dot">Vec3.Dot</a> · <a class="wbm-xref" href="#cls-vec2-length" data-anchor="cls-vec2-length">Vec2.Length</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec2-length">
+<h3 id="cls-vec2-length">Vec2.Length</h3>
+<pre class="wbm-syntax"><var>a</var>.Length()</pre>
+<p>Returns the length of the vector: the square root of the sum of the squares of its parts.</p>
+<h4 id="cls-vec2-length--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="cls-vec2-length--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec2-length--remarks">Remarks</h4>
+<ul>
+<li>A vector of length 0 has the length 0.</li>
+<li>To get a vector of length 1 with the same direction, use <a class="wbm-xref" href="#cls-vec2-normalized" data-anchor="cls-vec2-normalized">Vec2.Normalized</a>.</li>
+</ul>
+<h4 id="cls-vec2-length--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The length of (3, 4) is 5, and the zero vector has no length</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length of a: &quot;</span> <span class="hl-op">&amp;</span> a.Length()
+<span class="hl-kw">Dim</span> zero <span class="hl-kw">As</span> Vec2
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length of zero: &quot;</span> <span class="hl-op">&amp;</span> zero.Length()</code></pre>
+<pre class="wbm-output">length of a: 5
+length of zero: 0</pre>
+</figure>
+<h4 id="cls-vec2-length--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> · <a class="wbm-xref" href="#cls-vec2-dot" data-anchor="cls-vec2-dot">Vec2.Dot</a> · <a class="wbm-xref" href="#cls-vec2-normalized" data-anchor="cls-vec2-normalized">Vec2.Normalized</a> · <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec2-normalized">
+<h3 id="cls-vec2-normalized">Vec2.Normalized</h3>
+<pre class="wbm-syntax"><var>a</var>.Normalized()</pre>
+<p>Returns a vector that points in the same direction as <em>a</em> and has the length 1.</p>
+<h4 id="cls-vec2-normalized--returns">Returns</h4>
+<p>A <code>Vec2</code>. The zero vector has no direction, so <code>Normalized</code> returns the zero vector (0, 0) for it.</p>
+<h4 id="cls-vec2-normalized--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec2-normalized--remarks">Remarks</h4>
+<ul>
+<li><em>a</em> itself does not change. Assign the result to a variable to keep it.</li>
+<li>Normalizing a vector that is already of length 1 gives the same vector again.</li>
+</ul>
+<h4 id="cls-vec2-normalized--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Normalized keeps the direction and sets the length to 1</span>
+<span class="hl-kw">Dim</span> up <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">0</span>, <span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> unit <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> up.Normalized()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;unit: &quot;</span> <span class="hl-op">&amp;</span> unit.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> unit.Y
+<span class="hl-kw">Dim</span> still <span class="hl-kw">As</span> Vec2
+<span class="hl-kw">Dim</span> same <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> still.Normalized()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;zero stays zero: &quot;</span> <span class="hl-op">&amp;</span> same.Length()</code></pre>
+<pre class="wbm-output">unit: 0, 1
+zero stays zero: 0</pre>
+</figure>
+<h4 id="cls-vec2-normalized--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> · <a class="wbm-xref" href="#cls-vec2-length" data-anchor="cls-vec2-length">Vec2.Length</a> · <a class="wbm-xref" href="#cls-vec3-normalized" data-anchor="cls-vec3-normalized">Vec3.Normalized</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec2-x">
+<h3 id="cls-vec2-x">Vec2.X</h3>
+<pre class="wbm-syntax"><var>a</var>.X</pre>
+<p>The horizontal part of the vector, a <code>Double</code>. It is a field, so a program reads it and writes it like a variable.</p>
+<h4 id="cls-vec2-x--remarks">Remarks</h4>
+<ul>
+<li>Assigning to <code>X</code> changes only the one part. <code>Y</code> keeps its value.</li>
+</ul>
+<h4 id="cls-vec2-x--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' X is a field: a program reads it and writes it</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
+a.X <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a is now &quot;</span> <span class="hl-op">&amp;</span> a.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> a.Y</code></pre>
+<pre class="wbm-output">a is now 7, 4</pre>
+</figure>
+<h4 id="cls-vec2-x--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> · <a class="wbm-xref" href="#cls-vec2-y" data-anchor="cls-vec2-y">Vec2.Y</a> · <a class="wbm-xref" href="#cls-vec2-new" data-anchor="cls-vec2-new">Vec2.New</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec2-y">
+<h3 id="cls-vec2-y">Vec2.Y</h3>
+<pre class="wbm-syntax"><var>a</var>.Y</pre>
+<p>The vertical part of the vector, a <code>Double</code>. Like <code>X</code>, it is a field that can be read and written.</p>
+<h4 id="cls-vec2-y--remarks">Remarks</h4>
+<ul>
+<li>Assigning to <code>Y</code> changes only the one part. <code>X</code> keeps its value.</li>
+</ul>
+<h4 id="cls-vec2-y--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Y is a field too; the vector's X part and Y part are read separately</span>
+<span class="hl-kw">Dim</span> velocity <span class="hl-kw">As</span> Vec2 <span class="hl-op">=</span> Vec2(<span class="hl-num">2</span>, <span class="hl-op">-</span><span class="hl-num">1</span>)
+velocity.Y <span class="hl-op">=</span> velocity.Y <span class="hl-op">-</span> <span class="hl-num">9</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;velocity: &quot;</span> <span class="hl-op">&amp;</span> velocity.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> velocity.Y</code></pre>
+<pre class="wbm-output">velocity: 2, -10</pre>
+</figure>
+<h4 id="cls-vec2-y--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> · <a class="wbm-xref" href="#cls-vec2-x" data-anchor="cls-vec2-x">Vec2.X</a> · <a class="wbm-xref" href="#cls-vec2-new" data-anchor="cls-vec2-new">Vec2.New</a></p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec3">
+<h2 id="cls-vec3">Vec3</h2>
+<p><em>Type</em></p>
+<pre class="wbm-syntax">Vec3(<var>x</var>, <var>y</var>, <var>z</var>)</pre>
+<p>A three-dimensional vector: a value with an <code>X</code> part, a <code>Y</code> part and a <code>Z</code> part. It works like <a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> and holds
+positions and directions in three dimensions. <code>Vec3</code> is a public type of the prelude, and a program uses it without an
+import. It is a <code>TYPE</code>, so assigning one vector to another copies all three parts.</p>
+<p>A variable declared without a value holds (0, 0, 0). Create a vector with its constructor, as in <code>Vec3(1, 2, 3)</code>.</p>
+<p>The operators of <code>Vec3</code> are:</p>
+<ul>
+<li><code>a + b</code> and <code>a - b</code> add and subtract two vectors part by part.</li>
+<li><code>-a</code> gives the vector with all three parts negated.</li>
+<li><code>a * s</code> and <code>s * a</code> multiply all parts by the number <em>s</em>.</li>
+<li><code>a / s</code> divides all parts by the number <em>s</em>. Dividing by 0 gives <code>Inf</code> and raises no error.</li>
+<li><code>a = b</code> is <code>True</code> when all three parts are equal, and <code>a &lt;&gt; b</code> is <code>True</code> when at least one part differs.</li>
+<li><code>a += b</code>, <code>a -= b</code>, <code>a *= s</code> and <code>a /= s</code> update the variable in place.</li>
+</ul>
+<h4 id="cls-vec3--remarks">Remarks</h4>
+<ul>
+<li>The product of two vectors is not defined with <code>*</code>, and the compiler reports WB2102. Use <a class="wbm-xref" href="#cls-vec3-dot" data-anchor="cls-vec3-dot">Vec3.Dot</a> for the dot
+product and <a class="wbm-xref" href="#cls-vec3-cross" data-anchor="cls-vec3-cross">Vec3.Cross</a> for the cross product.</li>
+<li>The <code>=</code> operator decides the comparison in the lists of the library, as for <a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a>. <a class="wbm-xref" href="#cls-list-contains" data-anchor="cls-list-contains">List.Contains</a> and
+<a class="wbm-xref" href="#cls-list-indexof" data-anchor="cls-list-indexof">List.IndexOf</a> find a <code>Vec3</code> by its value.</li>
+<li>The members are methods and fields: <a class="wbm-xref" href="#cls-vec3-cross" data-anchor="cls-vec3-cross">Vec3.Cross</a>, <a class="wbm-xref" href="#cls-vec3-dot" data-anchor="cls-vec3-dot">Vec3.Dot</a>, <a class="wbm-xref" href="#cls-vec3-length" data-anchor="cls-vec3-length">Vec3.Length</a> and <a class="wbm-xref" href="#cls-vec3-normalized" data-anchor="cls-vec3-normalized">Vec3.Normalized</a> are methods
+that take parentheses, and <code>X</code>, <code>Y</code> and <code>Z</code> are fields.</li>
+<li>The chapter <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> shows how a program defines operators for its own types.</li>
+</ul>
+<h4 id="cls-vec3--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two vectors in three dimensions: cross product, dot product and scaled sum</span>
+<span class="hl-kw">Dim</span> i3 <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">3</span>)
+<span class="hl-kw">Dim</span> j3 <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">4</span>, <span class="hl-num">5</span>, <span class="hl-num">6</span>)
+<span class="hl-kw">Dim</span> k3 <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> i3.Cross(j3)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cross: &quot;</span> <span class="hl-op">&amp;</span> k3.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> k3.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> k3.Z
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;dot: &quot;</span> <span class="hl-op">&amp;</span> i3.Dot(j3)
+<span class="hl-kw">Dim</span> sum <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> (i3 <span class="hl-op">+</span> j3) <span class="hl-op">*</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sum doubled: &quot;</span> <span class="hl-op">&amp;</span> sum.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> sum.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> sum.Z</code></pre>
+<pre class="wbm-output">cross: -3, 6, -3
+dot: 32
+sum doubled: 10, 14, 18</pre>
+</figure>
+<h4 id="cls-vec3--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> · <a class="wbm-xref" href="#user-types" data-anchor="user-types">user-types</a> · <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> · <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a></p>
+<section class="wbm-entry" data-anchor="cls-vec3-new">
+<h3 id="cls-vec3-new">Vec3.New</h3>
+<pre class="wbm-syntax">Vec3(<var>x</var>, <var>y</var>, <var>z</var>)</pre>
+<p>The constructor. It creates a vector with the parts <code>X</code>, <code>Y</code> and <code>Z</code> set to <em>x</em>, <em>y</em> and <em>z</em>.</p>
+<h4 id="cls-vec3-new--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the <code>X</code> part, a <code>Double</code>.</li>
+<li><em>y</em> — the <code>Y</code> part, a <code>Double</code>.</li>
+<li><em>z</em> — the <code>Z</code> part, a <code>Double</code>.</li>
+</ul>
+<h4 id="cls-vec3-new--returns">Returns</h4>
+<p>The new <code>Vec3</code>.</p>
+<h4 id="cls-vec3-new--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec3-new--remarks">Remarks</h4>
+<ul>
+<li>Every argument is converted to <code>Double</code>, so an <code>Integer</code> argument gives the same vector as the decimal number.</li>
+<li>Give the parameters of your own constructors names that differ from the field names, as the warning in <a class="wbm-xref" href="#cls-vec2" data-anchor="cls-vec2">Vec2</a>
+explains.</li>
+</ul>
+<h4 id="cls-vec3-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The constructor sets the three parts in order</span>
+<span class="hl-kw">Dim</span> gravity <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">0</span>, <span class="hl-op">-</span><span class="hl-num">9.5</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;gravity: &quot;</span> <span class="hl-op">&amp;</span> gravity.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> gravity.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> gravity.Z</code></pre>
+<pre class="wbm-output">gravity: 0, -9.5, 0</pre>
+</figure>
+<h4 id="cls-vec3-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-x" data-anchor="cls-vec3-x">Vec3.X</a> · <a class="wbm-xref" href="#cls-vec2-new" data-anchor="cls-vec2-new">Vec2.New</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec3-cross">
+<h3 id="cls-vec3-cross">Vec3.Cross</h3>
+<pre class="wbm-syntax"><var>a</var>.Cross(<var>b</var>)</pre>
+<p>Returns the cross product of <em>a</em> and <em>b</em>: a vector that is at a right angle to both of them.</p>
+<h4 id="cls-vec3-cross--parameters">Parameters</h4>
+<ul>
+<li><em>b</em> — the other <code>Vec3</code>.</li>
+</ul>
+<h4 id="cls-vec3-cross--returns">Returns</h4>
+<p>A <code>Vec3</code>. Its parts are <em>a</em>.Y × <em>b</em>.Z − <em>a</em>.Z × <em>b</em>.Y, <em>a</em>.Z × <em>b</em>.X − <em>a</em>.X × <em>b</em>.Z and <em>a</em>.X × <em>b</em>.Y − <em>a</em>.Y × <em>b</em>.X.</p>
+<h4 id="cls-vec3-cross--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec3-cross--remarks">Remarks</h4>
+<ul>
+<li>The result is at a right angle to both <em>a</em> and <em>b</em>. The cross product of two parallel vectors, or of a vector with
+itself, is the zero vector.</li>
+<li>Swapping the operands changes the sign of the result: <code>b.Cross(a)</code> is the negative of <code>a.Cross(b)</code>.</li>
+<li>The length of the cross product is the area of the parallelogram that <em>a</em> and <em>b</em> span.</li>
+</ul>
+<h4 id="cls-vec3-cross--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The cross product of the X axis and the Y axis is the Z axis</span>
+<span class="hl-kw">Dim</span> xAxis <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">1</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> yAxis <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">0</span>, <span class="hl-num">1</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> zAxis <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> xAxis.Cross(yAxis)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x cross y: &quot;</span> <span class="hl-op">&amp;</span> zAxis.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> zAxis.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> zAxis.Z
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;y cross x: &quot;</span> <span class="hl-op">&amp;</span> yAxis.Cross(xAxis).Z</code></pre>
+<pre class="wbm-output">x cross y: 0, 0, 1
+y cross x: -1</pre>
+</figure>
+<h4 id="cls-vec3-cross--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-dot" data-anchor="cls-vec3-dot">Vec3.Dot</a> · <a class="wbm-xref" href="#cls-vec3-length" data-anchor="cls-vec3-length">Vec3.Length</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec3-dot">
+<h3 id="cls-vec3-dot">Vec3.Dot</h3>
+<pre class="wbm-syntax"><var>a</var>.Dot(<var>b</var>)</pre>
+<p>Returns the dot product of the vectors <em>a</em> and <em>b</em>: the sum of the products of their <code>X</code>, <code>Y</code> and <code>Z</code> parts.</p>
+<h4 id="cls-vec3-dot--parameters">Parameters</h4>
+<ul>
+<li><em>b</em> — the other <code>Vec3</code>.</li>
+</ul>
+<h4 id="cls-vec3-dot--returns">Returns</h4>
+<p>A <code>Double</code>. Two vectors at a right angle have the dot product 0. A vector's dot product with itself is the square of its
+length.</p>
+<h4 id="cls-vec3-dot--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec3-dot--remarks">Remarks</h4>
+<ul>
+<li><code>a.Dot(a)</code> gives the square of <a class="wbm-xref" href="#cls-vec3-length" data-anchor="cls-vec3-length">Vec3.Length</a>, without the square root.</li>
+<li>The result is a number. Use it to measure how far two directions agree.</li>
+</ul>
+<h4 id="cls-vec3-dot--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The dot product of a vector with itself is its squared length</span>
+<span class="hl-kw">Dim</span> w <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">2</span>, <span class="hl-num">3</span>, <span class="hl-num">6</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;w dot w: &quot;</span> <span class="hl-op">&amp;</span> w.Dot(w)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length of w: &quot;</span> <span class="hl-op">&amp;</span> w.Length()</code></pre>
+<pre class="wbm-output">w dot w: 49
+length of w: 7</pre>
+</figure>
+<h4 id="cls-vec3-dot--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec2-dot" data-anchor="cls-vec2-dot">Vec2.Dot</a> · <a class="wbm-xref" href="#cls-vec3-cross" data-anchor="cls-vec3-cross">Vec3.Cross</a> · <a class="wbm-xref" href="#cls-vec3-length" data-anchor="cls-vec3-length">Vec3.Length</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec3-length">
+<h3 id="cls-vec3-length">Vec3.Length</h3>
+<pre class="wbm-syntax"><var>a</var>.Length()</pre>
+<p>Returns the length of the vector: the square root of the sum of the squares of its three parts.</p>
+<h4 id="cls-vec3-length--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="cls-vec3-length--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec3-length--remarks">Remarks</h4>
+<ul>
+<li>A vector of length 0 has the length 0.</li>
+<li><a class="wbm-xref" href="#cls-vec3-normalized" data-anchor="cls-vec3-normalized">Vec3.Normalized</a> gives a vector of length 1 with the same direction.</li>
+</ul>
+<h4 id="cls-vec3-length--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The length of (2, 3, 6) is 7, because 2 × 2 + 3 × 3 + 6 × 6 is 49</span>
+<span class="hl-kw">Dim</span> w <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">2</span>, <span class="hl-num">3</span>, <span class="hl-num">6</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> w.Length()</code></pre>
+<pre class="wbm-output">length: 7</pre>
+</figure>
+<h4 id="cls-vec3-length--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-dot" data-anchor="cls-vec3-dot">Vec3.Dot</a> · <a class="wbm-xref" href="#cls-vec3-normalized" data-anchor="cls-vec3-normalized">Vec3.Normalized</a> · <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec3-normalized">
+<h3 id="cls-vec3-normalized">Vec3.Normalized</h3>
+<pre class="wbm-syntax"><var>a</var>.Normalized()</pre>
+<p>Returns a vector that points in the same direction as <em>a</em> and has the length 1.</p>
+<h4 id="cls-vec3-normalized--returns">Returns</h4>
+<p>A <code>Vec3</code>. The zero vector has no direction, so <code>Normalized</code> returns the zero vector (0, 0, 0) for it.</p>
+<h4 id="cls-vec3-normalized--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-vec3-normalized--remarks">Remarks</h4>
+<ul>
+<li><em>a</em> itself does not change. Assign the result to a variable to keep it.</li>
+<li><a class="wbm-xref" href="#cls-vec3-length" data-anchor="cls-vec3-length">Vec3.Length</a> of the result is 1, apart from rounding of the parts.</li>
+</ul>
+<h4 id="cls-vec3-normalized--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Normalized turns (0, 0, 5) into the unit vector on the Z axis</span>
+<span class="hl-kw">Dim</span> up <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> unit <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> up.Normalized()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;unit: &quot;</span> <span class="hl-op">&amp;</span> unit.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> unit.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> unit.Z</code></pre>
+<pre class="wbm-output">unit: 0, 0, 1</pre>
+</figure>
+<h4 id="cls-vec3-normalized--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-length" data-anchor="cls-vec3-length">Vec3.Length</a> · <a class="wbm-xref" href="#cls-vec2-normalized" data-anchor="cls-vec2-normalized">Vec2.Normalized</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec3-x">
+<h3 id="cls-vec3-x">Vec3.X</h3>
+<pre class="wbm-syntax"><var>a</var>.X</pre>
+<p>The first part of the vector, a <code>Double</code>. It is a field, so a program reads it and writes it like a variable.</p>
+<h4 id="cls-vec3-x--remarks">Remarks</h4>
+<ul>
+<li>Assigning to <code>X</code> changes only that part.</li>
+</ul>
+<h4 id="cls-vec3-x--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' X is a field; changing it leaves Y and Z as they were</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">3</span>)
+a.X <span class="hl-op">=</span> <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a is now &quot;</span> <span class="hl-op">&amp;</span> a.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> a.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> a.Z</code></pre>
+<pre class="wbm-output">a is now 10, 2, 3</pre>
+</figure>
+<h4 id="cls-vec3-x--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-y" data-anchor="cls-vec3-y">Vec3.Y</a> · <a class="wbm-xref" href="#cls-vec3-z" data-anchor="cls-vec3-z">Vec3.Z</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec3-y">
+<h3 id="cls-vec3-y">Vec3.Y</h3>
+<pre class="wbm-syntax"><var>a</var>.Y</pre>
+<p>The second part of the vector, a <code>Double</code>. Like <code>X</code> and <code>Z</code>, it is a field that can be read and written.</p>
+<h4 id="cls-vec3-y--remarks">Remarks</h4>
+<ul>
+<li>Assigning to <code>Y</code> changes only that part.</li>
+</ul>
+<h4 id="cls-vec3-y--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Y is the second part; reading it does not change the vector</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">1</span>, <span class="hl-num">2</span>, <span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Y of a: &quot;</span> <span class="hl-op">&amp;</span> a.Y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a unchanged: &quot;</span> <span class="hl-op">&amp;</span> a.X <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> a.Y <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> a.Z</code></pre>
+<pre class="wbm-output">Y of a: 2
+a unchanged: 1, 2, 3</pre>
+</figure>
+<h4 id="cls-vec3-y--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-x" data-anchor="cls-vec3-x">Vec3.X</a> · <a class="wbm-xref" href="#cls-vec3-z" data-anchor="cls-vec3-z">Vec3.Z</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-vec3-z">
+<h3 id="cls-vec3-z">Vec3.Z</h3>
+<pre class="wbm-syntax"><var>a</var>.Z</pre>
+<p>The third part of the vector, a <code>Double</code>. It is a field, so a program reads it and writes it like a variable.</p>
+<h4 id="cls-vec3-z--remarks">Remarks</h4>
+<ul>
+<li>Assigning to <code>Z</code> changes only that part.</li>
+<li>The <code>Z</code> part is the height in a three-dimensional game, when <code>X</code> and <code>Y</code> describe the ground.</li>
+</ul>
+<h4 id="cls-vec3-z--example">Example</h4>
+<figure class="wbm-example" data-example="reference-v-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example V.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A fall: each step lowers the Z part of a position</span>
+<span class="hl-kw">Dim</span> position <span class="hl-kw">As</span> Vec3 <span class="hl-op">=</span> Vec3(<span class="hl-num">4</span>, <span class="hl-num">5</span>, <span class="hl-num">10</span>)
+<span class="hl-kw">Dim</span> pass <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> pass <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    position.Z <span class="hl-op">=</span> position.Z <span class="hl-op">-</span> <span class="hl-num">4</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;height after three steps: &quot;</span> <span class="hl-op">&amp;</span> position.Z</code></pre>
+<pre class="wbm-output">height after three steps: -2</pre>
+</figure>
+<h4 id="cls-vec3-z--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-vec3" data-anchor="cls-vec3">Vec3</a> · <a class="wbm-xref" href="#cls-vec3-x" data-anchor="cls-vec3-x">Vec3.X</a> · <a class="wbm-xref" href="#cls-vec3-y" data-anchor="cls-vec3-y">Vec3.Y</a></p>
+</section>
+</section>
+</article>

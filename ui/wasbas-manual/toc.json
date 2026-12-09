@@ -5732,6 +5732,100 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-v",
+          "label": "Reference V",
+          "title": "Val to Vec3",
+          "summary": "The builtin Val and the prelude types Vec2 and Vec3, with their members, operators and examples.",
+          "file": "chapters/reference-v.html",
+          "sections": [
+            {
+              "id": "ref-val",
+              "title": "Val",
+              "level": 2
+            },
+            {
+              "id": "cls-vec2",
+              "title": "Vec2",
+              "level": 2
+            },
+            {
+              "id": "cls-vec2-new",
+              "title": "Vec2.New",
+              "level": 3
+            },
+            {
+              "id": "cls-vec2-dot",
+              "title": "Vec2.Dot",
+              "level": 3
+            },
+            {
+              "id": "cls-vec2-length",
+              "title": "Vec2.Length",
+              "level": 3
+            },
+            {
+              "id": "cls-vec2-normalized",
+              "title": "Vec2.Normalized",
+              "level": 3
+            },
+            {
+              "id": "cls-vec2-x",
+              "title": "Vec2.X",
+              "level": 3
+            },
+            {
+              "id": "cls-vec2-y",
+              "title": "Vec2.Y",
+              "level": 3
+            },
+            {
+              "id": "cls-vec3",
+              "title": "Vec3",
+              "level": 2
+            },
+            {
+              "id": "cls-vec3-new",
+              "title": "Vec3.New",
+              "level": 3
+            },
+            {
+              "id": "cls-vec3-cross",
+              "title": "Vec3.Cross",
+              "level": 3
+            },
+            {
+              "id": "cls-vec3-dot",
+              "title": "Vec3.Dot",
+              "level": 3
+            },
+            {
+              "id": "cls-vec3-length",
+              "title": "Vec3.Length",
+              "level": 3
+            },
+            {
+              "id": "cls-vec3-normalized",
+              "title": "Vec3.Normalized",
+              "level": 3
+            },
+            {
+              "id": "cls-vec3-x",
+              "title": "Vec3.X",
+              "level": 3
+            },
+            {
+              "id": "cls-vec3-y",
+              "title": "Vec3.Y",
+              "level": 3
+            },
+            {
+              "id": "cls-vec3-z",
+              "title": "Vec3.Z",
+              "level": 3
+            }
+          ]
         }
       ]
     },

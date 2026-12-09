@@ -315,7 +315,7 @@ digit up to 2^53, and a <code>Boolean</code> becomes -1 for <code>True</code> an
 <li><code>/</code> always gives a <code>Double</code>, or a <code>Single</code> when both sides are <code>Single</code>, so <code>CDbl</code> is rarely needed before a division.
 Use it to store a whole number or a <code>Single</code> as a <code>Double</code> when the value must keep the <code>Double</code> type.</li>
 <li>A <code>Single</code> converted with <code>CDbl</code> keeps the rounding it had when it was a <code>Single</code>. See <a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a>.</li>
-<li>No function converts a <code>String</code>. Use Val to read a number from text.</li>
+<li>No function converts a <code>String</code>. Use <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to read a number from text.</li>
 </ul>
 <h4 id="ref-cdbl--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-8" data-mode="run">
@@ -328,7 +328,7 @@ Use it to store a whole number or a <code>Single</code> as a <code>Double</code>
 CDbl(True) = -1</pre>
 </figure>
 <h4 id="ref-cdbl--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> · Val · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+<p><a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a> · <a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-chr">
 <h2 id="ref-chr">Chr</h2>
@@ -1032,7 +1032,7 @@ CDbl(CSng(0.1)) = 0.1 is False</pre>
 <h4 id="ref-ctype--errors">Errors</h4>
 <ul>
 <li>Compile error WB2132 when the conversion is not allowed, for example from a <code>String</code> to an <code>Integer</code>. Use
-Val to read a number from text.</li>
+<a class="wbm-xref" href="#ref-val" data-anchor="ref-val">Val</a> to read a number from text.</li>
 <li>Runtime error rt13 (Type mismatch) when <em>type</em> is a class and the object is not of that class.</li>
 </ul>
 <h4 id="ref-ctype--remarks">Remarks</h4>

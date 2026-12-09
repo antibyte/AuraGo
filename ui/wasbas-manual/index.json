@@ -9157,6 +9157,386 @@
       "chapter": "reference-u",
       "title": "See also"
     },
+    "reference-v": {
+      "chapter": "reference-v",
+      "title": "Val to Vec3"
+    },
+    "ref-val": {
+      "chapter": "reference-v",
+      "title": "Val"
+    },
+    "ref-val--parameters": {
+      "chapter": "reference-v",
+      "title": "Parameters"
+    },
+    "ref-val--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "ref-val--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "ref-val--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "ref-val--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "ref-val--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec2": {
+      "chapter": "reference-v",
+      "title": "Vec2"
+    },
+    "cls-vec2--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec2--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec2--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec2-new": {
+      "chapter": "reference-v",
+      "title": "Vec2.New"
+    },
+    "cls-vec2-new--parameters": {
+      "chapter": "reference-v",
+      "title": "Parameters"
+    },
+    "cls-vec2-new--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec2-new--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec2-new--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec2-new--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec2-new--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec2-dot": {
+      "chapter": "reference-v",
+      "title": "Vec2.Dot"
+    },
+    "cls-vec2-dot--parameters": {
+      "chapter": "reference-v",
+      "title": "Parameters"
+    },
+    "cls-vec2-dot--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec2-dot--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec2-dot--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec2-dot--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec2-dot--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec2-length": {
+      "chapter": "reference-v",
+      "title": "Vec2.Length"
+    },
+    "cls-vec2-length--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec2-length--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec2-length--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec2-length--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec2-length--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec2-normalized": {
+      "chapter": "reference-v",
+      "title": "Vec2.Normalized"
+    },
+    "cls-vec2-normalized--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec2-normalized--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec2-normalized--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec2-normalized--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec2-normalized--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec2-x": {
+      "chapter": "reference-v",
+      "title": "Vec2.X"
+    },
+    "cls-vec2-x--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec2-x--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec2-x--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec2-y": {
+      "chapter": "reference-v",
+      "title": "Vec2.Y"
+    },
+    "cls-vec2-y--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec2-y--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec2-y--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3": {
+      "chapter": "reference-v",
+      "title": "Vec3"
+    },
+    "cls-vec3--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3-new": {
+      "chapter": "reference-v",
+      "title": "Vec3.New"
+    },
+    "cls-vec3-new--parameters": {
+      "chapter": "reference-v",
+      "title": "Parameters"
+    },
+    "cls-vec3-new--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec3-new--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec3-new--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3-new--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3-new--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3-cross": {
+      "chapter": "reference-v",
+      "title": "Vec3.Cross"
+    },
+    "cls-vec3-cross--parameters": {
+      "chapter": "reference-v",
+      "title": "Parameters"
+    },
+    "cls-vec3-cross--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec3-cross--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec3-cross--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3-cross--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3-cross--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3-dot": {
+      "chapter": "reference-v",
+      "title": "Vec3.Dot"
+    },
+    "cls-vec3-dot--parameters": {
+      "chapter": "reference-v",
+      "title": "Parameters"
+    },
+    "cls-vec3-dot--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec3-dot--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec3-dot--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3-dot--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3-dot--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3-length": {
+      "chapter": "reference-v",
+      "title": "Vec3.Length"
+    },
+    "cls-vec3-length--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec3-length--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec3-length--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3-length--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3-length--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3-normalized": {
+      "chapter": "reference-v",
+      "title": "Vec3.Normalized"
+    },
+    "cls-vec3-normalized--returns": {
+      "chapter": "reference-v",
+      "title": "Returns"
+    },
+    "cls-vec3-normalized--errors": {
+      "chapter": "reference-v",
+      "title": "Errors"
+    },
+    "cls-vec3-normalized--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3-normalized--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3-normalized--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3-x": {
+      "chapter": "reference-v",
+      "title": "Vec3.X"
+    },
+    "cls-vec3-x--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3-x--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3-x--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3-y": {
+      "chapter": "reference-v",
+      "title": "Vec3.Y"
+    },
+    "cls-vec3-y--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3-y--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3-y--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
+    "cls-vec3-z": {
+      "chapter": "reference-v",
+      "title": "Vec3.Z"
+    },
+    "cls-vec3-z--remarks": {
+      "chapter": "reference-v",
+      "title": "Remarks"
+    },
+    "cls-vec3-z--example": {
+      "chapter": "reference-v",
+      "title": "Example"
+    },
+    "cls-vec3-z--see-also": {
+      "chapter": "reference-v",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -9445,6 +9825,23 @@
     "ucase": "ref-ucase",
     "ucase$": "ref-ucase",
     "until": "ref-until",
+    "val": "ref-val",
+    "vec2": "cls-vec2",
+    "vec2.dot": "cls-vec2-dot",
+    "vec2.length": "cls-vec2-length",
+    "vec2.new": "cls-vec2-new",
+    "vec2.normalized": "cls-vec2-normalized",
+    "vec2.x": "cls-vec2-x",
+    "vec2.y": "cls-vec2-y",
+    "vec3": "cls-vec3",
+    "vec3.cross": "cls-vec3-cross",
+    "vec3.dot": "cls-vec3-dot",
+    "vec3.length": "cls-vec3-length",
+    "vec3.new": "cls-vec3-new",
+    "vec3.normalized": "cls-vec3-normalized",
+    "vec3.x": "cls-vec3-x",
+    "vec3.y": "cls-vec3-y",
+    "vec3.z": "cls-vec3-z",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

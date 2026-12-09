@@ -8722,6 +8722,150 @@
       "words": "at least once has one writing both compile error wb1016 same as not choose form reads more naturally chapter loops explains are two words used wend"
     },
     {
+      "id": "reference-v",
+      "chapter": "reference-v",
+      "kind": "chapter",
+      "title": "Val to Vec3",
+      "text": "The builtin Val and the prelude types Vec2 and Vec3, with their members, operators and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-val",
+      "chapter": "reference-v",
+      "kind": "ref",
+      "title": "Val",
+      "text": "Reads the number at the start of s and returns it as a Double. Reading stops at the first character that cannot belong to the number. When s does not start with a number, the result is 0. s — the text to read. A Double. None. Val never raises an error. A number that is too large for a Double reads…",
+      "words": "inf leading spaces are skipped so 12 may sign or have decimal point bare such exponent follows digits letter e d optional 2e 2 02 1 5d3 1500 prefixes h hexadecimal o octal b binary well in either case hff both 255 b101 5 prefixed limited 32 bits hffffffff 4294967295 invalid h1g 3 25xyz 25 because prefix no only check rest holds whole cint turns into integer str reverse function writes chr asc strings"
+    },
+    {
+      "id": "cls-vec2",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec2",
+      "text": "Type A two-dimensional vector: a value with an X part and a Y part. Vectors hold positions, speeds and directions in a game. Vec2 is a public type of the prelude, so a program uses it without an import. It is a TYPE, as described in the chapter user-types, so a Vec2 is a value: assigning one to ano…",
+      "words": "another copies both parts variable declared holds 0 create its constructor 3 4 are double values integer argument converted operators b add subtract by gives negated s multiply number divides dividing inf raises no error true when equal at least differs update place cannot be multiplied product not defined compiler reports wb2102 use dot for instead operator decides comparison lists library list contains indexof remove find members length normalized methods call them parentheses after name read written fields enums describes how defines own names case sensitive parameter named sub new would hide field assignment set give parameters your constructors other such px py me vec3 collections"
+    },
+    {
+      "id": "cls-vec2-new",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec2.New",
+      "text": "The constructor. It creates a vector with the part X equal to x and the part Y equal to y. x — the X part, a Double. y — the Y part, a Double. The new Vec2. None. Write the constructor as Vec2(3, 4). The result can be assigned, passed to a procedure, or added to a list. Every argument is converted…",
+      "words": "so 0 are same"
+    },
+    {
+      "id": "cls-vec2-dot",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec2.Dot",
+      "text": "Returns the dot product of the vectors a and b: the product of their X parts plus the product of their Y parts. b — the other Vec2. A Double. Two vectors at a right angle have the dot product 0. A vector's dot product with itself is the square of its length. None. The result is a number, not a vect…",
+      "words": "use it to measure how much directions agree gives without root vec3"
+    },
+    {
+      "id": "cls-vec2-length",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec2.Length",
+      "text": "Returns the length of the vector: the square root of the sum of the squares of its parts. A Double. None. A vector of length 0 has the length 0. To get a vector of length 1 with the same direction, use Vec2.Normalized. Vec2 · Vec2.Dot · Vec2.Normalized · Sqr",
+      "words": ""
+    },
+    {
+      "id": "cls-vec2-normalized",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec2.Normalized",
+      "text": "Returns a vector that points in the same direction as a and has the length 1. A Vec2. The zero vector has no direction, so Normalized returns the zero vector (0, 0) for it. None. a itself does not change. Assign the result to a variable to keep it. Normalizing a vector that is already of length 1 g…",
+      "words": "gives again vec3"
+    },
+    {
+      "id": "cls-vec2-x",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec2.X",
+      "text": "The horizontal part of the vector, a Double. It is a field, so a program reads it and writes it like a variable. Assigning to X changes only the one part. Y keeps its value. Vec2 · Vec2.Y · Vec2.New",
+      "words": ""
+    },
+    {
+      "id": "cls-vec2-y",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec2.Y",
+      "text": "The vertical part of the vector, a Double. Like X, it is a field that can be read and written. Assigning to Y changes only the one part. X keeps its value. Vec2 · Vec2.X · Vec2.New",
+      "words": ""
+    },
+    {
+      "id": "cls-vec3",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3",
+      "text": "Type A three-dimensional vector: a value with an X part, a Y part and a Z part. It works like Vec2 and holds positions and directions in three dimensions. Vec3 is a public type of the prelude, and a program uses it without an import. It is a TYPE, so assigning one vector to another copies all three…",
+      "words": "parts variable declared 0 create its constructor as 1 2 3 operators are b add subtract two vectors by gives negated s multiply number divides dividing inf raises no error true when equal at least differs update place product not defined compiler reports wb2102 use dot for cross operator decides comparison lists library list contains indexof find members methods fields length normalized that take parentheses chapter enums shows how defines own types user collections"
+    },
+    {
+      "id": "cls-vec3-new",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3.New",
+      "text": "The constructor. It creates a vector with the parts X, Y and Z set to x, y and z. x — the X part, a Double. y — the Y part, a Double. z — the Z part, a Double. The new Vec3. None. Every argument is converted to Double, so an Integer argument gives the same vector as the decimal number. Give the par…",
+      "words": "parameters of your own constructors names that differ from field warning in vec2 explains"
+    },
+    {
+      "id": "cls-vec3-cross",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3.Cross",
+      "text": "Returns the cross product of a and b: a vector that is at a right angle to both of them. b — the other Vec3. A Vec3. Its parts are a.Y × b.Z − a.Z × b.Y, a.Z × b.X − a.X × b.Z and a.X × b.Y − a.Y × b.X. None. The result is at a right angle to both a and b. The cross product of two parallel vectors,…",
+      "words": "or with itself zero swapping operands changes sign negative length area parallelogram span dot"
+    },
+    {
+      "id": "cls-vec3-dot",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3.Dot",
+      "text": "Returns the dot product of the vectors a and b: the sum of the products of their X, Y and Z parts. b — the other Vec3. A Double. Two vectors at a right angle have the dot product 0. A vector's dot product with itself is the square of its length. None. a.Dot(a) gives the square of Vec3.Length, witho…",
+      "words": "without root result number use it to measure how far directions agree vec2 cross"
+    },
+    {
+      "id": "cls-vec3-length",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3.Length",
+      "text": "Returns the length of the vector: the square root of the sum of the squares of its three parts. A Double. None. A vector of length 0 has the length 0. Vec3.Normalized gives a vector of length 1 with the same direction. Vec3 · Vec3.Dot · Vec3.Normalized · Sqr",
+      "words": ""
+    },
+    {
+      "id": "cls-vec3-normalized",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3.Normalized",
+      "text": "Returns a vector that points in the same direction as a and has the length 1. A Vec3. The zero vector has no direction, so Normalized returns the zero vector (0, 0, 0) for it. None. a itself does not change. Assign the result to a variable to keep it. Vec3.Length of the result is 1, apart from roun…",
+      "words": "rounding parts vec2"
+    },
+    {
+      "id": "cls-vec3-x",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3.X",
+      "text": "The first part of the vector, a Double. It is a field, so a program reads it and writes it like a variable. Assigning to X changes only that part. Vec3 · Vec3.Y · Vec3.Z",
+      "words": ""
+    },
+    {
+      "id": "cls-vec3-y",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3.Y",
+      "text": "The second part of the vector, a Double. Like X and Z, it is a field that can be read and written. Assigning to Y changes only that part. Vec3 · Vec3.X · Vec3.Z",
+      "words": ""
+    },
+    {
+      "id": "cls-vec3-z",
+      "chapter": "reference-v",
+      "kind": "cls",
+      "title": "Vec3.Z",
+      "text": "The third part of the vector, a Double. It is a field, so a program reads it and writes it like a variable. Assigning to Z changes only that part. The Z part is the height in a three-dimensional game, when X and Y describe the ground. Vec3 · Vec3.X · Vec3.Y",
+      "words": ""
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

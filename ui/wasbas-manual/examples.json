@@ -22230,6 +22230,380 @@
       "image": ""
     },
     {
+      "id": "reference-v-1",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 42,
+      "title": "Example V.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Val reads the number at the start of a string and gives 0 when there is none\nPrint \"42 + 1 = \" & (Val(\"42\") + 1)\nPrint \"3.5 meters reads as \" & Val(\"3.5 meters\")\nPrint \"abc reads as \" & Val(\"abc\")\nPrint \"&HFF reads as \" & Val(\"&HFF\")\nPrint \"2E-2 reads as \" & Val(\"2E-2\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "42 + 1 = 43\n3.5 meters reads as 3.5\nabc reads as 0\n&HFF reads as 255\n2E-2 reads as 0.02\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-2",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 99,
+      "title": "Example V.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two vectors: add them, scale them, and measure them\nDim a As Vec2 = Vec2(3, 4)\nDim b As Vec2 = Vec2(1, -2)\nDim total As Vec2 = a + b\nDim scaled As Vec2 = a * 2\nPrint \"sum: \" & total.X & \", \" & total.Y\nPrint \"twice a: \" & scaled.X & \", \" & scaled.Y\nPrint \"length of a: \" & a.Length()\nPrint \"a dot b: \" & a.Dot(b)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "sum: 4, 2\ntwice a: 6, 8\nlength of a: 5\na dot b: -5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-3",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 143,
+      "title": "Example V.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The constructor takes the X part and the Y part\nDim p As Vec2 = Vec2(1.5, -2)\nPrint \"p: \" & p.X & \", \" & p.Y\nDim origin As Vec2 = Vec2(0, 0)\nPrint \"origin length: \" & origin.Length()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "p: 1.5, -2\norigin length: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-4",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 181,
+      "title": "Example V.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Perpendicular vectors have a dot product of 0; a vector dotted with itself is its squared length\nDim east As Vec2 = Vec2(1, 0)\nDim north As Vec2 = Vec2(0, 1)\nPrint \"east dot north: \" & east.Dot(north)\nDim a As Vec2 = Vec2(3, 4)\nPrint \"a dot a: \" & a.Dot(a)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "east dot north: 0\na dot a: 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-5",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 216,
+      "title": "Example V.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The length of (3, 4) is 5, and the zero vector has no length\nDim a As Vec2 = Vec2(3, 4)\nPrint \"length of a: \" & a.Length()\nDim zero As Vec2\nPrint \"length of zero: \" & zero.Length()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "length of a: 5\nlength of zero: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-6",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 250,
+      "title": "Example V.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Normalized keeps the direction and sets the length to 1\nDim up As Vec2 = Vec2(0, 5)\nDim unit As Vec2 = up.Normalized()\nPrint \"unit: \" & unit.X & \", \" & unit.Y\nDim still As Vec2\nDim same As Vec2 = still.Normalized()\nPrint \"zero stays zero: \" & same.Length()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "unit: 0, 1\nzero stays zero: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-7",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 279,
+      "title": "Example V.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' X is a field: a program reads it and writes it\nDim a As Vec2 = Vec2(3, 4)\na.X = 7\nPrint \"a is now \" & a.X & \", \" & a.Y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a is now 7, 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-8",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 304,
+      "title": "Example V.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Y is a field too; the vector's X part and Y part are read separately\nDim velocity As Vec2 = Vec2(2, -1)\nvelocity.Y = velocity.Y - 9\nPrint \"velocity: \" & velocity.X & \", \" & velocity.Y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "velocity: 2, -10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-9",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 349,
+      "title": "Example V.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two vectors in three dimensions: cross product, dot product and scaled sum\nDim i3 As Vec3 = Vec3(1, 2, 3)\nDim j3 As Vec3 = Vec3(4, 5, 6)\nDim k3 As Vec3 = i3.Cross(j3)\nPrint \"cross: \" & k3.X & \", \" & k3.Y & \", \" & k3.Z\nPrint \"dot: \" & i3.Dot(j3)\nDim sum As Vec3 = (i3 + j3) * 2\nPrint \"sum doubled: \" & sum.X & \", \" & sum.Y & \", \" & sum.Z\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cross: -3, 6, -3\ndot: 32\nsum doubled: 10, 14, 18\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-10",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 393,
+      "title": "Example V.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The constructor sets the three parts in order\nDim gravity As Vec3 = Vec3(0, -9.5, 0)\nPrint \"gravity: \" & gravity.X & \", \" & gravity.Y & \", \" & gravity.Z\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "gravity: 0, -9.5, 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-11",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 429,
+      "title": "Example V.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The cross product of the X axis and the Y axis is the Z axis\nDim xAxis As Vec3 = Vec3(1, 0, 0)\nDim yAxis As Vec3 = Vec3(0, 1, 0)\nDim zAxis As Vec3 = xAxis.Cross(yAxis)\nPrint \"x cross y: \" & zAxis.X & \", \" & zAxis.Y & \", \" & zAxis.Z\nPrint \"y cross x: \" & yAxis.Cross(xAxis).Z\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x cross y: 0, 0, 1\ny cross x: -1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-12",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 468,
+      "title": "Example V.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The dot product of a vector with itself is its squared length\nDim w As Vec3 = Vec3(2, 3, 6)\nPrint \"w dot w: \" & w.Dot(w)\nPrint \"length of w: \" & w.Length()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "w dot w: 49\nlength of w: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-13",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 501,
+      "title": "Example V.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The length of (2, 3, 6) is 7, because 2 × 2 + 3 × 3 + 6 × 6 is 49\nDim w As Vec3 = Vec3(2, 3, 6)\nPrint \"length: \" & w.Length()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "length: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-14",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 532,
+      "title": "Example V.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Normalized turns (0, 0, 5) into the unit vector on the Z axis\nDim up As Vec3 = Vec3(0, 0, 5)\nDim unit As Vec3 = up.Normalized()\nPrint \"unit: \" & unit.X & \", \" & unit.Y & \", \" & unit.Z\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "unit: 0, 0, 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-15",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 557,
+      "title": "Example V.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' X is a field; changing it leaves Y and Z as they were\nDim a As Vec3 = Vec3(1, 2, 3)\na.X = 10\nPrint \"a is now \" & a.X & \", \" & a.Y & \", \" & a.Z\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a is now 10, 2, 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-16",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 582,
+      "title": "Example V.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Y is the second part; reading it does not change the vector\nDim a As Vec3 = Vec3(1, 2, 3)\nPrint \"Y of a: \" & a.Y\nPrint \"a unchanged: \" & a.X & \", \" & a.Y & \", \" & a.Z\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Y of a: 2\na unchanged: 1, 2, 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-v-17",
+      "chapter": "reference-v",
+      "source": "en/ref/v.md",
+      "line": 609,
+      "title": "Example V.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A fall: each step lowers the Z part of a position\nDim position As Vec3 = Vec3(4, 5, 10)\nDim pass As Integer\nFor pass = 1 To 3\n    position.Z = position.Z - 4\nNext\nPrint \"height after three steps: \" & position.Z\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "height after three steps: -2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
