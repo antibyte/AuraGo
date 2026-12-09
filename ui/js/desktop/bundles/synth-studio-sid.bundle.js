@@ -451,7 +451,7 @@
       const savePrefs = () => writePrefs({ octave: prefs.octave, step: prefs.step, follow: prefs.follow, highlight: prefs.highlight, volume: prefs.volume });
       const ac = new AbortController(), sig = ac.signal;
       v.signal.addEventListener('abort', () => ac.abort(), { once: true });
-      let edit = false, midi = null, midiOn = false, lastSnap = null, clip = null, drag = null, solo = -1, playSig = '', playLead = -1;
+      let edit = false, disposed = false, midi = null, midiOn = false, lastSnap = null, clip = null, drag = null, solo = -1, playSig = '', playLead = -1;
       let shownRows = -1, rowEls = [], cellEls = [], cursorEl = null, cursorRow = null, blockEls = [], playEls = [];
       const shownPat = [-1, -1, -1], shown = [null, null, null], voiceOrder = [0, 0, 0], orderHtml = ['', '', ''], gateOn = [false, false, false];
       const held = new Set(), mutes = new Set();
@@ -672,12 +672,12 @@
       function paintTransport() {
           const ed = v.editor(), ro = v.readonly();
           root.classList.toggle('is-edit', edit);
-          btn('record').setAttribute('aria-pressed', String(edit));
-          btn('record').disabled = ro;
-          btn('follow').setAttribute('aria-pressed', String(!!prefs.follow));
-          btn('midi').setAttribute('aria-pressed', String(midiOn));
-          btn('undo').disabled = ro || !ed.canUndo();
-          btn('redo').disabled = ro || !ed.canRedo();
+          const set = (id, fn) => { const b = btn(id); if (b) fn(b); }; // null after dispose
+          set('record', b => { b.setAttribute('aria-pressed', String(edit)); b.disabled = ro; });
+          set('follow', b => b.setAttribute('aria-pressed', String(!!prefs.follow)));
+          set('midi', b => b.setAttribute('aria-pressed', String(midiOn)));
+          set('undo', b => { b.disabled = ro || !ed.canUndo(); });
+          set('redo', b => { b.disabled = ro || !ed.canRedo(); });
           container.querySelectorAll('[data-sd-order-op]').forEach(b => { b.disabled = ro; });
       }
       function render() { paintGrid(); renderOrders(); paintSubtunes(); paintSettings(true); paintTransport(); paintLcd(); applyMutes(); }
@@ -726,7 +726,7 @@
       function setEdit(on) { edit = !!on && !v.readonly(); paintTransport(); }
       function advance() { const at = sel(), n = rowsHere(at); if (prefs.step && n) v.selection.set({ row: (at.row + prefs.step) % n }); }
       function moveTo(row, select) {
-          const at = sel(), r = clamp(row, 0, Math.max(0, shownRows - 1)), patch = { row: r };
+          const at = sel(), r = clamp(row, 0, Math.max(0, rowsHere(at) - 1)), patch = { row: r };
           if (select) patch.block = extend(at, r, at.block ? at.block.voice1 : at.voice);
           else if (at.block) patch.block = null;
           v.selection.set(patch);
@@ -758,9 +758,9 @@
       }
       function insertRow() { const at = sel(); if (at.row < rowsHere(at)) v.apply({ type: 'insertRow', pattern: curPattern(at), row: at.row }); }
       function deleteRow() {
-          const at = sel(), row = at.row > 0 ? at.row - 1 : 0;
-          if (row >= rowsHere(at)) return;
-          if (v.apply({ type: 'deleteRow', pattern: curPattern(at), row }) && at.row > 0) v.selection.set({ row });
+          const at = sel(), row = at.row - 1;
+          if (at.row === 0 || row >= rowsHere(at)) return; // Backspace deletes the row above the cursor; on row 0 there is none
+          if (v.apply({ type: 'deleteRow', pattern: curPattern(at), row })) v.selection.set({ row });
       }
       function copy() { const at = sel(); clip = K.copyBlock(song(), at.patterns, blockOrCell(at)); }
       function cut() { const at = sel(); copy(); const cells = K.clearCells(song(), at.patterns, blockOrCell(at)); if (cells.length) v.apply({ type: 'cells', cells }); }
@@ -859,8 +859,8 @@
               case 'undo': v.undo(); return true;
               case 'redo': v.redo(); return true;
               case 'edit': setEdit(!edit); return true;
-              case 'playStop': if (playing()) stop(); else playSong(); return true;
-              case 'playPattern': playPattern(); return true;
+              case 'playStop': if (!e.repeat) { if (playing()) stop(); else playSong(); } return true;
+              case 'playPattern': if (!e.repeat) playPattern(); return true;
               case 'octave': octave(a.dir); return true;
               case 'note': return noteKey(a.key, e.repeat);
               default: break;
@@ -904,15 +904,18 @@
           if (midiOn) { try { midi.disconnect(); } catch (_) { /* already gone */ } midiOn = false; paintTransport(); return; }
           if (!window.SynthStudioMIDI) { v.notice(tr('sd_midi_unsupported')); return; }
           if (!midi) midi = window.SynthStudioMIDI.create({ onNoteOn: ev => midiNote(ev.pitch, true), onNoteOff: ev => midiNote(ev.pitch, false), onState: () => {} });
+          const m = midi;
           try {
-              const inputs = await midi.connect();
+              const inputs = await m.connect();
+              if (disposed) return;
               if (!inputs || !inputs.length) { v.notice(tr('sd_midi_none')); return; }
-              await midi.select(inputs[0].id);
+              await m.select(inputs[0].id);
+              if (disposed) { try { m.dispose(); } catch (_) { /* already closed */ } return; }
               midiOn = true;
               v.notice(fmt('sd_midi_connected', { name: inputs[0].name || inputs[0].id }));
           } catch (err) {
-              v.notice(tr(err && err.code === 'E_MIDI_DENIED' ? 'sd_midi_denied' : 'sd_midi_unsupported'));
-          } finally { paintTransport(); }
+              if (!disposed) v.notice(tr(err && err.code === 'E_MIDI_DENIED' ? 'sd_midi_denied' : 'sd_midi_unsupported'));
+          } finally { if (!disposed) paintTransport(); }
       }
 
       // ---- song settings popover (names, playback controls, export options) ----
@@ -1096,6 +1099,7 @@
           keydown,
           keyup,
           dispose() {
+              disposed = true;
               releaseAll();
               if (midi) { try { midi.dispose(); } catch (_) { /* already closed */ } midi = null; }
               pop.remove();
@@ -1203,7 +1207,7 @@
       const files = window.SynthStudioSidFiles.create({ ctx: o.ctx, signal: sig });
 
       // ---- state ----
-      let context = null, active = false, disposed = false, gesturePending = false, failed = '', frame = 0, peakAt = -1e9, peakBuf = null, exporting = false;
+      let context = null, active = false, disposed = false, gesturePending = false, failed = '', frame = 0, peakAt = -1e9, peakBuf = null, exporting = false, saving = false;
       let editor = M.createEditor(M.emptySong()), doc = { name: '', path: '' }, forcedDirty = false, discarded = false;
       let loadFailed = false, editRev = 0, editorLoaded = false, loadingSong = false, reloadWanted = false, lastSnap = null, draftTimer = 0, draftChecked = false, shownTab = null;
       const lives = new Map();
@@ -1363,7 +1367,11 @@
               let peak = 0;
               for (let i = 0; i < peakBuf.length; i++) { const a = Math.abs(peakBuf[i]); if (a > peak) peak = a; }
               const now = performance.now();
-              if (peak > 0.01) peakAt = now;
+              if (peak > 0.01) {
+                  // Test-visible counter of silence-to-sound onsets: a very short note still leaves a trace after the flag below has faded.
+                  if (now - peakAt > 100) sd.dataset.sdPeakCount = String((Number(sd.dataset.sdPeakCount) || 0) + 1);
+                  peakAt = now;
+              }
               const flag = now - peakAt <= 100 ? '1' : '0';
               if (sd.dataset.sdPeak !== flag) sd.dataset.sdPeak = flag;
           }
@@ -1445,6 +1453,7 @@
               return false;
           }
           if (!(await confirmReplace()) || disposed) return false;
+          clearDraft(); // the replaced document's draft must not be offered again
           setDocument(song, { name: fileName.replace(/\.[^.]*$/, ''), path: options.path || '' }, false);
           setView('editor');
           return true;
@@ -1454,26 +1463,30 @@
           return openBytes(list[0].bytes, list[0].name, { path: list[0].path || '' });
       }
       async function save(as) {
-          if (prefs.view !== 'editor') return false;
+          if (saving || prefs.view !== 'editor') return false;
           if (readonly()) { say(tr('readonly')); return false; }
-          let bytes;
-          try { bytes = M.serialize(editor.song); } catch (err) { report(err); return false; }
-          let path = as ? '' : doc.path;
-          try { if (!path) path = await files.pickSave({ defaultName: docName() + '.sng', extension: 'sng' }); } catch (err) { console.error(err); say(tr('sd_err_file')); return false; }
-          if (!path || disposed) return false;
-          const rev = editRev;
-          try { const res = await files.write(path, bytes); path = (res && res.path) || path; } catch (err) {
-              if (err && err.name === 'AbortError') return false;
-              console.error(err); say(tr('sd_err_save')); return false;
-          }
-          doc.path = path; doc.name = baseName(path);
-          if (rev === editRev) {
-              editor.markSaved(); forcedDirty = false;
-              Promise.resolve().then(() => files.drafts.clear(o.windowId)).catch(() => {});
-          }
-          say(fmt('sd_saved', { name: doc.name + '.sng' }));
-          refresh();
-          return true;
+          saving = true;
+          try {
+              let path = as ? '' : doc.path;
+              try { if (!path) path = await files.pickSave({ defaultName: docName() + '.sng', extension: 'sng' }); } catch (err) { console.error(err); say(tr('sd_err_file')); return false; }
+              if (!path || disposed) return false;
+              // The bytes and the revision they belong to are taken together, after the picker: edits made while it was open are in the file.
+              const rev = editRev;
+              let bytes;
+              try { bytes = M.serialize(editor.song); } catch (err) { report(err); return false; }
+              try { const res = await files.write(path, bytes); path = (res && res.path) || path; } catch (err) {
+                  if (err && err.name === 'AbortError') return false;
+                  console.error(err); say(tr('sd_err_save')); return false;
+              }
+              doc.path = path; doc.name = baseName(path);
+              if (rev === editRev) {
+                  editor.markSaved(); forcedDirty = false;
+                  clearDraft();
+              }
+              say(fmt('sd_saved', { name: doc.name + '.sng' }));
+              refresh();
+              return true;
+          } finally { saving = false; }
       }
       function download() {
           let bytes;
@@ -1529,22 +1542,30 @@
           const payload = { bytes, name: docName(), settings: Object.assign({}, settings) };
           Promise.resolve().then(() => files.drafts.save(o.windowId, payload)).catch(err => console.warn('sid draft not saved', err));
       }
+      function clearDraft() { Promise.resolve().then(() => files.drafts.clear(o.windowId)).catch(() => {}); }
       async function guardClose() {
           if (!isModified() || readonly()) return true;
           const ok = await ask(tr('mode_sid'), tr('sd_close_confirm'));
           if (!ok) return false;
           discarded = true;
-          Promise.resolve().then(() => files.drafts.clear(o.windowId)).catch(() => {});
+          clearDraft();
           return true;
       }
+      // Synth Studio calls this when a later close guard cancelled the close after ours had passed.
+      function cancelClose() {
+          if (!discarded) return;
+          discarded = false;
+          if (isModified()) scheduleDraft();
+      }
       async function checkDraft() {
+          const rev0 = editRev, untouched = () => !disposed && editRev === rev0 && !isModified();
           let d = null;
           try { d = await files.drafts.load(o.windowId); } catch (_) { return; }
-          if (!d || !d.bytes || disposed) return;
+          if (!d || !d.bytes || !untouched()) return;
           const time = d.savedAt ? new Date(d.savedAt).toLocaleString() : '';
           const ok = await ask(tr('sd_draft_title'), fmt('sd_draft_restore', { name: d.name || tr('sd_untitled'), time }));
-          if (disposed) return;
-          if (!ok) { Promise.resolve().then(() => files.drafts.clear(o.windowId)).catch(() => {}); return; }
+          if (!untouched()) return; // the user opened or edited something meanwhile: keep their document
+          if (!ok) { clearDraft(); return; }
           const restored = M.normalizeSettings(Object.assign({}, settings, d.settings || {}));
           let song;
           try { song = M.parse(d.bytes instanceof Uint8Array ? d.bytes : new Uint8Array(d.bytes), { multiplier: restored.multiplier }); } catch (_) { say(tr('sd_err_draft')); return; }
@@ -1713,7 +1734,7 @@
       }, { signal: sig });
       async function runAction(id) {
           if (id === 'view-editor' || id === 'view-player') { setView(id.slice(5)); return; }
-          if (id === 'new') { if (await confirmReplace()) setDocument(M.emptySong(), {}, false); return; }
+          if (id === 'new') { if (await confirmReplace() && !disposed) { clearDraft(); setDocument(M.emptySong(), {}, false); } return; }
           if (id === 'open') { await openFrom(await files.pickOpen({ multiple: false, extensions: ['sng'], filterLabel: tr('mode_sid') })); return; }
           if (id === 'upload') { await openFrom(await files.upload({ multiple: false, accept: '.sng' })); return; }
           if (id === 'save' || id === 'save-as') { await save(id === 'save-as'); return; }
@@ -1757,7 +1778,7 @@
       refresh();
 
       return {
-          activate, stop: stopAll, isPlaying, isModified, guardClose, openBytes,
+          activate, stop: stopAll, isPlaying, isModified, guardClose, cancelClose, openBytes,
           song: () => editor.song, snapshot: () => lastSnap, live, dispose
       };
   }

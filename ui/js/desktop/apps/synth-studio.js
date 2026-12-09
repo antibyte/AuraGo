@@ -1384,18 +1384,19 @@
                 if (MODE_KEYS[k]) { e.preventDefault(); workspace.panel(MODE_KEYS[k]); return; }
                 if (k === 'l') { e.preventDefault(); workspace.toggleLibrary(); return; }
             }
-            if (e.key === 'Escape') {
-                const midiPanel = find('[data-midi-panel]');
-                if (midiPanel && !midiPanel.hidden) { e.preventDefault(); actions.midi(); return; }
-                const masterPanel = find('[data-master-panel]');
-                if (masterPanel && !masterPanel.hidden && workspace.currentPanel() !== 'mix') { e.preventDefault(); actions.master(); return; }
-            }
             // The RB-338 rack owns the keyboard while its tab is shown.
             if (workspace.isRb338?.()) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault(); return; }
             // The Tracker panel owns the keyboard, including Ctrl+S, while its tab is shown.
             if (workspace.isTracker?.()) return;
             // SID Studio owns the keyboard, including Ctrl+S, while its tab is shown.
             if (workspace.isSid?.()) return;
+            // The three modes above hide the MIDI and master panels (CSS data-mode rules), so an invisible panel must not swallow Escape.
+            if (e.key === 'Escape') {
+                const midiPanel = find('[data-midi-panel]');
+                if (midiPanel && !midiPanel.hidden) { e.preventDefault(); actions.midi(); return; }
+                const masterPanel = find('[data-master-panel]');
+                if (masterPanel && !masterPanel.hidden && workspace.currentPanel() !== 'mix') { e.preventDefault(); actions.master(); return; }
+            }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); storage.save(e.shiftKey).catch(fail); return; }
             if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); updatedHistory(e.shiftKey ? 'redo' : 'undo'); return; }
             if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1416,7 +1417,9 @@
             if (rb338?.guardClose && !(await rb338.guardClose())) return false;
             if (tracker?.guardClose && !(await tracker.guardClose())) return false;
             if (sid?.guardClose && !(await sid.guardClose())) return false;
-            return storage.guard();
+            const ok = await storage.guard();
+            if (!ok) sid?.cancelClose?.(); // SID's guard already passed: undo its "discarded" mark so dispose still saves the draft
+            return ok;
         };
         ctx.setWindowBeforeClose?.(id, guard);
         const sessionRevision = () => JSON.stringify([storage.state.revision, !!stage?.active(), stage?.readyTake?.() || null]);

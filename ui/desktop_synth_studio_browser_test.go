@@ -762,10 +762,13 @@ func TestDesktopSynthStudioBrowser(t *testing.T) {
 	page.MustElement(`.ss-sd [data-sd-cell][data-voice="0"][data-row="0"][data-field="note"]`).MustClick()
 	sdKey("Escape", "Escape", 27, 0)
 	check("Esc switches SID Studio to edit mode", `()=>document.querySelector('.ss-sd [data-sd-action=record]').getAttribute('aria-pressed')==='true'`)
+	peaksBefore := page.MustEval(`()=>Number(document.querySelector('.ss-sd').dataset.sdPeakCount)||0`).Int()
 	sdKey("z", "KeyZ", 90, 0)
 	sdWait("note in the model", `()=>{const M=SynthStudioSidModel,o=+document.querySelector('.ss-sd [data-sd-octave]').textContent,p=synthInstance().sid().song().patterns[0];return p[0]===M.noteForKey('KeyZ',o)&&p[1]===1}`)
 	sdWait("note in the engine", `async()=>{const M=SynthStudioSidModel,l=synthInstance().sid().live('editor');if(!l)return false;const o=+document.querySelector('.ss-sd [data-sd-octave]').textContent,s=M.parse(await l.saveSong());return s.patterns[0][0]===M.noteForKey('KeyZ',o)}`)
 	check("the typed note shows in the grid", `()=>{const M=SynthStudioSidModel,o=+document.querySelector('.ss-sd [data-sd-octave]').textContent;return document.querySelector('.ss-sd [data-sd-cell][data-voice="0"][data-row="0"][data-field="note"]').textContent===M.noteName(M.noteForKey('KeyZ',o))}`)
+	// The key press and release are back to back, so the note is shorter than a poll: the panel's onset counter proves it sounded.
+	sdWait("note preview sounds", fmt.Sprintf(`()=>(Number(document.querySelector('.ss-sd').dataset.sdPeakCount)||0)>%d`, peaksBefore))
 	sdWait("note preview fades", `()=>document.querySelector('.ss-sd').dataset.sdPeak==='0'`)
 	page.MustElement(".ss-sd [data-sd-action=play-pattern]").MustClick()
 	sdWait("pattern playback starts", `()=>synthInstance().sid().isPlaying()`)
