@@ -381,5 +381,5 @@ Run the graph checks of section 0 first (`impact` before an existing function is
 ```bash
 git add scripts/test-aura-saga-ui.mjs ui/css/desktop-app-aura-saga.css ui/js/desktop/apps/aura-saga/ui-actions.js ui/js/desktop/apps/aura-saga/ui-shelf.js ui/desktop_aura_saga_browser_test.go ui/desktop_aura_saga_fantasy_browser_test.go
 git diff --cached --name-only
-git commit -m "test(aura-saga): browser smoke walks "Das siebte Jahr"; long German exit names fit their key; Enter opens the focused cover (P5)" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- scripts/test-aura-saga-ui.mjs ui/css/desktop-app-aura-saga.css ui/js/desktop/apps/aura-saga/ui-actions.js ui/js/desktop/apps/aura-saga/ui-shelf.js ui/desktop_aura_saga_browser_test.go ui/desktop_aura_saga_fantasy_browser_test.go
+git commit -m 'test(aura-saga): browser smoke walks "Das siebte Jahr"; long German exit names fit their key; Enter opens the focused cover (P5)' -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" -- scripts/test-aura-saga-ui.mjs ui/css/desktop-app-aura-saga.css ui/js/desktop/apps/aura-saga/ui-actions.js ui/js/desktop/apps/aura-saga/ui-shelf.js ui/desktop_aura_saga_browser_test.go ui/desktop_aura_saga_fantasy_browser_test.go
 ```
