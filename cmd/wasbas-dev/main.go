@@ -7,6 +7,8 @@
 //	wasbas-dev dump [--tokens | --ast] PATH
 //	wasbas-dev build-suite --out DIR [--suite DIR] [--profiles debug,ide,release] [--filter REGEX]
 //	wasbas-dev numcorpus --out FILE [--seed N]
+//	wasbas-dev reference
+//	wasbas-dev diagnostics
 //
 // PATH is a .bas file or a project directory. Each command file registers its commands in init.
 package main

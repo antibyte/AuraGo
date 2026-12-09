@@ -371,3 +371,29 @@ func TestBuildSuite(t *testing.T) {
 		t.Fatalf("missing --out: exit %d, want 2", code)
 	}
 }
+
+// TestManualDataCommands checks that reference and diagnostics print one JSON
+// document with a version field, followed by exactly one newline.
+func TestManualDataCommands(t *testing.T) {
+	for _, name := range []string{"reference", "diagnostics"} {
+		code, stdout, stderr := runCLI(t, name)
+		if code != 0 {
+			t.Fatalf("%s: exit %d, stderr %s", name, code, stderr)
+		}
+		if !strings.HasSuffix(stdout, "}\n") || strings.HasSuffix(stdout, "\n\n") {
+			t.Fatalf("%s: output must end with the JSON and one newline", name)
+		}
+		var doc struct {
+			Version *int `json:"version"`
+		}
+		if err := json.Unmarshal([]byte(stdout), &doc); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if doc.Version == nil || *doc.Version < 1 {
+			t.Fatalf("%s: missing version field", name)
+		}
+	}
+	if code, _, _ := runCLI(t, "diagnostics", "extra"); code != 2 {
+		t.Fatalf("diagnostics with an argument: exit %d, want 2", code)
+	}
+}
