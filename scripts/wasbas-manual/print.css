@@ -7,6 +7,202 @@
    Headings h1-h3 get no generated content, because Chrome copies their text into the PDF outline, which pdf.mjs
    compares with the HTML. */
 
+/* ---- Fonts ------------------------------------------------------------------------------------------------ */
+
+/* "Inter Print" is the static Inter of fonts/ (make-print-fonts.py, M4b B4). Chrome embeds a variable font as Type 3
+   glyphs and a static one as a TrueType font, so the book sets its text only in this family, never in the variable
+   "Inter" of /fonts/fonts.css. One face per weight (400, 500, 600) and Inter subset, with the unicode ranges of
+   fonts.css; Chrome slants italic text from the upright face. The URLs resolve to /__wbm/fonts/ (serve.mjs). */
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/Inter-Regular-cyrillic-ext.ttf") format("truetype");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/Inter-Regular-cyrillic.ttf") format("truetype");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/Inter-Regular-greek-ext.ttf") format("truetype");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/Inter-Regular-greek.ttf") format("truetype");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/Inter-Regular-vietnamese.ttf") format("truetype");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/Inter-Regular-latin-ext.ttf") format("truetype");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/Inter-Regular-latin.ttf") format("truetype");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("fonts/Inter-Medium-cyrillic-ext.ttf") format("truetype");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("fonts/Inter-Medium-cyrillic.ttf") format("truetype");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("fonts/Inter-Medium-greek-ext.ttf") format("truetype");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("fonts/Inter-Medium-greek.ttf") format("truetype");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("fonts/Inter-Medium-vietnamese.ttf") format("truetype");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("fonts/Inter-Medium-latin-ext.ttf") format("truetype");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("fonts/Inter-Medium-latin.ttf") format("truetype");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("fonts/Inter-SemiBold-cyrillic-ext.ttf") format("truetype");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("fonts/Inter-SemiBold-cyrillic.ttf") format("truetype");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("fonts/Inter-SemiBold-greek-ext.ttf") format("truetype");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("fonts/Inter-SemiBold-greek.ttf") format("truetype");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("fonts/Inter-SemiBold-vietnamese.ttf") format("truetype");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("fonts/Inter-SemiBold-latin-ext.ttf") format("truetype");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter Print';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("fonts/Inter-SemiBold-latin.ttf") format("truetype");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* ---- Pages ------------------------------------------------------------------------------------------------ */
 
 @page {
@@ -38,7 +234,7 @@
   margin: 20mm 18mm 22mm 22mm;
   @bottom-right {
     content: counter(page);
-    font: 600 8.5pt/1 Inter, system-ui, sans-serif;
+    font: 600 8.5pt/1 'Inter Print', system-ui, sans-serif;
     color: #1b1d21;
     text-align: right;
     vertical-align: top;
@@ -50,7 +246,7 @@
   margin: 20mm 22mm 22mm 18mm;
   @bottom-left {
     content: counter(page);
-    font: 600 8.5pt/1 Inter, system-ui, sans-serif;
+    font: 600 8.5pt/1 'Inter Print', system-ui, sans-serif;
     color: #1b1d21;
     text-align: left;
     vertical-align: top;
@@ -62,7 +258,7 @@
   margin: 20mm 18mm 22mm 22mm;
   @top-right {
     content: "Index";
-    font: 500 7.5pt/1.2 Inter, system-ui, sans-serif;
+    font: 500 7.5pt/1.2 'Inter Print', system-ui, sans-serif;
     color: #565c66;
     letter-spacing: 0.02em;
     text-align: right;
@@ -71,7 +267,7 @@
   }
   @bottom-right {
     content: counter(page);
-    font: 600 8.5pt/1 Inter, system-ui, sans-serif;
+    font: 600 8.5pt/1 'Inter Print', system-ui, sans-serif;
     color: #1b1d21;
     text-align: right;
     vertical-align: top;
@@ -83,7 +279,7 @@
   margin: 20mm 22mm 22mm 18mm;
   @top-left {
     content: "Index";
-    font: 500 7.5pt/1.2 Inter, system-ui, sans-serif;
+    font: 500 7.5pt/1.2 'Inter Print', system-ui, sans-serif;
     color: #565c66;
     letter-spacing: 0.02em;
     text-align: left;
@@ -92,7 +288,7 @@
   }
   @bottom-left {
     content: counter(page);
-    font: 600 8.5pt/1 Inter, system-ui, sans-serif;
+    font: 600 8.5pt/1 'Inter Print', system-ui, sans-serif;
     color: #1b1d21;
     text-align: left;
     vertical-align: top;
@@ -129,6 +325,7 @@ html.wbm-print .wbm-root {
   --wbp-leader: #a3a9b3;
   --wbp-code-bg: #fbfbfc;
   --wbp-cover-accent: #79a8ff;
+  --wbm-font: 'Inter Print', system-ui, sans-serif;
 }
 
 html.wbm-print {
@@ -153,7 +350,7 @@ html.wbm-print body {
   overflow: visible;
   background: #ffffff;
   color: var(--wbm-text);
-  font-family: Inter, system-ui, sans-serif;
+  font-family: 'Inter Print', system-ui, sans-serif;
   font-size: 10pt;
   font-weight: 400;
   line-height: 14.5pt;
@@ -957,7 +1154,7 @@ html.wbm-print body {
   content: "Output";
   display: block;
   margin-bottom: 1mm;
-  font: 600 6.8pt/9pt Inter, system-ui, sans-serif;
+  font: 600 6.8pt/9pt 'Inter Print', system-ui, sans-serif;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--wbm-text-2);

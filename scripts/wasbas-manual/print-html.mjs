@@ -22,7 +22,8 @@ const MARGIN = {top: 20, bottom: 22, inner: 22, outer: 18};
 const TAB = {width: 6, height: 16, first: 8, step: 20};
 const HEAD_COLOR = '#565c66';
 const FOLIO_COLOR = '#1b1d21';
-const BOX_FONT = 'Inter, system-ui, sans-serif';
+// The static print family of print.css (M4b B4); the variable Inter would print as Type 3 glyphs.
+const BOX_FONT = "'Inter Print', system-ui, sans-serif";
 const NON_TUTORIAL_PARTS = new Set(['reference', 'appendix']);
 const MINI_TOC_ONE_COLUMN = 14;
 const MINI_TOC_TWO_COLUMNS = 40;
@@ -461,7 +462,7 @@ export function inPageCall(fn, arg) {
 // ---- In-page functions (run in Chrome, self-contained) ------------------------------------------------------------
 
 // pagePrepare runs in the print page before the first print. It:
-//   - waits for the fonts of §7.1;
+//   - waits for the print fonts: the static "Inter Print" of print.css (M4b B4) and JetBrains Mono;
 //   - links inline code that names an indexed element (index.json names) to that element, so the PDF has a
 //     link annotation wherever a term is used;
 //   - loads every image and sizes screenshots for print (640 px = 110 mm);
@@ -473,7 +474,7 @@ export async function pagePrepare(data) {
     throw new Error('print: ' + message);
   };
   const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-  const faces = ['400 10pt Inter', '500 10pt Inter', '600 10pt Inter', '400 10pt "JetBrains Mono"', '600 10pt "JetBrains Mono"'];
+  const faces = ['400 10pt "Inter Print"', '500 10pt "Inter Print"', '600 10pt "Inter Print"', '400 10pt "JetBrains Mono"', '600 10pt "JetBrains Mono"'];
   for (const face of faces) {
     const loaded = await document.fonts.load(face, 'AaBb09');
     if (!loaded || loaded.length === 0) fail('the font ' + face + ' did not load');
