@@ -70,6 +70,14 @@ ui/js/vendor/tracker/*.bin binary
 ui/js/vendor/tracker/*.zip binary
 ui/js/vendor/tracker/st/*.bin binary
 ui/js/desktop/apps/tracker-demos/*.mod binary
+tools/sid-wasm/** text eol=lf
+tools/sid-content/** text eol=lf
+ui/js/vendor/sid/*.wasm binary
+ui/js/vendor/sid/*.zip binary
+ui/js/vendor/sid/roms/*.bin binary
+ui/js/vendor/sid/hvsc/*.sid binary
+ui/js/desktop/apps/sid-demos/*.sng binary
+ui/js/desktop/apps/sid-demos/*.sid binary
 internal/desktop/bundled_apps/nasscad/** text=auto eol=lf -whitespace
 internal/gamemaker/runtime/three-*.min.js text eol=lf -whitespace
 

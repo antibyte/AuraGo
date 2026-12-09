@@ -1,0 +1,8 @@
+GoatTracker V2.73 playroutine
+
+NOTE: This playroutine source code does not fall under the GPL license!
+Use it, or song binaries created from it freely for any purpose, commercial
+or noncommercial.
+
+NOTE 2: This code is in the format of Magnus Lind's assembler from Exomizer.
+Does not directly compile on DASM etc.

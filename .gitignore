@@ -120,6 +120,9 @@ log/
 !ui/js/vendor/tracker/
 !ui/js/vendor/tracker/**/
 !ui/js/vendor/tracker/**/*.bin
+!ui/js/vendor/sid/
+!ui/js/vendor/sid/**/
+!ui/js/vendor/sid/**/*.bin
 
 # Audit reports
 CODE_AUDIT_REPORT.md

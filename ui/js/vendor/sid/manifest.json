@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "abi": 1,
+  "toolchain": {
+    "emsdk": "7.0.1",
+    "exceptions": "legacy"
+  },
+  "sources": {
+    "libsidplayfp": {
+      "version": "3.1.2",
+      "url": "https://github.com/libsidplayfp/libsidplayfp/releases/download/v3.1.2/libsidplayfp-3.1.2.tar.gz",
+      "sha256": "6d16c20e523ac4d3e385531dafe247a830b59bcb4eb73a557f15cf4e7ae6da84",
+      "dir": "libsidplayfp-3.1.2",
+      "license": "GPL-2.0-or-later"
+    },
+    "libresidfp": {
+      "version": "1.3.0",
+      "url": "https://github.com/libsidplayfp/libresidfp/releases/download/v1.3.0/libresidfp-1.3.0.tar.gz",
+      "sha256": "6de8880dcfc11b993107f71b538262f08ae07fd0e595297ce776f641b5435b38",
+      "dir": "libresidfp-1.3.0",
+      "license": "GPL-2.0-or-later"
+    },
+    "goattracker": {
+      "version": "2.77",
+      "url": "https://downloads.sourceforge.net/project/goattracker2/GoatTracker%202/2.77/GoatTracker_2.77.zip",
+      "sha256": "96c2bd6a6ab3aca2f5bb18b1c764ac6ea69ac245cae14002a72cd87c554561ef",
+      "dir": "",
+      "license": "GPL-2.0-only; src/asm: Magnus Lind licence",
+      "patches": "patches/goattracker-2.77.json"
+    }
+  },
+  "engines": {
+    "sidplay": {
+      "file": "sidplay.wasm",
+      "id": 1,
+      "version": "libsidplayfp 3.1.2, libresidfp 1.3.0",
+      "license": "GPL-2.0-or-later",
+      "imports": [
+        "env.emscripten_notify_memory_growth",
+        "wasi_snapshot_preview1.clock_time_get",
+        "wasi_snapshot_preview1.environ_get",
+        "wasi_snapshot_preview1.environ_sizes_get",
+        "wasi_snapshot_preview1.fd_close",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_seek",
+        "wasi_snapshot_preview1.fd_write"
+      ],
+      "exports": [
+        "__indirect_function_table",
+        "__trap",
+        "_initialize",
+        "memory",
+        "sd_abi_version",
+        "sd_alloc",
+        "sd_create",
+        "sd_destroy",
+        "sd_engine_id",
+        "sd_free",
+        "sd_get_ctl",
+        "sd_get_info",
+        "sd_get_string",
+        "sd_io_ptr",
+        "sd_is_ended",
+        "sd_out_ptr",
+        "sd_regs_ptr",
+        "sd_render",
+        "sd_select_subtune",
+        "sd_set_ctl",
+        "sd_set_playing",
+        "sd_set_voice_mute",
+        "sd_sp_load",
+        "sd_sp_set_roms"
+      ],
+      "extensions": [
+        "sid",
+        "psid",
+        "rsid",
+        "mus",
+        "str",
+        "prg",
+        "p00"
+      ]
+    },
+    "goat": {
+      "file": "goat.wasm",
+      "id": 2,
+      "version": "GoatTracker 2.77, libresidfp 1.3.0",
+      "license": "GPL-2.0-only",
+      "imports": [
+        "env.emscripten_notify_memory_growth"
+      ],
+      "exports": [
+        "__indirect_function_table",
+        "__trap",
+        "_initialize",
+        "memory",
+        "sd_abi_version",
+        "sd_alloc",
+        "sd_create",
+        "sd_destroy",
+        "sd_engine_id",
+        "sd_free",
+        "sd_get_ctl",
+        "sd_get_info",
+        "sd_get_string",
+        "sd_gt_jam",
+        "sd_gt_load",
+        "sd_gt_pass_ms",
+        "sd_gt_play_patterns",
+        "sd_gt_play_song",
+        "sd_gt_release",
+        "sd_gt_save",
+        "sd_gt_set_cell",
+        "sd_gt_set_instr",
+        "sd_gt_set_order",
+        "sd_gt_set_table",
+        "sd_gt_state_ptr",
+        "sd_io_ptr",
+        "sd_is_ended",
+        "sd_out_ptr",
+        "sd_regs_ptr",
+        "sd_render",
+        "sd_select_subtune",
+        "sd_set_ctl",
+        "sd_set_playing",
+        "sd_set_voice_mute"
+      ],
+      "extensions": [
+        "sng"
+      ]
+    },
+    "goatexport": {
+      "file": "goatexport.wasm",
+      "id": 3,
+      "version": "GoatTracker 2.77 relocator",
+      "license": "GPL-2.0-only; src/asm: Magnus Lind licence (non-commercial, non-profit)",
+      "imports": [
+        "env.emscripten_notify_memory_growth",
+        "wasi_snapshot_preview1.fd_close",
+        "wasi_snapshot_preview1.fd_fdstat_get",
+        "wasi_snapshot_preview1.fd_read",
+        "wasi_snapshot_preview1.fd_seek",
+        "wasi_snapshot_preview1.fd_write",
+        "wasi_snapshot_preview1.proc_exit"
+      ],
+      "exports": [
+        "__indirect_function_table",
+        "_initialize",
+        "memory",
+        "sd_abi_version",
+        "sd_alloc",
+        "sd_create",
+        "sd_destroy",
+        "sd_engine_id",
+        "sd_free",
+        "sd_get_ctl",
+        "sd_get_info",
+        "sd_get_string",
+        "sd_gt_export",
+        "sd_gt_load",
+        "sd_io_ptr",
+        "sd_set_ctl"
+      ],
+      "extensions": [
+        "sng"
+      ]
+    }
+  },
+  "files": {
+    "LICENSES.md": {
+      "bytes": 4089,
+      "sha256": "a6b62e5300383c58a18e124a8e444d23eb8bdc9ce8ac0e6ca808171b4d272e59"
+    },
+    "goat.wasm": {
+      "bytes": 107368,
+      "sha256": "58f297cb033522afcbad52a48cef54e3267b3241b94d005f58c1e14268278558"
+    },
+    "goatexport.wasm": {
+      "bytes": 202055,
+      "sha256": "a9b9bd68154b87958b167a7dfdec9c3d8f67de273b5fe69fc42a570240536b88"
+    },
+    "licenses/exomizer-asm-MagnusLind.txt": {
+      "bytes": 1023,
+      "sha256": "b0bc5e89ad2ba4b54fd589f80e45e4b5b56450a7ce3d47745afd09e31d3f6fa9"
+    },
+    "licenses/goattracker-GPL-2.0.txt": {
+      "bytes": 17992,
+      "sha256": "32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670"
+    },
+    "licenses/goattracker-playroutine.txt": {
+      "bytes": 314,
+      "sha256": "47cb5169852f8f528e1abe5766ed4e634b0c4a5b82c1ecdfca90e0bd45b29ceb"
+    },
+    "licenses/hashlib-MIT.txt": {
+      "bytes": 1061,
+      "sha256": "91ac8f42bc825d598d0e2629f41829807d51ba2d299abec9a64eec914835bb7d"
+    },
+    "licenses/libresidfp-GPL-2.0.txt": {
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    "licenses/libsidplayfp-GPL-2.0.txt": {
+      "bytes": 18092,
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    },
+    "sidplay.wasm": {
+      "bytes": 322516,
+      "sha256": "cc1afcbf69c43175ddac31733c0e73aeb8d527289e81f99da521d7da34d02f7c"
+    },
+    "sources.zip": {
+      "bytes": 1725120,
+      "sha256": "498cb11354e3d506c97ea047bb62a815957701de3fddd64f67557412b9a01f16"
+    }
+  }
+}
