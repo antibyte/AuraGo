@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "story": "probe",
+  "encode": {
+    "loopFade": 3.5,
+    "kbps": 96,
+    "trimThresholdDb": -50
+  },
+  "songs": {
+    "thema": {
+      "file": "audio/thema.ogg",
+      "origin": "synthetic",
+      "licence": "own: rendered by build-aura-saga-audio.mjs",
+      "title": "Abend am Fluss",
+      "style": "Synthetic ambient pad in D dorian: slow breathing sine chord on D, A, F and C over a low D drone, with a soft high bell every five seconds and a short echo.",
+      "bpm": 0,
+      "requestedSeconds": 48,
+      "sourceBytes": 2681781,
+      "sourceSha256": "c4fa4b89a7c7b015a462df0c3ae76d42b305641a33be0ccbcda41e8e71ae45ba",
+      "bytes": 219543,
+      "sha256": "c70feccc92704e7c45ae45c004e30d6d8edaac1725f5ee76bea4ec8062658c86",
+      "lufs": -16.1,
+      "peakDb": -4.03
+    }
+  }
+}
