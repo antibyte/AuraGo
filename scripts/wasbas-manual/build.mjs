@@ -1,11 +1,15 @@
 // WasBas Handbook build (handbook Part 0 section 5):
 //
 //   node scripts/wasbas-manual/build.mjs [--html-only] [--check]
+//   node scripts/wasbas-manual/build.mjs --no-pdf
 //
 // Renders documentation/wasbas-manual into the HTML fragments and JSON files of
 // ui/wasbas-manual in memory, runs the screenshot and PDF stages (M3) in a full
 // build, records hashes in build.json and writes everything at the end.
-// --html-only skips the M3 stages; --check compares instead of writing.
+// --html-only skips the M3 stages; --no-pdf runs the screenshots but not the PDF
+// and keeps the pdf entry of build.json (M4b B1); --check compares instead of
+// writing. While manual.json says "coverage": "partial", --check only warns about
+// a stale PDF and an unresolved [[target]] renders as its text (M4b B1, B2).
 // Errors print as "wasbas-manual: <file>:<line>: <message>" or
 // "wasbas-manual: <area>: <message>" and exit 1 without writing anything.
 import fs from 'node:fs';
@@ -155,7 +159,9 @@ function pdfInputHash(ctx) {
   return sha256Hex(Buffer.from(lines.map((line) => line + String.fromCharCode(10)).join(''), 'utf8'));
 }
 
-// writeBuildInfo adds build.json to ctx.outputs (CR-M1-6, CR-M3-2, CR-M3-4).
+// writeBuildInfo adds build.json to ctx.outputs (CR-M1-6, CR-M3-2, CR-M3-4). A full build records the screenshots
+// and the new PDF. --no-pdf records the screenshots and keeps the old pdf entry (M4b B1). --html-only and --check
+// keep both as committed.
 async function writeBuildInfo(ctx) {
   const previous = readJsonOrNull(path.join(ctx.outDir, 'build.json'));
   let images = previous && previous.images && typeof previous.images === 'object' ? previous.images : {};
@@ -170,12 +176,16 @@ async function writeBuildInfo(ctx) {
       else problems.push({ file: `documentation/wasbas-manual/${ex.source}`, line: ex.line, message: `screenshot ${ex.image} is missing` });
     }
     const pdfData = ctx.outputs.get(PDF_NAME);
-    if (!pdfData || !ctx.pdfInfo) problems.push({ file: '', line: 0, message: `build: the full build has no ${PDF_NAME}; the M3 stages are not installed yet, use --html-only` });
+    if (!ctx.options.noPdf && (!pdfData || !ctx.pdfInfo)) problems.push({ file: '', line: 0, message: `build: the full build has no ${PDF_NAME}; the M3 stages are not installed yet, use --html-only` });
     if (problems.length) throw new BuildFailure(problems);
     images = Object.fromEntries(Object.keys(sums).sort().map((key) => [key, sums[key]]));
-    pdf = { sha256: sha256Hex(pdfData), pages: ctx.pdfInfo.pages, inputHash: pdfInputHash(ctx) };
+    if (!ctx.options.noPdf) {
+      pdf = { sha256: sha256Hex(pdfData), pages: ctx.pdfInfo.pages, inputHash: pdfInputHash(ctx) };
+    } else if (!pdf || pdf.inputHash !== pdfInputHash(ctx)) {
+      ctx.log(`--no-pdf keeps the old ${PDF_NAME}, which is now stale; ${STALE_HINT} at the end of the part`);
+    }
   } else if (ctx.options.htmlOnly) {
-    ctx.log(`--html-only keeps the old PDF and screenshots, which are now stale: ${STALE_HINT} before committing`);
+    ctx.log(`--html-only keeps the old screenshots and PDF; use --no-pdf for a new graphics example, and ${STALE_HINT} for a fresh PDF`);
   }
   ctx.outputs.set('build.json', jsonText({ version: 1, sourceHash: ctx.sourceHash, images, pdf }));
 }
@@ -185,13 +195,16 @@ async function runStages(ctx) {
   const problems = renderHtml(ctx);
   if (problems.length) throw new BuildFailure(problems);
   if (!ctx.options.htmlOnly && !ctx.options.check) {
-    // M3 stages (Part 0 §5.3), loaded only for a full build, so --html-only and --check never start Chrome or pdf.js.
+    // M3 stages (Part 0 §5.3), loaded only when they run: --html-only and --check never start Chrome, and
+    // --no-pdf (M4b B1) renders the missing screenshots but never loads pdf.js.
     const {renderScreenshots} = await import('./screenshots.mjs');
-    const {renderPdf} = await import('./pdf.mjs');
     const shots = await renderScreenshots(ctx);
     ctx.log(`screenshots: ${shots.rendered} rendered, ${shots.kept} kept`);
-    ctx.pdfInfo = await renderPdf(ctx);
-    ctx.log(`pdf: ${ctx.pdfInfo.pages} pages, ${ctx.pdfInfo.bytes} bytes`);
+    if (!ctx.options.noPdf) {
+      const {renderPdf} = await import('./pdf.mjs');
+      ctx.pdfInfo = await renderPdf(ctx);
+      ctx.log(`pdf: ${ctx.pdfInfo.pages} pages, ${ctx.pdfInfo.bytes} bytes`);
+    }
   }
   refreshShotSizes(ctx);
   await writeBuildInfo(ctx);
@@ -233,20 +246,28 @@ function writeOutputs(ctx) {
   for (const rel of staleFiles(ctx, !ctx.options.htmlOnly)) fs.rmSync(path.join(ctx.outDir, rel), { force: true });
 }
 
-// checkPdfAndImages reports the freshness gaps an --html-only build leaves: a screenshot that
-// examples.json names but build.json or the disk lacks, and a PDF that is missing or was built
-// from other text outputs (F1).
+// checkPdfAndImages reports the freshness gaps an --html-only or --no-pdf build leaves, as {errors, warnings}:
+//   - a screenshot that examples.json names but build.json or the disk lacks: an error;
+//   - no pdf entry in build.json: an error;
+//   - a PDF built from other text outputs (pdf.inputHash differs, F1): a warning while manual.json says
+//     "coverage": "partial", an error when it says "complete" (M4b B1).
 function checkPdfAndImages(ctx) {
-  const messages = [];
+  const errors = [];
+  const warnings = [];
   const info = readJsonOrNull(path.join(ctx.outDir, 'build.json')) || {};
   const recorded = info.images && typeof info.images === 'object' ? info.images : {};
   for (const image of new Set(ctx.examples.examples.map((ex) => ex.image).filter(Boolean))) {
-    if (!Object.prototype.hasOwnProperty.call(recorded, image)) messages.push(`screenshot ui/wasbas-manual/${image} is not in build.json images; the PDF and the screenshots are stale`);
-    else if (!readFileOrNull(path.join(ctx.outDir, image))) messages.push(`screenshot ui/wasbas-manual/${image} is missing on disk; the screenshots are stale`);
+    if (!Object.prototype.hasOwnProperty.call(recorded, image)) errors.push(`screenshot ui/wasbas-manual/${image} is not in build.json images; the screenshots are stale (--no-pdf renders them)`);
+    else if (!readFileOrNull(path.join(ctx.outDir, image))) errors.push(`screenshot ui/wasbas-manual/${image} is missing on disk; the screenshots are stale (--no-pdf renders them)`);
   }
-  if (!info.pdf || typeof info.pdf !== 'object') messages.push('build.json has no pdf entry; the PDF is stale');
-  else if (info.pdf.inputHash !== pdfInputHash(ctx)) messages.push(`${PDF_NAME} was built from other text outputs (pdf.inputHash differs); the PDF and the screenshots are stale`);
-  return messages;
+  if (!info.pdf || typeof info.pdf !== 'object') {
+    errors.push('build.json has no pdf entry; the PDF is stale');
+  } else if (info.pdf.inputHash !== pdfInputHash(ctx)) {
+    const message = `${PDF_NAME} was built from other text outputs (pdf.inputHash differs); the PDF is stale`;
+    if (ctx.manual.coverage === 'complete') errors.push(message);
+    else warnings.push(message);
+  }
+  return { errors, warnings };
 }
 
 function checkOutputs(ctx) {
@@ -258,14 +279,15 @@ function checkOutputs(ctx) {
     if (!same) differing.push(rel);
   }
   differing.push(...staleFiles(ctx, false));
-  const problems = checkPdfAndImages(ctx);
-  if (!differing.length && !problems.length) {
-    ctx.log('up to date');
+  const { errors, warnings } = checkPdfAndImages(ctx);
+  for (const message of warnings) ctx.log(`warning: ${message}; coverage is partial, so the full build at the end of the part refreshes it`);
+  if (!differing.length && !errors.length) {
+    ctx.log(warnings.length ? 'up to date, except the PDF' : 'up to date');
     return 0;
   }
   for (const rel of differing.sort()) console.error(`wasbas-manual: ui/wasbas-manual/${rel} is stale`);
-  for (const message of problems) console.error(`wasbas-manual: ${message}`);
-  console.error(`wasbas-manual: ${differing.length + problems.length} problem(s): ${STALE_HINT}`);
+  for (const message of errors) console.error(`wasbas-manual: ${message}`);
+  console.error(`wasbas-manual: ${differing.length + errors.length} problem(s): ${STALE_HINT}`);
   return 1;
 }
 
@@ -278,14 +300,19 @@ function removeTmp(dir) {
 }
 
 async function main(argv) {
-  const options = { htmlOnly: false, check: false };
+  const options = { htmlOnly: false, noPdf: false, check: false };
   for (const arg of argv) {
     if (arg === '--html-only') options.htmlOnly = true;
+    else if (arg === '--no-pdf') options.noPdf = true;
     else if (arg === '--check') options.check = true;
     else {
-      console.error(`wasbas-manual: build: unknown option ${arg}; use --html-only or --check`);
+      console.error(`wasbas-manual: build: unknown option ${arg}; use --html-only, --no-pdf or --check`);
       return 1;
     }
+  }
+  if (options.noPdf && (options.htmlOnly || options.check)) {
+    console.error('wasbas-manual: build: --no-pdf cannot be combined with --html-only or --check');
+    return 1;
   }
   const ctx = {
     root: ROOT,

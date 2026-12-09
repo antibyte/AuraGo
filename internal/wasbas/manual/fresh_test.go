@@ -30,12 +30,19 @@ type buildInfo struct {
 }
 
 // TestFresh recomputes the source hash and checks the PDF and screenshot
-// hashes recorded in build.json, that the PDF was built from the text outputs
-// now on disk (pdf.inputHash) and that every screenshot examples.json names is
-// in build.json and on disk (an --html-only build leaves both stale).
+// hashes recorded in build.json, that every screenshot examples.json names is
+// in build.json and on disk, and that the PDF was built from the text outputs
+// now on disk (pdf.inputHash). An --html-only or --no-pdf build leaves the PDF
+// stale: a logged warning while manual.json says "coverage": "partial", an
+// error when it says "complete" (handbook Part 0 section 20.2 B1). A missing
+// screenshot is always an error.
 func TestFresh(t *testing.T) {
 	root := repoRoot(t)
 	out := filepath.Join(root, "ui", "wasbas-manual")
+	var manual struct {
+		Coverage string `json:"coverage"`
+	}
+	readJSON(t, filepath.Join(root, "documentation", "wasbas-manual", "manual.json"), &manual)
 	var info buildInfo
 	readJSON(t, filepath.Join(out, "build.json"), &info)
 	got, err := SourceHash(root)
@@ -55,7 +62,12 @@ func TestFresh(t *testing.T) {
 			t.Fatal(err)
 		}
 		if input != info.PDF.InputHash {
-			t.Errorf("pdf.inputHash %s, the text outputs hash to %s: %s", info.PDF.InputHash, input, staleMessage)
+			stale := "pdf.inputHash " + info.PDF.InputHash + ", the text outputs hash to " + input + ": the PDF is stale"
+			if manual.Coverage == "complete" {
+				t.Errorf("%s; %s", stale, staleMessage)
+			} else {
+				t.Logf("warning: %s; coverage is %q, so the full build at the end of the part refreshes it", stale, manual.Coverage)
+			}
 		}
 	}
 	for rel, want := range info.Images {
