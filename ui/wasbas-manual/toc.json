@@ -997,6 +997,110 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "moving-pictures",
+          "label": "9",
+          "title": "Moving pictures",
+          "summary": "Build a game loop that draws a frame, reads the keyboard and shows the frame with Flip, at a steady speed.",
+          "file": "chapters/moving-pictures.html",
+          "sections": [
+            {
+              "id": "moving-pictures--the-game-loop",
+              "title": "The game loop",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--frames-and-flip",
+              "title": "Frames and Flip",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--speed-in-pixels-per-second-deltatime",
+              "title": "Speed in pixels per second: DeltaTime",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--bouncing-off-the-walls",
+              "title": "Bouncing off the walls",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--limiting-the-frame-rate-setfps",
+              "title": "Limiting the frame rate: SetFPS",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--keys-held-down-keydown",
+              "title": "Keys held down: KeyDown",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--typed-keys-inkey",
+              "title": "Typed keys: InKey",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--forgetting-cls",
+              "title": "Forgetting Cls",
+              "level": 3
+            },
+            {
+              "id": "moving-pictures--a-frame-rate-out-of-range",
+              "title": "A frame rate out of range",
+              "level": 3
+            },
+            {
+              "id": "moving-pictures--a-misspelled-key-constant",
+              "title": "A misspelled key constant",
+              "level": 3
+            },
+            {
+              "id": "moving-pictures--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "moving-pictures--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "moving-pictures--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "moving-pictures--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "moving-pictures--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "moving-pictures--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

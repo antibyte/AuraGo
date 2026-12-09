@@ -1530,6 +1530,166 @@
       "words": ""
     },
     {
+      "id": "moving-pictures",
+      "chapter": "moving-pictures",
+      "kind": "chapter",
+      "title": "Moving pictures",
+      "text": "Build a game loop that draws a frame, reads the keyboard and shows the frame with Flip, at a steady speed.",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--the-game-loop",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "The game loop",
+      "text": "A frame is one pass of the game loop. In each frame the program does three things: it clears the screen, it draws the scene, and it calls Flip to show the frame. The next example moves a yellow ball across the screen, one step for each frame. The Do … Loop has no condition, so it repeats until the…",
+      "words": "stops exit would run forever this endless from chapter 7 uses on purpose frames 60 attribute that tells handbook stop after ide same runs you press notice order inside cls comes first starts with clean background drawn at its new position x 2 last if stood before drawing appear late"
+    },
+    {
+      "id": "moving-pictures--frames-and-flip",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Frames and Flip",
+      "text": "Flip ends a frame. It shows what was drawn since the previous Flip, and then it waits for the next frame. In a game, each Flip is one step of time. The number of frames a program has shown is the number of Flip calls it has made, and the handbook counts frames in the same way. The speed of the ball…",
+      "words": "last example depends on rate moves 2 pixels per so display that 30 second crosses screen twice as slowly 60 section fixes with take"
+    },
+    {
+      "id": "moving-pictures--speed-in-pixels-per-second-deltatime",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Speed in pixels per second: DeltaTime",
+      "text": "DeltaTime returns the number of seconds that the last frame took. Multiply a speed by DeltaTime, and the object moves the same distance each second, whatever the frame rate. Before the first Flip, DeltaTime is 1/60 of a second. The handbook's runs count each frame as exactly 1/60 of a second, so th…",
+      "words": "next example ball 2 120 ide position double here because fraction pixel an integer variable would round result to whole lose movement statement if x 290 then 30 starts again at left when it reaches right side give every your game units where keeps its pace on slow computer fast one"
+    },
+    {
+      "id": "moving-pictures--bouncing-off-the-walls",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Bouncing off the walls",
+      "text": "A ball that bounces needs a second variable for its speed. When the ball reaches a wall, the program reverses the speed instead of stopping the ball. The next example keeps the ball between the walls at x = 20 and x = 300: The condition x > 300 Or x < 20 is true when the ball is beyond either wall.…",
+      "words": "speedx changes sign so moves other way chapter 6 explains why comparisons need no parentheses here"
+    },
+    {
+      "id": "moving-pictures--limiting-the-frame-rate-setfps",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Limiting the frame rate: SetFPS",
+      "text": "SetFPS n limits Flip to n frames per second. The value must be from 0 to 1000. The value 0 means that the frame rate is the rate of the display. On a real display, the next example shows each frame for at least 1/30 of a second: The handbook's runs do not wait between frames, so SetFPS changes noth…",
+      "words": "nothing in picture"
+    },
+    {
+      "id": "moving-pictures--keys-held-down-keydown",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Keys held down: KeyDown",
+      "text": "KeyDown(key) returns True while the key is held down, and False as soon as the player lets it go. The key is a number, and WasBas gives each key a constant that starts with KEY_. The constants used in this chapter are these: Constant Key Constant Key KEY_LEFT left arrow KEY_SPACE space bar KEY_RIGH…",
+      "words": "key_right right key_a key_up up key_d d key_down key_escape esc colors lists every next example moves paddle to hold attribute presses for handbook s run press has form frame frames goes before after given flip stays of here first 20 passes loop pass 2 5 pixels so ends at x 110 screenshot shows 50 its start holding longer farther ide reads real keyboard same way keyhit companion function once program uses actions should happen such firing shot"
+    },
+    {
+      "id": "moving-pictures--typed-keys-inkey",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Typed keys: InKey",
+      "text": "InKey reads the keys that the player has typed. Each call returns the next typed character, or \"\" when no key is waiting. A call takes one character out of the queue, so a game that reads InKey once per frame handles at most one key per frame. The handbook can put characters into that queue with th…",
+      "words": "attribute example which makes reproducible box moves ten steps to right feeds in order they are written and them case sensitive d not arrow send two nul code use keydown for letters digits types hold presses keyhit reports while it held choose matches action holding move typing"
+    },
+    {
+      "id": "moving-pictures--common-mistakes",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--forgetting-cls",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Forgetting Cls",
+      "text": "A frame that is not cleared keeps the drawings of the frames before it, and every position that the ball has visited stays on the screen. The next example is a mistake on purpose, so that you can see the trail: The fix is Cls RGB(16, 24, 48) as the first statement of the loop body. The program runs…",
+      "words": "without an error in both versions only sign"
+    },
+    {
+      "id": "moving-pictures--a-frame-rate-out-of-range",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "A frame rate out of range",
+      "text": "SetFPS accepts values from 0 to 1000. A larger value stops the program with runtime error 5, \"Illegal function call\": The fix is a value from 0 to 1000, and 0 for the rate of the display. The list of runtime errors is in the runtime-errors appendix.",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--a-misspelled-key-constant",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "A misspelled key constant",
+      "text": "A key constant that is not declared stops the compiler with an error about the name. The next program misspells KEY_LEFT as KEY_LEFTT: The compiler reports WB2001, \"'KEY_LEFTT' is not declared\". The fix is to write the name as it appears in the table of key constants above.",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--summary",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A game loop repeats the same three steps in each frame: clear the screen, draw the scene, and call Flip. Flip shows the frame and waits for the next one. Each call is one frame. DeltaTime is the time the last frame took, in seconds. Multiply a speed by it to move objects at the same pace on any dis…",
+      "words": "display setfps caps rate values run from 0 1000 keydown key_ true while key held keyhit reports press once inkey returns typed character or keys attribute of an example feeds characters reference entries list every rule chapter 10 builds these parts"
+    },
+    {
+      "id": "moving-pictures--exercises",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Change the ball of the speed example so that it moves 200 pixels per second. Change the typed-keys example so that the box stops at the right edge, at x = 280, and does not move past the left edge, at x = 0. Make the bouncing ball bounce off the top and bottom walls as well. Use one speed for each…",
+      "words": "direction stop a moving after 100 frames with counter exit do then print how many loop drew show only while space bar is held down"
+    },
+    {
+      "id": "moving-pictures--solutions",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--exercise-1",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Only the constant changes. The ball covers 200 pixels in each second:",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--exercise-2",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The condition on each key stops the change at the edge. The example sends 20 presses of the D key, so the box reaches its limit before the frames run out:",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--exercise-3",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The ball needs a second position and a second speed. The reversal conditions for y work like the ones for x:",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--exercise-4",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "This program is not a graphics example, so it has no frames attribute. The loop ends with Exit Do when the counter reaches 100. Flip still runs in every frame, so the 100th frame is drawn before the loop ends:",
+      "words": ""
+    },
+    {
+      "id": "moving-pictures--exercise-5",
+      "chapter": "moving-pictures",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The circle is drawn only when KeyDown is True. The space bar goes down before frame 10 and stays down for 25 frames, so the frames from 10 on show the ball, and the final frame of the screenshot shows it too:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

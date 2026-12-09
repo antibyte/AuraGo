@@ -1,0 +1,355 @@
+<article class="wbm-chapter" data-chapter="moving-pictures" data-part="start">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 9</p><h1 id="moving-pictures">Moving pictures</h1><p class="wbm-chapter-summary">Build a game loop that draws a frame, reads the keyboard and shows the frame with Flip, at a steady speed.</p></header>
+<p>A picture that moves is a series of still pictures, each one shown for a short time. A program makes the series with a
+loop: each pass clears the screen, draws the scene in its new state, and calls <code>Flip</code> to show the result. This loop is
+called the <em>game loop</em>, and almost every game in WasBas is built around it. This chapter builds the loop step by step.
+It moves a shape with a counter, then with the time that the last frame took, and then with the keyboard. Chapter 7
+gave the loops, and chapter 8 gave the drawing commands that this chapter uses.</p>
+<h2 id="moving-pictures--the-game-loop">The game loop</h2>
+<p>A <em>frame</em> is one pass of the game loop. In each frame the program does three things: it clears the screen, it draws
+the scene, and it calls <code>Flip</code> to show the frame. The next example moves a yellow ball across the screen, one step
+for each frame. The <code>Do … Loop</code> has no condition, so it repeats until the program stops:</p>
+<figure class="wbm-example" data-example="moving-pictures-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ball that moves</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each pass of the loop draws one frame and shows it with Flip</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">30</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    x <span class="hl-op">+=</span> <span class="hl-num">2</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-143f6fb03d94a9d7.png" alt="Screenshot of A ball that moves" width="320" height="180">
+</figure>
+<p>The loop has no <code>Exit</code> and no condition, so it would run forever. This is the endless <code>Do … Loop</code> from chapter 7, and a
+game uses it on purpose. The example has a <code>frames=60</code> attribute, and that tells the handbook to stop it after 60
+frames. In the IDE, the same program runs until you press Stop.</p>
+<p>Notice the order inside the loop. <code>Cls</code> comes first, so each frame starts with a clean background. The ball is drawn
+at its new position after <code>x += 2</code>, and <code>Flip</code> comes last. If <code>Flip</code> stood before the drawing, the ball would appear one
+frame late.</p>
+<h2 id="moving-pictures--frames-and-flip">Frames and Flip</h2>
+<p><code>Flip</code> ends a frame. It shows what was drawn since the previous <code>Flip</code>, and then it waits for the next frame. In a
+game, each <code>Flip</code> is one step of time. The number of frames a program has shown is the number of <code>Flip</code> calls it has
+made, and the handbook counts frames in the same way.</p>
+<p>The speed of the ball in the last example depends on the frame rate. The ball moves 2 pixels per frame, so on a
+display that shows 30 frames per second it crosses the screen twice as slowly as on one that shows 60. The next section
+fixes that with the time that the frames take.</p>
+<h2 id="moving-pictures--speed-in-pixels-per-second-deltatime">Speed in pixels per second: DeltaTime</h2>
+<p><code>DeltaTime</code> returns the number of seconds that the last frame took. Multiply a speed by <code>DeltaTime</code>, and the object
+moves the same distance each second, whatever the frame rate. Before the first <code>Flip</code>, <code>DeltaTime</code> is 1/60 of a second.
+The handbook's runs count each frame as exactly 1/60 of a second, so the next example moves the ball 2 pixels per
+frame in the handbook and 120 pixels per second in the IDE:</p>
+<figure class="wbm-example" data-example="moving-pictures-2" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Speed in pixels per second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball moves 120 pixels each second, at any frame rate</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Const</span> SPEED <span class="hl-op">=</span> <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">30</span>
+<span class="hl-kw">Do</span>
+    x <span class="hl-op">+=</span> SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> x <span class="hl-op">&gt;</span> <span class="hl-num">290</span> <span class="hl-kw">Then</span> x <span class="hl-op">=</span> <span class="hl-num">30</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-8221a4a7543c6fc1.png" alt="Screenshot of Speed in pixels per second" width="320" height="180">
+</figure>
+<p>The position is a <code>Double</code> here, because <code>SPEED * DeltaTime</code> is a fraction of a pixel. An <code>Integer</code> variable would
+round the result to a whole number and lose the movement. The statement <code>If x &gt; 290 Then x = 30</code> starts the ball
+again at the left when it reaches the right side.</p>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Give every speed in your game as a number of units per second, and multiply it by <code>DeltaTime</code> in the frame where the
+object moves. Then the game keeps its pace on a slow computer and on a fast one.</p>
+</aside>
+<h2 id="moving-pictures--bouncing-off-the-walls">Bouncing off the walls</h2>
+<p>A ball that bounces needs a second variable for its speed. When the ball reaches a wall, the program reverses the speed
+instead of stopping the ball. The next example keeps the ball between the walls at x = 20 and x = 300:</p>
+<figure class="wbm-example" data-example="moving-pictures-3" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ball that bounces</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball turns around at the walls at x = 20 and x = 300</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">40</span>
+<span class="hl-kw">Dim</span> speedX <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">150</span>
+<span class="hl-kw">Do</span>
+    x <span class="hl-op">+=</span> speedX <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> x <span class="hl-op">&gt;</span> <span class="hl-num">300</span> <span class="hl-kw">Or</span> x <span class="hl-op">&lt;</span> <span class="hl-num">20</span> <span class="hl-kw">Then</span> speedX <span class="hl-op">=</span> <span class="hl-op">-</span>speedX
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-1f7c4a00253a44be.png" alt="Screenshot of A ball that bounces" width="320" height="180">
+</figure>
+<p>The condition <code>x &gt; 300 Or x &lt; 20</code> is true when the ball is beyond either wall. <code>speedX = -speedX</code> changes the sign, so
+the ball moves the other way. Chapter 6 explains why the comparisons need no parentheses here.</p>
+<h2 id="moving-pictures--limiting-the-frame-rate-setfps">Limiting the frame rate: SetFPS</h2>
+<p><code>SetFPS n</code> limits <code>Flip</code> to <code>n</code> frames per second. The value must be from 0 to 1000. The value 0 means that the
+frame rate is the rate of the display. On a real display, the next example shows each frame for at least 1/30 of a
+second:</p>
+<figure class="wbm-example" data-example="moving-pictures-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Limiting the frame rate</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' SetFPS caps Flip at 30 frames per second on a real display</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">SetFPS</span> <span class="hl-num">30</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">20</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    x <span class="hl-op">+=</span> <span class="hl-num">3</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-1b050a7aa04bffb0.png" alt="Screenshot of Limiting the frame rate" width="320" height="180">
+</figure>
+<p>The handbook's runs do not wait between frames, so <code>SetFPS</code> changes nothing in the picture that the handbook shows.</p>
+<h2 id="moving-pictures--keys-held-down-keydown">Keys held down: KeyDown</h2>
+<p><code>KeyDown(key)</code> returns <code>True</code> while the key is held down, and <code>False</code> as soon as the player lets it go. The key is a
+number, and WasBas gives each key a constant that starts with <code>KEY_</code>. The constants used in this chapter are these:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Constant</th>
+<th>Key</th>
+<th>Constant</th>
+<th>Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KEY_LEFT</code></td>
+<td>left arrow</td>
+<td><code>KEY_SPACE</code></td>
+<td>space bar</td>
+</tr>
+<tr>
+<td><code>KEY_RIGHT</code></td>
+<td>right arrow</td>
+<td><code>KEY_A</code></td>
+<td>the A key</td>
+</tr>
+<tr>
+<td><code>KEY_UP</code></td>
+<td>up arrow</td>
+<td><code>KEY_D</code></td>
+<td>the D key</td>
+</tr>
+<tr>
+<td><code>KEY_DOWN</code></td>
+<td>down arrow</td>
+<td><code>KEY_ESCAPE</code></td>
+<td>the Esc key</td>
+</tr>
+</tbody>
+</table></div>
+<p>keys-colors lists every key constant. The next example moves a paddle to the left while the left arrow is held. The <code>hold</code> attribute presses the key for the
+handbook's run. Each press has the form <code>KEY@frame+frames</code>: the key goes down before the frame after the given <code>Flip</code>
+number, and it stays down for the given number of frames. Here the left arrow goes down before the first <code>Flip</code> and
+stays down for 20 frames.</p>
+<figure class="wbm-example" data-example="moving-pictures-5" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A paddle that follows the left arrow</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' KeyDown is True while the left arrow key is held down</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> paddleX <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">160</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_LEFT</span>) <span class="hl-kw">Then</span> paddleX <span class="hl-op">-=</span> <span class="hl-num">150</span> <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> paddleX <span class="hl-op">-</span> <span class="hl-num">30</span>, <span class="hl-num">160</span>, <span class="hl-num">60</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">200</span>, <span class="hl-num">120</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-b1627df10942d352.png" alt="Screenshot of A paddle that follows the left arrow" width="320" height="180">
+</figure>
+<p>The left arrow is down for 20 passes of the loop, and each pass moves the paddle 2.5 pixels, so the paddle ends at
+<code>x = 110</code> and the screenshot shows it 50 pixels left of its start. Holding the key longer moves it farther, and the
+IDE reads the real keyboard in the same way. KeyHit is the companion function: it returns <code>True</code> once for each
+press of a key, and a program uses it for actions that should happen once, such as firing a shot.</p>
+<h2 id="moving-pictures--typed-keys-inkey">Typed keys: InKey</h2>
+<p><code>InKey</code> reads the keys that the player has typed. Each call returns the next typed character, or <code>&quot;&quot;</code> when no key is
+waiting. A call takes one character out of the queue, so a game that reads <code>InKey</code> once per frame handles at most one
+key per frame. The handbook can put characters into that queue with the <code>keys</code> attribute of the example, which makes
+the next example reproducible: the box moves ten steps to the right.</p>
+<figure class="wbm-example" data-example="moving-pictures-6" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Typed keys move the box</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' InKey returns one typed character per call; a and d move the box</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">Then</span> x <span class="hl-op">-=</span> <span class="hl-num">10</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;d&quot;</span> <span class="hl-kw">Then</span> x <span class="hl-op">+=</span> <span class="hl-num">10</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> x, <span class="hl-num">150</span>, <span class="hl-num">40</span>, <span class="hl-num">10</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">200</span>, <span class="hl-num">120</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-5c9d6c88b6fb5d30.png" alt="Screenshot of Typed keys move the box" width="320" height="180">
+</figure>
+<p>The <code>keys</code> attribute feeds the characters into the queue in the order they are written, and each <code>InKey</code> takes one of
+them. The characters are case-sensitive, so <code>&quot;D&quot;</code> is not <code>&quot;d&quot;</code>. The arrow keys send two characters each: a NUL
+character and a code. Use <code>KeyDown</code> for the arrow keys, and <code>InKey</code> for the letters and digits that the player types.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The <code>hold</code> attribute presses keys for <code>KeyDown</code> and <code>KeyHit</code>, and the <code>keys</code> attribute types characters for <code>InKey</code>.
+<code>KeyDown</code> reports a key while it is held, and <code>InKey</code> reports each character once. Choose the one that matches the
+action: holding to move, typing to choose.</p>
+</aside>
+<h2 id="moving-pictures--common-mistakes">Common mistakes</h2>
+<h3 id="moving-pictures--forgetting-cls">Forgetting Cls</h3>
+<p>A frame that is not cleared keeps the drawings of the frames before it, and every position that the ball has visited
+stays on the screen. The next example is a mistake on purpose, so that you can see the trail:</p>
+<figure class="wbm-example" data-example="moving-pictures-7" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Without Cls the ball leaves a trail</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the screen is never cleared, so each frame adds to the last one</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">30</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    x <span class="hl-op">+=</span> <span class="hl-num">4</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-27adb158e48b8516.png" alt="Screenshot of Without Cls the ball leaves a trail" width="320" height="180">
+</figure>
+<p>The fix is <code>Cls RGB(16, 24, 48)</code> as the first statement of the loop body. The program runs without an error in both
+versions, so the trail is the only sign of the mistake.</p>
+<h3 id="moving-pictures--a-frame-rate-out-of-range">A frame rate out of range</h3>
+<p><code>SetFPS</code> accepts values from 0 to 1000. A larger value stops the program with runtime error 5, &quot;Illegal function
+call&quot;:</p>
+<figure class="wbm-example" data-example="moving-pictures-8" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">SetFPS above 1000</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: 2000 frames per second is above the limit of 1000</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">SetFPS</span> <span class="hl-num">2000</span>
+<span class="hl-fn">Flip</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>The fix is a value from 0 to 1000, and 0 for the rate of the display. The list of runtime errors is in the
+runtime-errors appendix.</p>
+<h3 id="moving-pictures--a-misspelled-key-constant">A misspelled key constant</h3>
+<p>A key constant that is not declared stops the compiler with an error about the name. The next program misspells
+<code>KEY_LEFT</code> as <code>KEY_LEFTT</code>:</p>
+<figure class="wbm-example" data-example="moving-pictures-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A misspelled key name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: KEY_LEFTT is not a key constant; the name is KEY_LEFT</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> paddleX <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">160</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>(KEY_LEFTT) <span class="hl-kw">Then</span> paddleX <span class="hl-op">-=</span> <span class="hl-num">3</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2001</code>.</p>
+</figure>
+<p>The compiler reports WB2001, &quot;'KEY_LEFTT' is not declared&quot;. The fix is to write the name as it appears in the
+table of key constants above.</p>
+<h2 id="moving-pictures--summary">Summary</h2>
+<ul>
+<li>A game loop repeats the same three steps in each frame: clear the screen, draw the scene, and call <code>Flip</code>.</li>
+<li><code>Flip</code> shows the frame and waits for the next one. Each call is one frame.</li>
+<li><code>DeltaTime</code> is the time the last frame took, in seconds. Multiply a speed by it to move objects at the same pace on
+any display.</li>
+<li><code>SetFPS</code> caps the frame rate. The values run from 0, the display rate, to 1000.</li>
+<li><code>KeyDown(KEY_…)</code> is <code>True</code> while a key is held. <code>KeyHit</code> reports each press once.</li>
+<li><code>InKey</code> returns the next typed character, or <code>&quot;&quot;</code>. The <code>keys</code> attribute of an example feeds characters to it.</li>
+</ul>
+<p>The reference entries <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>, DeltaTime, SetFPS and KeyDown list every rule. Chapter 10 builds a game
+from these parts.</p>
+<h2 id="moving-pictures--exercises">Exercises</h2>
+<ol>
+<li>Change the ball of the speed example so that it moves 200 pixels per second.</li>
+<li>Change the typed-keys example so that the box stops at the right edge, at x = 280, and does not move past the
+left edge, at x = 0.</li>
+<li>Make the bouncing ball bounce off the top and bottom walls as well. Use one speed for each direction.</li>
+<li>Stop a moving ball after 100 frames, with a counter and <code>Exit Do</code>. Then print how many frames the loop drew.</li>
+<li>Show a ball only while the space bar is held down.</li>
+</ol>
+<h2 id="moving-pictures--solutions">Solutions</h2>
+<h3 id="moving-pictures--exercise-1">Exercise 1</h3>
+<p>Only the constant changes. The ball covers 200 pixels in each second:</p>
+<figure class="wbm-example" data-example="moving-pictures-10" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: 200 pixels per second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball moves 200 pixels each second, at any frame rate</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Const</span> SPEED <span class="hl-op">=</span> <span class="hl-num">200</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">30</span>
+<span class="hl-kw">Do</span>
+    x <span class="hl-op">+=</span> SPEED <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> x <span class="hl-op">&gt;</span> <span class="hl-num">290</span> <span class="hl-kw">Then</span> x <span class="hl-op">=</span> <span class="hl-num">30</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-c34a1e0c45e419ed.png" alt="Screenshot of Solution 1: 200 pixels per second" width="320" height="180">
+</figure>
+<h3 id="moving-pictures--exercise-2">Exercise 2</h3>
+<p>The condition on each key stops the change at the edge. The example sends 20 presses of the D key, so the box
+reaches its limit before the frames run out:</p>
+<figure class="wbm-example" data-example="moving-pictures-11" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: the box stops at the edge</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' a and d move the box, but never past x = 0 or x = 280</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Do</span>
+    k <span class="hl-op">=</span> <span class="hl-fn">InKey</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;a&quot;</span> <span class="hl-kw">And</span> x <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> x <span class="hl-op">-=</span> <span class="hl-num">10</span>
+    <span class="hl-kw">If</span> k <span class="hl-op">=</span> <span class="hl-str">&quot;d&quot;</span> <span class="hl-kw">And</span> x <span class="hl-op">&lt;</span> <span class="hl-num">280</span> <span class="hl-kw">Then</span> x <span class="hl-op">+=</span> <span class="hl-num">10</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Rect</span> x, <span class="hl-num">150</span>, <span class="hl-num">40</span>, <span class="hl-num">10</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">80</span>, <span class="hl-num">200</span>, <span class="hl-num">120</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-104dd37dc38c392d.png" alt="Screenshot of Solution 2: the box stops at the edge" width="320" height="180">
+</figure>
+<h3 id="moving-pictures--exercise-3">Exercise 3</h3>
+<p>The ball needs a second position and a second speed. The reversal conditions for <code>y</code> work like the ones for <code>x</code>:</p>
+<figure class="wbm-example" data-example="moving-pictures-12" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: bouncing in two directions</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball bounces off the side walls and off the floor and the ceiling</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">40</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">40</span>
+<span class="hl-kw">Dim</span> speedX <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">150</span>
+<span class="hl-kw">Dim</span> speedY <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Do</span>
+    x <span class="hl-op">+=</span> speedX <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    y <span class="hl-op">+=</span> speedY <span class="hl-op">*</span> <span class="hl-fn">DeltaTime</span>
+    <span class="hl-kw">If</span> x <span class="hl-op">&gt;</span> <span class="hl-num">300</span> <span class="hl-kw">Or</span> x <span class="hl-op">&lt;</span> <span class="hl-num">20</span> <span class="hl-kw">Then</span> speedX <span class="hl-op">=</span> <span class="hl-op">-</span>speedX
+    <span class="hl-kw">If</span> y <span class="hl-op">&gt;</span> <span class="hl-num">160</span> <span class="hl-kw">Or</span> y <span class="hl-op">&lt;</span> <span class="hl-num">20</span> <span class="hl-kw">Then</span> speedY <span class="hl-op">=</span> <span class="hl-op">-</span>speedY
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> x, y, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-a9b6dec9cfb24f63.png" alt="Screenshot of Solution 3: bouncing in two directions" width="320" height="180">
+</figure>
+<h3 id="moving-pictures--exercise-4">Exercise 4</h3>
+<p>This program is not a graphics example, so it has no <code>frames</code> attribute. The loop ends with <code>Exit Do</code> when the counter
+reaches 100. <code>Flip</code> still runs in every frame, so the 100th frame is drawn before the loop ends:</p>
+<figure class="wbm-example" data-example="moving-pictures-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: stop after 100 frames</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The loop ends with Exit Do after 100 frames; Flip runs in every frame</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">20</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Do</span>
+    frame <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    x <span class="hl-op">+=</span> <span class="hl-num">2</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-fn">Circle</span> x, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">Flip</span>
+    <span class="hl-kw">If</span> frame <span class="hl-op">=</span> <span class="hl-num">100</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Do</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;frames drawn: &quot;</span> <span class="hl-op">&amp;</span> frame</code></pre>
+<pre class="wbm-output">frames drawn: 100</pre>
+</figure>
+<h3 id="moving-pictures--exercise-5">Exercise 5</h3>
+<p>The circle is drawn only when <code>KeyDown</code> is <code>True</code>. The space bar goes down before frame 10 and stays down for 25
+frames, so the frames from 10 on show the ball, and the final frame of the screenshot shows it too:</p>
+<figure class="wbm-example" data-example="moving-pictures-14" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a ball while space is held</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball appears while the space bar is held down</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Do</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+    <span class="hl-kw">If</span> <span class="hl-fn">KeyDown</span>(<span class="hl-fn">KEY_SPACE</span>) <span class="hl-kw">Then</span> <span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">12</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Loop</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-0b097865807d2b51.png" alt="Screenshot of Solution 5: a ball while space is held" width="320" height="180">
+</figure>
+</article>

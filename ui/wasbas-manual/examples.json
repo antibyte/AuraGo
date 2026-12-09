@@ -3170,6 +3170,326 @@
       "image": "img/ex-d657cc27b2abcf10.png"
     },
     {
+      "id": "moving-pictures-1",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 19,
+      "title": "A ball that moves",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each pass of the loop draws one frame and shows it with Flip\nScreen 320, 180\nDim x As Integer = 30\nDo\n    Cls RGB(16, 24, 48)\n    Circle x, 90, 12, RGB(255, 200, 0)\n    x += 2\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-143f6fb03d94a9d7.png"
+    },
+    {
+      "id": "moving-pictures-2",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 56,
+      "title": "Speed in pixels per second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball moves 120 pixels each second, at any frame rate\nScreen 320, 180\nConst SPEED = 120\nDim x As Double = 30\nDo\n    x += SPEED * DeltaTime\n    If x > 290 Then x = 30\n    Cls RGB(16, 24, 48)\n    Circle x, 90, 12, RGB(255, 200, 0)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-8221a4a7543c6fc1.png"
+    },
+    {
+      "id": "moving-pictures-3",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 83,
+      "title": "A ball that bounces",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball turns around at the walls at x = 20 and x = 300\nScreen 320, 180\nDim x As Double = 40\nDim speedX As Double = 150\nDo\n    x += speedX * DeltaTime\n    If x > 300 Or x < 20 Then speedX = -speedX\n    Cls RGB(16, 24, 48)\n    Circle x, 90, 12, RGB(255, 200, 0)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 300,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-1f7c4a00253a44be.png"
+    },
+    {
+      "id": "moving-pictures-4",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 106,
+      "title": "Limiting the frame rate",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' SetFPS caps Flip at 30 frames per second on a real display\nScreen 320, 180\nSetFPS 30\nDim x As Integer = 20\nDo\n    Cls RGB(16, 24, 48)\n    Circle x, 90, 12, RGB(255, 200, 0)\n    x += 3\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 30,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-1b050a7aa04bffb0.png"
+    },
+    {
+      "id": "moving-pictures-5",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 138,
+      "title": "A paddle that follows the left arrow",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' KeyDown is True while the left arrow key is held down\nScreen 320, 180\nDim paddleX As Double = 160\nDo\n    If KeyDown(KEY_LEFT) Then paddleX -= 150 * DeltaTime\n    Cls RGB(16, 24, 48)\n    Rect paddleX - 30, 160, 60, 8, RGB(80, 200, 120)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "LEFT",
+          "hold": 20
+        }
+      ],
+      "frames": 30,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-b1627df10942d352.png"
+    },
+    {
+      "id": "moving-pictures-6",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 162,
+      "title": "Typed keys move the box",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' InKey returns one typed character per call; a and d move the box\nScreen 320, 180\nDim x As Integer = 100\nDim k As String\nDo\n    k = InKey\n    If k = \"a\" Then x -= 10\n    If k = \"d\" Then x += 10\n    Cls RGB(16, 24, 48)\n    Rect x, 150, 40, 10, RGB(80, 200, 120)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "dddddddddd",
+      "hold": [],
+      "frames": 40,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-5c9d6c88b6fb5d30.png"
+    },
+    {
+      "id": "moving-pictures-7",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 193,
+      "title": "Without Cls the ball leaves a trail",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the screen is never cleared, so each frame adds to the last one\nScreen 320, 180\nDim x As Integer = 30\nDo\n    Circle x, 90, 12, RGB(255, 200, 0)\n    x += 4\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 40,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-27adb158e48b8516.png"
+    },
+    {
+      "id": "moving-pictures-8",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 212,
+      "title": "SetFPS above 1000",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: 2000 frames per second is above the limit of 1000\nScreen 320, 180\nSetFPS 2000\nFlip\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "moving-pictures-9",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 227,
+      "title": "A misspelled key name",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: KEY_LEFTT is not a key constant; the name is KEY_LEFT\nScreen 320, 180\nDim paddleX As Double = 160\nDo\n    If KeyDown(KEY_LEFTT) Then paddleX -= 3\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "moving-pictures-10",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 268,
+      "title": "Solution 1: 200 pixels per second",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball moves 200 pixels each second, at any frame rate\nScreen 320, 180\nConst SPEED = 200\nDim x As Double = 30\nDo\n    x += SPEED * DeltaTime\n    If x > 290 Then x = 30\n    Cls RGB(16, 24, 48)\n    Circle x, 90, 12, RGB(255, 200, 0)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-c34a1e0c45e419ed.png"
+    },
+    {
+      "id": "moving-pictures-11",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 287,
+      "title": "Solution 2: the box stops at the edge",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' a and d move the box, but never past x = 0 or x = 280\nScreen 320, 180\nDim x As Integer = 100\nDim k As String\nDo\n    k = InKey\n    If k = \"a\" And x > 0 Then x -= 10\n    If k = \"d\" And x < 280 Then x += 10\n    Cls RGB(16, 24, 48)\n    Rect x, 150, 40, 10, RGB(80, 200, 120)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "dddddddddddddddddddd",
+      "hold": [],
+      "frames": 40,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-104dd37dc38c392d.png"
+    },
+    {
+      "id": "moving-pictures-12",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 306,
+      "title": "Solution 3: bouncing in two directions",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball bounces off the side walls and off the floor and the ceiling\nScreen 320, 180\nDim x As Double = 40\nDim y As Double = 40\nDim speedX As Double = 150\nDim speedY As Double = 100\nDo\n    x += speedX * DeltaTime\n    y += speedY * DeltaTime\n    If x > 300 Or x < 20 Then speedX = -speedX\n    If y > 160 Or y < 20 Then speedY = -speedY\n    Cls RGB(16, 24, 48)\n    Circle x, y, 12, RGB(255, 200, 0)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 300,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-a9b6dec9cfb24f63.png"
+    },
+    {
+      "id": "moving-pictures-13",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 329,
+      "title": "Solution 4: stop after 100 frames",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The loop ends with Exit Do after 100 frames; Flip runs in every frame\nDim frame As Integer\nDim x As Integer = 20\nScreen 320, 180\nDo\n    frame += 1\n    x += 2\n    Cls RGB(16, 24, 48)\n    Circle x, 90, 12, RGB(255, 200, 0)\n    Flip\n    If frame = 100 Then Exit Do\nLoop\nPrint \"frames drawn: \" & frame\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "frames drawn: 100\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "moving-pictures-14",
+      "chapter": "moving-pictures",
+      "source": "en/09-moving-pictures.md",
+      "line": 353,
+      "title": "Solution 5: a ball while space is held",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball appears while the space bar is held down\nScreen 320, 180\nDo\n    Cls RGB(16, 24, 48)\n    If KeyDown(KEY_SPACE) Then Circle 160, 90, 12, RGB(255, 200, 0)\n    Flip\nLoop\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 10,
+          "key": "SPACE",
+          "hold": 25
+        }
+      ],
+      "frames": 30,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-0b097865807d2b51.png"
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

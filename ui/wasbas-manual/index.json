@@ -765,6 +765,86 @@
       "chapter": "drawing",
       "title": "Exercise 5"
     },
+    "moving-pictures": {
+      "chapter": "moving-pictures",
+      "title": "Moving pictures"
+    },
+    "moving-pictures--the-game-loop": {
+      "chapter": "moving-pictures",
+      "title": "The game loop"
+    },
+    "moving-pictures--frames-and-flip": {
+      "chapter": "moving-pictures",
+      "title": "Frames and Flip"
+    },
+    "moving-pictures--speed-in-pixels-per-second-deltatime": {
+      "chapter": "moving-pictures",
+      "title": "Speed in pixels per second: DeltaTime"
+    },
+    "moving-pictures--bouncing-off-the-walls": {
+      "chapter": "moving-pictures",
+      "title": "Bouncing off the walls"
+    },
+    "moving-pictures--limiting-the-frame-rate-setfps": {
+      "chapter": "moving-pictures",
+      "title": "Limiting the frame rate: SetFPS"
+    },
+    "moving-pictures--keys-held-down-keydown": {
+      "chapter": "moving-pictures",
+      "title": "Keys held down: KeyDown"
+    },
+    "moving-pictures--typed-keys-inkey": {
+      "chapter": "moving-pictures",
+      "title": "Typed keys: InKey"
+    },
+    "moving-pictures--common-mistakes": {
+      "chapter": "moving-pictures",
+      "title": "Common mistakes"
+    },
+    "moving-pictures--forgetting-cls": {
+      "chapter": "moving-pictures",
+      "title": "Forgetting Cls"
+    },
+    "moving-pictures--a-frame-rate-out-of-range": {
+      "chapter": "moving-pictures",
+      "title": "A frame rate out of range"
+    },
+    "moving-pictures--a-misspelled-key-constant": {
+      "chapter": "moving-pictures",
+      "title": "A misspelled key constant"
+    },
+    "moving-pictures--summary": {
+      "chapter": "moving-pictures",
+      "title": "Summary"
+    },
+    "moving-pictures--exercises": {
+      "chapter": "moving-pictures",
+      "title": "Exercises"
+    },
+    "moving-pictures--solutions": {
+      "chapter": "moving-pictures",
+      "title": "Solutions"
+    },
+    "moving-pictures--exercise-1": {
+      "chapter": "moving-pictures",
+      "title": "Exercise 1"
+    },
+    "moving-pictures--exercise-2": {
+      "chapter": "moving-pictures",
+      "title": "Exercise 2"
+    },
+    "moving-pictures--exercise-3": {
+      "chapter": "moving-pictures",
+      "title": "Exercise 3"
+    },
+    "moving-pictures--exercise-4": {
+      "chapter": "moving-pictures",
+      "title": "Exercise 4"
+    },
+    "moving-pictures--exercise-5": {
+      "chapter": "moving-pictures",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
