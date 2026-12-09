@@ -1109,7 +1109,7 @@ The after-batch checks of §14 are unchanged.
 
 **Setup.**
 - Date and base: 2026-12-09, base 98768ff92.
-- Method: all 31 tasks were applied with the plan applier to a scratch worktree (`D:/dev-scratch/wasbas-p4-dry`), batch by batch.
+- Method: all 30 tasks were applied with the plan applier to a scratch worktree (`D:/dev-scratch/wasbas-p4-dry`), batch by batch.
 - The shell steps the applier skips were run as written:
   - the two locale copy loops (B0, F3);
   - E1's removal of `sema/pending_test.go`;
@@ -1151,4 +1151,48 @@ The after-batch checks of §14 are unchanged.
 
 ## 18. Execution
 
-(filled in during execution)
+Executed 2026-12-09 on `main` in batches by maker-agents (procedure: `C:/disposable/wasbas/p4/EXECUTE-BRIEF.md`). All 30
+tasks are committed; nothing is pushed.
+
+| Batch | Tasks and commits |
+| --- | --- |
+| 1 | B0 5960ccbc5, A1 09385ef4d, A2 77f9679e5, A3 970fc3a83, A4 0a19170a3, A5 dd19a8c13, D1 e5bb42f1d |
+| 2 | B1 13bf4c6d0, B2 7acbcfaa6, B3 67f66cb8e, B4 6ac7b3280, B5 0871e8821 |
+| 3 | C1 9ef1ad0c9, C2 16a95934e, C3 09280ae2d, C4 9de1aa19e, D2 e313f6960, D3 b1a35eeea, D4 bc7836bfb |
+| 4 | D5 d26e11328, D6 d5f2d60eb, E1 1e06c14b2, E2 68d9629e5 |
+| 5–6 | E3 0811109a1, E4 41f7ec54b, E5 168f0e9ec, F1 10163b971, F2 d75eb7705, F3 38f2a7c8d, F4 acec8617b |
+| Review fixes | e988e57ac (five Important findings, below) |
+
+**Impact results accepted.**
+- HIGH, callers confirmed with `git grep`, changes additive or covered by the goldens: `assignStmtIDs`, `declaredNames`,
+  `irType`, `paramTypes`, `lowerProc`, `callGraph` (comment only), `newInterp`, `WasBasRuntimeError`, `callFunc`,
+  `runnerExitInfo`.
+- CRITICAL: `createParser` (F4). It is the editor's language support; its only callers are the support module and the
+  editor unit test, and both pass.
+- In A2 and F4 the agents ran the impact check in the same call as the edit; both results were reviewed afterwards and
+  accepted as above. The brief now requires a separate call.
+
+**Deviations.**
+- `lower/exceptions.go` is 334 lines (the plan said under 330; the 800-line rule holds).
+- §17 counted 31 tasks; there are 30.
+- Runtime error 7 from the image limit (`CreateImage`) is catchable, because it is raised through a statement import
+  like every other catchable runtime error. P4a-12 listed "out of memory (7)" as fatal; the import rule wins and 7 stays
+  catchable.
+
+**Combined review** (one review over `8ed617467..acec8617b`): no Critical, five Important findings, all fixed in
+e988e57ac with one regression case each.
+1. `Exit`/`Continue` in a single-line `Sub` lambda saw the outer blocks and crashed in lowering (WB9001); the parser
+   now clears the open blocks as for multi-line lambdas and reports WB1020.
+2. `MyBase.X` on a `MustOverride` member crashed (no IR function); new diagnostic WB2221.
+3. A `ReadOnly` override of a read-write `Overridable` property crashed at dispatch; overrides now compare the
+   accessors and report WB2207.
+4. An `Overridable` auto-property was read and written as a plain field through the base type (silent wrong result);
+   virtual auto-properties now dispatch through `$virt_`.
+5. An uncaught exception whose `Message` override throws crashed instead of ending with error 1000; the uncaught
+   handler now falls back to "Exception". IR goldens `try.l0.ir` and `try.l1.ir` changed with it.
+
+**Final checks after the fixes.** `gofmt -l internal/wasbas` empty, `go vet ./internal/wasbas/...` clean, every
+`go test ./internal/wasbas/...` package ok, `go test ./ui -run '(?i)TestWasBasTranslations'` ok,
+`node scripts/test-wasbas.mjs`: 303 cases, 1867 runs, 19 demos OK. Before the fixes also: ui `(wasbas|budget)`, agent,
+server browser smoke (`AURAGO_RUN_BROWSER_SMOKE=1`) and tools tests ok; Node units editor 23, console 5, runner 27,
+runtime 46 checks.
