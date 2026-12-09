@@ -263,6 +263,19 @@ async function p1Readme() {
     assert.match(readText('tools/sid-wasm/README.md'), /## GoatTracker spike \(plan 1\)\n\nVerdict: GO/);
 }
 
+async function p1Notices() {
+    const notices = readText('licences/THIRD_PARTY_NOTICES.md');
+    const head = notices.indexOf('## Synth Studio — SID engines (libsidplayfp, libresidfp, GoatTracker 2)');
+    assert.ok(head >= 0, 'NOTICES lacks the SID engines section');
+    assert.ok(head < notices.indexOf('## Browser Linux (unkernel)'), 'SID engines section must come before Browser Linux');
+    const section = notices.slice(head, notices.indexOf('\n## ', head + 10));
+    assert.match(section, /goatexport\.wasm/);
+    assert.match(section, /--verify-sources/);
+    for (const line of readText('ui/js/vendor/sid/licenses/exomizer-asm-MagnusLind.txt').split('\n').map((l) => l.trim()).filter(Boolean)) {
+        assert.ok(section.includes(line), 'NOTICES lacks the Magnus Lind line: ' + line);
+    }
+}
+
 async function p1Engines() {
     const Abi = loadUmd('ui/js/desktop/apps/synth-studio-sid-abi.js');
     await p1Abi(Abi);
@@ -271,6 +284,7 @@ async function p1Engines() {
     const sid = await p1GoatExport(Abi);
     await p1Sidplay(Abi, sid);
     await p1Readme();
+    await p1Notices();
     console.log('  p1Engines ok');
 }
 

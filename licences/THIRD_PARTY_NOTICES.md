@@ -136,6 +136,74 @@ glue, export lists and the build script);
 from it byte for byte. The licence texts are in
 `ui/js/vendor/tracker/licenses/`. Nothing of it is linked into the Go binaries.
 
+## Synth Studio — SID engines (libsidplayfp, libresidfp, GoatTracker 2)
+
+Synth Studio's SID mode plays and edits C64 SID music with three WebAssembly
+engines that `scripts/build-sid-vendor.mjs` builds from pinned sources
+(`tools/sid-wasm/sources.json`, SHA-256 checked):
+
+- `ui/js/vendor/sid/sidplay.wasm`: libsidplayfp 3.1.2
+  (https://github.com/libsidplayfp/libsidplayfp) with libresidfp 1.3.0
+  (https://github.com/libsidplayfp/libresidfp), both GNU GPL version 2 or
+  later, Copyright Leandro Nini, Antti Lankila, Dag Lem and contributors. It
+  includes libsidplayfp's bundled hashlib md5 (MIT).
+- `ui/js/vendor/sid/goat.wasm`: the song model and playroutine of GoatTracker
+  2.77 (https://sourceforge.net/projects/goattracker2/, Copyright Lasse Oorni
+  and contributors, GNU GPL version 2) with libresidfp 1.3.0. It contains no
+  relocator and no assembler.
+- `ui/js/vendor/sid/goatexport.wasm`: only GoatTracker 2.77 code (song model,
+  relocator `greloc.c`, the Exomizer 2 assembler `src/asm/`), no SID emulation.
+  It does the `.sid`/`.prg` export.
+
+AuraGo's glue (`tools/sid-wasm/glue/`) uses the licence of the code it is linked
+with: GPL-2.0-or-later for `sidplay_glue.cpp`, `sd_vfs.*`, `sd_residfp.*` and
+`gen/`; GPL-2.0-only for `goat_glue.c`, `goatexport_glue.c`, `goat_check.c` and
+`goat_stubs.c`. `sd_abi.h`, `sd_common.*`, the JavaScript ABI module and the
+build script are MIT. The browser combinations containing the engines follow
+GPL terms. The corresponding source ships as `ui/js/vendor/sid/sources.zip`
+(upstream sources, patch, glue, export lists, build script);
+`node scripts/build-sid-vendor.mjs --verify-sources` rebuilds the three engines
+from it byte for byte. The licence texts are in `ui/js/vendor/sid/LICENSES.md`
+and `ui/js/vendor/sid/licenses/`. Nothing of it is linked into the Go binaries.
+
+Licence decision L1 (2026-12-05): GoatTracker's `src/asm/` carries Magnus Lind's
+licence below. It allows redistribution only for non-commercial, non-profit
+purposes. It applies to `goatexport.wasm` and to `sources.zip`'s
+`goattracker/src/asm/` only; `goat.wasm` and `sidplay.wasm` contain no
+`src/asm/` and no `greloc.c`. `src/asm/asmtab.c` is Bison output (GPL with the
+Bison exception) and `src/asm/lexyy.c` is flex output.
+
+```text
+Copyright (c) 2002 2005 Magnus Lind.
+
+This software is provided 'as-is', without any express or implied warranty.
+In no event will the authors be held liable for any damages arising from
+the use of this software.
+
+Permission is granted to anyone to use this software, alter it and re-
+distribute it freely for any non-commercial, non-profit purpose subject to
+the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+  claim that you wrote the original software. If you use this software in a
+  product, an acknowledgment in the product documentation would be
+  appreciated but is not required.
+
+  2. Altered source versions must be plainly marked as such, and must not
+  be misrepresented as being the original software.
+
+  3. This notice may not be removed or altered from any distribution.
+
+  4. The names of this software and/or it's copyright holders may not be
+  used to endorse or promote products derived from this software without
+  specific prior written permission.
+```
+
+Exported `.sid`/`.prg` files embed GoatTracker's playroutine (`player.s`,
+`altplayer.s`). Its header says: "This playroutine source code does not fall
+under the GPL license! Use it, or song binaries created from it freely for any
+purpose, commercial or noncommercial."
+
 ## Browser Linux (unkernel)
 
 The Linux (unkernel) desktop app ships unkernel `v0.3.0-261130-3ef745b` (commit
