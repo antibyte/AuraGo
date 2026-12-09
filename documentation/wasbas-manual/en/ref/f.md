@@ -46,7 +46,7 @@ Not False is True
 > the QBasic numbers: converted to a number, `False` is 0 and `True` is -1, as in Visual Basic.
 
 #### See also
-`True` · `Not` · `Boolean` · `CInt`
+[[True]] · [[Not]] · [[Boolean]] · [[CInt]]
 
 ## Finally {#ref-finally}
 
@@ -108,7 +108,7 @@ done with 0
 > QBasic has no `Try` statement. `Try`, `Catch` and `Finally` work as in Visual Basic .NET.
 
 #### See also
-`Try` · `Catch` · `Throw`
+[[Try]] · [[Catch]] · [[Throw]]
 
 ## Fix {#ref-fix}
 
@@ -148,7 +148,7 @@ Int(-3.7) = -4
 > `FIX` in QBasic and `Fix` in Visual Basic behave the same way.
 
 #### See also
-`Int` · `CInt` · `Abs`
+[[Int]] · [[CInt]] · [[Abs]]
 
 ## FixedStep {#ref-fixedstep}
 
@@ -197,7 +197,7 @@ Each frame saves 1/60 second, enough for two steps of 1/120 second. The first fr
 29 frames after it run two updates each. On a real display the count follows the time that really passed.
 
 #### See also
-[[Flip]] · `DeltaTime` · `SetFPS` · `Millisecs`
+[[Flip]] · [[DeltaTime]] · [[SetFPS]] · [[Millisecs]]
 
 ## Flip {#ref-flip}
 
@@ -236,7 +236,7 @@ The picture shows frame 30, the last one.
 > work.
 
 #### See also
-[[FixedStep]] · `Cls` · `SetFPS` · `DeltaTime`
+[[FixedStep]] · [[Cls]] · [[SetFPS]] · [[DeltaTime]]
 
 ## For … Next {#ref-for}
 
@@ -315,7 +315,7 @@ Earth has 5 letters
 > - As in QBasic, the end value and the step are evaluated only once.
 
 #### See also
-[[loops|Chapter 7: Repeating things]] · `Do` · `While` · `Exit` · `Continue`
+[[loops|Chapter 7: Repeating things]] · [[Do]] · [[While]] · [[Exit]] · [[Continue]]
 
 ## FreeImage {#ref-freeimage}
 
@@ -354,7 +354,7 @@ image 3 is 48 pixels wide
 ```
 
 #### See also
-[[FreeSound]] · `CreateImage` · `LoadImage` · `ImageWidth`
+[[FreeSound]] · [[CreateImage]] · [[LoadImage]] · [[ImageWidth]]
 
 ## FreeSound {#ref-freesound}
 
@@ -388,7 +388,7 @@ The program needs a sound file `assets/splash.wav` in its project, so the handbo
 stops the sound, which is why the program waits a second before it frees it.
 
 #### See also
-[[FreeImage]] · `LoadSound` · `PlaySound` · `StopSound`
+[[FreeImage]] · [[LoadSound]] · [[PlaySound]] · [[StopSound]]
 
 ## Function {#ref-function}
 
@@ -460,4 +460,4 @@ average: 3.5
 > as in Visual Basic .NET.
 
 #### See also
-`Sub` · `Return` · `Exit` · `Optional` · `ByRef`
+[[Sub]] · [[Return]] · [[Exit]] · [[Optional]] · [[ByRef]]
