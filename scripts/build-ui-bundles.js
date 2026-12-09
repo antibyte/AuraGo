@@ -165,6 +165,20 @@ const jsBundles = [
       'ui/js/desktop/apps/synth-studio-tracker.js'
     ]
   },
+  {
+    out: 'ui/js/desktop/bundles/synth-studio-sid.bundle.js',
+    parts: [
+      'ui/js/desktop/apps/synth-studio-sid-files.js',
+      'ui/js/desktop/apps/synth-studio-sid-regs.js',
+      'ui/js/desktop/apps/synth-studio-sid-keys.js',
+      'ui/js/desktop/apps/synth-studio-sid-editor.js',
+      'ui/js/desktop/apps/synth-studio-sid-instruments.js',
+      'ui/js/desktop/apps/synth-studio-sid-library.js',
+      'ui/js/desktop/apps/synth-studio-sid-player.js',
+      'ui/js/desktop/apps/synth-studio-sid-arrange.js',
+      'ui/js/desktop/apps/synth-studio-sid.js'
+    ]
+  },
   { out: 'ui/js/desktop/aura-desktop-sdk.js', parts: ['ui/js/desktop/icon-theme-resolver.js', 'ui/js/desktop/sdk-runtime.js'] },
   {
     out: 'ui/js/desktop/bundles/main.bundle.js',

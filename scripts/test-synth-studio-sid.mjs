@@ -1378,12 +1378,39 @@ function p2bCss(h) {
   assert.deepEqual(classes.filter(c => !/^\.(ss-sd(-[a-z0-9-]+)?|is-[a-z-]+)$/.test(c)), [], 'the SID stylesheet styles only ss-sd-* classes');
 }
 
+function p2bBundle(h) {
+  const { assert, rd } = h;
+  const parts = ['files', 'regs', 'keys', 'editor', 'instruments', 'library', 'player', 'arrange'].map(n => 'ui/js/desktop/apps/synth-studio-sid-' + n + '.js')
+    .concat(['ui/js/desktop/apps/synth-studio-sid.js']);
+  const build = rd('scripts/build-ui-bundles.js');
+  const at = build.indexOf("out: 'ui/js/desktop/bundles/synth-studio-sid.bundle.js'");
+  assert.ok(at > 0, 'build-ui-bundles.js has the SID bundle');
+  const block = build.slice(at, build.indexOf(']', at));
+  assert.deepEqual([...block.matchAll(/'([^']+\.js)'/g)].map(m => m[1]).filter(p => !p.includes('/bundles/')), parts, 'SID bundle parts and order');
+  for (const [name, plan] of [['regs', 3], ['instruments', 3], ['library', 4], ['player', 4], ['arrange', 6]]) {
+    const file = 'ui/js/desktop/apps/synth-studio-sid-' + name + '.js', src = rd(file);
+    if (!src.includes('// placeholder, replaced by plan ' + plan)) continue; // the owning plan has replaced it
+    assert.equal(src.trimEnd().split('\n').length, 3, name + ' placeholder is three lines');
+    const sandbox = {};
+    h.load(file, sandbox);
+    assert.deepEqual(Object.keys(sandbox), [], name + ' placeholder defines no global');
+  }
+  const bundle = rd('ui/js/desktop/bundles/synth-studio-sid.bundle.js');
+  let last = -1;
+  for (const p of parts) { const i = bundle.indexOf('/* ' + p + ' */'); assert.ok(i > last, 'the bundle holds ' + p + ' in order'); last = i; }
+  const loader = rd('ui/js/desktop/core/module-loader.js');
+  assert.ok(loader.includes("'/js/desktop/bundles/synth-studio-tracker.bundle.js', '/js/desktop/apps/synth-studio-sid-abi.js', '/js/desktop/apps/synth-studio-sid-model.js', '/js/desktop/apps/synth-studio-sid-host.js', '/js/desktop/bundles/synth-studio-sid.bundle.js', '/js/desktop/apps/synth-studio.js'"),
+    'module-loader loads SID after the Tracker and before synth-studio.js');
+  assert.ok(loader.includes("'/css/desktop-app-synth-studio-tracker.css', '/css/desktop-app-synth-studio-sid.css')"), 'module-loader loads the SID stylesheet');
+}
+
 async function p2bWiring() {
   const h = await p2bHelpers();
   p2bKeys(h);
   p2bEditor(h);
   p2bPanel(h);
   p2bCss(h);
+  p2bBundle(h);
 }
 
 async function main() {
