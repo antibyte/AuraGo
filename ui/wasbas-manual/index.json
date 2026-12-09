@@ -5269,6 +5269,90 @@
       "chapter": "reference-i",
       "title": "See also"
     },
+    "reference-j": {
+      "chapter": "reference-j",
+      "title": "JoyAxis to JoyDown"
+    },
+    "ref-joyaxis": {
+      "chapter": "reference-j",
+      "title": "JoyAxis"
+    },
+    "ref-joyaxis--parameters": {
+      "chapter": "reference-j",
+      "title": "Parameters"
+    },
+    "ref-joyaxis--returns": {
+      "chapter": "reference-j",
+      "title": "Returns"
+    },
+    "ref-joyaxis--errors": {
+      "chapter": "reference-j",
+      "title": "Errors"
+    },
+    "ref-joyaxis--remarks": {
+      "chapter": "reference-j",
+      "title": "Remarks"
+    },
+    "ref-joyaxis--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "ref-joyaxis--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
+    "ref-joycount": {
+      "chapter": "reference-j",
+      "title": "JoyCount"
+    },
+    "ref-joycount--returns": {
+      "chapter": "reference-j",
+      "title": "Returns"
+    },
+    "ref-joycount--errors": {
+      "chapter": "reference-j",
+      "title": "Errors"
+    },
+    "ref-joycount--remarks": {
+      "chapter": "reference-j",
+      "title": "Remarks"
+    },
+    "ref-joycount--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "ref-joycount--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
+    "ref-joydown": {
+      "chapter": "reference-j",
+      "title": "JoyDown"
+    },
+    "ref-joydown--parameters": {
+      "chapter": "reference-j",
+      "title": "Parameters"
+    },
+    "ref-joydown--returns": {
+      "chapter": "reference-j",
+      "title": "Returns"
+    },
+    "ref-joydown--errors": {
+      "chapter": "reference-j",
+      "title": "Errors"
+    },
+    "ref-joydown--remarks": {
+      "chapter": "reference-j",
+      "title": "Remarks"
+    },
+    "ref-joydown--example": {
+      "chapter": "reference-j",
+      "title": "Example"
+    },
+    "ref-joydown--see-also": {
+      "chapter": "reference-j",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -5391,6 +5475,9 @@
     "interface": "ref-interface",
     "is": "ref-is",
     "isnot": "ref-isnot",
+    "joyaxis": "ref-joyaxis",
+    "joycount": "ref-joycount",
+    "joydown": "ref-joydown",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

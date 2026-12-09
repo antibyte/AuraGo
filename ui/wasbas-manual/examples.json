@@ -17878,6 +17878,72 @@
       "image": ""
     },
     {
+      "id": "reference-j-1",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 36,
+      "title": "Example J.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without a gamepad every axis reads 0, and the pad count is 0\nPrint \"pads: \" & JoyCount\nPrint \"axis 0: \" & JoyAxis(0)\nPrint \"axis 3 of pad 2: \" & JoyAxis(3, 2)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pads: 0\naxis 0: 0\naxis 3 of pad 2: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-2",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 69,
+      "title": "Example J.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' JoyCount is the number of connected gamepads\nDim pads As Integer = JoyCount\nIf pads = 0 Then\n    Print \"no gamepad: use the keyboard\"\nElse\n    Print \"gamepads: \" & pads\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "no gamepad: use the keyboard\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-j-3",
+      "chapter": "reference-j",
+      "source": "en/ref/j.md",
+      "line": 111,
+      "title": "Example J.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without a gamepad no button is down, so the action never runs\nDim jumping As Boolean = JoyDown(0)\nPrint \"button 0 down: \" & jumping\nPrint \"button 0 of pad 2 down: \" & JoyDown(0, 2)\nPrint \"button 40 down: \" & JoyDown(40)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "button 0 down: False\nbutton 0 of pad 2 down: False\nbutton 40 down: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

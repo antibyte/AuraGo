@@ -4859,6 +4859,30 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-j",
+          "label": "Reference J",
+          "title": "JoyAxis to JoyDown",
+          "summary": "The gamepad builtins JoyAxis, JoyCount and JoyDown, with their forms, rules and examples.",
+          "file": "chapters/reference-j.html",
+          "sections": [
+            {
+              "id": "ref-joyaxis",
+              "title": "JoyAxis",
+              "level": 2
+            },
+            {
+              "id": "ref-joycount",
+              "title": "JoyCount",
+              "level": 2
+            },
+            {
+              "id": "ref-joydown",
+              "title": "JoyDown",
+              "level": 2
+            }
+          ]
         }
       ]
     },

@@ -7402,6 +7402,38 @@
       "words": "interface function on one side other compile error wb2131 operand value or typeof classes"
     },
     {
+      "id": "reference-j",
+      "chapter": "reference-j",
+      "kind": "chapter",
+      "title": "JoyAxis to JoyDown",
+      "text": "The gamepad builtins JoyAxis, JoyCount and JoyDown, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-joyaxis",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JoyAxis",
+      "text": "Returns the position of one axis of a gamepad, from -1 to 1. axis — the number of the axis, from 0 to 3. The meaning of each number follows the order in which the browser's Gamepad API reports the axes of the pad. pad — the number of the gamepad, from 1 to 4, in the order in which the gamepads are…",
+      "words": "connected without it first is read double reading whose size less than 15 reported as so that stick at rest reads none an outside or gives once per frame and use value move something means middle pushed end every run such handbook examples joydown buttons same joycount tells you how many chapter input devices describes together keydown mousex"
+    },
+    {
+      "id": "ref-joycount",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JoyCount",
+      "text": "Returns the number of gamepads that are connected. An Integer, 0 or more. Only the first four gamepads can be read by JoyDown and JoyAxis. None. Use JoyCount to find out whether a gamepad is present before you read it. A program that works with the keyboard alone can skip the gamepad code when the…",
+      "words": "count in every run without such as handbook s examples input devices"
+    },
+    {
+      "id": "ref-joydown",
+      "chapter": "reference-j",
+      "kind": "ref",
+      "title": "JoyDown",
+      "text": "Returns True while a button of a gamepad is held down. button — the number of the button, from 0 to 16. The meaning of each number follows the order in which the browser's Gamepad API reports the buttons of the pad. pad — the number of the gamepad, from 1 to 4, in the order in which the gamepads ar…",
+      "words": "are connected without it first read boolean false otherwise none outside or that not gives for as long so frame loop reads sees on every an action must happen once per press program remembers earlier reading and reacts only when value changes run such handbook examples keyboard equivalents keydown keyhit joyaxis joycount mousedown input devices"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",
