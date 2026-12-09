@@ -12,7 +12,7 @@ The compiler stops and does not run the program. The complete list is in <a clas
 &quot;Division by zero&quot;. The program stops at the line where the error happens, and the output printed before that line
 stays on the screen. The complete list is in runtime-errors, and the table below gives the most common ones.</p>
 <p>An <em>exception</em> is an error object that a program raises on purpose with <code>Throw</code>, or a runtime error that a program
-catches with <code>Try</code>. Exceptions are the subject of chapter exceptions, and this chapter shows the basic form.</p>
+catches with <code>Try</code>. Exceptions are the subject of chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a>, and this chapter shows the basic form.</p>
 <p>The runtime errors of this manual have their own anchors, so the table can link to each one:</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
@@ -213,7 +213,7 @@ for a positive number and <code>-Inf</code> for a negative one, and <code>NaN</c
 minus one over zero: -Inf
 zero over zero: NaN</pre>
 </figure>
-<p>The backslash operator <code>\</code> divides whole numbers, and Mod gives the remainder. A divisor of 0 in either one is runtime
+<p>The backslash operator <code>\</code> divides whole numbers, and <a class="wbm-xref" href="#ref-mod" data-anchor="ref-mod">Mod</a> gives the remainder. A divisor of 0 in either one is runtime
 error 11, as the next example shows:</p>
 <figure class="wbm-example" data-example="errors-8" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Integer division by zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -336,7 +336,7 @@ selects the QB dialect gives error WB4001.</p>
 <li><code>Try</code> and <code>Catch</code> handle runtime errors and exceptions. <code>Finally</code> runs on every path, and <code>Catch e As RuntimeError When</code> selects the errors to handle.</li>
 <li><code>Err.Number</code> and <code>Err.Description</code> describe the last caught error. Before any error, they are 0 and the empty text.
 They are read-only.</li>
-<li><code>/</code> gives <code>Inf</code> or <code>NaN</code> for a zero divisor, and <code>\</code> and Mod raise error 11.</li>
+<li><code>/</code> gives <code>Inf</code> or <code>NaN</code> for a zero divisor, and <code>\</code> and <a class="wbm-xref" href="#ref-mod" data-anchor="ref-mod">Mod</a> raise error 11.</li>
 <li>Integer overflow wraps around unless <code>Option Checked On</code> is set, and then it raises error 6.</li>
 <li><code>End</code> stops the program and sets its exit code. <code>Stop</code> does nothing in this version.</li>
 <li>Stack overflow (28) and out of memory (7) cannot be caught, and neither can the run limits.</li>

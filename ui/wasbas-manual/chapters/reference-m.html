@@ -1,0 +1,868 @@
+<article class="wbm-chapter" data-chapter="reference-m" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference M</p><h1 id="reference-m">Map to MyBase</h1><p class="wbm-chapter-summary">The Map class and the builtins and keywords from Max to MyBase, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every builtin, keyword and prelude class whose name starts with M. Each entry gives
+the form, the rules and an example. The members of <code>Map</code> have their own entries under the class.</p>
+<section class="wbm-entry" data-anchor="cls-map">
+<h2 id="cls-map">Map</h2>
+<p><em>Type</em></p>
+<pre class="wbm-syntax">Dim name As New Map(Of K, V)
+name(key) = value</pre>
+<p>A <code>Map(Of K, V)</code> stores one value of type <code>V</code> for each key of type <code>K</code>. It is a prelude class, so it needs no import.
+Writing a value for a key that is already in the map replaces the old value and does not add a second entry. Reading a
+key that is not in the map raises runtime error 9 (Subscript out of range), so check with <a class="wbm-xref" href="#cls-map-containskey" data-anchor="cls-map-containskey">Map.ContainsKey</a> or read
+with <a class="wbm-xref" href="#cls-map-getordefault" data-anchor="cls-map-getordefault">Map.GetOrDefault</a> when the key may be missing. The chapter <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a> shows maps in use, and <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a>
+explains the <code>Of</code> type parameters.</p>
+<h4 id="cls-map--remarks">Remarks</h4>
+<ul>
+<li>The key type <code>K</code> must be a number (<code>Integer</code>, <code>Long</code>, <code>Single</code> or <code>Double</code>), a <code>Boolean</code>, a <code>String</code> or an enum.
+Two keys are the same when they are equal, and <code>&quot;A&quot;</code> and <code>&quot;a&quot;</code> are two different keys.</li>
+<li>The map keeps its entries in insertion order. A key that is replaced keeps its place, and a key that is removed and
+added again moves to the end. <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> and <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a> return the entries in this order.</li>
+<li><code>Count</code> is the number of entries. <a class="wbm-xref" href="#cls-map-clear" data-anchor="cls-map-clear">Map.Clear</a> removes all of them.</li>
+<li>The average cost of <a class="wbm-xref" href="#cls-map-item" data-anchor="cls-map-item">Map.Item</a>, <a class="wbm-xref" href="#cls-map-containskey" data-anchor="cls-map-containskey">Map.ContainsKey</a>, <a class="wbm-xref" href="#cls-map-getordefault" data-anchor="cls-map-getordefault">Map.GetOrDefault</a> and <a class="wbm-xref" href="#cls-map-remove" data-anchor="cls-map-remove">Map.Remove</a> does not grow with the
+number of entries. <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a>, <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a> and <code>For Each</code> over them take time that grows with the number of
+entries, because each call builds a new list.</li>
+<li>A new map has room for 8 entries before it needs more storage.</li>
+<li>To visit the entries, walk <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> or <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a> with <code>For Each</code>, as the example of <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> shows. A <code>For Each</code> over the map itself uses its <code>Item</code> property with the loop index, so it does not visit the entries by their keys.</li>
+</ul>
+<h4 id="cls-map--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A map from a name to a score: each key is stored once</span>
+<span class="hl-kw">Dim</span> scores <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
+scores(<span class="hl-str">&quot;Ada&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">90</span>
+scores(<span class="hl-str">&quot;Linus&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">75</span>
+scores(<span class="hl-str">&quot;Ada&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">95</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Ada: &quot;</span> <span class="hl-op">&amp;</span> scores(<span class="hl-str">&quot;Ada&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;entries: &quot;</span> <span class="hl-op">&amp;</span> scores.Count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Grace is listed: &quot;</span> <span class="hl-op">&amp;</span> scores.ContainsKey(<span class="hl-str">&quot;Grace&quot;</span>)</code></pre>
+<pre class="wbm-output">Ada: 95
+entries: 2
+Grace is listed: False</pre>
+</figure>
+<h4 id="cls-map--see-also">See also</h4>
+<p><a class="wbm-xref" href="#collections" data-anchor="collections">collections</a> · <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a> · Set · Queue · Stack · <a class="wbm-xref" href="#cls-map-new" data-anchor="cls-map-new">Map.New</a> · <a class="wbm-xref" href="#cls-map-item" data-anchor="cls-map-item">Map.Item</a> · <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a></p>
+<section class="wbm-entry" data-anchor="cls-map-new">
+<h3 id="cls-map-new">Map.New</h3>
+<pre class="wbm-syntax">Dim name As New Map(Of K, V)</pre>
+<p>Creates an empty map. The constructor takes no arguments.</p>
+<h4 id="cls-map-new--parameters">Parameters</h4>
+<p>None. The type parameters <em>K</em> and <em>V</em> are given in the <code>Of</code> list of the declaration, as in <code>New Map(Of String, Integer)</code>.</p>
+<h4 id="cls-map-new--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-map-new--remarks">Remarks</h4>
+<ul>
+<li>A new map has no entries, so <code>Count</code> is 0 and every key is missing.</li>
+<li>Use <code>Dim name As New Map(Of K, V)</code>, which creates the map at the declaration. A variable that is only declared as
+<code>Dim name As Map(Of K, V)</code> holds <code>Nothing</code> until you assign a map to it.</li>
+</ul>
+<h4 id="cls-map-new--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A new map is empty until the program adds an entry</span>
+<span class="hl-kw">Dim</span> capitals <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">String</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;entries at the start: &quot;</span> <span class="hl-op">&amp;</span> capitals.Count
+capitals(<span class="hl-str">&quot;France&quot;</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Paris&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;entries after one add: &quot;</span> <span class="hl-op">&amp;</span> capitals.Count</code></pre>
+<pre class="wbm-output">entries at the start: 0
+entries after one add: 1</pre>
+</figure>
+<h4 id="cls-map-new--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-clear" data-anchor="cls-map-clear">Map.Clear</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-map-clear">
+<h3 id="cls-map-clear">Map.Clear</h3>
+<pre class="wbm-syntax">name.Clear()</pre>
+<p>Removes every entry of the map.</p>
+<h4 id="cls-map-clear--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="cls-map-clear--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-map-clear--remarks">Remarks</h4>
+<ul>
+<li>After <code>Clear</code>, <code>Count</code> is 0 and every key is missing. The map can be used again at once.</li>
+<li><code>Keys()</code> and <code>Values()</code> return empty lists after <code>Clear</code>.</li>
+</ul>
+<h4 id="cls-map-clear--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Clear empties the map; the keys are gone, and the map is still usable</span>
+<span class="hl-kw">Dim</span> seen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Boolean</span>)
+seen(<span class="hl-str">&quot;door&quot;</span>) <span class="hl-op">=</span> <span class="hl-kw">True</span>
+seen(<span class="hl-str">&quot;window&quot;</span>) <span class="hl-op">=</span> <span class="hl-kw">True</span>
+seen.Clear()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;entries: &quot;</span> <span class="hl-op">&amp;</span> seen.Count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;door is known: &quot;</span> <span class="hl-op">&amp;</span> seen.ContainsKey(<span class="hl-str">&quot;door&quot;</span>)
+seen(<span class="hl-str">&quot;roof&quot;</span>) <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;entries after an add: &quot;</span> <span class="hl-op">&amp;</span> seen.Count</code></pre>
+<pre class="wbm-output">entries: 0
+door is known: False
+entries after an add: 1</pre>
+</figure>
+<h4 id="cls-map-clear--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-count" data-anchor="cls-map-count">Map.Count</a> · <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-map-containskey">
+<h3 id="cls-map-containskey">Map.ContainsKey</h3>
+<pre class="wbm-syntax">name.ContainsKey(key)</pre>
+<p>Tells whether the map has an entry for <em>key</em>.</p>
+<h4 id="cls-map-containskey--parameters">Parameters</h4>
+<ul>
+<li><em>key</em> — a value of the key type <code>K</code>.</li>
+</ul>
+<h4 id="cls-map-containskey--returns">Returns</h4>
+<p>A <code>Boolean</code>: <code>True</code> when the key has an entry, even when its value is 0 or an empty string, and <code>False</code> otherwise.</p>
+<h4 id="cls-map-containskey--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-map-containskey--remarks">Remarks</h4>
+<ul>
+<li><code>ContainsKey</code> does not add the key and does not change the map.</li>
+<li>Use it before <code>name(key)</code> when the key may be missing, because reading a missing key raises runtime error 9.</li>
+</ul>
+<h4 id="cls-map-containskey--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' An entry with the value 0 is still an entry</span>
+<span class="hl-kw">Dim</span> counts <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
+counts(<span class="hl-str">&quot;apples&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;apples: &quot;</span> <span class="hl-op">&amp;</span> counts.ContainsKey(<span class="hl-str">&quot;apples&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pears: &quot;</span> <span class="hl-op">&amp;</span> counts.ContainsKey(<span class="hl-str">&quot;pears&quot;</span>)</code></pre>
+<pre class="wbm-output">apples: True
+pears: False</pre>
+</figure>
+<h4 id="cls-map-containskey--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-getordefault" data-anchor="cls-map-getordefault">Map.GetOrDefault</a> · <a class="wbm-xref" href="#cls-map-item" data-anchor="cls-map-item">Map.Item</a> · <a class="wbm-xref" href="#cls-map-remove" data-anchor="cls-map-remove">Map.Remove</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-map-count">
+<h3 id="cls-map-count">Map.Count</h3>
+<pre class="wbm-syntax">name.Count</pre>
+<p>A read-only <code>Integer</code> property with the number of entries in the map.</p>
+<h4 id="cls-map-count--parameters">Parameters</h4>
+<p>None. <code>Count</code> is a property, so write it without parentheses.</p>
+<h4 id="cls-map-count--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-map-count--remarks">Remarks</h4>
+<ul>
+<li><code>Count</code> changes when an entry is added, removed or cleared. Adding a key that is already there does not change it.</li>
+<li><a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> and <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a> give one list entry for each <code>Count</code>, so the lists and the count always agree.</li>
+</ul>
+<h4 id="cls-map-count--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count follows the number of distinct keys, not the number of writes</span>
+<span class="hl-kw">Dim</span> hits <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
+hits(<span class="hl-str">&quot;home&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">1</span>
+hits(<span class="hl-str">&quot;home&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">2</span>
+hits(<span class="hl-str">&quot;about&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;distinct pages: &quot;</span> <span class="hl-op">&amp;</span> hits.Count</code></pre>
+<pre class="wbm-output">distinct pages: 2</pre>
+</figure>
+<h4 id="cls-map-count--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-clear" data-anchor="cls-map-clear">Map.Clear</a> · <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> · Queue.Count</p>
+</section>
+<section class="wbm-entry" data-anchor="cls-map-getordefault">
+<h3 id="cls-map-getordefault">Map.GetOrDefault</h3>
+<pre class="wbm-syntax">name.GetOrDefault(key, fallback)</pre>
+<p>Returns the value stored for <em>key</em>, or <em>fallback</em> when the map has no entry for it.</p>
+<h4 id="cls-map-getordefault--parameters">Parameters</h4>
+<ul>
+<li><em>key</em> — the key to look up, of type <code>K</code>.</li>
+<li><em>fallback</em> — the value to return when the key is missing, of type <code>V</code>.</li>
+</ul>
+<h4 id="cls-map-getordefault--returns">Returns</h4>
+<p>A value of type <code>V</code>: the stored value, or <em>fallback</em>.</p>
+<h4 id="cls-map-getordefault--errors">Errors</h4>
+<p>None. A missing key does not raise an error.</p>
+<h4 id="cls-map-getordefault--remarks">Remarks</h4>
+<ul>
+<li><code>GetOrDefault</code> does not add the key. The map is unchanged after the call.</li>
+<li>Unlike <code>name(key)</code>, which raises runtime error 9 for a missing key, this method is the safe way to read a value that may
+be missing.</li>
+</ul>
+<h4 id="cls-map-getordefault--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' GetOrDefault reads a price, or a fallback for a missing one</span>
+<span class="hl-kw">Dim</span> prices <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Double</span>)
+prices(<span class="hl-str">&quot;tea&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">2.5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;tea: &quot;</span> <span class="hl-op">&amp;</span> prices.GetOrDefault(<span class="hl-str">&quot;tea&quot;</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;coffee: &quot;</span> <span class="hl-op">&amp;</span> prices.GetOrDefault(<span class="hl-str">&quot;coffee&quot;</span>, <span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;entries: &quot;</span> <span class="hl-op">&amp;</span> prices.Count</code></pre>
+<pre class="wbm-output">tea: 2.5
+coffee: 3
+entries: 1</pre>
+</figure>
+<h4 id="cls-map-getordefault--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-containskey" data-anchor="cls-map-containskey">Map.ContainsKey</a> · <a class="wbm-xref" href="#cls-map-item" data-anchor="cls-map-item">Map.Item</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-map-item">
+<h3 id="cls-map-item">Map.Item</h3>
+<pre class="wbm-syntax">name(key)
+name(key) = value</pre>
+<p>The default property of the map. <code>name(key)</code> reads the value for <em>key</em>, and <code>name(key) = value</code> stores one.</p>
+<h4 id="cls-map-item--parameters">Parameters</h4>
+<ul>
+<li><em>key</em> — the key of type <code>K</code>.</li>
+<li><em>value</em> — the value of type <code>V</code> to store. Assigning to a key that is already there replaces its value.</li>
+</ul>
+<h4 id="cls-map-item--returns">Returns</h4>
+<p>Reading gives the value of type <code>V</code> that is stored for <em>key</em>.</p>
+<h4 id="cls-map-item--errors">Errors</h4>
+<ul>
+<li>Runtime error 9 (Subscript out of range) when <em>key</em> has no entry and the map is read. Writing a missing key adds it and
+raises no error.</li>
+</ul>
+<h4 id="cls-map-item--remarks">Remarks</h4>
+<ul>
+<li>Writing <code>name(key) = value</code> adds the entry when the key is new and replaces the value when it is not. Compound
+assignments such as <code>name(key) += 1</code> read and write the value in one statement.</li>
+</ul>
+<h4 id="cls-map-item--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Writing adds or replaces; reading a missing key is runtime error 9</span>
+<span class="hl-kw">Dim</span> stock <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
+stock(<span class="hl-str">&quot;apple&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">3</span>
+stock(<span class="hl-str">&quot;apple&quot;</span>) <span class="hl-op">+=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;apples: &quot;</span> <span class="hl-op">&amp;</span> stock(<span class="hl-str">&quot;apple&quot;</span>)
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;pears: &quot;</span> <span class="hl-op">&amp;</span> stock(<span class="hl-str">&quot;pear&quot;</span>)
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;error &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">apples: 5
+error 9: Subscript out of range</pre>
+</figure>
+<h4 id="cls-map-item--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-getordefault" data-anchor="cls-map-getordefault">Map.GetOrDefault</a> · <a class="wbm-xref" href="#cls-map-containskey" data-anchor="cls-map-containskey">Map.ContainsKey</a> · RuntimeError · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-map-keys">
+<h3 id="cls-map-keys">Map.Keys</h3>
+<pre class="wbm-syntax">name.Keys()</pre>
+<p>Returns a list of all keys of the map, in insertion order.</p>
+<h4 id="cls-map-keys--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="cls-map-keys--returns">Returns</h4>
+<p>A new <code>List(Of K)</code> that holds the keys of the map at the time of the call.</p>
+<h4 id="cls-map-keys--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-map-keys--remarks">Remarks</h4>
+<ul>
+<li>The list is a copy. Adding to it or removing from it does not change the map, and a later change to the map does not
+change the list.</li>
+<li>An empty map gives an empty list.</li>
+<li>Keys are listed in the order in which they were added, as <a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> describes. A replaced key keeps its place.</li>
+<li>A <code>For Each</code> loop over the list visits each key once. Use it to walk a map.</li>
+</ul>
+<h4 id="cls-map-keys--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Walk a map through its keys; a replaced key keeps its place</span>
+<span class="hl-kw">Dim</span> ages <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">Integer</span>)
+ages(<span class="hl-str">&quot;Ada&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">36</span>
+ages(<span class="hl-str">&quot;Alan&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">41</span>
+ages(<span class="hl-str">&quot;Ada&quot;</span>) <span class="hl-op">=</span> <span class="hl-num">37</span>
+<span class="hl-kw">For</span> Each name <span class="hl-kw">As</span> <span class="hl-type">String</span> In ages.Keys()
+    <span class="hl-kw">Print</span> name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is &quot;</span> <span class="hl-op">&amp;</span> ages(name)
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">Ada is 37
+Alan is 41</pre>
+</figure>
+<h4 id="cls-map-keys--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For Each</a> · <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-map-remove">
+<h3 id="cls-map-remove">Map.Remove</h3>
+<pre class="wbm-syntax">name.Remove(key)</pre>
+<p>Removes the entry for <em>key</em> and tells whether there was one.</p>
+<h4 id="cls-map-remove--parameters">Parameters</h4>
+<ul>
+<li><em>key</em> — the key of type <code>K</code> to remove.</li>
+</ul>
+<h4 id="cls-map-remove--returns">Returns</h4>
+<p>A <code>Boolean</code>: <code>True</code> when the entry existed and was removed, and <code>False</code> when the key was not in the map.</p>
+<h4 id="cls-map-remove--errors">Errors</h4>
+<p>None. Removing a missing key is not an error.</p>
+<h4 id="cls-map-remove--remarks">Remarks</h4>
+<ul>
+<li>After <code>Remove</code>, the key is missing, so reading it raises runtime error 9 and <code>ContainsKey</code> gives <code>False</code>.</li>
+<li>A removed key that is added again goes to the end of the insertion order.</li>
+</ul>
+<h4 id="cls-map-remove--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Remove reports whether the key was there</span>
+<span class="hl-kw">Dim</span> roles <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">String</span>, <span class="hl-type">String</span>)
+roles(<span class="hl-str">&quot;ann&quot;</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;editor&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first remove: &quot;</span> <span class="hl-op">&amp;</span> roles.Remove(<span class="hl-str">&quot;ann&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;second remove: &quot;</span> <span class="hl-op">&amp;</span> roles.Remove(<span class="hl-str">&quot;ann&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;entries: &quot;</span> <span class="hl-op">&amp;</span> roles.Count</code></pre>
+<pre class="wbm-output">first remove: True
+second remove: False
+entries: 0</pre>
+</figure>
+<h4 id="cls-map-remove--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-containskey" data-anchor="cls-map-containskey">Map.ContainsKey</a> · <a class="wbm-xref" href="#cls-map-clear" data-anchor="cls-map-clear">Map.Clear</a></p>
+</section>
+<section class="wbm-entry" data-anchor="cls-map-values">
+<h3 id="cls-map-values">Map.Values</h3>
+<pre class="wbm-syntax">name.Values()</pre>
+<p>Returns a list of all values of the map, in the same order as <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a>.</p>
+<h4 id="cls-map-values--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="cls-map-values--returns">Returns</h4>
+<p>A new <code>List(Of V)</code> that holds the values of the map at the time of the call.</p>
+<h4 id="cls-map-values--errors">Errors</h4>
+<p>None.</p>
+<h4 id="cls-map-values--remarks">Remarks</h4>
+<ul>
+<li>The list is a copy, as for <code>Keys()</code>. Changing it does not change the map.</li>
+<li>Position <em>i</em> of <code>Values()</code> belongs to position <em>i</em> of <code>Keys()</code>, so the two lists can be read together.</li>
+</ul>
+<h4 id="cls-map-values--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Keys and Values are in the same order, so they pair up by position</span>
+<span class="hl-kw">Dim</span> pets <span class="hl-kw">As</span> <span class="hl-kw">New</span> Map(Of <span class="hl-type">Integer</span>, <span class="hl-type">String</span>)
+pets(<span class="hl-num">3</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;cat&quot;</span>
+pets(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;dog&quot;</span>
+<span class="hl-kw">Dim</span> keys <span class="hl-kw">As</span> List(Of <span class="hl-type">Integer</span>) <span class="hl-op">=</span> pets.Keys()
+<span class="hl-kw">Dim</span> names <span class="hl-kw">As</span> List(Of <span class="hl-type">String</span>) <span class="hl-op">=</span> pets.Values()
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> names.Count <span class="hl-op">-</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;key &quot;</span> <span class="hl-op">&amp;</span> keys(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> names(i)
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">key 3: cat
+key 1: dog</pre>
+</figure>
+<h4 id="cls-map-values--see-also">See also</h4>
+<p><a class="wbm-xref" href="#cls-map" data-anchor="cls-map">Map</a> · <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> · <a class="wbm-xref" href="#cls-list" data-anchor="cls-list">List</a></p>
+</section>
+</section>
+<section class="wbm-entry" data-anchor="ref-max">
+<h2 id="ref-max">Max</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Max(a As Integer, b As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+<tr><td><code>Max(a As Long, b As Long) As Long</code></td><td><code>Long</code></td></tr>
+<tr><td><code>Max(a As Single, b As Single) As Single</code></td><td><code>Single</code></td></tr>
+<tr><td><code>Max(a As Double, b As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the larger of two numbers.</p>
+<h4 id="ref-max--parameters">Parameters</h4>
+<ul>
+<li><em>a</em>, <em>b</em> — the two numbers to compare. They must be numbers: <code>Integer</code>, <code>Long</code>, <code>Single</code> or <code>Double</code>. <code>Max</code> is
+overloaded for each of these types, so both arguments should have the same type. For different types, convert one of
+them first, for example with <code>CDbl</code>.</li>
+</ul>
+<h4 id="ref-max--returns">Returns</h4>
+<p>The larger of <em>a</em> and <em>b</em>, with the type of the overload that the call uses. When both are equal, the value is the same
+either way.</p>
+<h4 id="ref-max--errors">Errors</h4>
+<p>None at run time. A call with a <code>String</code> or a <code>Boolean</code> argument is a compile error WB2011, because no overload of <code>Max</code>
+accepts it.</p>
+<h4 id="ref-max--remarks">Remarks</h4>
+<ul>
+<li><code>Min</code> gives the smaller value, and the two are often used together to keep a value inside a range, as the example shows.</li>
+<li><code>Max</code> compares the values and does not change them.</li>
+</ul>
+<h4 id="ref-max--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Min and Max keep a value between 0 and 100</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">130</span>
+<span class="hl-kw">Dim</span> low <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;clamped high: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Min</span>(<span class="hl-fn">Max</span>(score, <span class="hl-num">0</span>), <span class="hl-num">100</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;clamped low: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Min</span>(<span class="hl-fn">Max</span>(low, <span class="hl-num">0</span>), <span class="hl-num">100</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;larger: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Max</span>(<span class="hl-num">3</span>, <span class="hl-num">7</span>)</code></pre>
+<pre class="wbm-output">clamped high: 100
+clamped low: 0
+larger: 7</pre>
+</figure>
+<h4 id="ref-max--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-min" data-anchor="ref-min">Min</a> · <a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-me">
+<h2 id="ref-me">Me</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Me
+Me.name</pre>
+<p>Inside a method, a property or a constructor of a class or TYPE, <code>Me</code> is the object that the member was called on.</p>
+<h4 id="ref-me--remarks">Remarks</h4>
+<ul>
+<li><code>Me.name</code> reads or writes a member of the current object. Use it when a parameter or a local variable has the same name
+as a field, so that the field is the one you mean. Names are not case-sensitive, so <code>Count</code> and <code>count</code> are the same
+name, and <code>Me.Count</code> always means the field.</li>
+<li><code>Me</code> is a reference to the object, not a copy. Returning <code>Me</code> lets a caller chain calls, and the caller then holds the
+same object.</li>
+<li><code>Me</code> exists only inside an instance member. Used outside one, for example in a <code>Shared</code> member or in a procedure that is
+not a member, it is compile error WB2209.</li>
+</ul>
+<h4 id="ref-me--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.12</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Methods use fields through Me and return Me, so the result is the same object</span>
+<span class="hl-kw">Class</span> Counter
+    Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Function</span> Add(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> Counter
+        <span class="hl-kw">Me</span>.Count <span class="hl-op">=</span> <span class="hl-kw">Me</span>.Count <span class="hl-op">+</span> n
+        <span class="hl-kw">Return</span> <span class="hl-kw">Me</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-kw">New</span> Counter
+<span class="hl-kw">Dim</span> same <span class="hl-kw">As</span> Counter <span class="hl-op">=</span> c.Add(<span class="hl-num">2</span>).Add(<span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count: &quot;</span> <span class="hl-op">&amp;</span> c.Count
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same object: &quot;</span> <span class="hl-op">&amp;</span> (same <span class="hl-kw">Is</span> c)</code></pre>
+<pre class="wbm-output">count: 5
+same object: True</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no classes and no <code>Me</code>. Visual Basic .NET has <code>Me</code> with the same meaning as in this entry.</p>
+</aside>
+<h4 id="ref-me--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-mybase" data-anchor="ref-mybase">MyBase</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> · Nothing · WB2209</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-mid">
+<h2 id="ref-mid">Mid</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Mid(s As String, start As Integer) As String</code></td><td><code>String</code></td></tr>
+<tr><td><code>Mid(s As String, start As Integer, length As Integer) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the part of <em>s</em> that starts at position <em>start</em>, optionally <em>length</em> characters long. <code>Mid$</code> is an alias of
+<code>Mid</code> and does the same work.</p>
+<h4 id="ref-mid--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the string to cut.</li>
+<li><em>start</em> — the position of the first character to return, counted from 1. Position 1 is the first character.</li>
+<li><em>length</em> — the number of characters to return, as an <code>Integer</code>. Leave it out to get all characters from <em>start</em> to the
+end of <em>s</em>.</li>
+</ul>
+<h4 id="ref-mid--returns">Returns</h4>
+<p>A <code>String</code>. It is empty when <em>start</em> is past the end of <em>s</em>, or when <em>length</em> is 0.</p>
+<h4 id="ref-mid--errors">Errors</h4>
+<ul>
+<li>Runtime error 5 (Illegal function call) when <em>start</em> is less than 1, or when <em>length</em> is negative.</li>
+</ul>
+<h4 id="ref-mid--remarks">Remarks</h4>
+<ul>
+<li>Positions and lengths count UTF-16 code units, the same units that <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts. A character outside the Basic
+Multilingual Plane takes two units.</li>
+<li>When <em>start</em> plus <em>length</em> goes past the end of <em>s</em>, the result stops at the end. That is not an error.</li>
+<li><code>Mid</code> is a function. It cannot be the target of an assignment, so <code>Mid(s, 2, 1) = &quot;x&quot;</code> is not valid. Build a new string
+from <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, <code>Mid</code> and <code>&amp;</code> instead.</li>
+<li><a class="wbm-xref" href="#strings" data-anchor="strings">strings</a> describes the string functions together, and Right gives the characters at the end of a string.</li>
+</ul>
+<h4 id="ref-mid--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mid takes a part of a string; the length is optional</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Mid</span>(word, <span class="hl-num">1</span>, <span class="hl-num">3</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Mid</span>(word, <span class="hl-num">4</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Mid</span>(word, <span class="hl-num">10</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">[Was]
+[Bas]
+[]</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-m-14" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A start position of 0 is below the first position</span>
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;abc&quot;</span>
+<span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Mid</span>(text, start)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-mid--see-also">See also</h4>
+<p>Right · <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> · <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-millisecs">
+<h2 id="ref-millisecs">Millisecs</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Millisecs As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the number of milliseconds since the program started.</p>
+<h4 id="ref-millisecs--parameters">Parameters</h4>
+<p>None. Write it with empty parentheses, as <code>Millisecs()</code>.</p>
+<h4 id="ref-millisecs--returns">Returns</h4>
+<p>An <code>Integer</code>, the milliseconds since the start of the program.</p>
+<h4 id="ref-millisecs--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-millisecs--remarks">Remarks</h4>
+<ul>
+<li>Subtract two readings to measure a time: <code>Millisecs() - start</code> is the time that passed since <code>start</code> was read.</li>
+<li>The value is an <code>Integer</code>, so it wraps around after about 24.9 days, which is 2 to the power 31 milliseconds.</li>
+<li>Timer gives the time of day in seconds, and <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> gives the length of the last frame. Use <code>Millisecs</code> for
+elapsed time within one run.</li>
+</ul>
+<h4 id="ref-millisecs--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The clock is never negative, and each reading is in milliseconds</span>
+<span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">Millisecs</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;clock is not negative: &quot;</span> <span class="hl-op">&amp;</span> (start <span class="hl-op">&gt;=</span> <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;reading is an Integer: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Millisecs</span>() <span class="hl-op">&gt;=</span> start)</code></pre>
+<pre class="wbm-output">clock is not negative: True
+reading is an Integer: True</pre>
+</figure>
+<h4 id="ref-millisecs--see-also">See also</h4>
+<p>Timer · <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#time" data-anchor="time">time</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-min">
+<h2 id="ref-min">Min</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Min(a As Integer, b As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+<tr><td><code>Min(a As Long, b As Long) As Long</code></td><td><code>Long</code></td></tr>
+<tr><td><code>Min(a As Single, b As Single) As Single</code></td><td><code>Single</code></td></tr>
+<tr><td><code>Min(a As Double, b As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the smaller of two numbers.</p>
+<h4 id="ref-min--parameters">Parameters</h4>
+<ul>
+<li><em>a</em>, <em>b</em> — the two numbers to compare. They must be numbers: <code>Integer</code>, <code>Long</code>, <code>Single</code> or <code>Double</code>. <code>Min</code> is
+overloaded for each of these types, so both arguments should have the same type. For different types, convert one of
+them first, for example with <code>CDbl</code>.</li>
+</ul>
+<h4 id="ref-min--returns">Returns</h4>
+<p>The smaller of <em>a</em> and <em>b</em>, with the type of the overload that the call uses.</p>
+<h4 id="ref-min--errors">Errors</h4>
+<p>None at run time. A call with a <code>String</code> or a <code>Boolean</code> argument is a compile error WB2011, because no overload of <code>Min</code>
+accepts it.</p>
+<h4 id="ref-min--remarks">Remarks</h4>
+<ul>
+<li><code>Min</code> and <a class="wbm-xref" href="#ref-max" data-anchor="ref-max">Max</a> are the usual pair for a range check. The example in <a class="wbm-xref" href="#ref-max" data-anchor="ref-max">Max</a> keeps a value between two limits.</li>
+<li><code>Min</code> compares the values and does not change them.</li>
+</ul>
+<h4 id="ref-min--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Min picks the smaller price of two shops</span>
+<span class="hl-kw">Dim</span> shopA <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">4.5</span>
+<span class="hl-kw">Dim</span> shopB <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">3.75</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cheapest: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Min</span>(shopA, shopB)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;fewer items: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Min</span>(<span class="hl-num">12</span>, <span class="hl-num">9</span>)</code></pre>
+<pre class="wbm-output">cheapest: 3.75
+fewer items: 9</pre>
+</figure>
+<h4 id="ref-min--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-max" data-anchor="ref-max">Max</a> · <a class="wbm-xref" href="#ref-abs" data-anchor="ref-abs">Abs</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-mod">
+<h2 id="ref-mod">Mod</h2>
+<p><em>Operator</em></p>
+<pre class="wbm-syntax">dividend Mod divisor</pre>
+<p>Gives the remainder that is left when <em>dividend</em> is divided by <em>divisor</em>. It is the partner of the integer division <code>\</code>.</p>
+<h4 id="ref-mod--parameters">Parameters</h4>
+<ul>
+<li><em>dividend</em> — the number that is divided, a numeric value.</li>
+<li><em>divisor</em> — the number that divides, a numeric value. It must not be 0.</li>
+</ul>
+<h4 id="ref-mod--returns">Returns</h4>
+<p>A number. It is an <code>Integer</code> when both operands are <code>Integer</code>. In every other case both operands are converted to <code>Long</code>
+first, and the result is a <code>Long</code>.</p>
+<h4 id="ref-mod--errors">Errors</h4>
+<ul>
+<li>Runtime error 11 (Division by zero) when <em>divisor</em> is 0. This is the same for <code>Integer</code> and <code>Long</code> operands.</li>
+</ul>
+<h4 id="ref-mod--remarks">Remarks</h4>
+<ul>
+<li>The division truncates toward zero, and the remainder takes the sign of the <em>dividend</em>: <code>-17 Mod 5</code> is -2, and
+<code>17 Mod -5</code> is 2.</li>
+<li>For every pair of whole numbers, <code>a \ b * b + a Mod b</code> gives <code>a</code> again.</li>
+<li>Parentheses make the order plain, as in <code>(a + b) Mod 10</code>.</li>
+<li><code>Mod</code> can be overloaded for a class or a <code>TYPE</code> with an <code>Operator Mod</code> member. See Operator.</li>
+<li><a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> lists the precedence of all operators.</li>
+</ul>
+<h4 id="ref-mod--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mod gives the remainder; its sign follows the first operand</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;17 Mod 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;-17 Mod 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-op">-</span><span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-num">5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;17 Mod -5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">17</span> <span class="hl-kw">Mod</span> <span class="hl-op">-</span><span class="hl-num">5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;17 \ 5 = &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">17</span> <span class="hl-op">\</span> <span class="hl-num">5</span>)</code></pre>
+<pre class="wbm-output">17 Mod 5 = 2
+-17 Mod 5 = -2
+17 Mod -5 = 2
+17 \ 5 = 3</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-m-18" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A zero divisor is a division by zero, also for Long numbers</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> a <span class="hl-kw">Mod</span> b</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 11: Division by zero.</p>
+</figure>
+<h4 id="ref-mod--see-also">See also</h4>
+<p>Operator · <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> · WB2102</p>
+</section>
+<section class="wbm-entry" data-anchor="ref-mousedown">
+<h2 id="ref-mousedown">MouseDown</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Input</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MouseDown(button As Integer) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns <code>True</code> while a mouse button is held down.</p>
+<h4 id="ref-mousedown--parameters">Parameters</h4>
+<ul>
+<li><em>button</em> — the button to test: 1 for the left button, 2 for the right button and 3 for the middle button. A number
+outside 1 to 3 gives <code>False</code>.</li>
+</ul>
+<h4 id="ref-mousedown--returns">Returns</h4>
+<p>A <code>Boolean</code>: <code>True</code> while the button is down, and <code>False</code> when it is up.</p>
+<h4 id="ref-mousedown--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-mousedown--remarks">Remarks</h4>
+<ul>
+<li><code>MouseDown</code> reports the state now. To react to each press once, use <a class="wbm-xref" href="#ref-mousehit" data-anchor="ref-mousehit">MouseHit</a>.</li>
+<li>In a run without a pointer, such as the handbook's checks, every button is up, so <code>MouseDown</code> gives <code>False</code>.</li>
+<li>The mouse and the keyboard are described in <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a>, with <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> for the keys.</li>
+</ul>
+<h4 id="ref-mousedown--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.19</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A headless run has no pointer, so no button is held</span>
+<span class="hl-kw">If</span> <span class="hl-fn">MouseDown</span>(<span class="hl-num">1</span>) <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;left button down&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;left button up&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">left button up</pre>
+</figure>
+<h4 id="ref-mousedown--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-mousehit" data-anchor="ref-mousehit">MouseHit</a> · <a class="wbm-xref" href="#ref-mousex" data-anchor="ref-mousex">MouseX</a> · <a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> · <a class="wbm-xref" href="#ref-mousez" data-anchor="ref-mousez">MouseZ</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-mousehit">
+<h2 id="ref-mousehit">MouseHit</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Input</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MouseHit(button As Integer) As Boolean</code></td><td><code>Boolean</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns <code>True</code> once for each press of a mouse button, since the last <code>MouseHit</code> for that button.</p>
+<h4 id="ref-mousehit--parameters">Parameters</h4>
+<ul>
+<li><em>button</em> — the button to test: 1 for the left, 2 for the right and 3 for the middle button. A number outside 1 to 3 gives
+<code>False</code>.</li>
+</ul>
+<h4 id="ref-mousehit--returns">Returns</h4>
+<p>A <code>Boolean</code>: <code>True</code> when the button was pressed since the last call for it, and <code>False</code> otherwise.</p>
+<h4 id="ref-mousehit--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-mousehit--remarks">Remarks</h4>
+<ul>
+<li>Each button has its own flag. A call for the left button clears only the left button's flag, so the right button's press
+is still reported by the next call for it.</li>
+<li>A press that happens between two calls is reported by the next call, and only by that call.</li>
+<li>Use <code>MouseHit</code> in a game loop for one-off actions such as firing, and <a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a> for an action that lasts while the
+button is held.</li>
+<li>In a run without a pointer, <code>MouseHit</code> always gives <code>False</code>.</li>
+</ul>
+<h4 id="ref-mousehit--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.20</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' No press happens in a headless run, so MouseHit stays False</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;press seen: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseHit</span>(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">press seen: False</pre>
+</figure>
+<h4 id="ref-mousehit--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a> · <a class="wbm-xref" href="#ref-mousex" data-anchor="ref-mousex">MouseX</a> · <a class="wbm-xref" href="#ref-keyhit" data-anchor="ref-keyhit">KeyHit</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-mousex">
+<h2 id="ref-mousex">MouseX</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Input</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MouseX As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the x position of the mouse pointer, in screen pixels.</p>
+<h4 id="ref-mousex--parameters">Parameters</h4>
+<p>None. Write it with empty parentheses, as <code>MouseX()</code>.</p>
+<h4 id="ref-mousex--returns">Returns</h4>
+<p>An <code>Integer</code>: the distance of the pointer from the left edge of the screen, in pixels.</p>
+<h4 id="ref-mousex--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-mousex--remarks">Remarks</h4>
+<ul>
+<li>The position uses the same pixels as the drawing commands, such as PSet and <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a>, so a value from <code>MouseX()</code>
+can be passed to them as it is.</li>
+<li>In a run without a pointer, such as the handbook's checks, <code>MouseX()</code> is 0.</li>
+<li><a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> gives the y position. The two are read together to find where the pointer is.</li>
+</ul>
+<h4 id="ref-mousex--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.21</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The pointer position in a run without a pointer</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseX</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer y: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">MouseY</span>()</code></pre>
+<pre class="wbm-output">pointer x: 0
+pointer y: 0</pre>
+</figure>
+<h4 id="ref-mousex--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> · <a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a> · <a class="wbm-xref" href="#ref-mousehit" data-anchor="ref-mousehit">MouseHit</a> · <a class="wbm-xref" href="#ref-mousez" data-anchor="ref-mousez">MouseZ</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-mousey">
+<h2 id="ref-mousey">MouseY</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Input</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MouseY As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the y position of the mouse pointer, in screen pixels.</p>
+<h4 id="ref-mousey--parameters">Parameters</h4>
+<p>None. Write it with empty parentheses, as <code>MouseY()</code>.</p>
+<h4 id="ref-mousey--returns">Returns</h4>
+<p>An <code>Integer</code>: the distance of the pointer from the top edge of the screen, in pixels.</p>
+<h4 id="ref-mousey--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-mousey--remarks">Remarks</h4>
+<ul>
+<li>The position uses the same pixels as the drawing commands, as described for <a class="wbm-xref" href="#ref-mousex" data-anchor="ref-mousex">MouseX</a>.</li>
+<li>In a run without a pointer, such as the handbook's checks, <code>MouseY()</code> is 0.</li>
+</ul>
+<h4 id="ref-mousey--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A position is one x and one y value, both in pixels</span>
+<span class="hl-kw">Dim</span> px <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseX</span>()
+<span class="hl-kw">Dim</span> py <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseY</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pointer at &quot;</span> <span class="hl-op">&amp;</span> px <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> py</code></pre>
+<pre class="wbm-output">pointer at 0, 0</pre>
+</figure>
+<h4 id="ref-mousey--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-mousex" data-anchor="ref-mousex">MouseX</a> · <a class="wbm-xref" href="#ref-mousez" data-anchor="ref-mousez">MouseZ</a> · <a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-mousez">
+<h2 id="ref-mousez">MouseZ</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Input</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>MouseZ As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the total of the mouse wheel steps. Each step down adds 1, and each step up subtracts 1.</p>
+<h4 id="ref-mousez--parameters">Parameters</h4>
+<p>None. Write it with empty parentheses, as <code>MouseZ()</code>.</p>
+<h4 id="ref-mousez--returns">Returns</h4>
+<p>An <code>Integer</code>: the running total of the wheel steps since the start of the program.</p>
+<h4 id="ref-mousez--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-mousez--remarks">Remarks</h4>
+<ul>
+<li><code>MouseZ</code> is a running total, not the change since the last call. A program that wants the change keeps the last value and
+subtracts it from the new one.</li>
+<li>A wheel movement is counted in steps, one for each wheel event, and the direction gives the sign.</li>
+<li>In a run without a wheel, such as the handbook's checks, the value stays at 0.</li>
+</ul>
+<h4 id="ref-mousez--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.23</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Keep the last reading to get the change since the last frame</span>
+<span class="hl-kw">Dim</span> last <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> now <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">MouseZ</span>()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;wheel steps since last reading: &quot;</span> <span class="hl-op">&amp;</span> (now <span class="hl-op">-</span> last)</code></pre>
+<pre class="wbm-output">wheel steps since last reading: 0</pre>
+</figure>
+<h4 id="ref-mousez--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-mousex" data-anchor="ref-mousex">MouseX</a> · <a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> · <a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-mybase">
+<h2 id="ref-mybase">MyBase</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">MyBase.New(<span class="wbm-opt">[arguments]</span>)
+MyBase.name(<span class="wbm-opt">[arguments]</span>)</pre>
+<p>Refers to the base class of the class in which it is written. <code>MyBase.New</code> runs the constructor of the base class, and
+<code>MyBase.name</code> calls the version of a method or property in the base class.</p>
+<h4 id="ref-mybase--parameters">Parameters</h4>
+<ul>
+<li><em>arguments</em> — the arguments of the base constructor or method, as in an ordinary call.</li>
+</ul>
+<h4 id="ref-mybase--errors">Errors</h4>
+<ul>
+<li>Compile error WB2210 when <code>MyBase.New</code> is not the first statement of a constructor.</li>
+<li>Compile error WB2211 when the base class has no constructor without parameters, and the constructor of the derived
+class does not call <code>MyBase.New</code> first.</li>
+<li>Compile error WB2221 when <code>MyBase.name</code> names a <code>MustOverride</code> member, which has no body to call.</li>
+</ul>
+<h4 id="ref-mybase--remarks">Remarks</h4>
+<ul>
+<li>Use <code>MyBase.New</code> to pass the arguments that the base constructor needs, as in <code>MyBase.New(n)</code>. It must come before any
+other statement of the constructor.</li>
+<li><code>MyBase.name</code> runs the base version of an <code>Overridable</code> method that the derived class replaces with <code>Overrides</code>. It
+is how a replaced method can still use the original result.</li>
+<li><a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> describes classes that inherit from other classes, and <a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a> names the current object.</li>
+</ul>
+<h4 id="ref-mybase--example">Example</h4>
+<figure class="wbm-example" data-example="reference-m-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example M.24</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The derived class calls the base constructor and the base method</span>
+<span class="hl-kw">Class</span> Animal
+    Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(n <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+        Name <span class="hl-op">=</span> n
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Overridable <span class="hl-kw">Function</span> Noise() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;...&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> Dog
+    <span class="hl-kw">Inherits</span> Animal
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(n <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+        <span class="hl-kw">MyBase</span>.<span class="hl-kw">New</span>(n)
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Overrides <span class="hl-kw">Function</span> Noise() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;woof, and &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-kw">MyBase</span>.Noise()
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Dim</span> pet <span class="hl-kw">As</span> <span class="hl-kw">New</span> Dog(<span class="hl-str">&quot;Rex&quot;</span>)
+<span class="hl-kw">Print</span> pet.Name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; says &quot;</span> <span class="hl-op">&amp;</span> pet.Noise()</code></pre>
+<pre class="wbm-output">Rex says woof, and ...</pre>
+</figure>
+<h4 id="ref-mybase--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> · WB2210 · WB2211</p>
+</section>
+</article>

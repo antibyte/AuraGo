@@ -5061,6 +5061,125 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-m",
+          "label": "Reference M",
+          "title": "Map to MyBase",
+          "summary": "The Map class and the builtins and keywords from Max to MyBase, with their forms, rules and examples.",
+          "file": "chapters/reference-m.html",
+          "sections": [
+            {
+              "id": "cls-map",
+              "title": "Map",
+              "level": 2
+            },
+            {
+              "id": "cls-map-new",
+              "title": "Map.New",
+              "level": 3
+            },
+            {
+              "id": "cls-map-clear",
+              "title": "Map.Clear",
+              "level": 3
+            },
+            {
+              "id": "cls-map-containskey",
+              "title": "Map.ContainsKey",
+              "level": 3
+            },
+            {
+              "id": "cls-map-count",
+              "title": "Map.Count",
+              "level": 3
+            },
+            {
+              "id": "cls-map-getordefault",
+              "title": "Map.GetOrDefault",
+              "level": 3
+            },
+            {
+              "id": "cls-map-item",
+              "title": "Map.Item",
+              "level": 3
+            },
+            {
+              "id": "cls-map-keys",
+              "title": "Map.Keys",
+              "level": 3
+            },
+            {
+              "id": "cls-map-remove",
+              "title": "Map.Remove",
+              "level": 3
+            },
+            {
+              "id": "cls-map-values",
+              "title": "Map.Values",
+              "level": 3
+            },
+            {
+              "id": "ref-max",
+              "title": "Max",
+              "level": 2
+            },
+            {
+              "id": "ref-me",
+              "title": "Me",
+              "level": 2
+            },
+            {
+              "id": "ref-mid",
+              "title": "Mid",
+              "level": 2
+            },
+            {
+              "id": "ref-millisecs",
+              "title": "Millisecs",
+              "level": 2
+            },
+            {
+              "id": "ref-min",
+              "title": "Min",
+              "level": 2
+            },
+            {
+              "id": "ref-mod",
+              "title": "Mod",
+              "level": 2
+            },
+            {
+              "id": "ref-mousedown",
+              "title": "MouseDown",
+              "level": 2
+            },
+            {
+              "id": "ref-mousehit",
+              "title": "MouseHit",
+              "level": 2
+            },
+            {
+              "id": "ref-mousex",
+              "title": "MouseX",
+              "level": 2
+            },
+            {
+              "id": "ref-mousey",
+              "title": "MouseY",
+              "level": 2
+            },
+            {
+              "id": "ref-mousez",
+              "title": "MouseZ",
+              "level": 2
+            },
+            {
+              "id": "ref-mybase",
+              "title": "MyBase",
+              "level": 2
+            }
+          ]
         }
       ]
     },

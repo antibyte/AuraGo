@@ -7706,6 +7706,190 @@
       "words": "end rtrim removes them both kinds len strings"
     },
     {
+      "id": "reference-m",
+      "chapter": "reference-m",
+      "kind": "chapter",
+      "title": "Map to MyBase",
+      "text": "The Map class and the builtins and keywords from Max to MyBase, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "cls-map",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map",
+      "text": "Type A Map(Of K, V) stores one value of type V for each key of type K. It is a prelude class, so it needs no import. Writing a value for a key that is already in the map replaces the old value and does not add a second entry. Reading a key that is not in the map raises runtime error 9 (Subscript ou…",
+      "words": "out range check with containskey or read getordefault when may be missing chapter collections shows maps use generics explains parameters must number integer long single double boolean string an enum two keys are same they equal different keeps its entries insertion order replaced place removed added again moves to end values return this count clear removes all them average cost item remove grow over take time grows because call builds new list has room 8 before more storage visit walk as example itself uses property loop index by their set queue stack"
+    },
+    {
+      "id": "cls-map-new",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.New",
+      "text": "Creates an empty map. The constructor takes no arguments. None. The type parameters K and V are given in the Of list of the declaration, as in New Map(Of String, Integer). None. A new map has no entries, so Count is 0 and every key is missing. Use Dim name As New Map(Of K, V), which creates the map…",
+      "words": "at variable that only declared holds nothing until you assign to it clear classes"
+    },
+    {
+      "id": "cls-map-clear",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.Clear",
+      "text": "Removes every entry of the map. None. None. After Clear, Count is 0 and every key is missing. The map can be used again at once. Keys() and Values() return empty lists after Clear. Map · Map.Count · Map.Keys",
+      "words": ""
+    },
+    {
+      "id": "cls-map-containskey",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.ContainsKey",
+      "text": "Tells whether the map has an entry for key. key — a value of the key type K. A Boolean: True when the key has an entry, even when its value is 0 or an empty string, and False otherwise. None. ContainsKey does not add the key and does not change the map. Use it before name(key) when the key may be m…",
+      "words": "missing because reading raises runtime error 9 getordefault item remove"
+    },
+    {
+      "id": "cls-map-count",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.Count",
+      "text": "A read-only Integer property with the number of entries in the map. None. Count is a property, so write it without parentheses. None. Count changes when an entry is added, removed or cleared. Adding a key that is already there does not change it. Map.Keys and Map.Values give one list entry for each…",
+      "words": "lists always agree clear queue"
+    },
+    {
+      "id": "cls-map-getordefault",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.GetOrDefault",
+      "text": "Returns the value stored for key, or fallback when the map has no entry for it. key — the key to look up, of type K. fallback — the value to return when the key is missing, of type V. A value of type V: the stored value, or fallback. None. A missing key does not raise an error. GetOrDefault does no…",
+      "words": "add unchanged after call unlike name which raises runtime 9 this method safe way read that may be containskey item"
+    },
+    {
+      "id": "cls-map-item",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.Item",
+      "text": "The default property of the map. name(key) reads the value for key, and name(key) = value stores one. key — the key of type K. value — the value of type V to store. Assigning to a key that is already there replaces its value. Reading gives the value of type V that is stored for key. Runtime error 9…",
+      "words": "subscript out range when has no entry read writing missing adds it raises new not compound assignments such as 1 write in statement getordefault containskey runtimeerror exceptions"
+    },
+    {
+      "id": "cls-map-keys",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.Keys",
+      "text": "Returns a list of all keys of the map, in insertion order. None. A new List(Of K) that holds the keys of the map at the time of the call. None. The list is a copy. Adding to it or removing from it does not change the map, and a later change to the map does not change the list. An empty map gives an…",
+      "words": "are listed which they were added as describes replaced key keeps its place for each loop over visits once use walk values collections"
+    },
+    {
+      "id": "cls-map-remove",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.Remove",
+      "text": "Removes the entry for key and tells whether there was one. key — the key of type K to remove. A Boolean: True when the entry existed and was removed, and False when the key was not in the map. None. Removing a missing key is not an error. After Remove, the key is missing, so reading it raises runti…",
+      "words": "runtime 9 containskey gives that added again goes end insertion order clear"
+    },
+    {
+      "id": "cls-map-values",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Map.Values",
+      "text": "Returns a list of all values of the map, in the same order as Map.Keys. None. A new List(Of V) that holds the values of the map at the time of the call. None. The list is a copy, as for Keys(). Changing it does not change the map. Position i of Values() belongs to position i of Keys(), so the two l…",
+      "words": "lists can be read together"
+    },
+    {
+      "id": "ref-max",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "Max",
+      "text": "Returns the larger of two numbers. a, b — the two numbers to compare. They must be numbers: Integer, Long, Single or Double. Max is overloaded for each of these types, so both arguments should have the same type. For different types, convert one of them first, for example with CDbl. The larger of a…",
+      "words": "and overload that call uses when are equal value either way none at run time string boolean argument compile error wb2011 because no accepts it min gives smaller often used together keep inside range as shows compares values does not change abs math"
+    },
+    {
+      "id": "ref-me",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "Me",
+      "text": "Keyword Inside a method, a property or a constructor of a class or TYPE, Me is the object that the member was called on. Me.name reads or writes a member of the current object. Use it when a parameter or a local variable has the same name as a field, so that the field is the one you mean. Names are…",
+      "words": "not case sensitive count and always means reference to copy returning lets caller chain calls then holds exists only an instance used outside for example in shared procedure compile error wb2209 qbasic no classes visual basic net with meaning this entry mybase nothing"
+    },
+    {
+      "id": "ref-mid",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "Mid",
+      "text": "Returns the part of s that starts at position start, optionally length characters long. Mid$ is an alias of Mid and does the same work. s — the string to cut. start — the position of the first character to return, counted from 1. Position 1 is the first character. length — the number of characters…",
+      "words": "as integer leave it out get all end a empty when past or 0 runtime error 5 illegal function call less than negative positions lengths count utf 16 code units len counts outside basic multilingual plane takes two plus goes result stops not cannot be target assignment so 2 x valid build new left instead strings describes functions together right gives instr"
+    },
+    {
+      "id": "ref-millisecs",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "Millisecs",
+      "text": "Returns the number of milliseconds since the program started. None. Write it with empty parentheses, as Millisecs(). An Integer, the milliseconds since the start of the program. None. Subtract two readings to measure a time: Millisecs() - start is the time that passed since start was read. The valu…",
+      "words": "value so wraps around after about 24 9 days which 2 power 31 timer gives day in seconds and deltatime length last frame use for elapsed within one run flip"
+    },
+    {
+      "id": "ref-min",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "Min",
+      "text": "Returns the smaller of two numbers. a, b — the two numbers to compare. They must be numbers: Integer, Long, Single or Double. Min is overloaded for each of these types, so both arguments should have the same type. For different types, convert one of them first, for example with CDbl. The smaller of…",
+      "words": "and overload that call uses none at run time string boolean argument compile error wb2011 because no accepts it max are usual pair range check in keeps value between limits compares values does not change abs math"
+    },
+    {
+      "id": "ref-mod",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "Mod",
+      "text": "Operator Gives the remainder that is left when dividend is divided by divisor. It is the partner of the integer division \\. dividend — the number that is divided, a numeric value. divisor — the number that divides, a numeric value. It must not be 0. A number. It is an Integer when both operands are…",
+      "words": "in every other case converted to long first and result runtime error 11 zero this same for truncates toward takes sign 17 5 2 pair whole numbers b again parentheses make order plain as 10 can overloaded class or type with member see operators lists precedence all fix int wb2102"
+    },
+    {
+      "id": "ref-mousedown",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MouseDown",
+      "text": "Returns True while a mouse button is held down. button — the button to test: 1 for the left button, 2 for the right button and 3 for the middle button. A number outside 1 to 3 gives False. A Boolean: True while the button is down, and False when it is up. None. MouseDown reports the state now. To r…",
+      "words": "react each press once use mousehit in run without pointer such as handbook s checks every so keyboard are described input devices with keydown keys mousex mousey mousez"
+    },
+    {
+      "id": "ref-mousehit",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MouseHit",
+      "text": "Returns True once for each press of a mouse button, since the last MouseHit for that button. button — the button to test: 1 for the left, 2 for the right and 3 for the middle button. A number outside 1 to 3 gives False. A Boolean: True when the button was pressed since the last call for it, and Fal…",
+      "words": "otherwise none has its own flag clears only s so is still reported by next happens between two calls use in game loop one off actions such as firing mousedown an action lasts while held run without pointer always mousex keyhit input devices"
+    },
+    {
+      "id": "ref-mousex",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MouseX",
+      "text": "Returns the x position of the mouse pointer, in screen pixels. None. Write it with empty parentheses, as MouseX(). An Integer: the distance of the pointer from the left edge of the screen, in pixels. None. The position uses the same pixels as the drawing commands, such as PSet and Circle, so a valu…",
+      "words": "value can be passed to them is run without handbook s checks 0 mousey gives y two are read together find where mousedown mousehit mousez input devices"
+    },
+    {
+      "id": "ref-mousey",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MouseY",
+      "text": "Returns the y position of the mouse pointer, in screen pixels. None. Write it with empty parentheses, as MouseY(). An Integer: the distance of the pointer from the top edge of the screen, in pixels. None. The position uses the same pixels as the drawing commands, as described for MouseX. In a run w…",
+      "words": "without such handbook s checks is 0 mousez mousedown input devices"
+    },
+    {
+      "id": "ref-mousez",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MouseZ",
+      "text": "Returns the total of the mouse wheel steps. Each step down adds 1, and each step up subtracts 1. None. Write it with empty parentheses, as MouseZ(). An Integer: the running total of the wheel steps since the start of the program. None. MouseZ is a running total, not the change since the last call.…",
+      "words": "that wants keeps value from new one movement counted in for event direction gives sign run without such handbook s checks stays at 0 mousex mousey mousedown input devices"
+    },
+    {
+      "id": "ref-mybase",
+      "chapter": "reference-m",
+      "kind": "ref",
+      "title": "MyBase",
+      "text": "Keyword Refers to the base class of the class in which it is written. MyBase.New runs the constructor of the base class, and MyBase.name calls the version of a method or property in the base class. arguments — the arguments of the base constructor or method, as in an ordinary call. Compile error WB…",
+      "words": "wb2210 when not first statement wb2211 has no without parameters derived does wb2221 names mustoverride member body use pass that needs n must come before any other overridable replaces with overrides how replaced can still original result inheritance describes classes inherit from me current object"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

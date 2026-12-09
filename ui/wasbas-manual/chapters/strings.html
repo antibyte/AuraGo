@@ -33,7 +33,7 @@ name, and this book uses the plain names.</p>
 <td>the text without spaces at the ends</td>
 </tr>
 <tr>
-<td><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right and Mid</td>
+<td><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a></td>
 <td><code>String</code></td>
 <td>a part of the text, counted from the start, the end or a position</td>
 </tr>
@@ -130,9 +130,9 @@ tab kept: 2</pre>
 <p>The tab in the last line stays, because Trim removes only the trailing space. The text is then a tab and an <code>x</code>,
 two characters long.</p>
 <h2 id="strings--cutting-out-parts-of-a-text">Cutting out parts of a text</h2>
-<p><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> returns the first characters of a string, Right the last ones, and Mid a part that starts at a
-position you choose. Mid takes the position first, counted from 1, and an optional number of characters. Without
-that number, Mid returns everything from the position to the end.</p>
+<p><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> returns the first characters of a string, Right the last ones, and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> a part that starts at a
+position you choose. <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> takes the position first, counted from 1, and an optional number of characters. Without
+that number, <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> returns everything from the position to the end.</p>
 <p>This program splits a file name at its dot:</p>
 <figure class="wbm-example" data-example="strings-4" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Splitting a file name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -151,7 +151,7 @@ middle: 2026</pre>
 <p><a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> finds the dot, at position 11. <code>Left(file, dot - 1)</code> takes the ten characters before it, and
 <code>Mid(file, dot + 1)</code> everything after it.</p>
 <p>Asking for more characters than the text has is not an error. <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> and Right return the whole text when the
-count is larger than its length, and Mid returns an empty text when the position lies past the end. A count below
+count is larger than its length, and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> returns an empty text when the position lies past the end. A count below
 zero is an error, as the last section of this chapter shows.</p>
 <h2 id="strings--finding-text">Finding text</h2>
 <p><a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> returns the position of one text inside another, counted from 1. It returns 0 when the text is not there.
@@ -457,8 +457,8 @@ trusting Val to report bad input. The first one is a compile error, because <a c
 <span class="hl-kw">Print</span> <span class="hl-str">&quot;digits: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">Str</span>(total))</code></pre>
 <pre class="wbm-output">digits: 5</pre>
 </figure>
-<p>The second mistake is a count below zero. <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right, Mid with a length, Space and String stop the
-program with runtime error 5, &quot;Illegal function call&quot;. The same error comes from Mid with a start below 1, from
+<p>The second mistake is a count below zero. <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right, <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> with a length, Space and String stop the
+program with runtime error 5, &quot;Illegal function call&quot;. The same error comes from <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> with a start below 1, from
 <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> of an empty text, from <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> with a code outside the range 0 to 65535. The program prints what it has printed up to that point:</p>
 <figure class="wbm-example" data-example="strings-19" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A negative count</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -487,7 +487,7 @@ Str of the number you get back.</p>
 <ul>
 <li><a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts the code units of a string. UCase and <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> change the case of ASCII and Latin-1 letters only.</li>
 <li>Trim, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> and RTrim remove spaces only, never tabs.</li>
-<li><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right and Mid cut out parts. A count below zero is error 5.</li>
+<li><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, Right and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> cut out parts. A count below zero is error 5.</li>
 <li><a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> finds a text and returns its position, or 0. Replace replaces every match from left to right.</li>
 <li>String repeats a character and Space makes spaces.</li>
 <li>Str converts a number or a Boolean value to text without a leading space. Val reads the number at the start of
@@ -495,12 +495,12 @@ a text and returns 0 when there is none.</li>
 <li><code>Print</code> writes a space in front of a non-negative number. <code>&amp;</code> and Str do not.</li>
 <li><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> convert between characters and codes. <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, TAB and QUOTE are constants.</li>
 </ul>
-<p>The reference entries <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>, Mid, <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> and Str list every parameter and error of these functions.</p>
+<p>The reference entries <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>, <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a>, <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> and Str list every parameter and error of these functions.</p>
 <h2 id="strings--exercises">Exercises</h2>
 <ol>
 <li>Print the text <code>wasbas</code> in capitals on one line, and its length on the next line, as <code>length: 6</code>.</li>
 <li>A line of settings has the form <code>key=value</code>, such as <code>speed=120</code>. Store the setting in a <code>String</code>, then print the key and
-the value on two lines. Use <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>, <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> and Mid.</li>
+the value on two lines. Use <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>, <a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a>.</li>
 <li>Count how many times the letter <code>a</code> appears in <code>banana</code>. Use a loop with <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>, as in the section on finding
 text, and print <code>a appears 3 times</code>.</li>
 <li>Print a frame around the word <code>Hi</code>: a line of stars, a line with the word between two stars and a line of stars.

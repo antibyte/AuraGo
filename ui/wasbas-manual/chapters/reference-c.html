@@ -583,7 +583,7 @@ clicks.Tick()
 <p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
 </figure>
 <h4 id="ref-class--see-also">See also</h4>
-<p>New · Me · <a class="wbm-xref" href="#ref-inherits" data-anchor="ref-inherits">Inherits</a> · <a class="wbm-xref" href="#ref-implements" data-anchor="ref-implements">Implements</a> · <a class="wbm-xref" href="#ref-interface" data-anchor="ref-interface">Interface</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a></p>
+<p>New · <a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a> · <a class="wbm-xref" href="#ref-inherits" data-anchor="ref-inherits">Inherits</a> · <a class="wbm-xref" href="#ref-implements" data-anchor="ref-implements">Implements</a> · <a class="wbm-xref" href="#ref-interface" data-anchor="ref-interface">Interface</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-clng">
 <h2 id="ref-clng">CLng</h2>
@@ -739,7 +739,7 @@ back to the default</pre>
 <ul>
 <li>Compile error WB2112 when <em>value</em> is not a constant expression. A constant expression is built only from literals,
 other constants and operators on them, and from the built-in constants such as <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>. A call to a builtin such as
-Millisecs or <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> is not constant, so <code>Const Start = Millisecs()</code> gives WB2112.</li>
+<a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> or <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> is not constant, so <code>Const Start = Millisecs()</code> gives WB2112.</li>
 <li>A variable named in the initializer is not visible there. The checker reports WB2001 (&quot;is not declared&quot;) at the
 name, not WB2112, so <code>Const Limit = n * 2</code> with a variable <code>n</code> fails with WB2001 and a warning that <code>n</code> is never
 used. Use a literal or another constant instead.</li>

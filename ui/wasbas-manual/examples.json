@@ -18842,6 +18842,534 @@
       "image": ""
     },
     {
+      "id": "reference-m-1",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 39,
+      "title": "Example M.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A map from a name to a score: each key is stored once\nDim scores As New Map(Of String, Integer)\nscores(\"Ada\") = 90\nscores(\"Linus\") = 75\nscores(\"Ada\") = 95\nPrint \"Ada: \" & scores(\"Ada\")\nPrint \"entries: \" & scores.Count\nPrint \"Grace is listed: \" & scores.ContainsKey(\"Grace\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Ada: 95\nentries: 2\nGrace is listed: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-2",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 78,
+      "title": "Example M.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A new map is empty until the program adds an entry\nDim capitals As New Map(Of String, String)\nPrint \"entries at the start: \" & capitals.Count\ncapitals(\"France\") = \"Paris\"\nPrint \"entries after one add: \" & capitals.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "entries at the start: 0\nentries after one add: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-3",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 112,
+      "title": "Example M.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Clear empties the map; the keys are gone, and the map is still usable\nDim seen As New Map(Of String, Boolean)\nseen(\"door\") = True\nseen(\"window\") = True\nseen.Clear()\nPrint \"entries: \" & seen.Count\nPrint \"door is known: \" & seen.ContainsKey(\"door\")\nseen(\"roof\") = True\nPrint \"entries after an add: \" & seen.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "entries: 0\ndoor is known: False\nentries after an add: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-4",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 154,
+      "title": "Example M.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An entry with the value 0 is still an entry\nDim counts As New Map(Of String, Integer)\ncounts(\"apples\") = 0\nPrint \"apples: \" & counts.ContainsKey(\"apples\")\nPrint \"pears: \" & counts.ContainsKey(\"pears\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "apples: True\npears: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-5",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 188,
+      "title": "Example M.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count follows the number of distinct keys, not the number of writes\nDim hits As New Map(Of String, Integer)\nhits(\"home\") = 1\nhits(\"home\") = 2\nhits(\"about\") = 1\nPrint \"distinct pages: \" & hits.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "distinct pages: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-6",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 227,
+      "title": "Example M.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' GetOrDefault reads a price, or a fallback for a missing one\nDim prices As New Map(Of String, Double)\nprices(\"tea\") = 2.5\nPrint \"tea: \" & prices.GetOrDefault(\"tea\", 0)\nPrint \"coffee: \" & prices.GetOrDefault(\"coffee\", 3)\nPrint \"entries: \" & prices.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "tea: 2.5\ncoffee: 3\nentries: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-7",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 269,
+      "title": "Example M.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Writing adds or replaces; reading a missing key is runtime error 9\nDim stock As New Map(Of String, Integer)\nstock(\"apple\") = 3\nstock(\"apple\") += 2\nPrint \"apples: \" & stock(\"apple\")\nTry\n    Print \"pears: \" & stock(\"pear\")\nCatch e As RuntimeError\n    Print \"error \" & e.Number & \": \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "apples: 5\nerror 9: Subscript out of range\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-8",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 314,
+      "title": "Example M.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Walk a map through its keys; a replaced key keeps its place\nDim ages As New Map(Of String, Integer)\nages(\"Ada\") = 36\nages(\"Alan\") = 41\nages(\"Ada\") = 37\nFor Each name As String In ages.Keys()\n    Print name & \" is \" & ages(name)\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Ada is 37\nAlan is 41\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-9",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 354,
+      "title": "Example M.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Remove reports whether the key was there\nDim roles As New Map(Of String, String)\nroles(\"ann\") = \"editor\"\nPrint \"first remove: \" & roles.Remove(\"ann\")\nPrint \"second remove: \" & roles.Remove(\"ann\")\nPrint \"entries: \" & roles.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first remove: True\nsecond remove: False\nentries: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-10",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 393,
+      "title": "Example M.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Keys and Values are in the same order, so they pair up by position\nDim pets As New Map(Of Integer, String)\npets(3) = \"cat\"\npets(1) = \"dog\"\nDim keys As List(Of Integer) = pets.Keys()\nDim names As List(Of String) = pets.Values()\nDim i As Integer\nFor i = 0 To names.Count - 1\n    Print \"key \" & keys(i) & \": \" & names(i)\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "key 3: cat\nkey 1: dog\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-11",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 437,
+      "title": "Example M.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Min and Max keep a value between 0 and 100\nDim score As Integer = 130\nDim low As Integer = -5\nPrint \"clamped high: \" & Min(Max(score, 0), 100)\nPrint \"clamped low: \" & Min(Max(low, 0), 100)\nPrint \"larger: \" & Max(3, 7)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "clamped high: 100\nclamped low: 0\nlarger: 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-12",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 475,
+      "title": "Example M.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Methods use fields through Me and return Me, so the result is the same object\nClass Counter\n    Public Count As Integer\n    Function Add(n As Integer) As Counter\n        Me.Count = Me.Count + n\n        Return Me\n    End Function\nEnd Class\nDim c As New Counter\nDim same As Counter = c.Add(2).Add(3)\nPrint \"count: \" & c.Count\nPrint \"same object: \" & (same Is c)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count: 5\nsame object: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-13",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 528,
+      "title": "Example M.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mid takes a part of a string; the length is optional\nDim word As String = \"WasBas\"\nPrint \"[\" & Mid(word, 1, 3) & \"]\"\nPrint \"[\" & Mid(word, 4) & \"]\"\nPrint \"[\" & Mid(word, 10) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[Was]\n[Bas]\n[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-14",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 541,
+      "title": "Example M.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A start position of 0 is below the first position\nDim text As String = \"abc\"\nDim start As Integer = 0\nPrint Mid(text, start)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-m-15",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 573,
+      "title": "Example M.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The clock is never negative, and each reading is in milliseconds\nDim start As Integer = Millisecs()\nPrint \"clock is not negative: \" & (start >= 0)\nPrint \"reading is an Integer: \" & (Millisecs() >= start)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "clock is not negative: True\nreading is an Integer: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-16",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 610,
+      "title": "Example M.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Min picks the smaller price of two shops\nDim shopA As Double = 4.5\nDim shopB As Double = 3.75\nPrint \"cheapest: \" & Min(shopA, shopB)\nPrint \"fewer items: \" & Min(12, 9)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "cheapest: 3.75\nfewer items: 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-17",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 655,
+      "title": "Example M.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mod gives the remainder; its sign follows the first operand\nPrint \"17 Mod 5 = \" & (17 Mod 5)\nPrint \"-17 Mod 5 = \" & (-17 Mod 5)\nPrint \"17 Mod -5 = \" & (17 Mod -5)\nPrint \"17 \\ 5 = \" & (17 \\ 5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "17 Mod 5 = 2\n-17 Mod 5 = -2\n17 Mod -5 = 2\n17 \\ 5 = 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-18",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 669,
+      "title": "Example M.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A zero divisor is a division by zero, also for Long numbers\nDim a As Long = 7\nDim b As Long = 0\nPrint a Mod b\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 11,
+      "image": ""
+    },
+    {
+      "id": "reference-m-19",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 701,
+      "title": "Example M.19",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A headless run has no pointer, so no button is held\nIf MouseDown(1) Then\n    Print \"left button down\"\nElse\n    Print \"left button up\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "left button up\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-20",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 741,
+      "title": "Example M.20",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' No press happens in a headless run, so MouseHit stays False\nPrint \"press seen: \" & MouseHit(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "press seen: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-21",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 774,
+      "title": "Example M.21",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The pointer position in a run without a pointer\nPrint \"pointer x: \" & MouseX()\nPrint \"pointer y: \" & MouseY()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pointer x: 0\npointer y: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-22",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 807,
+      "title": "Example M.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A position is one x and one y value, both in pixels\nDim px As Integer = MouseX()\nDim py As Integer = MouseY()\nPrint \"pointer at \" & px & \", \" & py\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pointer at 0, 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-23",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 842,
+      "title": "Example M.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Keep the last reading to get the change since the last frame\nDim last As Integer = 0\nDim now As Integer = MouseZ()\nPrint \"wheel steps since last reading: \" & (now - last)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "wheel steps since last reading: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-m-24",
+      "chapter": "reference-m",
+      "source": "en/ref/m.md",
+      "line": 884,
+      "title": "Example M.24",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The derived class calls the base constructor and the base method\nClass Animal\n    Public Name As String\n    Sub New(n As String)\n        Name = n\n    End Sub\n    Overridable Function Noise() As String\n        Return \"...\"\n    End Function\nEnd Class\nClass Dog\n    Inherits Animal\n    Sub New(n As String)\n        MyBase.New(n)\n    End Sub\n    Overrides Function Noise() As String\n        Return \"woof, and \" & MyBase.Noise()\n    End Function\nEnd Class\nDim pet As New Dog(\"Rex\")\nPrint pet.Name & \" says \" & pet.Noise()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Rex says woof, and ...\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

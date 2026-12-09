@@ -200,35 +200,35 @@ notes.Sort(<span class="hl-kw">Function</span>(p, q) p.Key <span class="hl-op">-
 </thead>
 <tbody>
 <tr>
-<td>Map.Item(key)</td>
+<td><a class="wbm-xref" href="#cls-map-item" data-anchor="cls-map-item">Map.Item</a>(key)</td>
 <td>reads or writes the value of key; reading a key that is not in the map is runtime error 9</td>
 </tr>
 <tr>
-<td>Map.Count</td>
+<td><a class="wbm-xref" href="#cls-map-count" data-anchor="cls-map-count">Map.Count</a></td>
 <td>the number of entries</td>
 </tr>
 <tr>
-<td>Map.ContainsKey(key)</td>
+<td><a class="wbm-xref" href="#cls-map-containskey" data-anchor="cls-map-containskey">Map.ContainsKey</a>(key)</td>
 <td>True when key has a value</td>
 </tr>
 <tr>
-<td>Map.GetOrDefault(key, fallback)</td>
+<td><a class="wbm-xref" href="#cls-map-getordefault" data-anchor="cls-map-getordefault">Map.GetOrDefault</a>(key, fallback)</td>
 <td>the value of key, or fallback when key is not in the map</td>
 </tr>
 <tr>
-<td>Map.Remove(key)</td>
+<td><a class="wbm-xref" href="#cls-map-remove" data-anchor="cls-map-remove">Map.Remove</a>(key)</td>
 <td>removes the entry of key and returns True, or returns False when key is not in the map</td>
 </tr>
 <tr>
-<td>Map.Keys</td>
+<td><a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a></td>
 <td>a new list with the keys, in insertion order</td>
 </tr>
 <tr>
-<td>Map.Values</td>
+<td><a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a></td>
 <td>a new list with the values, in the same order as the keys</td>
 </tr>
 <tr>
-<td>Map.Clear</td>
+<td><a class="wbm-xref" href="#cls-map-clear" data-anchor="cls-map-clear">Map.Clear</a></td>
 <td>removes every entry</td>
 </tr>
 </tbody>
@@ -424,7 +424,7 @@ crew.Add(<span class="hl-str">&quot;Grace&quot;</span>)
 <pre class="wbm-output">Ada has 3 letters
 Grace has 5 letters</pre>
 </figure>
-<p><code>Map</code> and <code>Set</code> cannot be walked directly. A <code>Map</code> gives its keys with Map.Keys and its values with Map.Values, and a <code>Set</code> gives its items with Set.ToList. Each of those is a <code>List</code>, so <code>For Each</code> works on it. A <code>Queue</code> and a <code>Stack</code> have no <code>For Each</code> form either, because they hide their storage. Take items out of them with <code>Dequeue</code> or <code>Pop</code> instead.</p>
+<p><code>Map</code> and <code>Set</code> cannot be walked directly. A <code>Map</code> gives its keys with <a class="wbm-xref" href="#cls-map-keys" data-anchor="cls-map-keys">Map.Keys</a> and its values with <a class="wbm-xref" href="#cls-map-values" data-anchor="cls-map-values">Map.Values</a>, and a <code>Set</code> gives its items with Set.ToList. Each of those is a <code>List</code>, so <code>For Each</code> works on it. A <code>Queue</code> and a <code>Stack</code> have no <code>For Each</code> form either, because they hide their storage. Take items out of them with <code>Dequeue</code> or <code>Pop</code> instead.</p>
 <p>The walk and the body must agree on the type of the variable. <code>For Each who As String In crew</code> declares the variable as a <code>String</code>, and an item of another type is converted to it or is a compile error, as chapter <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> explains for every <code>For Each</code>.</p>
 <h2 id="collections--equality-and-hashing">Equality and hashing</h2>
 <p>Some members compare items, and some look keys up. <code>Contains</code>, <code>IndexOf</code> and <code>Remove</code> on a list compare items for equality, and <code>Map</code> and <code>Set</code> compare keys in the same way. A <code>Map</code> or a <code>Set</code> also <em>hashes</em> its keys, which means it computes a number from each key to find the place where the key is stored. The rules are as follows.</p>

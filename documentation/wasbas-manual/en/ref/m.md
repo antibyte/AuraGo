@@ -1,0 +1,912 @@
+---
+id: reference-m
+title: Map to MyBase
+summary: The Map class and the builtins and keywords from Max to MyBase, with their forms, rules and examples.
+---
+
+This part of the reference covers every builtin, keyword and prelude class whose name starts with M. Each entry gives
+the form, the rules and an example. The members of `Map` have their own entries under the class.
+
+## Map {#cls-map}
+
+*Type*
+
+```syntax
+Dim name As New Map(Of K, V)
+name(key) = value
+```
+
+A `Map(Of K, V)` stores one value of type `V` for each key of type `K`. It is a prelude class, so it needs no import.
+Writing a value for a key that is already in the map replaces the old value and does not add a second entry. Reading a
+key that is not in the map raises runtime error 9 (Subscript out of range), so check with [[Map.ContainsKey]] or read
+with [[Map.GetOrDefault]] when the key may be missing. The chapter [[collections]] shows maps in use, and [[generics]]
+explains the `Of` type parameters.
+
+#### Remarks
+- The key type `K` must be a number (`Integer`, `Long`, `Single` or `Double`), a `Boolean`, a `String` or an enum.
+  Two keys are the same when they are equal, and `"A"` and `"a"` are two different keys.
+- The map keeps its entries in insertion order. A key that is replaced keeps its place, and a key that is removed and
+  added again moves to the end. [[Map.Keys]] and [[Map.Values]] return the entries in this order.
+- `Count` is the number of entries. [[Map.Clear]] removes all of them.
+- The average cost of [[Map.Item]], [[Map.ContainsKey]], [[Map.GetOrDefault]] and [[Map.Remove]] does not grow with the
+  number of entries. [[Map.Keys]], [[Map.Values]] and `For Each` over them take time that grows with the number of
+  entries, because each call builds a new list.
+- A new map has room for 8 entries before it needs more storage.
+- To visit the entries, walk [[Map.Keys]] or [[Map.Values]] with `For Each`, as the example of [[Map.Keys]] shows. A `For
+  Each` over the map itself uses its `Item` property with the loop index, so it does not visit the entries by their keys.
+
+#### Example
+```basic
+' A map from a name to a score: each key is stored once
+Dim scores As New Map(Of String, Integer)
+scores("Ada") = 90
+scores("Linus") = 75
+scores("Ada") = 95
+Print "Ada: " & scores("Ada")
+Print "entries: " & scores.Count
+Print "Grace is listed: " & scores.ContainsKey("Grace")
+```
+```output
+Ada: 95
+entries: 2
+Grace is listed: False
+```
+
+#### See also
+[[collections]] · [[generics]] · [[List]] · [[Set]] · [[Queue]] · [[Stack]] · [[Map.New]] · [[Map.Item]] · [[Map.Keys]]
+
+### Map.New {#cls-map-new}
+
+```syntax
+Dim name As New Map(Of K, V)
+```
+
+Creates an empty map. The constructor takes no arguments.
+
+#### Parameters
+None. The type parameters *K* and *V* are given in the `Of` list of the declaration, as in `New Map(Of String, Integer)`.
+
+#### Errors
+None.
+
+#### Remarks
+- A new map has no entries, so `Count` is 0 and every key is missing.
+- Use `Dim name As New Map(Of K, V)`, which creates the map at the declaration. A variable that is only declared as
+  `Dim name As Map(Of K, V)` holds `Nothing` until you assign a map to it.
+
+#### Example
+```basic
+' A new map is empty until the program adds an entry
+Dim capitals As New Map(Of String, String)
+Print "entries at the start: " & capitals.Count
+capitals("France") = "Paris"
+Print "entries after one add: " & capitals.Count
+```
+```output
+entries at the start: 0
+entries after one add: 1
+```
+
+#### See also
+[[Map]] · [[Map.Clear]] · [[classes]]
+
+### Map.Clear {#cls-map-clear}
+
+```syntax
+name.Clear()
+```
+
+Removes every entry of the map.
+
+#### Parameters
+None.
+
+#### Errors
+None.
+
+#### Remarks
+- After `Clear`, `Count` is 0 and every key is missing. The map can be used again at once.
+- `Keys()` and `Values()` return empty lists after `Clear`.
+
+#### Example
+```basic
+' Clear empties the map; the keys are gone, and the map is still usable
+Dim seen As New Map(Of String, Boolean)
+seen("door") = True
+seen("window") = True
+seen.Clear()
+Print "entries: " & seen.Count
+Print "door is known: " & seen.ContainsKey("door")
+seen("roof") = True
+Print "entries after an add: " & seen.Count
+```
+```output
+entries: 0
+door is known: False
+entries after an add: 1
+```
+
+#### See also
+[[Map]] · [[Map.Count]] · [[Map.Keys]]
+
+### Map.ContainsKey {#cls-map-containskey}
+
+```syntax
+name.ContainsKey(key)
+```
+
+Tells whether the map has an entry for *key*.
+
+#### Parameters
+- *key* — a value of the key type `K`.
+
+#### Returns
+A `Boolean`: `True` when the key has an entry, even when its value is 0 or an empty string, and `False` otherwise.
+
+#### Errors
+None.
+
+#### Remarks
+- `ContainsKey` does not add the key and does not change the map.
+- Use it before `name(key)` when the key may be missing, because reading a missing key raises runtime error 9.
+
+#### Example
+```basic
+' An entry with the value 0 is still an entry
+Dim counts As New Map(Of String, Integer)
+counts("apples") = 0
+Print "apples: " & counts.ContainsKey("apples")
+Print "pears: " & counts.ContainsKey("pears")
+```
+```output
+apples: True
+pears: False
+```
+
+#### See also
+[[Map]] · [[Map.GetOrDefault]] · [[Map.Item]] · [[Map.Remove]]
+
+### Map.Count {#cls-map-count}
+
+```syntax
+name.Count
+```
+
+A read-only `Integer` property with the number of entries in the map.
+
+#### Parameters
+None. `Count` is a property, so write it without parentheses.
+
+#### Errors
+None.
+
+#### Remarks
+- `Count` changes when an entry is added, removed or cleared. Adding a key that is already there does not change it.
+- [[Map.Keys]] and [[Map.Values]] give one list entry for each `Count`, so the lists and the count always agree.
+
+#### Example
+```basic
+' Count follows the number of distinct keys, not the number of writes
+Dim hits As New Map(Of String, Integer)
+hits("home") = 1
+hits("home") = 2
+hits("about") = 1
+Print "distinct pages: " & hits.Count
+```
+```output
+distinct pages: 2
+```
+
+#### See also
+[[Map]] · [[Map.Clear]] · [[Map.Keys]] · [[Queue.Count]]
+
+### Map.GetOrDefault {#cls-map-getordefault}
+
+```syntax
+name.GetOrDefault(key, fallback)
+```
+
+Returns the value stored for *key*, or *fallback* when the map has no entry for it.
+
+#### Parameters
+- *key* — the key to look up, of type `K`.
+- *fallback* — the value to return when the key is missing, of type `V`.
+
+#### Returns
+A value of type `V`: the stored value, or *fallback*.
+
+#### Errors
+None. A missing key does not raise an error.
+
+#### Remarks
+- `GetOrDefault` does not add the key. The map is unchanged after the call.
+- Unlike `name(key)`, which raises runtime error 9 for a missing key, this method is the safe way to read a value that may
+  be missing.
+
+#### Example
+```basic
+' GetOrDefault reads a price, or a fallback for a missing one
+Dim prices As New Map(Of String, Double)
+prices("tea") = 2.5
+Print "tea: " & prices.GetOrDefault("tea", 0)
+Print "coffee: " & prices.GetOrDefault("coffee", 3)
+Print "entries: " & prices.Count
+```
+```output
+tea: 2.5
+coffee: 3
+entries: 1
+```
+
+#### See also
+[[Map]] · [[Map.ContainsKey]] · [[Map.Item]]
+
+### Map.Item {#cls-map-item}
+
+```syntax
+name(key)
+name(key) = value
+```
+
+The default property of the map. `name(key)` reads the value for *key*, and `name(key) = value` stores one.
+
+#### Parameters
+- *key* — the key of type `K`.
+- *value* — the value of type `V` to store. Assigning to a key that is already there replaces its value.
+
+#### Returns
+Reading gives the value of type `V` that is stored for *key*.
+
+#### Errors
+- Runtime error 9 (Subscript out of range) when *key* has no entry and the map is read. Writing a missing key adds it and
+  raises no error.
+
+#### Remarks
+- Writing `name(key) = value` adds the entry when the key is new and replaces the value when it is not. Compound
+  assignments such as `name(key) += 1` read and write the value in one statement.
+
+#### Example
+```basic
+' Writing adds or replaces; reading a missing key is runtime error 9
+Dim stock As New Map(Of String, Integer)
+stock("apple") = 3
+stock("apple") += 2
+Print "apples: " & stock("apple")
+Try
+    Print "pears: " & stock("pear")
+Catch e As RuntimeError
+    Print "error " & e.Number & ": " & e.Message
+End Try
+```
+```output
+apples: 5
+error 9: Subscript out of range
+```
+
+#### See also
+[[Map]] · [[Map.GetOrDefault]] · [[Map.ContainsKey]] · [[RuntimeError]] · [[exceptions]]
+
+### Map.Keys {#cls-map-keys}
+
+```syntax
+name.Keys()
+```
+
+Returns a list of all keys of the map, in insertion order.
+
+#### Parameters
+None.
+
+#### Returns
+A new `List(Of K)` that holds the keys of the map at the time of the call.
+
+#### Errors
+None.
+
+#### Remarks
+- The list is a copy. Adding to it or removing from it does not change the map, and a later change to the map does not
+  change the list.
+- An empty map gives an empty list.
+- Keys are listed in the order in which they were added, as [[Map]] describes. A replaced key keeps its place.
+- A `For Each` loop over the list visits each key once. Use it to walk a map.
+
+#### Example
+```basic
+' Walk a map through its keys; a replaced key keeps its place
+Dim ages As New Map(Of String, Integer)
+ages("Ada") = 36
+ages("Alan") = 41
+ages("Ada") = 37
+For Each name As String In ages.Keys()
+    Print name & " is " & ages(name)
+Next
+```
+```output
+Ada is 37
+Alan is 41
+```
+
+#### See also
+[[Map]] · [[Map.Values]] · [[For|For Each]] · [[collections]]
+
+### Map.Remove {#cls-map-remove}
+
+```syntax
+name.Remove(key)
+```
+
+Removes the entry for *key* and tells whether there was one.
+
+#### Parameters
+- *key* — the key of type `K` to remove.
+
+#### Returns
+A `Boolean`: `True` when the entry existed and was removed, and `False` when the key was not in the map.
+
+#### Errors
+None. Removing a missing key is not an error.
+
+#### Remarks
+- After `Remove`, the key is missing, so reading it raises runtime error 9 and `ContainsKey` gives `False`.
+- A removed key that is added again goes to the end of the insertion order.
+
+#### Example
+```basic
+' Remove reports whether the key was there
+Dim roles As New Map(Of String, String)
+roles("ann") = "editor"
+Print "first remove: " & roles.Remove("ann")
+Print "second remove: " & roles.Remove("ann")
+Print "entries: " & roles.Count
+```
+```output
+first remove: True
+second remove: False
+entries: 0
+```
+
+#### See also
+[[Map]] · [[Map.ContainsKey]] · [[Map.Clear]]
+
+### Map.Values {#cls-map-values}
+
+```syntax
+name.Values()
+```
+
+Returns a list of all values of the map, in the same order as [[Map.Keys]].
+
+#### Parameters
+None.
+
+#### Returns
+A new `List(Of V)` that holds the values of the map at the time of the call.
+
+#### Errors
+None.
+
+#### Remarks
+- The list is a copy, as for `Keys()`. Changing it does not change the map.
+- Position *i* of `Values()` belongs to position *i* of `Keys()`, so the two lists can be read together.
+
+#### Example
+```basic
+' Keys and Values are in the same order, so they pair up by position
+Dim pets As New Map(Of Integer, String)
+pets(3) = "cat"
+pets(1) = "dog"
+Dim keys As List(Of Integer) = pets.Keys()
+Dim names As List(Of String) = pets.Values()
+Dim i As Integer
+For i = 0 To names.Count - 1
+    Print "key " & keys(i) & ": " & names(i)
+Next
+```
+```output
+key 3: cat
+key 1: dog
+```
+
+#### See also
+[[Map]] · [[Map.Keys]] · [[List]]
+
+## Max {#ref-max}
+
+{{signatures Max}}
+
+Returns the larger of two numbers.
+
+#### Parameters
+- *a*, *b* — the two numbers to compare. They must be numbers: `Integer`, `Long`, `Single` or `Double`. `Max` is
+  overloaded for each of these types, so both arguments should have the same type. For different types, convert one of
+  them first, for example with `CDbl`.
+
+#### Returns
+The larger of *a* and *b*, with the type of the overload that the call uses. When both are equal, the value is the same
+either way.
+
+#### Errors
+None at run time. A call with a `String` or a `Boolean` argument is a compile error WB2011, because no overload of `Max`
+accepts it.
+
+#### Remarks
+- `Min` gives the smaller value, and the two are often used together to keep a value inside a range, as the example shows.
+- `Max` compares the values and does not change them.
+
+#### Example
+```basic
+' Min and Max keep a value between 0 and 100
+Dim score As Integer = 130
+Dim low As Integer = -5
+Print "clamped high: " & Min(Max(score, 0), 100)
+Print "clamped low: " & Min(Max(low, 0), 100)
+Print "larger: " & Max(3, 7)
+```
+```output
+clamped high: 100
+clamped low: 0
+larger: 7
+```
+
+#### See also
+[[Min]] · [[Abs]] · [[math]]
+
+## Me {#ref-me}
+
+*Keyword*
+
+```syntax
+Me
+Me.name
+```
+
+Inside a method, a property or a constructor of a class or TYPE, `Me` is the object that the member was called on.
+
+#### Remarks
+- `Me.name` reads or writes a member of the current object. Use it when a parameter or a local variable has the same name
+  as a field, so that the field is the one you mean. Names are not case-sensitive, so `Count` and `count` are the same
+  name, and `Me.Count` always means the field.
+- `Me` is a reference to the object, not a copy. Returning `Me` lets a caller chain calls, and the caller then holds the
+  same object.
+- `Me` exists only inside an instance member. Used outside one, for example in a `Shared` member or in a procedure that is
+  not a member, it is compile error WB2209.
+
+#### Example
+```basic
+' Methods use fields through Me and return Me, so the result is the same object
+Class Counter
+    Public Count As Integer
+    Function Add(n As Integer) As Counter
+        Me.Count = Me.Count + n
+        Return Me
+    End Function
+End Class
+Dim c As New Counter
+Dim same As Counter = c.Add(2).Add(3)
+Print "count: " & c.Count
+Print "same object: " & (same Is c)
+```
+```output
+count: 5
+same object: True
+```
+
+> [!QBASIC]
+> QBasic has no classes and no `Me`. Visual Basic .NET has `Me` with the same meaning as in this entry.
+
+#### See also
+[[MyBase]] · [[classes]] · [[Nothing]] · [[WB2209]]
+
+## Mid {#ref-mid}
+
+{{signatures Mid}}
+
+Returns the part of *s* that starts at position *start*, optionally *length* characters long. `Mid$` is an alias of
+`Mid` and does the same work.
+
+#### Parameters
+- *s* — the string to cut.
+- *start* — the position of the first character to return, counted from 1. Position 1 is the first character.
+- *length* — the number of characters to return, as an `Integer`. Leave it out to get all characters from *start* to the
+  end of *s*.
+
+#### Returns
+A `String`. It is empty when *start* is past the end of *s*, or when *length* is 0.
+
+#### Errors
+- Runtime error 5 (Illegal function call) when *start* is less than 1, or when *length* is negative.
+
+#### Remarks
+- Positions and lengths count UTF-16 code units, the same units that [[Len]] counts. A character outside the Basic
+  Multilingual Plane takes two units.
+- When *start* plus *length* goes past the end of *s*, the result stops at the end. That is not an error.
+- `Mid` is a function. It cannot be the target of an assignment, so `Mid(s, 2, 1) = "x"` is not valid. Build a new string
+  from [[Left]], `Mid` and `&` instead.
+- [[strings]] describes the string functions together, and [[Right]] gives the characters at the end of a string.
+
+#### Example
+```basic
+' Mid takes a part of a string; the length is optional
+Dim word As String = "WasBas"
+Print "[" & Mid(word, 1, 3) & "]"
+Print "[" & Mid(word, 4) & "]"
+Print "[" & Mid(word, 10) & "]"
+```
+```output
+[Was]
+[Bas]
+[]
+```
+
+```basic runtime-error=5
+' A start position of 0 is below the first position
+Dim text As String = "abc"
+Dim start As Integer = 0
+Print Mid(text, start)
+```
+
+#### See also
+[[Right]] · [[Left]] · [[InStr]] · [[Len]] · [[strings]]
+
+## Millisecs {#ref-millisecs}
+
+{{signatures Millisecs}}
+
+Returns the number of milliseconds since the program started.
+
+#### Parameters
+None. Write it with empty parentheses, as `Millisecs()`.
+
+#### Returns
+An `Integer`, the milliseconds since the start of the program.
+
+#### Errors
+None.
+
+#### Remarks
+- Subtract two readings to measure a time: `Millisecs() - start` is the time that passed since `start` was read.
+- The value is an `Integer`, so it wraps around after about 24.9 days, which is 2 to the power 31 milliseconds.
+- [[Timer]] gives the time of day in seconds, and [[DeltaTime]] gives the length of the last frame. Use `Millisecs` for
+  elapsed time within one run.
+
+#### Example
+```basic
+' The clock is never negative, and each reading is in milliseconds
+Dim start As Integer = Millisecs()
+Print "clock is not negative: " & (start >= 0)
+Print "reading is an Integer: " & (Millisecs() >= start)
+```
+```output
+clock is not negative: True
+reading is an Integer: True
+```
+
+#### See also
+[[Timer]] · [[DeltaTime]] · [[Flip]] · [[time]]
+
+## Min {#ref-min}
+
+{{signatures Min}}
+
+Returns the smaller of two numbers.
+
+#### Parameters
+- *a*, *b* — the two numbers to compare. They must be numbers: `Integer`, `Long`, `Single` or `Double`. `Min` is
+  overloaded for each of these types, so both arguments should have the same type. For different types, convert one of
+  them first, for example with `CDbl`.
+
+#### Returns
+The smaller of *a* and *b*, with the type of the overload that the call uses.
+
+#### Errors
+None at run time. A call with a `String` or a `Boolean` argument is a compile error WB2011, because no overload of `Min`
+accepts it.
+
+#### Remarks
+- `Min` and [[Max]] are the usual pair for a range check. The example in [[Max]] keeps a value between two limits.
+- `Min` compares the values and does not change them.
+
+#### Example
+```basic
+' Min picks the smaller price of two shops
+Dim shopA As Double = 4.5
+Dim shopB As Double = 3.75
+Print "cheapest: " & Min(shopA, shopB)
+Print "fewer items: " & Min(12, 9)
+```
+```output
+cheapest: 3.75
+fewer items: 9
+```
+
+#### See also
+[[Max]] · [[Abs]] · [[math]]
+
+## Mod {#ref-mod}
+
+*Operator*
+
+```syntax
+dividend Mod divisor
+```
+
+Gives the remainder that is left when *dividend* is divided by *divisor*. It is the partner of the integer division `\`.
+
+#### Parameters
+- *dividend* — the number that is divided, a numeric value.
+- *divisor* — the number that divides, a numeric value. It must not be 0.
+
+#### Returns
+A number. It is an `Integer` when both operands are `Integer`. In every other case both operands are converted to `Long`
+first, and the result is a `Long`.
+
+#### Errors
+- Runtime error 11 (Division by zero) when *divisor* is 0. This is the same for `Integer` and `Long` operands.
+
+#### Remarks
+- The division truncates toward zero, and the remainder takes the sign of the *dividend*: `-17 Mod 5` is -2, and
+  `17 Mod -5` is 2.
+- For every pair of whole numbers, `a \ b * b + a Mod b` gives `a` again.
+- Parentheses make the order plain, as in `(a + b) Mod 10`.
+- `Mod` can be overloaded for a class or a `TYPE` with an `Operator Mod` member. See [[Operator]].
+- [[operators]] lists the precedence of all operators.
+
+#### Example
+```basic
+' Mod gives the remainder; its sign follows the first operand
+Print "17 Mod 5 = " & (17 Mod 5)
+Print "-17 Mod 5 = " & (-17 Mod 5)
+Print "17 Mod -5 = " & (17 Mod -5)
+Print "17 \ 5 = " & (17 \ 5)
+```
+```output
+17 Mod 5 = 2
+-17 Mod 5 = -2
+17 Mod -5 = 2
+17 \ 5 = 3
+```
+
+```basic runtime-error=11
+' A zero divisor is a division by zero, also for Long numbers
+Dim a As Long = 7
+Dim b As Long = 0
+Print a Mod b
+```
+
+#### See also
+[[Operator]] · [[Fix]] · [[Int]] · [[operators]] · [[WB2102]]
+
+## MouseDown {#ref-mousedown}
+
+{{signatures MouseDown}}
+
+Returns `True` while a mouse button is held down.
+
+#### Parameters
+- *button* — the button to test: 1 for the left button, 2 for the right button and 3 for the middle button. A number
+  outside 1 to 3 gives `False`.
+
+#### Returns
+A `Boolean`: `True` while the button is down, and `False` when it is up.
+
+#### Errors
+None.
+
+#### Remarks
+- `MouseDown` reports the state now. To react to each press once, use [[MouseHit]].
+- In a run without a pointer, such as the handbook's checks, every button is up, so `MouseDown` gives `False`.
+- The mouse and the keyboard are described in [[input-devices]], with [[KeyDown]] for the keys.
+
+#### Example
+```basic
+' A headless run has no pointer, so no button is held
+If MouseDown(1) Then
+    Print "left button down"
+Else
+    Print "left button up"
+End If
+```
+```output
+left button up
+```
+
+#### See also
+[[MouseHit]] · [[MouseX]] · [[MouseY]] · [[MouseZ]] · [[input-devices]]
+
+## MouseHit {#ref-mousehit}
+
+{{signatures MouseHit}}
+
+Returns `True` once for each press of a mouse button, since the last `MouseHit` for that button.
+
+#### Parameters
+- *button* — the button to test: 1 for the left, 2 for the right and 3 for the middle button. A number outside 1 to 3 gives
+  `False`.
+
+#### Returns
+A `Boolean`: `True` when the button was pressed since the last call for it, and `False` otherwise.
+
+#### Errors
+None.
+
+#### Remarks
+- Each button has its own flag. A call for the left button clears only the left button's flag, so the right button's press
+  is still reported by the next call for it.
+- A press that happens between two calls is reported by the next call, and only by that call.
+- Use `MouseHit` in a game loop for one-off actions such as firing, and [[MouseDown]] for an action that lasts while the
+  button is held.
+- In a run without a pointer, `MouseHit` always gives `False`.
+
+#### Example
+```basic
+' No press happens in a headless run, so MouseHit stays False
+Print "press seen: " & MouseHit(1)
+```
+```output
+press seen: False
+```
+
+#### See also
+[[MouseDown]] · [[MouseX]] · [[KeyHit]] · [[input-devices]]
+
+## MouseX {#ref-mousex}
+
+{{signatures MouseX}}
+
+Returns the x position of the mouse pointer, in screen pixels.
+
+#### Parameters
+None. Write it with empty parentheses, as `MouseX()`.
+
+#### Returns
+An `Integer`: the distance of the pointer from the left edge of the screen, in pixels.
+
+#### Errors
+None.
+
+#### Remarks
+- The position uses the same pixels as the drawing commands, such as [[PSet]] and [[Circle]], so a value from `MouseX()`
+  can be passed to them as it is.
+- In a run without a pointer, such as the handbook's checks, `MouseX()` is 0.
+- [[MouseY]] gives the y position. The two are read together to find where the pointer is.
+
+#### Example
+```basic
+' The pointer position in a run without a pointer
+Print "pointer x: " & MouseX()
+Print "pointer y: " & MouseY()
+```
+```output
+pointer x: 0
+pointer y: 0
+```
+
+#### See also
+[[MouseY]] · [[MouseDown]] · [[MouseHit]] · [[MouseZ]] · [[input-devices]]
+
+## MouseY {#ref-mousey}
+
+{{signatures MouseY}}
+
+Returns the y position of the mouse pointer, in screen pixels.
+
+#### Parameters
+None. Write it with empty parentheses, as `MouseY()`.
+
+#### Returns
+An `Integer`: the distance of the pointer from the top edge of the screen, in pixels.
+
+#### Errors
+None.
+
+#### Remarks
+- The position uses the same pixels as the drawing commands, as described for [[MouseX]].
+- In a run without a pointer, such as the handbook's checks, `MouseY()` is 0.
+
+#### Example
+```basic
+' A position is one x and one y value, both in pixels
+Dim px As Integer = MouseX()
+Dim py As Integer = MouseY()
+Print "pointer at " & px & ", " & py
+```
+```output
+pointer at 0, 0
+```
+
+#### See also
+[[MouseX]] · [[MouseZ]] · [[MouseDown]] · [[input-devices]]
+
+## MouseZ {#ref-mousez}
+
+{{signatures MouseZ}}
+
+Returns the total of the mouse wheel steps. Each step down adds 1, and each step up subtracts 1.
+
+#### Parameters
+None. Write it with empty parentheses, as `MouseZ()`.
+
+#### Returns
+An `Integer`: the running total of the wheel steps since the start of the program.
+
+#### Errors
+None.
+
+#### Remarks
+- `MouseZ` is a running total, not the change since the last call. A program that wants the change keeps the last value and
+  subtracts it from the new one.
+- A wheel movement is counted in steps, one for each wheel event, and the direction gives the sign.
+- In a run without a wheel, such as the handbook's checks, the value stays at 0.
+
+#### Example
+```basic
+' Keep the last reading to get the change since the last frame
+Dim last As Integer = 0
+Dim now As Integer = MouseZ()
+Print "wheel steps since last reading: " & (now - last)
+```
+```output
+wheel steps since last reading: 0
+```
+
+#### See also
+[[MouseX]] · [[MouseY]] · [[MouseDown]] · [[input-devices]]
+
+## MyBase {#ref-mybase}
+
+*Keyword*
+
+```syntax
+MyBase.New([arguments])
+MyBase.name([arguments])
+```
+
+Refers to the base class of the class in which it is written. `MyBase.New` runs the constructor of the base class, and
+`MyBase.name` calls the version of a method or property in the base class.
+
+#### Parameters
+- *arguments* — the arguments of the base constructor or method, as in an ordinary call.
+
+#### Errors
+- Compile error WB2210 when `MyBase.New` is not the first statement of a constructor.
+- Compile error WB2211 when the base class has no constructor without parameters, and the constructor of the derived
+  class does not call `MyBase.New` first.
+- Compile error WB2221 when `MyBase.name` names a `MustOverride` member, which has no body to call.
+
+#### Remarks
+- Use `MyBase.New` to pass the arguments that the base constructor needs, as in `MyBase.New(n)`. It must come before any
+  other statement of the constructor.
+- `MyBase.name` runs the base version of an `Overridable` method that the derived class replaces with `Overrides`. It
+  is how a replaced method can still use the original result.
+- [[inheritance]] describes classes that inherit from other classes, and [[Me]] names the current object.
+
+#### Example
+```basic
+' The derived class calls the base constructor and the base method
+Class Animal
+    Public Name As String
+    Sub New(n As String)
+        Name = n
+    End Sub
+    Overridable Function Noise() As String
+        Return "..."
+    End Function
+End Class
+Class Dog
+    Inherits Animal
+    Sub New(n As String)
+        MyBase.New(n)
+    End Sub
+    Overrides Function Noise() As String
+        Return "woof, and " & MyBase.Noise()
+    End Function
+End Class
+Dim pet As New Dog("Rex")
+Print pet.Name & " says " & pet.Noise()
+```
+```output
+Rex says woof, and ...
+```
+
+#### See also
+[[Me]] · [[classes]] · [[inheritance]] · [[WB2210]] · [[WB2211]]
