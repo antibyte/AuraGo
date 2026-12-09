@@ -2010,6 +2010,110 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "user-types",
+          "label": "19",
+          "title": "User-defined types",
+          "summary": "Group related values under one name with Type, nest types, store them in arrays and pass them to procedures.",
+          "file": "chapters/user-types.html",
+          "sections": [
+            {
+              "id": "user-types--declaring-a-type",
+              "title": "Declaring a type",
+              "level": 2
+            },
+            {
+              "id": "user-types--default-values-of-the-fields",
+              "title": "Default values of the fields",
+              "level": 2
+            },
+            {
+              "id": "user-types--nested-types",
+              "title": "Nested types",
+              "level": 2
+            },
+            {
+              "id": "user-types--arrays-of-types",
+              "title": "Arrays of types",
+              "level": 2
+            },
+            {
+              "id": "user-types--fixed-arrays-inside-a-type",
+              "title": "Fixed arrays inside a type",
+              "level": 3
+            },
+            {
+              "id": "user-types--copying-a-type",
+              "title": "Copying a type",
+              "level": 2
+            },
+            {
+              "id": "user-types--passing-a-type-to-a-procedure",
+              "title": "Passing a type to a procedure",
+              "level": 2
+            },
+            {
+              "id": "user-types--returning-a-type-from-a-function",
+              "title": "Returning a type from a function",
+              "level": 2
+            },
+            {
+              "id": "user-types--variables-of-a-type-in-loops-and-procedures",
+              "title": "Variables of a type in loops and procedures",
+              "level": 2
+            },
+            {
+              "id": "user-types--types-and-members",
+              "title": "Types and members",
+              "level": 2
+            },
+            {
+              "id": "user-types--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "user-types--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "user-types--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "user-types--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "user-types--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "user-types--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "user-types--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "user-types--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "user-types--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

@@ -7615,6 +7615,380 @@
       "image": ""
     },
     {
+      "id": "user-types-1",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 29,
+      "title": "A point with two fields",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Point groups two numbers under one name\nType Point\n    x As Integer\n    y As Integer\nEnd Type\nDim p As Point\nPrint \"start: \" & p.x & \", \" & p.y\np.x = 3\np.y = -4\nPrint \"moved: \" & p.x & \", \" & p.y\nPrint \"squared distance: \" & (p.x * p.x + p.y * p.y)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start: 0, 0\nmoved: 3, -4\nsquared distance: 25\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-2",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 61,
+      "title": "Every field starts with its default",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Numbers start at 0, Boolean at False and text at the empty string\nType Record\n    count As Integer\n    total As Long\n    ratio As Single\n    amount As Double\n    done As Boolean\n    label As String\nEnd Type\nDim r As Record\nPrint \"[\" & r.count & \" \" & r.total & \" \" & r.ratio & \" \" & r.amount & \" \" & r.done & \"][\" & r.label & \"]\"\nr.count = 1\nr.total = 5000000000\nr.ratio = 0.5\nr.amount = 0.25\nr.done = True\nr.label = \"x\"\nPrint \"[\" & r.count & \" \" & r.total & \" \" & r.ratio & \" \" & r.amount & \" \" & r.done & \"][\" & r.label & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[0 0 0 0 False][]\n[1 5000000000 0.5 0.25 True][x]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-3",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 96,
+      "title": "A rectangle made of two points",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Rect contains two Point values; each level of nesting adds one dot\nType Point\n    x As Integer\n    y As Integer\nEnd Type\nType Rect\n    topLeft As Point\n    bottomRight As Point\n    name As String\nEnd Type\nDim box As Rect\nbox.topLeft.x = 1\nbox.topLeft.y = 2\nbox.bottomRight.x = 5\nbox.bottomRight.y = 7\nbox.name = \"box\"\nPrint box.name & \" area: \" & ((box.bottomRight.x - box.topLeft.x) * (box.bottomRight.y - box.topLeft.y))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "box area: 20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-4",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 130,
+      "title": "An array of points",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each element of the array is its own Point\nType Point\n    x As Integer\n    y As Integer\nEnd Type\nDim pts(3) As Point\nDim i As Integer\nDim total As Integer\nFor i = 0 To 3\n    pts(i).x = i\n    pts(i).y = i * i\nNext\npts(0) = pts(3)\npts(3).x = -1\nFor i = 0 To 3\n    Print pts(i).x; pts(i).y; \"|\";\nNext\nPrint\nFor i = 0 To 3\n    total += pts(i).x\nNext\nPrint \"sum of x: \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3 9| 1 1| 2 4|-1 9|\nsum of x: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-5",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 168,
+      "title": "A fixed array inside a type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The cells array belongs to the Board; copying a Board copies all of its cells\nType Board\n    cells(1 To 3) As Integer\n    owner As String\nEnd Type\nDim a As Board\nDim b As Board\nDim i As Integer\nFor i = 1 To 3\n    a.cells(i) = i * 11\nNext\na.owner = \"ann\"\nb = a\nb.cells(2) = 0\nPrint a.cells(1); a.cells(2); a.cells(3); \" \"; a.owner\nPrint b.cells(1); b.cells(2); b.cells(3); \" \"; b.owner\nPrint LBound(a.cells); UBound(a.cells)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 11 22 33 ann\n 11 0 33 ann\n 1 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-6",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 204,
+      "title": "Assignment copies the whole value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' After b = a, the two variables are independent copies\nType Point\n    x As Integer\n    y As Integer\nEnd Type\nDim a As Point\nDim b As Point\na.x = 1\na.y = 2\nb = a\nb.x = 10\nPrint a.x; a.y\nPrint b.x; b.y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 2\n 10 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-7",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 233,
+      "title": "ByVal copies, ByRef shares",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A ByVal parameter gets a copy; a ByRef parameter is the caller's variable\nType Counter\n    n As Integer\n    label As String\nEnd Type\nSub BumpCopy(c As Counter)\n    c.n += 100\nEnd Sub\nSub BumpShared(ByRef c As Counter)\n    c.n += 1\n    c.label = c.label & \"+\"\nEnd Sub\nDim k As Counter\nk.label = \"k\"\nBumpCopy k\nPrint \"after copy: \" & k.n\nBumpShared k\nBumpShared k\nPrint \"after shared: \" & k.n & \" \" & k.label\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "after copy: 0\nafter shared: 2 k++\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-8",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 267,
+      "title": "A function that returns a type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Function can return a whole TYPE value\nType Point\n    x As Double\n    y As Double\nEnd Type\nFunction Midpoint(a As Point, b As Point) As Point\n    Dim result As Point\n    result.x = (a.x + b.x) / 2\n    result.y = (a.y + b.y) / 2\n    Return result\nEnd Function\nDim origin As Point\nDim target As Point\ntarget.x = 3\ntarget.y = 5\nDim middle As Point\nmiddle = Midpoint(origin, target)\nPrint middle.x; middle.y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1.5 2.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-9",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 300,
+      "title": "Fresh values in every pass",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Dim inside a loop starts again at zero on each pass\nType Total\n    sum As Integer\nEnd Type\nDim i As Integer\nFor i = 1 To 3\n    Dim t As Total\n    t.sum += i\n    Print t.sum;\nNext\nPrint\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1 2 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-10",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 323,
+      "title": "A global type variable in a Sub",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Sub reads and writes a module-level variable of a TYPE\nType Settings\n    volume As Integer\n    title As String\nEnd Type\nDim settings As Settings\nSub Configure()\n    settings.volume = 7\n    settings.title = \"Game\"\nEnd Sub\nConfigure\nPrint settings.title & \" at volume \" & settings.volume\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Game at volume 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-11",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 355,
+      "title": "A misspelled field",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the field is named y, not Y, and the type has no field z\nType Point\n    x As Integer\n    y As Integer\nEnd Type\nDim p As Point\np.z = 3\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2110",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-12",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 369,
+      "title": "A type inside a Sub",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: a Type can be declared at the top level of the program only\nSub Demo()\n    Type Local\n        n As Integer\n    End Type\nEnd Sub\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1019",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-13",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 409,
+      "title": "Solution 1: a book record",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One book with three fields\nType Book\n    title As String\n    pages As Integer\n    rating As Double\nEnd Type\nDim novel As Book\nnovel.title = \"Dune\"\nnovel.pages = 412\nnovel.rating = 4.5\nPrint novel.title & \", \" & novel.pages & \" pages, rating \" & novel.rating\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Dune, 412 pages, rating 4.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-14",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 430,
+      "title": "Solution 2: an array of cards",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Three cards in an array; print the suit of the card at index 2\nType Card\n    rank As Integer\n    suit As String\nEnd Type\nDim hand(2) As Card\nhand(0).rank = 12\nhand(0).suit = \"hearts\"\nhand(1).rank = 1\nhand(1).suit = \"spades\"\nhand(2).rank = 7\nhand(2).suit = \"clubs\"\nPrint hand(2).suit\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "clubs\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-15",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 454,
+      "title": "Solution 3: swapping cards",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Sub that exchanges two cards passed by reference\nType Card\n    rank As Integer\n    suit As String\nEnd Type\nSub Swap(ByRef first As Card, ByRef second As Card)\n    Dim temp As Card\n    temp = first\n    first = second\n    second = temp\nEnd Sub\nDim a As Card\nDim b As Card\na.rank = 12\na.suit = \"hearts\"\nb.rank = 1\nb.suit = \"spades\"\nPrint \"before: \" & a.rank & \" \" & a.suit & \", \" & b.rank & \" \" & b.suit\nSwap a, b\nPrint \"after: \" & a.rank & \" \" & a.suit & \", \" & b.rank & \" \" & b.suit\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before: 12 hearts, 1 spades\nafter: 1 spades, 12 hearts\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-16",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 486,
+      "title": "Solution 4: the sides of a triangle",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A triangle made of three points; print two side lengths\nType Point\n    x As Double\n    y As Double\nEnd Type\nType Triangle\n    a As Point\n    b As Point\n    c As Point\nEnd Type\nDim t As Triangle\nt.a.x = 0\nt.a.y = 0\nt.b.x = 4\nt.b.y = 0\nt.c.x = 0\nt.c.y = 3\nDim dx As Double = t.b.x - t.a.x\nDim dy As Double = t.b.y - t.a.y\nPrint \"a to b: \" & Sqr(dx * dx + dy * dy)\ndx = t.c.x - t.a.x\ndy = t.c.y - t.a.y\nPrint \"a to c: \" & Sqr(dx * dx + dy * dy)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a to b: 4\na to c: 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "user-types-17",
+      "chapter": "user-types",
+      "source": "en/19-user-types.md",
+      "line": 520,
+      "title": "Solution 5: a scaled copy",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Return a point with both coordinates multiplied, and leave the original alone\nType Point\n    x As Integer\n    y As Integer\nEnd Type\nFunction Scaled(p As Point, factor As Integer) As Point\n    Dim result As Point\n    result.x = p.x * factor\n    result.y = p.y * factor\n    Return result\nEnd Function\nDim original As Point\noriginal.x = 2\noriginal.y = -3\nDim bigger As Point\nbigger = Scaled(original, 10)\nPrint \"bigger: \" & bigger.x & \", \" & bigger.y\nPrint \"original: \" & original.x & \", \" & original.y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "bigger: 20, -30\noriginal: 2, -3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

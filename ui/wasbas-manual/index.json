@@ -1537,6 +1537,86 @@
       "chapter": "math",
       "title": "Exercise 5"
     },
+    "user-types": {
+      "chapter": "user-types",
+      "title": "User-defined types"
+    },
+    "user-types--declaring-a-type": {
+      "chapter": "user-types",
+      "title": "Declaring a type"
+    },
+    "user-types--default-values-of-the-fields": {
+      "chapter": "user-types",
+      "title": "Default values of the fields"
+    },
+    "user-types--nested-types": {
+      "chapter": "user-types",
+      "title": "Nested types"
+    },
+    "user-types--arrays-of-types": {
+      "chapter": "user-types",
+      "title": "Arrays of types"
+    },
+    "user-types--fixed-arrays-inside-a-type": {
+      "chapter": "user-types",
+      "title": "Fixed arrays inside a type"
+    },
+    "user-types--copying-a-type": {
+      "chapter": "user-types",
+      "title": "Copying a type"
+    },
+    "user-types--passing-a-type-to-a-procedure": {
+      "chapter": "user-types",
+      "title": "Passing a type to a procedure"
+    },
+    "user-types--returning-a-type-from-a-function": {
+      "chapter": "user-types",
+      "title": "Returning a type from a function"
+    },
+    "user-types--variables-of-a-type-in-loops-and-procedures": {
+      "chapter": "user-types",
+      "title": "Variables of a type in loops and procedures"
+    },
+    "user-types--types-and-members": {
+      "chapter": "user-types",
+      "title": "Types and members"
+    },
+    "user-types--common-mistakes": {
+      "chapter": "user-types",
+      "title": "Common mistakes"
+    },
+    "user-types--summary": {
+      "chapter": "user-types",
+      "title": "Summary"
+    },
+    "user-types--exercises": {
+      "chapter": "user-types",
+      "title": "Exercises"
+    },
+    "user-types--solutions": {
+      "chapter": "user-types",
+      "title": "Solutions"
+    },
+    "user-types--exercise-1": {
+      "chapter": "user-types",
+      "title": "Exercise 1"
+    },
+    "user-types--exercise-2": {
+      "chapter": "user-types",
+      "title": "Exercise 2"
+    },
+    "user-types--exercise-3": {
+      "chapter": "user-types",
+      "title": "Exercise 3"
+    },
+    "user-types--exercise-4": {
+      "chapter": "user-types",
+      "title": "Exercise 4"
+    },
+    "user-types--exercise-5": {
+      "chapter": "user-types",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

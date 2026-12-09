@@ -1,0 +1,458 @@
+<article class="wbm-chapter" data-chapter="user-types" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 19</p><h1 id="user-types">User-defined types</h1><p class="wbm-chapter-summary">Group related values under one name with Type, nest types, store them in arrays and pass them to procedures.</p></header>
+<p>A program often works with values that belong together. A point has an <code>x</code> and a <code>y</code>, a playing card has a rank and a
+suit, a monster has a name, a health value and a position. You can keep such values in separate variables, but then
+every procedure needs a long list of parameters, and nothing ties the parts together. A <em>user-defined type</em> groups
+them under one name. You declare it with <code>Type</code> and <code>End Type</code>, and each named part inside it is a <em>field</em>.</p>
+<p>This chapter explains how to declare a type, how to read and write its fields, how types nest and how they behave
+when you copy them, pass them to procedures or store them in arrays.</p>
+<h2 id="user-types--declaring-a-type">Declaring a type</h2>
+<p>A <code>Type</code> declaration names the type and lists its fields. Each field has a name and a type, written as <code>name As type</code>:</p>
+<pre class="wbm-syntax">Type <var>name</var>
+    <var>field</var> As <var>type</var>
+    ...
+End Type</pre>
+<p>The declaration describes a kind of value, and it does not create one. A variable of that kind is made with <code>Dim</code>, as
+any other variable. The following program declares a point with two <code>Integer</code> fields and uses it:</p>
+<figure class="wbm-example" data-example="user-types-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A point with two fields</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Point groups two numbers under one name</span>
+<span class="hl-kw">Type</span> Point
+    x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> Point
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;start: &quot;</span> <span class="hl-op">&amp;</span> p.x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> p.y
+p.x <span class="hl-op">=</span> <span class="hl-num">3</span>
+p.y <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;moved: &quot;</span> <span class="hl-op">&amp;</span> p.x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> p.y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;squared distance: &quot;</span> <span class="hl-op">&amp;</span> (p.x <span class="hl-op">*</span> p.x <span class="hl-op">+</span> p.y <span class="hl-op">*</span> p.y)</code></pre>
+<pre class="wbm-output">start: 0, 0
+moved: 3, -4
+squared distance: 25</pre>
+</figure>
+<p>A field is read and written with a dot between the variable and the field name: <code>p.x</code> is the <code>x</code> field of <code>p</code>. A
+variable of a type behaves like several variables that share one name. The dot is the only way to reach a field, so
+the name <code>x</code> alone means something else.</p>
+<p>Give each field its type. A field without <code>As</code> is an error, WB1029, and a field name must be an identifier. The field
+names inside one type must be different. A field can have any type, including a <code>String</code>, a <code>Boolean</code>
+or another type that you declared, as the next sections show.</p>
+<h2 id="user-types--default-values-of-the-fields">Default values of the fields</h2>
+<p>Every new variable of a type starts with its fields at their defaults. The defaults are the same as for ordinary
+variables: 0 for the numeric types, <code>False</code> for a <code>Boolean</code> and the empty text for a <code>String</code>.</p>
+<figure class="wbm-example" data-example="user-types-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Every field starts with its default</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Numbers start at 0, Boolean at False and text at the empty string</span>
+<span class="hl-kw">Type</span> Record
+    count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    total <span class="hl-kw">As</span> <span class="hl-type">Long</span>
+    ratio <span class="hl-kw">As</span> <span class="hl-type">Single</span>
+    amount <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    done <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+    label <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> Record
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> r.count <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r.total <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r.ratio <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r.amount <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r.done <span class="hl-op">&amp;</span> <span class="hl-str">&quot;][&quot;</span> <span class="hl-op">&amp;</span> r.label <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+r.count <span class="hl-op">=</span> <span class="hl-num">1</span>
+r.total <span class="hl-op">=</span> <span class="hl-num">5000000000</span>
+r.ratio <span class="hl-op">=</span> <span class="hl-num">0.5</span>
+r.amount <span class="hl-op">=</span> <span class="hl-num">0.25</span>
+r.done <span class="hl-op">=</span> <span class="hl-kw">True</span>
+r.label <span class="hl-op">=</span> <span class="hl-str">&quot;x&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> r.count <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r.total <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r.ratio <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r.amount <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r.done <span class="hl-op">&amp;</span> <span class="hl-str">&quot;][&quot;</span> <span class="hl-op">&amp;</span> r.label <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">[0 0 0 0 False][]
+[1 5000000000 0.5 0.25 True][x]</pre>
+</figure>
+<p>The first line shows the defaults. The <code>Boolean</code> field prints as <code>False</code> and the empty <code>String</code> leaves nothing between the
+brackets. The second line shows that each field keeps the value that you give it, including a <code>Long</code> above the range of
+an <code>Integer</code>.</p>
+<h2 id="user-types--nested-types">Nested types</h2>
+<p>A type can have a field whose type is another type. This is how you build a larger value from smaller ones. A
+rectangle made of two points is the usual example. To reach the <code>y</code> of the bottom-right corner, you write one dot for
+each level of the nesting:</p>
+<figure class="wbm-example" data-example="user-types-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A rectangle made of two points</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Rect contains two Point values; each level of nesting adds one dot</span>
+<span class="hl-kw">Type</span> Point
+    x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Type</span> <span class="hl-fn">Rect</span>
+    topLeft <span class="hl-kw">As</span> Point
+    bottomRight <span class="hl-kw">As</span> Point
+    name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> box <span class="hl-kw">As</span> <span class="hl-fn">Rect</span>
+box.topLeft.x <span class="hl-op">=</span> <span class="hl-num">1</span>
+box.topLeft.y <span class="hl-op">=</span> <span class="hl-num">2</span>
+box.bottomRight.x <span class="hl-op">=</span> <span class="hl-num">5</span>
+box.bottomRight.y <span class="hl-op">=</span> <span class="hl-num">7</span>
+box.name <span class="hl-op">=</span> <span class="hl-str">&quot;box&quot;</span>
+<span class="hl-kw">Print</span> box.name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; area: &quot;</span> <span class="hl-op">&amp;</span> ((box.bottomRight.x <span class="hl-op">-</span> box.topLeft.x) <span class="hl-op">*</span> (box.bottomRight.y <span class="hl-op">-</span> box.topLeft.y))</code></pre>
+<pre class="wbm-output">box area: 20</pre>
+</figure>
+<p>The field <code>topLeft</code> of <code>box</code> is a whole <code>Point</code>, so <code>box.topLeft.x</code> names the <code>x</code> field of that point. A nested type
+is not a reference to another value. It is a part of the outer value, and it lives and dies with it.</p>
+<p>A type cannot contain itself. <code>Type Node</code> with a field <code>child As Node</code> is an error, WB2118, because the size of such a
+value would never end.</p>
+<h2 id="user-types--arrays-of-types">Arrays of types</h2>
+<p>An array can hold values of a type, and each element is a value of its own. <code>Dim pts(3) As Point</code> makes four points,
+numbered 0 to 3, and each one starts with its fields at their defaults:</p>
+<figure class="wbm-example" data-example="user-types-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An array of points</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each element of the array is its own Point</span>
+<span class="hl-kw">Type</span> Point
+    x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> pts(<span class="hl-num">3</span>) <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    pts(i).x <span class="hl-op">=</span> i
+    pts(i).y <span class="hl-op">=</span> i <span class="hl-op">*</span> i
+<span class="hl-kw">Next</span>
+pts(<span class="hl-num">0</span>) <span class="hl-op">=</span> pts(<span class="hl-num">3</span>)
+pts(<span class="hl-num">3</span>).x <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">1</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Print</span> pts(i).x; pts(i).y; <span class="hl-str">&quot;|&quot;</span>;
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    total <span class="hl-op">+=</span> pts(i).x
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sum of x: &quot;</span> <span class="hl-op">&amp;</span> total</code></pre>
+<pre class="wbm-output"> 3 9| 1 1| 2 4|-1 9|
+sum of x: 5</pre>
+</figure>
+<p>The statement <code>pts(0) = pts(3)</code> copies the whole point, so <code>pts(0)</code> holds 3 and 9 and does not change when <code>pts(3)</code> changes
+later. The index comes before the field: <code>pts(i).x</code> first picks the element and then its <code>x</code> field.</p>
+<h3 id="user-types--fixed-arrays-inside-a-type">Fixed arrays inside a type</h3>
+<p>A field can be an array too. Give its bounds in the declaration, as in <code>cells(1 To 3) As Integer</code>. A field array has
+fixed bounds, so the bounds must be constants. Empty brackets are a syntax error, and a bound that is a variable gives
+WB2109. The next example shows that an array inside a type is copied together with the rest of the value:</p>
+<figure class="wbm-example" data-example="user-types-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A fixed array inside a type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The cells array belongs to the Board; copying a Board copies all of its cells</span>
+<span class="hl-kw">Type</span> Board
+    cells(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    owner <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Board
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Board
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    a.cells(i) <span class="hl-op">=</span> i <span class="hl-op">*</span> <span class="hl-num">11</span>
+<span class="hl-kw">Next</span>
+a.owner <span class="hl-op">=</span> <span class="hl-str">&quot;ann&quot;</span>
+b <span class="hl-op">=</span> a
+b.cells(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> a.cells(<span class="hl-num">1</span>); a.cells(<span class="hl-num">2</span>); a.cells(<span class="hl-num">3</span>); <span class="hl-str">&quot; &quot;</span>; a.owner
+<span class="hl-kw">Print</span> b.cells(<span class="hl-num">1</span>); b.cells(<span class="hl-num">2</span>); b.cells(<span class="hl-num">3</span>); <span class="hl-str">&quot; &quot;</span>; b.owner
+<span class="hl-kw">Print</span> <span class="hl-fn">LBound</span>(a.cells); <span class="hl-fn">UBound</span>(a.cells)</code></pre>
+<pre class="wbm-output"> 11 22 33 ann
+ 11 0 33 ann
+ 1 3</pre>
+</figure>
+<p>The copy in the second line has its own cells, so the zero in the second element of <code>b</code> does not reach <code>a</code>. LBound
+and UBound work on a field array just as they work on any array, and they return 1 and 3 here.</p>
+<p>A field array cannot change its size, because its bounds are part of the type. ReDim does not apply to such a field,
+and the compiler reports a fixed-bounds array with WB2116.</p>
+<h2 id="user-types--copying-a-type">Copying a type</h2>
+<p>Assigning one variable of a type to another copies the whole value. The copy is independent of the original, and it
+includes every nested type and every array field. After <code>b = a</code>, a change to <code>b</code> does not show in <code>a</code>:</p>
+<figure class="wbm-example" data-example="user-types-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Assignment copies the whole value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' After b = a, the two variables are independent copies</span>
+<span class="hl-kw">Type</span> Point
+    x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Point
+a.x <span class="hl-op">=</span> <span class="hl-num">1</span>
+a.y <span class="hl-op">=</span> <span class="hl-num">2</span>
+b <span class="hl-op">=</span> a
+b.x <span class="hl-op">=</span> <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> a.x; a.y
+<span class="hl-kw">Print</span> b.x; b.y</code></pre>
+<pre class="wbm-output"> 1 2
+ 10 2</pre>
+</figure>
+<p>A plain assignment never makes two names refer to one value. When a procedure must change the caller's variable,
+pass the variable as a <code>ByRef</code> parameter, as the next section explains.</p>
+<h2 id="user-types--passing-a-type-to-a-procedure">Passing a type to a procedure</h2>
+<p>A parameter of a type is passed <code>ByVal</code> by default. The procedure then works on a copy, and changes to the parameter
+do not reach the caller's variable. A parameter declared <code>ByRef</code> is the caller's variable itself, so changes show up
+at once:</p>
+<figure class="wbm-example" data-example="user-types-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">ByVal copies, ByRef shares</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A ByVal parameter gets a copy; a ByRef parameter is the caller's variable</span>
+<span class="hl-kw">Type</span> Counter
+    n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    label <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Sub</span> BumpCopy(c <span class="hl-kw">As</span> Counter)
+    c.n <span class="hl-op">+=</span> <span class="hl-num">100</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Sub</span> BumpShared(<span class="hl-kw">ByRef</span> c <span class="hl-kw">As</span> Counter)
+    c.n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    c.label <span class="hl-op">=</span> c.label <span class="hl-op">&amp;</span> <span class="hl-str">&quot;+&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> Counter
+k.label <span class="hl-op">=</span> <span class="hl-str">&quot;k&quot;</span>
+BumpCopy k
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after copy: &quot;</span> <span class="hl-op">&amp;</span> k.n
+BumpShared k
+BumpShared k
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after shared: &quot;</span> <span class="hl-op">&amp;</span> k.n <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> k.label</code></pre>
+<pre class="wbm-output">after copy: 0
+after shared: 2 k++</pre>
+</figure>
+<p><code>BumpCopy</code> adds 100 to its own copy, so <code>k.n</code> stays 0. <code>BumpShared</code> changes the variable <code>k</code> itself, and two calls give <code>n</code>
+the value 2 and append two plus signs to the label.</p>
+<h2 id="user-types--returning-a-type-from-a-function">Returning a type from a function</h2>
+<p>A function can return a whole type value, with Return or by assigning to the function's name, as a function returns
+any other value. The next program computes the midpoint of two points and returns it as a new point:</p>
+<figure class="wbm-example" data-example="user-types-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A function that returns a type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Function can return a whole TYPE value</span>
+<span class="hl-kw">Type</span> Point
+    x <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    y <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Function</span> Midpoint(a <span class="hl-kw">As</span> Point, b <span class="hl-kw">As</span> Point) <span class="hl-kw">As</span> Point
+    <span class="hl-kw">Dim</span> result <span class="hl-kw">As</span> Point
+    result.x <span class="hl-op">=</span> (a.x <span class="hl-op">+</span> b.x) <span class="hl-op">/</span> <span class="hl-num">2</span>
+    result.y <span class="hl-op">=</span> (a.y <span class="hl-op">+</span> b.y) <span class="hl-op">/</span> <span class="hl-num">2</span>
+    <span class="hl-kw">Return</span> result
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> origin <span class="hl-kw">As</span> Point
+<span class="hl-kw">Dim</span> target <span class="hl-kw">As</span> Point
+target.x <span class="hl-op">=</span> <span class="hl-num">3</span>
+target.y <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Dim</span> middle <span class="hl-kw">As</span> Point
+middle <span class="hl-op">=</span> Midpoint(origin, target)
+<span class="hl-kw">Print</span> middle.x; middle.y</code></pre>
+<pre class="wbm-output"> 1.5 2.5</pre>
+</figure>
+<p>The function builds its own <code>result</code>, so the two arguments are not changed. The caller stores the returned value in
+<code>middle</code>. A function can also assign to its own name instead of using <code>Return</code>, as in
+<code>Midpoint.x = (a.x + b.x) / 2</code>.</p>
+<h2 id="user-types--variables-of-a-type-in-loops-and-procedures">Variables of a type in loops and procedures</h2>
+<p>A variable of a type that is declared in a loop starts again on every pass. The <code>Dim</code> inside the loop creates a new
+value each time, so the field does not keep its old number:</p>
+<figure class="wbm-example" data-example="user-types-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Fresh values in every pass</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Dim inside a loop starts again at zero on each pass</span>
+<span class="hl-kw">Type</span> Total
+    sum <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> Total
+    t.sum <span class="hl-op">+=</span> i
+    <span class="hl-kw">Print</span> t.sum;
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span></code></pre>
+<pre class="wbm-output"> 1 2 3</pre>
+</figure>
+<p>If the variable is declared once, before the loop, its fields keep their values from one pass to the next. Declare it
+inside the loop when each pass needs a clean value.</p>
+<p>A variable declared at the top of the program is visible to every procedure of the program. A <code>Sub</code> can read and write
+its fields, which saves passing it as a parameter:</p>
+<figure class="wbm-example" data-example="user-types-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A global type variable in a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Sub reads and writes a module-level variable of a TYPE</span>
+<span class="hl-kw">Type</span> Settings
+    volume <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    title <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> settings <span class="hl-kw">As</span> Settings
+<span class="hl-kw">Sub</span> Configure()
+    settings.volume <span class="hl-op">=</span> <span class="hl-num">7</span>
+    settings.title <span class="hl-op">=</span> <span class="hl-str">&quot;Game&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+Configure
+<span class="hl-kw">Print</span> settings.title <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at volume &quot;</span> <span class="hl-op">&amp;</span> settings.volume</code></pre>
+<pre class="wbm-output">Game at volume 7</pre>
+</figure>
+<p>The <code>Sub</code> takes no parameter, and it changes the global <code>settings</code> directly. Such shared variables are convenient, but
+a procedure that changes a global value is harder to follow than one that receives the value as a parameter.</p>
+<h2 id="user-types--types-and-members">Types and members</h2>
+<p>A type can also hold procedures: a constructor, <code>Sub</code> and <code>Function</code> members, properties and operators. The prelude
+type Vec2, which represents a two-dimensional vector, is a type of this kind, with a constructor and operators.
+Chapter classes explains members with classes, and the same rules apply to types.</p>
+<h2 id="user-types--common-mistakes">Common mistakes</h2>
+<p>The most common type error is a misspelled field name. The compiler reports it as WB2110, because the type has no field
+with that name:</p>
+<figure class="wbm-example" data-example="user-types-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A misspelled field</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the field is named y, not Y, and the type has no field z</span>
+<span class="hl-kw">Type</span> Point
+    x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> p <span class="hl-kw">As</span> Point
+p.z <span class="hl-op">=</span> <span class="hl-num">3</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2110</code>.</p>
+</figure>
+<p>The same kind of error comes from a field declared without its type. Each field needs <code>As</code> and a type name, and a
+field without <code>As</code> is WB1029. Less obvious is a type declared inside a procedure. A type belongs to the program, so
+the compiler rejects a <code>Type</code> inside a <code>Sub</code> or a <code>Function</code> with WB1019:</p>
+<figure class="wbm-example" data-example="user-types-12" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A type inside a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: a Type can be declared at the top level of the program only</span>
+<span class="hl-kw">Sub</span> Demo()
+    <span class="hl-kw">Type</span> Local
+        n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
+</figure>
+<p>The fix for both is to declare the type at the top level, next to the other declarations, and to reach its fields
+with the dot.</p>
+<h2 id="user-types--summary">Summary</h2>
+<ul>
+<li><code>Type</code> and <code>End Type</code> declare a kind of value with named fields. <code>Dim</code> creates a variable of that kind.</li>
+<li>A field is read and written with a dot. A nested type adds one dot for each level.</li>
+<li>A new variable starts with every field at its default: 0, <code>False</code> or the empty text.</li>
+<li>A field array has fixed, constant bounds, and it is copied with the rest of the value.</li>
+<li>Assignment copies a whole value, including nested types and array fields.</li>
+<li>A parameter is <code>ByVal</code> by default and gets a copy. <code>ByRef</code> passes the caller's variable.</li>
+<li>A function can return a type value, and an array can hold type values. Each element is its own value.</li>
+</ul>
+<h2 id="user-types--exercises">Exercises</h2>
+<ol>
+<li>Declare a type <code>Book</code> with a <code>title</code> as <code>String</code>, a <code>pages</code> as <code>Integer</code> and a <code>rating</code> as <code>Double</code>. Create one book,
+fill in its fields and print them on one line.</li>
+<li>Declare a type <code>Card</code> with a <code>rank</code> as <code>Integer</code> and a <code>suit</code> as <code>String</code>. Store three cards in an array of size 3,
+and print the suit of the card at index 2.</li>
+<li>Write a <code>Sub</code> <code>Swap</code> that takes two <code>Card</code> values <code>ByRef</code> and exchanges them. Print the cards before and after the call.</li>
+<li>Declare a type <code>Triangle</code> that has three points as fields, <code>a</code>, <code>b</code> and <code>c</code>, each of type <code>Point</code>. Set the points to
+(0, 0), (4, 0) and (0, 3), and print the length of the side from <code>a</code> to <code>b</code> and the side from <code>a</code> to <code>c</code>.</li>
+<li>Write a function <code>Scaled(p As Point, factor As Integer) As Point</code> that returns a new point with both coordinates
+multiplied by <code>factor</code>. Show that the original point is unchanged.</li>
+</ol>
+<h2 id="user-types--solutions">Solutions</h2>
+<h3 id="user-types--exercise-1">Exercise 1</h3>
+<p>The fields are read and written with dots, one per field:</p>
+<figure class="wbm-example" data-example="user-types-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a book record</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One book with three fields</span>
+<span class="hl-kw">Type</span> Book
+    title <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    pages <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    rating <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> novel <span class="hl-kw">As</span> Book
+novel.title <span class="hl-op">=</span> <span class="hl-str">&quot;Dune&quot;</span>
+novel.pages <span class="hl-op">=</span> <span class="hl-num">412</span>
+novel.rating <span class="hl-op">=</span> <span class="hl-num">4.5</span>
+<span class="hl-kw">Print</span> novel.title <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> novel.pages <span class="hl-op">&amp;</span> <span class="hl-str">&quot; pages, rating &quot;</span> <span class="hl-op">&amp;</span> novel.rating</code></pre>
+<pre class="wbm-output">Dune, 412 pages, rating 4.5</pre>
+</figure>
+<h3 id="user-types--exercise-2">Exercise 2</h3>
+<p>Each element of the array is a card. The index selects the element, and the dot selects its field:</p>
+<figure class="wbm-example" data-example="user-types-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: an array of cards</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Three cards in an array; print the suit of the card at index 2</span>
+<span class="hl-kw">Type</span> Card
+    rank <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    suit <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> hand(<span class="hl-num">2</span>) <span class="hl-kw">As</span> Card
+hand(<span class="hl-num">0</span>).rank <span class="hl-op">=</span> <span class="hl-num">12</span>
+hand(<span class="hl-num">0</span>).suit <span class="hl-op">=</span> <span class="hl-str">&quot;hearts&quot;</span>
+hand(<span class="hl-num">1</span>).rank <span class="hl-op">=</span> <span class="hl-num">1</span>
+hand(<span class="hl-num">1</span>).suit <span class="hl-op">=</span> <span class="hl-str">&quot;spades&quot;</span>
+hand(<span class="hl-num">2</span>).rank <span class="hl-op">=</span> <span class="hl-num">7</span>
+hand(<span class="hl-num">2</span>).suit <span class="hl-op">=</span> <span class="hl-str">&quot;clubs&quot;</span>
+<span class="hl-kw">Print</span> hand(<span class="hl-num">2</span>).suit</code></pre>
+<pre class="wbm-output">clubs</pre>
+</figure>
+<h3 id="user-types--exercise-3">Exercise 3</h3>
+<p>A <code>ByRef</code> parameter refers to the caller's variable, so the exchange changes the two cards that were passed in. It
+uses a temporary card to hold one of the values during the swap:</p>
+<figure class="wbm-example" data-example="user-types-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: swapping cards</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Sub that exchanges two cards passed by reference</span>
+<span class="hl-kw">Type</span> Card
+    rank <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    suit <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Sub</span> Swap(<span class="hl-kw">ByRef</span> first <span class="hl-kw">As</span> Card, <span class="hl-kw">ByRef</span> second <span class="hl-kw">As</span> Card)
+    <span class="hl-kw">Dim</span> temp <span class="hl-kw">As</span> Card
+    temp <span class="hl-op">=</span> first
+    first <span class="hl-op">=</span> second
+    second <span class="hl-op">=</span> temp
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> Card
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Card
+a.rank <span class="hl-op">=</span> <span class="hl-num">12</span>
+a.suit <span class="hl-op">=</span> <span class="hl-str">&quot;hearts&quot;</span>
+b.rank <span class="hl-op">=</span> <span class="hl-num">1</span>
+b.suit <span class="hl-op">=</span> <span class="hl-str">&quot;spades&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before: &quot;</span> <span class="hl-op">&amp;</span> a.rank <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> a.suit <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> b.rank <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> b.suit
+Swap a, b
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after: &quot;</span> <span class="hl-op">&amp;</span> a.rank <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> a.suit <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> b.rank <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> b.suit</code></pre>
+<pre class="wbm-output">before: 12 hearts, 1 spades
+after: 1 spades, 12 hearts</pre>
+</figure>
+<h3 id="user-types--exercise-4">Exercise 4</h3>
+<p>A nested type has one field per point, so each point is reached with two dots. The side lengths come from the
+Pythagorean theorem, with Sqr:</p>
+<figure class="wbm-example" data-example="user-types-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: the sides of a triangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A triangle made of three points; print two side lengths</span>
+<span class="hl-kw">Type</span> Point
+    x <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    y <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Type</span> <span class="hl-fn">Triangle</span>
+    a <span class="hl-kw">As</span> Point
+    b <span class="hl-kw">As</span> Point
+    c <span class="hl-kw">As</span> Point
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-fn">Triangle</span>
+t.a.x <span class="hl-op">=</span> <span class="hl-num">0</span>
+t.a.y <span class="hl-op">=</span> <span class="hl-num">0</span>
+t.b.x <span class="hl-op">=</span> <span class="hl-num">4</span>
+t.b.y <span class="hl-op">=</span> <span class="hl-num">0</span>
+t.c.x <span class="hl-op">=</span> <span class="hl-num">0</span>
+t.c.y <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> dx <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> t.b.x <span class="hl-op">-</span> t.a.x
+<span class="hl-kw">Dim</span> dy <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> t.b.y <span class="hl-op">-</span> t.a.y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a to b: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Sqr</span>(dx <span class="hl-op">*</span> dx <span class="hl-op">+</span> dy <span class="hl-op">*</span> dy)
+dx <span class="hl-op">=</span> t.c.x <span class="hl-op">-</span> t.a.x
+dy <span class="hl-op">=</span> t.c.y <span class="hl-op">-</span> t.a.y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a to c: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Sqr</span>(dx <span class="hl-op">*</span> dx <span class="hl-op">+</span> dy <span class="hl-op">*</span> dy)</code></pre>
+<pre class="wbm-output">a to b: 4
+a to c: 3</pre>
+</figure>
+<h3 id="user-types--exercise-5">Exercise 5</h3>
+<p>The function reads the parameter as a copy, builds a new point and returns it. The original point is not changed:</p>
+<figure class="wbm-example" data-example="user-types-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a scaled copy</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Return a point with both coordinates multiplied, and leave the original alone</span>
+<span class="hl-kw">Type</span> Point
+    x <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    y <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+<span class="hl-kw">Function</span> Scaled(p <span class="hl-kw">As</span> Point, factor <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> Point
+    <span class="hl-kw">Dim</span> result <span class="hl-kw">As</span> Point
+    result.x <span class="hl-op">=</span> p.x <span class="hl-op">*</span> factor
+    result.y <span class="hl-op">=</span> p.y <span class="hl-op">*</span> factor
+    <span class="hl-kw">Return</span> result
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> original <span class="hl-kw">As</span> Point
+original.x <span class="hl-op">=</span> <span class="hl-num">2</span>
+original.y <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> bigger <span class="hl-kw">As</span> Point
+bigger <span class="hl-op">=</span> Scaled(original, <span class="hl-num">10</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;bigger: &quot;</span> <span class="hl-op">&amp;</span> bigger.x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> bigger.y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;original: &quot;</span> <span class="hl-op">&amp;</span> original.x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> original.y</code></pre>
+<pre class="wbm-output">bigger: 20, -30
+original: 2, -3</pre>
+</figure>
+</article>

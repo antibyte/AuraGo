@@ -3074,6 +3074,166 @@
       "words": ""
     },
     {
+      "id": "user-types",
+      "chapter": "user-types",
+      "kind": "chapter",
+      "title": "User-defined types",
+      "text": "Group related values under one name with Type, nest types, store them in arrays and pass them to procedures.",
+      "words": ""
+    },
+    {
+      "id": "user-types--declaring-a-type",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Declaring a type",
+      "text": "A Type declaration names the type and lists its fields. Each field has a name and a type, written as name As type: The declaration describes a kind of value, and it does not create one. A variable of that kind is made with Dim, as any other variable. The following program declares a point with two…",
+      "words": "integer uses read dot between p x behaves like several variables share only way to reach so alone means something else give without an error wb1029 must be identifier inside different can have including string boolean or another you declared next sections show"
+    },
+    {
+      "id": "user-types--default-values-of-the-fields",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Default values of the fields",
+      "text": "Every new variable of a type starts with its fields at their defaults. The defaults are the same as for ordinary variables: 0 for the numeric types, False for a Boolean and the empty text for a String. The first line shows the defaults. The Boolean field prints as False and the empty String leaves…",
+      "words": "nothing between brackets second that each keeps value you give it including long above range an integer"
+    },
+    {
+      "id": "user-types--nested-types",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Nested types",
+      "text": "A type can have a field whose type is another type. This is how you build a larger value from smaller ones. A rectangle made of two points is the usual example. To reach the y of the bottom-right corner, you write one dot for each level of the nesting: The field topLeft of box is a whole Point, so…",
+      "words": "x names that not reference it part outer and lives dies with cannot contain itself node child as an error wb2118 because size such would never end"
+    },
+    {
+      "id": "user-types--arrays-of-types",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Arrays of types",
+      "text": "An array can hold values of a type, and each element is a value of its own. Dim pts(3) As Point makes four points, numbered 0 to 3, and each one starts with its fields at their defaults: The statement pts(0) = pts(3) copies the whole point, so pts(0) holds 3 and 9 and does not change when pts(3) ch…",
+      "words": "changes later index comes before field i x first picks then"
+    },
+    {
+      "id": "user-types--fixed-arrays-inside-a-type",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Fixed arrays inside a type",
+      "text": "A field can be an array too. Give its bounds in the declaration, as in cells(1 To 3) As Integer. A field array has fixed bounds, so the bounds must be constants. Empty brackets are a syntax error, and a bound that is a variable gives WB2109. The next example shows that an array inside a type is cop…",
+      "words": "copied together with rest of value copy second line own zero element b does not reach lbound ubound work on just they any return here cannot change size because part redim apply such compiler reports wb2116"
+    },
+    {
+      "id": "user-types--copying-a-type",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Copying a type",
+      "text": "Assigning one variable of a type to another copies the whole value. The copy is independent of the original, and it includes every nested type and every array field. After b = a, a change to b does not show in a: A plain assignment never makes two names refer to one value. When a procedure must cha…",
+      "words": "caller s pass as byref parameter next section explains"
+    },
+    {
+      "id": "user-types--passing-a-type-to-a-procedure",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Passing a type to a procedure",
+      "text": "A parameter of a type is passed ByVal by default. The procedure then works on a copy, and changes to the parameter do not reach the caller's variable. A parameter declared ByRef is the caller's variable itself, so changes show up at once: BumpCopy adds 100 to its own copy, so k.n stays 0. BumpShare…",
+      "words": "bumpshared two calls give value 2 append plus signs label"
+    },
+    {
+      "id": "user-types--returning-a-type-from-a-function",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Returning a type from a function",
+      "text": "A function can return a whole type value, with Return or by assigning to the function's name, as a function returns any other value. The next program computes the midpoint of two points and returns it as a new point: The function builds its own result, so the two arguments are not changed. The call…",
+      "words": "caller stores returned in middle also assign instead using x b 2"
+    },
+    {
+      "id": "user-types--variables-of-a-type-in-loops-and-procedures",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Variables of a type in loops and procedures",
+      "text": "A variable of a type that is declared in a loop starts again on every pass. The Dim inside the loop creates a new value each time, so the field does not keep its old number: If the variable is declared once, before the loop, its fields keep their values from one pass to the next. Declare it inside…",
+      "words": "when needs clean at top program visible procedure sub can read write which saves passing as parameter takes no changes global settings directly such shared are convenient but harder follow than receives"
+    },
+    {
+      "id": "user-types--types-and-members",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Types and members",
+      "text": "A type can also hold procedures: a constructor, Sub and Function members, properties and operators. The prelude type Vec2, which represents a two-dimensional vector, is a type of this kind, with a constructor and operators. Chapter classes explains members with classes, and the same rules apply to…",
+      "words": ""
+    },
+    {
+      "id": "user-types--common-mistakes",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "The most common type error is a misspelled field name. The compiler reports it as WB2110, because the type has no field with that name: The same kind of error comes from a field declared without its type. Each field needs As and a type name, and a field without As is WB1029. Less obvious is a type…",
+      "words": "inside procedure belongs to program so rejects sub or function wb1019 fix for both declare at top level next other declarations reach fields dot"
+    },
+    {
+      "id": "user-types--summary",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Type and End Type declare a kind of value with named fields. Dim creates a variable of that kind. A field is read and written with a dot. A nested type adds one dot for each level. A new variable starts with every field at its default: 0, False or the empty text. A field array has fixed, constant b…",
+      "words": "bounds it copied rest assignment copies whole including types parameter byval by gets copy byref passes caller s function can return an hold values element own"
+    },
+    {
+      "id": "user-types--exercises",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Declare a type Book with a title as String, a pages as Integer and a rating as Double. Create one book, fill in its fields and print them on one line. Declare a type Card with a rank as Integer and a suit as String. Store three cards in an array of size 3, and print the suit of the card at index 2.…",
+      "words": "write sub swap that takes two values byref exchanges before after call triangle has points b c each point set to 0 4 length side from function scaled p factor returns new both coordinates multiplied by show original is unchanged"
+    },
+    {
+      "id": "user-types--solutions",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "user-types--exercise-1",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The fields are read and written with dots, one per field:",
+      "words": ""
+    },
+    {
+      "id": "user-types--exercise-2",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "Each element of the array is a card. The index selects the element, and the dot selects its field:",
+      "words": ""
+    },
+    {
+      "id": "user-types--exercise-3",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "A ByRef parameter refers to the caller's variable, so the exchange changes the two cards that were passed in. It uses a temporary card to hold one of the values during the swap:",
+      "words": ""
+    },
+    {
+      "id": "user-types--exercise-4",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "A nested type has one field per point, so each point is reached with two dots. The side lengths come from the Pythagorean theorem, with Sqr:",
+      "words": ""
+    },
+    {
+      "id": "user-types--exercise-5",
+      "chapter": "user-types",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The function reads the parameter as a copy, builds a new point and returns it. The original point is not changed:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",
