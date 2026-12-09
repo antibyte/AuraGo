@@ -10160,6 +10160,46 @@
       "title": "Names",
       "text": "A name starts with a letter, and then it may contain letters, digits and the underscore. A name of a variable may end with a type suffix, as chapter types describes. Names are not case-sensitive, so Total, total and TOTAL are the same name. A name may not be a keyword from the table above.",
       "words": ""
+    },
+    {
+      "id": "keys-colors",
+      "chapter": "keys-colors",
+      "kind": "chapter",
+      "title": "Keys, colors and screen",
+      "text": "The KEY_ constants with their codes, the 16 text colors and their RGB equivalents, the RGB function, and the sizes of the text and graphics screens.",
+      "words": ""
+    },
+    {
+      "id": "ref-keycodes",
+      "chapter": "keys-colors",
+      "kind": "ref",
+      "title": "Key codes",
+      "text": "Every key has a constant named KEY_ followed by the key's name. KeyDown returns True while the key is held down, and KeyHit returns True once for each press. Both take one of these constants. The code of a key is its scan code, which is the same for all programs and does not depend on the keyboard…",
+      "words": "layout table lists 80 in order their names that are written capitals such as key_escape they case sensitive 1 escape key_1 2 key_2 3 key_3 4 key_4 5 key_5 6 key_6 7 key_7 8 key_8 9 key_9 10 key_0 11 0 key_minus 12 key_equals 13 key_backspace 14 backspace key_tab 15 tab key_q 16 q key_w 17 w key_e 18 e key_r 19 r key_t 20 t key_y 21 y key_u 22 u key_i 23 i key_o 24 o key_p 25 p key_lbracket 26 key_rbracket 27 key_enter 28 enter key_ctrl 29 left ctrl key_a 30 key_s 31 key_d 32 d key_f 33 f key_g 34 g key_h 35 h key_j 36 j key_k 37 k key_l 38 l key_semicolon 39 key_apostrophe 40 key_grave 41 key_shift 42 shift key_backslash 43 key_z 44 z key_x 45 x key_c 46 c key_v 47 v key_b 48 b key_n 49 n key_m 50 m key_comma 51 key_period 52 key_slash 53 key_rshift 54 right key_alt 56 alt key_space 57 space key_f1 59 f1 key_f2 60 f2 key_f3 61 f3 key_f4 62 f4 key_f5 63 f5 key_f6 64 f6 key_f7 65 f7 key_f8 66 f8 key_f9 67 f9 key_f10 68 f10 key_f11 87 f11 key_f12 88 f12 key_rctrl 157 key_ralt 184 key_home 199 home key_up 200 up arrow key_pgup 201 page key_left 203 key_right 205 key_end 207 end key_down 208 key_pgdn 209 key_insert 210 insert key_delete 211 delete text keys it read character to characters user types use inkey or input chapter describes"
+    },
+    {
+      "id": "keys-colors--colors",
+      "chapter": "keys-colors",
+      "kind": "section",
+      "title": "Colors",
+      "text": "A text color is a number from 0 to 15. The Color statement chooses the foreground, which is the color of the characters, and the background behind them. The text screen starts with foreground 7 (light gray) and background 0 (black). The text colors have the following values on the screen. The names…",
+      "words": "are classic qbasic conventional labels they not wasbas constants program uses numbers rgb column gives same as value for drawing commands so you can use it in graphics name hex equivalent 000000 1 blue 0000aa 170 2 green 00aa00 3 cyan 00aaaa 4 red aa0000 5 magenta aa00aa 6 brown aa5500 85 aaaaaa 8 dark 555555 9 5555ff 255 10 55ff55 11 55ffff 12 ff5555 13 ff55ff 14 yellow ffff55 white ffffff accepts only keeps that has any other such 16 raises runtime error rt5 no effect"
+    },
+    {
+      "id": "keys-colors--rgb-colors",
+      "chapter": "keys-colors",
+      "kind": "section",
+      "title": "RGB colors",
+      "text": "The drawing commands take a color made by RGB(red, green, blue). Each part is a number from 0 to 255. The result is a single number, written in hexadecimal as &HRRGGBB, where the first two digits are red, the next two green and the last two blue. Pure red is RGB(255, 0, 0), which is &HFF0000. RGB k…",
+      "words": "keeps only lowest eight bits of it does not report value above so 256 acts like 257 1 check values that you pass for limited 16 text any combination three parts"
+    },
+    {
+      "id": "keys-colors--screen-sizes",
+      "chapter": "keys-colors",
+      "kind": "section",
+      "title": "Screen sizes",
+      "text": "Two screens exist, and the program uses them for different things. Screen Opened by Size Default Text Print, Input and the text statements 40 or 80 columns, and 25, 43 or 50 rows 80 columns and 25 rows, cleared Graphics Screen and the drawing commands Width and height from 16 to 2048 pixels 640 by…",
+      "words": "360 opens a second call resizes it clears side outside range raises runtime error rt5 screenwidth screenheight return current statement sets with first its argument may be 1 which keeps number of that has other values raise does not change color colors cls take is an rgb as chapter describes"
     }
   ]
 }

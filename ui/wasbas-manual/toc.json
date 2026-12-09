@@ -6664,6 +6664,35 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "keys-colors",
+          "label": "Appendix D",
+          "title": "Keys, colors and screen",
+          "summary": "The KEY_ constants with their codes, the 16 text colors and their RGB equivalents, the RGB function, and the sizes of the text and graphics screens.",
+          "file": "chapters/keys-colors.html",
+          "sections": [
+            {
+              "id": "ref-keycodes",
+              "title": "Key codes",
+              "level": 2
+            },
+            {
+              "id": "keys-colors--colors",
+              "title": "Colors",
+              "level": 2
+            },
+            {
+              "id": "keys-colors--rgb-colors",
+              "title": "RGB colors",
+              "level": 3
+            },
+            {
+              "id": "keys-colors--screen-sizes",
+              "title": "Screen sizes",
+              "level": 2
+            }
+          ]
         }
       ]
     }

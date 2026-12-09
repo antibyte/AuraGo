@@ -1,0 +1,619 @@
+<article class="wbm-chapter" data-chapter="keys-colors" data-part="appendix">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Appendix D</p><h1 id="keys-colors">Keys, colors and screen</h1><p class="wbm-chapter-summary">The KEY_ constants with their codes, the 16 text colors and their RGB equivalents, the RGB function, and the sizes of the text and graphics screens.</p></header>
+<p>This appendix lists the values that the screen and the keyboard use. The first part gives the key codes that <code>KeyDown</code>
+and <code>KeyHit</code> take. The second part gives the colors: the 16 numbers of the text screen, and the color that <code>RGB</code> makes
+for the drawing commands. The last part gives the sizes that the two screens accept, and the values they have when a
+program does not set them. The statements are described in chapter <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> and in chapter <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a>.</p>
+<section class="wbm-entry" data-anchor="ref-keycodes">
+<h2 id="ref-keycodes">Key codes</h2>
+<p>Every key has a constant named <code>KEY_</code> followed by the key's name. <code>KeyDown</code> returns True while the key is held down,
+and <code>KeyHit</code> returns True once for each press. Both take one of these constants. The code of a key is its scan code,
+which is the same for all programs and does not depend on the keyboard layout. The table lists all 80 constants in the
+order of their codes. Key names that are written in capitals, such as <code>KEY_ESCAPE</code>, are the names of the constants, and
+they are not case-sensitive.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Constant</th>
+<th>Code</th>
+<th>Key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KEY_ESCAPE</code></td>
+<td>1</td>
+<td>Escape</td>
+</tr>
+<tr>
+<td><code>KEY_1</code></td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>KEY_2</code></td>
+<td>3</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>KEY_3</code></td>
+<td>4</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>KEY_4</code></td>
+<td>5</td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>KEY_5</code></td>
+<td>6</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>KEY_6</code></td>
+<td>7</td>
+<td>6</td>
+</tr>
+<tr>
+<td><code>KEY_7</code></td>
+<td>8</td>
+<td>7</td>
+</tr>
+<tr>
+<td><code>KEY_8</code></td>
+<td>9</td>
+<td>8</td>
+</tr>
+<tr>
+<td><code>KEY_9</code></td>
+<td>10</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>KEY_0</code></td>
+<td>11</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>KEY_MINUS</code></td>
+<td>12</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>KEY_EQUALS</code></td>
+<td>13</td>
+<td>=</td>
+</tr>
+<tr>
+<td><code>KEY_BACKSPACE</code></td>
+<td>14</td>
+<td>Backspace</td>
+</tr>
+<tr>
+<td><code>KEY_TAB</code></td>
+<td>15</td>
+<td>Tab</td>
+</tr>
+<tr>
+<td><code>KEY_Q</code></td>
+<td>16</td>
+<td>Q</td>
+</tr>
+<tr>
+<td><code>KEY_W</code></td>
+<td>17</td>
+<td>W</td>
+</tr>
+<tr>
+<td><code>KEY_E</code></td>
+<td>18</td>
+<td>E</td>
+</tr>
+<tr>
+<td><code>KEY_R</code></td>
+<td>19</td>
+<td>R</td>
+</tr>
+<tr>
+<td><code>KEY_T</code></td>
+<td>20</td>
+<td>T</td>
+</tr>
+<tr>
+<td><code>KEY_Y</code></td>
+<td>21</td>
+<td>Y</td>
+</tr>
+<tr>
+<td><code>KEY_U</code></td>
+<td>22</td>
+<td>U</td>
+</tr>
+<tr>
+<td><code>KEY_I</code></td>
+<td>23</td>
+<td>I</td>
+</tr>
+<tr>
+<td><code>KEY_O</code></td>
+<td>24</td>
+<td>O</td>
+</tr>
+<tr>
+<td><code>KEY_P</code></td>
+<td>25</td>
+<td>P</td>
+</tr>
+<tr>
+<td><code>KEY_LBRACKET</code></td>
+<td>26</td>
+<td>[</td>
+</tr>
+<tr>
+<td><code>KEY_RBRACKET</code></td>
+<td>27</td>
+<td>]</td>
+</tr>
+<tr>
+<td><code>KEY_ENTER</code></td>
+<td>28</td>
+<td>Enter</td>
+</tr>
+<tr>
+<td><code>KEY_CTRL</code></td>
+<td>29</td>
+<td>Left Ctrl</td>
+</tr>
+<tr>
+<td><code>KEY_A</code></td>
+<td>30</td>
+<td>A</td>
+</tr>
+<tr>
+<td><code>KEY_S</code></td>
+<td>31</td>
+<td>S</td>
+</tr>
+<tr>
+<td><code>KEY_D</code></td>
+<td>32</td>
+<td>D</td>
+</tr>
+<tr>
+<td><code>KEY_F</code></td>
+<td>33</td>
+<td>F</td>
+</tr>
+<tr>
+<td><code>KEY_G</code></td>
+<td>34</td>
+<td>G</td>
+</tr>
+<tr>
+<td><code>KEY_H</code></td>
+<td>35</td>
+<td>H</td>
+</tr>
+<tr>
+<td><code>KEY_J</code></td>
+<td>36</td>
+<td>J</td>
+</tr>
+<tr>
+<td><code>KEY_K</code></td>
+<td>37</td>
+<td>K</td>
+</tr>
+<tr>
+<td><code>KEY_L</code></td>
+<td>38</td>
+<td>L</td>
+</tr>
+<tr>
+<td><code>KEY_SEMICOLON</code></td>
+<td>39</td>
+<td>;</td>
+</tr>
+<tr>
+<td><code>KEY_APOSTROPHE</code></td>
+<td>40</td>
+<td>'</td>
+</tr>
+<tr>
+<td><code>KEY_GRAVE</code></td>
+<td>41</td>
+<td>`</td>
+</tr>
+<tr>
+<td><code>KEY_SHIFT</code></td>
+<td>42</td>
+<td>Left Shift</td>
+</tr>
+<tr>
+<td><code>KEY_BACKSLASH</code></td>
+<td>43</td>
+<td>\</td>
+</tr>
+<tr>
+<td><code>KEY_Z</code></td>
+<td>44</td>
+<td>Z</td>
+</tr>
+<tr>
+<td><code>KEY_X</code></td>
+<td>45</td>
+<td>X</td>
+</tr>
+<tr>
+<td><code>KEY_C</code></td>
+<td>46</td>
+<td>C</td>
+</tr>
+<tr>
+<td><code>KEY_V</code></td>
+<td>47</td>
+<td>V</td>
+</tr>
+<tr>
+<td><code>KEY_B</code></td>
+<td>48</td>
+<td>B</td>
+</tr>
+<tr>
+<td><code>KEY_N</code></td>
+<td>49</td>
+<td>N</td>
+</tr>
+<tr>
+<td><code>KEY_M</code></td>
+<td>50</td>
+<td>M</td>
+</tr>
+<tr>
+<td><code>KEY_COMMA</code></td>
+<td>51</td>
+<td>,</td>
+</tr>
+<tr>
+<td><code>KEY_PERIOD</code></td>
+<td>52</td>
+<td>.</td>
+</tr>
+<tr>
+<td><code>KEY_SLASH</code></td>
+<td>53</td>
+<td>/</td>
+</tr>
+<tr>
+<td><code>KEY_RSHIFT</code></td>
+<td>54</td>
+<td>Right Shift</td>
+</tr>
+<tr>
+<td><code>KEY_ALT</code></td>
+<td>56</td>
+<td>Left Alt</td>
+</tr>
+<tr>
+<td><code>KEY_SPACE</code></td>
+<td>57</td>
+<td>Space</td>
+</tr>
+<tr>
+<td><code>KEY_F1</code></td>
+<td>59</td>
+<td>F1</td>
+</tr>
+<tr>
+<td><code>KEY_F2</code></td>
+<td>60</td>
+<td>F2</td>
+</tr>
+<tr>
+<td><code>KEY_F3</code></td>
+<td>61</td>
+<td>F3</td>
+</tr>
+<tr>
+<td><code>KEY_F4</code></td>
+<td>62</td>
+<td>F4</td>
+</tr>
+<tr>
+<td><code>KEY_F5</code></td>
+<td>63</td>
+<td>F5</td>
+</tr>
+<tr>
+<td><code>KEY_F6</code></td>
+<td>64</td>
+<td>F6</td>
+</tr>
+<tr>
+<td><code>KEY_F7</code></td>
+<td>65</td>
+<td>F7</td>
+</tr>
+<tr>
+<td><code>KEY_F8</code></td>
+<td>66</td>
+<td>F8</td>
+</tr>
+<tr>
+<td><code>KEY_F9</code></td>
+<td>67</td>
+<td>F9</td>
+</tr>
+<tr>
+<td><code>KEY_F10</code></td>
+<td>68</td>
+<td>F10</td>
+</tr>
+<tr>
+<td><code>KEY_F11</code></td>
+<td>87</td>
+<td>F11</td>
+</tr>
+<tr>
+<td><code>KEY_F12</code></td>
+<td>88</td>
+<td>F12</td>
+</tr>
+<tr>
+<td><code>KEY_RCTRL</code></td>
+<td>157</td>
+<td>Right Ctrl</td>
+</tr>
+<tr>
+<td><code>KEY_RALT</code></td>
+<td>184</td>
+<td>Right Alt</td>
+</tr>
+<tr>
+<td><code>KEY_HOME</code></td>
+<td>199</td>
+<td>Home</td>
+</tr>
+<tr>
+<td><code>KEY_UP</code></td>
+<td>200</td>
+<td>Up arrow</td>
+</tr>
+<tr>
+<td><code>KEY_PGUP</code></td>
+<td>201</td>
+<td>Page Up</td>
+</tr>
+<tr>
+<td><code>KEY_LEFT</code></td>
+<td>203</td>
+<td>Left arrow</td>
+</tr>
+<tr>
+<td><code>KEY_RIGHT</code></td>
+<td>205</td>
+<td>Right arrow</td>
+</tr>
+<tr>
+<td><code>KEY_END</code></td>
+<td>207</td>
+<td>End</td>
+</tr>
+<tr>
+<td><code>KEY_DOWN</code></td>
+<td>208</td>
+<td>Down arrow</td>
+</tr>
+<tr>
+<td><code>KEY_PGDN</code></td>
+<td>209</td>
+<td>Page Down</td>
+</tr>
+<tr>
+<td><code>KEY_INSERT</code></td>
+<td>210</td>
+<td>Insert</td>
+</tr>
+<tr>
+<td><code>KEY_DELETE</code></td>
+<td>211</td>
+<td>Delete</td>
+</tr>
+</tbody>
+</table></div>
+<p>The codes are not the codes of the text keys. <code>KeyDown</code> is for the keys of the keyboard, and it does not read a
+character. To read the characters that the user types, use <code>InKey</code> or <code>Input</code>, as chapter <a class="wbm-xref" href="#input" data-anchor="input">input</a> describes.</p>
+<figure class="wbm-example" data-example="keys-colors-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">KEY_ESCAPE</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">KEY_LEFT</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">KEY_DELETE</span></code></pre>
+<pre class="wbm-output"> 1
+ 203
+ 211</pre>
+</figure>
+</section>
+<h2 id="keys-colors--colors">Colors</h2>
+<p>A text color is a number from 0 to 15. The <code>Color</code> statement chooses the foreground, which is the color of the
+characters, and the background behind them. The text screen starts with foreground 7 (light gray) and background 0
+(black). The text colors have the following values on the screen. The names are the classic QBasic color names, which are
+conventional labels. They are not WasBas constants, and a program uses the numbers. The RGB column gives the same
+color as a value for the drawing commands, so you can use it in a graphics screen.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Number</th>
+<th>Name</th>
+<th>Hex</th>
+<th>RGB equivalent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Black</td>
+<td><code>#000000</code></td>
+<td><code>RGB(0, 0, 0)</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td>Blue</td>
+<td><code>#0000AA</code></td>
+<td><code>RGB(0, 0, 170)</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Green</td>
+<td><code>#00AA00</code></td>
+<td><code>RGB(0, 170, 0)</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Cyan</td>
+<td><code>#00AAAA</code></td>
+<td><code>RGB(0, 170, 170)</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Red</td>
+<td><code>#AA0000</code></td>
+<td><code>RGB(170, 0, 0)</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Magenta</td>
+<td><code>#AA00AA</code></td>
+<td><code>RGB(170, 0, 170)</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Brown</td>
+<td><code>#AA5500</code></td>
+<td><code>RGB(170, 85, 0)</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Light gray</td>
+<td><code>#AAAAAA</code></td>
+<td><code>RGB(170, 170, 170)</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Dark gray</td>
+<td><code>#555555</code></td>
+<td><code>RGB(85, 85, 85)</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Light blue</td>
+<td><code>#5555FF</code></td>
+<td><code>RGB(85, 85, 255)</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>Light green</td>
+<td><code>#55FF55</code></td>
+<td><code>RGB(85, 255, 85)</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>Light cyan</td>
+<td><code>#55FFFF</code></td>
+<td><code>RGB(85, 255, 255)</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Light red</td>
+<td><code>#FF5555</code></td>
+<td><code>RGB(255, 85, 85)</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td>Light magenta</td>
+<td><code>#FF55FF</code></td>
+<td><code>RGB(255, 85, 255)</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Yellow</td>
+<td><code>#FFFF55</code></td>
+<td><code>RGB(255, 255, 85)</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>White</td>
+<td><code>#FFFFFF</code></td>
+<td><code>RGB(255, 255, 255)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Color</code> accepts only the numbers 0 to 15. The value -1 keeps the color that the screen has. Any other number, such as 16,
+raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>. The <code>Color</code> statement has no effect on the colors that <code>RGB</code> gives to the drawing
+commands, and <code>RGB</code> has no effect on the text.</p>
+<figure class="wbm-example" data-example="keys-colors-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Color</span> <span class="hl-num">14</span>, <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Yellow on blue&quot;</span>
+<span class="hl-fn">Color</span> <span class="hl-num">7</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Back to the default&quot;</span></code></pre>
+<pre class="wbm-output">Yellow on blue
+Back to the default</pre>
+</figure>
+<h3 id="keys-colors--rgb-colors">RGB colors</h3>
+<p>The drawing commands take a color made by <code>RGB(red, green, blue)</code>. Each part is a number from 0 to 255. The result is
+a single number, written in hexadecimal as <code>&amp;HRRGGBB</code>, where the first two digits are red, the next two green and the
+last two blue. Pure red is <code>RGB(255, 0, 0)</code>, which is <code>&amp;HFF0000</code>.</p>
+<p><code>RGB</code> keeps only the lowest eight bits of each part, and it does not report a value above 255. So <code>RGB(256, 0, 0)</code> acts
+like <code>RGB(0, 0, 0)</code>, and <code>RGB(257, 0, 0)</code> acts like <code>RGB(1, 0, 0)</code>. Check the values that you pass to <code>RGB</code>.</p>
+<p>The value of a color for the drawing commands is not limited to the 16 text colors. Any combination of the three parts
+is a color.</p>
+<figure class="wbm-example" data-example="keys-colors-3" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The first four text colors as drawn colors</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">60</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">80</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">170</span>), <span class="hl-kw">True</span>
+<span class="hl-fn">Rect</span> <span class="hl-num">80</span>, <span class="hl-num">0</span>, <span class="hl-num">80</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">170</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>), <span class="hl-kw">True</span>
+<span class="hl-fn">Rect</span> <span class="hl-num">160</span>, <span class="hl-num">0</span>, <span class="hl-num">80</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">85</span>, <span class="hl-num">255</span>, <span class="hl-num">85</span>), <span class="hl-kw">True</span>
+<span class="hl-fn">Rect</span> <span class="hl-num">240</span>, <span class="hl-num">0</span>, <span class="hl-num">80</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>), <span class="hl-kw">True</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-085c3bcde7ba3823.png" alt="Screenshot of The first four text colors as drawn colors" width="320" height="60">
+</figure>
+<h2 id="keys-colors--screen-sizes">Screen sizes</h2>
+<p>Two screens exist, and the program uses them for different things.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Screen</th>
+<th>Opened by</th>
+<th>Size</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text</td>
+<td>Print, Input and the text statements</td>
+<td>40 or 80 columns, and 25, 43 or 50 rows</td>
+<td>80 columns and 25 rows, cleared</td>
+</tr>
+<tr>
+<td>Graphics</td>
+<td><a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> and the drawing commands</td>
+<td>Width and height from 16 to 2048 pixels</td>
+<td>640 by 360 pixels</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Screen width, height</code> opens the graphics screen, and a second call resizes it and clears it. A side outside the range
+from 16 to 2048 raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>. <code>ScreenWidth()</code> and <code>ScreenHeight()</code> return the current size. The <code>Width</code>
+statement sets the text screen, with the columns first and the rows second. Its rows argument may be -1, which keeps the
+number of rows that the screen has. Other values raise runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a>, and the size does not change.</p>
+<figure class="wbm-example" data-example="keys-colors-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example D.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Width</span> <span class="hl-num">40</span>, <span class="hl-num">25</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;forty columns&quot;</span></code></pre>
+<pre class="wbm-output">forty columns</pre>
+</figure>
+<p>The <code>Color</code> statement sets the colors of the text screen. The <code>Cls</code> statement clears the text screen, and it may take a
+text color. The graphics screen is cleared with <code>Cls</code> and an RGB color, as chapter <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a> describes.</p>
+</article>

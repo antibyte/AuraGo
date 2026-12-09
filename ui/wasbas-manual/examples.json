@@ -28438,6 +28438,94 @@
       "error": "",
       "runtimeError": 0,
       "image": ""
+    },
+    {
+      "id": "keys-colors-1",
+      "chapter": "keys-colors",
+      "source": "en/appendix/d-keys-colors.md",
+      "line": 108,
+      "title": "Example D.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print KEY_ESCAPE\nPrint KEY_LEFT\nPrint KEY_DELETE\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1\n 203\n 211\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "keys-colors-2",
+      "chapter": "keys-colors",
+      "source": "en/appendix/d-keys-colors.md",
+      "line": 150,
+      "title": "Example D.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Color 14, 1\nPrint \"Yellow on blue\"\nColor 7, 0\nPrint \"Back to the default\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Yellow on blue\nBack to the default\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "keys-colors-3",
+      "chapter": "keys-colors",
+      "source": "en/appendix/d-keys-colors.md",
+      "line": 173,
+      "title": "The first four text colors as drawn colors",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 320, 60\nCls RGB(0, 0, 0)\nRect 0, 0, 80, 60, RGB(0, 0, 170), True\nRect 80, 0, 80, 60, RGB(170, 0, 0), True\nRect 160, 0, 80, 60, RGB(85, 255, 85), True\nRect 240, 0, 80, 60, RGB(255, 255, 255), True\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-085c3bcde7ba3823.png"
+    },
+    {
+      "id": "keys-colors-4",
+      "chapter": "keys-colors",
+      "source": "en/appendix/d-keys-colors.md",
+      "line": 196,
+      "title": "Example D.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Width 40, 25\nPrint \"forty columns\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "forty columns\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
     }
   ]
 }
