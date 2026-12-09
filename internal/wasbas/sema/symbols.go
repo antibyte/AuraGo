@@ -261,13 +261,24 @@ func (c *checker) resolveType(tr *ast.TypeRef) types.Type {
 	return t
 }
 
-// specialType resolves function types (Part C); (Of ...) arguments stay
-// WB4001 until generics (pendingTypeRef). handled is false for a plain name.
+// specialType resolves the TypeRefs that are not a plain type name: function
+// types, generic instances "Name(Of A, ...)", the type parameters of the
+// generic instance being checked, and a class template named without type
+// arguments (WB2219). handled is false for a plain name.
 func (c *checker) specialType(tr *ast.TypeRef) (types.Type, bool) {
-	if tr.Func != nil {
+	switch {
+	case tr.Func != nil:
 		return c.funcType(tr.Func), true
+	case tr.Name == nil:
+		return nil, false
+	case len(tr.Args) > 0:
+		return c.genericType(tr), true
+	case tr.Qual == nil && c.inst != nil:
+		if t := c.inst.binds[fold(tr.Name.Name)]; t != nil {
+			return t, true
+		}
 	}
-	return nil, c.pendingTypeRef(tr)
+	return c.bareTemplate(tr)
 }
 
 // namedType resolves the name of a TypeRef: a primitive, or a type declared in

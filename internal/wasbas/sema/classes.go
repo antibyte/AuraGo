@@ -221,44 +221,55 @@ type checkState struct {
 	typeSyms  map[string]*Symbol
 	proc      *Proc
 	owner     types.Type
+	inst      *instance
 }
 
 func (c *checker) save() checkState {
-	return checkState{cur: c.cur, global: c.global, scope: c.scope, procScope: c.procScope, typeSyms: c.typeSyms, proc: c.proc, owner: c.owner}
+	return checkState{cur: c.cur, global: c.global, scope: c.scope, procScope: c.procScope, typeSyms: c.typeSyms, proc: c.proc, owner: c.owner,
+		inst: c.inst}
 }
 
 func (c *checker) restore(s checkState) {
 	c.cur, c.global, c.scope, c.procScope = s.cur, s.global, s.scope, s.procScope
-	c.typeSyms, c.proc, c.owner = s.typeSyms, s.proc, s.owner
+	c.typeSyms, c.proc, c.owner, c.inst = s.typeSyms, s.proc, s.owner, s.inst
 }
 
 // resolveBases resolves Inherits and Implements of every class (WB2201-WB2204)
 // and cuts inheritance cycles, one class per cycle (WB2201 there).
 func (c *checker) resolveBases() {
 	for _, ci := range c.classList {
+		if c.instClass[ci] != nil {
+			continue
+		}
 		c.enter(ci.Module)
-		if ci.Decl.Inherits != nil {
-			c.resolveBase(ci.Type, ci.Decl.Inherits)
-		}
-		for _, tr := range ci.Decl.Implements {
-			t := c.resolveType(tr)
-			if t == nil {
-				continue
-			}
-			it, ok := t.(*types.InterfaceType)
-			if !ok {
-				c.report("WB2203", typeRefSpan(tr), "name", t.String())
-				continue
-			}
-			if !containsIface(ci.Type.Ifaces, it) {
-				ci.Type.Ifaces = append(ci.Type.Ifaces, it)
-			}
-		}
+		c.classBases(ci)
 	}
 	for _, ci := range c.classList {
 		if c.inCycle(ci.Type) {
 			c.report("WB2201", typeRefSpan(ci.Decl.Inherits), "name", ci.Type.Name)
 			ci.Type.Base = nil
+		}
+	}
+}
+
+// classBases resolves the Inherits and Implements of one class (WB2202 to
+// WB2204). Generic instances run it from declareInstance.
+func (c *checker) classBases(ci *ClassInfo) {
+	if ci.Decl.Inherits != nil {
+		c.resolveBase(ci.Type, ci.Decl.Inherits)
+	}
+	for _, tr := range ci.Decl.Implements {
+		t := c.resolveType(tr)
+		if t == nil {
+			continue
+		}
+		it, ok := t.(*types.InterfaceType)
+		if !ok {
+			c.report("WB2203", typeRefSpan(tr), "name", t.String())
+			continue
+		}
+		if !containsIface(ci.Type.Ifaces, it) {
+			ci.Type.Ifaces = append(ci.Type.Ifaces, it)
 		}
 	}
 }
@@ -307,12 +318,16 @@ func typeRefSpan(tr *ast.TypeRef) source.Span {
 
 // finishClass completes a class after its members are declared, base first:
 // the instance layout, override slots (WB2207, WB2208), MustOverride
-// obligations and interface implementations (WB2206).
+// obligations and interface implementations (WB2206). A generic instance is
+// finished in its instance context, so its errors become WB2301.
 func (c *checker) finishClass(ci *ClassInfo) {
 	if ci.done {
 		return
 	}
 	ci.done = true
+	saved := c.inst
+	c.inst = c.instClass[ci]
+	defer func() { c.inst = saved }()
 	ct := ci.Type
 	if ct.Base != nil {
 		if bi := c.prog.ClassInfo[ct.Base]; bi != nil {

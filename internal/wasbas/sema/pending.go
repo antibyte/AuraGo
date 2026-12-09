@@ -6,13 +6,11 @@ import (
 	"aurago/internal/wasbas/types"
 )
 
-// The P4a constructs that later parts implement give a clean WB4001 until then
-// (Part B contract C5): generics (Part C), Try and Throw (Part E). Each part
-// deletes its cases here and its rows in
-// pending_test.go.
+// The P4a constructs that Part E implements give a clean WB4001 until then
+// (Part B contract C5): Try and Throw. Part E deletes the cases here and the
+// rows in pending_test.go.
 func init() {
 	stmtHandlers = append(stmtHandlers, (*checker).pendingStmt)
-	exprHandlers = append(exprHandlers, (*checker).pendingExpr)
 }
 
 // wantHandlers check target-typed expressions (array literals, lambdas) against
@@ -52,39 +50,6 @@ func (c *checker) pendingStmt(s ast.Stmt) bool {
 	default:
 		return false
 	}
-	return true
-}
-
-func (c *checker) pendingExpr(e ast.Expr) (types.Type, bool) {
-	switch e := e.(type) {
-	case *ast.GenericExpr:
-		c.unsupported(e.S, "Generics")
-	default:
-		return nil, false
-	}
-	return nil, true
-}
-
-// pendingTypeRef reports WB4001 for a TypeRef with (Of ...) arguments and
-// returns true; resolveType then yields nil.
-func (c *checker) pendingTypeRef(tr *ast.TypeRef) bool {
-	switch {
-	case len(tr.Args) > 0:
-		c.unsupported(tr.S, "Generics")
-	default:
-		return false
-	}
-	return true
-}
-
-// genericDecl reports WB4001 for a generic class or procedure and returns true;
-// the declaration is then skipped. Part C replaces it with template
-// registration.
-func (c *checker) genericDecl(name *ast.Ident, params []*ast.Ident) bool {
-	if len(params) == 0 || name == nil {
-		return false
-	}
-	c.unsupported(name.S, "Generics")
 	return true
 }
 

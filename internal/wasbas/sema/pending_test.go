@@ -7,17 +7,12 @@ import (
 	"aurago/internal/wasbas/diag"
 )
 
-// TestPendingFeatures pins the clean WB4001 of the P4a constructs that later
-// parts implement (Part B contract C5). Part C deletes the function type,
-// generic and lambda rows, Part E the Try and Throw rows.
+// TestPendingFeatures pins the clean WB4001 of the P4a constructs that Part E
+// implements (Part B contract C5); Part E deletes the Try and Throw rows.
 func TestPendingFeatures(t *testing.T) {
 	for _, tc := range []struct{ src, want, feature string }{
-		{"Dim p As Pair(Of Integer)\n", "WB4001@1:10", "Generics"},
-		{"Dim m = Pick(Of Integer)(1, 2)\n", "WB4001@1:9", "Generics"},
 		{"Try\n    Print 1\nCatch\nEnd Try\n", "WB4001@1:1", "Try"},
 		{"Throw\n", "WB4001@1:1", "Throw"},
-		{"Class Box(Of T)\nEnd Class\n", "WB4001@1:7", "Generics"},
-		{"Sub Swap(Of T)(a As T)\nEnd Sub\n", "WB4001@1:5", "Generics"},
 	} {
 		k := checkText(t, tc.src)
 		got := codes(k.all, diag.Error)

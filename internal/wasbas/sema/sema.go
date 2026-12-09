@@ -109,6 +109,7 @@ type checker struct {
 	// generic instances (generics.go).
 	preludeState
 	lambdaState
+	genericState
 }
 
 func newChecker(opts Options) *checker {
@@ -441,8 +442,10 @@ func (c *checker) applyOptions(body []ast.Stmt) {
 
 // checkProc checks one procedure body in a fresh procedure scope that holds the
 // parameters (duplicates were reported when the signature was declared). A
-// member body runs with its owner in c.owner, after the prologue.
+// member body runs with its owner in c.owner, after the prologue; the body of
+// a generic instance runs in its instance context (c.inst).
 func (c *checker) checkProc(p *Proc) {
+	c.inst = c.instOf[p]
 	c.proc = p
 	c.owner = p.Owner
 	c.procScope = newScope(c.global, p.Decl.S)
@@ -459,6 +462,7 @@ func (c *checker) checkProc(p *Proc) {
 	c.procScope = nil
 	c.proc = c.prog.Main
 	c.owner = nil
+	c.inst = nil
 }
 
 func (c *checker) stmts(list []ast.Stmt) {

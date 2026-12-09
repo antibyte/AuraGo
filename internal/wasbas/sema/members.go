@@ -24,7 +24,9 @@ func newMemberScope(owner types.Type, ownerSym *Symbol, span source.Span, list *
 }
 
 // declareMembers declares the members of every interface, TYPE and class, in
-// that order, then finishes the classes base first (Part B contract C5).
+// that order, then those of the generic instances requested so far (Part C),
+// then finishes the classes base first (Part B contract C5). Instances
+// requested later are declared and finished when they are requested.
 func (c *checker) declareMembers() {
 	for _, id := range c.ifaceList {
 		c.enter(id.mod)
@@ -39,15 +41,20 @@ func (c *checker) declareMembers() {
 		c.declareMemberList(ms, td.decl.Members)
 	}
 	for _, ci := range c.classList {
+		if c.instClass[ci] != nil {
+			continue
+		}
 		c.enter(ci.Module)
 		ms := newMemberScope(ci.Type, ci.Sym, ci.Decl.S, &ci.Type.Members, ci)
 		c.declareMemberList(ms, ci.Decl.Members)
 		c.implicitCtor(ms)
 		c.initProc(ci)
 	}
+	c.drainInstances()
 	for _, ci := range c.classList {
 		c.finishClass(ci)
 	}
+	c.membersReady = true
 }
 
 // declareMemberList declares the members of one declaration with c.owner set,

@@ -163,19 +163,25 @@ func (c *checker) preludeType(key string) *Symbol {
 }
 
 // redirect filters a diagnostic before report records it; true drops it.
-// Inside a prelude file only errors stay.
+// Warnings are dropped inside prelude files, inside the generic instance being
+// checked and anywhere inside a template, where only clones are checked.
+// Inside an instance an error becomes WB2301 at the user's site (wrap).
 func (c *checker) redirect(code diag.Code, span source.Span, kv []string) bool {
-	if !c.preludeIDs[span.Start.File] {
+	e, _ := diag.Lookup(code)
+	if e.Severity != diag.Error {
+		return c.preludeIDs[span.Start.File] || c.inst != nil || c.inTemplate(span)
+	}
+	if c.inst == nil {
 		return false
 	}
-	e, _ := diag.Lookup(code)
-	return e.Severity != diag.Error
+	c.wrap(diag.New(code, span, kv...))
+	return true
 }
 
 // hiddenSym reports the symbols that stay out of the index: those declared in
-// a prelude file.
+// a prelude file or inside a generic template (the symbols of instances).
 func (c *checker) hiddenSym(sym *Symbol) bool {
-	return c.preludeIDs[sym.Decl.Start.File]
+	return c.preludeIDs[sym.Decl.Start.File] || c.inTemplate(sym.Decl)
 }
 
 // withPrelude returns the user files followed by the parsed prelude files,
