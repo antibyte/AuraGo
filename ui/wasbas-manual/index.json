@@ -11360,6 +11360,34 @@
     "rt-1000--fix": {
       "chapter": "runtime-errors",
       "title": "Fix"
+    },
+    "operators-keywords": {
+      "chapter": "operators-keywords",
+      "title": "Operators and keywords"
+    },
+    "operators-keywords--operator-precedence": {
+      "chapter": "operators-keywords",
+      "title": "Operator precedence"
+    },
+    "operators-keywords--literals": {
+      "chapter": "operators-keywords",
+      "title": "Literals"
+    },
+    "operators-keywords--keywords": {
+      "chapter": "operators-keywords",
+      "title": "Keywords"
+    },
+    "operators-keywords--contextual-words": {
+      "chapter": "operators-keywords",
+      "title": "Contextual words"
+    },
+    "operators-keywords--words-not-supported-in-this-version": {
+      "chapter": "operators-keywords",
+      "title": "Words not supported in this version"
+    },
+    "operators-keywords--names": {
+      "chapter": "operators-keywords",
+      "title": "Names"
     }
   },
   "names": {

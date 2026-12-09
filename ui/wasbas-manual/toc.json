@@ -6625,6 +6625,45 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "operators-keywords",
+          "label": "Appendix C",
+          "title": "Operators and keywords",
+          "summary": "The precedence table with associativity, the literal forms, the 80 reserved words, the contextual words, and the words this version does not support.",
+          "file": "chapters/operators-keywords.html",
+          "sections": [
+            {
+              "id": "operators-keywords--operator-precedence",
+              "title": "Operator precedence",
+              "level": 2
+            },
+            {
+              "id": "operators-keywords--literals",
+              "title": "Literals",
+              "level": 2
+            },
+            {
+              "id": "operators-keywords--keywords",
+              "title": "Keywords",
+              "level": 2
+            },
+            {
+              "id": "operators-keywords--contextual-words",
+              "title": "Contextual words",
+              "level": 2
+            },
+            {
+              "id": "operators-keywords--words-not-supported-in-this-version",
+              "title": "Words not supported in this version",
+              "level": 2
+            },
+            {
+              "id": "operators-keywords--names",
+              "title": "Names",
+              "level": 2
+            }
+          ]
         }
       ]
     }

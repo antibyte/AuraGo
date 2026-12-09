@@ -28350,6 +28350,94 @@
       "error": "",
       "runtimeError": 0,
       "image": ""
+    },
+    {
+      "id": "operators-keywords-1",
+      "chapter": "operators-keywords",
+      "source": "en/appendix/c-operators-keywords.md",
+      "line": 44,
+      "title": "Example C.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 2 + 3 * 4\nPrint -2 ^ 2\nPrint 2 ^ 3 ^ 2\nPrint Not 1 = 2\nPrint \"x\" & 2 * 3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 14\n-4\n 64\nTrue\nx6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-keywords-2",
+      "chapter": "operators-keywords",
+      "source": "en/appendix/c-operators-keywords.md",
+      "line": 62,
+      "title": "Example C.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x As Integer = 10\nx += 5\nx \\= 4\nPrint x\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-keywords-3",
+      "chapter": "operators-keywords",
+      "source": "en/appendix/c-operators-keywords.md",
+      "line": 93,
+      "title": "Example C.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 1_000_000\nPrint &HFF\nPrint &O17\nPrint &B1010\nPrint 3.5!\nPrint 7#\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1000000\n 255\n 15\n 10\n 3.5\n 7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "operators-keywords-4",
+      "chapter": "operators-keywords",
+      "source": "en/appendix/c-operators-keywords.md",
+      "line": 251,
+      "title": "Example C.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 3\nDim Total2 As Integer = total + 1\nPrint total2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
     }
   ]
 }

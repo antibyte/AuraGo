@@ -1,0 +1,678 @@
+<article class="wbm-chapter" data-chapter="operators-keywords" data-part="appendix">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Appendix C</p><h1 id="operators-keywords">Operators and keywords</h1><p class="wbm-chapter-summary">The precedence table with associativity, the literal forms, the 80 reserved words, the contextual words, and the words this version does not support.</p></header>
+<p>This appendix collects the grammar that the other chapters use one piece at a time. The first part gives the order in
+which the operators of an expression run, and the literal forms of numbers. The second part lists every keyword, the
+words that only have a meaning in one place, and the words that this version of WasBas reads but does not support.
+The operators themselves are described in <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a>, and the types of their values in <a class="wbm-xref" href="#types" data-anchor="types">types</a>.</p>
+<h2 id="operators-keywords--operator-precedence">Operator precedence</h2>
+<p>When an expression has more than one operator, the operator with the higher level runs first. Operators on the same
+level run from left to right, since all binary operators are left-associative. Parentheses change the order, and they
+are the clearest way to show it.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Level</th>
+<th>Operators</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>14</td>
+<td><code>^</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>-</code>, <code>+</code></td>
+<td>unary</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>*</code>, <code>/</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>\</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>Mod</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>+</code>, <code>-</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>&amp;</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>Is</code>, <code>IsNot</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>Not</code></td>
+<td>unary</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>And</code>, <code>AndAlso</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Or</code>, <code>OrElse</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Xor</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Eqv</code></td>
+<td>binary</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>Imp</code></td>
+<td>binary</td>
+</tr>
+</tbody>
+</table></div>
+<p>Three rows behave in a way that is easy to miss:</p>
+<ul>
+<li>The unary minus binds less tightly than <code>^</code>, so <code>-2 ^ 2</code> is <code>-(2 ^ 2)</code>, which is -4.</li>
+<li>The operand of <code>Not</code> is read at the level of the comparisons, so <code>Not 1 = 2</code> is <code>Not (1 = 2)</code>.</li>
+<li><code>^</code> is left-associative, so <code>2 ^ 3 ^ 2</code> is <code>(2 ^ 3) ^ 2</code>, which is 64. Many texts on mathematics read it the other way,
+so add parentheses when you mean <code>2 ^ (3 ^ 2)</code>.</li>
+</ul>
+<p>The <code>&amp;</code> operator has a lower level than <code>+</code> and <code>*</code>, so <code>&quot;x&quot; &amp; 2 * 3</code> joins <code>&quot;x&quot;</code> with the product 6.</p>
+<figure class="wbm-example" data-example="operators-keywords-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">2</span> <span class="hl-op">+</span> <span class="hl-num">3</span> <span class="hl-op">*</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">2</span> <span class="hl-op">^</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">2</span> <span class="hl-op">^</span> <span class="hl-num">3</span> <span class="hl-op">^</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-kw">Not</span> <span class="hl-num">1</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-num">2</span> <span class="hl-op">*</span> <span class="hl-num">3</span></code></pre>
+<pre class="wbm-output"> 14
+-4
+ 64
+True
+x6</pre>
+</figure>
+<p>The compound assignments are <code>+=</code>, <code>-=</code>, <code>*=</code>, <code>/=</code>, <code>\=</code>, <code>^=</code> and <code>&amp;=</code>. Each one is the same as the assignment of the
+operator's result to the variable. There is no <code>Mod=</code>, so write <code>x = x Mod 3</code> for that case.</p>
+<figure class="wbm-example" data-example="operators-keywords-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">10</span>
+x <span class="hl-op">+=</span> <span class="hl-num">5</span>
+x <span class="hl-op">\=</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> x</code></pre>
+<pre class="wbm-output"> 3</pre>
+</figure>
+<h2 id="operators-keywords--literals">Literals</h2>
+<p>A literal is a number or a text written directly in the program. The following forms are accepted.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Form</th>
+<th>Example</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Whole number</td>
+<td><code>42</code>, <code>5000000000</code></td>
+<td><code>Integer</code> if it fits in 32 bits, otherwise <code>Long</code></td>
+</tr>
+<tr>
+<td>Digit separator</td>
+<td><code>1_000_000</code></td>
+<td>An underscore may stand between two digits only</td>
+</tr>
+<tr>
+<td>Hexadecimal</td>
+<td><code>&amp;HFF</code></td>
+<td>255, with <code>&amp;H</code> before the digits</td>
+</tr>
+<tr>
+<td>Octal</td>
+<td><code>&amp;O17</code></td>
+<td>15, with <code>&amp;O</code> before the digits</td>
+</tr>
+<tr>
+<td>Binary</td>
+<td><code>&amp;B1010</code></td>
+<td>10, with <code>&amp;B</code> before the digits</td>
+</tr>
+<tr>
+<td>Suffix <code>%</code></td>
+<td><code>7%</code></td>
+<td><code>Integer</code></td>
+</tr>
+<tr>
+<td>Suffix <code>&amp;</code></td>
+<td><code>7&amp;</code></td>
+<td><code>Long</code></td>
+</tr>
+<tr>
+<td>Suffix <code>!</code></td>
+<td><code>3.5!</code></td>
+<td><code>Single</code></td>
+</tr>
+<tr>
+<td>Suffix <code>#</code></td>
+<td><code>7#</code></td>
+<td><code>Double</code></td>
+</tr>
+<tr>
+<td>Exponent</td>
+<td><code>1E+16</code>, <code>1e-6</code></td>
+<td><code>Double</code>, unless a suffix says otherwise</td>
+</tr>
+<tr>
+<td>Text</td>
+<td><code>&quot;Hello&quot;</code></td>
+<td><code>String</code>. Two quotation marks inside the text stand for one.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The digits of a hexadecimal, octal or binary literal are read as unsigned bits. So <code>&amp;HFFFFFFFF</code> is the <code>Long</code> value
+4294967295, and not -1.</p>
+<figure class="wbm-example" data-example="operators-keywords-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">1_000_000</span>
+<span class="hl-kw">Print</span> <span class="hl-num">&amp;HFF</span>
+<span class="hl-kw">Print</span> <span class="hl-num">&amp;O17</span>
+<span class="hl-kw">Print</span> <span class="hl-num">&amp;B1010</span>
+<span class="hl-kw">Print</span> <span class="hl-num">3.5!</span>
+<span class="hl-kw">Print</span> <span class="hl-num">7#</span></code></pre>
+<pre class="wbm-output"> 1000000
+ 255
+ 15
+ 10
+ 3.5
+ 7</pre>
+</figure>
+<h2 id="operators-keywords--keywords">Keywords</h2>
+<p>A keyword is a word that has a meaning in the language. Keywords are reserved, so a variable, a procedure, a class or a
+field cannot have the name of a keyword. Keywords are not case-sensitive: <code>dim</code>, <code>DIM</code> and <code>Dim</code> are the same word, and
+the IDE writes each keyword in the spelling of the table below. The table lists all 80 keywords. A keyword that the
+language does not support is marked, and its entry in <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a> or in differences explains it.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Keyword</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a></td>
+<td>The logical and, or the bitwise and of integers, as a binary operator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a></td>
+<td>The logical and that does not evaluate its right operand when the left one is False</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-as" data-anchor="ref-as">As</a></td>
+<td>Giving a variable, parameter or result a type</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-byref" data-anchor="ref-byref">ByRef</a></td>
+<td>A parameter that receives the variable itself</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-byval" data-anchor="ref-byval">ByVal</a></td>
+<td>A parameter that receives a copy of the value</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-call" data-anchor="ref-call">Call</a></td>
+<td>Calling a <code>Sub</code> with the statement form</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-case" data-anchor="ref-case">Case</a></td>
+<td>A branch of a <code>Select Case</code> statement</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-catch" data-anchor="ref-catch">Catch</a></td>
+<td>The clause of a <code>Try</code> block that receives a runtime error or an exception</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a></td>
+<td>Declaring a class</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-const" data-anchor="ref-const">Const</a></td>
+<td>Declaring a named constant</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-continue" data-anchor="ref-continue">Continue</a></td>
+<td>Going on with the next step of a <code>For</code>, <code>Do</code> or <code>While</code> loop</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a></td>
+<td>Converting a value to a type</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-data" data-anchor="ref-data">Data</a></td>
+<td>Listing the values that <code>Read</code> takes in order</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a></td>
+<td>Declaring a variable, an array or an object</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a></td>
+<td>Converting an object to a class that it already is</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-do" data-anchor="ref-do">Do</a></td>
+<td>A <code>Do</code> loop</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-else" data-anchor="ref-else">Else</a></td>
+<td>The branch of an <code>If</code> or <code>Select</code> statement when no other applies</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-elseif" data-anchor="ref-elseif">ElseIf</a></td>
+<td>A further condition of an <code>If</code> block</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-end" data-anchor="ref-end">End</a></td>
+<td>Ending a block, as <code>End If</code>, <code>End Sub</code>, <code>End Function</code>, and the statement that stops the program</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-enum" data-anchor="ref-enum">Enum</a></td>
+<td>Declaring a set of named integer values</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-eqv" data-anchor="ref-eqv">Eqv</a></td>
+<td>The logical or bitwise equivalence, as a binary operator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-erase" data-anchor="ref-erase">Erase</a></td>
+<td>Clearing an array</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a></td>
+<td>Leaving a <code>For</code>, <code>Do</code>, <code>While</code>, <code>Sub</code> or <code>Function</code> block</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-false" data-anchor="ref-false">False</a></td>
+<td>The Boolean value False</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-finally" data-anchor="ref-finally">Finally</a></td>
+<td>The clause of a <code>Try</code> block that always runs</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a></td>
+<td>A counted loop, or a <code>For Each</code> loop over the items of a collection</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a></td>
+<td>Declaring a procedure that returns a value</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a></td>
+<td>A subroutine with a return. This version does not support it.</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-goto" data-anchor="ref-goto">GoTo</a></td>
+<td>A jump to a label</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a></td>
+<td>A conditional statement or block</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-imp" data-anchor="ref-imp">Imp</a></td>
+<td>The logical implication, as a binary operator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-implements" data-anchor="ref-implements">Implements</a></td>
+<td>Stating that a class provides the members of an interface</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-import" data-anchor="ref-import">Import</a></td>
+<td>Importing a module</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-inherits" data-anchor="ref-inherits">Inherits</a></td>
+<td>Stating the base class of a class</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-input" data-anchor="ref-input">Input</a></td>
+<td>Reading values that the user types</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-interface" data-anchor="ref-interface">Interface</a></td>
+<td>Declaring a set of members that a class must provide</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a></td>
+<td>Comparing object references, as a binary operator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-isnot" data-anchor="ref-isnot">IsNot</a></td>
+<td>Comparing object references for inequality, as a binary operator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-let" data-anchor="ref-let">Let</a></td>
+<td>An assignment with the optional keyword <code>Let</code></td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a></td>
+<td>Drawing a line on the screen, and the first word of <code>Line Input</code></td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-lineinput" data-anchor="ref-lineinput">LineInput</a></td>
+<td>Reading a whole line of text into a string</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-loop" data-anchor="ref-loop">Loop</a></td>
+<td>The end of a <code>Do</code> loop</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-me" data-anchor="ref-me">Me</a></td>
+<td>The object in which the current member runs</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-mod" data-anchor="ref-mod">Mod</a></td>
+<td>The remainder of an integer division, as a binary operator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-mybase" data-anchor="ref-mybase">MyBase</a></td>
+<td>The base class of the current class, used to call its members</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-new" data-anchor="ref-new">New</a></td>
+<td>Creating an object, or giving a constructor</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-next" data-anchor="ref-next">Next</a></td>
+<td>The end of a <code>For</code> loop</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-not" data-anchor="ref-not">Not</a></td>
+<td>The logical not, as a unary operator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-nothing" data-anchor="ref-nothing">Nothing</a></td>
+<td>The value of a variable that holds no object</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a></td>
+<td>The <code>On ... GoTo</code> form of a branch. This version does not support it.</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-operator" data-anchor="ref-operator">Operator</a></td>
+<td>Declaring an operator for a class</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-option" data-anchor="ref-option">Option</a></td>
+<td>Setting a compile option such as <code>Option Explicit</code></td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-optional" data-anchor="ref-optional">Optional</a></td>
+<td>A parameter that may be left out of a call</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-or" data-anchor="ref-or">Or</a></td>
+<td>The logical or, or the bitwise or of integers, as a binary operator</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-orelse" data-anchor="ref-orelse">OrElse</a></td>
+<td>The logical or that does not evaluate its right operand when the left one is True</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-preserve" data-anchor="ref-preserve">Preserve</a></td>
+<td>Keeping the values of an array when <code>ReDim</code> changes its size</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a></td>
+<td>Writing values to the screen</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-property" data-anchor="ref-property">Property</a></td>
+<td>Declaring a property of a class</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a></td>
+<td>Reading the next value from the <code>Data</code> statements</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a></td>
+<td>Changing the size of an array</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a></td>
+<td>Moving the <code>Read</code> position back to the start of the <code>Data</code> statements, or to a label</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a></td>
+<td>Ending a <code>Sub</code> or <code>Function</code>, and giving its result</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select</a></td>
+<td>A <code>Select Case</code> statement</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-shared" data-anchor="ref-shared">Shared</a></td>
+<td>A member that belongs to the class, not to an object</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-static" data-anchor="ref-static">Static</a></td>
+<td>A local variable that keeps its value between calls</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-step" data-anchor="ref-step">Step</a></td>
+<td>The increase of a <code>For</code> loop, and the step of a <code>Line</code> drawing</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-stop" data-anchor="ref-stop">Stop</a></td>
+<td>Ending the program normally</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-sub" data-anchor="ref-sub">Sub</a></td>
+<td>Declaring a procedure that returns no value</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-then" data-anchor="ref-then">Then</a></td>
+<td>The word that begins the statement block of an <code>If</code></td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-throw" data-anchor="ref-throw">Throw</a></td>
+<td>Raising an exception</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-to" data-anchor="ref-to">To</a></td>
+<td>The end value of a <code>For</code> loop, and the upper bound of an array dimension</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-true" data-anchor="ref-true">True</a></td>
+<td>The Boolean value True</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a></td>
+<td>A block that catches errors and exceptions</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a></td>
+<td>Converting an object to a class, giving Nothing when it is not that class</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-type" data-anchor="ref-type">Type</a></td>
+<td>Declaring a record with named fields</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a></td>
+<td>Testing the class of an object</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-until" data-anchor="ref-until">Until</a></td>
+<td>The condition at the end of a <code>Loop Until</code></td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-wend" data-anchor="ref-wend">Wend</a></td>
+<td>The end of a <code>While</code> loop</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-while" data-anchor="ref-while">While</a></td>
+<td>A <code>While</code> loop, or the condition of a <code>Do</code> loop</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-xor" data-anchor="ref-xor">Xor</a></td>
+<td>The logical exclusive or, or the bitwise one of integers, as a binary operator</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="operators-keywords--contextual-words">Contextual words</h2>
+<p>Some words are not keywords, so they can be used as names. They have a meaning only in one place:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Word</th>
+<th>Meaning</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Each</code></td>
+<td>The word after <code>For</code> in a <code>For Each</code> loop</td>
+<td><code>For Each item In items</code></td>
+</tr>
+<tr>
+<td><code>Of</code></td>
+<td>Gives the type arguments of a generic class or procedure</td>
+<td><code>List(Of Integer)</code></td>
+</tr>
+<tr>
+<td><code>Get</code>, <code>Set</code></td>
+<td>The accessors of a property</td>
+<td>Inside a <code>Property</code> block</td>
+</tr>
+<tr>
+<td><code>Public</code>, <code>Private</code>, <code>Protected</code></td>
+<td>Access to a member or a class</td>
+<td>Before a declaration in a class</td>
+</tr>
+<tr>
+<td><code>Overridable</code>, <code>Overrides</code>, <code>MustOverride</code></td>
+<td>Whether a member can be replaced in a derived class, and the replacement</td>
+<td>Before a member</td>
+</tr>
+<tr>
+<td><code>ReadOnly</code>, <code>Default</code></td>
+<td>A property with only a <code>Get</code>, and the default member of a class</td>
+<td>Before a property or a member</td>
+</tr>
+<tr>
+<td><code>MustInherit</code>, <code>NotInheritable</code></td>
+<td>Whether a class can be a base class</td>
+<td>Before <code>Class</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Outside the places in the table, these words are ordinary names. The words <code>Friend</code>, <code>Shadows</code>, <code>Overloads</code>, <code>WriteOnly</code>
+and <code>NotOverridable</code> are not supported, and they are listed in the next section.</p>
+<h2 id="operators-keywords--words-not-supported-in-this-version">Words not supported in this version</h2>
+<p>WasBas reads the following words so that the program shows a clear message, and then it does not run that part of the
+program. Each one gives the compile error WB4001, <code>is not supported in this version of WasBas</code>, with the name of the
+feature. The words are not keywords, so a variable of the same name is allowed except where a statement starts with the
+word.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Word</th>
+<th>Feature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AddressOf</code></td>
+<td><code>AddressOf</code></td>
+</tr>
+<tr>
+<td><code>Event</code>, <code>RaiseEvent</code>, <code>WithEvents</code></td>
+<td>Events</td>
+</tr>
+<tr>
+<td><code>Handles</code></td>
+<td><code>Handles</code></td>
+</tr>
+<tr>
+<td><code>Structure</code></td>
+<td><code>Structure</code></td>
+</tr>
+<tr>
+<td><code>Module</code></td>
+<td><code>Module</code></td>
+</tr>
+<tr>
+<td><code>Namespace</code></td>
+<td><code>Namespace</code></td>
+</tr>
+<tr>
+<td><code>With</code></td>
+<td><code>With</code></td>
+</tr>
+<tr>
+<td><code>Using</code></td>
+<td><code>Using</code></td>
+</tr>
+<tr>
+<td><code>SyncLock</code></td>
+<td><code>SyncLock</code></td>
+</tr>
+<tr>
+<td><code>Friend</code></td>
+<td><code>Friend</code></td>
+</tr>
+<tr>
+<td><code>Shadows</code></td>
+<td><code>Shadows</code></td>
+</tr>
+<tr>
+<td><code>Overloads</code></td>
+<td><code>Overloads</code></td>
+</tr>
+<tr>
+<td><code>WriteOnly</code></td>
+<td><code>WriteOnly</code></td>
+</tr>
+<tr>
+<td><code>NotOverridable</code></td>
+<td><code>NotOverridable</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The keywords <a class="wbm-xref" href="#ref-gosub" data-anchor="ref-gosub">GoSub</a> and <a class="wbm-xref" href="#ref-on" data-anchor="ref-on">On</a> are not supported either, and so is the metacommand <code>$DIALECT QB</code>. The error for each
+is WB4001. differences describes the features that differ from QBasic and Visual Basic, and what to write in
+their place.</p>
+<h2 id="operators-keywords--names">Names</h2>
+<p>A name starts with a letter, and then it may contain letters, digits and the underscore. A name of a variable may end
+with a type suffix, as chapter <a class="wbm-xref" href="#types" data-anchor="types">types</a> describes. Names are not case-sensitive, so <code>Total</code>, <code>total</code> and <code>TOTAL</code> are
+the same name. A name may not be a keyword from the table above.</p>
+<figure class="wbm-example" data-example="operators-keywords-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example C.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> Total2 <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> total <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> total2</code></pre>
+<pre class="wbm-output"> 4</pre>
+</figure>
+</article>

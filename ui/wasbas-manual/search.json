@@ -10104,6 +10104,62 @@
       "title": "1000 · Unhandled exception",
       "text": "A Throw statement raised an exception, and no Catch clause caught it. The exception is an object of a class such as Exception. The console reports the number 1000 with this message, and the text that the exception was created with is kept in its Message member. A Catch clause, bare or with a type,…",
       "words": "catches inside err gives for kind description see errors handle"
+    },
+    {
+      "id": "operators-keywords",
+      "chapter": "operators-keywords",
+      "kind": "chapter",
+      "title": "Operators and keywords",
+      "text": "The precedence table with associativity, the literal forms, the 80 reserved words, the contextual words, and the words this version does not support.",
+      "words": ""
+    },
+    {
+      "id": "operators-keywords--operator-precedence",
+      "chapter": "operators-keywords",
+      "kind": "section",
+      "title": "Operator precedence",
+      "text": "When an expression has more than one operator, the operator with the higher level runs first. Operators on the same level run from left to right, since all binary operators are left-associative. Parentheses change the order, and they are the clearest way to show it. Level Operators Kind 14 ^ binary…",
+      "words": "13 unary 12 11 10 mod 9 8 7 is isnot 6 not 5 andalso 4 or orelse 3 xor 2 eqv 1 imp three rows behave in a that easy miss minus binds less tightly so which operand of read at comparisons 64 many texts mathematics other add you mean lower x joins product compound assignments each as assignment s result variable there no write for case"
+    },
+    {
+      "id": "operators-keywords--literals",
+      "chapter": "operators-keywords",
+      "kind": "section",
+      "title": "Literals",
+      "text": "A literal is a number or a text written directly in the program. The following forms are accepted. Form Example Value Whole number 42, 5000000000 Integer if it fits in 32 bits, otherwise Long Digit separator 1_000_000 An underscore may stand between two digits only Hexadecimal &HFF 255, with &H bef…",
+      "words": "before octal o17 15 o binary b1010 10 b suffix 7 3 5 single double exponent 1e 16 6 unless says hello string quotation marks inside for one of read as unsigned so hffffffff 4294967295 and not 1"
+    },
+    {
+      "id": "operators-keywords--keywords",
+      "chapter": "operators-keywords",
+      "kind": "section",
+      "title": "Keywords",
+      "text": "A keyword is a word that has a meaning in the language. Keywords are reserved, so a variable, a procedure, a class or a field cannot have the name of a keyword. Keywords are not case-sensitive: dim, DIM and Dim are the same word, and the IDE writes each keyword in the spelling of the table below. T…",
+      "words": "lists all 80 does support marked its entry compile errors differences explains it used for logical bitwise integers as binary operator andalso evaluate right operand when left one false giving parameter result type byref receives itself byval copy value call calling sub with statement form branch select catch clause try block runtime error an exception declaring const named constant continue going on next step do while loop ctype converting to data listing values read takes order array object directcast already else if no other applies elseif further condition end ending function stops program enum set integer eqv equivalence erase clearing exit leaving boolean finally always runs counted over items collection returns gosub subroutine return this version goto jump label conditional imp implication implements stating provides members interface import importing module inherits base input reading user types must provide comparing references isnot inequality let assignment optional line drawing screen first lineinput whole text into string me which current member mod remainder division mybase new creating constructor unary nothing holds option setting such explicit may be out orelse true preserve keeping redim changes size print writing property from statements changing restore moving position back start shared belongs static local keeps between calls increase stop normally then begins throw raising upper bound dimension catches exceptions trycast record fields typeof testing until at wend xor exclusive"
+    },
+    {
+      "id": "operators-keywords--contextual-words",
+      "chapter": "operators-keywords",
+      "kind": "section",
+      "title": "Contextual words",
+      "text": "Some words are not keywords, so they can be used as names. They have a meaning only in one place: Word Meaning Where Each The word after For in a For Each loop For Each item In items Of Gives the type arguments of a generic class or procedure List(Of Integer) Get, Set The accessors of a property In…",
+      "words": "inside block public private protected access to member before declaration overridable overrides mustoverride whether replaced derived and replacement readonly default with mustinherit notinheritable base outside places table these ordinary friend shadows overloads writeonly notoverridable supported listed next section"
+    },
+    {
+      "id": "operators-keywords--words-not-supported-in-this-version",
+      "chapter": "operators-keywords",
+      "kind": "section",
+      "title": "Words not supported in this version",
+      "text": "WasBas reads the following words so that the program shows a clear message, and then it does not run that part of the program. Each one gives the compile error WB4001, is not supported in this version of WasBas, with the name of the feature. The words are not keywords, so a variable of the same nam…",
+      "words": "allowed except where statement starts word addressof event raiseevent withevents events handles structure module namespace using synclock friend shadows overloads writeonly notoverridable gosub on either metacommand $dialect qb for differences describes features differ from qbasic visual basic what to write their place"
+    },
+    {
+      "id": "operators-keywords--names",
+      "chapter": "operators-keywords",
+      "kind": "section",
+      "title": "Names",
+      "text": "A name starts with a letter, and then it may contain letters, digits and the underscore. A name of a variable may end with a type suffix, as chapter types describes. Names are not case-sensitive, so Total, total and TOTAL are the same name. A name may not be a keyword from the table above.",
+      "words": ""
     }
   ]
 }
