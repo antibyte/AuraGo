@@ -1,0 +1,19 @@
+# common sd_* exports of sidplay.wasm and goat.wasm (plan 0 section 3a)
+sd_abi_version
+sd_engine_id
+sd_alloc
+sd_free
+sd_io_ptr
+sd_create
+sd_destroy
+sd_render
+sd_out_ptr
+sd_regs_ptr
+sd_set_playing
+sd_is_ended
+sd_select_subtune
+sd_get_info
+sd_get_string
+sd_set_ctl
+sd_get_ctl
+sd_set_voice_mute

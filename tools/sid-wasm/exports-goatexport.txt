@@ -1,0 +1,14 @@
+# complete list; not combined with exports-common.txt
+sd_abi_version
+sd_engine_id
+sd_alloc
+sd_free
+sd_io_ptr
+sd_create
+sd_destroy
+sd_get_info
+sd_get_string
+sd_set_ctl
+sd_get_ctl
+sd_gt_load
+sd_gt_export

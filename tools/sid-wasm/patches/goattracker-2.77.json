@@ -1,0 +1,11 @@
+{
+  "patches": [
+    {
+      "why": "goatexport.wasm captures the relocator's messages: with SD_GOATEXPORT, STDOUT and STDERR are FILE* variables defined in goat_stubs.c and set by goatexport_glue.c",
+      "file": "src/greloc.c",
+      "find": "#ifdef __WIN32__\nextern FILE *STDOUT, *STDERR;\n#else",
+      "replace": "#if defined(__WIN32__) || defined(SD_GOATEXPORT)\nextern FILE *STDOUT, *STDERR;\n#else",
+      "count": 1
+    }
+  ]
+}

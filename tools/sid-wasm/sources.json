@@ -1,0 +1,24 @@
+{
+  "libsidplayfp": {
+    "version": "3.1.2",
+    "url": "https://github.com/libsidplayfp/libsidplayfp/releases/download/v3.1.2/libsidplayfp-3.1.2.tar.gz",
+    "sha256": "6d16c20e523ac4d3e385531dafe247a830b59bcb4eb73a557f15cf4e7ae6da84",
+    "dir": "libsidplayfp-3.1.2",
+    "license": "GPL-2.0-or-later"
+  },
+  "libresidfp": {
+    "version": "1.3.0",
+    "url": "https://github.com/libsidplayfp/libresidfp/releases/download/v1.3.0/libresidfp-1.3.0.tar.gz",
+    "sha256": "6de8880dcfc11b993107f71b538262f08ae07fd0e595297ce776f641b5435b38",
+    "dir": "libresidfp-1.3.0",
+    "license": "GPL-2.0-or-later"
+  },
+  "goattracker": {
+    "version": "2.77",
+    "url": "https://downloads.sourceforge.net/project/goattracker2/GoatTracker%202/2.77/GoatTracker_2.77.zip",
+    "sha256": "96c2bd6a6ab3aca2f5bb18b1c764ac6ea69ac245cae14002a72cd87c554561ef",
+    "dir": "",
+    "license": "GPL-2.0-only; src/asm: Magnus Lind licence",
+    "patches": "patches/goattracker-2.77.json"
+  }
+}

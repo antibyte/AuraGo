@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// shim/thread - stand-in for <thread> in the two libresidfp units that spawn table-building threads
+// (FilterModelConfig6581.cpp, FilterModelConfig8580.cpp). The wasm engines are single-threaded and std::thread
+// throws "Not supported" there, so the thread body simply runs in the constructor. Only those two units get -I glue/shim.
+#ifndef SD_SHIM_THREAD
+#define SD_SHIM_THREAD
+namespace std {
+class thread {
+public:
+    thread() noexcept {}
+    template <class F> explicit thread(F&& f) { f(); }
+    thread(const thread&) = delete;
+    thread& operator=(const thread&) = delete;
+    bool joinable() const noexcept { return false; }
+    void join() {}
+};
+}
+#endif

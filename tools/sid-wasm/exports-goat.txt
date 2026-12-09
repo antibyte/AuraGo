@@ -1,0 +1,13 @@
+# every sd_gt_* except sd_gt_export (licence decision L1)
+sd_gt_load
+sd_gt_save
+sd_gt_set_cell
+sd_gt_set_order
+sd_gt_set_instr
+sd_gt_set_table
+sd_gt_play_song
+sd_gt_play_patterns
+sd_gt_jam
+sd_gt_release
+sd_gt_state_ptr
+sd_gt_pass_ms

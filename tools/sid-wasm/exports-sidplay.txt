@@ -1,0 +1,2 @@
+sd_sp_set_roms
+sd_sp_load
