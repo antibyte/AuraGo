@@ -522,8 +522,12 @@ weather motion are removed by reduced motion.
   in `AD.BACKDROP` (`aura-drift-look.js`) and keep 150 m or more from every stretch of the loop, so
   a track that passes twice cannot push a crude tree into the near field of the other stretch.
   The layer is expensive - a tree costs 14 000 triangles - so it takes 13 % of the tier's
-  triangle budget and is streamed: the plants nearest the car are drawn, the rest are skipped, and
-  the last twelve metres before the draw radius shrink away so nothing pops in. The pack is
+  triangle budget and is streamed: the plants nearest the car are drawn, the rest are skipped. The
+  plant that does not fit any more marks the cut, and every plant fades in from that cut, so the
+  trees materialise out of the haze instead of standing in the middle of the road out of nothing.
+  The fade runs over the last 38 m before the cut and dissolves the plant by alpha hash: the
+  fragments drop out one by one, the plant keeps the depth of the scene and no plant ever pops in.
+  The pack is
   optional: without it the race runs unchanged, but the near field stays empty - the cheap kit
   plants are far scenery now, so only the pack draws trees beside the road.
   Debug helper: `AuraDriftApp.debug.floraPack()`.

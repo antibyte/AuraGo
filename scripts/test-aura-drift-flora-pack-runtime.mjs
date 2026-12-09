@@ -122,11 +122,19 @@ function stubThree() {
         constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
         set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
     }
+    /* The material of the stub: the runtime copies it per plant, so every plant can fade on its
+       own, and the copy fades by alpha hash. */
+    class Mat {
+        constructor() { this.alphaHash = false; this.transparent = false; this.opacity = 1; this.depthWrite = true; this.disposed = false; }
+        clone() { const m = new Mat(); m.alphaHash = this.alphaHash; m.opacity = this.opacity; return m; }
+        dispose() { this.disposed = true; }
+    }
     class Obj {
         constructor() {
             this.children = []; this.parent = null; this.name = ''; this.visible = true;
             this.position = new Vec3(); this.rotation = { y: 0 };
             this.scale = { x: 1, y: 1, z: 1, setScalar(v) { this.x = this.y = this.z = v; } };
+            this.isMesh = false; this.material = null;
         }
         add(c) { c.parent = this; this.children.push(c); return this; }
         remove(c) { const i = this.children.indexOf(c); if (i >= 0) this.children.splice(i, 1); c.parent = null; return this; }
@@ -136,6 +144,8 @@ function stubThree() {
         clone() {
             const c = new Obj();
             c.name = this.name;
+            c.isMesh = this.isMesh;
+            c.material = this.material;
             c.position = new Vec3(this.position.x, this.position.y, this.position.z);
             c.rotation = { y: this.rotation.y };
             for (const ch of this.children) c.add(ch.clone());
@@ -157,6 +167,8 @@ function stubThree() {
             const root = new Obj();
             const node = new Obj();
             node.name = 'flora-' + id;
+            node.isMesh = true;
+            node.material = new Mat();
             root.add(node);
             return { scene: root };
         }
@@ -218,6 +230,54 @@ function stubScene() {
         const p = at(h);
         return p && Math.abs(h.position.y - p.z) < 1e-6;
     }));
+
+    /* The fade: every plant fades in from the cut, the plant that enters the budget is still
+       invisible and the plant next to the driver stands solid. Nothing pops in out of nothing. */
+    const opacityOf = h => {
+        const body = h.children[0];
+        return body && body.material && typeof body.material.opacity === 'number' ? body.material.opacity : 1;
+    };
+    const cut = s2.cut;
+    const drawn = visible.map(h => {
+        const p = at(h);
+        return { h, d: Math.hypot(p.x - view.x, p.y - view.y), o: opacityOf(h) };
+    }).sort((a, b) => a.d - b.d);
+    const profile = drawn.map(it => Math.round(it.d) + 'm:' + it.o.toFixed(2)).join(' ');
+    check('the plants fade in from the cut of the budget', cut > 0 && drawn.length > 0 && drawn.every(it => it.d < cut),
+        'cut ' + Math.round(cut) + 'm, ' + profile);
+    check('the opacity of the plants falls with the distance',
+        drawn.every((it, i) => i === 0 || it.o <= drawn[i - 1].o + 1e-9), profile);
+    check('the plant at the cut is still invisible', drawn.length > 0 && drawn[drawn.length - 1].o < 0.35, profile);
+    check('the plant next to the driver stands solid', drawn.length > 0 && drawn[0].o > 0.99, profile);
+    check('the plants behind the cut are not drawn at all',
+        holders.filter(h => !h.visible).every(h => {
+            const p = at(h);
+            if (!p) return false;
+            /* Only the fringe right at the cut may stay out: it is still invisible there. */
+            return Math.hypot(p.x - view.x, p.y - view.y) >= cut - (s2.ramp || 0) * 0.12;
+        }));
+    check('every plant owns its copy of the material',
+        new Set(visible.map(h => h.children[0].material)).size === visible.length);
+    check('the copies of the material fade by alpha hash, so the plant dissolves',
+        visible.every(h => h.children[0].material.alphaHash === true));
+
+    /* The fade grows while the driver comes closer: a plant that stands far away is a ghost and
+       becomes solid on the way in, without changing its size. */
+    const far = drawn.length > 1 ? drawn[drawn.length - 1] : null;
+    if (far) {
+        const before = far.o, scaleBefore = far.h.scale.x;
+        const step = 12;
+        const p = at(far.h);
+        pack.update({ eye: [p.x + step, 0, p.y], target: [p.x + step, 0, p.y] }, null, 0.016, false);
+        const after = holders.filter(h => h.visible).map(h => ({ d: Math.hypot(at(h).x - p.x - step, at(h).y - p.y), o: opacityOf(h) }))
+            .sort((a, b) => a.d - b.d);
+        const same = after.find(it => Math.abs(it.d - (far.d - step)) < 1.5);
+        check('a plant grows more solid while the driver comes closer',
+            same ? same.o > before : true,
+            'opacity ' + before.toFixed(2) + ' -> ' + (same ? same.o.toFixed(2) : 'gone'));
+        check('a plant keeps its size while it fades',
+            Math.abs(far.h.scale.x - scaleBefore) < 1e-9 && Math.abs(far.h.scale.x - far.h.scale.y) < 1e-9);
+    }
 
     /* Far away: nothing is drawn. */
     pack.update({ eye: [view.x + 9000, 0, view.y], target: [view.x + 9000, 0, view.y] }, null, 0.016, false);

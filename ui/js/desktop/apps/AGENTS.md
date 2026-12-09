@@ -4782,6 +4782,12 @@ buttons and menu popovers remain excluded from those gestures.
   (`AD.roadClearance`, `aura-drift-track.js`), not only to the stretch a prop was placed on. A
   track that passes twice therefore keeps a crude tree out of the near field of the other
   stretch. Guard: `node scripts/test-aura-drift-props.mjs`.
+  The flora pack is budget bound and streams: the plant that does not fit the triangle budget
+  any more marks the cut, and every plant fades in from that cut (`aura-drift-flora-pack.js`,
+  `FADE_SOLID`). A plant that enters the budget is therefore invisible and dissolves in on the
+  way to the car - it must never appear at full size out of nothing. The fade is an alpha hash on
+  a copy of the material per plant, so the plant keeps the depth of the scene. Guard:
+  `node scripts/test-aura-drift-flora-pack-runtime.mjs`.
 - Harbour ground: props stand on the ground the player sees. `AD.groundHeight`
   (`aura-drift-terrain.js`) reads the same distance field as the rendered terrain, so quay
   props, cranes, masts and signs sit on the quay, while boats and buoys float on the single

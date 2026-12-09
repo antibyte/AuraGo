@@ -9,6 +9,10 @@
  * per id the track needs; a model that fails to load is left out and the rest still stand.
  *
  * The pack is optional: without it the track keeps its cheap scatter plants and the race runs unchanged.
+ *
+ * The layer is budget bound: only a handful of the detailed plants fit around the driver at once. The
+ * plant that does not fit marks the cut, and every plant fades in from that cut, so the trees
+ * materialise out of the haze instead of standing in the middle of the road out of nothing.
  */
 (function () {
     'use strict';
@@ -54,6 +58,15 @@
     /* The slot spacing along the track, per biome: the forest is dense, the salt flats stay bare. */
     const STEPS = { alpine: 34, glacier: 46, forest: 28, desert: 40, harbour: 38, industry: 40, metro: 34, salt: 46 };
     const MAX_SLOTS = 128;
+
+    /* ---- how a plant comes into the picture ---------------------------------------------------- */
+    /* The budget of the layer is small: a tree costs 14 000 triangles, so only a handful of them
+       stand around the driver at once. The plant that does not fit any more marks the cut, and
+       every plant fades in from that cut: the plant that enters the budget is invisible and
+       materialises on its way in. Nothing ever stands in the middle of the road out of nothing.
+       FADE_SOLID is the distance inside which a plant stands completely solid, FADE_MIN and
+       FADE_MAX bound the ramp when the cut lies very close or very far away. */
+    const FADE_SOLID = 38, FADE_MIN = 16, FADE_MAX = 90;
 
     /* ---- the triangle budget and the draw radius ------------------------------------------------ */
     /* The ground cover takes 15 % of the tier's triangles. The detailed plants are the expensive layer and
@@ -186,6 +199,7 @@
         const templates = [], actors = [];
         const groundRay = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0), 0, 20000);
         let disposed = false, failed = 0, loaded = 0, visible = 0, triangles = 0, glq = quality;
+        let cutDistance = 0, ghosts = 0, rampNow = 0;
 
         const ring = (x, y, r) => [[x, y], [x + r, y], [x - r, y], [x, y + r], [x, y - r]];
         function lowest(x, y, r) {
@@ -216,7 +230,24 @@
         function addPlant(model, placement) {
             const holder = new T.Group();
             const body = model.node.clone(true);
-            body.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+            const materials = [];
+            body.traverse(o => {
+                if (!o.isMesh) return;
+                o.castShadow = false; o.receiveShadow = true;
+                /* Every plant fades on its own, so every plant gets its own copy of the material.
+                   The texture stays shared: only the material itself is copied. The copy fades by
+                   alpha hash: the fragments drop out one by one, so the plant dissolves instead of
+                   being painted over the scene as a ghost, and it keeps the depth of the scene. */
+                const source = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+                if (!source.length) return;
+                const copies = source.map(m => {
+                    const copy = m.clone();
+                    copy.alphaHash = true; copy.opacity = 1; copy.depthWrite = true;
+                    return copy;
+                });
+                o.material = Array.isArray(o.material) ? copies : copies[0];
+                for (const c of copies) materials.push(c);
+            });
             holder.name = 'flora-' + placement.id;
             holder.userData = { flora: placement.id, kind: placement.kind, s: placement.s, index: placement.index };
             /* The ray hits the rendered terrain, so the plant stands on the surface the player sees. */
@@ -226,8 +257,10 @@
             holder.scale.setScalar(placement.scale);
             holder.add(body);
             group.add(holder);
-            actors.push({ holder, placement, base: placement.scale });
+            actors.push({ holder, placement, materials, d: 0, fade: 0 });
         }
+        /* A plant out of the picture keeps its material as it was: it is not drawn at all. */
+        function hidePlant(a) { a.holder.visible = false; a.fade = 0; }
 
         const ready = !placements.length ? Promise.resolve() : (async () => {
             const wanted = [...new Set(placements.map(p => p.id))];
@@ -260,28 +293,43 @@
                 const list = [];
                 for (const a of actors) {
                     const d = Math.hypot(a.placement.x - eye[0], a.placement.y - eye[2]);
-                    if (d > radius) { a.holder.visible = false; continue; }
-                    list.push({ a, d });
+                    a.d = d;
+                    if (d > radius) { hidePlant(a); continue; }
+                    list.push(a);
                 }
-                /* Nearest first: the budget keeps the plants the driver is closest to. */
+                /* Nearest first: the budget keeps the plants the driver is closest to. The first
+                   plant that does not fit any more marks the cut, everything behind it stays out. */
                 list.sort((p, q) => p.d - q.d);
-                let used = 0, shown = 0;
-                for (const item of list) {
-                    const a = item.a;
-                    /* The last twelve metres before the radius: the plant shrinks away, so nothing pops in. */
-                    const fade = item.d > radius - 12 ? Math.max(0, (radius - item.d) / 12) : 1;
-                    if (used + a.placement.triangles > budget || fade <= 0.02) { a.holder.visible = false; continue; }
+                let used = 0, cut = radius;
+                for (const a of list) {
+                    if (used + a.placement.triangles > budget) { cut = a.d; break; }
                     used += a.placement.triangles;
-                    a.holder.visible = true;
-                    a.holder.scale.setScalar(a.base * fade);
-                    shown++;
                 }
-                visible = shown; triangles = used;
+                /* The fade runs from the cut down to the near field, where a plant stands solid. The
+                   plant right at the cut is still invisible, so the layer never pops in: it
+                   dissolves out of the haze while the driver comes closer. */
+                const ramp = Math.min(FADE_MAX, Math.max(FADE_MIN, cut - FADE_SOLID));
+                let shown = 0, tris = 0, fading = 0;
+                for (const a of list) {
+                    if (a.d >= cut) { hidePlant(a); continue; }
+                    const t = Math.max(0, Math.min(1, (cut - a.d) / ramp));
+                    const fade = t * t * (3 - 2 * t);
+                    if (fade <= 0.02) { hidePlant(a); continue; }
+                    a.holder.visible = true;
+                    a.fade = fade;
+                    /* The alpha hash drops the fragments of the plant one by one: the plant
+                       dissolves into the scene instead of standing there as a ghost. */
+                    for (const m of a.materials) m.opacity = fade;
+                    if (fade < 0.99) fading++;
+                    shown++; tris += a.placement.triangles;
+                }
+                visible = shown; triangles = tris; cutDistance = cut; ghosts = fading; rampNow = ramp;
             },
             setQuality(next) { glq = next; },
             stats() {
                 return {
-                    loaded, failed, total: actors.length, visible, triangles,
+                    loaded, failed, total: actors.length, visible, triangles, fading: ghosts,
+                    cut: cutDistance, ramp: rampNow,
                     budget: AD.floraPackBudget(glq), radius: AD.floraPackRadius(glq),
                     placements: placements.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, s: p.s }))
                 };
@@ -290,6 +338,8 @@
                 if (disposed) return;
                 disposed = true;
                 for (const template of templates) disposeGltf(template);
+                /* The copies of the materials belong to the plants and are not part of a template. */
+                for (const a of actors) for (const m of a.materials) m.dispose();
                 actors.length = templates.length = 0; group.removeFromParent(); group.clear();
             }
         };
