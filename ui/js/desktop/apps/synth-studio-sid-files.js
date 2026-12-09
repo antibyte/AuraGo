@@ -35,17 +35,25 @@
   let dbPromise = null;
   function openDb() {
       if (dbPromise) return dbPromise;
-      dbPromise = new Promise((resolve, reject) => {
+      const p = new Promise((resolve, reject) => {
           const idb = root.indexedDB;
           if (!idb) { reject(fileError('unavailable')); return; }
+          let rejected = false;
           const req = idb.open(DB_NAME, 1);
           req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE); };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => reject(req.error || fileError('unavailable'));
-          req.onblocked = () => reject(fileError('unavailable'));
+          req.onsuccess = () => {
+              const db = req.result;
+              if (rejected) { try { db.close(); } catch (_err) { /* already closed */ } return; } // a late open after onblocked rejected
+              // another tab upgrades the database: release it and forget the cached handle so a later open works
+              db.onversionchange = () => { try { db.close(); } catch (_err) { /* already closed */ } if (dbPromise === p) dbPromise = null; };
+              resolve(db);
+          };
+          req.onerror = () => { rejected = true; reject(req.error || fileError('unavailable')); };
+          req.onblocked = () => { rejected = true; reject(fileError('unavailable')); };
       });
-      dbPromise.catch(() => { dbPromise = null; });
-      return dbPromise;
+      dbPromise = p;
+      p.catch(() => { if (dbPromise === p) dbPromise = null; });
+      return p;
   }
 
   function inStore(mode, fn) {
@@ -88,7 +96,8 @@
       function onDrop(element, handler) {
           const ac = new AbortController();
           const opt = { signal: ac.signal };
-          if (signal) signal.addEventListener('abort', () => ac.abort(), { once: true });
+          const onAbort = () => ac.abort();
+          if (signal) signal.addEventListener('abort', onAbort, { once: true });
           const hasFiles = (e) => !!(e.dataTransfer && Array.from(e.dataTransfer.types || []).indexOf('Files') >= 0);
           const clear = () => { delete element.dataset.sdDrop; };
           element.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); element.dataset.sdDrop = '1'; }, opt);
@@ -102,14 +111,15 @@
               if (!picked.length) return;
               Promise.all(picked.map(fileBytes)).then((all) => handler(all), () => {});
           }, opt);
-          return () => { clear(); ac.abort(); };
+          return () => { clear(); ac.abort(); if (signal) signal.removeEventListener('abort', onAbort); };
       }
 
       const drafts = {
           async save(windowId, draft) {
               const d = draft || {};
-              if (!d.bytes || d.bytes.length > DRAFT_MAX) return false;
-              const copy = new Uint8Array(d.bytes);
+              if (!d.bytes || typeof d.bytes !== 'object') return false;
+              const copy = new Uint8Array(d.bytes); // also accepts an ArrayBuffer, which has no .length
+              if (copy.length > DRAFT_MAX) return false;
               const settings = d.settings && typeof d.settings === 'object' ? JSON.parse(JSON.stringify(d.settings)) : {};
               await inStore('readwrite', (s) => s.put({ bytes: copy.buffer, name: String(d.name || ''), settings, savedAt: Date.now() }, String(windowId || 'current')));
               return true;

@@ -39,11 +39,22 @@
 
   // goat.wasm accepts only songs that pass the model's validate. The host is the boundary: GoatTracker songs
   // (legacy GTS2-4, GTS!, play-once restarts) are re-serialised as GTS5. A SidModelError propagates to the caller.
-  function normalizeSong(bytes) {
+  // `source` carries the GoatTracker multiplier that blank instruments of a legacy file need (gate timer):
+  // { multiplier } or a goat ctl list ([[CTL.GT_MULTIPLIER, v], ...]) or a settings object. It is passed to Model.parse(u8, {multiplier}).
+  function multiplierOf(source) {
+      if (!source) return undefined;
+      if (Number.isFinite(source.multiplier)) return source.multiplier;
+      const Abi = root.SynthStudioSidAbi, code = Abi && Abi.CTL ? Abi.CTL.GT_MULTIPLIER : 9;
+      if (Array.isArray(source.ctl)) for (const pair of source.ctl) if (pair && pair[0] === code && Number.isFinite(pair[1])) return pair[1];
+      if (source.settings && Number.isFinite(source.settings.multiplier)) return source.settings.multiplier;
+      return undefined;
+  }
+  function normalizeSong(bytes, source) {
       const Model = root.SynthStudioSidModel;
       const u8 = toU8(bytes);
       if (!Model || typeof Model.detectSong !== 'function' || !Model.detectSong(u8)) return u8;
-      return Model.serialize(Model.parse(u8));
+      const multiplier = multiplierOf(source);
+      return Model.serialize(multiplier === undefined ? Model.parse(u8) : Model.parse(u8, { multiplier }));
   }
 
   function sdError(code, engineCode, op, message) {
@@ -141,7 +152,8 @@
       output.connect(analyser);
       analyser.connect(context.destination);
 
-      let node = null, closed = false, failed = null, nextId = 1, last = null, playing = false;
+      let node = null, closed = false, failed = null, nextId = 1, last = null, playing = false, gtMultiplier;
+      const rememberCtl = (list) => { const m = multiplierOf({ ctl: list }); if (m !== undefined) gtMultiplier = m; };
       const pendingOut = [];
       const waiting = new Map();
       let readySettled = false, readyResolve, readyReject;
@@ -157,7 +169,7 @@
           else node.port.postMessage(msg, transfer || []);
       };
       const request = (type, extra, transfer) => new Promise((resolve, reject) => {
-          if (closed) { reject(new Error('sid engine closed')); return; }
+          if (closed) { reject(sdError(20, 0, type, 'sid engine closed')); return; }
           if (failed) { reject(failed); return; }
           const id = nextId++;
           waiting.set(id, { resolve, reject });
@@ -192,8 +204,7 @@
                   break;
               }
               case 'crash': {
-                  const err = new Error(d.message || 'sid engine crashed');
-                  err.code = 21;
+                  const err = sdError(21, 0, 'crash', d.message || 'sid engine crashed');
                   markFailed(err);
                   if (o.onCrash) o.onCrash(d.message || 'crash');
                   break;
@@ -209,8 +220,7 @@
           node.port.onmessage = onMessage;
           node.onprocessorerror = () => {
               if (closed) return;
-              const err = new Error('sid worklet processor error');
-              err.code = 21;
+              const err = sdError(21, 0, 'processor', 'sid worklet processor error');
               markFailed(err);
               if (o.onCrash) o.onCrash(err.message);
           };
@@ -222,6 +232,8 @@
           if (closed) return;
           const e = err instanceof Error ? err : new Error(String(err));
           e.code = 10;
+          if (e.engineCode === undefined) e.engineCode = 0;
+          if (!e.op) e.op = 'boot';
           markFailed(e);
           if (o.onError) o.onError(10, { engineCode: 0, op: 'boot' });
       });
@@ -249,23 +261,26 @@
           if (p.companion) { msg.companion = copyBuf(p.companion); transfer.push(msg.companion); }
           if (p.subtune != null) msg.subtune = p.subtune | 0;
           if (p.position) msg.position = { order: p.position.order | 0, row: p.position.row | 0 };
-          if (Array.isArray(p.ctl)) msg.ctl = p.ctl;
+          if (Array.isArray(p.ctl)) { msg.ctl = p.ctl; rememberCtl(p.ctl); }
+          const before = playing;
           playing = !!p.play;
-          return request('load', msg, transfer);
+          // a rejected load must not leave `playing` set, or a later reload would auto-play
+          return request('load', msg, transfer).catch((err) => { playing = before; throw err; });
       }
 
       const api = {
           engine, ready, output, analyser,
           load(bytes, options) {
               let song;
-              try { song = engine === 'goat' ? normalizeSong(bytes) : bytes; } catch (err) { return Promise.reject(err); }
+              // multiplier path: options.multiplier / options.ctl / options.settings, else the last ctl list this engine was given
+              try { const m = multiplierOf(options); song = engine === 'goat' ? normalizeSong(bytes, { multiplier: m !== undefined ? m : gtMultiplier }) : bytes; } catch (err) { return Promise.reject(err); }
               return loadNormalized(song, options);
           },
           play() { playing = true; post({ type: 'play' }); },
           pause() { playing = false; post({ type: 'pause' }); },
           stop() { playing = false; post({ type: 'stop' }); },
           selectSubtune(n) { post({ type: 'subtune', n: n | 0 }); },
-          setCtls(list) { post({ type: 'ctl', list: Array.isArray(list) ? list : [] }); },
+          setCtls(list) { rememberCtl(list); post({ type: 'ctl', list: Array.isArray(list) ? list : [] }); },
           mute(sid, voice, on) { post({ type: 'mute', sid: sid | 0, voice: voice | 0, mute: !!on }); },
           setLoop(on) { post({ type: 'loop', on: !!on }); },
           playSong(subtune, order, row) { playing = true; post({ type: 'playSong', subtune: subtune | 0, order: order | 0, row: row | 0 }); },
@@ -290,7 +305,7 @@
               if (closed) return;
               try { if (node) node.port.postMessage({ type: 'close' }); } catch (_err) { /* port already gone */ }
               closed = true;
-              const err = new Error('sid engine closed');
+              const err = sdError(20, 0, 'close', 'sid engine closed');
               rejectAll(err);
               settleReady(false, err);
               if (node) {
@@ -335,6 +350,7 @@
           if (w) {
               w.onmessage = null;
               w.onerror = null;
+              w.onmessageerror = null;
               try { w.terminate(); } catch (_err) { /* already gone */ }
           }
           if (upWait) { upWait.reject(err); upWait = null; }
@@ -380,7 +396,9 @@
           up = new Promise((resolve, reject) => { upWait = { resolve, reject }; });
           up.catch(() => { /* surfaced through the awaiting caller */ });
           w.onmessage = onMessage(w);
-          w.onerror = (ev) => { if (worker === w) teardown(new Error((ev && ev.message) || 'sid worker error')); };
+          const dead = (ev) => { if (worker === w) teardown(sdError(21, 0, 'worker', (ev && ev.message) || 'sid worker error')); };
+          w.onerror = dead;
+          w.onmessageerror = dead;
           w.postMessage({ type: 'init', abiUrl: versioned(ASSETS.abi) });
           return up;
       };
@@ -391,7 +409,7 @@
               const a = await assets(name);
               await start();
               const w = worker;
-              if (!w) throw new Error('sid renderer closed');
+              if (!w) throw sdError(20, 0, 'engine', 'sid renderer closed');
               const done = new Promise((resolve, reject) => engineWait.set(name, { resolve, reject }));
               postWithModule(w, { type: 'engine', engine: name, roms: a.roms }, a);
               await done;
@@ -407,7 +425,7 @@
           try {
               await ensureEngine(engine);
               const w = worker;
-              if (!w) throw new Error('sid renderer closed');
+              if (!w) throw sdError(20, 0, op, 'sid renderer closed');
               return await new Promise((resolve, reject) => {
                   const id = nextId++;
                   waiting.set(id, { resolve, reject, op });
@@ -416,14 +434,14 @@
           } finally {
               busy--;
               if (busy === 0 && worker) {
-                  idle = root.setTimeout(() => { idle = null; if (busy === 0) teardown(new Error('sid renderer idle')); }, RENDER_IDLE_MS);
+                  idle = root.setTimeout(() => { idle = null; if (busy === 0) teardown(sdError(20, 0, 'idle', 'sid renderer idle')); }, RENDER_IDLE_MS);
                   if (idle && typeof idle.unref === 'function') idle.unref();
               }
           }
       };
 
       // Throws a SidModelError for a GoatTracker song the model rejects; nothing is posted then.
-      const songBytes = (r) => (String(r.engine || 'sidplay') === 'goat' ? normalizeSong(r.bytes) : r.bytes);
+      const songBytes = (r) => (String(r.engine || 'sidplay') === 'goat' ? normalizeSong(r.bytes, r) : r.bytes);
       const loadFields = (r, transfer) => {
           const bytes = copyBuf(songBytes(r));
           transfer.push(bytes);
@@ -449,17 +467,17 @@
           exportSong(req) {
               const r = req || {}, { s, ctl } = goatControls(r.settings);
               let bytes;
-              try { bytes = copyBuf(normalizeSong(r.bytes)); } catch (err) { return Promise.reject(err); }
+              try { bytes = copyBuf(normalizeSong(r.bytes, { multiplier: s.multiplier })); } catch (err) { return Promise.reject(err); }
               return call('goatexport', 'export', { type: 'export', bytes, format: r.format === 'prg' ? 'prg' : 'sid', ctl,
                   playerAddr: s.playerAddr, zeroPage: s.zeroPage, playerOptions: s.playerOptions }, [bytes]);
           },
           songLength(req) {
-              const r = req || {}, { ctl } = goatControls(r.settings);
+              const r = req || {}, { s, ctl } = goatControls(r.settings);
               let bytes;
-              try { bytes = copyBuf(normalizeSong(r.bytes)); } catch (err) { return Promise.reject(err); }
+              try { bytes = copyBuf(normalizeSong(r.bytes, { multiplier: s.multiplier })); } catch (err) { return Promise.reject(err); }
               return call('goat', 'songLength', { type: 'songLength', bytes, subtune: r.subtune | 0, ctl }, [bytes]);
           },
-          close() { teardown(new Error('sid renderer closed')); }
+          close() { teardown(sdError(20, 0, 'close', 'sid renderer closed')); }
       };
   }
 

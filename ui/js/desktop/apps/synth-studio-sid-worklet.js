@@ -33,6 +33,7 @@
 
       reset() {
           this.loaded = false;
+          this.loadFailed = false; // set by a failed load; edits then answer error 20 instead of being dropped silently
           this.playing = false;
           this.endedSent = false;
           this.tail = 0;
@@ -100,6 +101,7 @@
               if (!(err instanceof Abi.SdError)) throw err;
               let message = '';
               try { message = eng.string(h, Abi.STR.ERROR) || ''; } catch (_err) { message = ''; }
+              this.loadFailed = true;
               this.post({ type: 'loaded', id: d.id, ok: false, code: 30, engineCode: err.code, message });
               return false;
           }
@@ -179,7 +181,11 @@
           if (d.type === 'init') { this.init(d); return; }
           if (d.type === 'close') { this.close(); return; }
           if (!this.eng) { this.post({ type: 'error', code: 20, engineCode: 0, op: String(d.type), id: d.id }); return; }
-          if (!this.loaded && BEFORE_LOAD_IGNORED.has(d.type)) return;
+          if (!this.loaded && BEFORE_LOAD_IGNORED.has(d.type)) {
+              // Before the first load: silent drop. After a failed load: tell the host (error 20, command before a usable load).
+              if (this.loadFailed) this.post({ type: 'error', code: 20, engineCode: 0, op: String(d.type), id: d.id });
+              return;
+          }
           try {
               const ok = this.handle(d);
               if (ok !== false && this.loaded && STATEFUL.has(d.type)) this.snap();
@@ -189,13 +195,13 @@
           }
       }
 
-      snap() {
+      snap(goatState) {
           const eng = this.eng, h = this.h;
           const num = (k, dflt) => { const v = eng.info(h, k); return v == null ? dflt : v; };
           const clock = num(Abi.INFO.EFF_CLOCK, num(Abi.INFO.CLOCK, 1)) === 2 ? 2 : 1;
           const regs = eng.regs(h);
           this.post({ type: 'snap', playing: this.playing, ended: !!eng.isEnded(h), subtune: num(Abi.INFO.SUBTUNE, 0), ms: num(Abi.INFO.POSITION_MS, 0),
-              clock, sids: num(Abi.INFO.SIDS, 1), regs, goat: this.goat ? eng.state(h) : null }, [regs.buffer]);
+              clock, sids: num(Abi.INFO.SIDS, 1), regs, goat: this.goat ? (goatState || eng.state(h)) : null }, [regs.buffer]);
       }
 
       active() {
@@ -215,7 +221,10 @@
           const r = eng.render(h, CALL_FRAMES);
           this.copy(r.out, 0, CALL_FRAMES);
           if (!this.playing && this.tail > 0 && !this.held()) this.tail = Math.max(0, this.tail - CALL_FRAMES);
-          if (this.playing && this.goat && !eng.state(h).playing) { this.playing = false; this.startTail(); }
+          // goat state() allocates; stop detection every SNAP_EVERY chunks (~23 ms) is plenty.
+          const due = (this.chunks + 1) % SNAP_EVERY === 0;
+          const gs = due && this.goat ? eng.state(h) : null; // one read serves the stop check and the snapshot
+          if (gs && this.playing && !gs.playing) { this.playing = false; this.startTail(); }
           if (this.playing && eng.isEnded(h)) {
               if (this.loop) {
                   const sub = this.current();
@@ -231,7 +240,8 @@
                   return;
               }
           }
-          if (++this.chunks % SNAP_EVERY === 0) this.snap();
+          this.chunks++;
+          if (due) this.snap(gs);
       }
 
       crash(err) {
@@ -258,8 +268,10 @@
               for (let i = 0; i < n;) {
                   if (this.at >= CALL_FRAMES) this.renderChunk();
                   const k = Math.min(n - i, CALL_FRAMES - this.at);
-                  L.set(this.left.subarray(this.at, this.at + k), i);
-                  if (R !== L) R.set(this.right.subarray(this.at, this.at + k), i);
+                  // index loops: no subarray views per quantum
+                  const a = this.at, left = this.left, right = this.right;
+                  for (let j = 0; j < k; j++) L[i + j] = left[a + j];
+                  if (R !== L) for (let j = 0; j < k; j++) R[i + j] = right[a + j];
                   this.at += k;
                   i += k;
               }

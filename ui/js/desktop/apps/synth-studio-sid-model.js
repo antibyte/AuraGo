@@ -319,13 +319,15 @@
           let rows = 0;
           while (rows < MEM_ROWS && a[rows * 4] !== NOTE.END) rows++;
           if (rows > LIMITS.rows) fail('pattern_too_long', 'pattern ' + p);
+          // Deliberately stricter than goat_check.c, which accepts a pattern whose only row is ENDPATT (length 0).
+          // GoatTracker's editor never writes such a pattern, and the model's cell ops need at least one row.
           if (!rows) fail('bad_value', 'pattern ' + p + ' has no rows');
           song.patterns[p] = Uint8Array.from(a.subarray(0, rows * 4));
       }
       for (let i = 1; i <= LIMITS.instruments; i++) {
           const m = mem.instr[i];
           song.instruments[i] = { ad: m.ad & 255, sr: m.sr & 255, wave: m.wave & 255, pulse: m.pulse & 255, filter: m.filter & 255, speed: m.speed & 255,
-              vibDelay: m.vibDelay & 255, gateTimer: m.gateTimer & 255, firstWave: m.firstWave & 255, name: latin1(m.nameBytes) };
+              vibDelay: m.vibDelay & 255, gateTimer: m.gateTimer & 255, firstWave: m.firstWave & 255, name: latin1(m.nameBytes) }; // all 16 bytes, the file limit
       }
       for (let t = 0; t < 4; t++) { song.tables[t].left.set(mem.lt[t]); song.tables[t].right.set(mem.rt[t]); }
       return song;
@@ -581,9 +583,11 @@
           sid2Address: version >= 3 ? addr(b[0x7A]) : 0, sid3Address: version >= 4 ? addr(b[0x7B]) : 0,
           basic: magic === 'RSID' && !!(flags & 2), musPlayer: !!(flags & 1), dataBytes: b.length - dataStart };
   }
+  const TEXT_MAX = 8 * 1024 * 1024; // input cap for Songlengths.md5 and STIL.txt
+  const textInput = (text) => { const s = String(text || ''); if (s.length > TEXT_MAX) fail('file_too_large', String(s.length)); return s; };
   function parseSonglengths(text) {
-      const out = new Map();
-      for (const raw of String(text || '').replace(/\r\n/g, '\n').split('\n')) {
+      const out = new Map(); // a Map: a key such as __proto__ from the file cannot pollute anything
+      for (const raw of textInput(text).replace(/\r\n/g, '\n').split('\n')) {
           const line = raw.trim();
           if (!line || line[0] === ';' || line[0] === '[') continue;
           const m = /^([0-9a-fA-F]{32})=(.*)$/.exec(line);
@@ -598,10 +602,11 @@
       return out;
   }
   function parseStil(text) {
+      const input = textInput(text);
       const out = new Map();
       let key = null, body = [];
-      const flush = () => { if (key) out.set(key, body.join('\n').replace(/\s+$/, '')); key = null; body = []; };
-      for (const line of String(text || '').replace(/\r\n/g, '\n').split('\n')) {
+      const flush = () => { if (key) out.set(key, body.join('\n').trimEnd()); key = null; body = []; };
+      for (const line of input.replace(/\r\n/g, '\n').split('\n')) {
           if (line[0] === '#') continue;
           if (line[0] === '/') { flush(); key = line.trim(); continue; }
           if (!line.trim()) { flush(); continue; }
@@ -701,8 +706,10 @@
 
   function opOrder(song, op) {
       const s = rangeInt(op.subtune, 0, LIMITS.subtunes - 1, 'subtune'), v = rangeInt(op.voice, 0, 2, 'voice');
-      const list = Uint8Array.from(op.list || []);
-      if (list.length > LIMITS.orderEntries) fail('order_too_long', String(list.length));
+      const raw = Array.from(op.list || []);
+      if (raw.length > LIMITS.orderEntries) fail('order_too_long', String(raw.length));
+      for (const x of raw) byte(x, 'order byte'); // Uint8Array.from would wrap 256 to 0
+      const list = Uint8Array.from(raw);
       for (const x of list) if (x === ORDER.LOOP || (x >= LIMITS.patterns && x < ORDER.REPEAT)) fail('bad_value', 'order byte ' + x);
       orderGrammar(list, 'subtune ' + s + ' voice ' + v); // deviation: engine order-list grammar (plan 1 review fixes)
       const restart = Number(op.restart) || 0;
@@ -718,9 +725,11 @@
       const old = song.instruments[slot], next = Object.assign({}, old), inverse = { type: 'instrument', slot };
       for (const k of INSTR_KEYS) if (op[k] !== undefined) { next[k] = byte(op[k], k); inverse[k] = old[k]; }
       if (op.name !== undefined) {
-          const n = clampName(op.name, LIMITS.instrumentNameChars);
+          // New user input is clamped to 15 chars. A restore (the inverse, marked `restore`) writes the stored name
+          // as is, up to 16 bytes (the file limit), so undo does not lose the 16th character of a parsed name.
+          const n = clampName(op.name, op.restore ? LIMITS.instrumentNameBytes : LIMITS.instrumentNameChars);
           if (/[^\x00-\xff]/.test(n)) fail('bad_value', 'name');
-          next.name = n; inverse.name = old.name;
+          next.name = n; inverse.name = old.name; inverse.restore = true;
       }
       song.instruments = song.instruments.slice();
       song.instruments[slot] = next;
@@ -870,12 +879,16 @@
               return { inverse: { type: '_restore', snap }, syncs: RELOAD() };
           }
           case 'names': {
-              const inverse = { type: 'names' };
+              // No syncs (plan 0 3e: names | none) and the goat engine has no name setter, so a live engine keeps the old
+              // title, author and copyright until the next reload. Nothing saves a file from the engine: save and export
+              // use Model.serialize(editor.song); live.saveSong() is not a file-save path.
+              const inverse = { type: 'names' }, next = {};
               for (const k of ['name', 'author', 'copyright']) if (op[k] !== undefined) {
                   const v = clampName(op[k], LIMITS.nameChars);
                   if (/[^\x00-\xff]/.test(v)) fail('bad_value', k);
-                  inverse[k] = song[k]; song[k] = v;
+                  next[k] = v;
               }
+              for (const k of Object.keys(next)) { inverse[k] = song[k]; song[k] = next[k]; } // all keys validated first
               return { inverse, syncs: [] };
           }
           case '_restore': { const prev = restoreAll(song, op.snap); return { inverse: { type: '_restore', snap: prev }, syncs: RELOAD() }; }
@@ -922,17 +935,19 @@
               return r.syncs;
           },
           undo() {
-              const e = undoStack.pop();
+              const e = undoStack[undoStack.length - 1];
               if (!e) return null;
-              const r = run(song, e.inverse);
+              const r = run(song, e.inverse); // may throw: both stacks stay as they were
+              undoStack.pop();
               redoStack.push({ inverse: r.inverse, id: e.id, prev: e.prev });
               current = e.prev;
               return r.syncs;
           },
           redo() {
-              const e = redoStack.pop();
+              const e = redoStack[redoStack.length - 1];
               if (!e) return null;
-              const r = run(song, e.inverse);
+              const r = run(song, e.inverse); // may throw: both stacks stay as they were
+              redoStack.pop();
               undoStack.push({ inverse: r.inverse, id: e.id, prev: e.prev });
               current = e.id;
               return r.syncs;

@@ -679,19 +679,57 @@ function p2aEditor() {
     const b = nm.apply({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 0, note: 0x61 }] }, { type: 'cells', cells: [{ pattern: 0, row: 1, note: 0x62 }] }] });
     assert.equal(b.length, 1); assert.equal(b[0].list.length, 12);
     assert.deepEqual(nm.apply({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 0, note: 0x63 }] }, { type: 'patternRows', pattern: 5, rows: 8 }] }), [{ type: 'reload' }]);
-    assert.throws(() => nm.apply({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 0, note: 0x64 }] }, { type: 'patternRows', pattern: 5, rows: 0 }] }));
+    assert.throws(() => nm.apply({ type: 'batch', ops: [{ type: 'cells', cells: [{ pattern: 0, row: 0, note: 0x64 }] }, { type: 'patternRows', pattern: 5, rows: 0 }] }), (e) => e && e.code === 'pattern_too_long');
     assert.equal(nm.song.patterns[0][0], 0x63, 'failed batch rolled back');
     assert.deepEqual(nm.replace(M.emptySong()), [{ type: 'reload' }]); assert.equal(nm.canUndo(), false); assert.equal(nm.modified, false);
 
     const lim = M.createEditor(M.emptySong(), { historyLimit: 2 });
     for (let i = 0; i < 4; i++) lim.apply({ type: 'cells', cells: [{ pattern: 0, row: i, note: 0x70 }] });
     assert.ok(lim.undo() && lim.undo()); assert.equal(lim.undo(), null);
+
+    // names is atomic: a rejected key leaves every key and the modified flag alone.
+    const na = M.createEditor(M.emptySong());
+    na.song.name = 'Old';
+    p2aExpectCode(() => na.apply({ type: 'names', name: 'New', author: String.fromCodePoint(0x100) }), 'bad_value');
+    assert.equal(na.song.name, 'Old'); assert.equal(na.modified, false);
+
+    // a throwing inverse leaves song and both stacks alone (list [1, 0xE5] has a bare transpose; createEditor does not validate)
+    const bareSong = M.emptySong(); bareSong.subtunes[0][0] = { list: Uint8Array.from([1, 0xE5]), restart: 0 };
+    const ub = M.createEditor(bareSong);
+    ub.apply({ type: 'order', subtune: 0, voice: 0, list: [1], restart: 0 });
+    p2aExpectCode(() => ub.undo(), 'bad_value');
+    assert.equal(ub.canUndo(), true); assert.equal(ub.canRedo(), false); assert.deepEqual(Array.from(ub.song.subtunes[0][0].list), [1]);
+    p2aExpectCode(() => ub.undo(), 'bad_value'); // still the same entry
+
+    // order entries are checked before they are converted to bytes (256 must not wrap to 0)
+    p2aExpectCode(() => M.createEditor(M.emptySong()).apply({ type: 'order', subtune: 0, voice: 0, list: [256], restart: 0 }), 'bad_value');
+    p2aExpectCode(() => M.createEditor(M.emptySong()).apply({ type: 'order', subtune: 0, voice: 0, list: [-1], restart: 0 }), 'bad_value');
+
+    // a parsed 16-character instrument name survives an op and its undo; new input is clamped to 15
+    const longName = M.emptySong(); longName.instruments[1].ad = 0x11; longName.instruments[1].name = 'ABCDEFGHIJKLMNOP';
+    const ln = M.createEditor(M.parse(M.serialize(longName)));
+    assert.equal(ln.song.instruments[1].name.length, 16);
+    ln.apply({ type: 'instrument', slot: 1, name: 'Short' });
+    assert.equal(ln.song.instruments[1].name, 'Short');
+    ln.undo(); assert.equal(ln.song.instruments[1].name, 'ABCDEFGHIJKLMNOP');
+    ln.redo(); assert.equal(ln.song.instruments[1].name, 'Short');
+    ln.apply({ type: 'instrument', slot: 2, name: 'X'.repeat(20) }); assert.equal(ln.song.instruments[2].name.length, 15);
+
+    // STIL and Songlengths: input cap, trimEnd, no prototype pollution
+    const big = 'x'.repeat(8 * 1024 * 1024 + 1);
+    p2aExpectCode(() => M.parseStil(big), 'file_too_large'); p2aExpectCode(() => M.parseSonglengths(big), 'file_too_large');
+    assert.equal(M.parseStil('/a/b.sid\nCOMMENT: hi  \n  \n\n/__proto__\nx\n').get('/a/b.sid'), 'COMMENT: hi');
+    const pol = M.parseSonglengths('00000000000000000000000000000000=0:10\n');
+    assert.deepEqual(pol.get('00000000000000000000000000000000'), [10000]); assert.equal(({}).x, undefined);
+    assert.ok(M.parseStil('/__proto__\nfoo\n') instanceof Map); assert.equal(({}).foo, undefined);
 }
 
 const P2A_ABI_FILE = 'ui/js/desktop/apps/synth-studio-sid-abi.js';
-const p2aAbi = () => (fs.existsSync(P2A_ABI_FILE) ? loadUmd(P2A_ABI_FILE) : null);
-const p2aWasm = (name) => { const f = 'ui/js/vendor/sid/' + name + '.wasm'; return fs.existsSync(f) ? new Uint8Array(fs.readFileSync(f)) : null; };
-const p2aSkip = (what) => console.log('synth-studio-sid: skip ' + what);
+const p2aAbi = () => { if (!fs.existsSync(P2A_ABI_FILE)) throw new Error('missing ' + P2A_ABI_FILE); return loadUmd(P2A_ABI_FILE); };
+const p2aWasm = (name) => { const f = 'ui/js/vendor/sid/' + name + '.wasm'; if (!fs.existsSync(f)) throw new Error('missing ' + f); return new Uint8Array(fs.readFileSync(f)); };
+// Only the optional GoatTracker examples cache may be skipped; the vendored engines and the ABI are in the repo.
+let p2aSkipped = 0;
+const p2aSkip = (what) => { p2aSkipped++; console.log('synth-studio-sid: skip ' + what); };
 
 // A non-silent song: instrument 1 = sawtooth, C-4 on voice 1 at row 0.
 function p2aToneSong(M) {
@@ -704,7 +742,6 @@ function p2aToneSong(M) {
 
 function p2aOracle() {
     const M = p2aM(), A = p2aAbi(), goat = p2aWasm('goat');
-    if (!A || !goat) { p2aSkip('engine oracle (goat.wasm or synth-studio-sid-abi.js missing; plan 1)'); return; }
     const mod = new WebAssembly.Module(goat);
     const fresh = () => { const eng = A.instantiateSync(mod); return { eng, h: eng.create(44100) }; };
     const fixtures = { empty: M.serialize(M.emptySong()), edge: M.serialize(p2aEdgeSong(M)), tone: M.serialize(p2aToneSong(M)),
@@ -741,6 +778,8 @@ function p2aOracle() {
     ];
     for (const op of ops) {
         applySyncs(ed.apply(op));
+        // names returns no syncs and the goat engine has no name setter, so the engine keeps the old title until a reload;
+        // files are written from Model.serialize(editor.song), never from the engine. The reload makes the oracle comparable.
         if (op.type === 'names') eng.loadSong(h, M.serialize(ed.song));
         assert.deepEqual(Array.from(eng.saveSong(h)), Array.from(M.serialize(ed.song)), 'sync oracle ' + op.type);
     }
@@ -759,7 +798,7 @@ function p2aOracle() {
         e2.destroy(h2);
         // the engine grammar and validate agree on a bare transpose at the list end
         const bare = M.emptySong(); bare.subtunes[0][0] = { list: Uint8Array.from([1, 0xE5]), restart: 0 };
-        assert.throws(() => M.validate(bare));
+        assert.throws(() => M.validate(bare), (e) => e && e.code === 'bad_value');
         const { eng: e3, h: h3 } = fresh();
         assert.throws(() => e3.loadSong(h3, M.serialize(bare)), 'engine rejects a bare transpose at the list end');
         e3.destroy(h3);
@@ -785,7 +824,6 @@ function p2aWorkerScope(A) {
 
 function p2aWorker() {
     const M = p2aM(), A = p2aAbi(), goat = p2aWasm('goat'), gx = p2aWasm('goatexport'), sp = p2aWasm('sidplay');
-    if (!A) { p2aSkip('worker (synth-studio-sid-abi.js missing; plan 1)'); return; }
     const { self, send } = p2aWorkerScope(A);
     assert.equal(self.SynthStudioSidWorker.RATE, 44100);
     assert.equal(send({ type: 'render', id: 1, engine: 'goat', bytes: new Uint8Array(4), lengthMs: 10 })[0].code, 20, 'before init');
@@ -794,7 +832,6 @@ function p2aWorker() {
     assert.equal(send({ type: 'export', id: 3, bytes: new Uint8Array(4), format: 'sid' })[0].code, 10, 'goatexport never sent');
     const bad = send({ type: 'engine', engine: 'goat', bytes: new Uint8Array([0, 97, 115, 109]) })[0];
     assert.deepEqual([bad.type, bad.id, bad.code, bad.engine], ['failed', null, 10, 'goat']);
-    if (!goat) { p2aSkip('worker goat checks (goat.wasm missing)'); return; }
     assert.deepEqual(send({ type: 'engine', engine: 'goat', bytes: goat })[0], { type: 'engineReady', engine: 'goat' });
     const tone = M.serialize(p2aToneSong(M));
     const r1 = send({ type: 'render', id: 4, engine: 'goat', bytes: tone, subtune: 0, lengthMs: 500 })[0];
@@ -813,7 +850,6 @@ function p2aWorker() {
     const len1 = send({ type: 'songLength', id: 9, bytes: tone, subtune: 0, ctl: A.goatCtl(M.DEFAULT_SETTINGS) })[0];
     assert.equal(len1.type, 'songLength'); assert.ok(len1.ms > 0 && len1.ms <= 900000);
     assert.equal(send({ type: 'songLength', id: 10, bytes: tone, subtune: 0, ctl: [] })[0].ms, len1.ms);
-    if (!gx) { p2aSkip('worker export (goatexport.wasm missing)'); return; }
     assert.equal(send({ type: 'engine', engine: 'goatexport', bytes: gx })[0].type, 'engineReady');
     const ex = send({ type: 'export', id: 11, bytes: tone, format: 'sid', ctl: A.goatCtl(M.DEFAULT_SETTINGS), playerAddr: 0x1000, zeroPage: 0xFC, playerOptions: 0 })[0];
     assert.equal(ex.type, 'exported');
@@ -821,7 +857,6 @@ function p2aWorker() {
     assert.equal(String.fromCharCode(...sid.subarray(0, 4)), 'PSID');
     const exBad = send({ type: 'export', id: 12, bytes: new Uint8Array(40), format: 'sid', ctl: [] })[0];
     assert.deepEqual([exBad.type, exBad.code, exBad.engineCode], ['failed', 31, -7]); assert.equal(typeof exBad.message, 'string');
-    if (!sp) { p2aSkip('worker sidplay checks (sidplay.wasm missing)'); return; }
     assert.equal(send({ type: 'engine', engine: 'sidplay', bytes: sp, roms: null })[0].type, 'engineReady');
     const info = send({ type: 'info', id: 13, engine: 'sidplay', bytes: sid, name: 'song.sid' })[0];
     assert.equal(info.type, 'info'); assert.ok(info.info.subtunes >= 1); assert.match(String(info.info.md5), /^[0-9a-f]{32}$/);
@@ -837,8 +872,8 @@ function p2aFakeEngine(name, calls, fullEnd) {
     const log = (...a) => calls.push(a.join(' '));
     return { name,
         create: () => 1, destroy: () => log('destroy'), setRoms: () => log('roms'),
-        load: () => { log('load'); pos = 0; ended = false; playing = false; },
-        loadSong: () => { log('loadSong'); pos = 0; ended = false; playing = false; },
+        load: () => { if (calls.failLoad) throw calls.failLoad; log('load'); pos = 0; ended = false; playing = false; },
+        loadSong: () => { if (calls.failLoad) throw calls.failLoad; log('loadSong'); pos = 0; ended = false; playing = false; },
         selectSubtune: (h, n) => { log('select', n); sub = n; pos = 0; ended = false; if (name === 'goat') playing = false; },
         setPlaying: (h, on) => { log('playing', on ? 1 : 0); playing = !!on; },
         playSong: (h, s, o, r) => { log('playSong', s, o, r); sub = s; playing = true; pos = 0; ended = false; },
@@ -852,7 +887,7 @@ function p2aFakeEngine(name, calls, fullEnd) {
         setInstrument: (h, s, rec) => log('instr', s, rec.length), setTable: (h, ...a) => log('table', a.join(',')),
         jam: (h, v, n, i) => log('jam', v, n, i), release: (h, v) => log('release', v),
         saveSong: () => Uint8Array.of(1, 2, 3), regs: () => new Uint8Array(96),
-        state: () => ({ playing: playing ? 1 : 0, subtune: sub, filterPos: 0, tempo: 6, voices: [0, 1, 2].map(() => ({ order: 0, pattern: 0, row: 0, wavePos: 0, pulsePos: 0, instr: 0 })) }),
+        state: () => (calls.stateReads++, { playing: playing ? 1 : 0, subtune: sub, filterPos: 0, tempo: 6, voices: [0, 1, 2].map(() => ({ order: 0, pattern: 0, row: 0, wavePos: 0, pulsePos: 0, instr: 0 })) }),
         info: (h, k) => (k === 2 ? 1 : k === 3 ? sub : k === 4 ? 1 : k === 16 ? pos : null) };
 }
 
@@ -875,7 +910,6 @@ function p2aWorkletRig(A, engineName, fullEnd) {
 
 function p2aWorklet() {
     const A = p2aAbi();
-    if (!A) { p2aSkip('worklet (synth-studio-sid-abi.js missing; plan 1)'); return; }
     const sp = p2aWorkletRig(A, 'sidplay');
     assert.equal(sp.send({ type: 'play' })[0].code, 20, 'before init');
     assert.deepEqual(sp.send({ type: 'init', bytes: new Uint8Array(1), engine: 'sidplay', roms: null })[0], { type: 'ready', engine: 'sidplay', abi: 1 });
@@ -899,6 +933,22 @@ function p2aWorklet() {
     sp.send({ type: 'stop' });
     assert.ok(sp.calls.includes('playing 0'));
 
+    // After a failed load edits answer error 20; a good load clears it. Before the first load they stay silent.
+    const lf = p2aWorkletRig(A, 'goat');
+    lf.send({ type: 'init', bytes: new Uint8Array(1), engine: 'goat' });
+    assert.deepEqual(lf.send({ type: 'cells', list: Uint8Array.of(0, 0, 0x90, 1, 0, 0) }), [], 'edit before the first load is dropped silently');
+    lf.calls.failLoad = new A.SdError(A.ERR.ARG, 'bad song');
+    const bad = lf.send({ type: 'load', id: 7, bytes: new Uint8Array(8) })[0];
+    assert.deepEqual([bad.type, bad.ok, bad.code], ['loaded', false, 30]);
+    for (const type of ['cells', 'order', 'tables', 'instrument', 'play', 'noteOn']) {
+        const r = lf.send({ type, id: 5, list: Uint8Array.of(0, 0, 0, 0), record: new Uint8Array(4), key: 'k' });
+        assert.deepEqual([r.length, r[0] && r[0].type, r[0] && r[0].code, r[0] && r[0].op], [1, 'error', 20, type], 'after a failed load: ' + type);
+    }
+    assert.ok(!lf.calls.some((c) => c.startsWith('cell ')), 'the dropped edit never reaches the engine');
+    lf.calls.failLoad = null;
+    assert.equal(lf.send({ type: 'load', id: 8, bytes: new Uint8Array(8) })[0].ok, true);
+    assert.ok(!lf.send({ type: 'cells', list: Uint8Array.of(0, 0, 0x90, 1, 0, 0) }).some((m) => m.type === 'error'), 'a good load clears the flag');
+
     // Plan 1 engines return the full frame count at a natural end and only flag isEnded(); that must still end or loop.
     const fe = p2aWorkletRig(A, 'sidplay', true);
     fe.send({ type: 'init', bytes: new Uint8Array(1), engine: 'sidplay', roms: null });
@@ -911,6 +961,7 @@ function p2aWorklet() {
     assert.ok(fe.calls.filter((c) => c === 'select 1').length >= 1, 'full-frame end re-selects gaplessly');
 
     const gt = p2aWorkletRig(A, 'goat');
+    gt.calls.stateReads = 0;
     gt.send({ type: 'init', bytes: new Uint8Array(1), engine: 'goat' });
     assert.deepEqual(gt.send({ type: 'noteOn', key: 'kb:KeyZ', voice: 0, note: 0x90, instr: 1 }), [], 'jam before load ignored');
     gt.send({ type: 'load', id: 2, bytes: new Uint8Array(8), subtune: 1, position: { order: 3, row: 4 }, play: true });
@@ -927,20 +978,26 @@ function p2aWorklet() {
     gt.send({ type: 'noteOff', key: 'midi:60' }); assert.ok(gt.calls.includes('release 0'));
     gt.calls.length = 0; gt.pump(Math.ceil(44100 * 3 / 128) + 20);
     const renders = gt.calls.filter((c) => c.startsWith('render')).length;
+    assert.ok(gt.calls.stateReads < renders * 0.6, 'goat state is read about every second chunk, not every chunk: ' + gt.calls.stateReads + '/' + renders);
     assert.ok(renders >= 258 && renders <= 262, 'about 3 s tail then silence: ' + renders);
     const saved = gt.send({ type: 'save', id: 9 })[0];
     assert.deepEqual([saved.type, saved.id, Array.from(new Uint8Array(saved.bytes))], ['saved', 9, [1, 2, 3]]);
     const snap = gt.send({ type: 'playSong', subtune: 0, order: 0, row: 0 })[0];
     assert.deepEqual([snap.type, snap.playing, snap.clock, snap.sids, snap.regs.length, snap.goat.tempo], ['snap', true, 1, 1, 96, 6]);
+    {
+        const orig = Float32Array.prototype.subarray; let views = 0;
+        Float32Array.prototype.subarray = function (...a) { views++; return orig.apply(this, a); };
+        try { gt.pump(40); } finally { Float32Array.prototype.subarray = orig; }
+        assert.equal(views, 0, 'process() creates no typed-array views');
+    }
     gt.send({ type: 'close' }); assert.ok(gt.calls.includes('destroy'));
 }
 
 async function p2aHost() {
     const M = p2aM(), A = p2aAbi();
-    if (!A) { p2aSkip('host (synth-studio-sid-abi.js missing; plan 1)'); return; }
     const fetched = [], posted = [];
     let node = null;
-    const files = { '/js/vendor/sid/goat.wasm': p2aWasm('goat') || new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]) };
+    const files = { '/js/vendor/sid/goat.wasm': p2aWasm('goat') };
     class FakeNode { constructor(ctx, name, opts) { assert.equal(name, 'aurago-sid'); assert.deepEqual(opts.outputChannelCount, [2]); node = this;
         this.port = { postMessage: (m) => posted.push(m), onmessage: null }; } connect() {} disconnect() {} }
     const audioParam = { value: 1 };
@@ -948,8 +1005,10 @@ async function p2aHost() {
         destination: {}, audioWorklet: { addModule: async (u) => { fetched.push('module ' + u); } },
         createBuffer: (ch, len, rate) => { const d = [new Float32Array(len), new Float32Array(len)]; return { length: len, sampleRate: rate, getChannelData: (i) => d[i] }; } };
     const wposted = [];
-    class FakeWorker { constructor(u) { this.url = u; }
+    const workers = []; let hold = false; // hold: a render request is never answered
+    class FakeWorker { constructor(u) { this.url = u; workers.push(this); }
         postMessage(m) { wposted.push(m); setImmediate(() => { const r = (d) => this.onmessage && this.onmessage({ data: d });
+            if (hold && m.type === 'render') return;
             if (m.type === 'init') r({ type: 'ready' }); else if (m.type === 'engine') r({ type: 'engineReady', engine: m.engine });
             else if (m.type === 'render') r({ type: 'rendered', id: m.id, wav: new ArrayBuffer(44), frames: 0, rate: 44100, info: {} }); }); }
         terminate() {} }
@@ -966,7 +1025,6 @@ async function p2aHost() {
         assert.equal(H.versioned('/a.js'), '/a.js?v=t');
         assert.equal(await H.hvscIndex(), null); assert.deepEqual(await H.demos(), [{ id: 'jingle' }]);
         assert.deepEqual(Array.from(await H.fetchBytes('/js/vendor/sid/goat.wasm')).slice(0, 4), [0, 97, 115, 109]);
-        if (!p2aWasm('goat')) { p2aSkip('host live engine (goat.wasm missing)'); return; }
         const errors = [];
         const live = H.live(ctx, { engine: 'goat', onError: (c) => errors.push(c) });
         const loadP = live.load(M.serialize(M.emptySong()), { play: false, subtune: 0 });
@@ -1004,7 +1062,41 @@ async function p2aHost() {
         posted.length = 0;
         await assert.rejects(live.load(p2aBytes('GTS4', [1, 2, 3]), { play: false }), (e) => e && e.name === 'SidModelError');
         assert.equal(posted.length, 0, 'nothing is posted for a rejected song');
-        live.close(); await assert.rejects(live.info());
+
+        // a rejected load must not leave playing set: a later reload would auto-play
+        posted.length = 0;
+        const badLoad = live.load(M.serialize(M.emptySong()), { play: true });
+        node.port.onmessage({ data: { type: 'loaded', id: posted[0].id, ok: false, code: 30, engineCode: -3, message: 'bad' } });
+        await assert.rejects(badLoad, (e) => e.code === 30 && e.engineCode === -3 && e.op === 'load');
+        posted.length = 0;
+        const reload2 = live.applySync({ type: 'reload' }, ed);
+        assert.equal(posted[0].play, false, 'reload after a rejected load does not auto-play');
+        node.port.onmessage({ data: { type: 'loaded', id: posted[0].id, ok: true, info: {} } });
+        await reload2;
+
+        // the goat multiplier reaches Model.parse: from options.ctl, then from the last ctl list given to the engine
+        const gts1 = p2aGts1(), by = (m) => Array.from(M.serialize(m === undefined ? M.parse(gts1) : M.parse(gts1, { multiplier: m })));
+        assert.notDeepEqual(by(3), by(), 'the fixture depends on the multiplier');
+        posted.length = 0;
+        const mp = live.load(gts1, { play: false, ctl: [[9, 3]] });
+        assert.deepEqual(Array.from(new Uint8Array(posted[0].bytes)), by(3));
+        node.port.onmessage({ data: { type: 'loaded', id: posted[0].id, ok: true, info: {} } }); await mp;
+        live.setCtls([[9, 2]]); posted.length = 0;
+        const mp2 = live.load(gts1, { play: false });
+        assert.deepEqual(Array.from(new Uint8Array(posted[0].bytes)), by(2), 'the remembered multiplier is used');
+        node.port.onmessage({ data: { type: 'loaded', id: posted[0].id, ok: true, info: {} } }); await mp2;
+
+        live.close();
+        await assert.rejects(live.info(), (e) => e.code === 20 && e.engineCode === 0 && e.op === 'info');
+
+        // a crash rejects pending requests with code 21
+        const live2 = H.live(ctx, { engine: 'goat', onCrash: () => {} });
+        await new Promise((r) => setTimeout(r, 50));
+        node.port.onmessage({ data: { type: 'ready', engine: 'goat', abi: 1 } });
+        const pend = live2.info();
+        node.port.onmessage({ data: { type: 'crash', message: 'trap' } });
+        await assert.rejects(pend, (e) => e.code === 21 && e.engineCode === 0 && e.op === 'crash');
+        live2.close();
 
         const rend = H.renderer();
         await rend.render({ engine: 'goat', bytes: p2aGts1(), lengthMs: 100 });
@@ -1014,6 +1106,21 @@ async function p2aHost() {
         await assert.rejects(rend.render({ engine: 'goat', bytes: p2aBytes('GTS3', [9]), lengthMs: 100 }), (e) => e && e.name === 'SidModelError');
         await assert.rejects(rend.songLength({ bytes: p2aBytes('GTS5', [9]), subtune: 0, settings: {} }), (e) => e && e.name === 'SidModelError');
         assert.deepEqual(wposted.filter((m) => m.type !== 'engine'), [], 'nothing is posted for a rejected song');
+        // teardown errors carry code, engineCode and op (worker error and onmessageerror 21; closed 20)
+        const goatReq = { engine: 'goat', bytes: M.serialize(M.emptySong()), lengthMs: 100 };
+        const shaped = (code, op) => (e) => e && e.code === code && e.engineCode === 0 && e.op === op;
+        hold = true;
+        const t1 = rend.render(goatReq); await new Promise((r) => setTimeout(r, 30));
+        workers[workers.length - 1].onerror({ message: 'boom' });
+        await assert.rejects(t1, shaped(21, 'worker'));
+        const t2 = rend.render(goatReq); await new Promise((r) => setTimeout(r, 30));
+        assert.equal(typeof workers[workers.length - 1].onmessageerror, 'function', 'onmessageerror is set');
+        workers[workers.length - 1].onmessageerror({});
+        await assert.rejects(t2, shaped(21, 'worker'));
+        const t3 = rend.render(goatReq); await new Promise((r) => setTimeout(r, 30));
+        rend.close();
+        await assert.rejects(t3, shaped(20, 'close'));
+        hold = false;
         rend.close();
 
         const wav = new Uint8Array(44 + 8); const dv = new DataView(wav.buffer);
@@ -1028,13 +1135,15 @@ async function p2aHost() {
 function p2aFakeIdb() {
     const stores = new Map();
     const req = (fn) => { const r = {}; setImmediate(() => { r.result = fn(); if (r.onsuccess) r.onsuccess(); }); return r; };
-    return { open: () => { const r = {}; setImmediate(() => {
-        r.result = { objectStoreNames: { contains: (n) => stores.has(n) }, createObjectStore: (n) => stores.set(n, new Map()),
+    const dbs = [];
+    return { dbs, open: () => { const r = {}; setImmediate(() => {
+        r.result = { close() { this.closed = true; }, objectStoreNames: { contains: (n) => stores.has(n) }, createObjectStore: (n) => stores.set(n, new Map()),
             transaction: (n) => { const s = stores.get(n); const tx = {}; const store = {
                 put: (v, k) => req(() => { s.set(k, v); setImmediate(() => tx.oncomplete && tx.oncomplete()); }),
                 get: (k) => { const r2 = { result: s.get(k) }; setImmediate(() => tx.oncomplete && tx.oncomplete()); return r2; },
                 delete: (k) => { s.delete(k); setImmediate(() => tx.oncomplete && tx.oncomplete()); return { result: undefined }; } };
                 tx.objectStore = () => store; return tx; } };
+        dbs.push(r.result);
         if (r.onupgradeneeded) r.onupgradeneeded(); if (r.onsuccess) r.onsuccess(); }); return r; } };
 }
 
@@ -1065,6 +1174,8 @@ async function p2aFiles() {
         assert.equal(typeof files.siblings, 'undefined', 'only the six reused methods');
 
         assert.equal(await files.drafts.save('w1', { bytes: new Uint8Array(1048577), name: 'big', settings: {} }), false);
+        assert.equal(await files.drafts.save('w1', { bytes: new ArrayBuffer(2 * 1048576), name: 'big', settings: {} }), false, 'a 2 MiB ArrayBuffer is too big');
+        assert.equal(await files.drafts.save('w1', { bytes: Uint8Array.of(9, 8).buffer, name: 'ab', settings: {} }), true, 'a small ArrayBuffer is stored');
         assert.equal(await files.drafts.save('w1', { bytes: Uint8Array.of(9, 8), name: 'song.sng', settings: { model: 2 } }), true);
         const d = await files.drafts.load('w1');
         assert.deepEqual([Array.from(d.bytes), d.name, d.settings.model, typeof d.savedAt], [[9, 8], 'song.sng', 2, 'number']);
@@ -1083,6 +1194,26 @@ async function p2aFiles() {
         listeners.dragover({ dataTransfer: { types: ['Files'] }, preventDefault() {} });
         assert.equal(ds.sdDrop, '1');
         off(); assert.equal(ds.sdDrop, undefined);
+
+        // onDrop adds one abort listener to the caller's signal and off() removes that same listener
+        const sig = { added: [], removed: [], addEventListener(t, fn) { this.added.push([t, fn]); }, removeEventListener(t, fn) { this.removed.push([t, fn]); } };
+        const files2 = F.create({ ctx, signal: sig });
+        files2.onDrop({ dataset: {}, addEventListener() {}, contains: () => false }, () => {})();
+        assert.equal(sig.added.length, 1); assert.deepEqual(sig.removed, sig.added);
+
+        // IndexedDB: onversionchange closes the handle and forgets it; a late open after onblocked is closed
+        const idb = globalThis.indexedDB;
+        assert.equal(typeof idb.dbs[0].onversionchange, 'function');
+        idb.dbs[0].onversionchange(); assert.equal(idb.dbs[0].closed, true);
+        const before = idb.dbs.length;
+        assert.equal(await files.drafts.save('w2', { bytes: Uint8Array.of(1), name: 'n', settings: {} }), true);
+        assert.equal(idb.dbs.length, before + 1, 'a later open reopens the database');
+        idb.dbs[idb.dbs.length - 1].onversionchange();
+        let late = null;
+        globalThis.indexedDB = { open: () => { const r = {}; setImmediate(() => { r.onblocked(); setImmediate(() => { late = { close() { this.closed = true; } }; r.result = late; r.onsuccess(); }); }); return r; } };
+        assert.equal(await files.drafts.load('x'), null);
+        await new Promise((r) => setTimeout(r, 20));
+        assert.equal(late && late.closed, true, 'a handle that arrives after onblocked is closed');
     } finally {
         for (const k of Object.keys(g)) { if (saved[k]) Object.defineProperty(globalThis, k, saved[k]); else delete globalThis[k]; }
     }
@@ -1104,6 +1235,7 @@ async function p2aRuntime() {
 async function main() {
     await p1Engines();
     await p2aRuntime();
+    if (p2aSkipped) console.log('synth-studio-sid: ' + p2aSkipped + ' section(s) skipped');
     console.log('synth-studio-sid: all checks passed');
 }
 
