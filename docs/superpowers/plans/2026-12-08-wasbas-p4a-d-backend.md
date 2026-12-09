@@ -7150,21 +7150,43 @@ Expected:
 
 ### Task D6: Generic instances, prelude intrinsics, `$eq_<T>` and `$hash_str`
 
-**What this task does.** D6 lowers generic instances (Part 0 P4a-9, §8.2 "Generic instances are ordinary classes and procs") and the prelude intrinsics `__Equals`, `__Hash` and `__Raise` (§7.3). It adds the generated functions `$eq_<T>` and `$hash_str` (change request 6). It also adds the twelve `gen_` programs that exercise the §7.2 prelude API: List, Map, Set, Queue, Stack, Vec2 and Vec3. D6 needs Part C's generics and intrinsics tasks (C3, C4), so it runs in batch 4 after D5.
+**What this task does.** D6 lowers three things:
+- generic instances (Part 0 P4a-9, and §8.2's "Generic instances are ordinary classes and procs");
+- the prelude intrinsics `__Equals`, `__Hash` and `__Raise` (§7.3);
+- the generated functions `$eq_<T>` and `$hash_str` (change request 6).
 
-**Records used** (change request 7 and Part B):
-- **Generic instances.**
-  - A class instance is an ordinary `ClassType` in `Program.Classes`, with `TypeArgs` set. Its `ClassInfo.Decl` is that instance's clone of the template `ClassDecl` (`ast.Clone` keeps spans).
-  - A procedure instance is an ordinary `Proc` in `Program.Procs`, and its `Body` holds cloned statements.
-  - A template has no `ClassDecls` entry and no `Proc`. Its `ClassDecl` stays in `Main.Body` like every class declaration.
-  - The Shared members of an instance are in `Program.Shared` and in that instance's `ClassInfo.Shared`.
-- **Intrinsic calls.** `Info.Calls[n] = Call{Kind: CallIntrinsic, Args, Result}`, where `n` is one of two nodes:
+It also adds the twelve `gen_` programs, which exercise the §7.2 prelude API: List, Map, Set, Queue, Stack, Vec2 and Vec3. D6 needs Part C's generics and intrinsics tasks (C3, C4), so it runs in batch 4 after D5.
+
+**Records used** (change request 7, Part B, and Part C change requests 2, 10 and 11). Part C's D6 record check in C-03.md confirms each of them.
+- **Generic instances:**
+  - A class instance is an ordinary `ClassType` in `Program.Classes` and `Program.ClassInfo`. `TypeArgs` is set, and the name is like `List(Of Integer)`.
+  - Its `ClassInfo.Decl` is the instance's clone of the template `ClassDecl`. `ast.Clone` keeps the spans.
+  - Its member procedures are in `Program.Procs`.
+  - A procedure instance is a `RoleModule` Proc named like `Pick(Of Integer)`, also in `Program.Procs`. Its `Body` holds cloned statements, which no file reaches.
+- **Templates:**
+  - A template has no `ClassDecls` entry and no `Proc`.
+  - A user template's `ClassDecl` stays in `Main.Body`. Prelude template `ClassDecl`s are left out of it.
+  - D2's `classDecl` returns early when it finds no entry, so a template lowers to nothing.
+- **Shared members of generic classes (Part C change request 10):**
+  - A Shared initializer in a generic class is WB4001, so no instance's `ClassInfo.Shared` has an entry.
+  - A Shared field without an initializer has one symbol per instance in `Program.Shared`. It starts at its zero value.
+  - D2's `declareShared` already gives each of these symbols a global.
+- **Generic call forms (Part C change request 11):**
+  - Every generic procedure call has an argument list. It is an ordinary `CallUser` whose `Proc` is the instance.
+  - There are no generic methods.
+  - A class template is always named with `(Of …)`.
+- **Intrinsic calls:** `Info.Calls[n] = Call{Kind: CallIntrinsic, Args, Result}`. The node `n` is one of these:
   - a `CallExpr` whose `Fun` is the identifier `__Equals`, `__Hash` or `__Raise` (case-insensitive);
   - a `CallStmt` with that `Name`.
 
-  Args are in parameter order. Both `__Equals` arguments have the instance's type T, `__Hash`'s argument has type T, and `__Raise`'s argument is Integer.
-- **`Operator =` of a TYPE.** `types.Operators(st, "=", false)` and `Program.Members[m].Proc`.
-- **Prelude files** (C1). They are in `Result.Files` after the entry file. So a prelude statement's file index is its IR file index, and `Files[0]` stays the entry file.
+  The arguments are in parameter order:
+  - `__Equals`: both arguments have the first one's type, which is `T` in the prelude;
+  - `__Hash`: one argument of type `T`;
+  - `__Raise`: one Integer.
+- **`Operator =` of a TYPE:** found through `types.Operators(st, "=", false)` and `Program.Members[m].Proc`. Vec2 and Vec3 declare one in C1's `vec.bas`.
+- **Prelude files:**
+  - They follow the user files in `Result.Files`, so `Files[0]` stays the entry file and a prelude statement's file index is its IR file index.
+  - `sema.CheckSource` runs the prelude scan.
 
 **Design:**
 - **Generic instances need almost no new code.**
@@ -7172,77 +7194,80 @@ Expected:
   - `declareClasses` already makes a class type for every `ClassType`.
   - D5's `declareLambdas` already skips template lambdas and orders cloned lambdas by IR name.
   - Instance names such as `C_Box(Of Integer)` and `@collections.List(Of Integer).Add` contain spaces and brackets. They appear only in the IR printer, the name section and the debug map, which accept any text.
-  - Templates are never lowered. The file walk still numbers template statements, but these ids are never marked.
-- **Statement ids for clones (`numberClones`).** A clone is in no file, so `assignStmtIDs` never reached it. Without ids, a runtime error inside an instance would report a stale line.
-  - `assignStmtIDs` now takes any root node. It skips nodes that already have an id (`numbered`).
-  - After the files, `numberClones` walks two things:
-    - each `ClassInfo.Decl`, in `Program.Classes` order: member bodies, field initializers and lambdas;
-    - each `Proc.Body`, in `Program.Procs` order: generic procedure instances.
-  - A fallback numbers any `FieldInit.Init` that is still without an id.
+  - Templates are never lowered. The file walk still numbers their statements, but those ids are never marked.
+- **Shared fields of generic classes.** They need nothing from D6. Each instance's Shared field is its own zero-initialized global (D2), and C change request 10 rules out initializers. `classDecl` keeps D2's early return for templates.
+- **Statement ids for clones (`numberClones`).** A clone is in no file, so `assignStmtIDs` never reached it. Without ids, a runtime error inside an instance would report a stale statement. That includes the `__Raise` of a prelude collection, which is itself an instance.
+  - `assignStmtIDs` now takes any root node and skips nodes that already have an id (`numbered`).
+  - After the files, `numberClones` walks each `ClassInfo.Decl` in `Program.Classes` order. That covers member bodies, field initializers (the init procedure of an instance) and lambdas.
+  - It then walks each `Proc.Body` in `Program.Procs` order, which covers the generic procedure instances.
   - Every file node already has its id. So a program without generics gets no new id, and the file ids stay dense and in source order.
-- **Shared initializers of generic classes.** A template's `ClassDecl` has no `ClassDecls` entry. `classDecl` runs the Shared initializers of the template's instances where the template stands in Main, in `Program.Classes` order. `instancesOf` finds them by the template's span. Classes that have an entry emit exactly what they emitted before.
-- **Recognising intrinsic calls.** The `Call` record has no name. On first use, `intrinsicName` indexes every `CallIntrinsic` in `Info.Calls` by the callee identifier of its node. `call` hands `CallIntrinsic` to `preludeIntrinsic`, a new name, because `fs.intrinsic` is already the builtin intrinsic lowering.
+- **Recognising intrinsic calls.** The `Call` record holds no name. On first use, `intrinsicName` indexes every `CallIntrinsic` of `Info.Calls` by the callee identifier of its node. `call` hands `CallIntrinsic` to `preludeIntrinsic`. That is a new name: `fs.intrinsic` is the existing lowering of builtin intrinsics.
 - **`__Equals(a, b)`** returns a Boolean (-1/0):
-  - numbers, Boolean and String: `fs.compare` with `=`;
-  - enums: `i32.eq` on the values;
-  - class, interface and function values: `ref.eq`, like `Is`. Arrays also compare by reference, matching §7.3's "dynamic arrays by reference";
-  - a TYPE: its own `Operator =(a As T, b As T) As Boolean` when it declares one. That operator is user code, so it is called through `callFunc` and may raise. Otherwise `$eq_<T>`.
-- **`$eq_<T>(a, b)`** is a `FuncGen` that compares field by field:
+  - numbers, Boolean and String compare through `fs.compare` with `=`;
+  - enums compare their values with `i32.eq`;
+  - class, interface and function values compare with `ref.eq`, like `Is`. Arrays compare by reference too, matching §7.3's "dynamic arrays by reference";
+  - a TYPE uses its own `Operator =(a As T, b As T) As Boolean` when it declares one. That operator is user code, so it goes through `callFunc` and may raise. Otherwise a TYPE uses `$eq_<T>`.
+- **`$eq_<T>(a, b)`** is a `FuncGen`. It compares the fields one by one:
   - a fixed-array field (`Field.Dims`) element by element;
   - a dynamic-array field by reference;
-  - a nested TYPE through its own `$eq_`, recursively and never through a user operator. That is how D reads §7.3's "nested TYPEs recursively", and it keeps `$eq_` free of user code.
+  - a nested TYPE through its own `$eq_`, recursively, never through a user operator. That is how D reads §7.3's "nested TYPEs recursively", and it keeps `$eq_` free of user code.
 
-  The first unequal field returns 0. `$eq_` never raises, so it is called with `genCall` and not `callFunc`, and Part E attaches no unwind check.
+  The first unequal field returns 0. `$eq_<T>` never raises, so it is called through `genCall` rather than `callFunc`, and Part E attaches no unwind check.
 - **`__Hash(x)`** returns an Integer:
-  - Integer, Boolean and enums: the value itself;
-  - Long: low half xor high half (`wrap`, `shr_u 32`, `xor`);
-  - Single and Double: their bits (`OpBits`), folded like a Long for Double. `-0` is first mapped to `+0` by a `select`, because `=` treats the two as equal and a Map must find either.
-  - String: `$hash_str`.
-- **`$hash_str(s)`** is a `FuncGen`: FNV-1a over the UTF-16 units (`data.len` and `data.get` on `$str`).
+  - Integer, Boolean and enums hash to the value itself.
+  - Long folds its halves: the low half xor the high half (`wrap`, `shr_u 32`, `xor`).
+  - Single and Double hash their bits (`OpBits`), and Double is then folded like a Long. A `select` first maps `-0` to `+0`, because `=` treats the two as equal and a Map must find either.
+  - String goes through `$hash_str`.
+- **`$hash_str(s)`** is a `FuncGen` that computes FNV-1a over the UTF-16 units, read with `data.len` and `data.get` on `$str`.
   - It starts at 2166136261 (stored as the i32 -2128831035).
-  - For each unit, `h = (h xor unit) * 16777619`, in wrapping i32 arithmetic.
+  - For each unit it computes `h = (h xor unit) * 16777619` in wrapping i32 arithmetic.
 
   It is pure IR, so every engine gives the same value. It never raises.
-- **`__Raise(n)`** is `fs.raise(n)` at the current statement. That is the prelude statement that calls it, so Part E's hook turns it into a catchable RuntimeError.
+- **`__Raise(n)`** is `fs.raise(n)` at the current statement, which is the prelude statement that calls it. Part E's hook turns it into a catchable RuntimeError.
 - **Unchanged for old programs.** Without generics and the prelude:
   - `numberClones` adds no id;
-  - `classDecl` emits the same code for classes with an entry;
-  - `CallIntrinsic` never occurs, so `intr` stays nil.
+  - `CallIntrinsic` never occurs;
+  - `intr` stays nil.
 
   P3 programs and the D2–D5 programs give byte-identical IR.
 
 **Files:**
-- Create: `internal/wasbas/lower/intrinsics.go` (clone numbering, generic Shared initializers, intrinsics, `$eq_<T>`, `$hash_str`).
+- Create: `internal/wasbas/lower/intrinsics.go` (clone numbering, intrinsics, `$eq_<T>`, `$hash_str`).
 - Create: `internal/wasbas/lower/intrinsics_test.go`.
 - Modify `internal/wasbas/lower/lower.go`: field `intr`; `run`; `assignStmtIDs`.
 - Modify `internal/wasbas/lower/expr.go`: `call`.
-- Modify `internal/wasbas/lower/classes.go`: `classDecl`; new `sharedInits`.
 - Test: create these programs under `internal/wasbas/testdata/conformance/`, each a `.bas` plus a `.out`: `gen_class_box`, `gen_function_infer`, `gen_pair_nested`, `gen_list_basics`, `gen_list_sort_filter`, `gen_list_values`, `gen_map_strings`, `gen_map_key_kinds`, `gen_set_queue_stack`, `gen_vec_ops`, `gen_generic_lambdas`, `gen_instance_error`.
 
-These files are not edited: `closures.go`, `members.go`, `refs.go`, `dispatch.go`, `casts.go`, `calls.go`, `structs.go`, `arrays.go`, `literals.go`, `foreach.go`, `ssa.go` and `stmt.go`.
+These files are not edited: `classes.go`, `closures.go`, `members.go`, `refs.go`, `dispatch.go`, `casts.go`, `calls.go`, `structs.go`, `arrays.go`, `literals.go`, `foreach.go`, `ssa.go` and `stmt.go`.
 
 - [ ] **Step 1: Write the conformance programs**
 
-Every `.out` file ends with a newline, and every `Print` joins with `&`.
+Every `.out` file ends with a newline, and every `Print` concatenates with `&`.
 
-Names avoid these groups:
+**Names.** The programs never use these as names:
 - builtins (`Max`, `Left`, `Line`, `Log`, `Second`, …) and keywords, including the P4a reserved words;
-- module variables that share a name, compared case-insensitively, with a class or with a field that a method reads.
+- for a module variable: a name that is, compared case-insensitively, also a class or a field that a method reads.
 
-The prelude names `List`, `Map`, `Set`, `Queue`, `Stack`, `Vec2` and `Vec3` are used on purpose. No program declares its own type under one of them.
+The prelude names `List`, `Map`, `Set`, `Queue`, `Stack`, `Vec2` and `Vec3` are used on purpose. No program declares its own type with one of these names.
 
-Other rules:
-- Generic procedures whose parameters are `List(Of T)` are called with explicit `(Of …)`, because P4a-9 infers type arguments only from parameters of type `T` or `T()`.
-- No generic class is instantiated with a type argument that one of its members cannot handle, since every member of an instance is checked.
+**Part C's generic rules** (change requests 10 and 11):
+- Every generic procedure call has an argument list. A generic Sub is called as a statement in the form `Exchange p, q`.
+- Every class template is named with `(Of …)`.
+- Template names are unique in their module.
+- There are no generic method calls, no `Box(Of Integer)(1)` value forms and no Shared initializers in a generic class.
+- Generic procedures whose parameters are `List(Of T)` are called with explicit `(Of …)`, because type arguments are inferred only from parameters of type `T` or `T()`.
+
+**Other rules:**
+- No generic class is instantiated with a type argument that one of its members cannot handle, because every member of an instance is checked.
 - No printed value is a negative zero.
 
-The programs that use the prelude are the coverage for row C4.
+**Prelude API.** The collection calls follow Part 0 §7.2 exactly: C-04.md was not available while this task was written. The `Vec2` and `Vec3` calls follow C1's `vec.bas`. The programs that use the prelude are the coverage for row C4.
 
 File: `internal/wasbas/testdata/conformance/gen_class_box.bas`
 ```basic
 ' gen_class_box: each type argument gives an ordinary class with its own members and its own Shared field
 Class Box(Of T)
-    Public Shared Made As Integer = 100
+    Public Shared Made As Integer
     Private held As T
     Sub New(v As T)
         held = v
@@ -7280,12 +7305,12 @@ Print "shared " & bi.Made & " " & bs.Made & " " & bd.Made
 
 File: `internal/wasbas/testdata/conformance/gen_class_box.out`
 ```text
-[7] made 101
-[seven] made 101
-[0.5] made 101
+[7] made 1
+[seven] made 1
+[0.5] made 1
 42 seven! 2.5
-[9] made 103 / [seven!] made 101
-shared 103 101 101
+[9] made 3 / [seven!] made 1
+shared 3 1 1
 ```
 
 File: `internal/wasbas/testdata/conformance/gen_function_infer.bas`
@@ -7313,10 +7338,10 @@ End Function
 Print Larger(3, 9) & " " & Larger("pear", "apple") & " " & Larger(2.5, 1)
 Print Larger(Of Double)(3, 5) / 2 & " " & Larger(Of Long)(7, 2147483647) + 1
 Dim p As Integer = 1, q As Integer = 2
-Exchange(p, q)
+Exchange p, q
 Print p & " " & q
 Dim s1 As String = "left", s2 As String = "right"
-Exchange(s1, s2)
+Exchange s1, s2
 Print s1 & " " & s2
 Dim words() As String = {"x", "y", "x", "z", "x"}
 Dim nums() As Integer = {4, 8, 4}
@@ -7692,10 +7717,10 @@ Dim flags As New Set(Of Boolean)
 Print flags.Add(True) & " " & flags.Add(2 = 2) & " " & flags.Add(False) & " " & flags.Count
 ```
 
-Hash collisions in this program:
+The hash collisions in this program:
 - The Long keys 1 and 4294967296 both hash to 1.
-- The keys 4294967297 and -1 both hash to 0, the hash of the missing key 0.
-- `negz` is a negative zero, so `byDbl(0)` must find it.
+- The Long keys 4294967297 and -1 both hash to 0, which is also the hash of the missing key 0.
+- `negz` is a negative zero, so `byDbl(0)` must find the entry stored under it.
 
 File: `internal/wasbas/testdata/conformance/gen_map_key_kinds.out`
 ```text
@@ -7825,6 +7850,10 @@ Print pts.IndexOf(Vec2(1, -2)) & " " & pts.Contains(Vec2(4, 3)) & " " & pts.Remo
 a.X = 7
 Print pts(1).X & " " & a.X
 ```
+
+The expected values follow C1's `vec.bas`:
+- `Normalized` divides by `Length()` and returns zero for zero.
+- `Cross` is `(Y*o.Z - Z*o.Y, Z*o.X - X*o.Z, X*o.Y - Y*o.X)`, which gives `(-3, 6, -3)`.
 
 File: `internal/wasbas/testdata/conformance/gen_vec_ops.out`
 ```text
@@ -7957,26 +7986,33 @@ got 2.5
 ```
 
 What each program covers:
-- **`gen_class_box`:** members, a property and a constructor in three instances. The Shared initializer of each instance runs at the template's `ClassDecl`.
-- **`gen_function_infer`:** inference from `T` and `T()`, widest numeric inference, explicit `(Of …)`, ByRef generic parameters, and `For Each` over `T()`.
-- **`gen_pair_nested`:** two type parameters, a class that refers to itself, `Chain(Of Chain(Of String))`, and an instance created inside an instance (`Twin` → `Pair(Of T, T)`).
-- **`gen_list_basics` and `gen_list_sort_filter`:** every `List` member. `Sort` is checked to be stable, and `For Each` walks a `List` through D4's `collectionItems`.
-- **`gen_list_values`:** `$eq_Note` (string, nested `$eq_Spot`, fixed array, Double), value copies inside a List, and `ref.eq` for objects and function values.
-- **`gen_map_strings`:** `$hash_str`, growth to 200 keys, and insertion order after replace, remove and re-add.
-- **`gen_map_key_kinds`:** every `__Hash` kind, the Long fold collisions and `-0`.
+- **`gen_class_box`:** members, a property and a constructor in three instances. Each instance has its own zero-initialized Shared field.
+- **`gen_function_infer`:** inference from `T` and from `T()`, the widest numeric type in inference, explicit `(Of …)`, a generic Sub statement with ByRef arguments, and `For Each` over `T()`.
+- **`gen_pair_nested`:**
+  - two type parameters;
+  - a class that refers to itself;
+  - `Chain(Of Chain(Of String))`;
+  - an instance requested inside an instance (`Twin` → `Pair(Of T, T)`).
+- **`gen_list_basics` and `gen_list_sort_filter`:** every `List` member, `Sort` checked for stability, and `For Each` over a `List` through D4's `collectionItems`.
+- **`gen_list_values`:**
+  - `$eq_Note`, which compares a string, a nested TYPE (through `$eq_Spot`), a fixed array and a Double;
+  - value copies inside a List;
+  - `ref.eq` for objects and function values.
+- **`gen_map_strings`:** `$hash_str`, growth to 200 keys, and insertion order after a replace and after a remove followed by a re-add.
+- **`gen_map_key_kinds`:** every `__Hash` kind, the collisions of the Long fold, and `-0`.
 - **`gen_set_queue_stack`:** every `Set`, `Queue` and `Stack` member, and a queue that wraps around while it grows.
 - **`gen_vec_ops`:** every `Vec2` and `Vec3` member. `List(Of Vec2)` lookups go through the TYPE's own `Operator =`.
 - **`gen_generic_lambdas`:**
   - lambdas cloned in generic functions, including a captured local of type `T`;
   - lambdas in methods of generic classes that capture `Me` and a parameter;
   - a field initializer `As New List(Of T)` in a generic class.
-- **`gen_instance_error`:** clone statement ids. Error 9 is reported at the template line 6 for the `Grid(Of Double)` clone.
+- **`gen_instance_error`:** statement ids of clones. Error 9 comes from the `Grid(Of Double)` clone and is reported at template line 6.
 
 - [ ] **Step 2: Write the Go test for what the corpus cannot show**
 
 Two things are invisible to the corpus:
-- the value of `$hash_str`, because collections iterate in insertion order;
-- the statement of a prelude raise, because `expect-error` lines refer to the user file.
+- The value of `$hash_str`. Collections iterate in insertion order, so hash values never show in the output.
+- The statement of a prelude raise. `expect-error` lines refer to the user file.
 
 File: `internal/wasbas/lower/intrinsics_test.go`
 ```go
@@ -8031,8 +8067,8 @@ func fnv1aUTF16(s string) int32 {
 }
 
 // TestPreludeIntrinsicsLowering checks that Contains on a TYPE without Operator = and a String
-// key generate $eq_<T> and $hash_str, and that __Raise reports its error at the raising
-// statement inside the prelude file.
+// key generate $eq_<T> and $hash_str, and that __Raise inside a prelude instance reports its
+// error at the raising statement of the prelude file (clone statement ids).
 func TestPreludeIntrinsicsLowering(t *testing.T) {
 	m := compile(t, lines(
 		"Type Spot",
@@ -8067,6 +8103,11 @@ func TestPreludeIntrinsicsLowering(t *testing.T) {
 }
 ```
 
+The test source follows Part C's rules:
+- the class templates are named with `(Of …)`;
+- there is no generic procedure, no Shared member and no `List(Of …)(…)` value form;
+- `Add`, `Contains`, the Default `Item` of `Map`, and `Dequeue` are the §7.2 members.
+
 - [ ] **Step 3: Run the new tests and watch them fail**
 
 ```bash
@@ -8076,27 +8117,24 @@ go test ./internal/wasbas/conformance -run 'TestConformance/cases/gen_(class_box
 Expected:
 - **First command:** `FAIL` with a build error: `fs.genCall undefined` and `l.hashStrFunc undefined`.
 - **Second command:** `FAIL`.
-  - Every program that uses the prelude stops with WB9001 "builtin call without an overload", because `CallIntrinsic` still reaches `builtinCall`.
-  - `gen_class_box` prints `made 1`, because the Shared initializers of the instances never run.
-  - `gen_instance_error` reports a line other than 6, or WB9001.
-  - `gen_function_infer` and `gen_pair_nested` may pass already, since instances are ordinary procedures and classes. They may also fail with WB9001 "IR verification failed" when a check inside a clone has no statement id.
+  - The eight programs that use the collections stop with WB9001 "builtin call without an overload", because `CallIntrinsic` still reaches `builtinCall`.
+  - `gen_instance_error` reports a line other than 6, because the clone's statements have no ids.
+  - `gen_class_box`, `gen_function_infer` and `gen_pair_nested` may pass already. Instances are ordinary classes and procedures, and a check without a statement id does not change their output.
 
 - [ ] **Step 4: Impact analysis**
 
 ```bash
 node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs impact "assignStmtIDs" --direction upstream --repo .
-node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs impact "classDecl" --direction upstream --repo .
 ```
-Expected: `risk: UNKNOWN` or LOW for each. `classDecl` comes from D2, so an older index may not know it. On HIGH or CRITICAL, stop and report.
+Expected: `risk: UNKNOWN` or LOW. On HIGH or CRITICAL, stop and report.
 
-`run`, `call` and the `lowerer` struct also change, but their names are too generic for the index. Treat them like UNKNOWN and confirm the callers with a scoped grep:
+`run`, `call` and the `lowerer` struct also change. Their names are too generic for the index, so treat them like UNKNOWN and confirm the callers with a scoped grep:
 
 ```bash
-git grep -n -e "\.assignStmtIDs(" -e "\.classDecl(" -e "fs\.call(" -e "\.intrinsic(" -- internal/wasbas/lower
+git grep -n -e "\.assignStmtIDs(" -e "fs\.call(" -e "\.intrinsic(" -- internal/wasbas/lower
 ```
 Expected:
 - `l.assignStmtIDs(f)` appears only in `run` (lower.go).
-- `fs.classDecl(s)` appears only in `statement` (stmt.go).
 - `fs.call(` appears only in expr.go and stmt.go.
 - `fs.intrinsic(` appears only in `builtinCall`. `preludeIntrinsic` is a new name and does not collide with it.
 
@@ -8117,35 +8155,19 @@ import (
 
 // numberClones gives statement ids to the clones that sema checks for generic instances (Part 0
 // P4a-9). A clone is in no file, so assignStmtIDs has not reached it. The walk takes each class
-// declaration in Program.Classes order (the member bodies and field initializers of an
-// instance), then the procedure bodies in Program.Procs order (the instances of generic
+// declaration in Program.Classes order (an instance's member bodies, field initializers and
+// lambdas), then the procedure bodies in Program.Procs order (the instances of generic
 // procedures). Every node that a file holds already has its id and keeps it, so a program
 // without generics gets no new id, and the ids of the files stay dense and in source order.
 func (l *lowerer) numberClones() {
 	for _, ct := range l.prog.Classes {
-		ci := l.prog.ClassInfo[ct]
-		if ci == nil {
-			continue
-		}
-		if ci.Decl != nil {
+		if ci := l.prog.ClassInfo[ct]; ci != nil && ci.Decl != nil {
 			l.assignStmtIDs(ci.Decl)
 		}
-		l.numberInits(ci.Inits)
-		l.numberInits(ci.Shared)
 	}
 	for _, p := range l.prog.Procs {
 		for _, s := range p.Body {
 			l.assignStmtIDs(s)
-		}
-	}
-}
-
-// numberInits numbers a field initializer that no declaration walk reached, in case an
-// instance's FieldInit holds a node outside its ClassDecl clone. Its line is the initializer's.
-func (l *lowerer) numberInits(fis []sema.FieldInit) {
-	for _, fi := range fis {
-		if _, ok := l.initIDs[fi.Init]; !ok && fi.Init != nil {
-			l.initIDs[fi.Init] = l.m.AddStmt(l.stmtInfo(fi.Init))
 		}
 	}
 }
@@ -8168,19 +8190,6 @@ func (l *lowerer) numbered(n ast.Node) bool {
 		return ok
 	}
 	return false
-}
-
-// instancesOf lists the instances of the generic class template d in Program.Classes order.
-// An instance's ClassDecl is a clone of d, and ast.Clone keeps spans, so the span finds it.
-func (l *lowerer) instancesOf(d *ast.ClassDecl) []*sema.ClassInfo {
-	var out []*sema.ClassInfo
-	for _, ct := range l.prog.Classes {
-		ci := l.prog.ClassInfo[ct]
-		if ci != nil && len(ct.TypeArgs) > 0 && ci.Decl != nil && ci.Decl != d && ci.Decl.Span() == d.Span() {
-			out = append(out, ci)
-		}
-	}
-	return out
 }
 
 // intrinsicName is the case-folded callee name of a CallIntrinsic: "__equals", "__hash" or
@@ -8407,7 +8416,7 @@ func (fs *fnState) genCall(f *ir.Func, args ...*ir.Value) *ir.Value {
 }
 ```
 
-`fs.i32` stores `int64(int32(n))`, so the FNV offset basis becomes -2128831035, the same bits. `OpDataGet` on `$str` yields the unit as an unsigned value (0 to 65535) in the interpreter and in codegen. That matches the Go reference in Step 2.
+`fs.i32` stores `int64(int32(n))`, so the FNV offset basis becomes -2128831035, which has the same bits. `OpDataGet` on `$str` gives the unit as an unsigned value (0 to 65535) in both the interpreter and codegen. That matches the Go reference in Step 2.
 
 - [ ] **Step 6: `lower.go`: the intrinsic index, clone numbering and a root-node `assignStmtIDs`**
 
@@ -8460,9 +8469,15 @@ func (l *lowerer) assignStmtIDs(root ast.Node) {
 		s, ok := n.(ast.Stmt)
 ```
 
-The rest of `assignStmtIDs` stays as D2 and D5 left it: `lambdaStmt` for non-statements, `initStmt` for `FieldDecl`/`PropertyDecl`, the skip list, and `usesData`. `run` passes an `*ast.File`, which is an `ast.Node`, so the call there is unchanged. `intr` has four characters, so gofmt keeps the column of the field block.
+The rest of `assignStmtIDs` stays as D2 and D5 left it:
+- `lambdaStmt` for non-statements;
+- `initStmt` for `FieldDecl`/`PropertyDecl`;
+- the skip list;
+- `usesData`.
 
-- [ ] **Step 7: `expr.go` and `classes.go`: intrinsic calls and generic Shared initializers**
+`run` passes an `*ast.File`, which is an `ast.Node`, so that call is unchanged. `intr` has four characters, so gofmt keeps the column of the field block.
+
+- [ ] **Step 7: `expr.go`: intrinsic calls**
 
 Edit: `internal/wasbas/lower/expr.go`
 Old:
@@ -8482,48 +8497,6 @@ New:
 	return fs.builtinCall(c)
 ```
 
-Edit: `internal/wasbas/lower/classes.go`
-Old:
-```go
-// classDecl runs the Shared initializers of a class where its declaration stands in Main.
-// A generic template has no ClassDecls entry and lowers to nothing.
-func (fs *fnState) classDecl(d *ast.ClassDecl) {
-	ci := fs.l.prog.ClassDecls[d]
-	if ci == nil {
-		return
-	}
-	for _, fi := range ci.Shared {
-		fs.markInit(fi.Init)
-		fs.storeInit(fs.symLval(fi.Sym), fi.Init)
-	}
-}
-```
-New:
-```go
-// classDecl runs the Shared initializers of a class where its declaration stands in Main. A
-// generic template has no ClassDecls entry; the Shared initializers of its instances run in its
-// place instead, in Program.Classes order.
-func (fs *fnState) classDecl(d *ast.ClassDecl) {
-	if ci := fs.l.prog.ClassDecls[d]; ci != nil {
-		fs.sharedInits(ci)
-		return
-	}
-	for _, ci := range fs.l.instancesOf(d) {
-		fs.sharedInits(ci)
-	}
-}
-
-// sharedInits runs the Shared initializers of one class, each under its own statement id.
-func (fs *fnState) sharedInits(ci *sema.ClassInfo) {
-	for _, fi := range ci.Shared {
-		fs.markInit(fi.Init)
-		fs.storeInit(fs.symLval(fi.Sym), fi.Init)
-	}
-}
-```
-
-`classes.go` already imports `sema`. For a class with a `ClassDecls` entry, the emitted sequence is the same as before.
-
 - [ ] **Step 8: Build and run the new tests**
 
 ```bash
@@ -8537,13 +8510,19 @@ Expected:
 - The conformance test prints one `--- PASS: TestConformance/cases/<name>` line for each of the twelve programs and ends with `ok`. Each case ran at L0, L1, L2-IDE chaos 1–3 and L2-Release, and was built for the three profiles.
 
 If a case fails, check these first:
-- **WB1xxx or WB2xxx in a program.** Part A, B or C has a gap: stop and report. Likely spots are `List(Of Function(Integer) As Integer)`, `New Set(Of String)`, a Shared field in a generic class, and `As New Chain(Of Chain(Of String))(…)`.
-- **WB9001 "unknown prelude intrinsic".** Part C keys `CallIntrinsic` on a node that is not a `CallExpr` with an identifier callee and not a `CallStmt`. That is a record gap: report it.
-- **WB9001 from `symLval` in `gen_class_box`.** The instances' Shared symbols are missing from `Program.Shared`: report it.
-- **`gen_instance_error` reports line 18 or another line instead of 6.** `numberClones` missed the clone. Check that `ClassInfo.Decl` of `Grid(Of Double)` is the clone, and that the `Proc.Body` of its `Store` holds the cloned statements.
+- **WB1xxx or WB2xxx in a program.** Part A, B or C has a gap: stop and report it. The likely spots are:
+  - `List(Of Function(Integer) As Integer)`;
+  - `New Set(Of String)`;
+  - `As New Chain(Of Chain(Of String))(…)`;
+  - a parenless `As New List(Of Integer)`.
+- **A collection member that C4's `collections.bas` names or declares differently from §7.2.** This covers the member name, the parameters and the Default `Item`. §7.2 is binding, so report it and do not change the program.
+- **`gen_map_strings` prints `pairs ann=32 bob=28 cy=41`.** C4's `Map` re-adds a removed key at its old position. The insertion order of §7.2 puts a re-added key at the end: report it.
+- **WB9001 "unknown prelude intrinsic".** Part C keys a `CallIntrinsic` on a node that is not a `CallExpr` with an identifier callee and not a `CallStmt`. That is a record gap: report it.
+- **WB9001 about a missing global for `Made` in `gen_class_box`.** The per-instance Shared symbol is missing from `Program.Shared` (C change request 10): report it.
+- **`gen_instance_error` reports a line other than 6.** `numberClones` missed the clone. Check that `ClassInfo.Decl` of `Grid(Of Double)` is the clone, and that `Proc.Body` of its `Store` holds the cloned statements.
 - **`gen_map_key_kinds` stops with error 9 at `byDbl(0)`.** `plusZero` is not applied to the key.
 - **`TestPreludeIntrinsicsLowering` fails with sema errors for `List`.** `sema.CheckSource` does not run the prelude scan (C1): report it.
-- **The file check of `TestPreludeIntrinsicsLowering` fails.** The prelude files are not in `Result.Files` in file-set order: report it.
+- **The statement or file check of `TestPreludeIntrinsicsLowering` fails.** Either the raise inside the `Queue(Of Integer)` clone has no statement id (`numberClones`), or the prelude files are not in `Result.Files`.
 - **`TestFormatCorpus` fails on a `gen_` program.** The formatter (Part A) has a gap with `(Of …)` or with function types as type arguments: stop and report it. D does not edit `format`.
 
 - [ ] **Step 9: Prove that nothing else changed**
@@ -8565,28 +8544,27 @@ Expected:
 ```bash
 go vet ./internal/wasbas/lower/
 gofmt -l internal/wasbas/lower
-wc -l internal/wasbas/lower/intrinsics.go internal/wasbas/lower/intrinsics_test.go internal/wasbas/lower/lower.go internal/wasbas/lower/expr.go internal/wasbas/lower/classes.go
+wc -l internal/wasbas/lower/intrinsics.go internal/wasbas/lower/intrinsics_test.go internal/wasbas/lower/lower.go internal/wasbas/lower/expr.go
 ```
 Expected:
 - `go vet` prints nothing.
 - `gofmt -l` prints nothing. Keep gofmt's form of the doc-comment lists in `preludeIntrinsic` and `eqValue`.
-- Every file has at most 800 lines. intrinsics.go is about 330 lines.
+- Every file has at most 800 lines. intrinsics.go is about 300 lines.
 
 - [ ] **Step 11: Commit**
 
 ```bash
 node ../../../.gitnexus/maintenance/AuraGo/graph/run.cjs detect-changes --scope all --repo .
-bash C:/disposable/wasbas/commit-paths.sh -m "feat(wasbas): generic instances, prelude intrinsics and the eq and hash_str generators (P4a D6)" -- internal/wasbas/lower/intrinsics.go internal/wasbas/lower/intrinsics_test.go internal/wasbas/lower/lower.go internal/wasbas/lower/expr.go internal/wasbas/lower/classes.go internal/wasbas/testdata/conformance/gen_class_box.bas internal/wasbas/testdata/conformance/gen_class_box.out internal/wasbas/testdata/conformance/gen_function_infer.bas internal/wasbas/testdata/conformance/gen_function_infer.out internal/wasbas/testdata/conformance/gen_pair_nested.bas internal/wasbas/testdata/conformance/gen_pair_nested.out internal/wasbas/testdata/conformance/gen_list_basics.bas internal/wasbas/testdata/conformance/gen_list_basics.out internal/wasbas/testdata/conformance/gen_list_sort_filter.bas internal/wasbas/testdata/conformance/gen_list_sort_filter.out internal/wasbas/testdata/conformance/gen_list_values.bas internal/wasbas/testdata/conformance/gen_list_values.out internal/wasbas/testdata/conformance/gen_map_strings.bas internal/wasbas/testdata/conformance/gen_map_strings.out internal/wasbas/testdata/conformance/gen_map_key_kinds.bas internal/wasbas/testdata/conformance/gen_map_key_kinds.out internal/wasbas/testdata/conformance/gen_set_queue_stack.bas internal/wasbas/testdata/conformance/gen_set_queue_stack.out internal/wasbas/testdata/conformance/gen_vec_ops.bas internal/wasbas/testdata/conformance/gen_vec_ops.out internal/wasbas/testdata/conformance/gen_generic_lambdas.bas internal/wasbas/testdata/conformance/gen_generic_lambdas.out internal/wasbas/testdata/conformance/gen_instance_error.bas internal/wasbas/testdata/conformance/gen_instance_error.out
+bash C:/disposable/wasbas/commit-paths.sh -m "feat(wasbas): generic instances, prelude intrinsics and the eq and hash_str generators (P4a D6)" -- internal/wasbas/lower/intrinsics.go internal/wasbas/lower/intrinsics_test.go internal/wasbas/lower/lower.go internal/wasbas/lower/expr.go internal/wasbas/testdata/conformance/gen_class_box.bas internal/wasbas/testdata/conformance/gen_class_box.out internal/wasbas/testdata/conformance/gen_function_infer.bas internal/wasbas/testdata/conformance/gen_function_infer.out internal/wasbas/testdata/conformance/gen_pair_nested.bas internal/wasbas/testdata/conformance/gen_pair_nested.out internal/wasbas/testdata/conformance/gen_list_basics.bas internal/wasbas/testdata/conformance/gen_list_basics.out internal/wasbas/testdata/conformance/gen_list_sort_filter.bas internal/wasbas/testdata/conformance/gen_list_sort_filter.out internal/wasbas/testdata/conformance/gen_list_values.bas internal/wasbas/testdata/conformance/gen_list_values.out internal/wasbas/testdata/conformance/gen_map_strings.bas internal/wasbas/testdata/conformance/gen_map_strings.out internal/wasbas/testdata/conformance/gen_map_key_kinds.bas internal/wasbas/testdata/conformance/gen_map_key_kinds.out internal/wasbas/testdata/conformance/gen_set_queue_stack.bas internal/wasbas/testdata/conformance/gen_set_queue_stack.out internal/wasbas/testdata/conformance/gen_vec_ops.bas internal/wasbas/testdata/conformance/gen_vec_ops.out internal/wasbas/testdata/conformance/gen_generic_lambdas.bas internal/wasbas/testdata/conformance/gen_generic_lambdas.out internal/wasbas/testdata/conformance/gen_instance_error.bas internal/wasbas/testdata/conformance/gen_instance_error.out
 ```
 Expected:
 - **`detect-changes`:** lists only the edited lowering symbols and the new files. If the result is `partial: true` or `truncated: true`, run it again.
-- **Commit:** one commit containing the 29 paths above. The message has no `$`, so bash does not expand it.
+- **Commit:** one commit containing the 28 paths above. The message has no `$`, so bash does not expand it.
 
 **For later tasks (Part E):**
 - `__Raise` goes through `fs.raise`, so it becomes a catchable RuntimeError at the prelude statement that calls it.
-- `$eq_<T>` and `$hash_str` never raise and are called through `genCall`, which gets no unwind check. A TYPE's own `Operator =` is user code, called through `callFunc`, and may raise.
-- The Shared initializers of generic classes run in Main at the template's `ClassDecl`, so `Main`'s unwind exit covers them.
-- `numberClones` gives the statements of every clone an id. A raise inside an instance reports the template line.
+- `$eq_<T>` and `$hash_str` never raise and are called through `genCall`, which gets no unwind check. A TYPE's own `Operator =` is user code: it is called through `callFunc` and may raise.
+- `numberClones` gives the statements of every clone an id, so a raise inside an instance reports the template line. That includes the prelude collections.
 
 ## Self-review
 
@@ -8598,10 +8576,10 @@ Expected:
   - D4: P4a-7 enums, P4a-17 overloads, P4a-18 named arguments, and P4a-19 to P4a-21 (`For Each`, array literals and results, `ParamArray`).
   - D5: P4a-3, P4a-15 and P4a-16 (lambdas, cells, environments, `$call_<k>`).
   - D6: P4a-9 generic instances, §7.3 intrinsics, `$eq_<T>` and `$hash_str`.
-- **The §7.2 API** is exercised member by member by D6's `gen_` programs: every List, Map, Set, Queue, Stack, Vec2 and Vec3 member. Queue's error 5 is checked in `TestPreludeIntrinsicsLowering`.
+- **The §7.2 API** is exercised member by member by D6's `gen_` programs: every List, Map, Set, Queue, Stack, Vec2 and Vec3 member. Queue's error 5 is checked in `TestPreludeIntrinsicsLowering`. The Vec values follow C1's `vec.bas`. The collection calls follow §7.2 exactly, because C-04.md was not available.
 - **§9 (exceptions)** belongs to Part E. The hooks it needs are listed in the notes of D1, D5 and D6.
 - **§12 rows:**
-  - D1: the module and verifier tests;
+  - D1: module and verifier tests;
   - D2: 12 `cls_`;
   - D3: 11 `cls_` plus the IR golden `classes`;
   - D4: 15 programs (5 `cls_`, 6 `fn_`, 4 `gen_`);
@@ -8615,33 +8593,36 @@ Expected:
   - CR3: empty arrays, in D2 and D4;
   - CR4: explicit upcasts, in D2 and D3;
   - CR5: no wasm package edit;
-  - CR6: `$hash_str` as a FuncGen, in D6;
+  - CR6: `$hash_str` is a FuncGen (D6);
   - CR7: the Part C records, used in D5 and D6.
+- **Part C change requests:**
+  - 10: no Shared initializers in generic classes. D6 has no path for them, and `gen_class_box` uses a zero-initialized Shared field.
+  - 11: generic call forms and names. Every program follows them.
 
 **Placeholder scan.**
 - There are no TBDs, no TODOs, no "similar to" and no elided code.
 - Every new file is complete.
-- Every `Old:` block is quoted from the state that the earlier tasks leave. D6's lower.go anchors are the D5 field block, the `run` file loop and the `assignStmtIDs` header; its classes.go anchor is the D2 `classDecl`.
+- Every `Old:` block is quoted from the state the earlier tasks leave: the D5 field block, the `run` file loop and the `assignStmtIDs` header in lower.go, and the D5 `call` switch in expr.go.
 
 **Type consistency.**
 - **Shared helpers keep one name across tasks:**
   - `callFunc` and `checkNull` (D2);
   - `refTo` (D3);
   - `closureDispatcher` and `groupOf` (D5);
-  - `initIDs` and `markInit` (D2). D5's `lambdaStmt` and `lambdaBody` and D6's `numbered`, `numberInits` and `sharedInits` use them too;
+  - `initIDs` and `markInit` (D2). D5's `lambdaStmt` and `lambdaBody` and D6's `numbered` use them too;
   - `genFunc`, which builds every FuncGen.
-- **Name and signature changes in D6:**
+- **Changes in D6:**
   - `assignStmtIDs` now takes `ast.Node` instead of `*ast.File`. Its callers are `run` and `numberClones`.
-  - `preludeIntrinsic` (new) is distinct from the builtin `intrinsic`.
+  - `preludeIntrinsic` is distinct from the builtin `intrinsic`.
   - `genCall` is used only for functions that never raise.
+  - `classDecl` keeps its D2 form.
 - **The `lowerer` fields after D6:** `res, info, prog, m, str, checked, stmtIDs, usesData, globals, funcs, structs, classes, initIDs, gen, dispatch, clo, intr, ctx, stopped`.
-- **One deviation from D1's file list:** D6 keeps clone numbering and `instancesOf` in `intrinsics.go` instead of adding a new file.
 
-**Part C assumptions to check during the dry run:**
-- `sema.CheckSource` runs the prelude scan.
-- The prelude files are in `Result.Files`.
-- The Shared symbols of instances are in `Program.Shared`.
-- The `ClassInfo.Decl` of an instance is its clone.
-- `CallIntrinsic` is keyed on a `CallExpr` or a `CallStmt`.
-
-`TestPreludeIntrinsicsLowering`, `gen_class_box` and `gen_instance_error` fail visibly if any of these does not hold.
+**Part C assumptions.**
+- **Confirmed by C-03.md's D6 record check:**
+  - `sema.CheckSource` runs the prelude scan;
+  - the prelude files follow the user files in `Result.Files`;
+  - an instance's `ClassInfo.Decl` is its clone;
+  - `CallIntrinsic` is keyed on a `CallExpr` or a `CallStmt`;
+  - each Shared field of a generic class has one symbol per instance in `Program.Shared`. This still matters for `gen_class_box`.
+- **Still open until C4 exists:** `collections.bas` must match §7.2 (member names, parameters, Default `Item`, insertion order after a re-add), and `Queue.Dequeue` must raise 5 through `__Raise`. The Step 8 hints and `TestPreludeIntrinsicsLowering` show any difference.
