@@ -882,6 +882,214 @@
       "words": ""
     },
     {
+      "id": "decisions",
+      "chapter": "decisions",
+      "kind": "chapter",
+      "title": "Making decisions",
+      "text": "Choose what a program does with If, ElseIf and Else, comparisons, And, Or, Not and Select Case.",
+      "words": ""
+    },
+    {
+      "id": "decisions--one-decision",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "One decision",
+      "text": "A decision asks a question that has two answers. The question is a condition, a statement that is either true or false. The program runs one part of the code when the condition is true and another part when it is false. The simplest form is If … Then … Else … End If: The condition is age >= 18, a c…",
+      "words": "comparison for every larger otherwise statements between run exactly parts each branch continues after way you only need case leave out does nothing"
+    },
+    {
+      "id": "decisions--comparisons",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Comparisons",
+      "text": "A comparison sets two values side by side and asks how they relate. WasBas has six comparison operators: Operator Question it answers = is the left value equal to the right value? <> is the left value not equal to the right value? < is the left value less than the right value? <= is the left value…",
+      "words": "or greater gives boolean result which true false inside condition sign means in statement such as x 5 stores instead that an assignment next example uses parentheses around each are needed binds more tightly so 7 would first join text number then compare with wb2102 section on common mistakes shows what compiler reports for line numbers of different types their integer double hold same 3 0 fractions need care because most them stored small rounding error do equality when difference does matter range abs sum 000001 round chapter 18 covers"
+    },
+    {
+      "id": "decisions--boolean-values",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Boolean values",
+      "text": "The type Boolean stores one of two values, True or False. A new Boolean variable starts as False. Print writes the words True and False without a leading space, and the & operator does the same: Inside a condition, a Boolean variable works without a comparison. If ready Then does the same job as If…",
+      "words": "number too zero counts every other next example uses that rule with plain integer string is not using compile error common mistakes section shows"
+    },
+    {
+      "id": "decisions--combining-conditions-and-or-and-not",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Combining conditions: And, Or and Not",
+      "text": "Three operators combine conditions: a And b is True only when both a and b are True. a Or b is True when at least one of a and b is True. Not a is True when a is False, and False when a is True. A range check reads most clearly with And between two comparisons, one for each end of the range:",
+      "words": ""
+    },
+    {
+      "id": "decisions--precedence",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Precedence",
+      "text": "Operators with higher precedence are worked out first. In WasBas the comparisons come before Not, And and Or, so a comparison needs no parentheses inside a condition. Arithmetic and & come before the comparisons. The next example shows what that means: Not x = 4 means Not (x = 4). Here x = 4 is Tru…",
+      "words": "true makes result false on whole numbers xor work bit by instead of as conditions for 6 3 2 this chapter uses them only boolean values describes level rules it also andalso orelse which stop soon answer known"
+    },
+    {
+      "id": "decisions--several-choices-elseif-and-else",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Several choices: ElseIf and Else",
+      "text": "When more than two answers are possible, put ElseIf clauses between If and Else. The program tests the conditions from top to bottom. The first branch whose condition is true runs, and all the others are skipped: You may write as many ElseIf clauses as you need. Else is optional, it may appear only…",
+      "words": "once must come after every score 83 not at least 90 so test fails 80 second succeeds its checked a of 95 would make print grade skip rest order therefore matters common mistakes section shows what goes wrong reversed"
+    },
+    {
+      "id": "decisions--one-line",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "One line",
+      "text": "A short decision fits on one line. The single-line form puts the condition, Then and the statements on the same line, with an optional Else at the end: Several statements may follow Then when they are separated by colons. All of them belong to the Then part, up to an Else or the end of the line: A…",
+      "words": "if cannot hold for do while select case statement use block those compiler reports mistake as wb1027"
+    },
+    {
+      "id": "decisions--select-case",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Select Case",
+      "text": "If with many ElseIf clauses tests one value again and again. Select Case is the better form when one value decides between several answers. It compares the value with each Case in turn, from top to bottom. The first Case that matches runs, and the rest are skipped: A Case line takes one of four for…",
+      "words": "forms single such as 1 list values separated by commas 6 7 range 2 5 both ends belong comparison 0 else no other optional must be last there nothing block useful cases ranges open at end double subject works same 4 any up including fractions next example also below 3 so second never tried shows"
+    },
+    {
+      "id": "decisions--text",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Text",
+      "text": "A String subject works with Case values and ranges too. Strings are compared one UTF-16 code unit at a time, in the order of the character codes. The comparison is case-sensitive: a capital letter has a smaller code than any lowercase letter, so \"B\" < \"a\" is True: The same rule holds for comparison…",
+      "words": "comparisons conditions next example shows why behaves differently exit select leaves block early like loop control flow covers it other forms"
+    },
+    {
+      "id": "decisions--common-mistakes",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "Each of the following programs has a mistake that the compiler reports. The output shows the error code. Read the message in the IDE to find the line that needs the fix.",
+      "words": ""
+    },
+    {
+      "id": "decisions--a-block-if-without-end-if",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "A block If without End If",
+      "text": "A block If needs its End If. Without it, the compiler reports the missing closing line: The compiler reports WB1013, \"'If' is missing its 'End If'\". The fix is to add the closing line after the last statement of the block.",
+      "words": ""
+    },
+    {
+      "id": "decisions--case-else-in-the-middle",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Case Else in the middle",
+      "text": "Case Else catches every value that no other Case catches, so it must come last. A Case after it is an error: The compiler reports WB1017, \"'Case Else' must be the last Case\". The fix is to move Case Else to the bottom.",
+      "words": ""
+    },
+    {
+      "id": "decisions--case-outside-select-case",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Case outside Select Case",
+      "text": "Each Case line belongs to a Select Case block. Written inside an If block, it has no block to belong to: The compiler reports WB1028, \"'Case' is only allowed inside 'Select Case'\". The fix is to write Select Case n where the If stands, or to use If n = 2 Then with its own statements.",
+      "words": ""
+    },
+    {
+      "id": "decisions--comparing-text-with-a-number",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Comparing text with a number",
+      "text": "Two values can be compared only when their types fit together. Here the & operator runs before the comparison, so the line compares the text with the number 7: The compiler reports WB2102, \"Operator '=' is not defined for String and Integer\". The fix is the parenthesized form from the comparisons s…",
+      "words": "section print x"
+    },
+    {
+      "id": "decisions--a-string-as-a-condition",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "A string as a condition",
+      "text": "A condition must be a Boolean or a number. Text is neither, even when it reads \"yes\": The compiler reports WB2106, \"A condition must be Boolean or numeric, found String\". The fix is to compare the text with the answer you expect: If answer = \"yes\" Then.",
+      "words": ""
+    },
+    {
+      "id": "decisions--elseif-after-else",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "ElseIf after Else",
+      "text": "ElseIf must come before Else. An ElseIf after it is an error: The compiler reports WB1018, \"'ElseIf' cannot follow 'Else'\". The fix is to move the Else branch to the end.",
+      "words": ""
+    },
+    {
+      "id": "decisions--the-first-true-test-wins",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "The first true test wins",
+      "text": "Not every mistake is an error. When the tests overlap, the first true one decides, and the others are never checked. This version lists the tests from the smallest threshold up, so a score of 95 gets the wrong grade: The fix is to test the largest threshold first, as in the grades example earlier i…",
+      "words": "chapter"
+    },
+    {
+      "id": "decisions--summary",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A condition is true or false. If … Then … Else … End If runs one branch, depending on the condition. The comparisons =, <>, <, <=, > and >= give a Boolean result. In a condition, = means \"equal to\". And needs both sides to be True, Or needs one, and Not reverses a condition. Comparisons are worked…",
+      "words": "out before but so parenthesize comparison that you join with elseif clauses come first wins test most specific single line puts statements colons separate several select case compares value lines match gives an inclusive range comes last strings compare by character code capital letters sort lowercase reference entries every form exact rules"
+    },
+    {
+      "id": "decisions--exercises",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Ask for a number with Input and print whether it is positive, negative or zero. Store a temperature in a variable. Print \"Wear a warm coat.\" below 10 degrees, \"Take a light jacket.\" from 10 to 19, and \"Shorts are fine.\" from 20 upward. Store three integers in a, b and c. Print True when a is the la…",
+      "words": "largest of false otherwise use comparison each part condition rewrite grades example select case using ranges traffic color as text yellow go prepare stop else any other"
+    },
+    {
+      "id": "decisions--solutions",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "decisions--exercise-1",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Test the value against zero. The ElseIf tests the negative case, and Else catches zero:",
+      "words": ""
+    },
+    {
+      "id": "decisions--exercise-2",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The thresholds come in order from the lowest, so each ElseIf needs only its upper limit:",
+      "words": ""
+    },
+    {
+      "id": "decisions--exercise-3",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Each part of the condition is a comparison, and And joins the two parts:",
+      "words": ""
+    },
+    {
+      "id": "decisions--exercise-4",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "Each grade becomes a To range. The ranges do not overlap, so their order does not change the result:",
+      "words": ""
+    },
+    {
+      "id": "decisions--exercise-5",
+      "chapter": "decisions",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The text decides which message appears. Case Else handles any color that the list does not name:",
+      "words": ""
+    },
+    {
       "id": "loops",
       "chapter": "loops",
       "kind": "chapter",

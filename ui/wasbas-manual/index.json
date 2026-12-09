@@ -441,6 +441,110 @@
       "chapter": "input",
       "title": "Exercise 6"
     },
+    "decisions": {
+      "chapter": "decisions",
+      "title": "Making decisions"
+    },
+    "decisions--one-decision": {
+      "chapter": "decisions",
+      "title": "One decision"
+    },
+    "decisions--comparisons": {
+      "chapter": "decisions",
+      "title": "Comparisons"
+    },
+    "decisions--boolean-values": {
+      "chapter": "decisions",
+      "title": "Boolean values"
+    },
+    "decisions--combining-conditions-and-or-and-not": {
+      "chapter": "decisions",
+      "title": "Combining conditions: And, Or and Not"
+    },
+    "decisions--precedence": {
+      "chapter": "decisions",
+      "title": "Precedence"
+    },
+    "decisions--several-choices-elseif-and-else": {
+      "chapter": "decisions",
+      "title": "Several choices: ElseIf and Else"
+    },
+    "decisions--one-line": {
+      "chapter": "decisions",
+      "title": "One line"
+    },
+    "decisions--select-case": {
+      "chapter": "decisions",
+      "title": "Select Case"
+    },
+    "decisions--text": {
+      "chapter": "decisions",
+      "title": "Text"
+    },
+    "decisions--common-mistakes": {
+      "chapter": "decisions",
+      "title": "Common mistakes"
+    },
+    "decisions--a-block-if-without-end-if": {
+      "chapter": "decisions",
+      "title": "A block If without End If"
+    },
+    "decisions--case-else-in-the-middle": {
+      "chapter": "decisions",
+      "title": "Case Else in the middle"
+    },
+    "decisions--case-outside-select-case": {
+      "chapter": "decisions",
+      "title": "Case outside Select Case"
+    },
+    "decisions--comparing-text-with-a-number": {
+      "chapter": "decisions",
+      "title": "Comparing text with a number"
+    },
+    "decisions--a-string-as-a-condition": {
+      "chapter": "decisions",
+      "title": "A string as a condition"
+    },
+    "decisions--elseif-after-else": {
+      "chapter": "decisions",
+      "title": "ElseIf after Else"
+    },
+    "decisions--the-first-true-test-wins": {
+      "chapter": "decisions",
+      "title": "The first true test wins"
+    },
+    "decisions--summary": {
+      "chapter": "decisions",
+      "title": "Summary"
+    },
+    "decisions--exercises": {
+      "chapter": "decisions",
+      "title": "Exercises"
+    },
+    "decisions--solutions": {
+      "chapter": "decisions",
+      "title": "Solutions"
+    },
+    "decisions--exercise-1": {
+      "chapter": "decisions",
+      "title": "Exercise 1"
+    },
+    "decisions--exercise-2": {
+      "chapter": "decisions",
+      "title": "Exercise 2"
+    },
+    "decisions--exercise-3": {
+      "chapter": "decisions",
+      "title": "Exercise 3"
+    },
+    "decisions--exercise-4": {
+      "chapter": "decisions",
+      "title": "Exercise 4"
+    },
+    "decisions--exercise-5": {
+      "chapter": "decisions",
+      "title": "Exercise 5"
+    },
     "loops": {
       "chapter": "loops",
       "title": "Repeating things"

@@ -582,6 +582,140 @@
           ]
         },
         {
+          "id": "decisions",
+          "label": "6",
+          "title": "Making decisions",
+          "summary": "Choose what a program does with If, ElseIf and Else, comparisons, And, Or, Not and Select Case.",
+          "file": "chapters/decisions.html",
+          "sections": [
+            {
+              "id": "decisions--one-decision",
+              "title": "One decision",
+              "level": 2
+            },
+            {
+              "id": "decisions--comparisons",
+              "title": "Comparisons",
+              "level": 2
+            },
+            {
+              "id": "decisions--boolean-values",
+              "title": "Boolean values",
+              "level": 2
+            },
+            {
+              "id": "decisions--combining-conditions-and-or-and-not",
+              "title": "Combining conditions: And, Or and Not",
+              "level": 2
+            },
+            {
+              "id": "decisions--precedence",
+              "title": "Precedence",
+              "level": 3
+            },
+            {
+              "id": "decisions--several-choices-elseif-and-else",
+              "title": "Several choices: ElseIf and Else",
+              "level": 2
+            },
+            {
+              "id": "decisions--one-line",
+              "title": "One line",
+              "level": 2
+            },
+            {
+              "id": "decisions--select-case",
+              "title": "Select Case",
+              "level": 2
+            },
+            {
+              "id": "decisions--text",
+              "title": "Text",
+              "level": 3
+            },
+            {
+              "id": "decisions--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "decisions--a-block-if-without-end-if",
+              "title": "A block If without End If",
+              "level": 3
+            },
+            {
+              "id": "decisions--case-else-in-the-middle",
+              "title": "Case Else in the middle",
+              "level": 3
+            },
+            {
+              "id": "decisions--case-outside-select-case",
+              "title": "Case outside Select Case",
+              "level": 3
+            },
+            {
+              "id": "decisions--comparing-text-with-a-number",
+              "title": "Comparing text with a number",
+              "level": 3
+            },
+            {
+              "id": "decisions--a-string-as-a-condition",
+              "title": "A string as a condition",
+              "level": 3
+            },
+            {
+              "id": "decisions--elseif-after-else",
+              "title": "ElseIf after Else",
+              "level": 3
+            },
+            {
+              "id": "decisions--the-first-true-test-wins",
+              "title": "The first true test wins",
+              "level": 3
+            },
+            {
+              "id": "decisions--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "decisions--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "decisions--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "decisions--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "decisions--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "decisions--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "decisions--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "decisions--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
+        },
+        {
           "id": "loops",
           "label": "7",
           "title": "Repeating things",

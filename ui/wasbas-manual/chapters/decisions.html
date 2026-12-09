@@ -1,0 +1,560 @@
+<article class="wbm-chapter" data-chapter="decisions" data-part="start">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 6</p><h1 id="decisions">Making decisions</h1><p class="wbm-chapter-summary">Choose what a program does with If, ElseIf and Else, comparisons, And, Or, Not and Select Case.</p></header>
+<p>A program that does the same thing every time is not very useful. Real programs check something first: is the score
+high enough, is the password right, did the player press the left arrow? This chapter shows how WasBas makes a
+decision. You write a <em>condition</em> with comparisons, combine conditions with <code>And</code>, <code>Or</code> and <code>Not</code>, and choose one
+path out of several with <code>If</code> and <code>Select Case</code>. Chapter 7 adds loops, so this chapter uses none.</p>
+<h2 id="decisions--one-decision">One decision</h2>
+<p>A decision asks a question that has two answers. The question is a <em>condition</em>, a statement that is either true or
+false. The program runs one part of the code when the condition is true and another part when it is false. The
+simplest form is <code>If … Then … Else … End If</code>:</p>
+<figure class="wbm-example" data-example="decisions-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Adult or minor</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print one of two messages, depending on the age</span>
+<span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">16</span>
+<span class="hl-kw">If</span> age <span class="hl-op">&gt;=</span> <span class="hl-num">18</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;You may vote.&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;You may not vote yet.&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">You may not vote yet.</pre>
+</figure>
+<p>The condition is <code>age &gt;= 18</code>, a comparison. It is true for 18 and for every larger age, and false otherwise. When it is
+true, the statements between <code>Then</code> and <code>Else</code> run. When it is false, the statements between <code>Else</code> and <code>End If</code> run.
+Exactly one of the two parts runs. Each part is a <em>branch</em>, and the program continues after <code>End If</code> either way.</p>
+<p>If you only need a branch for the true case, leave out <code>Else</code>. The program then does nothing when the condition is
+false:</p>
+<figure class="wbm-example" data-example="decisions-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A message only for large numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print a message only when the number is above 100</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">42</span>
+<span class="hl-kw">If</span> count <span class="hl-op">&gt;</span> <span class="hl-num">100</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;That is a lot.&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;count is &quot;</span> <span class="hl-op">&amp;</span> count</code></pre>
+<pre class="wbm-output">count is 42</pre>
+</figure>
+<h2 id="decisions--comparisons">Comparisons</h2>
+<p>A comparison sets two values side by side and asks how they relate. WasBas has six comparison operators:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Operator</th>
+<th>Question it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>=</code></td>
+<td>is the left value equal to the right value?</td>
+</tr>
+<tr>
+<td><code>&lt;&gt;</code></td>
+<td>is the left value not equal to the right value?</td>
+</tr>
+<tr>
+<td><code>&lt;</code></td>
+<td>is the left value less than the right value?</td>
+</tr>
+<tr>
+<td><code>&lt;=</code></td>
+<td>is the left value less than or equal to the right value?</td>
+</tr>
+<tr>
+<td><code>&gt;</code></td>
+<td>is the left value greater than the right value?</td>
+</tr>
+<tr>
+<td><code>&gt;=</code></td>
+<td>is the left value greater than or equal to the right value?</td>
+</tr>
+</tbody>
+</table></div>
+<p>A comparison gives a <code>Boolean</code> result, which is <code>True</code> or <code>False</code>. Inside a condition the <code>=</code> sign means &quot;equal to&quot;.
+In a statement such as <code>x = 5</code> it stores a value instead, and that statement is an <em>assignment</em>, not a comparison.
+The next example uses comparisons as values:</p>
+<figure class="wbm-example" data-example="decisions-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Comparisons as values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A comparison gives True or False, so it can be printed and stored</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x = 7 is &quot;</span> <span class="hl-op">&amp;</span> (x <span class="hl-op">=</span> <span class="hl-num">7</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x &lt;&gt; 7 is &quot;</span> <span class="hl-op">&amp;</span> (x <span class="hl-op">&lt;&gt;</span> <span class="hl-num">7</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x &lt; 10 is &quot;</span> <span class="hl-op">&amp;</span> (x <span class="hl-op">&lt;</span> <span class="hl-num">10</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x &gt;= 8 is &quot;</span> <span class="hl-op">&amp;</span> (x <span class="hl-op">&gt;=</span> <span class="hl-num">8</span>)</code></pre>
+<pre class="wbm-output">x = 7 is True
+x &lt;&gt; 7 is False
+x &lt; 10 is True
+x &gt;= 8 is False</pre>
+</figure>
+<p>The parentheses around each comparison are needed. The <code>&amp;</code> operator binds more tightly than a comparison, so
+<code>&quot;x = 7 is &quot; &amp; x = 7</code> would first join the text and the number, and then compare the text with 7. The
+WB2102 example in the section on common mistakes shows what the compiler reports for that line.</p>
+<p>Numbers of different types compare by their value. An <code>Integer</code> and a <code>Double</code> that hold the same value are equal:
+<code>3 = 3.0</code> is <code>True</code>. Fractions need care, because most of them are stored with a small rounding error:</p>
+<figure class="wbm-example" data-example="decisions-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rounding in comparisons</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' 0.1 + 0.2 is stored as a number a little above 0.3</span>
+<span class="hl-kw">Dim</span> sum <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">0.1</span> <span class="hl-op">+</span> <span class="hl-num">0.2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;0.1 + 0.2 = 0.3 is &quot;</span> <span class="hl-op">&amp;</span> (sum <span class="hl-op">=</span> <span class="hl-num">0.3</span>)</code></pre>
+<pre class="wbm-output">0.1 + 0.2 = 0.3 is False</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>Do not compare two <code>Double</code> values for equality when a small difference does not matter. Compare with a range
+instead, for example <code>Abs(sum - 0.3) &lt; 0.000001</code>, or round the numbers first. Chapter 18 covers <code>Abs</code> and rounding.</p>
+</aside>
+<h2 id="decisions--boolean-values">Boolean values</h2>
+<p>The type <code>Boolean</code> stores one of two values, <code>True</code> or <code>False</code>. A new <code>Boolean</code> variable starts as <code>False</code>. <code>Print</code>
+writes the words <code>True</code> and <code>False</code> without a leading space, and the <code>&amp;</code> operator does the same:</p>
+<figure class="wbm-example" data-example="decisions-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Boolean variables</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Boolean variable holds the result of a comparison</span>
+<span class="hl-kw">Dim</span> isOpen <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;isOpen starts as &quot;</span> <span class="hl-op">&amp;</span> isOpen
+isOpen <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-op">&gt;</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 3 &gt; 5, isOpen is &quot;</span> <span class="hl-op">&amp;</span> isOpen
+<span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ready: &quot;</span> <span class="hl-op">&amp;</span> ready</code></pre>
+<pre class="wbm-output">isOpen starts as False
+after 3 &gt; 5, isOpen is False
+ready: True</pre>
+</figure>
+<p>Inside a condition, a <code>Boolean</code> variable works without a comparison. <code>If ready Then</code> does the same job as
+<code>If ready = True Then</code>. A number works as a condition too. Zero counts as false, and every other number counts as true. The next
+example uses that rule with a plain <code>Integer</code>:</p>
+<figure class="wbm-example" data-example="decisions-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Numbers as conditions</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Zero is false; any other number is true</span>
+<span class="hl-kw">Dim</span> lives <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">If</span> lives <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;still playing&quot;</span>
+lives <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">If</span> lives <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;never printed&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;no lives left&quot;</span></code></pre>
+<pre class="wbm-output">still playing
+no lives left</pre>
+</figure>
+<p>A string is not a condition. Using one is a compile error, as the common mistakes section shows.</p>
+<h2 id="decisions--combining-conditions-and-or-and-not">Combining conditions: And, Or and Not</h2>
+<p>Three operators combine conditions:</p>
+<ul>
+<li><code>a And b</code> is <code>True</code> only when both <em>a</em> and <em>b</em> are <code>True</code>.</li>
+<li><code>a Or b</code> is <code>True</code> when at least one of <em>a</em> and <em>b</em> is <code>True</code>.</li>
+<li><code>Not a</code> is <code>True</code> when <em>a</em> is <code>False</code>, and <code>False</code> when <em>a</em> is <code>True</code>.</li>
+</ul>
+<figure class="wbm-example" data-example="decisions-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">And, Or and Not</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print the results for two Boolean values</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">False</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a And b: &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-kw">And</span> b)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a Or b:  &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-kw">Or</span> b)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Not a:   &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">Not</span> a)</code></pre>
+<pre class="wbm-output">a And b: False
+a Or b:  True
+Not a:   False</pre>
+</figure>
+<p>A range check reads most clearly with <code>And</code> between two comparisons, one for each end of the range:</p>
+<figure class="wbm-example" data-example="decisions-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A range check</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The score is valid when it is at least 0 and at most 100</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">72</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">0</span> <span class="hl-kw">And</span> score <span class="hl-op">&lt;=</span> <span class="hl-num">100</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;valid score: &quot;</span> <span class="hl-op">&amp;</span> score
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;score out of range&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">valid score: 72</pre>
+</figure>
+<h3 id="decisions--precedence">Precedence</h3>
+<p>Operators with higher precedence are worked out first. In WasBas the comparisons come before <code>Not</code>, <code>And</code> and <code>Or</code>,
+so a comparison needs no parentheses inside a condition. Arithmetic and <code>&amp;</code> come before the comparisons. The next
+example shows what that means:</p>
+<figure class="wbm-example" data-example="decisions-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Comparisons before And and Not</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Comparisons are worked out before And, Or and Not</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">4</span>
+<span class="hl-kw">If</span> x <span class="hl-op">&gt;</span> <span class="hl-num">3</span> <span class="hl-kw">And</span> x <span class="hl-op">&lt;</span> <span class="hl-num">10</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;x is between 3 and 10&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Not x = 4 is &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">Not</span> x <span class="hl-op">=</span> <span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;2 + 3 = 5 is &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">2</span> <span class="hl-op">+</span> <span class="hl-num">3</span> <span class="hl-op">=</span> <span class="hl-num">5</span>)</code></pre>
+<pre class="wbm-output">x is between 3 and 10
+Not x = 4 is False
+2 + 3 = 5 is True</pre>
+</figure>
+<p><code>Not x = 4</code> means <code>Not (x = 4)</code>. Here <code>x = 4</code> is <code>True</code>, so <code>Not</code> makes the result <code>False</code>.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>On whole numbers, <code>And</code>, <code>Or</code>, <code>Not</code> and <code>Xor</code> work bit by bit instead of as conditions. For example, <code>6 And 3</code> is 2.
+This chapter uses them only on <code>Boolean</code> values. operators describes the bit-level rules, and it also describes
+<code>AndAlso</code> and <code>OrElse</code>, which stop as soon as the answer is known.</p>
+</aside>
+<h2 id="decisions--several-choices-elseif-and-else">Several choices: ElseIf and Else</h2>
+<p>When more than two answers are possible, put <code>ElseIf</code> clauses between <code>If</code> and <code>Else</code>. The program tests the
+conditions from top to bottom. The first branch whose condition is true runs, and all the others are skipped:</p>
+<pre class="wbm-syntax">If <var>condition</var> Then
+    <var>statements</var>
+ElseIf <var>condition</var> Then
+    <var>statements</var>
+Else
+    <var>statements</var>
+End If</pre>
+<p>You may write as many <code>ElseIf</code> clauses as you need. <code>Else</code> is optional, it may appear only once, and it must come
+after every <code>ElseIf</code>.</p>
+<figure class="wbm-example" data-example="decisions-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Grades from a score</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Pick the grade for a score; the tests run from the top down</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">83</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">90</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: A&quot;</span>
+<span class="hl-kw">ElseIf</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">80</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: B&quot;</span>
+<span class="hl-kw">ElseIf</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">70</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: C&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: D or lower&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">Grade: B</pre>
+</figure>
+<p>The score 83 is not at least 90, so the first test fails. It is at least 80, so the second test succeeds and its branch
+runs. The tests after it are not checked at all. A score of 95 would make the first test true, and the program would
+print <code>Grade: A</code> and skip the rest. The order of the tests therefore matters, and the common mistakes section shows
+what goes wrong when the order is reversed.</p>
+<h2 id="decisions--one-line">One line</h2>
+<p>A short decision fits on one line. The single-line form puts the condition, <code>Then</code> and the statements on the same
+line, with an optional <code>Else</code> at the end:</p>
+<pre class="wbm-syntax">If <var>condition</var> Then <var>statement</var> <span class="wbm-opt">[Else <var>statement</var>]</span></pre>
+<p>Several statements may follow <code>Then</code> when they are separated by colons. All of them belong to the <code>Then</code> part, up to
+an <code>Else</code> or the end of the line:</p>
+<figure class="wbm-example" data-example="decisions-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Single-line If</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Short decisions can share one line; a colon adds a second statement to the Then part</span>
+<span class="hl-kw">Dim</span> balance <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">40</span>
+<span class="hl-kw">If</span> balance <span class="hl-op">&lt;</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;low balance&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;balance ok&quot;</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">If</span> total <span class="hl-op">&gt;</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;big&quot;</span>: total <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total is &quot;</span> <span class="hl-op">&amp;</span> total</code></pre>
+<pre class="wbm-output">low balance
+big
+total is 0</pre>
+</figure>
+<p>A single-line <code>If</code> cannot hold a <code>For</code>, <code>Do</code>, <code>While</code> or <code>Select Case</code> statement. Use the block form for those. The
+compiler reports the mistake as WB1027.</p>
+<h2 id="decisions--select-case">Select Case</h2>
+<p><code>If</code> with many <code>ElseIf</code> clauses tests one value again and again. <code>Select Case</code> is the better form when one value
+decides between several answers. It compares the value with each <code>Case</code> in turn, from top to bottom. The first <code>Case</code>
+that matches runs, and the rest are skipped:</p>
+<pre class="wbm-syntax">Select Case <var>subject</var>
+    Case <var>value</var> <span class="wbm-opt">[, <var>value</var>]</span> ...
+        <var>statements</var>
+    Case <var>from</var> To <var>to</var>
+        <var>statements</var>
+    Case Is <var>operator</var> <var>value</var>
+        <var>statements</var>
+    Case Else
+        <var>statements</var>
+End Select</pre>
+<p>A <code>Case</code> line takes one of four forms:</p>
+<ul>
+<li>a single value, such as <code>Case 1</code>;</li>
+<li>a list of values separated by commas, such as <code>Case 6, 7</code>;</li>
+<li>a range with <code>To</code>, such as <code>Case 2 To 5</code>. Both ends belong to the range;</li>
+<li>a comparison with <code>Is</code>, such as <code>Case Is &lt; 0</code>.</li>
+</ul>
+<p><code>Case Else</code> runs when no other <code>Case</code> matches. It is optional, and it must be the last <code>Case</code>. When no <code>Case</code> matches
+and there is no <code>Case Else</code>, nothing in the block runs.</p>
+<figure class="wbm-example" data-example="decisions-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Select Case with values, lists and ranges</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Name the part of the week for a day number from 1 to 7</span>
+<span class="hl-kw">Dim</span> day <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">6</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> day
+    <span class="hl-kw">Case</span> <span class="hl-num">1</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Monday&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;weekday&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">6</span>, <span class="hl-num">7</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;weekend&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;not a day&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">weekend</pre>
+</figure>
+<p>The comparison form is useful when the cases are ranges that are open at one end:</p>
+<figure class="wbm-example" data-example="decisions-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Select Case with Is</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Describe a temperature with comparisons in the Case lines</span>
+<span class="hl-kw">Dim</span> temp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">4</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> temp
+    <span class="hl-kw">Case</span> <span class="hl-kw">Is</span> <span class="hl-op">&lt;</span> <span class="hl-num">0</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;freezing&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Is</span> <span class="hl-op">&lt;</span> <span class="hl-num">15</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;cool&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Is</span> <span class="hl-op">&lt;</span> <span class="hl-num">25</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;mild&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;warm&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">freezing</pre>
+</figure>
+<p>A <code>Double</code> subject works with the same forms. <code>Case 2 To 4</code> matches any value from 2 up to 4, including fractions such
+as 2.5. In the next example, 2.5 is also below 3, so the first <code>Case</code> matches and the second one is never tried:</p>
+<figure class="wbm-example" data-example="decisions-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Double subject</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' 2.5 is below 3, so the first matching Case runs and the others are skipped</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2.5</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> x
+    <span class="hl-kw">Case</span> <span class="hl-kw">Is</span> <span class="hl-op">&lt;</span> <span class="hl-num">3</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;below 3&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">2</span> <span class="hl-kw">To</span> <span class="hl-num">4</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;2 to 4&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;else&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">below 3</pre>
+</figure>
+<p>The next example shows a <code>Select Case</code> that matches nothing:</p>
+<figure class="wbm-example" data-example="decisions-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">No matching Case</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Only the first matching Case runs; with no match and no Case Else, nothing runs</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> n
+    <span class="hl-kw">Case</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;small&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
+<pre class="wbm-output">done</pre>
+</figure>
+<h3 id="decisions--text">Text</h3>
+<p>A <code>String</code> subject works with <code>Case</code> values and ranges too. Strings are compared one UTF-16 code unit at a time, in
+the order of the character codes. The comparison is case-sensitive: a capital letter has a smaller code than any
+lowercase letter, so <code>&quot;B&quot; &lt; &quot;a&quot;</code> is <code>True</code>:</p>
+<figure class="wbm-example" data-example="decisions-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Select Case on text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Compare text with values and with a list of alternatives</span>
+<span class="hl-kw">Dim</span> command <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;stop&quot;</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> command
+    <span class="hl-kw">Case</span> <span class="hl-str">&quot;go&quot;</span>, <span class="hl-str">&quot;start&quot;</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;moving&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-str">&quot;stop&quot;</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;halted&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;unknown command&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">halted</pre>
+</figure>
+<p>The same rule holds for comparisons in conditions. The next example shows why a capital letter behaves differently:</p>
+<figure class="wbm-example" data-example="decisions-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Capital letters sort first</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' &quot;M&quot; has a smaller code than &quot;a&quot;, and &quot;Mango&quot; differs from &quot;mango&quot;</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Mango&quot;</span>
+<span class="hl-kw">If</span> word <span class="hl-op">&lt;</span> <span class="hl-str">&quot;apple&quot;</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;Mango comes first&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same as mango? &quot;</span> <span class="hl-op">&amp;</span> (word <span class="hl-op">=</span> <span class="hl-str">&quot;mango&quot;</span>)</code></pre>
+<pre class="wbm-output">Mango comes first
+same as mango? False</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p><code>Exit Select</code> leaves a <code>Select Case</code> block early, like <code>Exit For</code> leaves a loop. control-flow covers it with the
+other forms of control flow.</p>
+</aside>
+<h2 id="decisions--common-mistakes">Common mistakes</h2>
+<p>Each of the following programs has a mistake that the compiler reports. The output shows the error code. Read the
+message in the IDE to find the line that needs the fix.</p>
+<h3 id="decisions--a-block-if-without-end-if">A block If without End If</h3>
+<p>A block <code>If</code> needs its <code>End If</code>. Without it, the compiler reports the missing closing line:</p>
+<figure class="wbm-example" data-example="decisions-18" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An If without End If</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the block If has no End If</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">75</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;pass&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1013</code>.</p>
+</figure>
+<p>The compiler reports WB1013, &quot;'If' is missing its 'End If'&quot;. The fix is to add the closing line after the last
+statement of the block.</p>
+<h3 id="decisions--case-else-in-the-middle">Case Else in the middle</h3>
+<p><code>Case Else</code> catches every value that no other <code>Case</code> catches, so it must come last. A <code>Case</code> after it is an error:</p>
+<figure class="wbm-example" data-example="decisions-19" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Case Else before another Case</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Case Else stands before Case 2</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> n
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;other&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">2</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1017</code>.</p>
+</figure>
+<p>The compiler reports WB1017, &quot;'Case Else' must be the last Case&quot;. The fix is to move <code>Case Else</code> to the bottom.</p>
+<h3 id="decisions--case-outside-select-case">Case outside Select Case</h3>
+<p>Each <code>Case</code> line belongs to a <code>Select Case</code> block. Written inside an <code>If</code> block, it has no block to belong to:</p>
+<figure class="wbm-example" data-example="decisions-20" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Case inside an If block</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the Case line belongs to a Select Case, not to an If</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">If</span> n <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">2</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1028</code>.</p>
+</figure>
+<p>The compiler reports WB1028, &quot;'Case' is only allowed inside 'Select Case'&quot;. The fix is to write <code>Select Case n</code>
+where the <code>If</code> stands, or to use <code>If n = 2 Then</code> with its own statements.</p>
+<h3 id="decisions--comparing-text-with-a-number">Comparing text with a number</h3>
+<p>Two values can be compared only when their types fit together. Here the <code>&amp;</code> operator runs before the comparison, so
+the line compares the text with the number 7:</p>
+<figure class="wbm-example" data-example="decisions-21" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A comparison joined with &amp;</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: &amp; binds more tightly than =, so this compares text with 7</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x = 7 is &quot;</span> <span class="hl-op">&amp;</span> x <span class="hl-op">=</span> <span class="hl-num">7</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2102</code>.</p>
+</figure>
+<p>The compiler reports WB2102, &quot;Operator '=' is not defined for String and Integer&quot;. The fix is the parenthesized form
+from the comparisons section: <code>Print &quot;x = 7 is &quot; &amp; (x = 7)</code>.</p>
+<h3 id="decisions--a-string-as-a-condition">A string as a condition</h3>
+<p>A condition must be a <code>Boolean</code> or a number. Text is neither, even when it reads &quot;yes&quot;:</p>
+<figure class="wbm-example" data-example="decisions-22" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A String as a condition</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the condition is text, not a Boolean</span>
+<span class="hl-kw">Dim</span> answer <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;yes&quot;</span>
+<span class="hl-kw">If</span> answer <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;confirmed&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2106</code>.</p>
+</figure>
+<p>The compiler reports WB2106, &quot;A condition must be Boolean or numeric, found String&quot;. The fix is to compare the text
+with the answer you expect: <code>If answer = &quot;yes&quot; Then</code>.</p>
+<h3 id="decisions--elseif-after-else">ElseIf after Else</h3>
+<p><code>ElseIf</code> must come before <code>Else</code>. An <code>ElseIf</code> after it is an error:</p>
+<figure class="wbm-example" data-example="decisions-23" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">ElseIf after Else</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the ElseIf stands after the Else</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">If</span> n <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;one&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;other&quot;</span>
+<span class="hl-kw">ElseIf</span> n <span class="hl-op">=</span> <span class="hl-num">2</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;two&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1018</code>.</p>
+</figure>
+<p>The compiler reports WB1018, &quot;'ElseIf' cannot follow 'Else'&quot;. The fix is to move the <code>Else</code> branch to the end.</p>
+<h3 id="decisions--the-first-true-test-wins">The first true test wins</h3>
+<p>Not every mistake is an error. When the tests overlap, the first true one decides, and the others are never checked.
+This version lists the tests from the smallest threshold up, so a score of 95 gets the wrong grade:</p>
+<figure class="wbm-example" data-example="decisions-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Tests in the wrong order</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the test for 80 comes before the test for 90</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">95</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">80</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: B&quot;</span>
+<span class="hl-kw">ElseIf</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">90</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: A&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">Grade: B</pre>
+</figure>
+<p>The fix is to test the largest threshold first, as in the grades example earlier in this chapter.</p>
+<h2 id="decisions--summary">Summary</h2>
+<ul>
+<li>A condition is true or false. <code>If … Then … Else … End If</code> runs one branch, depending on the condition.</li>
+<li>The comparisons <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code> give a <code>Boolean</code> result. In a condition, <code>=</code> means &quot;equal to&quot;.</li>
+<li><code>And</code> needs both sides to be <code>True</code>, <code>Or</code> needs one, and <code>Not</code> reverses a condition. Comparisons are worked out
+before <code>Not</code>, <code>And</code> and <code>Or</code>, but <code>&amp;</code> is worked out before the comparisons, so parenthesize a comparison that you
+join with <code>&amp;</code>.</li>
+<li><code>ElseIf</code> clauses come before <code>Else</code>. The first true condition wins, so test the most specific condition first.</li>
+<li>A single-line <code>If</code> puts <code>Then</code> and the statements on one line. Colons separate several statements.</li>
+<li><code>Select Case</code> compares one value with several <code>Case</code> lines. The first match runs, <code>To</code> gives an inclusive range,
+<code>Is</code> gives a comparison, and <code>Case Else</code> comes last.</li>
+<li>Strings compare by character code, so capital letters sort before lowercase letters.</li>
+</ul>
+<p>The reference entries If, Select and Boolean give every form and the exact rules.</p>
+<h2 id="decisions--exercises">Exercises</h2>
+<ol>
+<li>Ask for a number with <code>Input</code> and print whether it is positive, negative or zero.</li>
+<li>Store a temperature in a variable. Print &quot;Wear a warm coat.&quot; below 10 degrees, &quot;Take a light jacket.&quot; from 10 to 19,
+and &quot;Shorts are fine.&quot; from 20 upward.</li>
+<li>Store three integers in <code>a</code>, <code>b</code> and <code>c</code>. Print <code>True</code> when <code>a</code> is the largest of the three, and <code>False</code> otherwise.
+Use a comparison for each part of the condition.</li>
+<li>Rewrite the grades example with <code>Select Case</code>, using <code>To</code> ranges for the grades A to C.</li>
+<li>Store a traffic light color as text, for example <code>&quot;yellow&quot;</code>. Print &quot;Go.&quot;, &quot;Prepare to stop.&quot; or &quot;Stop.&quot;, with
+<code>Case Else</code> for any other text.</li>
+</ol>
+<h2 id="decisions--solutions">Solutions</h2>
+<h3 id="decisions--exercise-1">Exercise 1</h3>
+<p>Test the value against zero. The <code>ElseIf</code> tests the negative case, and <code>Else</code> catches zero:</p>
+<figure class="wbm-example" data-example="decisions-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: sign of a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Report the sign of a number that the user types</span>
+<span class="hl-kw">Dim</span> number <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Number&quot;</span>; number
+<span class="hl-kw">If</span> number <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;positive&quot;</span>
+<span class="hl-kw">ElseIf</span> number <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;negative&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;zero&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">Number? -4
+negative</pre>
+</figure>
+<h3 id="decisions--exercise-2">Exercise 2</h3>
+<p>The thresholds come in order from the lowest, so each <code>ElseIf</code> needs only its upper limit:</p>
+<figure class="wbm-example" data-example="decisions-26" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: clothing advice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Choose the advice from the temperature in degrees</span>
+<span class="hl-kw">Dim</span> temp <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">14</span>
+<span class="hl-kw">If</span> temp <span class="hl-op">&lt;</span> <span class="hl-num">10</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Wear a warm coat.&quot;</span>
+<span class="hl-kw">ElseIf</span> temp <span class="hl-op">&lt;</span> <span class="hl-num">20</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Take a light jacket.&quot;</span>
+<span class="hl-kw">Else</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;Shorts are fine.&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span></code></pre>
+<pre class="wbm-output">Take a light jacket.</pre>
+</figure>
+<h3 id="decisions--exercise-3">Exercise 3</h3>
+<p>Each part of the condition is a comparison, and <code>And</code> joins the two parts:</p>
+<figure class="wbm-example" data-example="decisions-27" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: the largest of three</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' a is the largest when it is greater than both b and c</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a is the largest: &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-op">&gt;</span> b <span class="hl-kw">And</span> a <span class="hl-op">&gt;</span> c)</code></pre>
+<pre class="wbm-output">a is the largest: True</pre>
+</figure>
+<h3 id="decisions--exercise-4">Exercise 4</h3>
+<p>Each grade becomes a <code>To</code> range. The ranges do not overlap, so their order does not change the result:</p>
+<figure class="wbm-example" data-example="decisions-28" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: grades with Select Case</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ranges pick the grade; Case Else covers scores below 70</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">83</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> score
+    <span class="hl-kw">Case</span> <span class="hl-num">90</span> <span class="hl-kw">To</span> <span class="hl-num">100</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: A&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">80</span> <span class="hl-kw">To</span> <span class="hl-num">89</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: B&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-num">70</span> <span class="hl-kw">To</span> <span class="hl-num">79</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: C&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Grade: D or lower&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">Grade: B</pre>
+</figure>
+<h3 id="decisions--exercise-5">Exercise 5</h3>
+<p>The text decides which message appears. <code>Case Else</code> handles any color that the list does not name:</p>
+<figure class="wbm-example" data-example="decisions-29" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: traffic light</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print the instruction for a traffic light color</span>
+<span class="hl-kw">Dim</span> light <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;yellow&quot;</span>
+<span class="hl-kw">Select</span> <span class="hl-kw">Case</span> light
+    <span class="hl-kw">Case</span> <span class="hl-str">&quot;green&quot;</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Go.&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-str">&quot;yellow&quot;</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Prepare to stop.&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-str">&quot;red&quot;</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Stop.&quot;</span>
+    <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;Unknown color.&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Select</span></code></pre>
+<pre class="wbm-output">Prepare to stop.</pre>
+</figure>
+</article>

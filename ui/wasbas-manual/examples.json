@@ -1520,6 +1520,644 @@
       "image": ""
     },
     {
+      "id": "decisions-1",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 18,
+      "title": "Adult or minor",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print one of two messages, depending on the age\nDim age As Integer = 16\nIf age >= 18 Then\n    Print \"You may vote.\"\nElse\n    Print \"You may not vote yet.\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "You may not vote yet.\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-2",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 38,
+      "title": "A message only for large numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print a message only when the number is above 100\nDim count As Integer = 42\nIf count > 100 Then\n    Print \"That is a lot.\"\nEnd If\nPrint \"count is \" & count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count is 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-3",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 67,
+      "title": "Comparisons as values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A comparison gives True or False, so it can be printed and stored\nDim x As Integer = 7\nPrint \"x = 7 is \" & (x = 7)\nPrint \"x <> 7 is \" & (x <> 7)\nPrint \"x < 10 is \" & (x < 10)\nPrint \"x >= 8 is \" & (x >= 8)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x = 7 is True\nx <> 7 is False\nx < 10 is True\nx >= 8 is False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-4",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 89,
+      "title": "Rounding in comparisons",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 0.1 + 0.2 is stored as a number a little above 0.3\nDim sum As Double = 0.1 + 0.2\nPrint \"0.1 + 0.2 = 0.3 is \" & (sum = 0.3)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "0.1 + 0.2 = 0.3 is False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-5",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 107,
+      "title": "Boolean variables",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Boolean variable holds the result of a comparison\nDim isOpen As Boolean\nPrint \"isOpen starts as \" & isOpen\nisOpen = 3 > 5\nPrint \"after 3 > 5, isOpen is \" & isOpen\nDim ready As Boolean = True\nPrint \"ready: \" & ready\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "isOpen starts as False\nafter 3 > 5, isOpen is False\nready: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-6",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 126,
+      "title": "Numbers as conditions",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Zero is false; any other number is true\nDim lives As Integer = 2\nIf lives Then Print \"still playing\"\nlives = 0\nIf lives Then Print \"never printed\" Else Print \"no lives left\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "still playing\nno lives left\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-7",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 148,
+      "title": "And, Or and Not",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print the results for two Boolean values\nDim a As Boolean = True\nDim b As Boolean = False\nPrint \"a And b: \" & (a And b)\nPrint \"a Or b:  \" & (a Or b)\nPrint \"Not a:   \" & (Not a)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a And b: False\na Or b:  True\nNot a:   False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-8",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 164,
+      "title": "A range check",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The score is valid when it is at least 0 and at most 100\nDim score As Integer = 72\nIf score >= 0 And score <= 100 Then\n    Print \"valid score: \" & score\nElse\n    Print \"score out of range\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "valid score: 72\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-9",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 183,
+      "title": "Comparisons before And and Not",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Comparisons are worked out before And, Or and Not\nDim x As Integer = 4\nIf x > 3 And x < 10 Then Print \"x is between 3 and 10\"\nPrint \"Not x = 4 is \" & (Not x = 4)\nPrint \"2 + 3 = 5 is \" & (2 + 3 = 5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x is between 3 and 10\nNot x = 4 is False\n2 + 3 = 5 is True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-10",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 221,
+      "title": "Grades from a score",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Pick the grade for a score; the tests run from the top down\nDim score As Integer = 83\nIf score >= 90 Then\n    Print \"Grade: A\"\nElseIf score >= 80 Then\n    Print \"Grade: B\"\nElseIf score >= 70 Then\n    Print \"Grade: C\"\nElse\n    Print \"Grade: D or lower\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Grade: B\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-11",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 255,
+      "title": "Single-line If",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Short decisions can share one line; a colon adds a second statement to the Then part\nDim balance As Integer = 40\nIf balance < 50 Then Print \"low balance\" Else Print \"balance ok\"\nDim total As Integer = 3\nIf total > 2 Then Print \"big\": total = 0\nPrint \"total is \" & total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "low balance\nbig\ntotal is 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-12",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 301,
+      "title": "Select Case with values, lists and ranges",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Name the part of the week for a day number from 1 to 7\nDim day As Integer = 6\nSelect Case day\n    Case 1\n        Print \"Monday\"\n    Case 2 To 5\n        Print \"weekday\"\n    Case 6, 7\n        Print \"weekend\"\n    Case Else\n        Print \"not a day\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "weekend\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-13",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 321,
+      "title": "Select Case with Is",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Describe a temperature with comparisons in the Case lines\nDim temp As Integer = -4\nSelect Case temp\n    Case Is < 0\n        Print \"freezing\"\n    Case Is < 15\n        Print \"cool\"\n    Case Is < 25\n        Print \"mild\"\n    Case Else\n        Print \"warm\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "freezing\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-14",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 342,
+      "title": "A Double subject",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 2.5 is below 3, so the first matching Case runs and the others are skipped\nDim x As Double = 2.5\nSelect Case x\n    Case Is < 3\n        Print \"below 3\"\n    Case 2 To 4\n        Print \"2 to 4\"\n    Case Else\n        Print \"else\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "below 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-15",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 360,
+      "title": "No matching Case",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Only the first matching Case runs; with no match and no Case Else, nothing runs\nDim n As Integer = 7\nSelect Case n\n    Case 1 To 5\n        Print \"small\"\nEnd Select\nPrint \"done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "done\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-16",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 379,
+      "title": "Select Case on text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Compare text with values and with a list of alternatives\nDim command As String = \"stop\"\nSelect Case command\n    Case \"go\", \"start\"\n        Print \"moving\"\n    Case \"stop\"\n        Print \"halted\"\n    Case Else\n        Print \"unknown command\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "halted\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-17",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 397,
+      "title": "Capital letters sort first",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' \"M\" has a smaller code than \"a\", and \"Mango\" differs from \"mango\"\nDim word As String = \"Mango\"\nIf word < \"apple\" Then Print \"Mango comes first\"\nPrint \"same as mango? \" & (word = \"mango\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Mango comes first\nsame as mango? False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-18",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 421,
+      "title": "An If without End If",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the block If has no End If\nDim score As Integer = 75\nIf score >= 50 Then\n    Print \"pass\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1013",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-19",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 435,
+      "title": "Case Else before another Case",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Case Else stands before Case 2\nDim n As Integer = 2\nSelect Case n\n    Case Else\n        Print \"other\"\n    Case 2\n        Print \"two\"\nEnd Select\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1017",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-20",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 452,
+      "title": "Case inside an If block",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the Case line belongs to a Select Case, not to an If\nDim n As Integer = 2\nIf n = 2 Then\n    Case 2\n        Print \"two\"\nEnd If\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1028",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-21",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 469,
+      "title": "A comparison joined with &",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: & binds more tightly than =, so this compares text with 7\nDim x As Integer = 7\nPrint \"x = 7 is \" & x = 7\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2102",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-22",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 482,
+      "title": "A String as a condition",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the condition is text, not a Boolean\nDim answer As String = \"yes\"\nIf answer Then Print \"confirmed\"\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2106",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-23",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 495,
+      "title": "ElseIf after Else",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the ElseIf stands after the Else\nDim n As Integer = 1\nIf n = 1 Then\n    Print \"one\"\nElse\n    Print \"other\"\nElseIf n = 2 Then\n    Print \"two\"\nEnd If\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1018",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-24",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 514,
+      "title": "Tests in the wrong order",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the test for 80 comes before the test for 90\nDim score As Integer = 95\nIf score >= 80 Then\n    Print \"Grade: B\"\nElseIf score >= 90 Then\n    Print \"Grade: A\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Grade: B\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-25",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 561,
+      "title": "Solution 1: sign of a number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Report the sign of a number that the user types\nDim number As Integer\nInput \"Number\"; number\nIf number > 0 Then\n    Print \"positive\"\nElseIf number < 0 Then\n    Print \"negative\"\nElse\n    Print \"zero\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "-4",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Number? -4\nnegative\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-26",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 582,
+      "title": "Solution 2: clothing advice",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Choose the advice from the temperature in degrees\nDim temp As Integer = 14\nIf temp < 10 Then\n    Print \"Wear a warm coat.\"\nElseIf temp < 20 Then\n    Print \"Take a light jacket.\"\nElse\n    Print \"Shorts are fine.\"\nEnd If\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Take a light jacket.\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-27",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 601,
+      "title": "Solution 3: the largest of three",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' a is the largest when it is greater than both b and c\nDim a As Integer = 7\nDim b As Integer = 3\nDim c As Integer = 5\nPrint \"a is the largest: \" & (a > b And a > c)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a is the largest: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-28",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 616,
+      "title": "Solution 4: grades with Select Case",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ranges pick the grade; Case Else covers scores below 70\nDim score As Integer = 83\nSelect Case score\n    Case 90 To 100\n        Print \"Grade: A\"\n    Case 80 To 89\n        Print \"Grade: B\"\n    Case 70 To 79\n        Print \"Grade: C\"\n    Case Else\n        Print \"Grade: D or lower\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Grade: B\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "decisions-29",
+      "chapter": "decisions",
+      "source": "en/06-decisions.md",
+      "line": 638,
+      "title": "Solution 5: traffic light",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print the instruction for a traffic light color\nDim light As String = \"yellow\"\nSelect Case light\n    Case \"green\"\n        Print \"Go.\"\n    Case \"yellow\"\n        Print \"Prepare to stop.\"\n    Case \"red\"\n        Print \"Stop.\"\n    Case Else\n        Print \"Unknown color.\"\nEnd Select\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Prepare to stop.\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "loops-1",
       "chapter": "loops",
       "source": "en/07-loops.md",
