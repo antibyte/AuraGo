@@ -276,6 +276,15 @@ async function p1Notices() {
     }
 }
 
+async function p1Measurements() {
+    const readme = readText('tools/sid-wasm/README.md');
+    const at = readme.indexOf('## Measurements (plan 1)');
+    assert.ok(at >= 0, 'README lacks the measurements section');
+    const section = readme.slice(at, (readme.indexOf('\n## ', at + 5) + 1 || readme.length + 1) - 1);
+    assert.ok(!/Not measured yet/.test(section), 'measurements not recorded');
+    for (const name of ['sidplay.wasm', 'goat.wasm', 'goatexport.wasm']) assert.ok(section.includes('| ' + name + ' |'), 'measurements lack ' + name);
+}
+
 async function p1Engines() {
     const Abi = loadUmd('ui/js/desktop/apps/synth-studio-sid-abi.js');
     await p1Abi(Abi);
@@ -285,6 +294,7 @@ async function p1Engines() {
     await p1Sidplay(Abi, sid);
     await p1Readme();
     await p1Notices();
+    await p1Measurements();
     console.log('  p1Engines ok');
 }
 
