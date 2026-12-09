@@ -432,7 +432,7 @@ const PROBE = 'ui/3d/aura-saga/v1/probe';
 const PACKFILES = readPackFiles(PROBE);
 const EN = readJson('ui/lang/aura-saga/en.json');
 const DE = readJson('ui/lang/aura-saga/de.json');
-const TABLE = readJson('ui/lang/aura-saga/probe/de.json');
+const TABLE = readJson('ui/3d/aura-saga/v1/probe/text/de.json');
 const SHELF = readJson('ui/3d/aura-saga/v1/shelf.json');
 const AIVAL = { id: 'w1', paragraphs: ['Der Nebel hebt sich ueber dem Steg.'], grade: 'nacht', options: [{ label: 'Mitgehen', bundle: 'mut' }, { label: 'Zusehen' }], fact: 'Der Fremde half mit.' };
 const TRAUM = { id: 'w2', paragraphs: ['Im Traum rauscht der Fluss.'] };
@@ -592,7 +592,7 @@ function appSetup(o) {
     Object.keys(PACKFILES).forEach((name) => { if (name !== 'ai' || opts.aiJson) env.json('/3d/aura-saga/v1/probe/' + name + '.json', PACKFILES[name]); });
     env.json('/lang/aura-saga/en.json', EN);
     env.json('/lang/aura-saga/de.json', DE);
-    env.json('/lang/aura-saga/probe/de.json', TABLE);
+    env.json('/3d/aura-saga/v1/probe/text/de.json', TABLE);
     if (opts.settings) env.storage.set(PREFIX + 'settings.v1', JSON.stringify(opts.settings));
     const c = { env, SG: env.SG, host: env.mount(), app: env.sandbox.AuraSagaApp, windows: { begegnung: { json: AIVAL }, traum: { json: TRAUM } }, talks: [], intent: { json: { choice: 0 } } };
     env.shell.setWindowBeforeClose = () => {};

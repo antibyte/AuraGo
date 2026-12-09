@@ -7,7 +7,7 @@ import { check, summary, readPackFiles, readTable, ROOT_DIR } from './aura-saga-
 import { lintFiles, lintStory, optionValue } from './aura-saga-lint.mjs';
 
 const BASE_FILES = readPackFiles('ui/3d/aura-saga/v1/probe');
-const BASE_TABLE = readTable('ui/lang/aura-saga/probe/de.json');
+const BASE_TABLE = readTable('ui/3d/aura-saga/v1/probe/text/de.json');
 const START = BASE_FILES.story.start.place;
 const PREFIX = `saga.${BASE_FILES.story.id}.`;
 const DESC = `${PREFIX}place.${START}.desc`;
@@ -148,7 +148,7 @@ await check('a broken table file is a clean lint error', () => {
     try {
         fs.cpSync(path.join(ROOT_DIR, 'ui', '3d', 'aura-saga', 'v1', 'probe'),
             path.join(root, 'ui', '3d', 'aura-saga', 'v1', 'probe'), { recursive: true });
-        const tableDir = path.join(root, 'ui', 'lang', 'aura-saga', 'probe');
+        const tableDir = path.join(root, 'ui', '3d', 'aura-saga', 'v1', 'probe', 'text');
         fs.mkdirSync(tableDir, { recursive: true });
         fs.writeFileSync(path.join(tableDir, 'de.json'), '{ broken');
         const result = lintStory('probe', { root });

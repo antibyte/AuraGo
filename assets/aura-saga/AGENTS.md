@@ -10,7 +10,7 @@ worked example. Read its files alongside this guide.
 
 - This guide owns `assets/aura-saga/`: the module list, lexicon sources, parser golden phrases and story sources. It
   also owns the authoring rules for the shipped packs in `ui/3d/aura-saga/v1/<story>/` and the generated story
-  locale files in `ui/lang/aura-saga/<story>/`.
+  locale files in `ui/3d/aura-saga/v1/<story>/text/` (not under `ui/lang/`: the server merges every JSON there into the global i18n table).
 - Engine module rules belong to `ui/js/desktop/apps/aura-saga/AGENTS.md`. The binding contract for every shape below
   is section 2 of `docs/superpowers/plans/2026-12-04-aura-saga-p1-core-engine.md`; this guide summarises it for
   authors and wins nothing over it. Story outlines live in
@@ -24,7 +24,7 @@ worked example. Read its files alongside this guide.
 | --- | --- |
 | `ui/3d/aura-saga/v1/<story>/*.json` | The nine pack files (shipped) |
 | `assets/aura-saga/stories/<story>/text/de/*.md` | German source text (not shipped) |
-| `ui/lang/aura-saga/<story>/<locale>.json` | Compiled text, generated; never edit by hand |
+| `ui/3d/aura-saga/v1/<story>/text/<locale>.json` | Compiled text, generated; never edit by hand |
 | `ui/3d/aura-saga/v1/shelf.json` | The shelf: one entry per story (shipped, written by hand) |
 | `assets/aura-saga/modules.json` | Engine load order (not story data) |
 | `assets/aura-saga/lexicon/<locale>.json`, `parser-golden/<locale>.json` | Parser word lists and golden phrases |
@@ -222,7 +222,7 @@ Ein zweiter Absatz.
 
 ### Tools
 
-- Compile: `node scripts/aura-saga-text.mjs <story>` writes `ui/lang/aura-saga/<story>/<sourceLocale>.json`.
+- Compile: `node scripts/aura-saga-text.mjs <story>` writes `ui/3d/aura-saga/v1/<story>/text/<sourceLocale>.json` (at most 512 KiB).
   `--locale <code>` picks another source folder, `--check` writes nothing and exits 1 if the file is missing or
   stale, and `--root <dir>` uses another root.
 - Lint: `node scripts/aura-saga-lint.mjs <story>`. It checks the schema, references, text keys, markers, fallbacks,
@@ -331,7 +331,7 @@ costs the effect, not the game: run the linter.
 - A new interface key therefore needs 16 translations, and a new language word list needs a golden-phrase file
   (`parser-golden/<locale>.json`, written with names in that language) so the parser tests cover it.
 - The story's own text follows the same rule in its folder: sources in German Markdown, compiled by
-  `aura-saga-text.mjs` into `ui/lang/aura-saga/<story>/<locale>.json`. A story folder holds only `de.json` until every
+  `aura-saga-text.mjs` into `ui/3d/aura-saga/v1/<story>/text/<locale>.json`. A `text/` folder holds only `de.json` until every
   translation exists; the app then plays the story in its source locale and keeps the chrome in the interface language.
 
 ## Work Guidance

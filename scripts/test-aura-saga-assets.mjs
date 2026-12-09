@@ -55,7 +55,9 @@ await check('the whole pack folder stays within budget', () => {
 
 await check('locale text of each story stays within budget', () => {
     for (const id of stories) {
-        const bytes = dirBytes(path.join(ROOT_DIR, 'ui', 'lang', 'aura-saga', id));
+        const dir = path.join(V1, id, 'text');
+        assert.ok(fs.existsSync(dir) && fs.statSync(dir).isDirectory(), `${id}: ui/3d/aura-saga/v1/${id}/text/ is missing`);
+        const bytes = dirBytes(dir);
         assert.ok(bytes <= BUDGET.lang, `${id}: ${bytes} bytes of locale text (max ${BUDGET.lang})`);
     }
 });

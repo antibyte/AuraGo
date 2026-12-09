@@ -7,7 +7,7 @@ import { compileStory, checkOutput } from './aura-saga-text.mjs';
 const SG = loadCore(['core', 'pack', 'rules', 'text', 'world', 'state', 'dialogue', 'commands', 'engine', 'triggers',
     'lexicon', 'parser', 'director']);
 const SEED = 'probe-walkthrough';
-const table = readTable('ui/lang/aura-saga/probe/de.json');
+const table = readTable('ui/3d/aura-saga/v1/probe/text/de.json');
 // SG.text and SG.commands.names take a list of flat tables (plan section 2.9).
 const tables = [table];
 const plain = (value) => JSON.parse(JSON.stringify(value === undefined ? null : value));

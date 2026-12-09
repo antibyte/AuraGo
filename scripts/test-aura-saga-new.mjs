@@ -55,12 +55,13 @@ await check('a reserved Windows file name is refused as an id', () => {
     assert.throws(() => scaffoldStory('con', { root: TMP }), /reserved file name on Windows/);
 });
 
-await check('an existing table file stops the scaffold and leaves no pack behind', () => {
-    const table = path.join(TMP, 'ui/lang/aura-saga/fremd/de.json');
+await check('an existing table file (inside the pack folder) stops the scaffold and creates no sources', () => {
+    const table = path.join(TMP, 'ui/3d/aura-saga/v1/fremd/text/de.json');
     fs.mkdirSync(path.dirname(table), { recursive: true });
     fs.writeFileSync(table, '{}\n');
     assert.throws(() => scaffoldStory('fremd', { root: TMP }), /already exists/);
-    assert.equal(fs.existsSync(path.join(TMP, 'ui/3d/aura-saga/v1/fremd')), false);
+    assert.deepEqual(fs.readdirSync(path.join(TMP, 'ui/3d/aura-saga/v1/fremd')), ['text']);
+    assert.equal(fs.existsSync(path.join(TMP, 'assets/aura-saga/stories/fremd')), false);
 });
 
 fs.rmSync(TMP, { recursive: true, force: true });

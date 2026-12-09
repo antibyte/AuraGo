@@ -17,7 +17,7 @@ import (
 
 const (
 	auraSagaModuleDir     = "js/desktop/apps/aura-saga"
-	auraSagaProbeLangDir  = "lang/aura-saga/probe"
+	auraSagaProbeLangDir  = "3d/aura-saga/v1/probe/text"
 	auraSagaCoreLineLimit = 700
 	auraSagaLoaderLine    = "})(typeof window !== 'undefined' ? window : globalThis);"
 )

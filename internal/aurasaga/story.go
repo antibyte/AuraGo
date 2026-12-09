@@ -13,7 +13,7 @@ import (
 
 const (
 	storyMaxPackBytes  = 512 << 10
-	storyMaxTableBytes = 1 << 20
+	storyMaxTableBytes = 512 << 10
 	loaderMaxStories   = 16
 	loaderMaxTables    = 8
 )
@@ -212,7 +212,7 @@ func (l *Loader) Text(id, locale string) (*Table, error) {
 		return t, nil
 	}
 	read := func(loc string) (map[string]string, error) {
-		data, err := readCapped(l.ui, "lang/aura-saga/"+id+"/"+loc+".json", storyMaxTableBytes)
+		data, err := readCapped(l.ui, "3d/aura-saga/v1/"+id+"/text/"+loc+".json", storyMaxTableBytes)
 		if err != nil {
 			return nil, err
 		}

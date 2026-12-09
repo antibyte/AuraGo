@@ -67,7 +67,7 @@ await check('lex keys complete, mode valid', () => {
 
 function tmpRoot(locales) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aura-saga-i18n-'));
-    for (const sub of ['assets/aura-saga/i18n', 'assets/aura-saga/lexicon', 'ui/lang/aura-saga/probe']) fs.mkdirSync(path.join(root, sub), { recursive: true });
+    for (const sub of ['assets/aura-saga/i18n', 'assets/aura-saga/lexicon', 'ui/lang/aura-saga']) fs.mkdirSync(path.join(root, sub), { recursive: true });
     for (const l of locales) {
         fs.copyFileSync(path.join(ROOT_DIR, 'assets/aura-saga/i18n/en.json'), path.join(root, 'assets/aura-saga/i18n', l + '.json'));
         fs.copyFileSync(path.join(ROOT_DIR, 'assets/aura-saga/lexicon/en.json'), path.join(root, 'assets/aura-saga/lexicon', l + '.json'));
@@ -103,7 +103,7 @@ await check('generated files equal --check output, each under 64 KB', () => {
         let r = runGenerator(['--root', few]);
         assert.equal(r.status, 0, r.stdout + r.stderr);
         assert.match(r.stdout, /2 of 16 locales present/);
-        assert.deepEqual(fs.readdirSync(path.join(few, 'ui/lang/aura-saga')), ['probe']);
+        assert.deepEqual(fs.readdirSync(path.join(few, 'ui/lang/aura-saga')), []);
         assert.equal(runGenerator(['--root', few, '--check']).status, 0);
         fs.writeFileSync(path.join(few, 'ui/lang/aura-saga/de.json'), '{}\n');
         assert.equal(runGenerator(['--root', few, '--check']).status, 1);

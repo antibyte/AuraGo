@@ -92,7 +92,7 @@ export function scaffoldStory(id, { root = ROOT_DIR, title = DEFAULT_TITLE } = {
     const rootDir = path.resolve(root);
     const packDir = path.join(rootDir, 'ui', '3d', 'aura-saga', 'v1', storyId);
     const sourceDir = path.join(rootDir, 'assets', 'aura-saga', 'stories', storyId);
-    const tableFile = path.join(rootDir, 'ui', 'lang', 'aura-saga', storyId, 'de.json');
+    const tableFile = path.join(rootDir, 'ui', '3d', 'aura-saga', 'v1', storyId, 'text', 'de.json');
     for (const target of [packDir, sourceDir, tableFile]) {
         if (fs.existsSync(target)) throw new Error(`story ${storyId} already exists: ${rel(rootDir, target)}`);
     }
@@ -118,11 +118,9 @@ export function scaffoldStory(id, { root = ROOT_DIR, title = DEFAULT_TITLE } = {
         fs.mkdirSync(path.dirname(tableFile), { recursive: true });
         fs.writeFileSync(tableFile, `${JSON.stringify(compiled.table, null, 2)}\n`);
     } catch (err) {
-        // The checks above guarantee that this call created all three: remove them again.
+        // The checks above guarantee that this call created both folders (the table lives inside the pack): remove them again.
         fs.rmSync(packDir, { recursive: true, force: true });
         fs.rmSync(sourceDir, { recursive: true, force: true });
-        fs.rmSync(tableFile, { force: true });
-        try { fs.rmdirSync(path.dirname(tableFile)); } catch (ignored) { /* not empty or already gone */ }
         throw err;
     }
     return { id: storyId, packDir, textFile, tableFile };

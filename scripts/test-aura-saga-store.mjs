@@ -21,7 +21,7 @@ function serveTables(env, locales) {
         out[l] = mergedTable(ROOT_DIR, l);
         env.json('/lang/aura-saga/' + l + '.json', out[l]);
     }
-    env.json('/lang/aura-saga/probe/de.json', readTable('ui/lang/aura-saga/probe/de.json'));
+    env.json('/3d/aura-saga/v1/probe/text/de.json', readTable('ui/3d/aura-saga/v1/probe/text/de.json'));
     return out;
 }
 
@@ -61,7 +61,7 @@ await check('story locale loads its own ui table; falls back to source locale', 
     assert.equal(story.ok, true);
     assert.deepEqual(plain(story.ui), tables.de);
     assert.equal(story.tables.length, 1);
-    assert.equal(story.tables[0]['saga.probe.title'], readTable('ui/lang/aura-saga/probe/de.json')['saga.probe.title']);
+    assert.equal(story.tables[0]['saga.probe.title'], readTable('ui/3d/aura-saga/v1/probe/text/de.json')['saga.probe.title']);
     const key = Object.keys(tables.de).find((k) => k.indexOf('saga.ui.') === 0 && !tables.de[k].includes('{') && tables.de[k] !== tables.en[k]);
     const lang = i.lang(story.locale, story.ui, story.tables);
     assert.equal(lang.locale, 'de');

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { check, summary } from './aura-saga-test-kit.mjs';
-import { parseMarkdown, compileStory, formatTable, writeOutput, checkOutput } from './aura-saga-text.mjs';
+import { parseMarkdown, compileStory, formatTable, writeOutput, checkOutput, main } from './aura-saga-text.mjs';
 
 // A tiny story in a fresh temporary root: story.json (sourceLocale de) and the given Markdown files.
 function tempStory(files) {
@@ -116,7 +116,7 @@ await check('compile: the check sees a missing, a current and a stale file', () 
         const first = compileStory('tiny', null, root);
         assert.deepEqual(first.errors, []);
         assert.equal(first.locale, 'de');
-        assert.equal(path.relative(root, first.outPath).split(path.sep).join('/'), 'ui/lang/aura-saga/tiny/de.json');
+        assert.equal(path.relative(root, first.outPath).split(path.sep).join('/'), 'ui/3d/aura-saga/v1/tiny/text/de.json');
         assert.match(checkOutput(first), /is missing/);
         writeOutput(first);
         assert.equal(checkOutput(first), null);
@@ -125,6 +125,20 @@ await check('compile: the check sees a missing, a current and a stale file', () 
         const second = compileStory('tiny', null, root);
         assert.deepEqual(second.errors, []);
         assert.match(checkOutput(second), /is out of date/);
+    } finally {
+        removeRoot(root);
+    }
+});
+
+await check('compile: a table over 512 KiB is refused and names story, locale and size', () => {
+    const big = '### a\n' + 'x'.repeat(300000) + '\n\n### b\n' + 'y'.repeat(300000) + '\n';
+    const { root } = tempStory({ '01-big.md': big });
+    try {
+        const result = compileStory('tiny', null, root);
+        assert.equal(result.errors.length, 1, result.errors.join(' | '));
+        assert.match(result.errors[0], /story tiny, locale de: the table is \d+ bytes, over the cap of 524288/);
+        assert.equal(main(['tiny', '--root', root]), 1);
+        assert.equal(fs.existsSync(result.outPath), false);
     } finally {
         removeRoot(root);
     }

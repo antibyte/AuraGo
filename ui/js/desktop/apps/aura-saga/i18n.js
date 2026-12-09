@@ -7,6 +7,7 @@
     const FALLBACK = 'en';
     const UI_PREFIX = 'saga.ui.';
     const MAX_TABLE_CHARS = 262144;
+    const MAX_STORY_TABLE_CHARS = 524288;
 
     // Loaded UI tables by locale: a table is requested once per page.
     const tables = Object.create(null);
@@ -95,7 +96,7 @@
     }
 
     function fetchStoryTable(storyId, locale, signal) {
-        return SG.net.json(SG.net.paths.storyTable(storyId, locale), { signal: signal, maxChars: MAX_TABLE_CHARS }).then(function (res) {
+        return SG.net.json(SG.net.paths.storyTable(storyId, locale), { signal: signal, maxChars: MAX_STORY_TABLE_CHARS }).then(function (res) {
             const table = res.ok ? cleanTable(res.value) : null;
             return table ? { ok: true, table: table } : { ok: false, table: null, error: res.ok ? 'json' : res.error };
         });

@@ -9,7 +9,7 @@ const PREFIX = 'aurago.desktop.aura-saga.';
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const EN = readJson('ui/lang/aura-saga/en.json');
 const DE = readJson('ui/lang/aura-saga/de.json');
-const TABLE = readJson('ui/lang/aura-saga/probe/de.json');
+const TABLE = readJson('ui/3d/aura-saga/v1/probe/text/de.json');
 const SHELF = readJson('ui/3d/aura-saga/v1/shelf.json');
 const FILES = readPackFiles(DIR);
 
@@ -19,7 +19,7 @@ function setup(opts) {
     Object.keys(FILES).forEach((name) => { if (name !== 'ai') env.json('/3d/aura-saga/v1/probe/' + name + '.json', FILES[name]); });
     env.json('/lang/aura-saga/en.json', EN);
     env.json('/lang/aura-saga/de.json', DE);
-    env.json('/lang/aura-saga/probe/de.json', TABLE);
+    env.json('/3d/aura-saga/v1/probe/text/de.json', TABLE);
     const host = env.mount();
     env.shell.setWindowBeforeClose = () => {};
     return { env, host, app: env.sandbox.AuraSagaApp, SG: env.SG };

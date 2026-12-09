@@ -5,7 +5,7 @@ import { check, summary, readPackFiles, readTable, ROOT_DIR } from './aura-saga-
 import { reportLines, simulateFiles, simulateStory } from './aura-saga-sim.mjs';
 
 const FILES = readPackFiles('ui/3d/aura-saga/v1/probe');
-const TABLE = readTable('ui/lang/aura-saga/probe/de.json');
+const TABLE = readTable('ui/3d/aura-saga/v1/probe/text/de.json');
 const clone = (v) => JSON.parse(JSON.stringify(v));
 let probe = null;
 

@@ -1,7 +1,7 @@
 // AuraSaga text compiler: Markdown story sources -> flat locale JSON.
 // Usage: node scripts/aura-saga-text.mjs <story> [--locale <code>] [--check] [--root <dir>]
 // Reads every *.md under <root>/assets/aura-saga/stories/<story>/text/<locale>/ in file-name order and writes
-// <root>/ui/lang/aura-saga/<story>/<locale>.json: keys saga.<story>.<key>, sorted, 2-space JSON, LF, final newline.
+// <root>/ui/3d/aura-saga/v1/<story>/text/<locale>.json (at most 512 KiB): keys saga.<story>.<key>, sorted, 2-space JSON, LF, final newline.
 // The default locale is the story's sourceLocale from <root>/ui/3d/aura-saga/v1/<story>/story.json.
 // --check writes nothing and exits 1 when the file on disk is missing or differs.
 import fs from 'node:fs';
@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 export const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const KEY_RE = /^[a-z0-9_]+(\.[a-z0-9_]+)*$/;
 
-const STORY_RE = /^[a-z][a-z0-9_]{0,39}$/;
+export const MAX_TABLE_BYTES = 524288;
+const STORY_RE =/^[a-z][a-z0-9_]{0,39}$/;
 const LOCALE_RE = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/;
 // A Markdown ATX heading: one to six '#', then whitespace and the title, or nothing.
 const HEADING_RE = /^(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/;
@@ -128,7 +129,7 @@ export function compileStory(storyId, locale, rootDir = ROOT_DIR) {
         result.errors.push(`invalid locale "${result.locale}"`);
         return result;
     }
-    result.outPath = path.join(root, 'ui', 'lang', 'aura-saga', storyId, result.locale + '.json');
+    result.outPath = path.join(root, 'ui', '3d', 'aura-saga', 'v1', storyId, 'text', result.locale + '.json');
     const srcDir = path.join(root, 'assets', 'aura-saga', 'stories', storyId, 'text', result.locale);
     let names;
     try {
@@ -159,6 +160,10 @@ export function compileStory(storyId, locale, rootDir = ROOT_DIR) {
         }
     }
     for (const key of Object.keys(flat).sort()) result.table[key] = flat[key];
+    const size = Buffer.byteLength(formatTable(result.table), 'utf8');
+    if (size > MAX_TABLE_BYTES) {
+        result.errors.push(`story ${storyId}, locale ${result.locale}: the table is ${size} bytes, over the cap of ${MAX_TABLE_BYTES} bytes (512 KiB)`);
+    }
     return result;
 }
 

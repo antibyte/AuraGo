@@ -619,12 +619,12 @@ type auraSagaProbeText struct {
 func loadAuraSagaProbeText(t *testing.T) auraSagaProbeText {
 	t.Helper()
 	var table map[string]string
-	if err := json.Unmarshal([]byte(auraSagaRegRead(t, "lang/aura-saga/probe/de.json")), &table); err != nil {
-		t.Fatalf("parse lang/aura-saga/probe/de.json: %v", err)
+	if err := json.Unmarshal([]byte(auraSagaRegRead(t, "3d/aura-saga/v1/probe/text/de.json")), &table); err != nil {
+		t.Fatalf("parse 3d/aura-saga/v1/probe/text/de.json: %v", err)
 	}
 	text := table["saga.probe.thing.fluss.look.default"]
 	if text == "" {
-		t.Fatal("lang/aura-saga/probe/de.json has no saga.probe.thing.fluss.look.default")
+		t.Fatal("3d/aura-saga/v1/probe/text/de.json has no saga.probe.thing.fluss.look.default")
 	}
 	return auraSagaProbeText{riverStart: strings.Join(strings.Fields(text)[:3], " ")}
 }

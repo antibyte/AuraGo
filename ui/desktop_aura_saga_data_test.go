@@ -168,3 +168,94 @@ func TestAuraSagaUiLocales(t *testing.T) {
 		}
 	}
 }
+
+const auraSagaDataStoryTextCap = 512 << 10
+
+// TestAuraSagaStoryText guards the compiled story text next to each pack: 3d/aura-saga/v1/<story>/text/<locale>.json.
+// The tables must not live under lang/, because the server merges every JSON there into the global i18n table.
+func TestAuraSagaStoryText(t *testing.T) {
+	const packRoot = "3d/aura-saga/v1"
+	stories, err := os.ReadDir(packRoot)
+	if err != nil {
+		t.Fatalf("read %s: %v", packRoot, err)
+	}
+	checked := 0
+	for _, st := range stories {
+		if !st.IsDir() {
+			continue
+		}
+		story := st.Name()
+		if _, err := os.Stat(filepath.Join(packRoot, story, "story.json")); err != nil {
+			continue // a folder without a pack (only art or audio so far) has no text yet
+		}
+		dir := filepath.Join(packRoot, story, "text")
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Errorf("read %s: %v", dir, err)
+			continue
+		}
+		checked++
+		var names []string
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		var want []string
+		for _, l := range auraSagaDataLocales {
+			want = append(want, l+".json")
+		}
+		sort.Strings(names)
+		if !(len(names) == 1 && names[0] == "de.json") && strings.Join(names, ",") != strings.Join(want, ",") {
+			t.Errorf("%s must hold de.json alone or all 16 locales, found %v", dir, names)
+			continue
+		}
+		prefix := "saga." + story + "."
+		var first map[string]string
+		for _, name := range names {
+			file := filepath.Join(dir, name)
+			raw, err := os.ReadFile(file)
+			if err != nil {
+				t.Errorf("read %s: %v", file, err)
+				continue
+			}
+			if len(raw) > auraSagaDataStoryTextCap {
+				t.Errorf("%s is %d bytes, over the cap of %d", file, len(raw), auraSagaDataStoryTextCap)
+			}
+			var table map[string]string
+			if err := json.Unmarshal(raw, &table); err != nil {
+				t.Errorf("%s is not a flat JSON object of strings: %v", file, err)
+				continue
+			}
+			for key := range table {
+				if !strings.HasPrefix(key, prefix) {
+					t.Errorf("%s: key %s does not start with %s", file, key, prefix)
+				}
+			}
+			if first == nil {
+				first = table
+				continue
+			}
+			for key := range first {
+				if _, ok := table[key]; !ok {
+					t.Errorf("%s lacks key %s that %s has", file, key, names[0])
+				}
+			}
+			for key := range table {
+				if _, ok := first[key]; !ok {
+					t.Errorf("%s has key %s that %s lacks", file, key, names[0])
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Error("no story folder with a text/ folder found")
+	}
+	langs, err := os.ReadDir(auraSagaDataLocaleDir)
+	if err != nil {
+		t.Fatalf("read %s: %v", auraSagaDataLocaleDir, err)
+	}
+	for _, e := range langs {
+		if e.IsDir() {
+			t.Errorf("%s/%s: story text belongs in %s/<story>/text/, not under lang/", auraSagaDataLocaleDir, e.Name(), packRoot)
+		}
+	}
+}

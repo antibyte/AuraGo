@@ -16,7 +16,7 @@ function build(edit) {
 }
 
 const pack = build();
-const table = readTable('ui/lang/aura-saga/probe/de.json');
+const table = readTable('ui/3d/aura-saga/v1/probe/text/de.json');
 const lang = { locale: 'de', ui: {}, tables: [table], lex: SG.lexicon.build('de', readJson('assets/aura-saga/lexicon/de.json')) };
 const start = SG.engine.start(pack, 'seed');
 const at = (place, patch) => Object.assign({}, plain(start.state), { place }, patch || {});

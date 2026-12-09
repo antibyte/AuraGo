@@ -298,7 +298,7 @@ await check('net builds versioned same-origin paths only; bad ids give path erro
     assert.equal(paths.pack('probe', 'story'), '/3d/aura-saga/v1/probe/story.json?v=dev');
     assert.equal(paths.pack('probe', 'story.json'), paths.pack('probe', 'story'));
     assert.equal(paths.uiTable('de'), '/lang/aura-saga/de.json?v=dev');
-    assert.equal(paths.storyTable('probe', 'de'), '/lang/aura-saga/probe/de.json?v=dev');
+    assert.equal(paths.storyTable('probe', 'de'), '/3d/aura-saga/v1/probe/text/de.json?v=dev');
     assert.equal(paths.art('probe', 'cover'), '/3d/aura-saga/v1/probe/art/cover.webp?v=dev');
     assert.equal(paths.art('probe', 'sheet_1.webp'), '/3d/aura-saga/v1/probe/art/sheet_1.webp?v=dev');
     assert.equal(paths.art('probe', 'atlas'), '/3d/aura-saga/v1/probe/art/atlas.json?v=dev');

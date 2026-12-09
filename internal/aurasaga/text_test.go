@@ -9,7 +9,7 @@ import (
 func TestResolveTextMarkers(t *testing.T) {
 	fsys := fstest.MapFS{
 		"3d/aura-saga/v1/p/story.json": {Data: []byte(`{"id":"p","sourceLocale":"de","meters":{"tide":{}},"sets":{"words":["wasser","licht"]},"records":{"fahrt":["wahr","schonend"]}}`)},
-		"lang/aura-saga/p/de.json": {Data: []byte(`{
+		"3d/aura-saga/v1/p/text/de.json": {Data: []byte(`{
 "saga.p.a": "Pegel {meter:tide}, Eintrag: {record:fahrt}. Ort {name:place.steg}, {name:place.leer}. Zeichen [[word:words.wasser]] und [[word:words.licht]].",
 "saga.p.b": "Zu  viel {meter:ghost}  Platz {meter:tide}",
 "saga.p.record.fahrt.wahr": "Es ist wahr.",

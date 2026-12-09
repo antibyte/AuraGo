@@ -91,7 +91,7 @@
         },
         storyTable: function (story, code) {
             const l = locale(code);
-            return isStoryId(story) && l ? url(LANG_BASE + story + '/' + l + '.json') : '';
+            return isStoryId(story) && l ? url(BASE + story + '/text/' + l + '.json') : '';
         },
         art: function (story, file) {
             const f = artFile(file);

@@ -84,7 +84,7 @@ export function readStoryFiles(storyId, root = ROOT_DIR) {
 }
 
 export function readStoryTable(storyId, locale = 'de', root = ROOT_DIR) {
-    const file = path.join(root, 'ui', 'lang', 'aura-saga', storyId, `${locale}.json`);
+    const file = path.join(root, 'ui', '3d', 'aura-saga', 'v1', storyId, 'text', `${locale}.json`);
     return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
 }
 
@@ -545,7 +545,7 @@ export function lintStory(storyId, { locale = 'de', root = ROOT_DIR } = {}) {
     } catch (err) {
         return { errors: [`story: ${err.message}`], warnings: [] };
     }
-    const tableFile = path.join(root, 'ui', 'lang', 'aura-saga', storyId, `${locale}.json`);
+    const tableFile = path.join(root, 'ui', '3d', 'aura-saga', 'v1', storyId, 'text', `${locale}.json`);
     const tablePath = path.relative(root, tableFile).split(path.sep).join('/');
     let table;
     try {

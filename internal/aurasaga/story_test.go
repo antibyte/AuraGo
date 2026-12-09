@@ -100,9 +100,9 @@ func TestLoaderCaps(t *testing.T) {
 
 func TestTextFallsBackKeyByKey(t *testing.T) {
 	fsys := fstest.MapFS{
-		"3d/aura-saga/v1/p/story.json": {Data: []byte(`{"id":"p","sourceLocale":"de"}`)},
-		"lang/aura-saga/p/de.json":     {Data: []byte(`{"a":"de-a","b":"de-b"}`)},
-		"lang/aura-saga/p/en.json":     {Data: []byte(`{"a":"en-a","c":7}`)},
+		"3d/aura-saga/v1/p/story.json":   {Data: []byte(`{"id":"p","sourceLocale":"de"}`)},
+		"3d/aura-saga/v1/p/text/de.json": {Data: []byte(`{"a":"de-a","b":"de-b"}`)},
+		"3d/aura-saga/v1/p/text/en.json": {Data: []byte(`{"a":"en-a","c":7}`)},
 	}
 	l := NewLoader(fsys)
 	en, err := l.Text("p", "en")

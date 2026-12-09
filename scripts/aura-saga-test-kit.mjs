@@ -194,7 +194,7 @@ export function readPackFiles(relDir) {
 }
 
 export function readTable(relPath) {
-    if (!fs.existsSync(path.join(ROOT_DIR, relPath))) return {};
+    if (!fs.existsSync(path.join(ROOT_DIR, relPath))) throw new Error('readTable: ' + relPath + ' is missing');
     return readJson(relPath);
 }
 
@@ -208,5 +208,5 @@ export function probeLang(SG) {
     const uiRel = 'assets/aura-saga/i18n/de.json';
     if (!fs.existsSync(path.join(ROOT_DIR, uiRel))) throw new Error('probeLang: ' + uiRel + ' is missing (written by Part A)');
     const ui = Object.assign({}, readJson(uiRel), readJson('assets/aura-saga/lexicon/de.json'));
-    return SG.words.lang('de', ui, [readJson('ui/lang/aura-saga/probe/de.json')]);
+    return SG.words.lang('de', ui, [readJson('ui/3d/aura-saga/v1/probe/text/de.json')]);
 }
