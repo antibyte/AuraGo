@@ -215,8 +215,10 @@ blockquotes.
 ### 4.5 Anchors, directives, cross references
 
 - **Explicit anchor:** ` {#id}` at the end of a `##`/`###`/`####` heading. `id` matches `[a-z0-9][a-z0-9-]*`. Without
-  one, a heading gets `<chapterId>--<slug>` (slug: lower case, runs of non-alphanumerics → `-`, trimmed).
-  Duplicate anchors are build errors.
+  one, a heading gets `<chapterId>--<slug>` (slug: lower case, runs of non-alphanumerics → `-`, trimmed). Inside a
+  `section.wbm-entry`, a `####` heading without an explicit anchor gets `<entryAnchor>--<slug>` (`ref-for--example`,
+  `wb-1020--fix`). Elsewhere a repeated automatic anchor gets the suffix `-2`, `-3`, … in document order. Duplicate
+  explicit anchors are build errors (CR-M4-1).
 - **Reserved anchor forms** (the coverage test looks for them):
   - `ref-<name>` for a keyword, builtin or type, `<name>` lower case without `$` (`ref-len`, `ref-mid`, `ref-for`,
     `ref-integer`). A heading has one anchor. An entry that covers several names (for example `Line` and
@@ -733,16 +735,19 @@ Never run `go build ./...` or a repo-wide `go test ./...`. Scope every command.
   existing function, e.g. `createApp` (wasbas.js), the editor keymap builder, the problems-list and console renderers,
   the desktop registration functions. UNKNOWN: confirm callers with a scoped `git grep -n`; HIGH: record and confirm;
   CRITICAL: stop and report.
-- Commit types `feat`, `fix`, `test`, `docs`, scope `(wasbas-manual)`. One commit per task.
+- Commit types `feat`, `fix`, `test`, `docs`, scope `(wasbas-manual)`. One commit per task; M4-1 and M4-2 commit with M4-3 (CR-DR-1).
 
 ## 15. Task index and batches
+
+Part files, next to this one: `2026-12-09-wasbas-manual-m1-pipeline.md`, `…-m2-window.md`, `…-m3-print.md`,
+`…-m4-sample.md`. The content parts M5–M9 are planned after the M4 review (H-2).
 
 | Part | Tasks (outline; the part file is authoritative) |
 |---|---|
 | M1 | M1-1 `manualdata` + wasbas-dev subcommands · M1-2 Markdown renderer, highlighter, directives, cross references + unit test · M1-3 HTML/JSON outputs, `build.mjs`, hash, `--check`, npm scripts, fixture chapter · M1-4 Go example, coverage and freshness tests |
-| M2 | M2-1 content CSS + window shell, registration, icon, i18n · M2-2 navigation, search, deep links, restore, drawer · M2-3 IDE hooks (F1, help links, Help menu, open source) · M2-4 browser smoke |
+| M2 | M2-1 content CSS + window shell, registration, icon, i18n · M2-2 navigation, search, deep links, restore, drawer · M2-3 IDE hooks (F1, "?" buttons, Handbook toolbar button, open source) · M2-4 browser smoke |
 | M3 | M3-1 Chrome/CDP helper + local server · M3-2 screenshots · M3-3 print HTML + print CSS (cover, TOC, openers, named pages, index) · M3-4 page pass, outline, verification, `build.mjs` hook + unit test |
-| M4 | M4-1 chapter 7 · M4-2 Reference F · M4-3 Appendix A part · M4-4 `manual.json`, fixture removal, full build, commit outputs, measure size · **STOP for user review** |
+| M4 | M4-1 chapter 7 · M4-2 Reference F · M4-3 Appendix A part, then build and commit all three (CR-DR-1) · M4-4 `manual.json`, fixture removal, full build, commit outputs, measure size · **STOP for user review** |
 
 | Batch | Tasks | Needs |
 |---|---|---|
@@ -765,11 +770,103 @@ must not break it).
 
 ## 17. Change requests accepted from the part writers
 
-(filled in after the writers report)
+- **CR-M4-1 (accepted, applied in 4.5; M1 informed while writing):** automatic `####` anchors inside a reference or
+  appendix entry are `<entryAnchor>--<slug>`; other repeated automatic anchors get `-2`, `-3`; only explicit anchors
+  must be unique. Reason: the templates of 12.3 and 12.4 repeat `#### Example`, `#### Cause`, … in every entry.
+- **CR-M4-2 (accepted, for M9):** the front matter title of a Part V file is `<first entry> to <last entry>`
+  (`ref/f.md`: `False to Function`); a letter with one entry uses that entry's name. The label stays `Reference F`.
+- **CR-M4-3 (accepted, for M9):** M9 may edit the "See also" lines of `en/ref/f.md` to turn code-span names into
+  `[[…]]` links once their entries exist (an unresolved `[[…]]` is a build error before that).
+- **CR-M3-1 (accepted, adds to 5.2; M1 informed):** a stage reports a build error by throwing an `Error` whose
+  message is the text after `wasbas-manual: ` (`<file>:<line>: <message>`, else `<area>: <message>`); `build.mjs` catches
+  it, prints `wasbas-manual: ` + message and exits 1 without writing outputs.
+- **CR-M3-2 (accepted, adds to 5.3; M1 informed):** the M3 hook stores `renderPdf`'s result as `ctx.pdfInfo`
+  (`null` before). A full build writes `images` (SHA-256 per distinct image, from `ctx.outputs` when rendered this build,
+  else from the committed file; keys sorted) and `pdf` `{sha256, pages}`; `--html-only` and `--check` keep both as
+  committed. `ctx.outputs` values may be Buffers.
+- **CR-M3-3 (accepted; M2 informed):** the print HTML imports the content CSS into the cascade layer `content`; the
+  content CSS has no `@page` rules and no `!important` outside a reduced-motion gate.
+- **CR-M3-4 (accepted):** every M3 task that adds a hashed file under `scripts/wasbas-manual/` runs
+  `build.mjs --html-only` and commits the refreshed `ui/wasbas-manual/build.json` (only `sourceHash` changes).
+- **CR-M1-1 (accepted):** the Node/Go hash agreement is pinned by the hashed byte stream of a fixed input (sort order,
+  CRLF rule for text only, separators), not by a digest.
+- **CR-M1-2 (accepted, amends 10.2):** public prelude TYPEs count like classes (`cls-vec2`, `vec2.x`); class fields count
+  only when `Public`; TYPE and interface fields always; subs, functions and properties unless `Private`/`Protected`;
+  operators never.
+- **CR-M1-3 (accepted, amends 7.3; M2 informed, M3 fixed by the coordinator):** ```text fences render as
+  `pre.wbm-text`.
+- **CR-M1-4 (accepted, amends 14):** a task that changes a hashed input runs `build.mjs --html-only` (or the full build)
+  and commits the changed `ui/wasbas-manual/` files in the same commit (M2-1 content CSS, every M3 script).
+- **CR-M1-5 (accepted, amends 3):** M1-3 appends `.gitattributes` lines: `documentation/wasbas-manual/** text eol=lf`,
+  assets PNG/WAV binary, `ui/wasbas-manual/** text eol=lf`, its PNGs and the PDF binary.
+- **CR-M1-6 (accepted, merged with CR-M3-1/2/4):** until M3, `pdf` is `null` and `images` `{}`; a full build without
+  the M3 stages fails with a pointer to `--html-only`.
+- **CR-M1-7 (accepted):** `img.wbm-shot` width/height come from the committed PNG, else a literal `Screen w, h`, else
+  640×360; the build rewrites them from freshly rendered PNGs.
+- **CR-M1-8 (accepted, amends 4.2/6):** default captions use the short label ("Example 7.3", "Example F.2",
+  "Example A.4"); `examples.json` `title` always holds the caption.
+- **CR-M1-9 (accepted, amends 4):** the build rejects Markdown links and autolinks, indented code, `#`/`#####`/`######`
+  headings, headings in lists or quotes, `####` and `{{names}}` outside an entry, malformed reserved anchors, all-digit
+  anchors and ids, misplaced `output`/`stdin`/`keys`, extra attributes on later project blocks, non-adjacent project
+  blocks and file names other than `[a-z][a-z0-9_]*.bas`.
+- **CR-M1-10 (accepted, amends 7.3; M2 informed):** inner HTML of `div.wbm-sig`, `div.wbm-diag`, `div.wbm-rt`, error
+  notes and buttons as listed in the M1 plan.
+- **CR-M1-11:** = CR-M4-1.
+- **Early example check (coordinator, before the dry run):** all 43 `basic` examples of M4 (chapter 7, Reference F,
+  Appendix A) ran on `wasbas-dev run --level 1` / `check` with the stated mode, stdin and keys; every output block
+  matched (script `C:/disposable/wasbas/manual/check-examples.mjs`).
+- **CR-M2-1 (accepted):** `ui/css/wasbas-manual-content.css` and `ui/css/desktop-app-wasbas-manual.css` join
+  `desktopAppMaterialsExempt` (`ui/desktop_app_materials_test.go`); both keep the theme-independent palette of 7.2 and
+  never mention `--vd-mat-`.
+- **CR-M2-2 (accepted, amends 8):** `SESSION_CONTEXT_PATTERNS` gains
+  `anchor: /^(?:[a-z0-9][a-z0-9-]{0,127}|search:[^\x00-\x1f]{1,100})$/`; M2-1 moves the pinned session-key markers in
+  `ui/desktop_easydrag_test.go` and `ui/desktop_homedash_wiring_test.go`.
+- **CR-M2-3 (accepted, amends 8):** F1 on `a.b` that `names` lacks uses the only key ending in `.b`, else opens
+  `search:b`.
+- **CR-M2-4 (accepted, amends 3):** M2 also edits `internal/desktop/wasbas_app_test.go` and adds
+  `TestDesktopWasBasManualRegistration` to `ui/desktop_wasbas_registration_test.go`.
+- **CR-M2-5:** = CR-M1-4 for the content CSS (M2-1 Step 13, M2-2 Step 10).
+- **CR-M2-6 (accepted, amends 8):** the reuse hook navigates only for a non-empty `anchor`; an empty one only focuses
+  the open handbook (IDE Handbook button, Start menu, F1 outside the editor).
+- **CR-M2-7 (accepted, amends 1/2):** the IDE entry point is the Handbook toolbar button (`data-wb="handbook"`) that 8
+  binds, not a Help menu.
+- **CR-DR-1 (dry run, M4):** M4-1 and M4-2 only write their files; M4-3 builds, tests and commits all three sample
+  files, because chapter 7, Reference F and Appendix A link to each other and an unresolved `[[…]]` is a build error.
+- **CR-DR-2 (dry run, M3):** `print.css` resets the window sizes the content sheet sets (`.wbm-chapter` font size and
+  line height, example head and title, inline-code border, `th`), so the print scale of 9 holds with M2 in place.
 
 ## 18. Dry run
 
-(filled in after the dry run)
+Run on 2026-12-09 in a detached scratch worktree (`D:/dev-scratch/wasbas-p4-dry`, base be2246bfa, real `node_modules`
+copy), every file and edit applied by the dry-run tool from the plan text, every command step run as written, in
+the execution order M1-1 … M1-4, M2-1 … M2-4, M3-1 … M3-4, M4-1 … M4-4 (batches 1–3).
+
+- **Result:** all steps pass.
+  - M1: `TestRuntimeErrors`, `TestManualDataCommands`, the Markdown unit test, `TestExamples` (fixture, 9 examples),
+    `TestCoverage` (partial), `TestFresh`, `TestHashPin`; a wrong expected output fails `TestExamples` as it should.
+  - M2: `npm run build:ui` changes only `main.bundle.js`; the UI guards, `internal/desktop`, the IDE unit scripts
+    (console 5, editor 23 checks) and `npm run test:wasbas` (303 cases, 19 demos) pass;
+    `TestWasBasManualBrowser` passes (open, search, example to WasBas, F1 reuses the open handbook window).
+  - M3: unit tests 7/7; fixture book 16 pages, settled after 2 prints; outline, fonts and title verified.
+  - M4: 43 examples pass; `--check` up to date; coverage partial with 463 of 474 names still missing;
+    the browser smoke passes again next to the sample content.
+- **Sample book (M4-4 Step 8):** 50 pages (7 of them planned blanks), PDF 1 848 112 bytes, the whole folder
+  `ui/wasbas-manual/` about 2.0 MB, 3 screenshots 25 343 bytes. Contact sheets of every page were checked by eye.
+- **Plan fixes made by the coordinator** (log: `C:/disposable/wasbas/manual/FIXES.md`):
+  - M3: pdf.js 6 has no `PDFDocumentProxy.destroy`, use `loadingTask.destroy()`.
+  - M3: the hidden outline prefix ("Chapter 7 · ") is transparent text, not clipped, so Chrome keeps it in the outline.
+  - M3: the contents leader has `flex: 1 1 0`, so titles no longer wrap into narrow columns.
+  - M3: the index skips `--` anchors (they listed every "Example" heading), and the cover kicker is fixed text.
+  - M3: CR-DR-2 (print reset block); without it the PDF grew from 50 to 54 pages once M2's content sheet existed.
+  - M1: a doc comment named the fixture file, which M4-4 Step 2 greps for; it names `07-loops` now.
+  - M4: CR-DR-1 (build order), and M4-4 Step 8 measures with three `du` calls (one call skips nested paths).
+- **Known items for the M4 review:**
+  - Inter is embedded as Type 3 fonts (about 78 subsets), because `ui/fonts` ships variable woff2 subsets.
+    JetBrains Mono embeds as real fonts. Text stays searchable and pdf.js renders it cleanly; a static Inter would
+    need fontTools, which is a download the user has to allow.
+  - H-14: the size above is for 3 chapters; the full book will be several times larger.
+  - The first H-16 check stops while another session leaves `scripts/build-ui-bundles.js` or a theme bundle
+    uncommitted; the executor reports and waits.
 
 ## 19. Execution
 
