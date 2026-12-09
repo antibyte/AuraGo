@@ -104,7 +104,7 @@ position with the basket. When the star is over the basket, the score goes up by
 at the top, at a new <code>x</code> position. The score is shown as a bar at the top left: each point makes the bar 10 pixels
 wider.</p>
 <p>The new position comes from <code>(starX * 7 + 37) Mod 280 + 20</code>. This formula is not random. It gives a different
-number from 20 to 299 each time, so the stars do not all fall in the same column. math explains <code>Rnd</code>, which gives
+number from 20 to 299 each time, so the stars do not all fall in the same column. <a class="wbm-xref" href="#math" data-anchor="math">math</a> explains <code>Rnd</code>, which gives
 real random numbers.</p>
 <p>The example types ten <code>a</code> characters. The basket moves to <code>x = 88</code>, which still covers the first star at <code>x = 90</code>.
 That star reaches the basket after 106 frames and is caught. The example runs for 150 frames, so the second star is

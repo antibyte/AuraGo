@@ -1461,6 +1461,82 @@
       "chapter": "strings",
       "title": "Exercise 5"
     },
+    "math": {
+      "chapter": "math",
+      "title": "Math and random numbers"
+    },
+    "math--the-math-functions-at-a-glance": {
+      "chapter": "math",
+      "title": "The math functions at a glance"
+    },
+    "math--absolute-value-and-sign": {
+      "chapter": "math",
+      "title": "Absolute value and sign"
+    },
+    "math--rounding-to-whole-numbers": {
+      "chapter": "math",
+      "title": "Rounding to whole numbers"
+    },
+    "math--halves-round-to-the-even-neighbor": {
+      "chapter": "math",
+      "title": "Halves round to the even neighbor"
+    },
+    "math--converting-between-number-types": {
+      "chapter": "math",
+      "title": "Converting between number types"
+    },
+    "math--square-roots-exponents-and-logarithms": {
+      "chapter": "math",
+      "title": "Square roots, exponents and logarithms"
+    },
+    "math--trigonometry-and-rounding-for-printing": {
+      "chapter": "math",
+      "title": "Trigonometry and rounding for printing"
+    },
+    "math--smaller-and-larger-values": {
+      "chapter": "math",
+      "title": "Smaller and larger values"
+    },
+    "math--random-numbers": {
+      "chapter": "math",
+      "title": "Random numbers"
+    },
+    "math--common-mistakes": {
+      "chapter": "math",
+      "title": "Common mistakes"
+    },
+    "math--summary": {
+      "chapter": "math",
+      "title": "Summary"
+    },
+    "math--exercises": {
+      "chapter": "math",
+      "title": "Exercises"
+    },
+    "math--solutions": {
+      "chapter": "math",
+      "title": "Solutions"
+    },
+    "math--exercise-1": {
+      "chapter": "math",
+      "title": "Exercise 1"
+    },
+    "math--exercise-2": {
+      "chapter": "math",
+      "title": "Exercise 2"
+    },
+    "math--exercise-3": {
+      "chapter": "math",
+      "title": "Exercise 3"
+    },
+    "math--exercise-4": {
+      "chapter": "math",
+      "title": "Exercise 4"
+    },
+    "math--exercise-5": {
+      "chapter": "math",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

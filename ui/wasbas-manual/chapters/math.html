@@ -1,0 +1,468 @@
+<article class="wbm-chapter" data-chapter="math" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 18</p><h1 id="math">Math and random numbers</h1><p class="wbm-chapter-summary">Use every math function, control rounding, convert between number types and draw random numbers from a seed.</p></header>
+<p>Programs calculate all the time: prices with tax, distances between sprites, angles for a turning ship, the chance of
+a hit. WasBas has a function for each common calculation, and this chapter shows all of them. It also explains the
+rounding rules, because the same number can round up in one function and down in another, and it covers random
+numbers. A random number in WasBas comes from a seed, so the same seed always gives the same numbers, which makes
+programs repeatable.</p>
+<h2 id="math--the-math-functions-at-a-glance">The math functions at a glance</h2>
+<p>The table lists every math function. The argument types of each function are listed in its reference entry. Most
+functions take a <code>Double</code>, and any number you pass is converted to <code>Double</code> first.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives back</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Abs</td>
+<td>the type of the argument</td>
+<td>the absolute value, without the sign</td>
+</tr>
+<tr>
+<td>Sgn</td>
+<td><code>Integer</code></td>
+<td>-1, 0 or 1, the sign of the argument</td>
+</tr>
+<tr>
+<td>Int</td>
+<td>the type of the argument</td>
+<td>the largest whole number that is not greater than the argument</td>
+</tr>
+<tr>
+<td><a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a></td>
+<td>the type of the argument</td>
+<td>the argument without its fraction, rounded toward zero</td>
+</tr>
+<tr>
+<td>CInt</td>
+<td><code>Integer</code></td>
+<td>the argument rounded to the nearest whole number, halves to even</td>
+</tr>
+<tr>
+<td>CLng</td>
+<td><code>Long</code></td>
+<td>the same, as a <code>Long</code></td>
+</tr>
+<tr>
+<td>CSng</td>
+<td><code>Single</code></td>
+<td>the argument as a <code>Single</code></td>
+</tr>
+<tr>
+<td>CDbl</td>
+<td><code>Double</code></td>
+<td>the argument as a <code>Double</code></td>
+</tr>
+<tr>
+<td>Sqr</td>
+<td><code>Double</code></td>
+<td>the square root</td>
+</tr>
+<tr>
+<td>Sin, Cos and Tan</td>
+<td><code>Double</code></td>
+<td>sine, cosine and tangent of an angle in radians</td>
+</tr>
+<tr>
+<td>Atn</td>
+<td><code>Double</code></td>
+<td>the arc tangent, the angle in radians whose tangent is the argument</td>
+</tr>
+<tr>
+<td>Exp</td>
+<td><code>Double</code></td>
+<td><em>e</em> raised to the power of the argument</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>Double</code></td>
+<td>the natural logarithm</td>
+</tr>
+<tr>
+<td>Min and Max</td>
+<td>the type of the arguments</td>
+<td>the smaller or the larger of two numbers</td>
+</tr>
+<tr>
+<td>Rnd</td>
+<td><code>Double</code></td>
+<td>a random number from 0 up to, but not including, 1</td>
+</tr>
+<tr>
+<td>Randomize</td>
+<td>nothing</td>
+<td>starts the random numbers from a seed</td>
+</tr>
+</tbody>
+</table></div>
+<p>Powers are not in this table, because WasBas writes them with the <code>^</code> operator. WasBas
+has no built-in constant for pi. <code>4 * Atn(1)</code> computes it.</p>
+<h2 id="math--absolute-value-and-sign">Absolute value and sign</h2>
+<p>Abs drops the minus sign of a number, and it keeps the type of the argument. Sgn reports the direction of a
+number: -1 for a negative number, 1 for a positive one and 0 for zero. Its result is always an <code>Integer</code>:</p>
+<figure class="wbm-example" data-example="math-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Absolute value and sign</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Abs drops the minus sign; Sgn reports which way a number points</span>
+<span class="hl-kw">Dim</span> temperature <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">7</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Abs</span>(temperature)
+<span class="hl-kw">Print</span> <span class="hl-fn">Sgn</span>(temperature)
+<span class="hl-kw">Print</span> <span class="hl-fn">Sgn</span>(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Abs</span>(<span class="hl-op">-</span><span class="hl-num">2.5</span>)</code></pre>
+<pre class="wbm-output"> 7
+-1
+ 0
+ 2.5</pre>
+</figure>
+<p>The smallest <code>Integer</code>, -2147483648, has no positive partner of the same type, so Abs returns it unchanged by
+default. With <code>Option Checked On</code> it raises error 6 instead, as the next example shows:</p>
+<figure class="wbm-example" data-example="math-2" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Abs under Option Checked</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Under Option Checked, the absolute value of the smallest Integer overflows</span>
+<span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
+<span class="hl-kw">Dim</span> low <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">2147483647</span> <span class="hl-op">-</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;low: &quot;</span> <span class="hl-op">&amp;</span> low
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;absolute: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Abs</span>(low)</code></pre>
+<pre class="wbm-output">low: -2147483648</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<h2 id="math--rounding-to-whole-numbers">Rounding to whole numbers</h2>
+<p>WasBas has four functions that turn a fraction into a whole number, and they round differently. Int rounds down,
+toward negative infinity. <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> cuts off the fraction, which rounds toward zero. CInt rounds to the nearest whole
+number. The example compares them on a positive and a negative value:</p>
+<figure class="wbm-example" data-example="math-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Floor, truncate and round</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Int rounds down, Fix cuts toward zero, CInt rounds to the nearest whole number</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Int: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-num">2.7</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-op">-</span><span class="hl-num">2.7</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Fix: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Fix</span>(<span class="hl-num">2.7</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Fix</span>(<span class="hl-op">-</span><span class="hl-num">2.7</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;CInt: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.7</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-op">-</span><span class="hl-num">2.7</span>)</code></pre>
+<pre class="wbm-output">Int: 2 and -3
+Fix: 2 and -2
+CInt: 3 and -3</pre>
+</figure>
+<p>For positive numbers Int and <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> agree. For negative numbers they differ, because <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> moves toward zero and
+Int moves down. Int and <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> keep the type they are given: an <code>Integer</code> argument gives an <code>Integer</code> back.</p>
+<h3 id="math--halves-round-to-the-even-neighbor">Halves round to the even neighbor</h3>
+<p>When a number lies exactly halfway between two whole numbers, CInt and CLng round it to the even one. This
+rule is called <em>banker's rounding</em>, and it keeps the totals of many rounded values from drifting up or down:</p>
+<figure class="wbm-example" data-example="math-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Halves round to the even neighbor</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CInt rounds a half to the even whole number, so 2.5 goes down and 3.5 goes up</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;2.5 becomes &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;3.5 becomes &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-num">3.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;-2.5 becomes &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-op">-</span><span class="hl-num">2.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;2.4999 becomes &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.4999</span>)</code></pre>
+<pre class="wbm-output">2.5 becomes 2
+3.5 becomes 4
+-2.5 becomes -2
+2.4999 becomes 2</pre>
+</figure>
+<p>CLng follows the same rule and gives a <code>Long</code>. A value that does not fit in the result type stops the program with
+runtime error 6, &quot;Overflow&quot;:</p>
+<figure class="wbm-example" data-example="math-5" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Too big for an Integer</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CInt needs a value that fits in an Integer, and 3000000000 does not</span>
+<span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;converting&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(big)</code></pre>
+<pre class="wbm-output">converting</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>Storing a fraction in a whole-number variable without CInt also rounds to the even neighbor, but the compiler
+warns about it with WB3101. Write CInt or CLng yourself to say that you want the rounding, and the
+warning goes away.</p>
+</aside>
+<h2 id="math--converting-between-number-types">Converting between number types</h2>
+<p>The conversion functions CSng and CDbl change the type of a number without a loss of value, except for the
+precision that a <code>Single</code> cannot hold. Use them when a value of one floating-point type must go into the other, which
+the compiler does not do by itself:</p>
+<figure class="wbm-example" data-example="math-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Converting between types</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each conversion function returns the type that its name says</span>
+<span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-fn">CSng</span>(<span class="hl-num">0.1</span>)
+<span class="hl-kw">Print</span> s
+<span class="hl-kw">Print</span> <span class="hl-fn">CDbl</span>(<span class="hl-fn">CSng</span>(<span class="hl-num">0.5</span>)) <span class="hl-op">/</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CSng</span>(<span class="hl-num">16777217</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-kw">True</span>); <span class="hl-fn">CDbl</span>(<span class="hl-kw">False</span>)</code></pre>
+<pre class="wbm-output"> 0.1
+ 0.25
+ 16777216
+-1 0</pre>
+</figure>
+<p>The <code>Single</code> in the third line cannot hold 16777217, so it becomes the nearest value it can hold, 16777216. The last line
+shows that a <code>Boolean</code> converts to numbers too: <code>True</code> becomes -1 and <code>False</code> becomes 0.</p>
+<p>Widening is automatic. An <code>Integer</code> can go into a <code>Long</code>, <code>Single</code> or <code>Double</code> variable, a <code>Long</code> into a <code>Single</code> or
+<code>Double</code>, and a <code>Single</code> into a <code>Double</code>. Narrowing a value that is not a constant is different for each pair of types.
+A fraction stored in an <code>Integer</code> rounds, with a warning, as the next callout explains. Any other narrowing needs an
+explicit conversion, and the compiler stops with an error when you leave it out. A <code>Double</code> stored in a <code>Single</code> is one
+such case, and so is a <code>Long</code> stored in an <code>Integer</code>:</p>
+<figure class="wbm-example" data-example="math-7" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Long does not narrow by itself</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: a Long variable cannot be stored in an Integer without CInt</span>
+<span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">100000</span>
+<span class="hl-kw">Dim</span> small <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> big
+<span class="hl-kw">Print</span> small</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2105</code>.</p>
+</figure>
+<p>The fix is to say what you mean. For a value that fits, CInt does the conversion:</p>
+<figure class="wbm-example" data-example="math-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Narrowing with CInt</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CInt converts the Long on purpose, and the value fits in an Integer</span>
+<span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">100000</span>
+<span class="hl-kw">Dim</span> small <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">CInt</span>(big)
+<span class="hl-kw">Print</span> small</code></pre>
+<pre class="wbm-output"> 100000</pre>
+</figure>
+<h2 id="math--square-roots-exponents-and-logarithms">Square roots, exponents and logarithms</h2>
+<p>Sqr returns the square root of a number, Exp returns <em>e</em> raised to a power, and Log returns the natural
+logarithm, the logarithm to base <em>e</em>. The results are <code>Double</code> values, and the calculations follow the IEEE rules
+for floating-point numbers. A result can therefore differ from the exact value by a tiny amount:</p>
+<figure class="wbm-example" data-example="math-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Square roots and exact results</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Sqr gives the square root; floating-point rounding can hide an exact answer</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Sqr</span>(<span class="hl-num">16</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Sqr</span>(<span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Sqr</span>(<span class="hl-num">2</span>) <span class="hl-op">*</span> <span class="hl-fn">Sqr</span>(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output"> 4
+ 1.4142135623730951
+False</pre>
+</figure>
+<p>The square of <code>Sqr(2)</code> is not exactly 2, so the comparison is false. Compare floating-point numbers with a tolerance
+when you need to know that two values match.</p>
+<p>Sqr and Log are defined only for some arguments. The square root of a negative number and the logarithm of zero
+or of a negative number stop the program with runtime error 5. The next section rounds results for printing, and it
+uses Exp and Log as well as the trigonometric functions.</p>
+<h2 id="math--trigonometry-and-rounding-for-printing">Trigonometry and rounding for printing</h2>
+<p>Sin, Cos, Tan and Atn work with angles in radians. A full turn is 2 * pi radians, about 6.283185.
+Printing these results shows many digits, so the next program rounds them to six decimal places with a function of its
+own. The function uses Int, which rounds down, so it adds half a unit before it cuts the number:</p>
+<figure class="wbm-example" data-example="math-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rounding to six decimal places</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Round to six decimal places: add half a unit, then cut off the rest with Int</span>
+<span class="hl-kw">Function</span> Round6(x <span class="hl-kw">As</span> <span class="hl-type">Double</span>) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    <span class="hl-kw">Return</span> <span class="hl-fn">Int</span>(x <span class="hl-op">*</span> <span class="hl-num">1000000</span> <span class="hl-op">+</span> <span class="hl-num">0.5</span>) <span class="hl-op">/</span> <span class="hl-num">1000000</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;e = &quot;</span> <span class="hl-op">&amp;</span> Round6(<span class="hl-fn">Exp</span>(<span class="hl-num">1</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ln 10 = &quot;</span> <span class="hl-op">&amp;</span> Round6(<span class="hl-fn">Log</span>(<span class="hl-num">10</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;sin 1 = &quot;</span> <span class="hl-op">&amp;</span> Round6(<span class="hl-fn">Sin</span>(<span class="hl-num">1</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cos 1 = &quot;</span> <span class="hl-op">&amp;</span> Round6(<span class="hl-fn">Cos</span>(<span class="hl-num">1</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;tan 1 = &quot;</span> <span class="hl-op">&amp;</span> Round6(<span class="hl-fn">Tan</span>(<span class="hl-num">1</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pi = &quot;</span> <span class="hl-op">&amp;</span> Round6(<span class="hl-num">4</span> <span class="hl-op">*</span> <span class="hl-fn">Atn</span>(<span class="hl-num">1</span>))</code></pre>
+<pre class="wbm-output">e = 2.718282
+ln 10 = 2.302585
+sin 1 = 0.841471
+cos 1 = 0.540302
+tan 1 = 1.557408
+pi = 3.141593</pre>
+</figure>
+<p>The function rounds a half toward positive infinity, so for a negative number the last digit can differ from what you
+expect. For a rule that treats both signs alike, scale the number and pass it to CInt, which rounds halves to the
+even neighbor.</p>
+<h2 id="math--smaller-and-larger-values">Smaller and larger values</h2>
+<p>Min and Max return the smaller and the larger of two numbers. Both arguments must have the same type after the
+usual widening, and the result has that type. The example uses the four numeric types that have their own versions:</p>
+<figure class="wbm-example" data-example="math-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Smaller and larger values</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Min and Max return the smaller or the larger of two numbers</span>
+<span class="hl-kw">Dim</span> low <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">5000000000</span>
+<span class="hl-kw">Dim</span> high <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">4000000000</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Min</span>(<span class="hl-num">3</span>, <span class="hl-num">5</span>); <span class="hl-fn">Max</span>(<span class="hl-num">3</span>, <span class="hl-num">5</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Min</span>(<span class="hl-op">-</span><span class="hl-num">2</span>, <span class="hl-op">-</span><span class="hl-num">7</span>); <span class="hl-fn">Max</span>(<span class="hl-op">-</span><span class="hl-num">2</span>, <span class="hl-op">-</span><span class="hl-num">7</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Min</span>(low, high); <span class="hl-fn">Max</span>(low, high)
+<span class="hl-kw">Print</span> <span class="hl-fn">Min</span>(<span class="hl-num">2.5</span>, <span class="hl-num">1.5</span>); <span class="hl-fn">Max</span>(<span class="hl-num">2.5</span>, <span class="hl-num">1.5</span>)</code></pre>
+<pre class="wbm-output"> 3 5
+-7-2
+ 4000000000 5000000000
+ 1.5 2.5</pre>
+</figure>
+<p>The second line shows how <code>Print</code> treats negative numbers. A negative number prints without a leading space, so -7 and
+-2 run together as <code>-7-2</code>.</p>
+<h2 id="math--random-numbers">Random numbers</h2>
+<p>Rnd returns a random <code>Double</code> from 0 up to, but not including, 1. Each call gives the next number of a sequence.
+Randomize starts a sequence from a <em>seed</em>, a number that decides the whole sequence. The same seed always gives the
+same numbers, so you can test a program and repeat its results.</p>
+<p>WasBas starts every program with the seed 0. Without a Randomize statement, a program therefore draws the same numbers
+on every run. The first example repeats a sequence by seeding the generator again:</p>
+<figure class="wbm-example" data-example="math-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Repeatable random numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The same seed gives the same sequence of random numbers</span>
+<span class="hl-fn">Randomize</span> <span class="hl-num">42</span>
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-fn">Rnd</span>()
+<span class="hl-fn">Randomize</span> <span class="hl-num">42</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same first number: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Rnd</span>() <span class="hl-op">=</span> first)</code></pre>
+<pre class="wbm-output">same first number: True</pre>
+</figure>
+<p>The second example shows the range. Every value of Rnd lies in the half-open range from 0 up to 1:</p>
+<figure class="wbm-example" data-example="math-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rnd stays in its range</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Rnd gives numbers from 0 up to, but not including, 1</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> outside <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> r <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-fn">Randomize</span> <span class="hl-num">7</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">1000</span>
+    r <span class="hl-op">=</span> <span class="hl-fn">Rnd</span>()
+    <span class="hl-kw">If</span> r <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Or</span> r <span class="hl-op">&gt;=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span> outside <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;outside the range: &quot;</span> <span class="hl-op">&amp;</span> outside</code></pre>
+<pre class="wbm-output">outside the range: 0</pre>
+</figure>
+<p>To get a whole number in a range, multiply by the size of the range and cut off the fraction. The expression
+<code>Int(Rnd() * 6) + 1</code> gives the faces of a die, the numbers 1 to 6. Int returns a <code>Double</code>, so CInt converts it
+before it is used as an index into an array:</p>
+<figure class="wbm-example" data-example="math-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rolling dice</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Int(Rnd() * 6) + 1 gives the faces 1 to 6; count the faces of 600 rolls</span>
+<span class="hl-kw">Dim</span> faces(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">6</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> face <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> missing <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-fn">Randomize</span> <span class="hl-num">2026</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">600</span>
+    face <span class="hl-op">=</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Int</span>(<span class="hl-fn">Rnd</span>() <span class="hl-op">*</span> <span class="hl-num">6</span>)) <span class="hl-op">+</span> <span class="hl-num">1</span>
+    faces(face) <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">6</span>
+    <span class="hl-kw">If</span> faces(i) <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> missing <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;faces that never came up: &quot;</span> <span class="hl-op">&amp;</span> missing
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;rolls counted: &quot;</span> <span class="hl-op">&amp;</span> (faces(<span class="hl-num">1</span>) <span class="hl-op">+</span> faces(<span class="hl-num">2</span>) <span class="hl-op">+</span> faces(<span class="hl-num">3</span>) <span class="hl-op">+</span> faces(<span class="hl-num">4</span>) <span class="hl-op">+</span> faces(<span class="hl-num">5</span>) <span class="hl-op">+</span> faces(<span class="hl-num">6</span>))</code></pre>
+<pre class="wbm-output">faces that never came up: 0
+rolls counted: 600</pre>
+</figure>
+<p>Rnd also takes an argument, and the argument decides what happens. A negative argument reseeds the generator with
+that number and then draws. An argument of 0 returns the last number again, and a positive argument draws the next
+number, as an ordinary Rnd does. The following program uses both special forms:</p>
+<figure class="wbm-example" data-example="math-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rnd with an argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Rnd(-42) seeds the generator and draws; Rnd(0) repeats the last number</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+a <span class="hl-op">=</span> <span class="hl-fn">Rnd</span>(<span class="hl-op">-</span><span class="hl-num">42</span>)
+b <span class="hl-op">=</span> <span class="hl-fn">Rnd</span>(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;repeat: &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-op">=</span> b)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;new number: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Rnd</span>(<span class="hl-num">1</span>) <span class="hl-op">&lt;&gt;</span> a)</code></pre>
+<pre class="wbm-output">repeat: True
+new number: True</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>Randomize without an argument seeds the generator from Timer, so the numbers change from run to run. Use a
+fixed seed, such as <code>Randomize 42</code>, whenever the results must be repeatable, for tests and for examples in documents.</p>
+</aside>
+<h2 id="math--common-mistakes">Common mistakes</h2>
+<p>The most frequent mistake with numbers is a conversion that the compiler refuses, because the value could lose data.
+The compiler asks for the explicit conversion, as the example in the section on conversions showed. A second mistake
+is a function called outside its domain. Sqr of a negative number stops the program:</p>
+<figure class="wbm-example" data-example="math-16" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The square root of a negative number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Sqr accepts only numbers that are zero or more</span>
+<span class="hl-kw">Dim</span> balance <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">25</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;root: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Sqr</span>(balance)
+balance <span class="hl-op">=</span> balance <span class="hl-op">-</span> <span class="hl-num">30</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;root: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Sqr</span>(balance)</code></pre>
+<pre class="wbm-output">root: 5</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>The first call prints <code>root: 5</code>. After the subtraction the balance is -5, and the second call stops the program with
+runtime error 5, &quot;Illegal function call&quot;. The same error comes from Log of zero or of a negative number, so check the
+value before the call whenever it can fall outside the domain.</p>
+<h2 id="math--summary">Summary</h2>
+<ul>
+<li>Abs and Sgn give the size and the sign of a number. Sgn returns an <code>Integer</code>.</li>
+<li>Int rounds down, <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> rounds toward zero, and both keep the type of their argument.</li>
+<li>CInt and CLng round to the nearest whole number, and a half goes to the even neighbor. A value that does not fit
+raises error 6.</li>
+<li>CSng and CDbl convert between the floating-point types. A <code>Double</code> stored in a <code>Single</code>, or a <code>Long</code> stored in an
+<code>Integer</code>, needs an explicit conversion when the value is not a constant. A fraction stored in an <code>Integer</code> rounds with
+warning WB3101.</li>
+<li>Sqr, Exp, Log, Sin, Cos, Tan and Atn return <code>Double</code> values. Sqr and Log raise
+error 5 outside their domain.</li>
+<li>Min and Max return the smaller or larger of two numbers of the same type.</li>
+<li>Rnd returns a number from 0 up to, but not including, 1. Randomize with a seed repeats a sequence.
+A program without Randomize uses the seed 0.</li>
+</ul>
+<h2 id="math--exercises">Exercises</h2>
+<ol>
+<li>Print the square root of 2 rounded to four decimal places, so that the output is <code>1.4142</code>. Use Int as the
+rounding function does in the section on trigonometry.</li>
+<li>Convert 25 degrees Celsius to Fahrenheit with the formula <code>F = C * 9 / 5 + 32</code>, and print the result as
+<code>fahrenheit: 77</code>.</li>
+<li>The sides of a right triangle are 3 and 4. Use Sqr to compute the hypotenuse and print <code>distance: 5</code>.</li>
+<li>Use Randomize with the seed 99 to toss a coin 100 times, with Rnd and CInt on each toss. Count the heads and
+the tails, and print <code>heads and tails make 100: True</code>.</li>
+<li>Write a function <code>Clamp(value As Double, low As Double, high As Double) As Double</code> that returns <code>value</code> limited to the
+range from <code>low</code> to <code>high</code>, using Min and Max. Print <code>clamped: 100</code> for <code>Clamp(150, 0, 100)</code> and
+<code>clamped: 0</code> for <code>Clamp(-5, 0, 100)</code>.</li>
+</ol>
+<h2 id="math--solutions">Solutions</h2>
+<h3 id="math--exercise-1">Exercise 1</h3>
+<p>Int cuts the number after the add of half a unit, as the rounding function of this chapter does:</p>
+<figure class="wbm-example" data-example="math-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: the square root of 2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The square root of 2, rounded to four decimal places</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;root: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">Sqr</span>(<span class="hl-num">2</span>) <span class="hl-op">*</span> <span class="hl-num">10000</span> <span class="hl-op">+</span> <span class="hl-num">0.5</span>) <span class="hl-op">/</span> <span class="hl-num">10000</span></code></pre>
+<pre class="wbm-output">root: 1.4142</pre>
+</figure>
+<h3 id="math--exercise-2">Exercise 2</h3>
+<p>The formula gives an exact result for 25, so the printed value needs no rounding:</p>
+<figure class="wbm-example" data-example="math-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: Celsius to Fahrenheit</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Convert a temperature from Celsius to Fahrenheit</span>
+<span class="hl-kw">Dim</span> celsius <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">25</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;fahrenheit: &quot;</span> <span class="hl-op">&amp;</span> (celsius <span class="hl-op">*</span> <span class="hl-num">9</span> <span class="hl-op">/</span> <span class="hl-num">5</span> <span class="hl-op">+</span> <span class="hl-num">32</span>)</code></pre>
+<pre class="wbm-output">fahrenheit: 77</pre>
+</figure>
+<h3 id="math--exercise-3">Exercise 3</h3>
+<p>The hypotenuse is the square root of the sum of the squares of the two sides:</p>
+<figure class="wbm-example" data-example="math-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: the hypotenuse</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The hypotenuse of a right triangle with sides 3 and 4</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;distance: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Sqr</span>(a <span class="hl-op">*</span> a <span class="hl-op">+</span> b <span class="hl-op">*</span> b)</code></pre>
+<pre class="wbm-output">distance: 5</pre>
+</figure>
+<h3 id="math--exercise-4">Exercise 4</h3>
+<p>Each toss gives 0 or 1, and every toss counts in exactly one of the two totals, so the totals add up to 100. The
+program checks that, and it does not print the individual results:</p>
+<figure class="wbm-example" data-example="math-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a seeded coin</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Toss a coin 100 times with a fixed seed and count the sides</span>
+<span class="hl-kw">Dim</span> heads <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> tails <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> toss <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-fn">Randomize</span> <span class="hl-num">99</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">100</span>
+    toss <span class="hl-op">=</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Int</span>(<span class="hl-fn">Rnd</span>() <span class="hl-op">*</span> <span class="hl-num">2</span>))
+    <span class="hl-kw">If</span> toss <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span>
+        heads <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">Else</span>
+        tails <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;heads and tails make 100: &quot;</span> <span class="hl-op">&amp;</span> (heads <span class="hl-op">+</span> tails <span class="hl-op">=</span> <span class="hl-num">100</span>)</code></pre>
+<pre class="wbm-output">heads and tails make 100: True</pre>
+</figure>
+<h3 id="math--exercise-5">Exercise 5</h3>
+<p>Min stops the value at the high end, and Max stops it at the low end:</p>
+<figure class="wbm-example" data-example="math-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: clamping a value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Limit a value to the range from low to high</span>
+<span class="hl-kw">Function</span> Clamp(value <span class="hl-kw">As</span> <span class="hl-type">Double</span>, low <span class="hl-kw">As</span> <span class="hl-type">Double</span>, high <span class="hl-kw">As</span> <span class="hl-type">Double</span>) <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+    <span class="hl-kw">Return</span> <span class="hl-fn">Max</span>(low, <span class="hl-fn">Min</span>(value, high))
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;clamped: &quot;</span> <span class="hl-op">&amp;</span> Clamp(<span class="hl-num">150</span>, <span class="hl-num">0</span>, <span class="hl-num">100</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;clamped: &quot;</span> <span class="hl-op">&amp;</span> Clamp(<span class="hl-op">-</span><span class="hl-num">5</span>, <span class="hl-num">0</span>, <span class="hl-num">100</span>)</code></pre>
+<pre class="wbm-output">clamped: 100
+clamped: 0</pre>
+</figure>
+</article>

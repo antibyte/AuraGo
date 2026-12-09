@@ -2922,6 +2922,158 @@
       "words": ""
     },
     {
+      "id": "math",
+      "chapter": "math",
+      "kind": "chapter",
+      "title": "Math and random numbers",
+      "text": "Use every math function, control rounding, convert between number types and draw random numbers from a seed.",
+      "words": ""
+    },
+    {
+      "id": "math--the-math-functions-at-a-glance",
+      "chapter": "math",
+      "kind": "section",
+      "title": "The math functions at a glance",
+      "text": "The table lists every math function. The argument types of each function are listed in its reference entry. Most functions take a Double, and any number you pass is converted to Double first. Function Gives back What it does Abs the type of the argument the absolute value, without the sign Sgn Inte…",
+      "words": "integer 1 0 or int largest whole that not greater than fix fraction rounded toward zero cint nearest halves even clng long same as csng single cdbl sqr square root sin cos tan sine cosine tangent an angle radians atn arc whose exp e raised power log natural logarithm min max arguments smaller larger two numbers rnd random from up but including randomize nothing starts seed powers this because wasbas writes them with operator has no built constant for pi 4 computes"
+    },
+    {
+      "id": "math--absolute-value-and-sign",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Absolute value and sign",
+      "text": "Abs drops the minus sign of a number, and it keeps the type of the argument. Sgn reports the direction of a number: -1 for a negative number, 1 for a positive one and 0 for zero. Its result is always an Integer: The smallest Integer, -2147483648, has no positive partner of the same type, so Abs ret…",
+      "words": "returns unchanged by default with option checked on raises error 6 instead as next example shows"
+    },
+    {
+      "id": "math--rounding-to-whole-numbers",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Rounding to whole numbers",
+      "text": "WasBas has four functions that turn a fraction into a whole number, and they round differently. Int rounds down, toward negative infinity. Fix cuts off the fraction, which rounds toward zero. CInt rounds to the nearest whole number. The example compares them on a positive and a negative value: For…",
+      "words": "agree differ because moves keep type are given an integer argument gives back"
+    },
+    {
+      "id": "math--halves-round-to-the-even-neighbor",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Halves round to the even neighbor",
+      "text": "When a number lies exactly halfway between two whole numbers, CInt and CLng round it to the even one. This rule is called banker's rounding, and it keeps the totals of many rounded values from drifting up or down: CLng follows the same rule and gives a Long. A value that does not fit in the result…",
+      "words": "type stops program with runtime error 6 overflow storing fraction variable without also rounds but compiler warns about wb3101 write yourself say you want warning goes away"
+    },
+    {
+      "id": "math--converting-between-number-types",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Converting between number types",
+      "text": "The conversion functions CSng and CDbl change the type of a number without a loss of value, except for the precision that a Single cannot hold. Use them when a value of one floating-point type must go into the other, which the compiler does not do by itself: The Single in the third line cannot hold…",
+      "words": "16777217 so it becomes nearest can 16777216 last shows boolean converts to numbers too true 1 false 0 widening is automatic an integer long or double variable narrowing constant different each pair fraction stored rounds with warning as next callout explains any needs explicit stops error you leave out such case fix say what mean fits cint"
+    },
+    {
+      "id": "math--square-roots-exponents-and-logarithms",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Square roots, exponents and logarithms",
+      "text": "Sqr returns the square root of a number, Exp returns e raised to a power, and Log returns the natural logarithm, the logarithm to base e. The results are Double values, and the calculations follow the IEEE rules for floating-point numbers. A result can therefore differ from the exact value by a tin…",
+      "words": "tiny amount 2 is not exactly so comparison false compare with tolerance when you need know that two match defined only some arguments negative zero or stop program runtime error 5 next section rounds printing it uses as well trigonometric functions"
+    },
+    {
+      "id": "math--trigonometry-and-rounding-for-printing",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Trigonometry and rounding for printing",
+      "text": "Sin, Cos, Tan and Atn work with angles in radians. A full turn is 2 * pi radians, about 6.283185. Printing these results shows many digits, so the next program rounds them to six decimal places with a function of its own. The function uses Int, which rounds down, so it adds half a unit before it cu…",
+      "words": "cuts number toward positive infinity negative last digit can differ from what you expect rule that treats both signs alike scale pass cint halves even neighbor"
+    },
+    {
+      "id": "math--smaller-and-larger-values",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Smaller and larger values",
+      "text": "Min and Max return the smaller and the larger of two numbers. Both arguments must have the same type after the usual widening, and the result has that type. The example uses the four numeric types that have their own versions: The second line shows how Print treats negative numbers. A negative numb…",
+      "words": "number prints without leading space so 7 2 run together as"
+    },
+    {
+      "id": "math--random-numbers",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Random numbers",
+      "text": "Rnd returns a random Double from 0 up to, but not including, 1. Each call gives the next number of a sequence. Randomize starts a sequence from a seed, a number that decides the whole sequence. The same seed always gives the same numbers, so you can test a program and repeat its results. WasBas sta…",
+      "words": "every with without statement therefore draws on run first example repeats by seeding generator again second shows range value lies in half open get multiply size cut off fraction expression int 6 faces die cint converts it before is used as an index into array also takes argument what happens negative reseeds then last positive ordinary does following uses both special forms seeds timer change use fixed such 42 whenever must be repeatable for tests examples documents"
+    },
+    {
+      "id": "math--common-mistakes",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "The most frequent mistake with numbers is a conversion that the compiler refuses, because the value could lose data. The compiler asks for the explicit conversion, as the example in the section on conversions showed. A second mistake is a function called outside its domain. Sqr of a negative number…",
+      "words": "stops program first call prints root 5 after subtraction balance and runtime error illegal same comes from log zero or so check before whenever it can fall"
+    },
+    {
+      "id": "math--summary",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Abs and Sgn give the size and the sign of a number. Sgn returns an Integer. Int rounds down, Fix rounds toward zero, and both keep the type of their argument. CInt and CLng round to the nearest whole number, and a half goes to the even neighbor. A value that does not fit raises error 6. CSng and CD…",
+      "words": "cdbl convert between floating point types double stored in single or long needs explicit conversion when is constant fraction with warning wb3101 sqr exp log sin cos tan atn return values raise 5 outside domain min max smaller larger two numbers same rnd from 0 up but including 1 randomize seed repeats sequence program without uses"
+    },
+    {
+      "id": "math--exercises",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Print the square root of 2 rounded to four decimal places, so that the output is 1.4142. Use Int as the rounding function does in the section on trigonometry. Convert 25 degrees Celsius to Fahrenheit with the formula F = C * 9 / 5 + 32, and print the result as fahrenheit: 77. The sides of a right t…",
+      "words": "triangle are 3 4 sqr compute hypotenuse distance randomize seed 99 toss coin 100 times rnd cint each count heads tails make true write clamp value double low high returns limited range from using min max clamped for 150 0"
+    },
+    {
+      "id": "math--solutions",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "math--exercise-1",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Int cuts the number after the add of half a unit, as the rounding function of this chapter does:",
+      "words": ""
+    },
+    {
+      "id": "math--exercise-2",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The formula gives an exact result for 25, so the printed value needs no rounding:",
+      "words": ""
+    },
+    {
+      "id": "math--exercise-3",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The hypotenuse is the square root of the sum of the squares of the two sides:",
+      "words": ""
+    },
+    {
+      "id": "math--exercise-4",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "Each toss gives 0 or 1, and every toss counts in exactly one of the two totals, so the totals add up to 100. The program checks that, and it does not print the individual results:",
+      "words": ""
+    },
+    {
+      "id": "math--exercise-5",
+      "chapter": "math",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "Min stops the value at the high end, and Max stops it at the low end:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

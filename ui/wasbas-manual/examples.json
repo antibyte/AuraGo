@@ -7153,6 +7153,468 @@
       "image": ""
     },
     {
+      "id": "math-1",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 45,
+      "title": "Absolute value and sign",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Abs drops the minus sign; Sgn reports which way a number points\nDim temperature As Integer = -7\nPrint Abs(temperature)\nPrint Sgn(temperature)\nPrint Sgn(0)\nPrint Abs(-2.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 7\n-1\n 0\n 2.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-2",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 63,
+      "title": "Abs under Option Checked",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Under Option Checked, the absolute value of the smallest Integer overflows\nOption Checked On\nDim low As Integer = -2147483647 - 1\nPrint \"low: \" & low\nPrint \"absolute: \" & Abs(low)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "low: -2147483648\n",
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "math-3",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 80,
+      "title": "Floor, truncate and round",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Int rounds down, Fix cuts toward zero, CInt rounds to the nearest whole number\nPrint \"Int: \" & Int(2.7) & \" and \" & Int(-2.7)\nPrint \"Fix: \" & Fix(2.7) & \" and \" & Fix(-2.7)\nPrint \"CInt: \" & CInt(2.7) & \" and \" & CInt(-2.7)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Int: 2 and -3\nFix: 2 and -2\nCInt: 3 and -3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-4",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 100,
+      "title": "Halves round to the even neighbor",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CInt rounds a half to the even whole number, so 2.5 goes down and 3.5 goes up\nPrint \"2.5 becomes \" & CInt(2.5)\nPrint \"3.5 becomes \" & CInt(3.5)\nPrint \"-2.5 becomes \" & CInt(-2.5)\nPrint \"2.4999 becomes \" & CInt(2.4999)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "2.5 becomes 2\n3.5 becomes 4\n-2.5 becomes -2\n2.4999 becomes 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-5",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 117,
+      "title": "Too big for an Integer",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CInt needs a value that fits in an Integer, and 3000000000 does not\nDim big As Double = 3000000000\nPrint \"converting\"\nPrint CInt(big)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "converting\n",
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "math-6",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 138,
+      "title": "Converting between types",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each conversion function returns the type that its name says\nDim s As Single = CSng(0.1)\nPrint s\nPrint CDbl(CSng(0.5)) / 2\nPrint CSng(16777217)\nPrint CInt(True); CDbl(False)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0.1\n 0.25\n 16777216\n-1 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-7",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 162,
+      "title": "A Long does not narrow by itself",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: a Long variable cannot be stored in an Integer without CInt\nDim big As Long = 100000\nDim small As Integer = big\nPrint small\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2105",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-8",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 171,
+      "title": "Narrowing with CInt",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CInt converts the Long on purpose, and the value fits in an Integer\nDim big As Long = 100000\nDim small As Integer = CInt(big)\nPrint small\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 100000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-9",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 187,
+      "title": "Square roots and exact results",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Sqr gives the square root; floating-point rounding can hide an exact answer\nPrint Sqr(16)\nPrint Sqr(2)\nPrint Sqr(2) * Sqr(2) = 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\n 1.4142135623730951\nFalse\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-10",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 212,
+      "title": "Rounding to six decimal places",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Round to six decimal places: add half a unit, then cut off the rest with Int\nFunction Round6(x As Double) As Double\n    Return Int(x * 1000000 + 0.5) / 1000000\nEnd Function\n\nPrint \"e = \" & Round6(Exp(1))\nPrint \"ln 10 = \" & Round6(Log(10))\nPrint \"sin 1 = \" & Round6(Sin(1))\nPrint \"cos 1 = \" & Round6(Cos(1))\nPrint \"tan 1 = \" & Round6(Tan(1))\nPrint \"pi = \" & Round6(4 * Atn(1))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "e = 2.718282\nln 10 = 2.302585\nsin 1 = 0.841471\ncos 1 = 0.540302\ntan 1 = 1.557408\npi = 3.141593\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-11",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 243,
+      "title": "Smaller and larger values",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Min and Max return the smaller or the larger of two numbers\nDim low As Long = 5000000000\nDim high As Long = 4000000000\nPrint Min(3, 5); Max(3, 5)\nPrint Min(-2, -7); Max(-2, -7)\nPrint Min(low, high); Max(low, high)\nPrint Min(2.5, 1.5); Max(2.5, 1.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3 5\n-7-2\n 4000000000 5000000000\n 1.5 2.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-12",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 271,
+      "title": "Repeatable random numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The same seed gives the same sequence of random numbers\nRandomize 42\nDim first As Double = Rnd()\nRandomize 42\nPrint \"same first number: \" & (Rnd() = first)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "same first number: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-13",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 284,
+      "title": "Rnd stays in its range",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Rnd gives numbers from 0 up to, but not including, 1\nDim i As Integer\nDim outside As Integer\nDim r As Double\nRandomize 7\nFor i = 1 To 1000\n    r = Rnd()\n    If r < 0 Or r >= 1 Then outside += 1\nNext\nPrint \"outside the range: \" & outside\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "outside the range: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-14",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 304,
+      "title": "Rolling dice",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Int(Rnd() * 6) + 1 gives the faces 1 to 6; count the faces of 600 rolls\nDim faces(1 To 6) As Integer\nDim i As Integer\nDim face As Integer\nDim missing As Integer\nRandomize 2026\nFor i = 1 To 600\n    face = CInt(Int(Rnd() * 6)) + 1\n    faces(face) += 1\nNext\nFor i = 1 To 6\n    If faces(i) = 0 Then missing += 1\nNext\nPrint \"faces that never came up: \" & missing\nPrint \"rolls counted: \" & (faces(1) + faces(2) + faces(3) + faces(4) + faces(5) + faces(6))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "faces that never came up: 0\nrolls counted: 600\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-15",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 330,
+      "title": "Rnd with an argument",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Rnd(-42) seeds the generator and draws; Rnd(0) repeats the last number\nDim a As Double\nDim b As Double\na = Rnd(-42)\nb = Rnd(0)\nPrint \"repeat: \" & (a = b)\nPrint \"new number: \" & (Rnd(1) <> a)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "repeat: True\nnew number: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-16",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 354,
+      "title": "The square root of a negative number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Sqr accepts only numbers that are zero or more\nDim balance As Double = 25\nPrint \"root: \" & Sqr(balance)\nbalance = balance - 30\nPrint \"root: \" & Sqr(balance)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "root: 5\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "math-17",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 403,
+      "title": "Solution 1: the square root of 2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The square root of 2, rounded to four decimal places\nPrint \"root: \" & Int(Sqr(2) * 10000 + 0.5) / 10000\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "root: 1.4142\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-18",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 415,
+      "title": "Solution 2: Celsius to Fahrenheit",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Convert a temperature from Celsius to Fahrenheit\nDim celsius As Double = 25\nPrint \"fahrenheit: \" & (celsius * 9 / 5 + 32)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "fahrenheit: 77\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-19",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 428,
+      "title": "Solution 3: the hypotenuse",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The hypotenuse of a right triangle with sides 3 and 4\nDim a As Double = 3\nDim b As Double = 4\nPrint \"distance: \" & Sqr(a * a + b * b)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "distance: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-20",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 443,
+      "title": "Solution 4: a seeded coin",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Toss a coin 100 times with a fixed seed and count the sides\nDim heads As Integer\nDim tails As Integer\nDim toss As Integer\nDim i As Integer\nRandomize 99\nFor i = 1 To 100\n    toss = CInt(Int(Rnd() * 2))\n    If toss = 1 Then\n        heads += 1\n    Else\n        tails += 1\n    End If\nNext\nPrint \"heads and tails make 100: \" & (heads + tails = 100)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "heads and tails make 100: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "math-21",
+      "chapter": "math",
+      "source": "en/18-math.md",
+      "line": 468,
+      "title": "Solution 5: clamping a value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Limit a value to the range from low to high\nFunction Clamp(value As Double, low As Double, high As Double) As Double\n    Return Max(low, Min(value, high))\nEnd Function\n\nPrint \"clamped: \" & Clamp(150, 0, 100)\nPrint \"clamped: \" & Clamp(-5, 0, 100)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "clamped: 100\nclamped: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

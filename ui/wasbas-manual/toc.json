@@ -1911,6 +1911,105 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "math",
+          "label": "18",
+          "title": "Math and random numbers",
+          "summary": "Use every math function, control rounding, convert between number types and draw random numbers from a seed.",
+          "file": "chapters/math.html",
+          "sections": [
+            {
+              "id": "math--the-math-functions-at-a-glance",
+              "title": "The math functions at a glance",
+              "level": 2
+            },
+            {
+              "id": "math--absolute-value-and-sign",
+              "title": "Absolute value and sign",
+              "level": 2
+            },
+            {
+              "id": "math--rounding-to-whole-numbers",
+              "title": "Rounding to whole numbers",
+              "level": 2
+            },
+            {
+              "id": "math--halves-round-to-the-even-neighbor",
+              "title": "Halves round to the even neighbor",
+              "level": 3
+            },
+            {
+              "id": "math--converting-between-number-types",
+              "title": "Converting between number types",
+              "level": 2
+            },
+            {
+              "id": "math--square-roots-exponents-and-logarithms",
+              "title": "Square roots, exponents and logarithms",
+              "level": 2
+            },
+            {
+              "id": "math--trigonometry-and-rounding-for-printing",
+              "title": "Trigonometry and rounding for printing",
+              "level": 2
+            },
+            {
+              "id": "math--smaller-and-larger-values",
+              "title": "Smaller and larger values",
+              "level": 2
+            },
+            {
+              "id": "math--random-numbers",
+              "title": "Random numbers",
+              "level": 2
+            },
+            {
+              "id": "math--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "math--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "math--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "math--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "math--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "math--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "math--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "math--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "math--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },
