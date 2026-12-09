@@ -69,6 +69,20 @@ func TestLoadReadsCasesAndDirectives(t *testing.T) {
 	}
 }
 
+func TestLoadAcceptsP4aPrefixes(t *testing.T) {
+	var pairs []string
+	for _, p := range []string{"cls_", "fn_", "gen_", "exc_"} {
+		pairs = append(pairs, p+"probe.bas", "' "+p+"probe: prefix check\nPrint 1\n", p+"probe.out", " 1\n")
+	}
+	cases, err := Load(writeCaseFiles(t, pairs...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cases) != 4 {
+		t.Fatalf("loaded %d cases, want 4", len(cases))
+	}
+}
+
 func TestLoadRejectsBadCorpus(t *testing.T) {
 	tests := []struct {
 		name  string
