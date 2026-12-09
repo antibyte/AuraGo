@@ -1,0 +1,326 @@
+---
+id: sound
+title: Sound
+summary: Queue tones with Beep and Sound, load sound effects from the project, and play, stop and free them.
+---
+
+A program that only shows pictures feels silent. A beep when a ball hits a wall, a rising tone when the player scores and a short
+effect when the game ends tell the player what happened before the player reads the screen. WasBas gives you two ways to make
+sound. *Tones* are made by the program itself: `Beep` and `Sound` play a note of a given pitch for a given time. *Sound effects*
+are sound files that the project keeps in its assets folder. You load one with `LoadSound`, play it with `PlaySound`, and free it
+when the program no longer needs it. This chapter describes every sound command, its limits and its runtime errors.
+
+Sound does not change the picture, so the examples here show their effect in two ways. Some draw while they play, and some print
+the number of tones they queue. The handbook runs its examples without a speaker, and it has no sound files of its own, so the
+examples that load a file are shown without a run.
+
+## Tones with Beep and Sound
+
+The simplest sound is a tone, a note with one pitch that lasts for a time. `Sound` plays a tone of any pitch in the audible
+range, and `Beep` plays a standard beep:
+
+```syntax
+Sound *freq*, *ms* [, *wave*]
+Beep
+```
+
+*freq* is the pitch in hertz (Hz). A tone that is not silence needs a pitch from 20 to 20000 Hz. A *freq* of 0 is a rest: the
+program waits the time in *ms* without a sound. *ms* is the length of the tone in milliseconds and must be from 1 to 10000.
+*wave* chooses the shape of the sound and is optional. It defaults to 0.
+
+| Wave | Shape | Sound |
+|---|---|---|
+| 0 | square | hard and buzzing, the default |
+| 1 | triangle | soft and hollow |
+| 2 | sine | pure and smooth |
+| 3 | sawtooth | bright and rough |
+
+`Beep` takes no arguments. It queues one square tone of 800 Hz that lasts 250 milliseconds, which is the same as `Sound 800, 250`.
+
+`Sound` and `Beep` do not wait. Each call adds its tone to a queue. The first tone starts at once, and every later tone starts when
+the tone before it has ended. The program goes on with its next statement while the tones play. A program can queue a melody
+in a few lines and then go on drawing:
+
+```basic title="A short melody of tones"
+' Queue five tones and a rest; the program does not wait for them
+Sound 523, 120, 1
+Sound 659, 120, 1
+Sound 784, 120, 1
+Sound 0, 60
+Sound 1046, 360, 2
+Print "five tones queued"
+```
+```output
+five tones queued
+```
+
+The tones play in the order they were queued, one after another. Each program starts with an empty queue.
+
+Tones suit a game loop well, because a queued tone does not hold up the frame. The next example turns a bouncing ball into a
+small instrument. It calls `Beep` at the side walls and `Sound` at the floor and ceiling, so each kind of bounce has its own note:
+
+```basic graphics frames=90 title="A ball that makes a sound at every wall"
+' The ball bounces between the walls; side walls beep, top and bottom ring
+Screen 320, 180
+Dim x As Double = 60
+Dim y As Double = 60
+Dim dx As Double = 3
+Dim dy As Double = 2
+Dim frame As Integer
+For frame = 1 To 90
+    x += dx
+    y += dy
+    If x < 8 Or x > 312 Then
+        dx = -dx
+        Beep
+    End If
+    If y < 8 Or y > 172 Then
+        dy = -dy
+        Sound 440, 80, 2
+    End If
+    Cls RGB(12, 16, 28)
+    Circle x, y, 8, RGB(255, 220, 90)
+    Flip
+Next
+```
+
+The picture shows the ball after frame 90. The sound cannot be seen in a picture, so the handbook does not compare it. In the IDE
+the tones play while the ball bounces.
+
+> [!NOTE]
+> A browser can hold back sound until the user has pressed a key or clicked in the window of the program. The IDE then reports
+> that the audio is blocked, and the first key press or click starts it. Your program does not need to do anything for this.
+
+> [!WARNING]
+> `Beep` and `Sound` are not the same as `PlaySound`. A tone is made from a pitch and a time, so it needs no handle and no
+> `FreeSound`. A sound effect is a file that you load first, as the next sections explain.
+
+## Sound effects from the project
+
+A tone sounds the same every time, but a sound effect can be a recorded voice, a splash or an engine. The file of a sound
+effect lives in the assets folder of the project, as a picture does for [[images]]. You load it with `LoadSound`:
+
+```syntax
+*handle* = LoadSound(*path*)
+```
+
+*path* is a string that begins with `"assets/"`, followed by the file name, as for `LoadImage`. A subfolder is allowed, as in
+`"assets/effects/splash.wav"`. Each part of the path may contain only letters, digits, the underscore, the space, the period and
+the hyphen. A part must start with a letter, a digit or an underscore, and it must not end with a period or a space. The whole
+path can be at most 240 characters long.
+
+`LoadSound` returns a handle, an `Integer` that names the loaded sound. Every later command for the sound takes that handle. The
+first sound that a run loads gets handle 1, the next one handle 2, and so on. A handle number is never used again in the same run,
+even after `FreeSound`.
+
+`LoadSound` waits while the file is fetched from the project and decoded, and the wait ends after 30 seconds at the latest. A
+file that is missing, cannot be decoded, or is longer than 120 seconds gives runtime error 53, which is [[rt53|File not found]].
+A path that is not valid gives runtime error 52, which is [[rt52|Bad file name or number]]. The handbook has no sound file in its
+assets folder, so the examples that load a file are not run. The example below is the call that a real project makes:
+
+```basic no-run title="Loading and playing an effect"
+' splash.wav lives in the assets folder of the project
+Dim splash As Integer
+splash = LoadSound("assets/splash.wav")
+PlaySound splash
+```
+
+A program that uses an effect many times should load it once, at the start, and keep the handle for the rest of the run.
+
+## Playing and stopping sound effects
+
+`PlaySound` plays a loaded sound once. It takes the handle and three optional settings:
+
+```syntax
+PlaySound *handle* [, *volume*] [, *pan*] [, *pitch*]
+```
+
+| Argument | Default | Range | Effect |
+|---|---|---|---|
+| *handle* | none | a live handle | the sound to play |
+| *volume* | 1 | 0 to 4 | 0 is silent, 1 is the file's own loudness, and 4 is four times as loud |
+| *pan* | 0 | -1 to 1 | -1 plays only on the left, 0 in the middle and 1 only on the right |
+| *pitch* | 1 | 0.25 to 4 | 1 is the file's own speed, 2 plays an octave higher and twice as fast, 0.5 an octave lower |
+
+A setting outside its range does not stop the program. `PlaySound` limits it to the nearest value of the range, so a volume of 9
+plays at 4. A *handle* that does not name a live sound is different: it raises runtime error 5 ([[rt5|Illegal function call]]).
+
+Each `PlaySound` starts a new voice of the sound. Up to 32 voices play at the same time. When a 33rd sound starts, the oldest
+voice stops to make room. A voice ends by itself when the file has played to its end.
+
+`StopSound` stops every voice of one sound at once, and the handle stays valid. `FreeSound` stops the sound and then releases
+it. The handle becomes invalid, and every later use of it raises runtime error 5. Sound effects that the program no longer needs
+should be freed, for example when a level with its own sounds ends:
+
+```basic no-run title="Stopping and freeing an effect"
+' Play a loop of engine noise, stop it, then free the sound for good
+Dim engine As Integer
+engine = LoadSound("assets/engine.wav")
+PlaySound engine, 0.8, 0, 1
+Sleep 1000
+StopSound engine
+FreeSound engine
+Print "engine freed"
+```
+
+`FreeSound` releases only the handle and its sound. It does not touch tones. `Beep` and `Sound` never need a `FreeSound`.
+
+> [!QBASIC]
+> QBasic has `SOUND freq, duration` and `BEEP`. WasBas has the same two ideas as `Sound` and `Beep`, but a tone is queued, and
+> the program goes on at once. `LoadSound` and `PlaySound` have no QBasic counterpart.
+
+## Common mistakes
+
+### A tone outside the audible range
+
+A tone with a pitch that is neither 0 nor between 20 and 20000 Hz is refused. The program stops with runtime error 5 at the
+`Sound` line, and no tone is queued:
+
+```basic runtime-error=5 title="A pitch too low to hear"
+' Mistake: 10 Hz is below the lowest pitch of 20 Hz
+Sound 10, 500
+Print "not reached"
+```
+
+Use a pitch from 20 to 20000 Hz, or 0 for a rest.
+
+### A tone with no length
+
+The length of a tone must be from 1 to 10000 milliseconds. A length of 0 is refused, and runtime error 5 stops the program:
+
+```basic runtime-error=5 title="A tone with no length"
+' Mistake: a tone must last at least 1 millisecond
+Sound 440, 0
+Print "not reached"
+```
+
+### A sound file outside the assets folder
+
+A path for `LoadSound` must begin with `"assets/"`. A file name without that folder is not a valid path, and the call raises
+runtime error 52:
+
+```basic runtime-error=52 title="A sound path outside the assets folder"
+' Mistake: the path must begin with assets/
+Dim bang As Integer
+bang = LoadSound("bang.wav")
+```
+
+Write the path as `"assets/bang.wav"`, and keep the file in the assets folder of the project.
+
+### A sound file that is not in the project
+
+When the file does not exist, `LoadSound` raises runtime error 53, and the program stops at that line:
+
+```basic runtime-error=53 title="A sound that is not in the project"
+' The project has no file named bang.wav, so loading it fails
+Dim bang As Integer
+bang = LoadSound("assets/bang.wav")
+Print "loaded " & bang
+```
+
+Check the spelling of the file name, including upper and lower case, against the file in the assets folder.
+
+### Playing a handle that was never loaded
+
+A handle names a sound only when `LoadSound` has returned it. The number 0 never names a sound, so `PlaySound` with a handle of 0
+raises runtime error 5:
+
+```basic runtime-error=5 title="A handle that names no sound"
+' Mistake: no LoadSound has returned the handle 0
+Dim effect As Integer
+PlaySound effect
+Print "not reached"
+```
+
+Keep the handle that `LoadSound` returns, and pass that variable to every command for the sound.
+
+## Summary
+
+- `Sound freq, ms [, wave]` queues a tone. The frequency is 0 (a rest) or 20 to 20000 Hz, the length 1 to 10000 ms and the wave 0 to 3.
+- `Beep` queues a square tone of 800 Hz for 250 ms. Tones queue behind one another, and the program does not wait for them.
+- `LoadSound("assets/name.wav")` loads a sound from the project and returns its handle. A bad path gives runtime error 52, and a missing file gives 53.
+- `PlaySound handle [, volume] [, pan] [, pitch]` plays a sound once. Volume is 0 to 4, pan -1 to 1 and pitch 0.25 to 4, and values outside a range are limited to it.
+- Up to 32 voices of sound play at the same time. A 33rd sound stops the oldest voice.
+- `StopSound handle` stops every voice of a sound and keeps the handle. `FreeSound handle` stops the sound and makes the handle invalid.
+- A handle that names no live sound raises runtime error 5.
+
+## Exercises
+
+1. Queue the notes of a C major scale, 262, 294, 330, 349, 392, 440, 494 and 523 Hz, 150 milliseconds each, with `For Each`. Print how many notes you queued.
+2. Make a bar slide from left to right across a 320-pixel screen and back. Queue a `Sound 330, 50` each time the bar turns at a side.
+3. Queue ten alternating tones of 300 and 600 Hz, 100 milliseconds each, with wave 3, to make an alarm. Print "alarm queued" at the end.
+4. Write a program that plays a tone with a pitch of 20000 Hz and a second tone with a pitch of 20001 Hz. Which tone raises runtime error 5, and why?
+
+## Solutions
+
+### Exercise 1
+
+`For Each` visits the notes of the array in order, and the count is the number of elements:
+
+```basic title="Solution 1: a scale of tones"
+' Queue a C major scale, one note after another
+Dim notes() As Double = {262, 294, 330, 349, 392, 440, 494, 523}
+Dim note As Double
+Dim count As Integer
+For Each note In notes
+    Sound note, 150
+    count += 1
+Next
+Print "queued " & count & " notes"
+```
+```output
+queued 8 notes
+```
+
+### Exercise 2
+
+The bar turns when its next position would pass an edge, and a tone is queued at each turn:
+
+```basic graphics frames=120 title="Solution 2: a bar that sounds at its turns"
+' The bar bounces between the sides; each turn queues a short tone
+Screen 320, 120
+Dim x As Integer = 0
+Dim dx As Integer = 4
+Dim frame As Integer
+For frame = 1 To 120
+    If x + dx > 280 Or x + dx < 0 Then
+        dx = -dx
+        Sound 330, 50
+    End If
+    x += dx
+    Cls RGB(12, 16, 28)
+    Rect x, 50, 40, 20, RGB(255, 170, 60)
+    Flip
+Next
+```
+
+### Exercise 3
+
+The alarm alternates the two pitches with a loop of ten passes, and the wave 3 gives it a rough sound:
+
+```basic title="Solution 3: an alarm"
+' Ten tones that alternate between two pitches
+Dim i As Integer
+For i = 1 To 10
+    If i Mod 2 = 1 Then
+        Sound 300, 100, 3
+    Else
+        Sound 600, 100, 3
+    End If
+Next
+Print "alarm queued"
+```
+```output
+alarm queued
+```
+
+### Exercise 4
+
+The pitch 20000 Hz is the highest allowed value, so the first tone is queued. The pitch 20001 Hz is above the range, and the second
+tone raises runtime error 5 at its `Sound` line. The program stops there, so the first tone plays and the second one never starts:
+
+```basic runtime-error=5 title="Solution 4: the range of pitches"
+' 20000 Hz is the highest pitch; 20001 Hz is outside the range
+Sound 20000, 100
+Sound 20001, 100
+```

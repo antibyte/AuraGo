@@ -2874,6 +2874,95 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "sound",
+          "label": "28",
+          "title": "Sound",
+          "summary": "Queue tones with Beep and Sound, load sound effects from the project, and play, stop and free them.",
+          "file": "chapters/sound.html",
+          "sections": [
+            {
+              "id": "sound--tones-with-beep-and-sound",
+              "title": "Tones with Beep and Sound",
+              "level": 2
+            },
+            {
+              "id": "sound--sound-effects-from-the-project",
+              "title": "Sound effects from the project",
+              "level": 2
+            },
+            {
+              "id": "sound--playing-and-stopping-sound-effects",
+              "title": "Playing and stopping sound effects",
+              "level": 2
+            },
+            {
+              "id": "sound--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "sound--a-tone-outside-the-audible-range",
+              "title": "A tone outside the audible range",
+              "level": 3
+            },
+            {
+              "id": "sound--a-tone-with-no-length",
+              "title": "A tone with no length",
+              "level": 3
+            },
+            {
+              "id": "sound--a-sound-file-outside-the-assets-folder",
+              "title": "A sound file outside the assets folder",
+              "level": 3
+            },
+            {
+              "id": "sound--a-sound-file-that-is-not-in-the-project",
+              "title": "A sound file that is not in the project",
+              "level": 3
+            },
+            {
+              "id": "sound--playing-a-handle-that-was-never-loaded",
+              "title": "Playing a handle that was never loaded",
+              "level": 3
+            },
+            {
+              "id": "sound--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "sound--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "sound--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "sound--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "sound--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "sound--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "sound--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
         }
       ]
     },

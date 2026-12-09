@@ -1,0 +1,327 @@
+<article class="wbm-chapter" data-chapter="sound" data-part="media">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 28</p><h1 id="sound">Sound</h1><p class="wbm-chapter-summary">Queue tones with Beep and Sound, load sound effects from the project, and play, stop and free them.</p></header>
+<p>A program that only shows pictures feels silent. A beep when a ball hits a wall, a rising tone when the player scores and a short
+effect when the game ends tell the player what happened before the player reads the screen. WasBas gives you two ways to make
+sound. <em>Tones</em> are made by the program itself: <code>Beep</code> and <code>Sound</code> play a note of a given pitch for a given time. <em>Sound effects</em>
+are sound files that the project keeps in its assets folder. You load one with <code>LoadSound</code>, play it with <code>PlaySound</code>, and free it
+when the program no longer needs it. This chapter describes every sound command, its limits and its runtime errors.</p>
+<p>Sound does not change the picture, so the examples here show their effect in two ways. Some draw while they play, and some print
+the number of tones they queue. The handbook runs its examples without a speaker, and it has no sound files of its own, so the
+examples that load a file are shown without a run.</p>
+<h2 id="sound--tones-with-beep-and-sound">Tones with Beep and Sound</h2>
+<p>The simplest sound is a tone, a note with one pitch that lasts for a time. <code>Sound</code> plays a tone of any pitch in the audible
+range, and <code>Beep</code> plays a standard beep:</p>
+<pre class="wbm-syntax">Sound <var>freq</var>, <var>ms</var> <span class="wbm-opt">[, <var>wave</var>]</span>
+Beep</pre>
+<p><em>freq</em> is the pitch in hertz (Hz). A tone that is not silence needs a pitch from 20 to 20000 Hz. A <em>freq</em> of 0 is a rest: the
+program waits the time in <em>ms</em> without a sound. <em>ms</em> is the length of the tone in milliseconds and must be from 1 to 10000.
+<em>wave</em> chooses the shape of the sound and is optional. It defaults to 0.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Wave</th>
+<th>Shape</th>
+<th>Sound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>square</td>
+<td>hard and buzzing, the default</td>
+</tr>
+<tr>
+<td>1</td>
+<td>triangle</td>
+<td>soft and hollow</td>
+</tr>
+<tr>
+<td>2</td>
+<td>sine</td>
+<td>pure and smooth</td>
+</tr>
+<tr>
+<td>3</td>
+<td>sawtooth</td>
+<td>bright and rough</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>Beep</code> takes no arguments. It queues one square tone of 800 Hz that lasts 250 milliseconds, which is the same as <code>Sound 800, 250</code>.</p>
+<p><code>Sound</code> and <code>Beep</code> do not wait. Each call adds its tone to a queue. The first tone starts at once, and every later tone starts when
+the tone before it has ended. The program goes on with its next statement while the tones play. A program can queue a melody
+in a few lines and then go on drawing:</p>
+<figure class="wbm-example" data-example="sound-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A short melody of tones</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Queue five tones and a rest; the program does not wait for them</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">523</span>, <span class="hl-num">120</span>, <span class="hl-num">1</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">659</span>, <span class="hl-num">120</span>, <span class="hl-num">1</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">784</span>, <span class="hl-num">120</span>, <span class="hl-num">1</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">0</span>, <span class="hl-num">60</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">1046</span>, <span class="hl-num">360</span>, <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;five tones queued&quot;</span></code></pre>
+<pre class="wbm-output">five tones queued</pre>
+</figure>
+<p>The tones play in the order they were queued, one after another. Each program starts with an empty queue.</p>
+<p>Tones suit a game loop well, because a queued tone does not hold up the frame. The next example turns a bouncing ball into a
+small instrument. It calls <code>Beep</code> at the side walls and <code>Sound</code> at the floor and ceiling, so each kind of bounce has its own note:</p>
+<figure class="wbm-example" data-example="sound-2" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ball that makes a sound at every wall</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ball bounces between the walls; side walls beep, top and bottom ring</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">60</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">60</span>
+<span class="hl-kw">Dim</span> dx <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> dy <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">90</span>
+    x <span class="hl-op">+=</span> dx
+    y <span class="hl-op">+=</span> dy
+    <span class="hl-kw">If</span> x <span class="hl-op">&lt;</span> <span class="hl-num">8</span> <span class="hl-kw">Or</span> x <span class="hl-op">&gt;</span> <span class="hl-num">312</span> <span class="hl-kw">Then</span>
+        dx <span class="hl-op">=</span> <span class="hl-op">-</span>dx
+        <span class="hl-fn">Beep</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-kw">If</span> y <span class="hl-op">&lt;</span> <span class="hl-num">8</span> <span class="hl-kw">Or</span> y <span class="hl-op">&gt;</span> <span class="hl-num">172</span> <span class="hl-kw">Then</span>
+        dy <span class="hl-op">=</span> <span class="hl-op">-</span>dy
+        <span class="hl-fn">Sound</span> <span class="hl-num">440</span>, <span class="hl-num">80</span>, <span class="hl-num">2</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Circle</span> x, y, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-5c4a709db3c10422.png" alt="Screenshot of A ball that makes a sound at every wall" width="320" height="180">
+</figure>
+<p>The picture shows the ball after frame 90. The sound cannot be seen in a picture, so the handbook does not compare it. In the IDE
+the tones play while the ball bounces.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>A browser can hold back sound until the user has pressed a key or clicked in the window of the program. The IDE then reports
+that the audio is blocked, and the first key press or click starts it. Your program does not need to do anything for this.</p>
+</aside>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p><code>Beep</code> and <code>Sound</code> are not the same as <code>PlaySound</code>. A tone is made from a pitch and a time, so it needs no handle and no
+<code>FreeSound</code>. A sound effect is a file that you load first, as the next sections explain.</p>
+</aside>
+<h2 id="sound--sound-effects-from-the-project">Sound effects from the project</h2>
+<p>A tone sounds the same every time, but a sound effect can be a recorded voice, a splash or an engine. The file of a sound
+effect lives in the assets folder of the project, as a picture does for <a class="wbm-xref" href="#images" data-anchor="images">images</a>. You load it with <code>LoadSound</code>:</p>
+<pre class="wbm-syntax"><var>handle</var> = LoadSound(<var>path</var>)</pre>
+<p><em>path</em> is a string that begins with <code>&quot;assets/&quot;</code>, followed by the file name, as for <code>LoadImage</code>. A subfolder is allowed, as in
+<code>&quot;assets/effects/splash.wav&quot;</code>. Each part of the path may contain only letters, digits, the underscore, the space, the period and
+the hyphen. A part must start with a letter, a digit or an underscore, and it must not end with a period or a space. The whole
+path can be at most 240 characters long.</p>
+<p><code>LoadSound</code> returns a handle, an <code>Integer</code> that names the loaded sound. Every later command for the sound takes that handle. The
+first sound that a run loads gets handle 1, the next one handle 2, and so on. A handle number is never used again in the same run,
+even after <code>FreeSound</code>.</p>
+<p><code>LoadSound</code> waits while the file is fetched from the project and decoded, and the wait ends after 30 seconds at the latest. A
+file that is missing, cannot be decoded, or is longer than 120 seconds gives runtime error 53, which is File not found.
+A path that is not valid gives runtime error 52, which is Bad file name or number. The handbook has no sound file in its
+assets folder, so the examples that load a file are not run. The example below is the call that a real project makes:</p>
+<figure class="wbm-example" data-example="sound-3" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Loading and playing an effect</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' splash.wav lives in the assets folder of the project</span>
+<span class="hl-kw">Dim</span> splash <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+splash <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/splash.wav&quot;</span>)
+<span class="hl-fn">PlaySound</span> splash</code></pre>
+</figure>
+<p>A program that uses an effect many times should load it once, at the start, and keep the handle for the rest of the run.</p>
+<h2 id="sound--playing-and-stopping-sound-effects">Playing and stopping sound effects</h2>
+<p><code>PlaySound</code> plays a loaded sound once. It takes the handle and three optional settings:</p>
+<pre class="wbm-syntax">PlaySound <var>handle</var> <span class="wbm-opt">[, <var>volume</var>]</span> <span class="wbm-opt">[, <var>pan</var>]</span> <span class="wbm-opt">[, <var>pitch</var>]</span></pre>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Argument</th>
+<th>Default</th>
+<th>Range</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>handle</em></td>
+<td>none</td>
+<td>a live handle</td>
+<td>the sound to play</td>
+</tr>
+<tr>
+<td><em>volume</em></td>
+<td>1</td>
+<td>0 to 4</td>
+<td>0 is silent, 1 is the file's own loudness, and 4 is four times as loud</td>
+</tr>
+<tr>
+<td><em>pan</em></td>
+<td>0</td>
+<td>-1 to 1</td>
+<td>-1 plays only on the left, 0 in the middle and 1 only on the right</td>
+</tr>
+<tr>
+<td><em>pitch</em></td>
+<td>1</td>
+<td>0.25 to 4</td>
+<td>1 is the file's own speed, 2 plays an octave higher and twice as fast, 0.5 an octave lower</td>
+</tr>
+</tbody>
+</table></div>
+<p>A setting outside its range does not stop the program. <code>PlaySound</code> limits it to the nearest value of the range, so a volume of 9
+plays at 4. A <em>handle</em> that does not name a live sound is different: it raises runtime error 5 (Illegal function call).</p>
+<p>Each <code>PlaySound</code> starts a new voice of the sound. Up to 32 voices play at the same time. When a 33rd sound starts, the oldest
+voice stops to make room. A voice ends by itself when the file has played to its end.</p>
+<p><code>StopSound</code> stops every voice of one sound at once, and the handle stays valid. <code>FreeSound</code> stops the sound and then releases
+it. The handle becomes invalid, and every later use of it raises runtime error 5. Sound effects that the program no longer needs
+should be freed, for example when a level with its own sounds ends:</p>
+<figure class="wbm-example" data-example="sound-4" data-mode="no-run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Stopping and freeing an effect</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Play a loop of engine noise, stop it, then free the sound for good</span>
+<span class="hl-kw">Dim</span> engine <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+engine <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/engine.wav&quot;</span>)
+<span class="hl-fn">PlaySound</span> engine, <span class="hl-num">0.8</span>, <span class="hl-num">0</span>, <span class="hl-num">1</span>
+<span class="hl-fn">Sleep</span> <span class="hl-num">1000</span>
+<span class="hl-fn">StopSound</span> engine
+<span class="hl-fn">FreeSound</span> engine
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;engine freed&quot;</span></code></pre>
+</figure>
+<p><code>FreeSound</code> releases only the handle and its sound. It does not touch tones. <code>Beep</code> and <code>Sound</code> never need a <code>FreeSound</code>.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has <code>SOUND freq, duration</code> and <code>BEEP</code>. WasBas has the same two ideas as <code>Sound</code> and <code>Beep</code>, but a tone is queued, and
+the program goes on at once. <code>LoadSound</code> and <code>PlaySound</code> have no QBasic counterpart.</p>
+</aside>
+<h2 id="sound--common-mistakes">Common mistakes</h2>
+<h3 id="sound--a-tone-outside-the-audible-range">A tone outside the audible range</h3>
+<p>A tone with a pitch that is neither 0 nor between 20 and 20000 Hz is refused. The program stops with runtime error 5 at the
+<code>Sound</code> line, and no tone is queued:</p>
+<figure class="wbm-example" data-example="sound-5" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A pitch too low to hear</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: 10 Hz is below the lowest pitch of 20 Hz</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">10</span>, <span class="hl-num">500</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>Use a pitch from 20 to 20000 Hz, or 0 for a rest.</p>
+<h3 id="sound--a-tone-with-no-length">A tone with no length</h3>
+<p>The length of a tone must be from 1 to 10000 milliseconds. A length of 0 is refused, and runtime error 5 stops the program:</p>
+<figure class="wbm-example" data-example="sound-6" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A tone with no length</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: a tone must last at least 1 millisecond</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">440</span>, <span class="hl-num">0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h3 id="sound--a-sound-file-outside-the-assets-folder">A sound file outside the assets folder</h3>
+<p>A path for <code>LoadSound</code> must begin with <code>&quot;assets/&quot;</code>. A file name without that folder is not a valid path, and the call raises
+runtime error 52:</p>
+<figure class="wbm-example" data-example="sound-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A sound path outside the assets folder</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the path must begin with assets/</span>
+<span class="hl-kw">Dim</span> bang <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+bang <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;bang.wav&quot;</span>)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 52: Bad file name or number.</p>
+</figure>
+<p>Write the path as <code>&quot;assets/bang.wav&quot;</code>, and keep the file in the assets folder of the project.</p>
+<h3 id="sound--a-sound-file-that-is-not-in-the-project">A sound file that is not in the project</h3>
+<p>When the file does not exist, <code>LoadSound</code> raises runtime error 53, and the program stops at that line:</p>
+<figure class="wbm-example" data-example="sound-8" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A sound that is not in the project</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The project has no file named bang.wav, so loading it fails</span>
+<span class="hl-kw">Dim</span> bang <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+bang <span class="hl-op">=</span> <span class="hl-fn">LoadSound</span>(<span class="hl-str">&quot;assets/bang.wav&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;loaded &quot;</span> <span class="hl-op">&amp;</span> bang</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 53: File not found.</p>
+</figure>
+<p>Check the spelling of the file name, including upper and lower case, against the file in the assets folder.</p>
+<h3 id="sound--playing-a-handle-that-was-never-loaded">Playing a handle that was never loaded</h3>
+<p>A handle names a sound only when <code>LoadSound</code> has returned it. The number 0 never names a sound, so <code>PlaySound</code> with a handle of 0
+raises runtime error 5:</p>
+<figure class="wbm-example" data-example="sound-9" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A handle that names no sound</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: no LoadSound has returned the handle 0</span>
+<span class="hl-kw">Dim</span> effect <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-fn">PlaySound</span> effect
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>Keep the handle that <code>LoadSound</code> returns, and pass that variable to every command for the sound.</p>
+<h2 id="sound--summary">Summary</h2>
+<ul>
+<li><code>Sound freq, ms [, wave]</code> queues a tone. The frequency is 0 (a rest) or 20 to 20000 Hz, the length 1 to 10000 ms and the wave 0 to 3.</li>
+<li><code>Beep</code> queues a square tone of 800 Hz for 250 ms. Tones queue behind one another, and the program does not wait for them.</li>
+<li><code>LoadSound(&quot;assets/name.wav&quot;)</code> loads a sound from the project and returns its handle. A bad path gives runtime error 52, and a missing file gives 53.</li>
+<li><code>PlaySound handle [, volume] [, pan] [, pitch]</code> plays a sound once. Volume is 0 to 4, pan -1 to 1 and pitch 0.25 to 4, and values outside a range are limited to it.</li>
+<li>Up to 32 voices of sound play at the same time. A 33rd sound stops the oldest voice.</li>
+<li><code>StopSound handle</code> stops every voice of a sound and keeps the handle. <code>FreeSound handle</code> stops the sound and makes the handle invalid.</li>
+<li>A handle that names no live sound raises runtime error 5.</li>
+</ul>
+<h2 id="sound--exercises">Exercises</h2>
+<ol>
+<li>Queue the notes of a C major scale, 262, 294, 330, 349, 392, 440, 494 and 523 Hz, 150 milliseconds each, with <code>For Each</code>. Print how many notes you queued.</li>
+<li>Make a bar slide from left to right across a 320-pixel screen and back. Queue a <code>Sound 330, 50</code> each time the bar turns at a side.</li>
+<li>Queue ten alternating tones of 300 and 600 Hz, 100 milliseconds each, with wave 3, to make an alarm. Print &quot;alarm queued&quot; at the end.</li>
+<li>Write a program that plays a tone with a pitch of 20000 Hz and a second tone with a pitch of 20001 Hz. Which tone raises runtime error 5, and why?</li>
+</ol>
+<h2 id="sound--solutions">Solutions</h2>
+<h3 id="sound--exercise-1">Exercise 1</h3>
+<p><code>For Each</code> visits the notes of the array in order, and the count is the number of elements:</p>
+<figure class="wbm-example" data-example="sound-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a scale of tones</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Queue a C major scale, one note after another</span>
+<span class="hl-kw">Dim</span> notes() <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> {<span class="hl-num">262</span>, <span class="hl-num">294</span>, <span class="hl-num">330</span>, <span class="hl-num">349</span>, <span class="hl-num">392</span>, <span class="hl-num">440</span>, <span class="hl-num">494</span>, <span class="hl-num">523</span>}
+<span class="hl-kw">Dim</span> note <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> Each note In notes
+    <span class="hl-fn">Sound</span> note, <span class="hl-num">150</span>
+    count <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;queued &quot;</span> <span class="hl-op">&amp;</span> count <span class="hl-op">&amp;</span> <span class="hl-str">&quot; notes&quot;</span></code></pre>
+<pre class="wbm-output">queued 8 notes</pre>
+</figure>
+<h3 id="sound--exercise-2">Exercise 2</h3>
+<p>The bar turns when its next position would pass an edge, and a tone is queued at each turn:</p>
+<figure class="wbm-example" data-example="sound-11" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a bar that sounds at its turns</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The bar bounces between the sides; each turn queues a short tone</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> dx <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">4</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">120</span>
+    <span class="hl-kw">If</span> x <span class="hl-op">+</span> dx <span class="hl-op">&gt;</span> <span class="hl-num">280</span> <span class="hl-kw">Or</span> x <span class="hl-op">+</span> dx <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span>
+        dx <span class="hl-op">=</span> <span class="hl-op">-</span>dx
+        <span class="hl-fn">Sound</span> <span class="hl-num">330</span>, <span class="hl-num">50</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+    x <span class="hl-op">+=</span> dx
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Rect</span> x, <span class="hl-num">50</span>, <span class="hl-num">40</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">170</span>, <span class="hl-num">60</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-4f9f57e7653f2be1.png" alt="Screenshot of Solution 2: a bar that sounds at its turns" width="320" height="120">
+</figure>
+<h3 id="sound--exercise-3">Exercise 3</h3>
+<p>The alarm alternates the two pitches with a loop of ten passes, and the wave 3 gives it a rough sound:</p>
+<figure class="wbm-example" data-example="sound-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: an alarm</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Ten tones that alternate between two pitches</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    <span class="hl-kw">If</span> i <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">Then</span>
+        <span class="hl-fn">Sound</span> <span class="hl-num">300</span>, <span class="hl-num">100</span>, <span class="hl-num">3</span>
+    <span class="hl-kw">Else</span>
+        <span class="hl-fn">Sound</span> <span class="hl-num">600</span>, <span class="hl-num">100</span>, <span class="hl-num">3</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;alarm queued&quot;</span></code></pre>
+<pre class="wbm-output">alarm queued</pre>
+</figure>
+<h3 id="sound--exercise-4">Exercise 4</h3>
+<p>The pitch 20000 Hz is the highest allowed value, so the first tone is queued. The pitch 20001 Hz is above the range, and the second
+tone raises runtime error 5 at its <code>Sound</code> line. The program stops there, so the first tone plays and the second one never starts:</p>
+<figure class="wbm-example" data-example="sound-13" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: the range of pitches</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' 20000 Hz is the highest pitch; 20001 Hz is outside the range</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">20000</span>, <span class="hl-num">100</span>
+<span class="hl-fn">Sound</span> <span class="hl-num">20001</span>, <span class="hl-num">100</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+</article>

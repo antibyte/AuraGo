@@ -2193,6 +2193,74 @@
       "chapter": "camera",
       "title": "Exercise 5"
     },
+    "sound": {
+      "chapter": "sound",
+      "title": "Sound"
+    },
+    "sound--tones-with-beep-and-sound": {
+      "chapter": "sound",
+      "title": "Tones with Beep and Sound"
+    },
+    "sound--sound-effects-from-the-project": {
+      "chapter": "sound",
+      "title": "Sound effects from the project"
+    },
+    "sound--playing-and-stopping-sound-effects": {
+      "chapter": "sound",
+      "title": "Playing and stopping sound effects"
+    },
+    "sound--common-mistakes": {
+      "chapter": "sound",
+      "title": "Common mistakes"
+    },
+    "sound--a-tone-outside-the-audible-range": {
+      "chapter": "sound",
+      "title": "A tone outside the audible range"
+    },
+    "sound--a-tone-with-no-length": {
+      "chapter": "sound",
+      "title": "A tone with no length"
+    },
+    "sound--a-sound-file-outside-the-assets-folder": {
+      "chapter": "sound",
+      "title": "A sound file outside the assets folder"
+    },
+    "sound--a-sound-file-that-is-not-in-the-project": {
+      "chapter": "sound",
+      "title": "A sound file that is not in the project"
+    },
+    "sound--playing-a-handle-that-was-never-loaded": {
+      "chapter": "sound",
+      "title": "Playing a handle that was never loaded"
+    },
+    "sound--summary": {
+      "chapter": "sound",
+      "title": "Summary"
+    },
+    "sound--exercises": {
+      "chapter": "sound",
+      "title": "Exercises"
+    },
+    "sound--solutions": {
+      "chapter": "sound",
+      "title": "Solutions"
+    },
+    "sound--exercise-1": {
+      "chapter": "sound",
+      "title": "Exercise 1"
+    },
+    "sound--exercise-2": {
+      "chapter": "sound",
+      "title": "Exercise 2"
+    },
+    "sound--exercise-3": {
+      "chapter": "sound",
+      "title": "Exercise 3"
+    },
+    "sound--exercise-4": {
+      "chapter": "sound",
+      "title": "Exercise 4"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

@@ -10523,6 +10523,292 @@
       "image": "img/ex-6097f9169fe5310d.png"
     },
     {
+      "id": "sound-1",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 44,
+      "title": "A short melody of tones",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Queue five tones and a rest; the program does not wait for them\nSound 523, 120, 1\nSound 659, 120, 1\nSound 784, 120, 1\nSound 0, 60\nSound 1046, 360, 2\nPrint \"five tones queued\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "five tones queued\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-2",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 62,
+      "title": "A ball that makes a sound at every wall",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ball bounces between the walls; side walls beep, top and bottom ring\nScreen 320, 180\nDim x As Double = 60\nDim y As Double = 60\nDim dx As Double = 3\nDim dy As Double = 2\nDim frame As Integer\nFor frame = 1 To 90\n    x += dx\n    y += dy\n    If x < 8 Or x > 312 Then\n        dx = -dx\n        Beep\n    End If\n    If y < 8 Or y > 172 Then\n        dy = -dy\n        Sound 440, 80, 2\n    End If\n    Cls RGB(12, 16, 28)\n    Circle x, y, 8, RGB(255, 220, 90)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 90,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-5c4a709db3c10422.png"
+    },
+    {
+      "id": "sound-3",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 121,
+      "title": "Loading and playing an effect",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' splash.wav lives in the assets folder of the project\nDim splash As Integer\nsplash = LoadSound(\"assets/splash.wav\")\nPlaySound splash\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-4",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 155,
+      "title": "Stopping and freeing an effect",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Play a loop of engine noise, stop it, then free the sound for good\nDim engine As Integer\nengine = LoadSound(\"assets/engine.wav\")\nPlaySound engine, 0.8, 0, 1\nSleep 1000\nStopSound engine\nFreeSound engine\nPrint \"engine freed\"\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-5",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 179,
+      "title": "A pitch too low to hear",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: 10 Hz is below the lowest pitch of 20 Hz\nSound 10, 500\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "sound-6",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 191,
+      "title": "A tone with no length",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: a tone must last at least 1 millisecond\nSound 440, 0\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "sound-7",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 202,
+      "title": "A sound path outside the assets folder",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the path must begin with assets/\nDim bang As Integer\nbang = LoadSound(\"bang.wav\")\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 52,
+      "image": ""
+    },
+    {
+      "id": "sound-8",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 214,
+      "title": "A sound that is not in the project",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The project has no file named bang.wav, so loading it fails\nDim bang As Integer\nbang = LoadSound(\"assets/bang.wav\")\nPrint \"loaded \" & bang\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 53,
+      "image": ""
+    },
+    {
+      "id": "sound-9",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 228,
+      "title": "A handle that names no sound",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: no LoadSound has returned the handle 0\nDim effect As Integer\nPlaySound effect\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "sound-10",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 260,
+      "title": "Solution 1: a scale of tones",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Queue a C major scale, one note after another\nDim notes() As Double = {262, 294, 330, 349, 392, 440, 494, 523}\nDim note As Double\nDim count As Integer\nFor Each note In notes\n    Sound note, 150\n    count += 1\nNext\nPrint \"queued \" & count & \" notes\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "queued 8 notes\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-11",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 279,
+      "title": "Solution 2: a bar that sounds at its turns",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The bar bounces between the sides; each turn queues a short tone\nScreen 320, 120\nDim x As Integer = 0\nDim dx As Integer = 4\nDim frame As Integer\nFor frame = 1 To 120\n    If x + dx > 280 Or x + dx < 0 Then\n        dx = -dx\n        Sound 330, 50\n    End If\n    x += dx\n    Cls RGB(12, 16, 28)\n    Rect x, 50, 40, 20, RGB(255, 170, 60)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 120,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-4f9f57e7653f2be1.png"
+    },
+    {
+      "id": "sound-12",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 301,
+      "title": "Solution 3: an alarm",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Ten tones that alternate between two pitches\nDim i As Integer\nFor i = 1 To 10\n    If i Mod 2 = 1 Then\n        Sound 300, 100, 3\n    Else\n        Sound 600, 100, 3\n    End If\nNext\nPrint \"alarm queued\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "alarm queued\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "sound-13",
+      "chapter": "sound",
+      "source": "en/28-sound.md",
+      "line": 322,
+      "title": "Solution 4: the range of pitches",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' 20000 Hz is the highest pitch; 20001 Hz is outside the range\nSound 20000, 100\nSound 20001, 100\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

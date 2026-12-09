@@ -4386,6 +4386,142 @@
       "words": ""
     },
     {
+      "id": "sound",
+      "chapter": "sound",
+      "kind": "chapter",
+      "title": "Sound",
+      "text": "Queue tones with Beep and Sound, load sound effects from the project, and play, stop and free them.",
+      "words": ""
+    },
+    {
+      "id": "sound--tones-with-beep-and-sound",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Tones with Beep and Sound",
+      "text": "The simplest sound is a tone, a note with one pitch that lasts for a time. Sound plays a tone of any pitch in the audible range, and Beep plays a standard beep: freq is the pitch in hertz (Hz). A tone that is not silence needs a pitch from 20 to 20000 Hz. A freq of 0 is a rest: the program waits th…",
+      "words": "ms without length milliseconds must be 1 10000 wave chooses shape optional it defaults square hard buzzing default triangle soft hollow 2 sine pure smooth 3 sawtooth bright rough takes no arguments queues 800 250 which same as do wait each call adds its queue first starts at once every later when before has ended goes on next statement while play can melody few lines then go drawing order they were queued after another an empty suit game loop well because does hold up frame example turns bouncing ball into small instrument calls side walls floor ceiling so kind bounce own picture shows 90 cannot seen handbook compare ide bounces browser back until user pressed key or clicked window reports audio blocked press click your need anything this are playsound made handle freesound effect file you load sections explain"
+    },
+    {
+      "id": "sound--sound-effects-from-the-project",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Sound effects from the project",
+      "text": "A tone sounds the same every time, but a sound effect can be a recorded voice, a splash or an engine. The file of a sound effect lives in the assets folder of the project, as a picture does for images. You load it with LoadSound: path is a string that begins with \"assets/\", followed by the file nam…",
+      "words": "name loadimage subfolder allowed wav each part may contain only letters digits underscore space period and hyphen must start letter digit not end whole at most 240 characters long returns handle integer names loaded later command takes first run loads gets 1 next one 2 so on number never used again even after freesound waits while fetched decoded wait ends 30 seconds latest missing cannot longer than 120 gives runtime error 53 which found valid 52 bad handbook has no its examples are example below call real makes program uses many times should once keep rest"
+    },
+    {
+      "id": "sound--playing-and-stopping-sound-effects",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Playing and stopping sound effects",
+      "text": "PlaySound plays a loaded sound once. It takes the handle and three optional settings: Argument Default Range Effect handle none a live handle the sound to play volume 1 0 to 4 0 is silent, 1 is the file's own loudness, and 4 is four times as loud pan 0 -1 to 1 -1 plays only on the left, 0 in the mi…",
+      "words": "middle right pitch 25 speed 2 an octave higher twice fast 5 lower setting outside its does not stop program limits nearest value of so 9 at that name different raises runtime error illegal function call each starts new voice up 32 voices same time when 33rd oldest stops make room ends by itself has played end stopsound every one stays valid freesound then releases becomes invalid later use no longer needs should be freed for example level with sounds touch tones beep never need qbasic freq duration wasbas two ideas but tone queued goes loadsound have counterpart"
+    },
+    {
+      "id": "sound--common-mistakes",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "sound--a-tone-outside-the-audible-range",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "A tone outside the audible range",
+      "text": "A tone with a pitch that is neither 0 nor between 20 and 20000 Hz is refused. The program stops with runtime error 5 at the Sound line, and no tone is queued: Use a pitch from 20 to 20000 Hz, or 0 for a rest.",
+      "words": ""
+    },
+    {
+      "id": "sound--a-tone-with-no-length",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "A tone with no length",
+      "text": "The length of a tone must be from 1 to 10000 milliseconds. A length of 0 is refused, and runtime error 5 stops the program:",
+      "words": ""
+    },
+    {
+      "id": "sound--a-sound-file-outside-the-assets-folder",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "A sound file outside the assets folder",
+      "text": "A path for LoadSound must begin with \"assets/\". A file name without that folder is not a valid path, and the call raises runtime error 52: Write the path as \"assets/bang.wav\", and keep the file in the assets folder of the project.",
+      "words": ""
+    },
+    {
+      "id": "sound--a-sound-file-that-is-not-in-the-project",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "A sound file that is not in the project",
+      "text": "When the file does not exist, LoadSound raises runtime error 53, and the program stops at that line: Check the spelling of the file name, including upper and lower case, against the file in the assets folder.",
+      "words": ""
+    },
+    {
+      "id": "sound--playing-a-handle-that-was-never-loaded",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Playing a handle that was never loaded",
+      "text": "A handle names a sound only when LoadSound has returned it. The number 0 never names a sound, so PlaySound with a handle of 0 raises runtime error 5: Keep the handle that LoadSound returns, and pass that variable to every command for the sound.",
+      "words": ""
+    },
+    {
+      "id": "sound--summary",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Sound freq, ms [, wave] queues a tone. The frequency is 0 (a rest) or 20 to 20000 Hz, the length 1 to 10000 ms and the wave 0 to 3. Beep queues a square tone of 800 Hz for 250 ms. Tones queue behind one another, and the program does not wait for them. LoadSound(\"assets/name.wav\") loads a sound from…",
+      "words": "project returns its handle bad path gives runtime error 52 missing file 53 playsound volume pan pitch plays once 4 25 values outside range are limited it up 32 voices play at same time 33rd stops oldest voice stopsound every keeps freesound makes invalid that names no live raises 5"
+    },
+    {
+      "id": "sound--exercises",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Queue the notes of a C major scale, 262, 294, 330, 349, 392, 440, 494 and 523 Hz, 150 milliseconds each, with For Each. Print how many notes you queued. Make a bar slide from left to right across a 320-pixel screen and back. Queue a Sound 330, 50 each time the bar turns at a side. Queue ten alterna…",
+      "words": "alternating tones 300 600 100 wave 3 an alarm end write program that plays tone pitch 20000 second 20001 which raises runtime error 5 why"
+    },
+    {
+      "id": "sound--solutions",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "sound--exercise-1",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "For Each visits the notes of the array in order, and the count is the number of elements:",
+      "words": ""
+    },
+    {
+      "id": "sound--exercise-2",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The bar turns when its next position would pass an edge, and a tone is queued at each turn:",
+      "words": ""
+    },
+    {
+      "id": "sound--exercise-3",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The alarm alternates the two pitches with a loop of ten passes, and the wave 3 gives it a rough sound:",
+      "words": ""
+    },
+    {
+      "id": "sound--exercise-4",
+      "chapter": "sound",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The pitch 20000 Hz is the highest allowed value, so the first tone is queued. The pitch 20001 Hz is above the range, and the second tone raises runtime error 5 at its Sound line. The program stops there, so the first tone plays and the second one never starts:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",
