@@ -1,0 +1,190 @@
+package sema
+
+import (
+	"strings"
+
+	"aurago/internal/wasbas/ast"
+	"aurago/internal/wasbas/diag"
+	"aurago/internal/wasbas/parser"
+	"aurago/internal/wasbas/prelude"
+	"aurago/internal/wasbas/source"
+)
+
+// The prelude (Part 0 P4a-8 and section 7). A prelude module is compiled when
+// a user module mentions one of its Public names as an identifier (in any
+// case); the exceptions module also when the program uses Try or Throw.
+// Prelude modules come ahead of the user modules, with key "@prelude/<name>"
+// and IR prefix "@<name>". Their Public declarations are found after the
+// scopes, the module globals and the imports and before the builtins, so a
+// user declaration of the same name wins. Prelude files stay out of the index;
+// inside them only errors (a prelude bug) are reported.
+
+// preludeKey starts the key of every prelude module.
+const preludeKey = "@prelude/"
+
+// preludeState is the prelude part of the checker.
+type preludeState struct {
+	fs           *source.FileSet
+	preludeMods  []*Module
+	preludeFiles []*ast.File
+	preludeIDs   map[int]bool
+}
+
+// isPrelude reports whether m is a prelude module.
+func (m *Module) isPrelude() bool { return m != nil && strings.HasPrefix(m.Key, preludeKey) }
+
+// preludeModules scans the user files and returns the prelude modules they
+// need, parsed, in prelude.Modules order. A needed prelude module that
+// mentions another one pulls it in too. Names that start with "__" are
+// reserved for the prelude: WB2001 in user code.
+func (c *checker) preludeModules(files []*ast.File) []*Module {
+	idents, exc := c.scanIdents(files, true)
+	if c.fs == nil {
+		return nil
+	}
+	all := prelude.Modules()
+	parsed := make([]*ast.File, len(all))
+	for changed := true; changed; {
+		changed = false
+		for i, pm := range all {
+			if parsed[i] != nil || !mentions(pm, idents, exc) {
+				continue
+			}
+			f, ds := parser.ParseFile(c.fs.Add(pm.Path, pm.Text))
+			for _, d := range ds {
+				if d.Severity == diag.Error {
+					c.diags = append(c.diags, d)
+				}
+			}
+			parsed[i] = f
+			if c.preludeIDs == nil {
+				c.preludeIDs = map[int]bool{}
+			}
+			c.preludeIDs[f.Source.ID] = true
+			c.preludeFiles = append(c.preludeFiles, f)
+			own, _ := c.scanIdents([]*ast.File{f}, false)
+			for k := range own {
+				idents[k] = true
+			}
+			changed = true
+		}
+	}
+	for i, pm := range all {
+		f := parsed[i]
+		if f == nil {
+			continue
+		}
+		m := &Module{Name: pm.Name, Key: preludeKey + pm.Name, Prefix: "@" + pm.Name, Path: pm.Path, File: f}
+		m.global = newScope(nil, f.S)
+		m.types = map[string]*Symbol{}
+		m.body = c.preludeBody(m)
+		c.preludeMods = append(c.preludeMods, m)
+	}
+	return c.preludeMods
+}
+
+// preludeBody is the module body of prelude module m without its generic
+// class templates, so a program that only mentions a template name keeps its
+// Main.Body unchanged.
+func (c *checker) preludeBody(m *Module) []ast.Stmt {
+	var body []ast.Stmt
+	for _, s := range c.moduleBody(m) {
+		if d, ok := s.(*ast.ClassDecl); ok && len(d.TypeParams) > 0 {
+			continue
+		}
+		body = append(body, s)
+	}
+	return body
+}
+
+// scanIdents collects the case-folded identifiers of files and reports whether
+// they use Try or Throw. In user files (user set) a name that starts with "__"
+// is WB2001.
+func (c *checker) scanIdents(files []*ast.File, user bool) (map[string]bool, bool) {
+	idents := map[string]bool{}
+	exc := false
+	for _, f := range files {
+		ast.Inspect(f, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.Ident:
+				idents[fold(n.Name)] = true
+				if user && strings.HasPrefix(n.Name, "__") {
+					c.report("WB2001", n.S, "name", n.Name)
+				}
+			case *ast.TryStmt, *ast.ThrowStmt:
+				exc = true
+			}
+			return true
+		})
+	}
+	return idents, exc
+}
+
+// mentions reports whether prelude module pm is needed: one of its Public
+// names is among idents, or it is the exceptions module and exc is set.
+func mentions(pm prelude.Module, idents map[string]bool, exc bool) bool {
+	if exc && pm.Name == "exceptions" {
+		return true
+	}
+	for _, n := range pm.Names {
+		if idents[fold(n)] {
+			return true
+		}
+	}
+	return false
+}
+
+// preludeSym finds a Public value declaration (procedure, variable or
+// constant) of a prelude module other than the current one.
+func (c *checker) preludeSym(key string) *Symbol {
+	for _, m := range c.preludeMods {
+		if m == c.cur {
+			continue
+		}
+		if s := m.global.syms[key]; s != nil && s.Public && s.Module == m {
+			return s
+		}
+	}
+	return nil
+}
+
+// preludeType finds a Public type of a prelude module other than the current
+// one.
+func (c *checker) preludeType(key string) *Symbol {
+	for _, m := range c.preludeMods {
+		if m == c.cur {
+			continue
+		}
+		if s := m.types[key]; s != nil && s.Public {
+			return s
+		}
+	}
+	return nil
+}
+
+// redirect filters a diagnostic before report records it; true drops it.
+// Inside a prelude file only errors stay.
+func (c *checker) redirect(code diag.Code, span source.Span, kv []string) bool {
+	if !c.preludeIDs[span.Start.File] {
+		return false
+	}
+	e, _ := diag.Lookup(code)
+	return e.Severity != diag.Error
+}
+
+// hiddenSym reports the symbols that stay out of the index: those declared in
+// a prelude file.
+func (c *checker) hiddenSym(sym *Symbol) bool {
+	return c.preludeIDs[sym.Decl.Start.File]
+}
+
+// withPrelude returns the user files followed by the parsed prelude files,
+// which is file-set order.
+func (c *checker) withPrelude(files []*ast.File) []*ast.File {
+	if len(c.preludeFiles) == 0 {
+		return files
+	}
+	out := make([]*ast.File, 0, len(files)+len(c.preludeFiles))
+	out = append(out, files...)
+	return append(out, c.preludeFiles...)
+}

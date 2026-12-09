@@ -104,6 +104,10 @@ type checker struct {
 	ifaceList   []*ifaceDecl
 	enumList    []*enumDecl
 	enumOf      map[*types.EnumType]*enumDecl
+
+	// Part C state: the prelude (prelude.go), lambdas (lambdas.go) and
+	// generic instances (generics.go).
+	preludeState
 }
 
 func newChecker(opts Options) *checker {
@@ -313,10 +317,13 @@ func Check(fs *source.FileSet, files []*ast.File, opts Options) *Result {
 	return check(context.Background(), time.Now(), fs, files, opts)
 }
 
-// check is Check under ctx; a check that stopped early reports WB5006.
+// check is Check under ctx; a check that stopped early reports WB5006. The
+// prelude files it parsed follow the user files in Result.Files (file-set
+// order).
 func check(ctx context.Context, start time.Time, fs *source.FileSet, files []*ast.File, opts Options) *Result {
 	c := newChecker(opts)
 	c.ctx = ctx
+	c.fs = fs
 	if !c.cancelled() && len(files) > 0 && files[0] != nil {
 		c.checkModules(files)
 	}
@@ -324,7 +331,7 @@ func check(ctx context.Context, start time.Time, fs *source.FileSet, files []*as
 		c.diags = append(c.diags, cancelDiag(start))
 	}
 	diag.Sort(c.diags)
-	return &Result{FileSet: fs, Files: files, Info: c.info, Program: c.prog, Index: buildIndex(c), Diags: c.diags}
+	return &Result{FileSet: fs, Files: c.withPrelude(files), Info: c.info, Program: c.prog, Index: buildIndex(c), Diags: c.diags}
 }
 
 // cancelled reports whether the check context has ended, and remembers it.
@@ -350,6 +357,7 @@ func cancelDiag(start time.Time) diag.Diagnostic {
 // checking are checked too), class ids, finishers.
 func (c *checker) checkModules(files []*ast.File) {
 	mods := c.buildModules(files)
+	mods = append(c.preludeModules(files), mods...)
 	entry := mods[len(mods)-1]
 	f := entry.File
 	c.applyOptions(f.Body)
@@ -470,8 +478,12 @@ func (c *checker) stmt(s ast.Stmt) {
 	c.internal(s.Span(), fmt.Sprintf("no checker for %T", s))
 }
 
-// report records a catalog diagnostic once per (code, position).
+// report records a catalog diagnostic once per (code, position). Diagnostics
+// inside prelude files and generic instances pass redirect first.
 func (c *checker) report(code diag.Code, span source.Span, kv ...string) {
+	if c.redirect(code, span, kv) {
+		return
+	}
 	k := diagKey{code: code, file: span.Start.File, offset: span.Start.Offset}
 	if c.seen[k] {
 		return

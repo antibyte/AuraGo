@@ -1,0 +1,89 @@
+package prelude_test
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"aurago/internal/wasbas/diag"
+	"aurago/internal/wasbas/prelude"
+	"aurago/internal/wasbas/sema"
+)
+
+// uses holds one small program per prelude module that touches its Public
+// names, so that the inclusion scan (P4a-8) selects the module; an empty
+// program would include nothing. Part E adds "exceptions".
+var uses = map[string]string{
+	"vec": "Dim a As Vec2 = Vec2(3, 4)\n" +
+		"Dim b As Vec2 = -a + a * 2.0 - 2.0 * a / 2.0\n" +
+		"Print a.Length(); a.Normalized().X; a.Dot(b); a = b; a <> b\n" +
+		"Dim p As Vec3 = Vec3(1, 2, 3)\n" +
+		"Dim q As Vec3 = -p + p * 2.0 - 2.0 * p / 2.0\n" +
+		"Print p.Length(); p.Normalized().Z; p.Dot(q); p.Cross(q).X; p = q; p <> q\n",
+}
+
+// TestModulesCompile checks every prelude module (Part 0 section 7.1): its
+// program compiles without any diagnostic, the module is included under its
+// key, and its text declares each of its Public names.
+func TestModulesCompile(t *testing.T) {
+	for _, m := range prelude.Modules() {
+		src, ok := uses[m.Name]
+		if !ok {
+			t.Errorf("%s: no program in uses", m.Name)
+			continue
+		}
+		if m.Path != "@prelude/"+m.Name+".bas" {
+			t.Errorf("%s: path %q", m.Name, m.Path)
+		}
+		res := sema.CheckSource("main.bas", src, sema.DefaultOptions())
+		if len(res.Diags) > 0 {
+			t.Errorf("%s: diagnostics:\n%s", m.Name, render(res.Diags))
+		}
+		if keys := moduleKeys(res); !strings.Contains(keys, "@prelude/"+m.Name) {
+			t.Errorf("%s: modules %q", m.Name, keys)
+		}
+		text := strings.ToLower(m.Text)
+		for _, n := range m.Names {
+			n = strings.ToLower(n)
+			if !strings.Contains(text, "public class "+n) && !strings.Contains(text, "public type "+n) {
+				t.Errorf("%s: no Public declaration of %s", m.Name, n)
+			}
+		}
+	}
+}
+
+// TestInclusionScan checks the inclusion rule (P4a-8): the accessor keywords
+// Get and Set are no mention (Part B change request 5), a Public name is.
+func TestInclusionScan(t *testing.T) {
+	cases := []struct{ src, keys string }{
+		{"Class Box\n    Private v As Integer\n    Property Value As Integer\n        Get\n            Return v\n        End Get\n" +
+			"        Set(x As Integer)\n            v = x\n        End Set\n    End Property\nEnd Class\n" +
+			"Dim b As Box = New Box()\nb.Value = 2\nPrint b.Value\n", "main"},
+		{"Dim v As Vec2 = Vec2(1, 2)\nPrint v.X\n", "@prelude/vec main"},
+	}
+	for _, tc := range cases {
+		res := sema.CheckSource("main.bas", tc.src, sema.DefaultOptions())
+		if diag.HasErrors(res.Diags) {
+			t.Errorf("%q: errors:\n%s", tc.src, render(res.Diags))
+		}
+		if got := moduleKeys(res); got != tc.keys {
+			t.Errorf("%q: modules %q, want %q", tc.src, got, tc.keys)
+		}
+	}
+}
+
+func moduleKeys(res *sema.Result) string {
+	keys := make([]string, len(res.Program.Modules))
+	for i, m := range res.Program.Modules {
+		keys[i] = m.Key
+	}
+	return strings.Join(keys, " ")
+}
+
+func render(ds []diag.Diagnostic) string {
+	var b strings.Builder
+	for _, d := range ds {
+		fmt.Fprintf(&b, "%s %d:%d %s\n", d.Code, d.Span.Start.Line, d.Span.Start.Col, d.Message)
+	}
+	return b.String()
+}

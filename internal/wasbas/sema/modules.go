@@ -441,5 +441,8 @@ func (c *checker) moduleType(tr *ast.TypeRef) (sym *Symbol, reported bool) {
 	if len(from) > 1 {
 		c.report("WB2119", tr.Name.S, "name", tr.Name.Name, "modules", moduleNames(from))
 	}
+	if sym == nil {
+		sym = c.preludeType(key)
+	}
 	return sym, false
 }

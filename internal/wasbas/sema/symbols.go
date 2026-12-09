@@ -125,6 +125,9 @@ func (c *checker) lookup(name string) *Symbol {
 		}
 		return sym
 	}
+	if sym := c.preludeSym(key); sym != nil {
+		return sym
+	}
 	if b := builtins.Lookup(name); b != nil && b.Kind != builtins.SpecialKind {
 		return c.builtinSymbol(b)
 	}

@@ -1,0 +1,27 @@
+// Package prelude holds the WasBas prelude modules (Part 0 section 7): BASIC
+// sources that sema compiles as extra modules when a program mentions one of
+// their Public names (P4a-8).
+package prelude
+
+import _ "embed"
+
+// Module is one prelude source file: Name ("collections", "vec",
+// "exceptions"), Path ("@prelude/<name>.bas"), Text (the BASIC source) and
+// Names (its Public names, for the inclusion scan, P4a-8).
+type Module struct {
+	Name  string
+	Path  string
+	Text  string
+	Names []string
+}
+
+//go:embed vec.bas
+var vecText string
+
+// Modules returns the prelude modules in their fixed order (exceptions,
+// collections, vec). Every call returns a fresh slice.
+func Modules() []Module {
+	return []Module{
+		{Name: "vec", Path: "@prelude/vec.bas", Text: vecText, Names: []string{"Vec2", "Vec3"}},
+	}
+}

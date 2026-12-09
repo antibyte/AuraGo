@@ -162,7 +162,7 @@ func buildIndex(c *checker) *Index {
 	procOf := map[*Proc]int{}
 	for _, sym := range c.prog.Symbols {
 		kind := indexKind(sym)
-		if kind == "" || !sym.Decl.IsValid() {
+		if kind == "" || !sym.Decl.IsValid() || c.hiddenSym(sym) {
 			continue
 		}
 		container := -1
