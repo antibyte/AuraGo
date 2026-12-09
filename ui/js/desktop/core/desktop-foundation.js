@@ -651,6 +651,7 @@
             storymaker: 'StorymakerApp',
             'chibi-sensei': 'ChibiSenseiApp',
             wasbas: 'WasBasApp',
+            'wasbas-manual': 'WasBasManualApp',
             tresor: 'TresorApp',
             openscad: 'OpenSCADApp',
             looper: 'LooperApp',

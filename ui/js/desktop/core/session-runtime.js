@@ -1,10 +1,11 @@
     const SESSION_SKIP_APP_IDS = new Set(['sip-phone', 'live-speech', 'quick-connect', 'galaxa-deluxe', 'aura-drift', 'aura-saga', 'music-player', 'startrader', 'unkernel']);
-    const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id'];
+    const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id', 'anchor'];
     // Keys with a fixed id shape are only saved and restored when they match it.
     const SESSION_CONTEXT_PATTERNS = {
         flowId: /^flow_[a-z0-9]{10}$/,
         dashboard_id: /^d_[a-z2-7]{12}$/,
-        page_id: /^[a-z0-9][a-z0-9_-]{0,31}$/
+        page_id: /^[a-z0-9][a-z0-9_-]{0,31}$/,
+        anchor: /^(?:[a-z0-9][a-z0-9-]{0,127}|search:[^\x00-\x1f]{1,100})$/
     };
     let sessionPersistTimer = 0;
     let desktopSessionEnded = false;

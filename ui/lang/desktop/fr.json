@@ -1002,6 +1002,7 @@
   "desktop.app_delete_permanent": "Supprimer définitivement",
   "desktop.app_ecalc": "ECalc",
   "desktop.app_wasbas": "WasBas",
+  "desktop.app_wasbas_manual": "Manuel WasBas",
   "desktop.app_storymaker": "Storymaker",
   "desktop.app_editor": "Éditeur",
   "desktop.app_error_fallback": "Erreur",

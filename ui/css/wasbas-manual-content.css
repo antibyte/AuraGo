@@ -1,0 +1,164 @@
+/* WasBas Handbook content (handbook Part 0 section 7): the design tokens and the look of the chapter fragments that
+   scripts/wasbas-manual renders (section 7.3). The handbook window loads it with desktop-app-wasbas-manual.css; the
+   print book loads it with scripts/wasbas-manual/print.css, which adds only print rules and its own type scale.
+   Theme-independent: the light and dark token sets below are the whole palette, and the window picks one through
+   data-scheme on .wbm-root. Sizes are the window type scale (body 15px/1.65); the 72ch measure is set by the window. */
+
+.wbm-root {
+    --wbm-bg: #ffffff;
+    --wbm-surface: #f5f6f8;
+    --wbm-text: #1b1d21;
+    --wbm-text-2: #565c66;
+    --wbm-border: #e1e4e9;
+    --wbm-accent: #2f6fde;
+    --wbm-accent-bg: #eaf1fd;
+    --wbm-tip: #16774f;
+    --wbm-tip-bg: #e6f4ed;
+    --wbm-warn: #985a00;
+    --wbm-warn-bg: #fdf2df;
+    --wbm-qb: #5a4ab5;
+    --wbm-qb-bg: #efedfb;
+    --wbm-error: #b42318;
+    --wbm-error-bg: #fdecea;
+    --wbm-hl-kw: #8a3ab9;
+    --wbm-hl-type: #0b7a83;
+    --wbm-hl-fn: #1f5fbf;
+    --wbm-hl-str: #b4501a;
+    --wbm-hl-num: #9a3d8c;
+    --wbm-hl-com: #6b7280;
+    --wbm-part: #2f6fde;
+    --wbm-font: Inter, system-ui, sans-serif;
+    --wbm-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --wbm-radius: 10px;
+    color-scheme: light;
+}
+
+.wbm-root[data-scheme="dark"] {
+    --wbm-bg: #16181d;
+    --wbm-surface: #1e2128;
+    --wbm-text: #e6e8eb;
+    --wbm-text-2: #a3aab5;
+    --wbm-border: #2d313a;
+    --wbm-accent: #79a8ff;
+    --wbm-accent-bg: #1c2a45;
+    --wbm-tip: #62d2a1;
+    --wbm-tip-bg: #15302a;
+    --wbm-warn: #f1b55b;
+    --wbm-warn-bg: #352a14;
+    --wbm-qb: #ab9ef3;
+    --wbm-qb-bg: #27223f;
+    --wbm-error: #ff8a80;
+    --wbm-error-bg: #3a1d1b;
+    --wbm-hl-kw: #c9a6ff;
+    --wbm-hl-type: #5fd0d9;
+    --wbm-hl-fn: #82b1ff;
+    --wbm-hl-str: #f0a36e;
+    --wbm-hl-num: #e59bd6;
+    --wbm-hl-com: #8b93a1;
+    color-scheme: dark;
+}
+
+/* Part colours: a chapter and a sidebar group (.wbm-tint) carry data-part. */
+:where(.wbm-chapter, .wbm-tint)[data-part="start"] { --wbm-part: #1d9e75; }
+:where(.wbm-chapter, .wbm-tint)[data-part="language"] { --wbm-part: #2f6fde; }
+:where(.wbm-chapter, .wbm-tint)[data-part="media"] { --wbm-part: #d85a30; }
+:where(.wbm-chapter, .wbm-tint)[data-part="advanced"] { --wbm-part: #6d4fc4; }
+:where(.wbm-chapter, .wbm-tint)[data-part="reference"] { --wbm-part: #5f6b7a; }
+:where(.wbm-chapter, .wbm-tint)[data-part="appendix"] { --wbm-part: #6b7280; }
+
+/* Chapter and opener */
+.wbm-chapter { color: var(--wbm-text); font: 400 15px/1.65 var(--wbm-font); font-kerning: normal; overflow-wrap: break-word; text-rendering: optimizeLegibility; }
+.wbm-chapter-head { margin: 0 0 36px; padding: 0 0 28px; border-bottom: 1px solid var(--wbm-border); }
+.wbm-chapter-label { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--wbm-part); font-size: 12.5px; font-weight: 600; letter-spacing: .08em; line-height: 1.4; text-transform: uppercase; }
+.wbm-chapter-label::before { content: ""; flex: 0 0 auto; width: 20px; height: 3px; border-radius: 2px; background: currentColor; }
+.wbm-chapter h1 { margin: 0; color: var(--wbm-text); font-size: 30px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
+.wbm-chapter-summary { margin: 14px 0 0; color: var(--wbm-text-2); font-size: 17px; line-height: 1.55; }
+
+/* Headings and running text; element rules sit in :where() so every class rule below wins over them. */
+.wbm-chapter :is(h2, h3, h4) { color: var(--wbm-text); font-weight: 600; scroll-margin-top: 16px; }
+.wbm-chapter h2 { margin: 48px 0 14px; font-size: 21px; letter-spacing: -.012em; line-height: 1.3; }
+.wbm-chapter h3 { margin: 32px 0 10px; font-size: 17px; line-height: 1.35; }
+.wbm-chapter h4 { margin: 24px 0 8px; font-size: 15px; line-height: 1.4; }
+:where(.wbm-chapter) p { margin: 0 0 16px; }
+:where(.wbm-chapter) :is(ul, ol) { margin: 0 0 16px; padding-left: 1.4em; }
+:where(.wbm-chapter) li { margin: 6px 0; padding-left: .2em; }
+:where(.wbm-chapter) li::marker { color: var(--wbm-text-2); }
+:where(.wbm-chapter) li > :is(p, ul, ol) { margin-bottom: 6px; }
+:where(.wbm-chapter) strong { font-weight: 600; }
+:where(.wbm-chapter) a { color: var(--wbm-accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--wbm-accent) 35%, transparent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:where(.wbm-chapter) a:hover { text-decoration-color: currentColor; }
+:where(.wbm-chapter) hr { height: 1px; margin: 32px 0; border: 0; background: var(--wbm-border); }
+:where(.wbm-chapter) blockquote { margin: 0 0 16px; padding: 2px 0 2px 16px; border-left: 3px solid var(--wbm-border); color: var(--wbm-text-2); }
+:where(.wbm-chapter) :not(pre) > code { padding: .12em .38em; border: 1px solid var(--wbm-border); border-radius: 5px; background: var(--wbm-surface); font-family: var(--wbm-mono); font-size: .87em; }
+:where(.wbm-chapter) a > code { color: inherit; }
+.wbm-chapter ::selection { background: color-mix(in srgb, var(--wbm-accent) 24%, transparent); }
+.wbm-xref { font-weight: 500; }
+
+/* Reference and appendix entries */
+.wbm-entry + .wbm-entry { margin-top: 40px; padding-top: 36px; border-top: 1px solid var(--wbm-border); }
+.wbm-entry > :first-child { margin-top: 0; }
+
+/* Examples */
+.wbm-example { margin: 22px 0 26px; overflow: hidden; border: 1px solid var(--wbm-border); border-radius: var(--wbm-radius); background: var(--wbm-surface); }
+.wbm-example-head { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--wbm-border); background: var(--wbm-bg); }
+.wbm-example-title { flex: 1 1 auto; min-width: 0; overflow: hidden; color: var(--wbm-text); font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.wbm-example-actions { display: inline-flex; flex: 0 0 auto; gap: 6px; }
+.wbm-btn { display: inline-flex; align-items: center; justify-content: center; height: 28px; margin: 0; padding: 0 11px; border: 1px solid var(--wbm-border); border-radius: 7px; background: var(--wbm-bg); color: var(--wbm-text-2); font: 500 12.5px/1 var(--wbm-font); white-space: nowrap; cursor: pointer; }
+.wbm-btn:hover { border-color: color-mix(in srgb, var(--wbm-text) 22%, var(--wbm-border)); color: var(--wbm-text); }
+.wbm-btn[data-wbm-action="open"] { border-color: color-mix(in srgb, var(--wbm-accent) 35%, var(--wbm-border)); color: var(--wbm-accent); }
+.wbm-btn[data-wbm-action="open"]:hover { background: var(--wbm-accent-bg); }
+.wbm-btn[data-state="done"] { border-color: color-mix(in srgb, var(--wbm-tip) 45%, var(--wbm-border)); color: var(--wbm-tip); }
+.wbm-file-name { margin: 0; padding: 7px 16px; border-top: 1px solid var(--wbm-border); background: var(--wbm-bg); color: var(--wbm-text-2); font: 600 12px/1.4 var(--wbm-mono); }
+.wbm-example-head + .wbm-file-name { border-top: 0; }
+.wbm-code, .wbm-output, .wbm-syntax { margin: 0; overflow-x: auto; font: 400 13.5px/1.55 var(--wbm-mono); scrollbar-width: thin; tab-size: 4; white-space: pre; }
+.wbm-code { padding: 14px 16px; color: var(--wbm-text); }
+.wbm-code code, .wbm-output code { padding: 0; border: 0; background: none; font: inherit; white-space: inherit; }
+.wbm-output { padding: 12px 16px 14px; border-top: 1px dashed var(--wbm-border); background: var(--wbm-bg); color: var(--wbm-text-2); }
+.wbm-output::before { content: "Output"; display: block; margin: 0 0 6px; color: var(--wbm-text-2); font: 600 10.5px/1.4 var(--wbm-font); letter-spacing: .08em; text-transform: uppercase; }
+.wbm-shot { display: block; max-width: 100%; height: auto; margin: 0 auto; border-top: 1px solid var(--wbm-border); }
+.wbm-error-note { margin: 0; padding: 10px 16px; border-top: 1px solid color-mix(in srgb, var(--wbm-error) 25%, var(--wbm-border)); background: var(--wbm-error-bg); color: var(--wbm-error); font-size: 13.5px; line-height: 1.5; }
+.wbm-example:is([data-mode="error"], [data-mode="runtime-error"]) { border-color: color-mix(in srgb, var(--wbm-error) 30%, var(--wbm-border)); }
+.wbm-example:is([data-mode="error"], [data-mode="runtime-error"]) .wbm-example-head { box-shadow: inset 3px 0 0 var(--wbm-error); }
+
+/* Syntax boxes */
+.wbm-syntax { margin: 18px 0 22px; padding: 14px 16px; border: 1px solid var(--wbm-border); border-left: 3px solid var(--wbm-part); border-radius: 8px; background: var(--wbm-surface); color: var(--wbm-text); white-space: pre-wrap; }
+.wbm-syntax var { color: var(--wbm-hl-type); font-style: italic; }
+.wbm-opt { color: var(--wbm-text-2); }
+
+/* Callouts */
+.wbm-callout { --wbm-c: var(--wbm-accent); --wbm-c-bg: var(--wbm-accent-bg); margin: 22px 0; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--wbm-c) 22%, transparent); border-left: 3px solid var(--wbm-c); border-radius: 8px; background: var(--wbm-c-bg); }
+.wbm-callout-tip { --wbm-c: var(--wbm-tip); --wbm-c-bg: var(--wbm-tip-bg); }
+.wbm-callout-warning { --wbm-c: var(--wbm-warn); --wbm-c-bg: var(--wbm-warn-bg); }
+.wbm-callout-qbasic { --wbm-c: var(--wbm-qb); --wbm-c-bg: var(--wbm-qb-bg); }
+.wbm-callout-title { margin: 0 0 4px; color: var(--wbm-c); font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+.wbm-callout > :last-child { margin-bottom: 0; }
+
+/* Directive output: signatures, diagnostics, runtime errors */
+.wbm-sig { margin: 6px 0 22px; }
+.wbm-kind { margin: 0 0 10px; color: var(--wbm-text-2); font-size: 13px; }
+.wbm-sig-table, .wbm-table { width: 100%; font-size: 14px; line-height: 1.5; }
+.wbm-sig-table { overflow: hidden; border: 1px solid var(--wbm-border); border-radius: 8px; border-collapse: separate; border-spacing: 0; }
+.wbm-table { border-collapse: collapse; }
+.wbm-sig-table :is(th, td), .wbm-table :is(th, td) { padding: 9px 12px; border-bottom: 1px solid var(--wbm-border); text-align: left; vertical-align: top; }
+.wbm-sig-table tr:last-child > *, .wbm-table tr:last-child > * { border-bottom: 0; }
+.wbm-sig-table th { background: var(--wbm-surface); color: var(--wbm-text-2); font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.wbm-sig-table code { font-size: 13px; }
+.wbm-diag, .wbm-rt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 6px 0 22px; padding: 12px 16px; border: 1px solid var(--wbm-border); border-radius: 8px; background: var(--wbm-surface); }
+.wbm-rt > * { margin: 0; }
+.wbm-code-badge { padding: 2px 9px; border-radius: 999px; background: var(--wbm-error-bg); color: var(--wbm-error); font: 600 12.5px/1.5 var(--wbm-mono); }
+.wbm-severity { color: var(--wbm-text-2); font-size: 11.5px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.wbm-template { flex: 1 0 100%; margin: 0; color: var(--wbm-text); font: 400 13.5px/1.55 var(--wbm-mono); }
+
+/* Tables and figures */
+.wbm-table-wrap { margin: 18px 0 24px; overflow-x: auto; border: 1px solid var(--wbm-border); border-radius: 8px; scrollbar-width: thin; }
+.wbm-table th { background: var(--wbm-surface); color: var(--wbm-text); font-size: 13px; font-weight: 600; }
+.wbm-figure { display: block; max-width: 100%; height: auto; margin: 22px auto; }
+
+/* Syntax highlighting */
+.wbm-chapter .hl-kw { color: var(--wbm-hl-kw); }
+.wbm-chapter .hl-type { color: var(--wbm-hl-type); }
+.wbm-chapter .hl-fn { color: var(--wbm-hl-fn); }
+.wbm-chapter .hl-str { color: var(--wbm-hl-str); }
+.wbm-chapter .hl-num { color: var(--wbm-hl-num); }
+.wbm-chapter .hl-com { color: var(--wbm-hl-com); font-style: italic; }
+.wbm-chapter .hl-op { color: var(--wbm-text-2); }

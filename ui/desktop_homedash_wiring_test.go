@@ -66,10 +66,10 @@ func TestHomeDashWiring(t *testing.T) {
 	}
 	// Dashboard desktop icons: the shortcut branch, the double-click route and the session keys survive in the core files and the bundle.
 	for file, markers := range map[string][]string{
-		"js/desktop/core/desktop-foundation.js": {"target_type === 'dashboard'", "openApp('homedash', { dashboard_id: btn.dataset.dashboardId })", "options.fresh === true", "pruneDashboardIconPositions()"},
+		"js/desktop/core/desktop-foundation.js":     {"target_type === 'dashboard'", "openApp('homedash', { dashboard_id: btn.dataset.dashboardId })", "options.fresh === true", "pruneDashboardIconPositions()"},
 		"js/desktop/core/icon-selection-runtime.js": {"loadBootstrap({ fresh: true })", "dashboardShortcutInflight"},
-		"js/desktop/core/session-runtime.js":    {"['path', 'category', 'flowId', 'dashboard_id', 'page_id']", "dashboard_id: /^d_[a-z2-7]{12}$/"},
-		"js/desktop/bundles/main.bundle.js":     {"target_type === 'dashboard'", "openApp('homedash', { dashboard_id: btn.dataset.dashboardId })", "['path', 'category', 'flowId', 'dashboard_id', 'page_id']", "options.fresh === true", "pruneDashboardIconPositions()", "loadBootstrap({ fresh: true })", "dashboardShortcutInflight"},
+		"js/desktop/core/session-runtime.js":        {"['path', 'category', 'flowId', 'dashboard_id', 'page_id', 'anchor']", "dashboard_id: /^d_[a-z2-7]{12}$/"},
+		"js/desktop/bundles/main.bundle.js":         {"target_type === 'dashboard'", "openApp('homedash', { dashboard_id: btn.dataset.dashboardId })", "['path', 'category', 'flowId', 'dashboard_id', 'page_id', 'anchor']", "options.fresh === true", "pruneDashboardIconPositions()", "loadBootstrap({ fresh: true })", "dashboardShortcutInflight"},
 	} {
 		source := readDesktopAssetText(t, file)
 		for _, marker := range markers {

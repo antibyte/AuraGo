@@ -4111,6 +4111,7 @@
             storymaker: 'StorymakerApp',
             'chibi-sensei': 'ChibiSenseiApp',
             wasbas: 'WasBasApp',
+            'wasbas-manual': 'WasBasManualApp',
             tresor: 'TresorApp',
             openscad: 'OpenSCADApp',
             looper: 'LooperApp',
@@ -11243,6 +11244,7 @@
             storymaker: { width: 1320, height: 840 },
             'chibi-sensei': { width: 1280, height: 820 },
             wasbas: { width: 1280, height: 820 },
+            'wasbas-manual': { width: 1180, height: 800 },
             tresor: { width: 1060, height: 700 },
             launchpad: { width: 1100, height: 700 },
             'system-info': { width: 800, height: 600 },
@@ -11297,6 +11299,7 @@
         if (appId === 'unkernel') return { width: 640, height: 480 };
         if (appId === 'chibi-sensei') return { width: 900, height: 600 };
         if (appId === 'wasbas') return { width: 900, height: 560 };
+        if (appId === 'wasbas-manual') return { width: 420, height: 360 };
         if (appId === 'radio') return { width: 360, height: 540 };
         if (appId === 'teevee') return { width: 1140, height: 540 }; // Keep the sidebar above its 1050px content breakpoint plus wood trim.
         if (appId === 'meshcore') return { width: 360, height: 480 };
@@ -11595,6 +11598,8 @@
             if (appId === 'storymaker' && context && typeof context.projectId === 'string' && context.projectId) window.StorymakerApp?.open?.(existing.id, context.projectId);
             if (appId === 'ecalc' && context && context.launch && window.ECalcApp && typeof window.ECalcApp.launch === 'function') window.ECalcApp.launch(existing.id, context.launch);
             if (appId === 'wasbas' && context && context.path != null && window.WasBasApp && typeof window.WasBasApp.open === 'function') window.WasBasApp.open(existing.id, { path: context.path });
+            if (appId === 'wasbas' && context && context.source && typeof context.source === 'object' && window.WasBasApp && typeof window.WasBasApp.open === 'function') window.WasBasApp.open(existing.id, { source: context.source });
+            if (appId === 'wasbas-manual' && context && typeof context.anchor === 'string' && context.anchor && window.WasBasManualApp && typeof window.WasBasManualApp.open === 'function') window.WasBasManualApp.open(existing.id, { anchor: context.anchor });
             if (appId === 'detective' && context && context.case_id && window.DetectiveApp && typeof window.DetectiveApp.open === 'function') {
                 updateWindowContext(existing.id, context);
                 window.DetectiveApp.open(existing.id, context);
@@ -14691,12 +14696,13 @@ function wireWindow(win, id) {
 ;
 /* ui/js/desktop/core/session-runtime.js */
     const SESSION_SKIP_APP_IDS = new Set(['sip-phone', 'live-speech', 'quick-connect', 'galaxa-deluxe', 'aura-drift', 'aura-saga', 'music-player', 'startrader', 'unkernel']);
-    const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id'];
+    const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id', 'anchor'];
     // Keys with a fixed id shape are only saved and restored when they match it.
     const SESSION_CONTEXT_PATTERNS = {
         flowId: /^flow_[a-z0-9]{10}$/,
         dashboard_id: /^d_[a-z2-7]{12}$/,
-        page_id: /^[a-z0-9][a-z0-9_-]{0,31}$/
+        page_id: /^[a-z0-9][a-z0-9_-]{0,31}$/,
+        anchor: /^(?:[a-z0-9][a-z0-9-]{0,127}|search:[^\x00-\x1f]{1,100})$/
     };
     let sessionPersistTimer = 0;
     let desktopSessionEnded = false;
@@ -26063,6 +26069,20 @@ if (appId === 'system-info') {
                 return;
             }
             return window.WasBasApp.render(contentEl(id), id, Object.assign({}, context || {}, {
+                esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
+                lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
+                isActive: () => state.activeWindowId === id,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                openApp, confirmDialog, promptDialog,
+                updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
+            }));
+        }
+        if (appId === 'wasbas-manual') {
+            if (!window.WasBasManualApp) {
+                window.AuraDesktopModules.loadAppScript('wasbas-manual').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.WasBasManualApp.render(contentEl(id), id, Object.assign({}, context || {}, {
                 esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
                 lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
                 isActive: () => state.activeWindowId === id,

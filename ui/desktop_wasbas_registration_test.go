@@ -436,3 +436,94 @@ func TestWasBasAppRootContract(t *testing.T) {
 		t.Errorf("wasbas.js has %d lines, want < 1100", lines)
 	}
 }
+
+// The WasBas Handbook (handbook Part 0 section 8) is registered like WasBas: the BuiltinApps row, the loader entry
+// (the mono font, the content and window stylesheets, the app root as the last script), the i18n section, the routing
+// branch with the WasBas context, the window presets, the reuse hooks (a handbook anchor, a WasBas source), the
+// session key anchor and the shipped directory and PDF extension. Every core marker must also be in main.bundle.js.
+func TestDesktopWasBasManualRegistration(t *testing.T) {
+	found := false
+	for _, app := range desktop.BuiltinApps() {
+		if app.ID != "wasbas-manual" {
+			continue
+		}
+		found = true
+		if app.Name != "WasBas Handbook" || app.Icon != "wasbas-manual" || app.Entry != "builtin://wasbas-manual" || app.Runtime != desktop.BuiltinRuntime || app.Category != "dev" || app.Metadata["logo_path"] != "/img/desktop-icons/wasbas-manual.svg" {
+			t.Errorf("wasbas-manual row has wrong fields: %+v", app)
+		}
+	}
+	if !found {
+		t.Fatal("desktop.BuiltinApps() has no wasbas-manual row")
+	}
+
+	loader := wasbasRegRead(t, "js/desktop/core/module-loader.js")
+	for _, marker := range []string{
+		"\n        'wasbas-manual': { styles: appStyles('/fonts/jetbrains-mono.css', '/css/wasbas-manual-content.css', '/css/desktop-app-wasbas-manual.css'), scripts: [",
+		"'/js/desktop/apps/wasbas-manual/wasbas-manual.js'] },",
+		"\n        'wasbas-manual': ['wasbas'],",
+	} {
+		if !strings.Contains(loader, marker) {
+			t.Errorf("module-loader.js lacks %q", marker)
+		}
+	}
+
+	bundle := wasbasRegRead(t, "js/desktop/bundles/main.bundle.js")
+	for file, list := range map[string][]string{
+		"js/desktop/core/desktop-foundation.js": {
+			"'wasbas-manual': 'WasBasManualApp',",
+		},
+		"js/desktop/core/menus-and-routing.js": {
+			"if (appId === 'wasbas-manual') {",
+			"window.AuraDesktopModules.loadAppScript('wasbas-manual').then(() => renderAppContent(id, appId, context))",
+			"return window.WasBasManualApp.render(contentEl(id), id, Object.assign({}, context || {}, {",
+		},
+		"js/desktop/core/window-shell-runtime.js": {
+			"'wasbas-manual': { width: 1180, height: 800 },",
+			"if (appId === 'wasbas-manual') return { width: 420, height: 360 };",
+			"if (appId === 'wasbas' && context && context.source && typeof context.source === 'object' && window.WasBasApp && typeof window.WasBasApp.open === 'function') window.WasBasApp.open(existing.id, { source: context.source });",
+			"if (appId === 'wasbas-manual' && context && typeof context.anchor === 'string' && context.anchor && window.WasBasManualApp && typeof window.WasBasManualApp.open === 'function') window.WasBasManualApp.open(existing.id, { anchor: context.anchor });",
+		},
+		"js/desktop/core/session-runtime.js": {
+			"const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id', 'anchor'];",
+			"anchor: /^(?:[a-z0-9][a-z0-9-]{0,127}|search:",
+		},
+	} {
+		text := wasbasRegRead(t, file)
+		for _, marker := range list {
+			if !strings.Contains(text, marker) {
+				t.Errorf("%s lacks %q", file, marker)
+			}
+			if !strings.Contains(bundle, marker) {
+				t.Errorf("main.bundle.js lacks %q from %s (run npm run build:ui)", marker, file)
+			}
+		}
+	}
+
+	var pack struct {
+		Roots []struct {
+			Source      string   `json:"source"`
+			Directories []string `json:"directories"`
+			Extensions  []string `json:"extensions"`
+		} `json:"roots"`
+	}
+	if err := json.Unmarshal([]byte(wasbasRegRead(t, "../assets/web-assets.json")), &pack); err != nil {
+		t.Fatalf("parse assets/web-assets.json: %v", err)
+	}
+	has := func(list []string, want string) bool {
+		for _, item := range list {
+			if item == want {
+				return true
+			}
+		}
+		return false
+	}
+	shipped := false
+	for _, root := range pack.Roots {
+		if root.Source == "ui" {
+			shipped = has(root.Directories, "wasbas-manual") && has(root.Extensions, ".pdf")
+		}
+	}
+	if !shipped {
+		t.Error("assets/web-assets.json: the ui root must ship the wasbas-manual directory and .pdf files (handbook Part 0 H-14)")
+	}
+}

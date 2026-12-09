@@ -1002,6 +1002,7 @@
   "desktop.app_delete_permanent": "Radera permanent",
   "desktop.app_ecalc": "ECalc",
   "desktop.app_wasbas": "WasBas",
+  "desktop.app_wasbas_manual": "WasBas-handbok",
   "desktop.app_storymaker": "Storymaker",
   "desktop.app_editor": "Redigerare",
   "desktop.app_error_fallback": "Fel",

@@ -1853,6 +1853,20 @@ if (appId === 'system-info') {
                 updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
             }));
         }
+        if (appId === 'wasbas-manual') {
+            if (!window.WasBasManualApp) {
+                window.AuraDesktopModules.loadAppScript('wasbas-manual').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));
+                return;
+            }
+            return window.WasBasManualApp.render(contentEl(id), id, Object.assign({}, context || {}, {
+                esc, t, api, readonly: desktopReadonly(), notify: showDesktopNotification,
+                lang: String(window.SYSTEM_LANG || document.documentElement.lang || 'en').slice(0, 2).toLowerCase(),
+                isActive: () => state.activeWindowId === id,
+                setWindowBeforeClose: (winId, handler) => { const win = state.windows.get(winId); if (win) win.beforeClose = handler; },
+                openApp, confirmDialog, promptDialog,
+                updateWindowContext: (winId, patch) => { updateWindowContext(winId, patch); scheduleSessionPersist(); }
+            }));
+        }
         if (appId === 'unkernel') {
             if (!window.UnkernelApp) {
                 window.AuraDesktopModules.loadAppScript('unkernel').then(() => renderAppContent(id, appId, context)).catch(err => renderAppError(id, appId, err));

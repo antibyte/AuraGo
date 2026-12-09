@@ -647,6 +647,8 @@ var desktopAppMaterialsExempt = map[string]string{
 	"/css/go2rtc-source-form.css":              "no painted region: layout and hint rules only",
 	"/css/desktop-app-quick-connect.css":       "theme-independent console deck tinted by the theme accent",
 	"/css/theme-optics.css":                    "no painted region: places the shared WebGL backdrop layer; its colours come from the per-theme recipes, not from shell tokens",
+	"/css/desktop-app-wasbas-manual.css":       "theme-independent skin: the WasBas Handbook window, painted from its own light and dark --wbm-* tokens like the printed book",
+	"/css/wasbas-manual-content.css":           "theme-independent skin: the WasBas Handbook chapter typography, shared with the print book",
 }
 
 var desktopAppStylesheetPattern = regexp.MustCompile(`'(/css/[A-Za-z0-9_.\-]+\.css)'`)
