@@ -775,11 +775,68 @@ function p2aOracle() {
     }
 }
 
+function p2aWorkerScope(A) {
+    const posted = [];
+    const self = { postMessage: (m, t) => posted.push(m), importScripts: () => { self.SynthStudioSidAbi = A; }, close: () => { self.closed = true; } };
+    new Function('self', fs.readFileSync('ui/js/desktop/apps/synth-studio-sid-worker.js', 'utf8'))(self);
+    const send = (m) => { posted.length = 0; self.onmessage({ data: m }); return posted.slice(); };
+    return { self, send };
+}
+
+function p2aWorker() {
+    const M = p2aM(), A = p2aAbi(), goat = p2aWasm('goat'), gx = p2aWasm('goatexport'), sp = p2aWasm('sidplay');
+    if (!A) { p2aSkip('worker (synth-studio-sid-abi.js missing; plan 1)'); return; }
+    const { self, send } = p2aWorkerScope(A);
+    assert.equal(self.SynthStudioSidWorker.RATE, 44100);
+    assert.equal(send({ type: 'render', id: 1, engine: 'goat', bytes: new Uint8Array(4), lengthMs: 10 })[0].code, 20, 'before init');
+    assert.equal(send({ type: 'init', abiUrl: '/x.js' })[0].type, 'ready');
+    assert.equal(send({ type: 'render', id: 2, engine: 'goat', bytes: new Uint8Array(4), lengthMs: 10 })[0].code, 20, 'engine not sent');
+    assert.equal(send({ type: 'export', id: 3, bytes: new Uint8Array(4), format: 'sid' })[0].code, 10, 'goatexport never sent');
+    const bad = send({ type: 'engine', engine: 'goat', bytes: new Uint8Array([0, 97, 115, 109]) })[0];
+    assert.deepEqual([bad.type, bad.id, bad.code, bad.engine], ['failed', null, 10, 'goat']);
+    if (!goat) { p2aSkip('worker goat checks (goat.wasm missing)'); return; }
+    assert.deepEqual(send({ type: 'engine', engine: 'goat', bytes: goat })[0], { type: 'engineReady', engine: 'goat' });
+    const tone = M.serialize(p2aToneSong(M));
+    const r1 = send({ type: 'render', id: 4, engine: 'goat', bytes: tone, subtune: 0, lengthMs: 500 })[0];
+    assert.equal(r1.type, 'rendered'); assert.equal(r1.frames, 22050); assert.equal(r1.rate, 44100);
+    const wav = new Uint8Array(r1.wav), dv = new DataView(r1.wav);
+    assert.equal(String.fromCharCode(...wav.subarray(0, 4)), 'RIFF'); assert.equal(dv.getUint32(24, true), 44100); assert.equal(dv.getUint32(40, true), 22050 * 4);
+    let loud = 0; for (let i = 44; i < wav.length; i += 2) loud = Math.max(loud, Math.abs(dv.getInt16(i, true)));
+    assert.ok(loud > 100, 'goat render is not silent');
+    const r2 = send({ type: 'render', id: 5, engine: 'goat', bytes: tone, subtune: 0, lengthMs: 500 })[0];
+    assert.deepEqual(new Uint8Array(r2.wav), wav, 'fresh instance per request is deterministic');
+    const r3 = send({ type: 'render', id: 6, engine: 'goat', bytes: tone, lengthMs: 500, skipMs: 100 })[0];
+    assert.equal(r3.frames, 17640);
+    assert.deepEqual(new Uint8Array(r3.wav).subarray(44), wav.subarray(44 + 4410 * 4), 'skip renders the same tail');
+    assert.equal(send({ type: 'render', id: 7, engine: 'goat', bytes: new Uint8Array(40), lengthMs: 100 })[0].code, 30);
+    assert.equal(send({ type: 'render', id: 8, engine: 'goat', bytes: tone, lengthMs: 0 })[0].code, 31);
+    const len1 = send({ type: 'songLength', id: 9, bytes: tone, subtune: 0, ctl: A.goatCtl(M.DEFAULT_SETTINGS) })[0];
+    assert.equal(len1.type, 'songLength'); assert.ok(len1.ms > 0 && len1.ms <= 900000);
+    assert.equal(send({ type: 'songLength', id: 10, bytes: tone, subtune: 0, ctl: [] })[0].ms, len1.ms);
+    if (!gx) { p2aSkip('worker export (goatexport.wasm missing)'); return; }
+    assert.equal(send({ type: 'engine', engine: 'goatexport', bytes: gx })[0].type, 'engineReady');
+    const ex = send({ type: 'export', id: 11, bytes: tone, format: 'sid', ctl: A.goatCtl(M.DEFAULT_SETTINGS), playerAddr: 0x1000, zeroPage: 0xFC, playerOptions: 0 })[0];
+    assert.equal(ex.type, 'exported');
+    const sid = new Uint8Array(ex.bytes);
+    assert.equal(String.fromCharCode(...sid.subarray(0, 4)), 'PSID');
+    const exBad = send({ type: 'export', id: 12, bytes: new Uint8Array(40), format: 'sid', ctl: [] })[0];
+    assert.deepEqual([exBad.type, exBad.code, exBad.engineCode], ['failed', 31, -7]); assert.equal(typeof exBad.message, 'string');
+    if (!sp) { p2aSkip('worker sidplay checks (sidplay.wasm missing)'); return; }
+    assert.equal(send({ type: 'engine', engine: 'sidplay', bytes: sp, roms: null })[0].type, 'engineReady');
+    const info = send({ type: 'info', id: 13, engine: 'sidplay', bytes: sid, name: 'song.sid' })[0];
+    assert.equal(info.type, 'info'); assert.ok(info.info.subtunes >= 1); assert.match(String(info.info.md5), /^[0-9a-f]{32}$/);
+    const rs = send({ type: 'render', id: 14, engine: 'sidplay', bytes: sid, name: 'song.sid', lengthMs: 500 })[0];
+    const rdv = new DataView(rs.wav); let peak = 0; for (let i = 44; i < rs.wav.byteLength; i += 2) peak = Math.max(peak, Math.abs(rdv.getInt16(i, true)));
+    assert.ok(peak > 100, 'exported .sid plays in sidplay');
+    send({ type: 'close' }); assert.equal(self.closed, true);
+}
+
 async function p2aRuntime() {
     p2aModelCore();
     p2aModelExtras();
     p2aEditor();
     p2aOracle();
+    p2aWorker();
     // p2aRuntime: end of calls
 }
 // ==== end p2aRuntime ====
