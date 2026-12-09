@@ -1802,6 +1802,115 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "strings",
+          "label": "17",
+          "title": "Working with text",
+          "summary": "Measure, cut, search and change text, convert numbers to text and back, and work with character codes.",
+          "file": "chapters/strings.html",
+          "sections": [
+            {
+              "id": "strings--the-string-functions-at-a-glance",
+              "title": "The string functions at a glance",
+              "level": 2
+            },
+            {
+              "id": "strings--measuring-and-changing-case",
+              "title": "Measuring and changing case",
+              "level": 2
+            },
+            {
+              "id": "strings--removing-spaces",
+              "title": "Removing spaces",
+              "level": 2
+            },
+            {
+              "id": "strings--cutting-out-parts-of-a-text",
+              "title": "Cutting out parts of a text",
+              "level": 2
+            },
+            {
+              "id": "strings--finding-text",
+              "title": "Finding text",
+              "level": 2
+            },
+            {
+              "id": "strings--replacing-text",
+              "title": "Replacing text",
+              "level": 2
+            },
+            {
+              "id": "strings--repeating-characters-and-spaces",
+              "title": "Repeating characters and spaces",
+              "level": 2
+            },
+            {
+              "id": "strings--numbers-as-text",
+              "title": "Numbers as text",
+              "level": 2
+            },
+            {
+              "id": "strings--how-numbers-print",
+              "title": "How numbers print",
+              "level": 2
+            },
+            {
+              "id": "strings--padding-numbers-in-columns",
+              "title": "Padding numbers in columns",
+              "level": 2
+            },
+            {
+              "id": "strings--characters-and-codes",
+              "title": "Characters and codes",
+              "level": 2
+            },
+            {
+              "id": "strings--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "strings--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "strings--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "strings--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "strings--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "strings--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "strings--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "strings--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "strings--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

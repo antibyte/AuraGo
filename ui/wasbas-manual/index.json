@@ -1377,6 +1377,90 @@
       "chapter": "arrays",
       "title": "Exercise 5"
     },
+    "strings": {
+      "chapter": "strings",
+      "title": "Working with text"
+    },
+    "strings--the-string-functions-at-a-glance": {
+      "chapter": "strings",
+      "title": "The string functions at a glance"
+    },
+    "strings--measuring-and-changing-case": {
+      "chapter": "strings",
+      "title": "Measuring and changing case"
+    },
+    "strings--removing-spaces": {
+      "chapter": "strings",
+      "title": "Removing spaces"
+    },
+    "strings--cutting-out-parts-of-a-text": {
+      "chapter": "strings",
+      "title": "Cutting out parts of a text"
+    },
+    "strings--finding-text": {
+      "chapter": "strings",
+      "title": "Finding text"
+    },
+    "strings--replacing-text": {
+      "chapter": "strings",
+      "title": "Replacing text"
+    },
+    "strings--repeating-characters-and-spaces": {
+      "chapter": "strings",
+      "title": "Repeating characters and spaces"
+    },
+    "strings--numbers-as-text": {
+      "chapter": "strings",
+      "title": "Numbers as text"
+    },
+    "strings--how-numbers-print": {
+      "chapter": "strings",
+      "title": "How numbers print"
+    },
+    "strings--padding-numbers-in-columns": {
+      "chapter": "strings",
+      "title": "Padding numbers in columns"
+    },
+    "strings--characters-and-codes": {
+      "chapter": "strings",
+      "title": "Characters and codes"
+    },
+    "strings--common-mistakes": {
+      "chapter": "strings",
+      "title": "Common mistakes"
+    },
+    "strings--summary": {
+      "chapter": "strings",
+      "title": "Summary"
+    },
+    "strings--exercises": {
+      "chapter": "strings",
+      "title": "Exercises"
+    },
+    "strings--solutions": {
+      "chapter": "strings",
+      "title": "Solutions"
+    },
+    "strings--exercise-1": {
+      "chapter": "strings",
+      "title": "Exercise 1"
+    },
+    "strings--exercise-2": {
+      "chapter": "strings",
+      "title": "Exercise 2"
+    },
+    "strings--exercise-3": {
+      "chapter": "strings",
+      "title": "Exercise 3"
+    },
+    "strings--exercise-4": {
+      "chapter": "strings",
+      "title": "Exercise 4"
+    },
+    "strings--exercise-5": {
+      "chapter": "strings",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

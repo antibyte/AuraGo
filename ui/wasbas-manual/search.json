@@ -2754,6 +2754,174 @@
       "words": ""
     },
     {
+      "id": "strings",
+      "chapter": "strings",
+      "kind": "chapter",
+      "title": "Working with text",
+      "text": "Measure, cut, search and change text, convert numbers to text and back, and work with character codes.",
+      "words": ""
+    },
+    {
+      "id": "strings--the-string-functions-at-a-glance",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "The string functions at a glance",
+      "text": "The table lists the functions of this chapter. Each name links to its entry in the reference, and the entry lists the parameters and the errors. The names with a $ at the end, such as Mid$, are aliases: they do the same as the plain name, and this book uses the plain names. Function Gives back What…",
+      "words": "it does len integer number characters ucase lcase text capitals or small letters trim ltrim rtrim without spaces ends left right mid part counted from start position instr one inside another 0 replace every match replaced made character repeated space str boolean value val double chr code asc first wasbas is unit utf 16 encoding most take outside 65 536 takes two example section on codes shows so counts units which you see for ordinary"
+    },
+    {
+      "id": "strings--measuring-and-changing-case",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Measuring and changing case",
+      "text": "Len returns the length of a string, and UCase and LCase change its letters to capitals or small letters. This program measures a name, cleans it up and prints it in both cases: The name has 16 characters, two spaces at each end included. The & operator joins the pieces of each line. A number joined…",
+      "words": "with without leading space as section on numbers explains only ascii range latin 1 accents that european languages use outside these ranges stay they are sharp s ß no capital own function so stays is"
+    },
+    {
+      "id": "strings--removing-spaces",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Removing spaces",
+      "text": "Trim removes the spaces at both ends of a string, LTrim only at the start and RTrim only at the end. Only the space character counts. A tab is not a space, so it stays: The tab in the last line stays, because Trim removes only the trailing space. The text is then a tab and an x, two characters long.",
+      "words": ""
+    },
+    {
+      "id": "strings--cutting-out-parts-of-a-text",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Cutting out parts of a text",
+      "text": "Left returns the first characters of a string, Right the last ones, and Mid a part that starts at a position you choose. Mid takes the position first, counted from 1, and an optional number of characters. Without that number, Mid returns everything from the position to the end. This program splits…",
+      "words": "file name its dot instr finds 11 ten before it after asking for more than has is not error return whole when count larger length empty lies past below zero as section chapter shows"
+    },
+    {
+      "id": "strings--finding-text",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Finding text",
+      "text": "InStr returns the position of one text inside another, counted from 1. It returns 0 when the text is not there. With a start position, InStr takes three arguments in the order start, text and find, and the search begins at start. Without a start position it takes text and find: The first search sta…",
+      "words": "starts finds an 2 next 3 which after match second 4 third nothing so loop ends searched empty even to too for that lies as banana gives"
+    },
+    {
+      "id": "strings--replacing-text",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Replacing text",
+      "text": "Replace returns a copy of a text in which every match of one part is replaced by another part. The search is case sensitive, it runs from left to right, and each match is used only once: In the third line the two pairs of \"a\" each form one match, so the result has two \"b\". The last line shows a rul…",
+      "words": "rule that easy forget an empty find changes nothing original"
+    },
+    {
+      "id": "strings--repeating-characters-and-spaces",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Repeating characters and spaces",
+      "text": "String returns a text made of one character repeated, and Space returns a text made of spaces. String takes the count first and then either a code or a text. From a text it uses the first character: The frame is four characters wider than the title, so Len(title) + 4 gives the width of the edge. Th…",
+      "words": "may be 0 which an empty"
+    },
+    {
+      "id": "strings--numbers-as-text",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Numbers as text",
+      "text": "Str converts a number or a Boolean value into text, and Val goes the other way. Val reads a number from the start of a text and ignores everything after it. The example shows both: Str and & both give text without a leading space, so \"twice: \" & Str(count * 2) has no gap after the colon. The last t…",
+      "words": "three lines are print writes in front every non negative that is why they begin with stops at first character cannot be part returns 0 when starts all accepts spaces tabs an optional sign digits one decimal point exponent e d some further rules hexadecimal h octal o binary b hff 255 prefix letters may upper lower case not gives far beyond range double inf underscores end 1_000 1"
+    },
+    {
+      "id": "strings--how-numbers-print",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "How numbers print",
+      "text": "Print and & do not show numbers in the same way. Print writes a space in front of every number that is not negative, so that the numbers of a list stay apart. & and Str write the number as it is. The example puts the two side by side: The rules for the other number types are the same. Integers and…",
+      "words": "long values plain digits with minus sign where needed double single one forms these gets many needs to read back value no more may up 17 9 uses usual decimal form from 0 00001 but including 10000000000000000 1e 16 100000000 8 outside those limits exponent has digit before point after then e always shown without leading zeros 6 or 2 5e 20 zero prints too special nan inf boolean true false next shows on each line 1 3 exact shortest text reads what floating have different precision keeps fewer its results often shorter fewest give which why b last full"
+    },
+    {
+      "id": "strings--padding-numbers-in-columns",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Padding numbers in columns",
+      "text": "WasBas has no format function. To line up numbers, convert each one with Str, measure the text with Len and put the right number of spaces in front with Space: The number of spaces is the width of the column minus the length of the text. Because the column is six characters wide, the number 1000 ge…",
+      "words": "gets two it"
+    },
+    {
+      "id": "strings--characters-and-codes",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Characters and codes",
+      "text": "Every character has a code, and Asc and Chr convert in both directions. Asc returns the code of the first character of a text, and Chr returns the one-character text for a code from 0 to 65535. The constants CRLF, LF, TAB and QUOTE give the characters that you need most often: Constant Text Code Us…",
+      "words": "use carriage return line feed 13 10 break files fields expect windows ends 9 separator between such as columns another program reads double 34 inside because it is 65 97 gives small letter last shows three special two so its len 2 outside 536 takes units pair called surrogate can build halves with counts into lines join pieces this works console when file or expects everywhere else wasbas needs no at all print already starts new"
+    },
+    {
+      "id": "strings--common-mistakes",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "Three mistakes account for most text errors: passing a number where text is expected, asking for a negative count and trusting Val to report bad input. The first one is a compile error, because Len accepts text only: The fix is to convert the number first. Str turns it into text, and then Len can m…",
+      "words": "measure second mistake below zero left right mid with length space string stop program runtime 5 illegal function call same comes from start 1 asc of an empty chr code outside range 0 65535 prints what has printed up that point works wa 3 stops at line listed as rt5 in appendix third quieter never reports so not gives without warning if be check before you trust result example by comparing get back"
+    },
+    {
+      "id": "strings--summary",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Len counts the code units of a string. UCase and LCase change the case of ASCII and Latin-1 letters only. Trim, LTrim and RTrim remove spaces only, never tabs. Left, Right and Mid cut out parts. A count below zero is error 5. InStr finds a text and returns its position, or 0. Replace replaces every…",
+      "words": "match from to repeats character space makes str converts number boolean value without leading val reads at start when there none print writes in front non negative do not asc chr convert between characters codes crlf lf tab quote are constants reference entries list parameter these functions"
+    },
+    {
+      "id": "strings--exercises",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Print the text wasbas in capitals on one line, and its length on the next line, as length: 6. A line of settings has the form key=value, such as speed=120. Store the setting in a String, then print the key and the value on two lines. Use InStr, Left and Mid. Count how many times the letter a appear…",
+      "words": "appears banana loop with section finding 3 frame around word hi stars between make width len 2026 holds year val to read it add 1 2027"
+    },
+    {
+      "id": "strings--solutions",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "strings--exercise-1",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "UCase changes the letters, and Len counts them:",
+      "words": ""
+    },
+    {
+      "id": "strings--exercise-2",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The position of the equal sign splits the setting. The key ends one character before it, and the value starts one character after it:",
+      "words": ""
+    },
+    {
+      "id": "strings--exercise-3",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Each match moves the search start one position past the match. Counting the matches gives the answer:",
+      "words": ""
+    },
+    {
+      "id": "strings--exercise-4",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The edge is the width of the word plus four characters, so the middle line has two spaces and two stars around the word:",
+      "words": ""
+    },
+    {
+      "id": "strings--exercise-5",
+      "chapter": "strings",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "Val reads the text as a number, so the addition works on numbers. The & operator then joins the result to the label:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

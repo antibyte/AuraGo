@@ -1,0 +1,578 @@
+<article class="wbm-chapter" data-chapter="strings" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 17</p><h1 id="strings">Working with text</h1><p class="wbm-chapter-summary">Measure, cut, search and change text, convert numbers to text and back, and work with character codes.</p></header>
+<p>Most programs handle text: names, messages, file names, the words a player types. A <em>string</em> is a piece of text, and
+WasBas stores one as a row of characters. This chapter shows every string function that WasBas has. Each one gets an
+example, and the last sections explain how numbers become text, how <code>Print</code> shows them, and how characters map to
+codes.</p>
+<h2 id="strings--the-string-functions-at-a-glance">The string functions at a glance</h2>
+<p>The table lists the functions of this chapter. Each name links to its entry in the reference, and the entry lists the
+parameters and the errors. The names with a <code>$</code> at the end, such as <code>Mid$</code>, are aliases: they do the same as the plain
+name, and this book uses the plain names.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives back</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Len</td>
+<td><code>Integer</code></td>
+<td>the number of characters in a string</td>
+</tr>
+<tr>
+<td>UCase and LCase</td>
+<td><code>String</code></td>
+<td>the same text in capitals or in small letters</td>
+</tr>
+<tr>
+<td>Trim, LTrim and RTrim</td>
+<td><code>String</code></td>
+<td>the text without spaces at the ends</td>
+</tr>
+<tr>
+<td>Left, Right and Mid</td>
+<td><code>String</code></td>
+<td>a part of the text, counted from the start, the end or a position</td>
+</tr>
+<tr>
+<td>InStr</td>
+<td><code>Integer</code></td>
+<td>the position of one text inside another, or 0</td>
+</tr>
+<tr>
+<td>Replace</td>
+<td><code>String</code></td>
+<td>the text with every match of one part replaced</td>
+</tr>
+<tr>
+<td>String</td>
+<td><code>String</code></td>
+<td>a text made of one character repeated</td>
+</tr>
+<tr>
+<td>Space</td>
+<td><code>String</code></td>
+<td>a text made of spaces</td>
+</tr>
+<tr>
+<td>Str</td>
+<td><code>String</code></td>
+<td>a number or a Boolean value as text</td>
+</tr>
+<tr>
+<td>Val</td>
+<td><code>Double</code></td>
+<td>the number at the start of a text</td>
+</tr>
+<tr>
+<td>Chr</td>
+<td><code>String</code></td>
+<td>the one-character text of a code</td>
+</tr>
+<tr>
+<td>Asc</td>
+<td><code>Integer</code></td>
+<td>the code of the first character of a text</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <em>character</em> in WasBas is a <em>code unit</em> of the UTF-16 encoding. Most characters take one code unit. A character
+outside the first 65,536 takes two, as the example in the section on codes shows. So Len counts code units, which
+is what you see for ordinary text.</p>
+<h2 id="strings--measuring-and-changing-case">Measuring and changing case</h2>
+<p>Len returns the length of a string, and UCase and LCase change its letters to capitals or small letters.
+This program measures a name, cleans it up and prints it in both cases:</p>
+<figure class="wbm-example" data-example="strings-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Measuring and changing a name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Measure a name, change its case and clean up its spaces</span>
+<span class="hl-kw">Dim</span> name <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;  ada LOVELACE  &quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(name)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;trimmed: [&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(name) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;upper: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">UCase</span>(<span class="hl-fn">Trim</span>(name))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lower: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LCase</span>(<span class="hl-fn">Trim</span>(name))</code></pre>
+<pre class="wbm-output">length: 16
+trimmed: [ada LOVELACE]
+upper: ADA LOVELACE
+lower: ada lovelace</pre>
+</figure>
+<p>The name has 16 characters, two spaces at each end included. The <code>&amp;</code> operator joins the pieces of each line. A number
+joined with <code>&amp;</code> prints without a leading space, as the section on numbers explains.</p>
+<p><code>UCase</code> and <code>LCase</code> change only the letters of the ASCII range and of Latin-1, the letters with accents that European
+languages use. Letters outside these ranges stay as they are:</p>
+<figure class="wbm-example" data-example="strings-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Case of accented letters</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Latin-1 letters change case; the German sharp s and other scripts stay as they are</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">UCase</span>(<span class="hl-str">&quot;straße&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">LCase</span>(<span class="hl-str">&quot;ÄÖÜ&quot;</span>)</code></pre>
+<pre class="wbm-output">STRAßE
+äöü</pre>
+</figure>
+<p>The sharp s, <code>ß</code>, has no capital of its own in this function, so it stays as it is.</p>
+<h2 id="strings--removing-spaces">Removing spaces</h2>
+<p>Trim removes the spaces at both ends of a string, LTrim only at the start and RTrim only at the end. Only
+the space character counts. A tab is not a space, so it stays:</p>
+<figure class="wbm-example" data-example="strings-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Removing spaces from both ends</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Trim, LTrim and RTrim remove spaces, and only spaces</span>
+<span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   WasBas   &quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LTrim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RTrim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;tab kept: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">Trim</span>(<span class="hl-fn">TAB</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot;x &quot;</span>))</code></pre>
+<pre class="wbm-output">[WasBas]
+[WasBas   ]
+[   WasBas]
+tab kept: 2</pre>
+</figure>
+<p>The tab in the last line stays, because Trim removes only the trailing space. The text is then a tab and an <code>x</code>,
+two characters long.</p>
+<h2 id="strings--cutting-out-parts-of-a-text">Cutting out parts of a text</h2>
+<p>Left returns the first characters of a string, Right the last ones, and Mid a part that starts at a
+position you choose. Mid takes the position first, counted from 1, and an optional number of characters. Without
+that number, Mid returns everything from the position to the end.</p>
+<p>This program splits a file name at its dot:</p>
+<figure class="wbm-example" data-example="strings-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Splitting a file name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Split a file name into its base name and its extension</span>
+<span class="hl-kw">Dim</span> file <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;report2026.txt&quot;</span>
+<span class="hl-kw">Dim</span> dot <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">InStr</span>(file, <span class="hl-str">&quot;.&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;base: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Left</span>(file, dot <span class="hl-op">-</span> <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;extension: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Mid</span>(file, dot <span class="hl-op">+</span> <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;last 3: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Right</span>(file, <span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;middle: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Mid</span>(file, <span class="hl-num">7</span>, <span class="hl-num">4</span>)</code></pre>
+<pre class="wbm-output">base: report2026
+extension: txt
+last 3: txt
+middle: 2026</pre>
+</figure>
+<p>InStr finds the dot, at position 11. <code>Left(file, dot - 1)</code> takes the ten characters before it, and
+<code>Mid(file, dot + 1)</code> everything after it.</p>
+<p>Asking for more characters than the text has is not an error. Left and Right return the whole text when the
+count is larger than its length, and Mid returns an empty text when the position lies past the end. A count below
+zero is an error, as the last section of this chapter shows.</p>
+<h2 id="strings--finding-text">Finding text</h2>
+<p>InStr returns the position of one text inside another, counted from 1. It returns 0 when the text is not there.
+With a start position, InStr takes three arguments in the order <em>start</em>, <em>text</em> and <em>find</em>, and the search begins at
+<em>start</em>. Without a start position it takes <em>text</em> and <em>find</em>:</p>
+<figure class="wbm-example" data-example="strings-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Finding every match</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Search &quot;banana&quot; for &quot;an&quot; again and again, starting after each match</span>
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;banana&quot;</span>
+<span class="hl-kw">Dim</span> position <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> found <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span>
+    found <span class="hl-op">=</span> <span class="hl-fn">InStr</span>(position, text, <span class="hl-str">&quot;an&quot;</span>)
+    <span class="hl-kw">If</span> found <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Do</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;match at &quot;</span> <span class="hl-op">&amp;</span> found
+    position <span class="hl-op">=</span> found <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Loop</span></code></pre>
+<pre class="wbm-output">match at 2
+match at 4</pre>
+</figure>
+<p>The first search starts at position 1 and finds &quot;an&quot; at position 2. The next search starts at position 3, which is
+after the first match. It finds the second match at position 4, and the third search finds nothing, so the loop ends.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>InStr returns 0 when the searched text is empty, even when the text to find is empty too. For an empty text to
+find, it returns the start position when that position lies inside the text, as in <code>InStr(2, &quot;banana&quot;, &quot;&quot;)</code>, which
+gives 2.</p>
+</aside>
+<h2 id="strings--replacing-text">Replacing text</h2>
+<p>Replace returns a copy of a text in which every match of one part is replaced by another part. The search is case
+sensitive, it runs from left to right, and each match is used only once:</p>
+<figure class="wbm-example" data-example="strings-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Replacing text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Replace is case sensitive, works from left to right and never reuses a match</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Replace</span>(<span class="hl-str">&quot;a-b-c&quot;</span>, <span class="hl-str">&quot;-&quot;</span>, <span class="hl-str">&quot; / &quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Replace</span>(<span class="hl-str">&quot;Bob and bob&quot;</span>, <span class="hl-str">&quot;bob&quot;</span>, <span class="hl-str">&quot;Ann&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Replace</span>(<span class="hl-str">&quot;aaaa&quot;</span>, <span class="hl-str">&quot;aa&quot;</span>, <span class="hl-str">&quot;b&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Replace</span>(<span class="hl-str">&quot;abc&quot;</span>, <span class="hl-str">&quot;&quot;</span>, <span class="hl-str">&quot;x&quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">a / b / c
+Bob and Ann
+bb
+[abc]</pre>
+</figure>
+<p>In the third line the two pairs of &quot;a&quot; each form one match, so the result has two &quot;b&quot;. The last line shows a rule that
+is easy to forget: an empty text to find changes nothing, and the result is the original text.</p>
+<h2 id="strings--repeating-characters-and-spaces">Repeating characters and spaces</h2>
+<p>String returns a text made of one character repeated, and Space returns a text made of spaces. String
+takes the count first and then either a code or a text. From a text it uses the first character:</p>
+<figure class="wbm-example" data-example="strings-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A box around a title</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Draw a title inside a frame made of repeated characters</span>
+<span class="hl-kw">Dim</span> title <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;WasBas&quot;</span>
+<span class="hl-kw">Dim</span> edge <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-type">String</span>(<span class="hl-fn">Len</span>(title) <span class="hl-op">+</span> <span class="hl-num">4</span>, <span class="hl-str">&quot;*&quot;</span>)
+<span class="hl-kw">Print</span> edge
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;* &quot;</span> <span class="hl-op">&amp;</span> title <span class="hl-op">&amp;</span> <span class="hl-str">&quot; *&quot;</span>
+<span class="hl-kw">Print</span> edge</code></pre>
+<pre class="wbm-output">**********
+* WasBas *
+**********</pre>
+</figure>
+<p>The frame is four characters wider than the title, so <code>Len(title) + 4</code> gives the width of the edge. The count of
+String and Space may be 0, which gives an empty text.</p>
+<h2 id="strings--numbers-as-text">Numbers as text</h2>
+<p>Str converts a number or a Boolean value into text, and Val goes the other way. Val reads a number from
+the start of a text and ignores everything after it. The example shows both:</p>
+<figure class="wbm-example" data-example="strings-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Numbers as text</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Str turns numbers and Boolean values into text; Val reads a number from the start of text</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">42</span>
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-fn">Str</span>(count) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; items&quot;</span>
+<span class="hl-kw">Print</span> text
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;twice: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Str</span>(count <span class="hl-op">*</span> <span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;flag: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Str</span>(<span class="hl-num">3</span> <span class="hl-op">&gt;</span> <span class="hl-num">2</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;3.5 kg&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;  17 apples&quot;</span>) <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;apples&quot;</span>)</code></pre>
+<pre class="wbm-output">42 items
+twice: 84
+flag: True
+ 3.5
+ 18
+ 0</pre>
+</figure>
+<p>Str and <code>&amp;</code> both give text without a leading space, so <code>&quot;twice: &quot; &amp; Str(count * 2)</code> has no gap after the colon.
+The last three lines are numbers, and <code>Print</code> writes a space in front of every non-negative number. That is why they
+begin with a space.</p>
+<p>Val stops at the first character that cannot be part of a number, and it returns 0 when the text starts with no
+number at all. It accepts leading spaces and tabs, an optional sign, the digits, one decimal point and an exponent
+that starts with <code>E</code>, <code>e</code>, <code>D</code> or <code>d</code>. Some further rules:</p>
+<ul>
+<li>A hexadecimal number starts with <code>&amp;H</code>, an octal number with <code>&amp;O</code> and a binary number with <code>&amp;B</code>. <code>Val(&quot;&amp;HFF&quot;)</code> is
+255, and the prefix letters may be upper or lower case.</li>
+<li>A sign in front of the prefix is not part of the number: <code>Val(&quot;-&amp;HFF&quot;)</code> gives 0.</li>
+<li>A number with an exponent far beyond the range of <code>Double</code> gives <code>Inf</code>.</li>
+<li>Underscores end the number: <code>Val(&quot;1_000&quot;)</code> gives 1.</li>
+</ul>
+<figure class="wbm-example" data-example="strings-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Val reads hexadecimal, octal and binary</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Val accepts the &amp;H, &amp;O and &amp;B prefixes</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;&amp;HFF&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;&amp;O17&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;&amp;B101&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;&amp;H1G&quot;</span>)</code></pre>
+<pre class="wbm-output"> 255
+ 15
+ 5
+ 1</pre>
+</figure>
+<h2 id="strings--how-numbers-print">How numbers print</h2>
+<p><code>Print</code> and <code>&amp;</code> do not show numbers in the same way. <code>Print</code> writes a space in front of every number that is not
+negative, so that the numbers of a list stay apart. <code>&amp;</code> and Str write the number as it is. The example puts the two
+side by side:</p>
+<figure class="wbm-example" data-example="strings-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Print adds a space, Str does not</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print adds a space in front of a positive number; Str and &amp; do not</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">7</span>
+<span class="hl-kw">Print</span> n
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Str</span>(n) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> n <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> n; <span class="hl-str">&quot;apples&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span>n</code></pre>
+<pre class="wbm-output"> 7
+[7]
+[7]
+ 7apples
+-7</pre>
+</figure>
+<p>The rules for the other number types are the same. Integers and <code>Long</code> values print as plain digits with a minus
+sign where needed. <code>Double</code> and <code>Single</code> values print in one of two forms, and the rules are these:</p>
+<ul>
+<li>The number gets as many digits as it needs to read back as the same value, and no more. A <code>Double</code> may show up to
+17 digits, and a <code>Single</code> up to 9.</li>
+<li>A <code>Double</code> uses the usual decimal form for values from 0.00001 up to, but not including, 10000000000000000 (1E+16).
+A <code>Single</code> uses it for values from 0.00001 up to, but not including, 100000000 (1E+8).</li>
+<li>Outside those limits the number uses the exponent form. It has one digit before the point, the other digits after
+it, then <code>E</code>, a sign that is always shown, and the exponent without leading zeros, as in <code>1E-6</code> or <code>-2.5E+20</code>.</li>
+<li>Zero prints as 0, negative zero too. The special values print as <code>NaN</code>, <code>Inf</code> and <code>-Inf</code>.</li>
+<li>A <code>Boolean</code> prints as <code>True</code> or <code>False</code> without a leading space.</li>
+</ul>
+<p>The next example shows the forms with a <code>Double</code> value on each line:</p>
+<figure class="wbm-example" data-example="strings-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">How numbers print</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Print writes each number in the form WasBas chooses for its size</span>
+<span class="hl-kw">Dim</span> part <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.1</span>
+<span class="hl-kw">Print</span> <span class="hl-num">2.5</span>
+<span class="hl-kw">Print</span> <span class="hl-num">100.0</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1234.5</span>
+<span class="hl-kw">Print</span> <span class="hl-num">7</span> <span class="hl-op">/</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1e15</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1e16</span>
+<span class="hl-kw">Print</span> <span class="hl-num">0.00001</span>
+<span class="hl-kw">Print</span> <span class="hl-num">0.000001</span>
+<span class="hl-kw">Print</span> part
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">0.75</span></code></pre>
+<pre class="wbm-output"> 2.5
+ 100
+ 1234.5
+ 3.5
+ 0.3333333333333333
+ 1000000000000000
+ 1E+16
+ 0.00001
+ 1E-6
+ 0.1
+-0.75</pre>
+</figure>
+<p>The value of <code>1 / 3</code> has no exact decimal form. The shortest text that reads back as the same <code>Double</code> has 16 digits after
+the point, so that is what <code>Print</code> shows.</p>
+<p>The two floating-point types have different precision. A <code>Single</code> keeps fewer digits, and its results often print
+shorter:</p>
+<figure class="wbm-example" data-example="strings-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Single and Double precision</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Single holds fewer digits than a Double, so its results print shorter</span>
+<span class="hl-kw">Dim</span> one <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> three <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.1</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.2</span>
+<span class="hl-kw">Print</span> one <span class="hl-op">/</span> three
+<span class="hl-kw">Print</span> a <span class="hl-op">+</span> b
+<span class="hl-kw">Print</span> <span class="hl-num">0.1</span> <span class="hl-op">+</span> <span class="hl-num">0.2</span></code></pre>
+<pre class="wbm-output"> 0.33333334
+ 0.3
+ 0.30000000000000004</pre>
+</figure>
+<p>The <code>Single</code> values print with the fewest digits that give the same <code>Single</code> back, which is why <code>a + b</code> shows 0.3.
+The <code>Double</code> in the last line keeps its full precision.</p>
+<h2 id="strings--padding-numbers-in-columns">Padding numbers in columns</h2>
+<p>WasBas has no format function. To line up numbers, convert each one with Str, measure the text with Len and
+put the right number of spaces in front with Space:</p>
+<figure class="wbm-example" data-example="strings-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Right-aligning a column</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Right-align three numbers in a column six characters wide</span>
+<span class="hl-kw">Dim</span> values(<span class="hl-num">2</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+values(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">1</span>
+values(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">334</span>
+values(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-num">1000</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+    text <span class="hl-op">=</span> <span class="hl-fn">Str</span>(values(i))
+    <span class="hl-kw">Print</span> <span class="hl-fn">Space</span>(<span class="hl-num">6</span> <span class="hl-op">-</span> <span class="hl-fn">Len</span>(text)) <span class="hl-op">&amp;</span> text
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">     1
+   334
+  1000</pre>
+</figure>
+<p>The number of spaces is the width of the column minus the length of the text. Because the column is six characters
+wide, the number 1000 gets two spaces in front of it.</p>
+<h2 id="strings--characters-and-codes">Characters and codes</h2>
+<p>Every character has a code, and Asc and Chr convert in both directions. Asc returns the code of the first
+character of a text, and Chr returns the one-character text for a code from 0 to 65535. The constants CRLF,
+LF, TAB and QUOTE give the characters that you need most often:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Constant</th>
+<th>Text</th>
+<th>Code</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CRLF</td>
+<td>carriage return and line feed</td>
+<td>13 and 10</td>
+<td>a line break for files and text fields that expect Windows line ends</td>
+</tr>
+<tr>
+<td>LF</td>
+<td>line feed</td>
+<td>10</td>
+<td>a line break in a text</td>
+</tr>
+<tr>
+<td>TAB</td>
+<td>tab</td>
+<td>9</td>
+<td>a separator between fields, such as the columns of a text that another program reads</td>
+</tr>
+<tr>
+<td>QUOTE</td>
+<td>double quote</td>
+<td>34</td>
+<td>a quote inside a text, because a quote in the text ends it</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="wbm-example" data-example="strings-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Characters and codes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Asc gives the code of a character, Chr gives the character of a code</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Asc</span>(<span class="hl-str">&quot;A&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Chr</span>(<span class="hl-num">97</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;He said &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">QUOTE</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot;hi&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">QUOTE</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Asc</span>(<span class="hl-fn">TAB</span>); <span class="hl-fn">Asc</span>(<span class="hl-fn">LF</span>); <span class="hl-fn">Len</span>(<span class="hl-fn">CRLF</span>)</code></pre>
+<pre class="wbm-output"> 65
+a
+He said &quot;hi&quot;
+ 9 10 2</pre>
+</figure>
+<p>The code of <code>&quot;A&quot;</code> is 65, and <code>Chr(97)</code> gives the small letter <code>a</code>. The last line shows the codes of the three special
+characters. CRLF has two characters, so its Len is 2.</p>
+<p>A character outside the first 65,536 codes takes two code units. That pair of codes is called a <em>surrogate pair</em>. You
+can build such a character from its two halves with Chr, and Len counts both:</p>
+<figure class="wbm-example" data-example="strings-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A character outside the first 65 536</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One emoji takes two code units, and Len counts both</span>
+<span class="hl-kw">Dim</span> smile <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-fn">Chr</span>(<span class="hl-num">55357</span>) <span class="hl-op">&amp;</span> <span class="hl-fn">Chr</span>(<span class="hl-num">56832</span>)
+<span class="hl-kw">Print</span> smile
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(smile)</code></pre>
+<pre class="wbm-output">😀
+length: 2</pre>
+</figure>
+<p>To break a text into lines, join the pieces with LF. This works in the console and in files:</p>
+<figure class="wbm-example" data-example="strings-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two lines from one Print</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LF starts a new line inside the text</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LF</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot;second&quot;</span></code></pre>
+<pre class="wbm-output">first
+second</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Use CRLF when a file or another program expects Windows line ends, and LF everywhere else. Most text in a
+WasBas program needs no line ends at all, because <code>Print</code> already starts a new line.</p>
+</aside>
+<h2 id="strings--common-mistakes">Common mistakes</h2>
+<p>Three mistakes account for most text errors: passing a number where text is expected, asking for a negative count and
+trusting Val to report bad input. The first one is a compile error, because Len accepts text only:</p>
+<figure class="wbm-example" data-example="strings-17" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Len of a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Len measures text, and a number is not text</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">12345</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(total)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2011</code>.</p>
+</figure>
+<p>The fix is to convert the number first. Str turns it into text, and then Len can measure it:</p>
+<figure class="wbm-example" data-example="strings-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Measuring the digits</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Str turns the number into text, and Len counts its characters</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">12345</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;digits: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">Str</span>(total))</code></pre>
+<pre class="wbm-output">digits: 5</pre>
+</figure>
+<p>The second mistake is a count below zero. Left, Right, Mid with a length, Space and String stop the
+program with runtime error 5, &quot;Illegal function call&quot;. The same error comes from Mid with a start below 1, from
+Asc of an empty text, from Chr with a code outside the range 0 to 65535. The program prints what it has printed up to that point:</p>
+<figure class="wbm-example" data-example="strings-19" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A negative count</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: Left needs a count of 0 or more</span>
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Left</span>(<span class="hl-str">&quot;WasBas&quot;</span>, n)
+n <span class="hl-op">=</span> n <span class="hl-op">-</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Left</span>(<span class="hl-str">&quot;WasBas&quot;</span>, n)</code></pre>
+<pre class="wbm-output">Wa</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>The first call works and prints <code>Wa</code>. The second call has the count -3, and the program stops at that line. The error
+is listed as rt5 in the runtime error appendix.</p>
+<p>The third mistake is quieter. Val never reports an error, so a text that is not a number gives 0 without a warning:</p>
+<figure class="wbm-example" data-example="strings-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Val does not complain</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Val returns 0 for text that holds no number, and it gives no warning</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;abc&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;12abc&quot;</span>)</code></pre>
+<pre class="wbm-output"> 0
+ 12</pre>
+</figure>
+<p>If the input has to be a number, check it before you trust the result, for example by comparing the text with
+Str of the number you get back.</p>
+<h2 id="strings--summary">Summary</h2>
+<ul>
+<li>Len counts the code units of a string. UCase and LCase change the case of ASCII and Latin-1 letters only.</li>
+<li>Trim, LTrim and RTrim remove spaces only, never tabs.</li>
+<li>Left, Right and Mid cut out parts. A count below zero is error 5.</li>
+<li>InStr finds a text and returns its position, or 0. Replace replaces every match from left to right.</li>
+<li>String repeats a character and Space makes spaces.</li>
+<li>Str converts a number or a Boolean value to text without a leading space. Val reads the number at the start of
+a text and returns 0 when there is none.</li>
+<li><code>Print</code> writes a space in front of a non-negative number. <code>&amp;</code> and Str do not.</li>
+<li>Asc and Chr convert between characters and codes. CRLF, LF, TAB and QUOTE are constants.</li>
+</ul>
+<p>The reference entries Len, Mid, InStr and Str list every parameter and error of these functions.</p>
+<h2 id="strings--exercises">Exercises</h2>
+<ol>
+<li>Print the text <code>wasbas</code> in capitals on one line, and its length on the next line, as <code>length: 6</code>.</li>
+<li>A line of settings has the form <code>key=value</code>, such as <code>speed=120</code>. Store the setting in a <code>String</code>, then print the key and
+the value on two lines. Use InStr, Left and Mid.</li>
+<li>Count how many times the letter <code>a</code> appears in <code>banana</code>. Use a loop with InStr, as in the section on finding
+text, and print <code>a appears 3 times</code>.</li>
+<li>Print a frame around the word <code>Hi</code>: a line of stars, a line with the word between two stars and a line of stars.
+Make the frame with String and the width with Len.</li>
+<li>The text <code>2026</code> holds a year. Use Val to read it, add 1 and print <code>next year: 2027</code>.</li>
+</ol>
+<h2 id="strings--solutions">Solutions</h2>
+<h3 id="strings--exercise-1">Exercise 1</h3>
+<p>UCase changes the letters, and Len counts them:</p>
+<figure class="wbm-example" data-example="strings-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: capitals and length</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Capitals of a word, and its length</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;wasbas&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">UCase</span>(word)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;length: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(word)</code></pre>
+<pre class="wbm-output">WASBAS
+length: 6</pre>
+</figure>
+<h3 id="strings--exercise-2">Exercise 2</h3>
+<p>The position of the equal sign splits the setting. The key ends one character before it, and the value starts one
+character after it:</p>
+<figure class="wbm-example" data-example="strings-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: key and value</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Split a setting at its equal sign</span>
+<span class="hl-kw">Dim</span> setting <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;speed=120&quot;</span>
+<span class="hl-kw">Dim</span> equals <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">InStr</span>(setting, <span class="hl-str">&quot;=&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;key: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Left</span>(setting, equals <span class="hl-op">-</span> <span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;value: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Mid</span>(setting, equals <span class="hl-op">+</span> <span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">key: speed
+value: 120</pre>
+</figure>
+<h3 id="strings--exercise-3">Exercise 3</h3>
+<p>Each match moves the search start one position past the match. Counting the matches gives the answer:</p>
+<figure class="wbm-example" data-example="strings-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: counting letters</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Count the letter a in banana by searching again after each match</span>
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;banana&quot;</span>
+<span class="hl-kw">Dim</span> position <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> found <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Do</span>
+    found <span class="hl-op">=</span> <span class="hl-fn">InStr</span>(position, text, <span class="hl-str">&quot;a&quot;</span>)
+    <span class="hl-kw">If</span> found <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Exit</span> <span class="hl-kw">Do</span>
+    count <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    position <span class="hl-op">=</span> found <span class="hl-op">+</span> <span class="hl-num">1</span>
+<span class="hl-kw">Loop</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a appears &quot;</span> <span class="hl-op">&amp;</span> count <span class="hl-op">&amp;</span> <span class="hl-str">&quot; times&quot;</span></code></pre>
+<pre class="wbm-output">a appears 3 times</pre>
+</figure>
+<h3 id="strings--exercise-4">Exercise 4</h3>
+<p>The edge is the width of the word plus four characters, so the middle line has two spaces and two stars around the
+word:</p>
+<figure class="wbm-example" data-example="strings-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a frame around Hi</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A frame around one word</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Hi&quot;</span>
+<span class="hl-kw">Dim</span> edge <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-type">String</span>(<span class="hl-fn">Len</span>(word) <span class="hl-op">+</span> <span class="hl-num">4</span>, <span class="hl-str">&quot;*&quot;</span>)
+<span class="hl-kw">Print</span> edge
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;* &quot;</span> <span class="hl-op">&amp;</span> word <span class="hl-op">&amp;</span> <span class="hl-str">&quot; *&quot;</span>
+<span class="hl-kw">Print</span> edge</code></pre>
+<pre class="wbm-output">******
+* Hi *
+******</pre>
+</figure>
+<h3 id="strings--exercise-5">Exercise 5</h3>
+<p>Val reads the text as a number, so the addition works on numbers. The <code>&amp;</code> operator then joins the result to the
+label:</p>
+<figure class="wbm-example" data-example="strings-25" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: next year</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Read a year from text and print the next one</span>
+<span class="hl-kw">Dim</span> text <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;2026&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;next year: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Val</span>(text) <span class="hl-op">+</span> <span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">next year: 2027</pre>
+</figure>
+</article>

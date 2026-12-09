@@ -6603,6 +6603,556 @@
       "image": ""
     },
     {
+      "id": "strings-1",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 42,
+      "title": "Measuring and changing a name",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Measure a name, change its case and clean up its spaces\nDim name As String = \"  ada LOVELACE  \"\nPrint \"length: \" & Len(name)\nPrint \"trimmed: [\" & Trim(name) & \"]\"\nPrint \"upper: \" & UCase(Trim(name))\nPrint \"lower: \" & LCase(Trim(name))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "length: 16\ntrimmed: [ada LOVELACE]\nupper: ADA LOVELACE\nlower: ada lovelace\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-2",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 63,
+      "title": "Case of accented letters",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Latin-1 letters change case; the German sharp s and other scripts stay as they are\nPrint UCase(\"straße\")\nPrint LCase(\"ÄÖÜ\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "STRAßE\näöü\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-3",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 80,
+      "title": "Removing spaces from both ends",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Trim, LTrim and RTrim remove spaces, and only spaces\nDim padded As String = \"   WasBas   \"\nPrint \"[\" & Trim(padded) & \"]\"\nPrint \"[\" & LTrim(padded) & \"]\"\nPrint \"[\" & RTrim(padded) & \"]\"\nPrint \"tab kept: \" & Len(Trim(TAB & \"x \"))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[WasBas]\n[WasBas   ]\n[   WasBas]\ntab kept: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-4",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 106,
+      "title": "Splitting a file name",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Split a file name into its base name and its extension\nDim file As String = \"report2026.txt\"\nDim dot As Integer = InStr(file, \".\")\nPrint \"base: \" & Left(file, dot - 1)\nPrint \"extension: \" & Mid(file, dot + 1)\nPrint \"last 3: \" & Right(file, 3)\nPrint \"middle: \" & Mid(file, 7, 4)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "base: report2026\nextension: txt\nlast 3: txt\nmiddle: 2026\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-5",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 135,
+      "title": "Finding every match",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Search \"banana\" for \"an\" again and again, starting after each match\nDim text As String = \"banana\"\nDim position As Integer = 1\nDim found As Integer\nDo\n    found = InStr(position, text, \"an\")\n    If found = 0 Then Exit Do\n    Print \"match at \" & found\n    position = found + 1\nLoop\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "match at 2\nmatch at 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-6",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 165,
+      "title": "Replacing text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Replace is case sensitive, works from left to right and never reuses a match\nPrint Replace(\"a-b-c\", \"-\", \" / \")\nPrint Replace(\"Bob and bob\", \"bob\", \"Ann\")\nPrint Replace(\"aaaa\", \"aa\", \"b\")\nPrint \"[\" & Replace(\"abc\", \"\", \"x\") & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a / b / c\nBob and Ann\nbb\n[abc]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-7",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 187,
+      "title": "A box around a title",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Draw a title inside a frame made of repeated characters\nDim title As String = \"WasBas\"\nDim edge As String = String(Len(title) + 4, \"*\")\nPrint edge\nPrint \"* \" & title & \" *\"\nPrint edge\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "**********\n* WasBas *\n**********\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-8",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 209,
+      "title": "Numbers as text",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Str turns numbers and Boolean values into text; Val reads a number from the start of text\nDim count As Integer = 42\nDim text As String = Str(count) & \" items\"\nPrint text\nPrint \"twice: \" & Str(count * 2)\nPrint \"flag: \" & Str(3 > 2)\nPrint Val(\"3.5 kg\")\nPrint Val(\"  17 apples\") + 1\nPrint Val(\"apples\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "42 items\ntwice: 84\nflag: True\n 3.5\n 18\n 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-9",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 243,
+      "title": "Val reads hexadecimal, octal and binary",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Val accepts the &H, &O and &B prefixes\nPrint Val(\"&HFF\")\nPrint Val(\"&O17\")\nPrint Val(\"&B101\")\nPrint Val(\"&H1G\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 255\n 15\n 5\n 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-10",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 263,
+      "title": "Print adds a space, Str does not",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print adds a space in front of a positive number; Str and & do not\nDim n As Integer = 7\nPrint n\nPrint \"[\" & Str(n) & \"]\"\nPrint \"[\" & n & \"]\"\nPrint n; \"apples\"\nPrint -n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 7\n[7]\n[7]\n 7apples\n-7\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-11",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 294,
+      "title": "How numbers print",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Print writes each number in the form WasBas chooses for its size\nDim part As Single = 0.1\nPrint 2.5\nPrint 100.0\nPrint 1234.5\nPrint 7 / 2\nPrint 1 / 3\nPrint 1e15\nPrint 1e16\nPrint 0.00001\nPrint 0.000001\nPrint part\nPrint -0.75\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2.5\n 100\n 1234.5\n 3.5\n 0.3333333333333333\n 1000000000000000\n 1E+16\n 0.00001\n 1E-6\n 0.1\n-0.75\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-12",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 329,
+      "title": "Single and Double precision",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Single holds fewer digits than a Double, so its results print shorter\nDim one As Single = 1\nDim three As Single = 3\nDim a As Single = 0.1\nDim b As Single = 0.2\nPrint one / three\nPrint a + b\nPrint 0.1 + 0.2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0.33333334\n 0.3\n 0.30000000000000004\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-13",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 353,
+      "title": "Right-aligning a column",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Right-align three numbers in a column six characters wide\nDim values(2) As Integer\nvalues(0) = 1\nvalues(1) = 334\nvalues(2) = 1000\nDim i As Integer\nDim text As String\nFor i = 0 To 2\n    text = Str(values(i))\n    Print Space(6 - Len(text)) & text\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "     1\n   334\n  1000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-14",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 388,
+      "title": "Characters and codes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Asc gives the code of a character, Chr gives the character of a code\nPrint Asc(\"A\")\nPrint Chr(97)\nPrint \"He said \" & QUOTE & \"hi\" & QUOTE\nPrint Asc(TAB); Asc(LF); Len(CRLF)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 65\na\nHe said \"hi\"\n 9 10 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-15",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 408,
+      "title": "A character outside the first 65 536",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One emoji takes two code units, and Len counts both\nDim smile As String = Chr(55357) & Chr(56832)\nPrint smile\nPrint \"length: \" & Len(smile)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "😀\nlength: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-16",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 421,
+      "title": "Two lines from one Print",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LF starts a new line inside the text\nPrint \"first\" & LF & \"second\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first\nsecond\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-17",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 439,
+      "title": "Len of a number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Len measures text, and a number is not text\nDim total As Integer = 12345\nPrint Len(total)\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2011",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-18",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 447,
+      "title": "Measuring the digits",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Str turns the number into text, and Len counts its characters\nDim total As Integer = 12345\nPrint \"digits: \" & Len(Str(total))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "digits: 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-19",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 460,
+      "title": "A negative count",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Left needs a count of 0 or more\nDim n As Integer = 2\nPrint Left(\"WasBas\", n)\nn = n - 5\nPrint Left(\"WasBas\", n)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Wa\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "strings-20",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 476,
+      "title": "Val does not complain",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Val returns 0 for text that holds no number, and it gives no warning\nPrint Val(\"abc\")\nPrint Val(\"12abc\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-21",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 520,
+      "title": "Solution 1: capitals and length",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Capitals of a word, and its length\nDim word As String = \"wasbas\"\nPrint UCase(word)\nPrint \"length: \" & Len(word)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "WASBAS\nlength: 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-22",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 536,
+      "title": "Solution 2: key and value",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Split a setting at its equal sign\nDim setting As String = \"speed=120\"\nDim equals As Integer = InStr(setting, \"=\")\nPrint \"key: \" & Left(setting, equals - 1)\nPrint \"value: \" & Mid(setting, equals + 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "key: speed\nvalue: 120\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-23",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 552,
+      "title": "Solution 3: counting letters",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the letter a in banana by searching again after each match\nDim text As String = \"banana\"\nDim position As Integer = 1\nDim found As Integer\nDim count As Integer\nDo\n    found = InStr(position, text, \"a\")\n    If found = 0 Then Exit Do\n    count += 1\n    position = found + 1\nLoop\nPrint \"a appears \" & count & \" times\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "a appears 3 times\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-24",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 575,
+      "title": "Solution 4: a frame around Hi",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A frame around one word\nDim word As String = \"Hi\"\nDim edge As String = String(Len(word) + 4, \"*\")\nPrint edge\nPrint \"* \" & word & \" *\"\nPrint edge\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "******\n* Hi *\n******\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "strings-25",
+      "chapter": "strings",
+      "source": "en/17-strings.md",
+      "line": 594,
+      "title": "Solution 5: next year",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Read a year from text and print the next one\nDim text As String = \"2026\"\nPrint \"next year: \" & (Val(text) + 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "next year: 2027\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
