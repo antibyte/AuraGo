@@ -1,0 +1,185 @@
+<article class="wbm-chapter" data-chapter="reference-b" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference B</p><h1 id="reference-b">Beep to ByVal</h1><p class="wbm-chapter-summary">The keywords and builtins from Beep to ByVal, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword and builtin whose name starts with B. Each entry gives the form, the
+rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-beep">
+<h2 id="ref-beep">Beep</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Sound</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Beep</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Queues a short beep: a tone of 800 Hz that lasts 250 milliseconds. The program goes on at once and does not wait for
+the tone to end.</p>
+<h4 id="ref-beep--parameters">Parameters</h4>
+<p>None.</p>
+<h4 id="ref-beep--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-beep--remarks">Remarks</h4>
+<ul>
+<li><code>Beep</code> does the same as <code>Sound 800, 250</code>. Use Sound for other pitches, lengths and waveforms. The chapter
+<a class="wbm-xref" href="#sound" data-anchor="sound">sound</a> explains the tones.</li>
+<li>Queued tones play one after another, so several <code>Beep</code> statements in a row give several beeps.</li>
+<li>A browser starts sound only after a click or a key press inside the program. The first beeps of a run may stay
+silent for that reason.</li>
+</ul>
+<h4 id="ref-beep--example">Example</h4>
+<figure class="wbm-example" data-example="reference-b-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Beep queues its tone, and the program goes on at once</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before the beep&quot;</span>
+<span class="hl-fn">Beep</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after the beep&quot;</span></code></pre>
+<pre class="wbm-output">before the beep
+after the beep</pre>
+</figure>
+<h4 id="ref-beep--see-also">See also</h4>
+<p>Sound · PlaySound · <a class="wbm-xref" href="#sound" data-anchor="sound">sound</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-boolean">
+<h2 id="ref-boolean">Boolean</h2>
+<p><em>Type</em></p>
+<pre class="wbm-syntax">Boolean</pre>
+<p>The type of a value that is either <code>True</code> or <code>False</code>. A new <code>Boolean</code> variable starts as <code>False</code>. When a <code>Boolean</code> is
+used as a number, <code>False</code> is 0 and <code>True</code> is -1.</p>
+<h4 id="ref-boolean--remarks">Remarks</h4>
+<ul>
+<li>Comparisons such as <code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code> and <code>&gt;=</code> give a <code>Boolean</code>. So do <code>Is</code>, <code>IsNot</code> and <code>TypeOf … Is</code>.</li>
+<li><code>Not</code>, <code>And</code>, <code>Or</code>, <code>Xor</code>, <code>Eqv</code> and <code>Imp</code> give a <code>Boolean</code> when both operands are <code>Boolean</code>. <a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> shows the
+bit-by-bit form for whole numbers.</li>
+<li><code>CInt(True)</code> is -1, <code>CDbl(False)</code> is 0, and <code>Str(True)</code> is the text &quot;True&quot;. <code>Print</code> and <code>&amp;</code> write the words True and
+False, without a leading space.</li>
+<li>A condition accepts a <code>Boolean</code> or a number. In a number, 0 is false and any other value is true. A <code>String</code> is a
+compile error (WB2106).</li>
+<li>WasBas has no <code>CBool</code> function. To get a <code>Boolean</code> from a number, compare it: <code>n &lt;&gt; 0</code> is <code>True</code> when <code>n</code> is not
+zero.</li>
+</ul>
+<h4 id="ref-boolean--example">Example</h4>
+<figure class="wbm-example" data-example="reference-b-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Boolean holds True or False; as a number, False is 0 and True is -1</span>
+<span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">Dim</span> done <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ready: &quot;</span> <span class="hl-op">&amp;</span> ready
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done: &quot;</span> <span class="hl-op">&amp;</span> done
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not ready: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">Not</span> ready)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;as a number: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(done)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;3 &gt; 5 is &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">3</span> <span class="hl-op">&gt;</span> <span class="hl-num">5</span>)</code></pre>
+<pre class="wbm-output">ready: False
+done: True
+not ready: True
+as a number: -1
+3 &gt; 5 is False</pre>
+</figure>
+<h4 id="ref-boolean--see-also">See also</h4>
+<p>True · <a class="wbm-xref" href="#ref-false" data-anchor="ref-false">False</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-byref">
+<h2 id="ref-byref">ByRef</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Sub <var>name</var>(ByRef <var>parameter</var> As <var>type</var>)
+Function <var>name</var>(ByRef <var>parameter</var> As <var>type</var>) As <var>type</var></pre>
+<p>Marks a parameter that lets the procedure change the caller's variable. WasBas implements <code>ByRef</code> as copy-in and
+copy-out. When the call starts, the value of the argument is copied into the parameter. When the procedure ends, the
+final value of the parameter is copied back into the argument.</p>
+<h4 id="ref-byref--parameters">Parameters</h4>
+<ul>
+<li><em>parameter</em> — the name of the parameter. The argument of the call must be a variable of exactly the parameter's
+type, and the procedure works on the parameter as on a local variable.</li>
+</ul>
+<h4 id="ref-byref--errors">Errors</h4>
+<ul>
+<li>Compile error WB2015 when the argument's type is not the parameter's type, for example a <code>Double</code> variable passed
+to an <code>Integer</code> parameter.</li>
+<li>Warning WB3204 when the same variable is passed twice, or when it is passed and also used inside the procedure.
+Copy-in and copy-out may then give a different result from QBasic.</li>
+<li>Compile error WB2218 when a lambda inside the procedure uses a <code>ByRef</code> parameter.</li>
+</ul>
+<h4 id="ref-byref--remarks">Remarks</h4>
+<ul>
+<li>A <code>TYPE</code> value passed <code>ByRef</code> is a true reference: the procedure works on the caller's record, and every change shows
+at once.</li>
+<li>Arrays are always passed by reference, with or without <code>ByRef</code>. A procedure that changes an array element changes it
+for the caller.</li>
+<li>Use <code>ByRef</code> when a procedure must change the caller's variables, for example to return two results at once. The
+chapter <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> shows more examples.</li>
+<li><code>ByRef</code> is the default in QBasic. In WasBas, <code>ByVal</code> is the default, as in <a class="wbm-xref" href="#ref-byval" data-anchor="ref-byval">ByVal</a>.</li>
+</ul>
+<h4 id="ref-byref--example">Example</h4>
+<figure class="wbm-example" data-example="reference-b-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ByRef lets a Sub change the caller's variables</span>
+<span class="hl-kw">Sub</span> Swap(<span class="hl-kw">ByRef</span> first <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">ByRef</span> second <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    <span class="hl-kw">Dim</span> temp <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    temp <span class="hl-op">=</span> first
+    first <span class="hl-op">=</span> second
+    second <span class="hl-op">=</span> temp
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> x <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Dim</span> y <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+Swap x, y
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x: &quot;</span> <span class="hl-op">&amp;</span> x <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y: &quot;</span> <span class="hl-op">&amp;</span> y</code></pre>
+<pre class="wbm-output">x: 2, y: 1</pre>
+</figure>
+<p>Passing a <code>Double</code> to an <code>Integer</code> <code>ByRef</code> parameter does not compile, because the copy back needs the exact type:</p>
+<figure class="wbm-example" data-example="reference-b-4" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ByRef parameter is an Integer, and the argument is a Double</span>
+<span class="hl-kw">Sub</span> Bump(<span class="hl-kw">ByRef</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    n <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">1.5</span>
+Bump total</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2015</code>.</p>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic passes arguments by reference unless the parameter is marked <code>ByVal</code>. WasBas and Visual Basic .NET do the
+opposite: they pass by value unless the parameter is marked <code>ByRef</code>.</p>
+</aside>
+<h4 id="ref-byref--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-byval" data-anchor="ref-byval">ByVal</a> · Sub · <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> · Optional · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-byval">
+<h2 id="ref-byval">ByVal</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Sub <var>name</var>(ByVal <var>parameter</var> As <var>type</var>)
+Function <var>name</var>(ByVal <var>parameter</var> As <var>type</var>) As <var>type</var></pre>
+<p>Marks a parameter that receives a copy of the argument. <code>ByVal</code> is the default, so the word is optional. The procedure
+can change its copy, but the caller's variable does not change.</p>
+<h4 id="ref-byval--parameters">Parameters</h4>
+<ul>
+<li><em>parameter</em> — the name of the parameter. The argument can be any expression of the parameter's type.</li>
+</ul>
+<h4 id="ref-byval--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-byval--remarks">Remarks</h4>
+<ul>
+<li>A <code>TYPE</code> value passed <code>ByVal</code> is copied field by field, nested records and array fields included.</li>
+<li>A class object passed <code>ByVal</code> is copied as a reference. The procedure sees the same object, so changes to its fields
+show for the caller. Assigning a new object to the parameter does not change the caller's variable.</li>
+<li>An array is passed by reference even when it is passed <code>ByVal</code>. A change to an element shows for the caller.</li>
+<li>Lambda parameters are always <code>ByVal</code>. See <a class="wbm-xref" href="#lambdas" data-anchor="lambdas">lambdas</a>.</li>
+</ul>
+<h4 id="ref-byval--example">Example</h4>
+<figure class="wbm-example" data-example="reference-b-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example B.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' ByVal passes a copy: the Sub changes its own number, and the caller keeps the original</span>
+<span class="hl-kw">Sub</span> AddTen(<span class="hl-kw">ByVal</span> n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+    n <span class="hl-op">+=</span> <span class="hl-num">10</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;inside: &quot;</span> <span class="hl-op">&amp;</span> n
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
+AddTen score
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;outside: &quot;</span> <span class="hl-op">&amp;</span> score</code></pre>
+<pre class="wbm-output">inside: 15
+outside: 5</pre>
+</figure>
+<h4 id="ref-byval--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-byref" data-anchor="ref-byref">ByRef</a> · Sub · <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> · <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+</article>

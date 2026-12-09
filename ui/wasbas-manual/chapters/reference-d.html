@@ -224,7 +224,7 @@ is converted to <code>Apple</code>.</li>
 <li>Converting to a base class always works, because every subclass object is also an instance of its base class. Only a
 conversion to a subclass can fail.</li>
 <li>Use TryCast when a mismatch is expected and the program should continue. It gives <code>Nothing</code> in that case.</li>
-<li>Use TypeOf … Is when the program only needs to know the class of an object.</li>
+<li>Use TypeOf … <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> when the program only needs to know the class of an object.</li>
 <li><a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> does the same check for classes, and also converts numbers and enum values.</li>
 <li>The chapter <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> shows the class hierarchy that these conversions follow.</li>
 </ul>
@@ -264,7 +264,7 @@ conversion to a subclass can fail.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 13: Type mismatch.</p>
 </figure>
 <h4 id="ref-directcast--see-also">See also</h4>
-<p>TryCast · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> · TypeOf · Is · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
+<p>TryCast · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> · TypeOf · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-do">
 <h2 id="ref-do">Do … Loop</h2>
@@ -343,7 +343,7 @@ fractions, such as 0.5 or 3.14159.</p>
 is too large for an <code>Integer</code>.</li>
 <li><code>/</code> always gives a <code>Double</code>, or a <code>Single</code> when both sides are <code>Single</code>. <code>^</code> gives a <code>Double</code> too.</li>
 <li>Arithmetic uses the wider of the two types: an <code>Integer</code> with a <code>Double</code> gives a <code>Double</code>.</li>
-<li>A <code>Double</code> converts to a whole number with <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> or <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a>, which round. Int rounds down and <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> cuts off
+<li>A <code>Double</code> converts to a whole number with <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> or <a class="wbm-xref" href="#ref-clng" data-anchor="ref-clng">CLng</a>, which round. <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> rounds down and <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> cuts off
 the fraction.</li>
 <li>A <code>Double</code> holds about 15 to 16 significant digits. Values such as 0.1 have no exact binary form, so a sum of them can
 differ from the expected value by a tiny amount.</li>
@@ -369,7 +369,7 @@ share <span class="hl-op">=</span> <span class="hl-num">7</span> <span class="hl
 7 \ 2 = 3</pre>
 </figure>
 <h4 id="ref-double--see-also">See also</h4>
-<p>Single · Integer · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+<p>Single · <a class="wbm-xref" href="#ref-integer" data-anchor="ref-integer">Integer</a> · <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-drawimage">
 <h2 id="ref-drawimage">DrawImage</h2>

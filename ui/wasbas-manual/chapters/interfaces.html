@@ -1,0 +1,506 @@
+<article class="wbm-chapter" data-chapter="interfaces" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 34</p><h1 id="interfaces">Interfaces</h1><p class="wbm-chapter-summary">Describe what an object can do with an interface, let unrelated classes implement it, and write code that works with any of them.</p></header>
+<p>An <em>interface</em> is a list of members, such as methods and properties, without any code. It says what an object can do,
+and it does not say what the object is. A class that <em>implements</em> an interface promises to have every member of that
+interface. Code that is written against the interface then works with any object of any class that implements it, even
+when those classes have nothing else in common. A <code>Bird</code> and a <code>Printer</code> may both implement <code>IFly</code>, although one
+inherits from <code>Animal</code> and the other from nothing at all. Chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes classes, and chapter
+<a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> shows the other way to share code, through a base class. This chapter covers the declaration of an
+interface, the rules of implementation, the use of interface values, and the tests that connect them to classes.</p>
+<h2 id="interfaces--declaring-an-interface">Declaring an interface</h2>
+<p>An interface begins with <code>Interface</code> and ends with <code>End Interface</code>. Its members are <em>headers only</em>: a <code>Sub</code> or
+<code>Function</code> line with the parameters and the result type, or a <code>Property</code> line. Members have no body, and they have no
+modifiers. The general form is:</p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Public | Private]</span> Interface <var>name</var>
+    Sub <var>name</var>(<span class="wbm-opt">[<var>parameters</var>]</span>)
+    Function <var>name</var>(<span class="wbm-opt">[<var>parameters</var>]</span>) As <var>type</var>
+    <span class="wbm-opt">[ReadOnly]</span> Property <var>name</var> As <var>type</var>
+End Interface</pre>
+<p>An interface may contain only these three kinds of member. It has no fields, no constants, no constructors, no
+operators, and no <code>Shared</code> members. It cannot inherit from another interface, so <code>Inherits</code> is not allowed in an
+interface. A member that breaks one of these rules is reported as WB1031, and the rules are shown under &quot;Common
+mistakes&quot;.</p>
+<p>The first program declares an interface, two classes that implement it, and a <code>Sub</code> that works with either class:</p>
+<figure class="wbm-example" data-example="interfaces-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two unrelated classes, one interface</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IGreeter
+    <span class="hl-kw">Function</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> English
+    <span class="hl-kw">Implements</span> IGreeter
+    <span class="hl-kw">Function</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;hello &quot;</span> <span class="hl-op">&amp;</span> who
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Pirate
+    <span class="hl-kw">Implements</span> IGreeter
+    Public Ship <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;pearl&quot;</span>
+    <span class="hl-kw">Function</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;ahoy &quot;</span> <span class="hl-op">&amp;</span> who <span class="hl-op">&amp;</span> <span class="hl-str">&quot; from the &quot;</span> <span class="hl-op">&amp;</span> Ship
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Sub</span> Welcome(g <span class="hl-kw">As</span> IGreeter, who <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> g.Greet(who)
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Welcome(<span class="hl-kw">New</span> English(), <span class="hl-str">&quot;ann&quot;</span>)
+Welcome(<span class="hl-kw">New</span> Pirate(), <span class="hl-str">&quot;bob&quot;</span>)</code></pre>
+<pre class="wbm-output">hello ann
+ahoy bob from the pearl</pre>
+</figure>
+<p><code>English</code> and <code>Pirate</code> have nothing in common except the <code>Implements</code> line. <code>Welcome</code> takes an <code>IGreeter</code>, so it does
+not care which class the object comes from. The call <code>g.Greet(who)</code> runs the <code>Greet</code> of the object that was passed in.</p>
+<h2 id="interfaces--implementing-an-interface">Implementing an interface</h2>
+<p>A class lists the interfaces it implements in an <code>Implements</code> line. The line comes after <code>Inherits</code>, if there is one,
+and before the members. The class then needs a member for every member of the interface. WasBas matches them by
+name, and the match must be exact in these three points:</p>
+<ul>
+<li>the member is <code>Public</code> and not <code>Shared</code>;</li>
+<li>the parameter types are identical, in number and in type;</li>
+<li>the return type is identical, and a property has the same accessors: a <code>Get</code>, a <code>Set</code>, or both.</li>
+</ul>
+<p>A <code>Private</code> method therefore does not implement an interface method, however closely it matches. The compiler reports
+a class that lacks a required member as WB2206.</p>
+<p>A class may implement several interfaces. List them with commas, as in <code>Implements IPrice, ILabel</code>.</p>
+<h2 id="interfaces--interface-values">Interface values</h2>
+<p>A variable can have an interface as its type. It may hold any object whose class implements the interface, and it may
+hold <code>Nothing</code>. Assigning a class value to such a variable is an implicit conversion, so no cast is needed. The
+conversion works only for an interface that the class lists in its <code>Implements</code> line, or that one of its base classes
+lists. Two interface variables can be compared with <code>Is</code> and <code>IsNot</code>, as two class variables can.</p>
+<figure class="wbm-example" data-example="interfaces-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Interface variables</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IGreeter
+    <span class="hl-kw">Function</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    <span class="hl-kw">Sub</span> Wave(times <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> English
+    <span class="hl-kw">Implements</span> IGreeter
+    <span class="hl-kw">Function</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;hello &quot;</span> <span class="hl-op">&amp;</span> who
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+    <span class="hl-kw">Sub</span> Wave(times <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;waves &quot;</span> <span class="hl-op">&amp;</span> times
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Pirate
+    <span class="hl-kw">Implements</span> IGreeter
+    <span class="hl-kw">Function</span> Greet(who <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;ahoy &quot;</span> <span class="hl-op">&amp;</span> who
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+    <span class="hl-kw">Sub</span> Wave(times <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;yo ho ho &quot;</span> <span class="hl-op">&amp;</span> times
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> g1 <span class="hl-kw">As</span> IGreeter <span class="hl-op">=</span> <span class="hl-kw">New</span> Pirate()
+<span class="hl-kw">Dim</span> g2 <span class="hl-kw">As</span> IGreeter <span class="hl-op">=</span> g1
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same: &quot;</span> <span class="hl-op">&amp;</span> (g1 <span class="hl-kw">Is</span> g2)
+g1.Wave(<span class="hl-num">2</span>)
+g1 <span class="hl-op">=</span> <span class="hl-kw">New</span> English()
+<span class="hl-kw">Print</span> g1.Greet(<span class="hl-str">&quot;cy&quot;</span>)
+g1.Wave(<span class="hl-num">2</span>)
+g1 <span class="hl-op">=</span> <span class="hl-kw">Nothing</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cleared: &quot;</span> <span class="hl-op">&amp;</span> (g1 <span class="hl-kw">Is</span> <span class="hl-kw">Nothing</span>)</code></pre>
+<pre class="wbm-output">same: True
+yo ho ho 2
+hello cy
+waves 2
+cleared: True</pre>
+</figure>
+<p><code>g2</code> refers to the same <code>Pirate</code> as <code>g1</code>, so the comparison is true. The variable <code>g1</code> then holds an <code>English</code> object,
+and the calls to <code>Greet</code> and <code>Wave</code> run its methods. Assigning <code>Nothing</code> clears the variable, as it does for a class.</p>
+<p>To get the class back from an interface value, use a cast such as <code>DirectCast</code>, as chapter <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> describes
+for classes. A class that is not listed in the <code>Implements</code> line cannot be assigned to the interface at all, which
+the common mistakes section shows.</p>
+<h2 id="interfaces--interfaces-with-properties">Interfaces with properties</h2>
+<p>An interface may declare properties. A property line is <code>Property name As type</code> for a property with a <code>Get</code> and a
+<code>Set</code>, and <code>ReadOnly Property name As type</code> for a property with only a <code>Get</code>. A class implements such a property with
+a <code>Public</code> property of the same type and with the same accessors. The implementing class may use an auto-property,
+which has both accessors, or a full property with its own <code>Get</code> and <code>Set</code>:</p>
+<figure class="wbm-example" data-example="interfaces-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Interface properties</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IHasTitle
+    <span class="hl-kw">Property</span> Title <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    ReadOnly <span class="hl-kw">Property</span> Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Book
+    <span class="hl-kw">Implements</span> IHasTitle
+    Public <span class="hl-kw">Property</span> Title <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;untitled&quot;</span>
+    Public Pages <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+    Public ReadOnly <span class="hl-kw">Property</span> Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        Get
+            <span class="hl-kw">Return</span> Pages
+        <span class="hl-kw">End</span> Get
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Song
+    <span class="hl-kw">Implements</span> IHasTitle
+    Private text <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Public <span class="hl-kw">Property</span> Title <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        Get
+            <span class="hl-kw">Return</span> <span class="hl-str">&quot;~&quot;</span> <span class="hl-op">&amp;</span> text <span class="hl-op">&amp;</span> <span class="hl-str">&quot;~&quot;</span>
+        <span class="hl-kw">End</span> Get
+        Set(value <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+            text <span class="hl-op">=</span> <span class="hl-fn">UCase</span>(value)
+        <span class="hl-kw">End</span> Set
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+    Public ReadOnly <span class="hl-kw">Property</span> Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        Get
+            <span class="hl-kw">Return</span> <span class="hl-fn">Len</span>(text)
+        <span class="hl-kw">End</span> Get
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Sub</span> Retitle(h <span class="hl-kw">As</span> IHasTitle, t <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;before: &quot;</span> <span class="hl-op">&amp;</span> h.Title <span class="hl-op">&amp;</span> <span class="hl-str">&quot; (&quot;</span> <span class="hl-op">&amp;</span> h.Size <span class="hl-op">&amp;</span> <span class="hl-str">&quot;)&quot;</span>
+    h.Title <span class="hl-op">=</span> t
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;after: &quot;</span> <span class="hl-op">&amp;</span> h.Title <span class="hl-op">&amp;</span> <span class="hl-str">&quot; (&quot;</span> <span class="hl-op">&amp;</span> h.Size <span class="hl-op">&amp;</span> <span class="hl-str">&quot;)&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Retitle(<span class="hl-kw">New</span> Book(), <span class="hl-str">&quot;Dune&quot;</span>)
+Retitle(<span class="hl-kw">New</span> Song(), <span class="hl-str">&quot;tune&quot;</span>)</code></pre>
+<pre class="wbm-output">before: untitled (100)
+after: Dune (100)
+before: ~~ (0)
+after: ~TUNE~ (4)</pre>
+</figure>
+<p><code>Retitle</code> uses the property through the interface. For the <code>Book</code>, the setter is an auto-property, so the value is stored
+as it is. For the <code>Song</code>, the setter converts the text to upper case, and the getter adds the tildes. The same <code>Sub</code>
+gives different results for the two classes, because each class implements the property in its own way.</p>
+<h2 id="interfaces--interfaces-and-base-classes">Interfaces and base classes</h2>
+<p>A class that inherits from a base class also inherits the interfaces that the base class implements. The derived class
+needs no <code>Implements</code> line of its own, and its members may come from the base class. The next program converts objects
+of two derived classes to the interface. The <code>Price</code> that runs is the nearest override in the chain of base classes:</p>
+<figure class="wbm-example" data-example="interfaces-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An interface implemented by a base class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPrice
+    <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Item
+    <span class="hl-kw">Implements</span> IPrice
+    Public Cost <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">10</span>
+    Overridable <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> Cost
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Sale
+    <span class="hl-kw">Inherits</span> Item
+    Overrides <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> <span class="hl-kw">MyBase</span>.Price() <span class="hl-op">-</span> <span class="hl-num">3</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Gift
+    <span class="hl-kw">Inherits</span> Sale
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Sub</span> Bill(p <span class="hl-kw">As</span> IPrice)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;price &quot;</span> <span class="hl-op">&amp;</span> p.Price()
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Bill(<span class="hl-kw">New</span> Item())
+Bill(<span class="hl-kw">New</span> Sale())
+<span class="hl-kw">Dim</span> g <span class="hl-kw">As</span> <span class="hl-kw">New</span> Gift
+g.Cost <span class="hl-op">=</span> <span class="hl-num">20</span>
+Bill(g)</code></pre>
+<pre class="wbm-output">price 10
+price 7
+price 17</pre>
+</figure>
+<p><code>Gift</code> has no <code>Implements</code> line, but it inherits <code>IPrice</code> from <code>Item</code>, so it converts to <code>IPrice</code> like any other
+implementing class. The call <code>p.Price()</code> runs the version of <code>Sale</code>, which is the nearest override of the object's class.</p>
+<h2 id="interfaces--testing-for-an-interface">Testing for an interface</h2>
+<p><code>TypeOf x Is I</code> asks whether the object of <code>x</code> implements the interface <code>I</code>. As for classes, it is <code>False</code> for <code>Nothing</code>.
+The test works on a class variable, because <code>x</code> must be a class or interface value. The next program holds a base class
+type, and it finds out with <code>TypeOf</code> which objects can fly. <code>TryCast</code> then converts the object to the interface, and it
+returns <code>Nothing</code> if the object does not implement it:</p>
+<figure class="wbm-example" data-example="interfaces-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Testing for an interface with TypeOf and TryCast</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IFly
+    <span class="hl-kw">Sub</span> Fly()
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Thing
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Bird
+    <span class="hl-kw">Inherits</span> Thing
+    <span class="hl-kw">Implements</span> IFly
+    <span class="hl-kw">Sub</span> Fly()
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;flap&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Rock
+    <span class="hl-kw">Inherits</span> Thing
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Sub</span> Test(t <span class="hl-kw">As</span> Thing)
+    <span class="hl-kw">If</span> <span class="hl-kw">TypeOf</span> t <span class="hl-kw">Is</span> IFly <span class="hl-kw">Then</span>
+        <span class="hl-kw">Dim</span> flyer <span class="hl-kw">As</span> IFly <span class="hl-op">=</span> <span class="hl-kw">TryCast</span>(t, IFly)
+        flyer.Fly()
+    <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;no flight&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Test(<span class="hl-kw">New</span> Bird())
+Test(<span class="hl-kw">New</span> Rock())</code></pre>
+<pre class="wbm-output">flap
+no flight</pre>
+</figure>
+<h2 id="interfaces--common-mistakes">Common mistakes</h2>
+<h3 id="interfaces--a-class-that-leaves-out-a-member">A class that leaves out a member</h3>
+<p>A class that lists an interface must have every member of it. The compiler reports the first missing member as
+WB2206:</p>
+<figure class="wbm-example" data-example="interfaces-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A missing interface member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPriced
+    <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Function</span> Label() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Book
+    <span class="hl-kw">Implements</span> IPriced
+    <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> <span class="hl-num">12</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2206</code>.</p>
+</figure>
+<p>Add the <code>Label</code> function to <code>Book</code>, with the same return type as the interface.</p>
+<h3 id="interfaces--a-class-without-implements">A class without Implements</h3>
+<p>A class that has the right members is not an interface value by that fact alone. Without the <code>Implements</code> line the
+assignment is a type mismatch, WB2104:</p>
+<figure class="wbm-example" data-example="interfaces-7" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A class that forgets Implements</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPriced
+    <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Book
+    <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> <span class="hl-num">12</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> item <span class="hl-kw">As</span> IPriced <span class="hl-op">=</span> <span class="hl-kw">New</span> Book()</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2104</code>.</p>
+</figure>
+<p>Add <code>Implements IPriced</code> to the class.</p>
+<h3 id="interfaces--a-private-member-that-does-not-implement">A private member that does not implement</h3>
+<p>The interface method is public. A <code>Private</code> method with the same name is not an implementation, so the class is
+still missing the member, WB2206:</p>
+<figure class="wbm-example" data-example="interfaces-8" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A private method does not implement a member</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPriced
+    <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Book
+    <span class="hl-kw">Implements</span> IPriced
+    Private <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> <span class="hl-num">12</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2206</code>.</p>
+</figure>
+<p>Make the method <code>Public</code>.</p>
+<h3 id="interfaces--implements-with-a-class-name">Implements with a class name</h3>
+<p><code>Implements</code> names interfaces only. A class is not an interface, and the compiler reports it as WB2203:</p>
+<figure class="wbm-example" data-example="interfaces-9" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Implements a class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Animal
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Dog
+    <span class="hl-kw">Implements</span> Animal
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2203</code>.</p>
+</figure>
+<p>Use <code>Inherits</code> to build on a class, and <code>Implements</code> only for an interface.</p>
+<h3 id="interfaces--access-modifiers-and-inherits-in-an-interface">Access modifiers and Inherits in an interface</h3>
+<p>Members of an interface have no modifiers, because every member is public. A <code>Public</code> in front of a member is an error,
+WB1031:</p>
+<figure class="wbm-example" data-example="interfaces-10" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A modifier in an interface</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IShape
+    Public <span class="hl-kw">Function</span> Area() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1031</code>.</p>
+</figure>
+<p>Remove the <code>Public</code>. Interfaces cannot inherit from one another either, so a second interface that begins with
+<code>Inherits</code> is also reported as WB1031:</p>
+<figure class="wbm-example" data-example="interfaces-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Inherits in an interface</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IPriced
+    <span class="hl-kw">Function</span> Price() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Interface</span> ISale
+    <span class="hl-kw">Inherits</span> IPriced
+    <span class="hl-kw">Function</span> Discount() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1031</code>.</p>
+</figure>
+<p>List the members that the second interface needs, and write them again.</p>
+<h2 id="interfaces--summary">Summary</h2>
+<ul>
+<li>An interface lists members without bodies: <code>Sub</code> and <code>Function</code> headers, and <code>Property</code> lines.</li>
+<li>An interface has no fields, constants, constructors, operators or modifiers, and it cannot inherit from another
+interface.</li>
+<li>A class lists the interfaces it implements in <code>Implements</code>, after <code>Inherits</code> and before its members.</li>
+<li>A class implements a member with a <code>Public</code>, non-shared member of the same name, parameter types, return type and
+property accessors. A missing member is WB2206.</li>
+<li>An interface variable may hold any object whose class implements the interface, or <code>Nothing</code>. A class value converts to
+the interface without a cast.</li>
+<li><code>TypeOf x Is I</code> tests for an interface, and <code>TryCast(x, I)</code> converts to it, returning <code>Nothing</code> when that fails.</li>
+</ul>
+<p>The reference entry <a class="wbm-xref" href="#ref-interface" data-anchor="ref-interface">Interface</a> collects the declaration rules, and <a class="wbm-xref" href="#ref-implements" data-anchor="ref-implements">Implements</a> describes the clause in a class.</p>
+<h2 id="interfaces--exercises">Exercises</h2>
+<ol>
+<li>Write an interface <code>IShape</code> with a function <code>Area</code> that returns an <code>Integer</code>. Write two classes <code>Square</code> and <code>Oblong</code>
+that implement it, with a field for each size. Print the area of one of each class.</li>
+<li>Write an interface <code>ISpeaker</code> with a function <code>Say</code> that returns a <code>String</code>. Implement it in a class <code>Robot</code> and in a
+class <code>Parrot</code>. Write a <code>Sub Chorus</code> that takes two <code>ISpeaker</code> values and prints what each one says.</li>
+<li>Write an interface <code>INamed</code> with a <code>ReadOnly Property Name As String</code>. Implement it in a class <code>Cat</code> with a property
+that returns &quot;cat&quot;. Print the name through an <code>INamed</code> variable.</li>
+<li>Write a class <code>Thing</code> and two classes <code>Bike</code> and <code>Car</code> that inherit from it. Write an interface <code>IRideable</code> with a
+<code>Sub Ride</code>, implemented by <code>Bike</code> only. In a <code>Sub Tour(t As Thing)</code>, call <code>Ride</code> for every object that can be ridden,
+and print &quot;no ride&quot; for the others.</li>
+</ol>
+<h2 id="interfaces--solutions">Solutions</h2>
+<h3 id="interfaces--exercise-1">Exercise 1</h3>
+<p>Each class implements <code>Area</code> with its own fields:</p>
+<figure class="wbm-example" data-example="interfaces-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: shapes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IShape
+    <span class="hl-kw">Function</span> Area() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Square
+    <span class="hl-kw">Implements</span> IShape
+    Public Side <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Function</span> Area() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> Side <span class="hl-op">*</span> Side
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Oblong
+    <span class="hl-kw">Implements</span> IShape
+    Public W <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public H <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Function</span> Area() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> W <span class="hl-op">*</span> H
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> sq <span class="hl-kw">As</span> <span class="hl-kw">New</span> Square
+sq.Side <span class="hl-op">=</span> <span class="hl-num">4</span>
+<span class="hl-kw">Dim</span> ob <span class="hl-kw">As</span> <span class="hl-kw">New</span> Oblong
+ob.W <span class="hl-op">=</span> <span class="hl-num">3</span>
+ob.H <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Dim</span> shape <span class="hl-kw">As</span> IShape <span class="hl-op">=</span> sq
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;square &quot;</span> <span class="hl-op">&amp;</span> shape.Area()
+shape <span class="hl-op">=</span> ob
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;oblong &quot;</span> <span class="hl-op">&amp;</span> shape.Area()</code></pre>
+<pre class="wbm-output">square 16
+oblong 15</pre>
+</figure>
+<h3 id="interfaces--exercise-2">Exercise 2</h3>
+<p>The <code>Sub</code> takes two interface values, so it accepts a <code>Robot</code> and a <code>Parrot</code> alike:</p>
+<figure class="wbm-example" data-example="interfaces-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a chorus</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> ISpeaker
+    <span class="hl-kw">Function</span> Say() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Robot
+    <span class="hl-kw">Implements</span> ISpeaker
+    <span class="hl-kw">Function</span> Say() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;beep&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Parrot
+    <span class="hl-kw">Implements</span> ISpeaker
+    <span class="hl-kw">Function</span> Say() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;squawk&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Sub</span> Chorus(a <span class="hl-kw">As</span> ISpeaker, b <span class="hl-kw">As</span> ISpeaker)
+    <span class="hl-kw">Print</span> a.Say() <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> b.Say()
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Chorus(<span class="hl-kw">New</span> Robot(), <span class="hl-kw">New</span> Parrot())</code></pre>
+<pre class="wbm-output">beep and squawk</pre>
+</figure>
+<h3 id="interfaces--exercise-3">Exercise 3</h3>
+<p>The property is read-only in the interface, so the class needs only a <code>Get</code>:</p>
+<figure class="wbm-example" data-example="interfaces-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a named cat</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> INamed
+    ReadOnly <span class="hl-kw">Property</span> Name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Cat
+    <span class="hl-kw">Implements</span> INamed
+    Public ReadOnly <span class="hl-kw">Property</span> Name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        Get
+            <span class="hl-kw">Return</span> <span class="hl-str">&quot;cat&quot;</span>
+        <span class="hl-kw">End</span> Get
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> INamed <span class="hl-op">=</span> <span class="hl-kw">New</span> Cat()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;name: &quot;</span> <span class="hl-op">&amp;</span> n.Name</code></pre>
+<pre class="wbm-output">name: cat</pre>
+</figure>
+<h3 id="interfaces--exercise-4">Exercise 4</h3>
+<p><code>TypeOf</code> finds the objects that implement <code>IRideable</code>, and <code>TryCast</code> gives the interface value for the call:</p>
+<figure class="wbm-example" data-example="interfaces-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a tour</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Interface</span> IRideable
+    <span class="hl-kw">Sub</span> Ride()
+<span class="hl-kw">End</span> <span class="hl-kw">Interface</span>
+
+<span class="hl-kw">Class</span> Thing
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Bike
+    <span class="hl-kw">Inherits</span> Thing
+    <span class="hl-kw">Implements</span> IRideable
+    <span class="hl-kw">Sub</span> Ride()
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;pedal, pedal&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Car
+    <span class="hl-kw">Inherits</span> Thing
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Sub</span> Tour(t <span class="hl-kw">As</span> Thing)
+    <span class="hl-kw">If</span> <span class="hl-kw">TypeOf</span> t <span class="hl-kw">Is</span> IRideable <span class="hl-kw">Then</span>
+        <span class="hl-kw">Dim</span> rider <span class="hl-kw">As</span> IRideable <span class="hl-op">=</span> <span class="hl-kw">TryCast</span>(t, IRideable)
+        rider.Ride()
+    <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;no ride&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Tour(<span class="hl-kw">New</span> Bike())
+Tour(<span class="hl-kw">New</span> Car())</code></pre>
+<pre class="wbm-output">pedal, pedal
+no ride</pre>
+</figure>
+</article>

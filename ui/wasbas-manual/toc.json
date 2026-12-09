@@ -4775,6 +4775,90 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-i",
+          "label": "Reference I",
+          "title": "If to IsNot",
+          "summary": "The keywords and builtins from If to IsNot, with their forms, rules and examples.",
+          "file": "chapters/reference-i.html",
+          "sections": [
+            {
+              "id": "ref-if",
+              "title": "If",
+              "level": 2
+            },
+            {
+              "id": "ref-imageheight",
+              "title": "ImageHeight",
+              "level": 2
+            },
+            {
+              "id": "ref-imagewidth",
+              "title": "ImageWidth",
+              "level": 2
+            },
+            {
+              "id": "ref-imp",
+              "title": "Imp",
+              "level": 2
+            },
+            {
+              "id": "ref-implements",
+              "title": "Implements",
+              "level": 2
+            },
+            {
+              "id": "ref-import",
+              "title": "Import",
+              "level": 2
+            },
+            {
+              "id": "ref-inherits",
+              "title": "Inherits",
+              "level": 2
+            },
+            {
+              "id": "ref-inkey",
+              "title": "InKey",
+              "level": 2
+            },
+            {
+              "id": "ref-input",
+              "title": "Input",
+              "level": 2
+            },
+            {
+              "id": "ref-instr",
+              "title": "InStr",
+              "level": 2
+            },
+            {
+              "id": "ref-int",
+              "title": "Int",
+              "level": 2
+            },
+            {
+              "id": "ref-integer",
+              "title": "Integer",
+              "level": 2
+            },
+            {
+              "id": "ref-interface",
+              "title": "Interface",
+              "level": 2
+            },
+            {
+              "id": "ref-is",
+              "title": "Is",
+              "level": 2
+            },
+            {
+              "id": "ref-isnot",
+              "title": "IsNot",
+              "level": 2
+            }
+          ]
         }
       ]
     },

@@ -1,0 +1,306 @@
+<article class="wbm-chapter" data-chapter="reference-a" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference A</p><h1 id="reference-a">Abs to Atn</h1><p class="wbm-chapter-summary">The keywords and builtins from Abs to Atn, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword and builtin whose name starts with A. Each entry gives the form, the
+rules and an example.</p>
+<section class="wbm-entry" data-anchor="ref-abs">
+<h2 id="ref-abs">Abs</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Abs(x As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+<tr><td><code>Abs(x As Long) As Long</code></td><td><code>Long</code></td></tr>
+<tr><td><code>Abs(x As Single) As Single</code></td><td><code>Single</code></td></tr>
+<tr><td><code>Abs(x As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the absolute value of <em>x</em>: a positive number stays the same, and a negative number loses its minus sign.
+<code>Abs</code> keeps the type of its argument.</p>
+<h4 id="ref-abs--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the number to measure. It can be an <code>Integer</code>, a <code>Long</code>, a <code>Single</code> or a <code>Double</code>, and the result has the same
+type.</li>
+</ul>
+<h4 id="ref-abs--returns">Returns</h4>
+<p>A number of the same type as <em>x</em>. <code>Abs(-2.5)</code> is the <code>Double</code> 2.5, and <code>Abs(-5)</code> is the <code>Integer</code> 5.</p>
+<h4 id="ref-abs--errors">Errors</h4>
+<ul>
+<li>Runtime error rt6 (Overflow) when <code>Option Checked</code> is on and <em>x</em> is the smallest <code>Integer</code> or <code>Long</code>. The positive
+partner of that value does not fit in its type.</li>
+</ul>
+<h4 id="ref-abs--remarks">Remarks</h4>
+<ul>
+<li>Without <code>Option Checked On</code>, the smallest <code>Integer</code> stays negative: <code>Abs(-2147483648)</code> is -2147483648. Integer
+arithmetic wraps around by default, as Option explains.</li>
+<li><code>Abs</code> does not change <em>x</em>. It returns a new value.</li>
+<li><code>Single</code> and <code>Double</code> values never overflow here, so <code>Abs</code> of a <code>Double</code> has no error case.</li>
+</ul>
+<h4 id="ref-abs--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Abs keeps the type of its argument</span>
+<span class="hl-kw">Dim</span> height <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">350</span>
+<span class="hl-kw">Dim</span> drop <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">2.5</span>
+<span class="hl-kw">Dim</span> depth <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">5000000000</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;height: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Abs</span>(height)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;drop: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Abs</span>(drop)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;depth: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Abs</span>(depth)</code></pre>
+<pre class="wbm-output">height: 350
+drop: 2.5
+depth: 5000000000</pre>
+</figure>
+<p>With <code>Option Checked On</code>, the same negation of the smallest <code>Integer</code> stops the program instead of wrapping:</p>
+<figure class="wbm-example" data-example="reference-a-2" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' With Option Checked On, the smallest Integer has no positive partner</span>
+<span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
+<span class="hl-kw">Dim</span> low <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">2147483647</span> <span class="hl-op">-</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;low: &quot;</span> <span class="hl-op">&amp;</span> low
+<span class="hl-kw">Print</span> <span class="hl-fn">Abs</span>(low)</code></pre>
+<pre class="wbm-output">low: -2147483648</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<h4 id="ref-abs--see-also">See also</h4>
+<p>Sgn · <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a> · <a class="wbm-xref" href="#ref-fix" data-anchor="ref-fix">Fix</a> · Option · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-and">
+<h2 id="ref-and">And</h2>
+<p><em>Operator</em></p>
+<pre class="wbm-syntax"><var>left</var> And <var>right</var></pre>
+<p>Combines two values. When both sides are <code>Boolean</code>, the result is a <code>Boolean</code> that is <code>True</code> only when both sides are
+<code>True</code>. When the sides are whole numbers, <code>And</code> combines them bit by bit.</p>
+<h4 id="ref-and--parameters">Parameters</h4>
+<ul>
+<li><em>left</em>, <em>right</em> — the two values. Both can be <code>Boolean</code>, or whole numbers of type <code>Integer</code> or <code>Long</code>. A <code>Boolean</code>
+may stand next to a number: <code>True</code> counts as -1 there.</li>
+</ul>
+<h4 id="ref-and--returns">Returns</h4>
+<p>A <code>Boolean</code> when both sides are <code>Boolean</code>. Otherwise a whole number of the wider integer type, <code>Long</code> if either side
+is a <code>Long</code>.</p>
+<h4 id="ref-and--errors">Errors</h4>
+<ul>
+<li>Compile error WB2102 when an operand is neither a <code>Boolean</code> nor a whole number, for example a <code>String</code>.</li>
+</ul>
+<h4 id="ref-and--remarks">Remarks</h4>
+<ul>
+<li><code>True</code> is -1 and <code>False</code> is 0, so <code>And</code> on two Booleans gives the same answer as on bits: <code>True And False</code> is
+<code>False</code>.</li>
+<li>Bit by bit, <code>6 And 3</code> is 2, because 110 and 011 share only the bit for 2. <code>5 And 4</code> is 4.</li>
+<li><code>And</code> binds more tightly than <code>Or</code> and less tightly than comparisons, so <code>a &gt; 0 And b &gt; 0</code> needs no parentheses.
+The chapter <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a> lists the full order.</li>
+<li>Both sides of <code>And</code> are always evaluated. <a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> skips the right side when the left side is <code>False</code>.</li>
+</ul>
+<h4 id="ref-and--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' And on Booleans is logical; on whole numbers it works bit by bit</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">False</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a And b: &quot;</span> <span class="hl-op">&amp;</span> (a <span class="hl-kw">And</span> b)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;6 And 3: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">6</span> <span class="hl-kw">And</span> <span class="hl-num">3</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;5 And 4: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">5</span> <span class="hl-kw">And</span> <span class="hl-num">4</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;both positive: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">4</span> <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">And</span> <span class="hl-num">9</span> <span class="hl-op">&gt;</span> <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">a And b: False
+6 And 3: 2
+5 And 4: 4
+both positive: True</pre>
+</figure>
+<h4 id="ref-and--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-andalso" data-anchor="ref-andalso">AndAlso</a> · Or · Not · <a class="wbm-xref" href="#ref-boolean" data-anchor="ref-boolean">Boolean</a> · <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-andalso">
+<h2 id="ref-andalso">AndAlso</h2>
+<p><em>Operator</em></p>
+<pre class="wbm-syntax"><var>left</var> AndAlso <var>right</var></pre>
+<p>The logical <code>And</code> that stops early. When <em>left</em> is <code>False</code>, the result is <code>False</code> and <em>right</em> does not run. When
+<em>left</em> is <code>True</code>, the result is the value of <em>right</em>.</p>
+<h4 id="ref-andalso--parameters">Parameters</h4>
+<ul>
+<li><em>left</em>, <em>right</em> — the conditions. Both must be <code>Boolean</code>.</li>
+</ul>
+<h4 id="ref-andalso--returns">Returns</h4>
+<p>A <code>Boolean</code>.</p>
+<h4 id="ref-andalso--errors">Errors</h4>
+<ul>
+<li>Compile error WB2102 when an operand is not a <code>Boolean</code>. <code>AndAlso</code> has no bit-by-bit form, so <code>6 AndAlso 3</code> does
+not compile.</li>
+</ul>
+<h4 id="ref-andalso--remarks">Remarks</h4>
+<ul>
+<li>Put the test that guards a risky expression on the left. In <code>divisor &lt;&gt; 0 AndAlso total \ divisor &gt; 2</code>, the division
+runs only when <code>divisor</code> is not zero.</li>
+<li>A function call on the right side runs only when the left side is <code>True</code>. A call that changes a variable therefore
+changes it only in that case.</li>
+<li>OrElse is the same form for <code>Or</code>: it skips its right side when the left side is <code>True</code>.</li>
+<li>Use <a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> when both sides must be evaluated, or when the operands are whole numbers.</li>
+</ul>
+<h4 id="ref-andalso--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' AndAlso does not divide by a zero divisor, because the left side is False</span>
+<span class="hl-kw">Dim</span> divisors(<span class="hl-num">1</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+divisors(<span class="hl-num">0</span>) <span class="hl-op">=</span> <span class="hl-num">4</span>
+divisors(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-num">0</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">1</span>
+    <span class="hl-kw">If</span> divisors(i) <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">AndAlso</span> <span class="hl-num">12</span> <span class="hl-op">\</span> divisors(i) <span class="hl-op">=</span> <span class="hl-num">3</span> <span class="hl-kw">Then</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;12 \ &quot;</span> <span class="hl-op">&amp;</span> divisors(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is 3&quot;</span>
+    <span class="hl-kw">Else</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;skipped divisor &quot;</span> <span class="hl-op">&amp;</span> divisors(i)
+    <span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">12 \ 4 is 3
+skipped divisor 0</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has <code>AND</code> but no short-circuit form. Its <code>AND</code> always evaluates both sides. <code>AndAlso</code> comes from Visual Basic
+.NET, where it works the same way.</p>
+</aside>
+<h4 id="ref-andalso--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-and" data-anchor="ref-and">And</a> · OrElse · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#ref-boolean" data-anchor="ref-boolean">Boolean</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-as">
+<h2 id="ref-as">As</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">Dim <var>name</var> As <var>type</var>
+Function <var>name</var>(<var>parameter</var> As <var>type</var>) As <var>type</var>
+Catch <var>name</var> As <var>type</var>
+For Each <var>item</var> As <var>type</var> In <var>source</var></pre>
+<p>Gives a name its type. The name can be a variable, an array, a parameter, the result of a function, the variable of a
+<code>Catch</code> clause or the item of a <code>For Each</code> loop. The type follows <code>As</code>, for example <code>Integer</code>, <code>String</code>, a <code>TYPE</code> or a
+class.</p>
+<h4 id="ref-as--parameters">Parameters</h4>
+<ul>
+<li><em>name</em>, <em>item</em> — the name that gets the type.</li>
+<li><em>type</em> — the type. A <code>Dim</code> can also create an object with <code>As New</code>, as in <code>Dim counter As New Counter(10)</code>.</li>
+</ul>
+<h4 id="ref-as--errors">Errors</h4>
+<ul>
+<li>Compile error WB2009 when a <code>Dim</code> has neither <code>As</code> nor an initializer, because WasBas cannot tell the type.</li>
+<li>A <code>Catch</code> variable must have an exception class as its type. Any other type is compile error WB2401.</li>
+</ul>
+<h4 id="ref-as--remarks">Remarks</h4>
+<ul>
+<li><code>Dim a, b As Integer</code> gives both names the type <code>Integer</code>. The <code>As</code> applies to every name before it that has no type
+of its own.</li>
+<li>A <code>Dim</code> can set a start value after the type: <code>Dim n As Integer = 5</code>. Without <code>As</code>, the type comes from the
+initializer: <code>Dim n = 5</code> is an <code>Integer</code>, and <code>Dim s = &quot;text&quot;</code> is a <code>String</code>.</li>
+<li>A function gives its result type after the parameter list, as in <code>Function Area(w As Integer) As Integer</code>.</li>
+<li>The type of a variable never changes. Assigning a value of another type either converts it or is a compile error.
+The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> explains the conversions.</li>
+</ul>
+<h4 id="ref-as--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' As gives a variable, a parameter and a result their types</span>
+<span class="hl-kw">Function</span> Area(w <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, h <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Return</span> w <span class="hl-op">*</span> h
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">Dim</span> rooms(<span class="hl-num">1</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+rooms(<span class="hl-num">0</span>) <span class="hl-op">=</span> Area(<span class="hl-num">3</span>, <span class="hl-num">4</span>)
+rooms(<span class="hl-num">1</span>) <span class="hl-op">=</span> Area(<span class="hl-num">2</span>, <span class="hl-num">5</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;rooms: &quot;</span> <span class="hl-op">&amp;</span> rooms(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; and &quot;</span> <span class="hl-op">&amp;</span> rooms(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">rooms: 12 and 10</pre>
+</figure>
+<h4 id="ref-as--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#ref-function" data-anchor="ref-function">Function</a> · <a class="wbm-xref" href="#ref-catch" data-anchor="ref-catch">Catch</a> · <a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a> · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-asc">
+<h2 id="ref-asc">Asc</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Asc(s As String) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the code of the first character of <em>s</em>. The code is the UTF-16 code unit of that character, so <code>Asc(&quot;A&quot;)</code> is 65
+and <code>Asc(&quot;a&quot;)</code> is 97.</p>
+<h4 id="ref-asc--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the string. Only its first code unit is read.</li>
+</ul>
+<h4 id="ref-asc--returns">Returns</h4>
+<p>An <code>Integer</code> from 0 to 65535.</p>
+<h4 id="ref-asc--errors">Errors</h4>
+<ul>
+<li>Runtime error rt5 (Illegal function call) when <em>s</em> is the empty string, because it has no first character.</li>
+</ul>
+<h4 id="ref-asc--remarks">Remarks</h4>
+<ul>
+<li><code>Asc</code> is the reverse of <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a>. For any one character inside the Basic Multilingual Plane, <code>Chr(Asc(c))</code> gives <code>c</code>
+back.</li>
+<li>A character outside the Basic Multilingual Plane, such as an emoji, takes two code units. <code>Asc</code> returns the first of
+them, which is the high surrogate.</li>
+<li><code>Asc</code> reads the code of one character. To find the position of a character in a string, use <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a>.</li>
+</ul>
+<h4 id="ref-asc--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Asc gives the code of the first character; Chr turns a code back into a character</span>
+<span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Basic&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first code: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(word)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;letter 3 code: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(<span class="hl-fn">Mid</span>(word, <span class="hl-num">3</span>, <span class="hl-num">1</span>))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;back again: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Chr</span>(<span class="hl-fn">Asc</span>(word))</code></pre>
+<pre class="wbm-output">first code: 66
+letter 3 code: 115
+back again: B</pre>
+</figure>
+<figure class="wbm-example" data-example="reference-a-7" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Asc needs one character to read, and an empty string has none</span>
+<span class="hl-kw">Dim</span> empty <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;code: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(empty)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-asc--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · Len · Mid · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-atn">
+<h2 id="ref-atn">Atn</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Atn(x As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the arc tangent of <em>x</em> in radians: the angle whose tangent is <em>x</em>. The result lies between -π/2 and π/2, which
+is about -1.5708 and 1.5708.</p>
+<h4 id="ref-atn--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the tangent of the angle, a <code>Double</code>. An <code>Integer</code>, <code>Long</code> or <code>Single</code> value is converted to <code>Double</code> first.</li>
+</ul>
+<h4 id="ref-atn--returns">Returns</h4>
+<p>A <code>Double</code> angle in radians.</p>
+<h4 id="ref-atn--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-atn--remarks">Remarks</h4>
+<ul>
+<li>The angle is in radians, not degrees. A full turn is 2 × π. <code>Atn(1)</code> is π/4, so <code>4 * Atn(1)</code> is π.</li>
+<li>To turn an angle in radians into degrees, multiply it by 180 and divide by π, as the example does.</li>
+<li>For the reverse direction, see <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Sin and Tan. The chapter <a class="wbm-xref" href="#math" data-anchor="math">math</a> shows how the trigonometric
+functions fit together.</li>
+</ul>
+<h4 id="ref-atn--example">Example</h4>
+<figure class="wbm-example" data-example="reference-a-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example A.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Four times Atn(1) is pi; a 45 degree slope comes out of Atn(1) too</span>
+<span class="hl-kw">Dim</span> pi <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+pi <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-op">*</span> <span class="hl-fn">Atn</span>(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;pi is about &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(pi <span class="hl-op">*</span> <span class="hl-num">100</span>) <span class="hl-op">/</span> <span class="hl-num">100</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a 45 degree slope is &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">Atn</span>(<span class="hl-num">1</span>) <span class="hl-op">*</span> <span class="hl-num">180</span> <span class="hl-op">/</span> pi <span class="hl-op">+</span> <span class="hl-num">0.5</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; degrees&quot;</span></code></pre>
+<pre class="wbm-output">pi is about 3.14
+a 45 degree slope is 45 degrees</pre>
+</figure>
+<h4 id="ref-atn--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> · Sin · Tan · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+</article>

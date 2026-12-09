@@ -4913,6 +4913,362 @@
       "chapter": "reference-g",
       "title": "See also"
     },
+    "reference-i": {
+      "chapter": "reference-i",
+      "title": "If to IsNot"
+    },
+    "ref-if": {
+      "chapter": "reference-i",
+      "title": "If"
+    },
+    "ref-if--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-if--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-if--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-if--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-if--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-imageheight": {
+      "chapter": "reference-i",
+      "title": "ImageHeight"
+    },
+    "ref-imageheight--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-imageheight--returns": {
+      "chapter": "reference-i",
+      "title": "Returns"
+    },
+    "ref-imageheight--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-imageheight--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-imageheight--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-imageheight--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-imagewidth": {
+      "chapter": "reference-i",
+      "title": "ImageWidth"
+    },
+    "ref-imagewidth--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-imagewidth--returns": {
+      "chapter": "reference-i",
+      "title": "Returns"
+    },
+    "ref-imagewidth--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-imagewidth--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-imagewidth--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-imagewidth--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-imp": {
+      "chapter": "reference-i",
+      "title": "Imp"
+    },
+    "ref-imp--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-imp--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-imp--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-implements": {
+      "chapter": "reference-i",
+      "title": "Implements"
+    },
+    "ref-implements--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-implements--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-implements--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-implements--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-implements--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-import": {
+      "chapter": "reference-i",
+      "title": "Import"
+    },
+    "ref-import--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-import--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-import--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-import--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-import--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-inherits": {
+      "chapter": "reference-i",
+      "title": "Inherits"
+    },
+    "ref-inherits--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-inherits--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-inherits--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-inherits--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-inherits--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-inkey": {
+      "chapter": "reference-i",
+      "title": "InKey"
+    },
+    "ref-inkey--returns": {
+      "chapter": "reference-i",
+      "title": "Returns"
+    },
+    "ref-inkey--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-inkey--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-inkey--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-inkey--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-input": {
+      "chapter": "reference-i",
+      "title": "Input"
+    },
+    "ref-input--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-input--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-input--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-input--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-input--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-instr": {
+      "chapter": "reference-i",
+      "title": "InStr"
+    },
+    "ref-instr--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-instr--returns": {
+      "chapter": "reference-i",
+      "title": "Returns"
+    },
+    "ref-instr--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-instr--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-instr--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-instr--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-int": {
+      "chapter": "reference-i",
+      "title": "Int"
+    },
+    "ref-int--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-int--returns": {
+      "chapter": "reference-i",
+      "title": "Returns"
+    },
+    "ref-int--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-int--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-int--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-int--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-integer": {
+      "chapter": "reference-i",
+      "title": "Integer"
+    },
+    "ref-integer--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-integer--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-integer--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-interface": {
+      "chapter": "reference-i",
+      "title": "Interface"
+    },
+    "ref-interface--parameters": {
+      "chapter": "reference-i",
+      "title": "Parameters"
+    },
+    "ref-interface--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-interface--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-interface--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-interface--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-is": {
+      "chapter": "reference-i",
+      "title": "Is"
+    },
+    "ref-is--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-is--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-is--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-is--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
+    "ref-isnot": {
+      "chapter": "reference-i",
+      "title": "IsNot"
+    },
+    "ref-isnot--remarks": {
+      "chapter": "reference-i",
+      "title": "Remarks"
+    },
+    "ref-isnot--errors": {
+      "chapter": "reference-i",
+      "title": "Errors"
+    },
+    "ref-isnot--example": {
+      "chapter": "reference-i",
+      "title": "Example"
+    },
+    "ref-isnot--see-also": {
+      "chapter": "reference-i",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -5019,6 +5375,22 @@
     "getpixel": "ref-getpixel",
     "gosub": "ref-gosub",
     "goto": "ref-goto",
+    "if": "ref-if",
+    "imageheight": "ref-imageheight",
+    "imagewidth": "ref-imagewidth",
+    "imp": "ref-imp",
+    "implements": "ref-implements",
+    "import": "ref-import",
+    "inherits": "ref-inherits",
+    "inkey": "ref-inkey",
+    "inkey$": "ref-inkey",
+    "input": "ref-input",
+    "instr": "ref-instr",
+    "int": "ref-int",
+    "integer": "ref-integer",
+    "interface": "ref-interface",
+    "is": "ref-is",
+    "isnot": "ref-isnot",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

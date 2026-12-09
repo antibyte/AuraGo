@@ -7274,6 +7274,134 @@
       "words": "that stands in procedure top level code where another does count wb2008 defined twice same wb2403 jumps into out try catch finally block belongs to one can jump forward backward inside part follows an unconditional cannot be reached until next compiler reports it with warning wb3002 restore also takes which marks place data lines see loops and select say things more clearly use for programs are built around keep new loop sub job gosub do control flow"
     },
     {
+      "id": "reference-i",
+      "chapter": "reference-i",
+      "kind": "chapter",
+      "title": "If to IsNot",
+      "text": "The keywords and builtins from If to IsNot, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-if",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "If",
+      "text": "Statement Runs a group of statements only when a condition is True. The single-line form keeps the whole statement on one line. The block form runs one of several groups, depending on which condition is True. condition — a Boolean or a number. A number counts as False when it is 0 and as True other…",
+      "words": "otherwise that run in they are separated by colons else no then ends follow next lines with end may have any elseif clauses at most comes last see first branch whose its order rest skipped everything after belongs to has an part but cannot contain for do while select sub function another use those neither nor such string compile error wb2106 andalso orelse operators skip their right side left already decides result them inside must not chapter decisions teaches wb1010 keyword missing wb1013 wb1027 contains needs wb1018 follows second appears numeric control flow"
+    },
+    {
+      "id": "ref-imageheight",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "ImageHeight",
+      "text": "Returns the height of an image in pixels. img — a handle that CreateImage or LoadImage returned. An Integer, at least 1. Runtime error 5 (Illegal function call) when img is not the handle of a live image: 0, a number that was never returned, or an image that is already freed. ImageWidth and ImageHe…",
+      "words": "give size gave does change while exists are counted from top left so last row has been no longer same then raises freeimage images"
+    },
+    {
+      "id": "ref-imagewidth",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "ImageWidth",
+      "text": "Returns the width of an image in pixels. img — a handle that CreateImage or LoadImage returned. An Integer, at least 1. Runtime error 5 (Illegal function call) when img is not the handle of a live image. The width is the first number of the size that CreateImage(w, h) takes, or the width of the fil…",
+      "words": "file loaded images themselves are described imageheight freeimage"
+    },
+    {
+      "id": "ref-imp",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Imp",
+      "text": "Operator Gives the logical implication of two values. On Boolean values the result is False only when the left side is True and the right side is False. On whole numbers the operator works bit by bit, and a Imp b is the same as (Not a) Or b. Imp has the lowest precedence of all operators, below Eqv…",
+      "words": "use parentheses are mixed full table in both sides must be for with number compile error wb2102 xor"
+    },
+    {
+      "id": "ref-implements",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Implements",
+      "text": "Keyword Declares that a class provides the members of one or more interfaces. The Implements line stands in the body of the class, before its members. interface — the name of an interface declared with Interface. A class that implements an interface gives every member of it as a member of the class…",
+      "words": "same and parameters are public by default can implement several each follows is separated comma classes have nothing common variable type then hold object either calls reach belongs to be assigned any compare using isnot their described compile error wb2206 when does not provide wb2203 after wb1031 enum inherits"
+    },
+    {
+      "id": "ref-import",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Import",
+      "text": "Statement Makes the public procedures, types and constants of another module of the project available to the program. The statement names the module by its path, with a dot between the parts. module — one part of the module name. Import geometry loads the file geometry.bas, and Import Engine.Physic…",
+      "words": "physics both from folder entry lookup ignores case an stands at top level before every other except option holds declarations only such as enums members are visible that imports it see modules is not in compile error wb6005 chain leads back already being loaded wb4002 when two imported declare member same plain use wb2119 must be written front wb1030 after or inside procedure block form cycle wb4003 declaration needs s this has files"
+    },
+    {
+      "id": "ref-inherits",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Inherits",
+      "text": "Keyword Makes a class a subclass of another class, the base class. The subclass has the members of the base class, and it may add members or replace members that the base class marks as Overridable. base — the name of the class that is inherited. Inherits stands in the body of the class, before its…",
+      "words": "can be used once any implements line marked notinheritable cannot inherit from itself replaces member with overrides such which means mustoverride every must supply mybase args calls s version new constructor call first statement wb2210 typeof tests an object see inheritance described compile error wb2201 when wb2202 after not wb2204 wb2211 no without parameters does arguments wb1031"
+    },
+    {
+      "id": "ref-inkey",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "InKey",
+      "text": "Returns the next character that the player typed, or an empty string when none is waiting. Each call takes one character out of the queue. A String of one character, or \"\". None. The queue holds the characters of typed keys, in the order they were typed. A call that finds the queue empty gives \"\" a…",
+      "words": "and does not wait so loop calls once per pass reads chapters moving pictures first game show frame without such as arrow are read with keydown instead inkey$ same builtin $ suffix handbook s examples feed into attribute example keyhit input devices"
+    },
+    {
+      "id": "ref-input",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Input",
+      "text": "Statement Reads one line of text from the console and stores its fields in the variables. The line is echoed on the console after the prompt, as it is when you type. prompt — a string literal shown before the answer. A ; after the prompt adds a question mark, and a , does not. variable — a variable…",
+      "words": "an array element or field class that receives are separated by commas spaces around unquoted removed double quotes runs to closing quote so may contain up next comma ignored missing empty numeric number at start val with no gives 0 without shows has more lines run stops this stop reason input_exhausted runtime error lineinput whole into all use for described compile wb2014 target print"
+    },
+    {
+      "id": "ref-instr",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "InStr",
+      "text": "Returns the position of the first occurrence of find in s, counted from 1, or 0 when find does not occur. The search can begin at a given position. start — the position where the search begins, counted from 1. It must not be less than 1. s — the text to search. find — the text to look for. Its matc…",
+      "words": "match is case sensitive an integer there none runtime error 5 illegal function call positions count utf 16 code units as len empty gives long past end compares characters exactly use lcase on both texts that ignores mid left strings"
+    },
+    {
+      "id": "ref-int",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Int",
+      "text": "Rounds x down to the nearest whole number, toward negative infinity. For a negative number the result is further from zero than the number itself. x — the number to round. It may be an Integer, Long, Single or Double. A number of the same type as x. Int(3.7) is the Double 3, and Int(7) is the Integ…",
+      "words": "none positive numbers fix agree moves so 4 store in variable convert with cint compare which half even abs math"
+    },
+    {
+      "id": "ref-integer",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Integer",
+      "text": "Type A 32-bit whole number. Its values run from -2147483648 to 2147483647. A new Integer variable starts as 0. Arithmetic on Integer values wraps around at the limits, as in two's complement. 2147483647 + 1 is -2147483648. With Option Checked On, an overflow raises runtime error 6 (Overflow) instea…",
+      "words": "instead assigning double rounds value nearest half even and compiler gives warning wb3101 cint does same conversion purpose literal when it fits long otherwise other types are described"
+    },
+    {
+      "id": "ref-interface",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Interface",
+      "text": "Statement Declares an interface: a list of members without bodies that a class can promise to provide. A class says which interfaces it implements with Implements. name — the name of the interface. Interface names conventionally begin with I. parameter — a parameter as in a Function, with its name…",
+      "words": "and type holds sub property constant or operator is not allowed compile error wb1031 are public gives them same lists variable any object whose default nothing reference isnot work on described when contains member wb2203 uses one"
+    },
+    {
+      "id": "ref-is",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "Is",
+      "text": "Operator Compares two references. The result is True when both sides refer to the same object, or when both are Nothing. Is works on objects, interface values, function values and Nothing. It compares identity, not content. Two variables that hold the same object are Is each other. Two objects with…",
+      "words": "equal fields because they isnot negation of also appears in select as case where introduces a comparison value form this typeof x t separate tests class an see numbers string boolean compared compile error wb2131 operand message names type was found classes"
+    },
+    {
+      "id": "ref-isnot",
+      "chapter": "reference-i",
+      "kind": "ref",
+      "title": "IsNot",
+      "text": "Operator Compares two references and gives True when they do not refer to the same object. a IsNot b is the same as Not (a Is b). IsNot is the usual way to test that an object variable holds an object, as in If node IsNot Nothing Then. The operands are the same kinds of values as for Is: objects, i…",
+      "words": "interface function on one side other compile error wb2131 operand value or typeof classes"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

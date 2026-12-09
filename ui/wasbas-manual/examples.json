@@ -17500,6 +17500,384 @@
       "image": ""
     },
     {
+      "id": "reference-i-1",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 58,
+      "title": "Example I.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A block If with ElseIf, and a single-line If with Else\nDim temp As Integer\nFor temp = 5 To 25 Step 10\n    If temp < 10 Then\n        Print temp & \" cold\"\n    ElseIf temp < 20 Then\n        Print temp & \" mild\"\n    Else\n        Print temp & \" warm\"\n    End If\nNext\nDim wet As Boolean = True\nIf wet Then Print \"take an umbrella\" Else Print \"no umbrella\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "5 cold\n15 mild\n25 warm\ntake an umbrella\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-2",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 105,
+      "title": "Example I.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' An image has a width and a height in pixels\nDim img As Integer = CreateImage(40, 24)\nPrint \"size: \" & ImageWidth(img) & \" x \" & ImageHeight(img)\nFreeImage img\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "size: 40 x 24\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-3",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 117,
+      "title": "Example I.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim img As Integer = CreateImage(8, 8)\nFreeImage img\nPrint ImageHeight(img)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-i-4",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 147,
+      "title": "Example I.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each pass makes a scratch image, measures it and frees it again\nDim n As Integer\nDim img As Integer\nFor n = 1 To 3\n    img = CreateImage(16 * n, 16)\n    Print \"image \" & img & \" is \" & ImageWidth(img) & \" pixels wide\"\n    FreeImage img\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "image 1 is 16 pixels wide\nimage 2 is 32 pixels wide\nimage 3 is 48 pixels wide\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-5",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 185,
+      "title": "Example I.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Imp gives False only for True Imp False; on numbers it works bit by bit\nDim a As Integer = 12\nDim b As Integer = 10\nPrint a Imp b\nPrint (5 > 9) Imp (3 > 2)\nPrint True Imp False\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-5\nTrue\nFalse\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-6",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 235,
+      "title": "Example I.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A class that implements an interface provides each member as a Public member\nInterface IShape\n    Function Area() As Double\nEnd Interface\nClass Square\n    Implements IShape\n    Private side As Double\n    Sub New(s As Double)\n        side = s\n    End Sub\n    Function Area() As Double\n        Return side * side\n    End Function\nEnd Class\nDim shape As IShape = New Square(3)\nPrint \"area \" & shape.Area()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "area 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-7",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 291,
+      "title": "Example I.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Import belongs to the top of the file, before the first statement\nPrint \"first\"\nImport geometry\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1030",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-8",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 299,
+      "title": "Importing a module",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' main.bas imports geometry.bas from the same project\nImport geometry\nPrint \"double of 21 is \" & Twice(21)\n"
+        },
+        {
+          "name": "geometry.bas",
+          "text": "' A module holds declarations only; Public makes its procedures visible\nPublic Function Twice(n As Integer) As Integer\n    Return n * 2\nEnd Function\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "double of 21 is 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-9",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 354,
+      "title": "Example I.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A subclass inherits Name and replaces Noise\nClass Animal\n    Public Name As String\n    Sub New(n As String)\n        Name = n\n    End Sub\n    Overridable Function Noise() As String\n        Return \"...\"\n    End Function\nEnd Class\nClass Dog\n    Inherits Animal\n    Sub New(n As String)\n        MyBase.New(n)\n    End Sub\n    Overrides Function Noise() As String\n        Return \"woof\"\n    End Function\nEnd Class\nDim pets(1) As Animal\npets(0) = New Animal(\"Snail\")\npets(1) = New Dog(\"Rex\")\nDim i As Integer\nFor i = 0 To 1\n    Print pets(i).Name & \" says \" & pets(i).Noise()\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Snail says ...\nRex says woof\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-10",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 413,
+      "title": "Example I.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' InKey takes one typed character per call; \"\" means the queue is empty\nDim k As String\nDim count As Integer\nDo\n    k = InKey\n    If k = \"\" Then Exit Do\n    count += 1\n    Print \"key \" & count & \": \" & k\nLoop\nPrint \"keys read: \" & count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "ok",
+      "hold": [],
+      "frames": 0,
+      "output": "key 1: o\nkey 2: k\nkeys read: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-11",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 464,
+      "title": "Example I.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Input reads one line; the commas split it into the two targets\nDim a As Integer\nDim b As Integer\nInput \"Two numbers\"; a, b\nPrint \"sum \" & (a + b)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "4,5",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Two numbers? 4,5\nsum 9\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-12",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 504,
+      "title": "Example I.12",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' InStr finds the first match, from a start position when one is given\nDim s As String = \"banana\"\nPrint \"first an at \" & InStr(s, \"an\")\nPrint \"an from 3 at \" & InStr(3, s, \"an\")\nPrint \"xyz at \" & InStr(s, \"xyz\")\nPrint \"empty find at \" & InStr(s, \"\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "first an at 2\nan from 3 at 4\nxyz at 0\nempty find at 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-13",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 545,
+      "title": "Example I.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Int rounds down; Fix drops the fraction toward zero\nPrint \"Int(3.7) = \" & Int(3.7)\nPrint \"Int(-3.7) = \" & Int(-3.7)\nPrint \"Int(7) = \" & Int(7)\nPrint \"Fix(-3.7) = \" & Fix(-3.7)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Int(3.7) = 3\nInt(-3.7) = -4\nInt(7) = 7\nFix(-3.7) = -3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-14",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 581,
+      "title": "Example I.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Integer arithmetic wraps around at its limits\nDim big As Integer = 2147483647\nPrint big + 1\nPrint \"sum \" & (CInt(2.5) + CInt(3.5))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-2147483648\nsum 6\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-15",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 627,
+      "title": "Example I.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Unrelated classes implement one interface; calls through it reach each class\nInterface IGreeter\n    Function Greet(who As String) As String\nEnd Interface\nClass English\n    Implements IGreeter\n    Function Greet(who As String) As String\n        Return \"hello \" & who\n    End Function\nEnd Class\nClass Pirate\n    Implements IGreeter\n    Function Greet(who As String) As String\n        Return \"ahoy \" & who\n    End Function\nEnd Class\nSub Meet(g As IGreeter, who As String)\n    Print g.Greet(who)\nEnd Sub\nDim e As New English\nDim p As New Pirate\nMeet e, \"ann\"\nMeet p, \"bob\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "hello ann\nahoy bob\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-16",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 685,
+      "title": "Example I.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Is compares references: two variables can name one object\nClass Box\n    Public Size As Integer\nEnd Class\nDim first As New Box\nDim second As Box = first\nDim other As New Box\nDim spare As Box\nPrint \"same: \" & (second Is first)\nPrint \"other: \" & (other Is first)\nPrint \"spare is nothing: \" & (spare Is Nothing)\nPrint \"other is not first: \" & (other IsNot first)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "same: True\nother: False\nspare is nothing: True\nother is not first: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-i-17",
+      "chapter": "reference-i",
+      "source": "en/ref/i.md",
+      "line": 729,
+      "title": "Example I.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' IsNot tests whether an object variable holds an object\nClass Box\n    Public Size As Integer\nEnd Class\nDim crate As New Box\nDim parcel As Box\nPrint \"parcel is set: \" & (parcel IsNot Nothing)\nPrint \"crate is set: \" & (crate IsNot Nothing)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "parcel is set: False\ncrate is set: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
