@@ -39,28 +39,25 @@ func (fs *fnState) object(e ast.Expr) (*ir.Value, types.Type) {
 	return v, t
 }
 
-// receiver evaluates the Me argument of a member call, converted to the callee's Me type (an
-// upcast when the receiver's class derives from the callee's owner). A Shared call has no Me;
-// its receiver, if written, is evaluated and dropped.
-func (fs *fnState) receiver(c *sema.Call) *ir.Value {
-	p := c.Proc
-	if c.Static || p.Me == nil {
+// receiver evaluates the receiver of a member call and returns it with its static type: the
+// receiver expression, checked for Nothing, or the current Me. A Shared call has no Me (nil,
+// nil); its receiver, if written, is evaluated and dropped. callee converts the value to the
+// Me parameter of the function that runs.
+func (fs *fnState) receiver(c *sema.Call) (*ir.Value, types.Type) {
+	if c.Static || c.Proc.Me == nil {
 		if c.Recv != nil {
 			fs.exprT(c.Recv)
 		}
-		return nil
+		return nil, nil
 	}
-	var v *ir.Value
-	var t types.Type
 	if c.Recv != nil {
-		v, t = fs.object(c.Recv)
-	} else {
-		v, t = fs.me()
+		return fs.object(c.Recv)
 	}
-	return fs.convert(v, t, p.Me.Type)
+	return fs.me()
 }
 
-// target is the function a call runs. D3 sends virtual calls through CHA or a dispatcher.
+// target is the IR function of c.Proc, the callee of a direct call. callee (dispatch.go)
+// decides whether a member call is direct.
 func (fs *fnState) target(c *sema.Call) *ir.Func {
 	f := fs.l.funcs[c.Proc]
 	if f == nil {
@@ -72,9 +69,10 @@ func (fs *fnState) target(c *sema.Call) *ir.Func {
 // methodCall lowers a method, accessor or user operator call, and the base constructor call
 // of ctorPrologue: the receiver first, then the arguments in parameter order.
 func (fs *fnState) methodCall(c *sema.Call) (*ir.Value, types.Type) {
-	me := fs.receiver(c)
+	v, t := fs.receiver(c)
+	me, f := fs.callee(c, v, t)
 	args, outs := fs.callArgs(c, len(c.Proc.Params))
-	return fs.finishCall(c, fs.target(c), me, args, outs)
+	return fs.finishCall(c, f, me, args, outs)
 }
 
 // compoundCall lowers "target op= value" with a user operator (Info.Calls[assignStmt], Args
@@ -158,14 +156,16 @@ func (fs *fnState) propLval(pr *sema.PropRef) lval {
 		c = pr.Set
 		n = len(c.Proc.Params) - 1
 	}
-	me := fs.receiver(c)
+	v, t := fs.receiver(c)
 	args, _ := fs.callArgs(c, n)
 	load := func() *ir.Value {
-		v, _ := fs.finishCall(pr.Get, fs.target(pr.Get), me, args, nil)
-		return v
+		me, f := fs.callee(pr.Get, v, t)
+		r, _ := fs.finishCall(pr.Get, f, me, args, nil)
+		return r
 	}
-	store := func(v *ir.Value) {
-		fs.finishCall(pr.Set, fs.target(pr.Set), me, append(append([]*ir.Value(nil), args...), v), nil)
+	store := func(x *ir.Value) {
+		me, f := fs.callee(pr.Set, v, t)
+		fs.finishCall(pr.Set, f, me, append(append([]*ir.Value(nil), args...), x), nil)
 	}
 	return lval{t: pr.Member.Type, load: load, store: store}
 }

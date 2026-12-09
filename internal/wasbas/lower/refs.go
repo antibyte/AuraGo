@@ -27,6 +27,11 @@ func (fs *fnState) objectExpr(e ast.Expr) (*ir.Value, types.Type, bool) {
 		return fs.zero(t), t, true
 	case *ast.IsExpr:
 		return fs.isExpr(e), types.TBoolean, true
+	case *ast.CastExpr:
+		v, t := fs.castExpr(e)
+		return v, t, true
+	case *ast.TypeOfExpr:
+		return fs.typeOfExpr(e), types.TBoolean, true
 	case *ast.NewExpr, *ast.UnaryExpr, *ast.BinaryExpr:
 		if c := info.Calls[e]; c != nil {
 			v, t := fs.call(c)

@@ -77,6 +77,7 @@ type lowerer struct {
 	classes  map[*types.ClassType]*ir.HeapType
 	initIDs  map[ast.Expr]int
 	gen      map[string]*ir.Func
+	dispatch map[dispatchKey]*ir.Func
 	ctx      context.Context
 	stopped  bool
 }

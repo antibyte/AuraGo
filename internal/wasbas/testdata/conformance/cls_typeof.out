@@ -1,0 +1,8 @@
+vehicle [V]
+car [VC]
+plane [VPF]
+jet [VPJF]
+nothing []
+fly is jet True, is car False
+zoom
+car isnot plane True, isnot vehicle False

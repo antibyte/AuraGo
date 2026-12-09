@@ -1,0 +1,7 @@
+direct: leaf 7
+try branch: True
+try ishow: leaf 7
+ctype back: 7 True
+nothing: True True
+branch as ishow: True
+up: 7

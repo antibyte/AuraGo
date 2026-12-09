@@ -5,7 +5,10 @@ package resume
 
 import "aurago/internal/wasbas/ir"
 
-// callGraph is the direct call graph of a module (P1 has no indirect calls).
+// callGraph is the direct call graph of a module. WasBas emits no indirect calls: virtual
+// and interface calls (P4a) go through the generated $virt_/$iface_ dispatchers, and
+// closure calls through $call_<k>; their switch cases make direct calls, so this graph is
+// complete and may-suspend flows through the dispatchers.
 // Function numbers are positions in m.Funcs (equal to Func.Index after renumber).
 // sccs lists the strongly connected components callees-first (Tarjan order).
 type callGraph struct {

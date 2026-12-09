@@ -1,0 +1,4 @@
+int 7 | str a
+int 7 | fancy str a
+LOUD 7 | fancy str a
+LOUD 1 | fancy str b

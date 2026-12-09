@@ -1,0 +1,4 @@
+sq area 25 corners 4
+tri area 9 corners 3
+area sum 34
+<hi>

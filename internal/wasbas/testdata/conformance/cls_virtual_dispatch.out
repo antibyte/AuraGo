@@ -1,0 +1,7 @@
+animal: ... on 4 legs
+dog: woof on 4 legs
+puppy: woof on 4 legs
+bird: tweet on 2 legs
+dog var: woof 4
+same: True woof
+bird var: tweet 2
