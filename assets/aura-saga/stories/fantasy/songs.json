@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "story": "fantasy",
+  "encode": {
+    "loopFade": 3.5,
+    "kbps": 80,
+    "trimThresholdDb": -50
+  },
+  "songs": {
+    "schwellenlied": {
+      "file": "audio/schwellenlied.ogg",
+      "origin": "yue2",
+      "licence": "unverified",
+      "title": "Schwellenlied",
+      "style": "instrumental, gentle Celtic folk lullaby, Celtic harp carries the lead melody, breathy wooden flute answering each phrase, soft frame drum heartbeat, low cello drone, warm candlelit wistful mood, quiet hopeful longing, close intimate acoustic recording, 72 BPM",
+      "bpm": 72,
+      "requestedSeconds": 360,
+      "sourceBytes": 42903130,
+      "sourceSha256": "4a5eb29885ec07e77426acc89f87f14c421c53871d9903f5e4eb093f43f25797",
+      "bytes": 2163592,
+      "sha256": "f2788049d36a8c6a4bf782c29704750d974d431a998d2abdc7fe064ca93a757d",
+      "lufs": -16.1,
+      "peakDb": -1.95
+    },
+    "stillflut": {
+      "file": "audio/stillflut.ogg",
+      "origin": "yue2",
+      "licence": "unverified",
+      "title": "Stillflut",
+      "style": "instrumental, dark cinematic folk score, deep taiko and frame drums, low string ostinato, bowed double bass, rain and rushing water textures, slow swelling tension, solemn and ominous, wide hall reverb, 84 BPM",
+      "bpm": 84,
+      "requestedSeconds": 360,
+      "sourceBytes": 43125430,
+      "sourceSha256": "6815a61aeeb8cd62e21f3e1c473a849878ca479c3f49c41f9622464760ad3910",
+      "bytes": 2196526,
+      "sha256": "6a3c46e27bf2756f2775cd068bbd15f4b4f7ab2c38b7e80696d7a02d4a8e598e",
+      "lufs": -16.1,
+      "peakDb": -1.83
+    },
+    "gezeitengrund": {
+      "file": "audio/gezeitengrund.ogg",
+      "origin": "yue2",
+      "licence": "unverified",
+      "title": "Gezeitengrund",
+      "style": "instrumental, underwater ambient drone, wordless choral pads, glassy bell-like textures, glass harmonica, soft sub bass swells, weightless serene ancient mood, cold luminous shimmer, deep cathedral reverb, 60 BPM",
+      "bpm": 60,
+      "requestedSeconds": 360,
+      "sourceBytes": 49860058,
+      "sourceSha256": "a160a801d9455e35e0081ae05a0988950de24bdc00e0fc5e5cd8b2516ee89828",
+      "bytes": 2502687,
+      "sha256": "9188dccc81550537c146e447a3b97446a545982a14804f8ffdab3974efa90314",
+      "lufs": -16.1,
+      "peakDb": -3.8
+    }
+  }
+}

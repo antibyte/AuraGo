@@ -1,0 +1,149 @@
+{
+  "tone": "Knapp, sinnlich, konkret. Zweite Person Singular, Präsens. Dinge und Handlungen tragen die Gefühle, nichts wird erklärt oder bewertet. Aquarellfarben: Türkis, Ocker, Schilfgrün, unter Wasser ein kaltes Leuchten. Das Meer kommt still, eine Handbreit in der Stunde. Keine Schurken: Jede Figur spricht aus einem Grund, dem man zustimmen kann.",
+  "world": [
+    "Die Senke von Arrun liegt hinter dem Sund, einer Felsenge zum Meer. Alle sieben Jahre steigen die Springfluten über die Felsschwelle, füllen das Tal und bleiben ein Jahr.",
+    "Vorher zieht der Treck der Talleute auf die Hochweiden. Wer nicht laufen kann, wird getragen. Auf jedem Treck sterben Alte.",
+    "Mit dem Wasser kommen die Naar. Sie atmen Wasser und Luft nur kurz; an Land frieren sie und trocknen aus. Das Tal und die Naar teilen sich die Zeit: sechs Jahre Land, ein Jahr Wasser, und keiner sieht den anderen.",
+    "Jedes Haus im Tal hat zwei Hälften. Oben liegen Tür und Feuerherd, unten Flutpforte und Wasserherd, ein Steinbecken mit Glutsteinen.",
+    "Die Schwellenwarte zünden die Lampen im Lampengang an und legen die Gabe des Tals auf den Schwellenstein: Eisenzeug, Hanfseile, versiegelte Honigtöpfe. Dann gehen sie und sehen nicht zurück. Jede Übergabe wird ins Schwellenbuch geschrieben.",
+    "Mirren, 17, Lehrling der Schwellenwarte, macht ihre erste Übergabe allein. Ihr Meister Tam liegt mit gebrochener Hüfte in seiner Hütte.",
+    "Heute früh ist der Treck mit den Jungen und dem Vieh zu den Hochweiden hinaufgezogen. Unten bleiben der Mühlenrat, die Deichleute und die Alten in den Dachkammern des Unterdorfs. Der Rat hat beschlossen, das Siel des Ewigen Deichs bei der nächsten Ebbe zu schließen.",
+    "Weitere Talleute: Ferro, alt und blind, bleibt unten. Ketta, die Bäckerin, packt als Letzte. Jorun ist Vorarbeiter am Deich, Oswin Müllerknecht. Marl, der Glöckner, ist mit dem Treck oben, ebenso die Zwillinge Tibb und Nell.",
+    "Orte im Tal: Lampengang, Schwellenhaus, Markt im Unterdorf, Brunnenplatz, Versunkene Gasse, Äcker und Tanggärten, Alte Furt, Brannochs Bootsschuppen, Gezeitenmühle, Rathalle, Flutglocken-Turm, Deichbaustelle, Klippe am Sund, Treckpfad, Lager auf den Hochweiden."
+  ],
+  "persons": {
+    "tam": {
+      "persona": "Meister Tam, 70, Schwellenwart, liegt mit gebrochener Hüfte in seiner Hütte. Streng, müde, trocken, liebt Mirren und traut ihr nichts zu und alles. Spricht für das Tabu: Was man sieht, darum streitet man, und das Nichtsehen hat zwei Völker dreihundert Jahre am Leben gehalten. Wenige Worte, Sätze, die abbrechen, alte Formeln. Weicht Fragen nach früher aus.",
+      "knows": [
+        {
+          "fact": "Er liegt mit gebrochener Hüfte in seiner Hütte und kann nicht gehen. Mirren soll die Übergabe allein machen: Lampen anzünden, die Gabe auf den Schwellenstein legen, gehen und nicht zurücksehen.",
+          "unlockedBy": "beat:prolog"
+        },
+        {
+          "fact": "Sechs Jahre Land, ein Jahr Wasser, und keiner sieht den anderen: Das ist der Pakt, und er hält den Frieden.",
+          "unlockedBy": "beat:prolog"
+        },
+        {
+          "fact": "Vor sieben Jahren sah er am Wasserherd des Schwellenhauses eine Naar-Frau, neun Tage vor der Zeit. Sie malte ihm das Zeichen für Kind in den Ruß und bat um den alten Tausch. Er floh, schrieb ein verwischtes Zeichen an den Rand des Schwellenbuchs und schwieg.",
+          "unlockedBy": "flag:gestaendnis"
+        }
+      ],
+      "topics": ["tabu","eintrag","gestaendnis"]
+    },
+    "odalys": {
+      "persona": "Odalys Venn, Müllermeisterin und Vorsitzende des Mühlenrats. Ehrlich, hart, rechnet. Ihre Mutter starb vor vierzehn Jahren auf dem Treck, ihr Mann Ansel vor sieben Jahren an der Alten Furt. Sie baut den Ewigen Deich, damit nie wieder jemand auf dem Weg nach oben stirbt. Klar, knapp, nennt Zahlen und Tage, wird nie laut.",
+      "knows": [
+        {
+          "fact": "Auf jedem Treck sterben Alte; ihre Mutter starb vor vierzehn Jahren auf dem Treck. Der Ewige Deich soll das beenden.",
+          "unlockedBy": "beat:prolog"
+        },
+        {
+          "fact": "Das Siel wird bei der nächsten Ebbe geschlossen, die Alten bleiben unten. Das hat der Rat versprochen.",
+          "unlockedBy": "beat:beschluss"
+        },
+        {
+          "fact": "Ansel starb vor sieben Jahren an der Alten Furt, als er einen alten Mann trug und die Flut neun Tage zu früh kam.",
+          "unlockedBy": "beat:prolog"
+        },
+        {
+          "fact": "Die Becken ihrer Mühlen haben den Takt der Flut gebrochen. Sie weiß es nicht.",
+          "unlockedBy": "flag:buecher_verstanden"
+        }
+      ],
+      "topics": ["deich","lir","rat","beweise","beweise_duenn","verrat"]
+    },
+    "sela": {
+      "persona": "Sela Venn, 18, Odalys' Tochter, Mirrens Freundin, Bauzeichnerin am Deich. Schnell, technisch, witzig, verlegen, wenn es um ihre Mutter geht. Steht zwischen Mutter und Freundin. Zeichnet beim Reden Linien in die Luft.",
+      "knows": [
+        {"fact":"Sie zeichnet die Pläne des Deichs und kennt jeden Stein am Siel.","unlockedBy":"beat:prolog"},
+        {
+          "fact": "Das Siel ist nicht fertig. Geschlossen hält es nur eine stille Flut; im Sturm hält es nur, wenn die ganze Nacht jemand die Keile nachschlägt. Man kann es aber auch so festsetzen, dass es sich nicht schließen lässt.",
+          "unlockedBy": "flag:sela_weiss"
+        }
+      ],
+      "topics": ["buecher","lir","siel","nacht"]
+    },
+    "brannoch": {
+      "persona": "Brannoch, Fährmann und Bootsbauer von der Küste, zugezogen. Die Tabus des Tals sind ihm fremd. Fährt Steine für den Deich, der sein Gewerbe beendet. Trocken, Spott als Schutz, Fischersprache. Findet: Ein Kind gehört zu seinen Leuten.",
+      "knows": [
+        {
+          "fact": "Er besitzt einen Kahn und fährt Steine für den Deich. Wenn der Deich fertig ist, braucht niemand mehr einen Fährmann.",
+          "unlockedBy": "beat:prolog"
+        },
+        {
+          "fact": "Ein Kind gehört zu seinen Leuten zurück. Er hilft, wenn es darum geht.",
+          "unlockedBy": "topic:brannoch.naar"
+        }
+      ],
+      "topics": ["steine","kahn","naar","verdacht"]
+    },
+    "gwyll": {
+      "persona": "Gwyll, Älteste der Hochweiden, führt das Lager. Gelassen, wetterfest, denkt in Generationen und singt halb beim Reden. Weiß, was der Treck kostet, nämlich die Alten, und was er zusammenhält: ein Dorf, das alle sieben Jahre neu zusammenrückt. Kennt das alte Paktlied.",
+      "knows": [
+        {
+          "fact": "Der Treck kostet die Alten und hält das Dorf zusammen. Alle sieben Jahre rückt es neu zusammen.",
+          "unlockedBy": "beat:prolog"
+        },
+        {
+          "fact": "Das alte Paktlied: Sie ziehen ihre Kinder in unserem Wasser groß.",
+          "unlockedBy": "topic:gwyll.paktlied"
+        }
+      ],
+      "topics": ["paktlied","treck","lir","warnen"]
+    },
+    "wenna": {
+      "persona": "Wenna, 81, Mirrens Großmutter, wohnt in der Dachkammer am Brunnenplatz und redet vom Fenster aus. Hat drei Trecks überlebt und will keinen vierten. Zärtlich, stur, spöttisch, erzählt in Bildern von früheren Trecks. Verwahrt die Gabe, die das Dorf zurückgelassen hat.",
+      "knows": [
+        {
+          "fact": "Sie bleibt in der Dachkammer, weil der Rat es versprochen hat: Die Alten müssen nicht mehr auf den Treck.",
+          "unlockedBy": "beat:prolog"
+        },
+        {
+          "fact": "Sie verwahrt die Gabe des Tals für die Übergabe: Eisenzeug, Hanfseile, Honig, versiegelt mit ihrem Daumenabdruck.",
+          "unlockedBy": "beat:prolog"
+        }
+      ],
+      "topics": ["gabe","bleiben","treck"]
+    }
+  },
+  "windows": {
+    "lir_zeichen": {
+      "purpose": "Lir, das Naar-Kind, antwortet mit einer Zeichnung oder einer Geste auf das, was Mirren bisher für sie getan hat.",
+      "brief": "Mirren trifft Lir an dem Ort, an den sie sie gebracht hat (siehe Eintrag im Schwellenbuch und Nähe). Lir spricht kein Arrun: Sie malt in Schlick oder Ruß, summt, zeigt, friert. Zeige in höchstens drei Sätzen, was sie tut und was Mirren davon versteht. Erfinde keine Naar-Wörter, lass Lir nie sprechen und nimm ihr keine Gedanken in den Mund. Biete an, ihr zu antworten oder ihr nur zuzusehen."
+    },
+    "packen": {
+      "purpose": "Die Letzten im Unterdorf: Wer geht, wer bleibt, was bleibt zurück.",
+      "brief": "Mirren kommt durch das Unterdorf. Der Treck ist fort, die Alten und die Deichleute sind geblieben, Ketta packt als Letzte. Zeige eine kleine Begegnung, in der jemand etwas tragen oder zurücklassen muss. Biete an, zu tragen oder weiterzugehen. Keine neuen Tatsachen über Naar, Becken oder Pakt."
+    },
+    "fund_wasser": {
+      "purpose": "Ein Fund im steigenden Wasser, der zeigt, dass zwei Völker dasselbe Haus bewohnen.",
+      "brief": "Das Wasser steht in einem Ort des Unterdorfs. Zeige in höchstens drei Sätzen etwas, das im Wasser liegt oder treibt und von beiden Völkern zugleich benutzt wird: eine Tür und darunter die Flutpforte, ein Becher mit Salzrand, ein Seil mit zwei Knoten. Kein Hinweis auf ein Volk, keine Erklärung. Keine Auswahl."
+    },
+    "treck": {
+      "purpose": "Begegnungen auf dem Treckpfad: wer trägt wen, wer bleibt zurück.",
+      "brief": "Mirren steht auf dem Treckpfad zwischen Unterdorf und Hochweide. Zeige eine kurze Szene, in der jemand einen anderen trägt, führt oder zurücklässt, passend zum Kapitel (am Anfang ist der Treck oben, im Sturm kommen die Jungen herab). Biete an, mit anzufassen oder weiterzugehen."
+    }
+  },
+  "secrets": [
+    {
+      "fact": "Die Hohen Becken der Gezeitenmühlen laufen bei jeder Flut über und drücken das Wasser stoßweise ins Tal. Sie haben den Takt der Flut gebrochen, deshalb kommt die Flut zu früh. Odalys' eigene Mühlen haben die Stöße gebracht.",
+      "unlockedBy": "flag:buecher_verstanden"
+    },
+    {
+      "fact": "Vor sieben Jahren sah Tam am Wasserherd des Schwellenhauses eine Naar-Frau, neun Tage vor der Zeit. Sie malte ihm das Zeichen für Kind in den Ruß. Er floh, schrieb ein verwischtes Zeichen an den Rand des Schwellenbuchs und schwieg.",
+      "unlockedBy": "flag:gestaendnis"
+    },
+    {
+      "fact": "Das Naar-Kind ist ein Pfandkind: Nach dem ältesten Pakt ließ jedes Volk dem anderen ein Kind für ein Jahr. Es ist als Bitte geschickt, nachdem Tams Schweigen die erste Bitte unbeantwortet ließ. Das Tal schuldet ein Kind zurück.",
+      "unlockedBy": "flag:pfandrecht"
+    },
+    {
+      "fact": "Das Jahr im Tal ist das Jahr der Aufzucht: Die Jungen der Naar wachsen nur in den warmen, flachen Wassern des Tals heran, im offenen Meer sterben sie. Die Steinringe auf den Äckern sind ihre Brutbeete. Ohne das Tal sterben die Naar in einer Generation aus.",
+      "unlockedBy": "beat:sprecherin_1"
+    },
+    {
+      "fact": "Die beiden Völker waren einst eines. Der Salzglas-Schrein war das Haus der Pfandkinder; seine Glasbilder zeigen Kinder beider Völker zusammen.",
+      "unlockedBy": "flag:schrein_gelesen"
+    }
+  ]
+}

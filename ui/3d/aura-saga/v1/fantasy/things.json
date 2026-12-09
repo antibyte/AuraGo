@@ -1,0 +1,232 @@
+{
+  "schwellenbuch": {
+    "verbs": {
+      "look": [
+        {"when":{"inSet":"flutworte","id":"kind"},"do":[{"set":"eintrag_erkannt"}],"say":"erkannt"},
+        {"say":"default"}
+      ]
+    }
+  },
+  "kerze": {"verbs":{}},
+  "wartstab": {"verbs":{}},
+  "lampen": {
+    "verbs": {
+      "look": [{"when":{"flag":"lampen_an"},"say":"an"},{"say":"default"}],
+      "use": [
+        {
+          "with": "haken",
+          "when": {"not":{"flag":"lampen_an"}},
+          "do": [{"set":"lampen_an"},{"journal":"lampen_an"}],
+          "say": "anzuenden"
+        },
+        {"with":"haken","say":"schon"},
+        {"say":"ohne"}
+      ]
+    }
+  },
+  "schwellenstein": {
+    "verbs": {
+      "look": [
+        {
+          "when": {"inSet":"flutworte","id":"licht"},
+          "do": [{"learn":{"set":"flutworte","id":"schwelle"}}],
+          "say": "schwelle"
+        },
+        {"say":"default"}
+      ],
+      "use": [
+        {
+          "with": "gabe",
+          "when": {"not":{"flag":"gabe_gelegt"}},
+          "do": [{"take":"gabe"},{"set":"gabe_gelegt"},{"set":"fund_ausloeser"},{"journal":"gabe_gelegt"}],
+          "say": "legen"
+        }
+      ]
+    }
+  },
+  "herd": {
+    "verbs": {
+      "use": [
+        {
+          "when": {"all":[{"seen":"beat:fund"},{"not":{"record":"lir"}},{"not":{"flag":"herd_warm"}}]},
+          "do": [{"set":"herd_warm"},{"add":{"naehe":1}}],
+          "say": "waermen"
+        },
+        {"when":{"flag":"herd_warm"},"say":"warm"},
+        {"say":"default"}
+      ]
+    }
+  },
+  "herd_tam": {
+    "verbs": {
+      "use": [
+        {
+          "when": {
+            "all": [
+              {"all":[{"flag":"lir_verstecken"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]},
+              {"not":{"flag":"herd_warm"}}
+            ]
+          },
+          "do": [{"set":"herd_warm"},{"add":{"naehe":1}}],
+          "say": "waermen"
+        },
+        {
+          "when": {
+            "all": [
+              {"all":[{"flag":"lir_verstecken"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]},
+              {"flag":"herd_warm"}
+            ]
+          },
+          "say": "warm"
+        },
+        {"say":"default"}
+      ]
+    }
+  },
+  "herd_rathalle": {
+    "verbs": {
+      "use": [
+        {
+          "when": {
+            "all": [
+              {"all":[{"flag":"lir_rat"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]},
+              {"not":{"flag":"herd_warm"}}
+            ]
+          },
+          "do": [{"set":"herd_warm"},{"add":{"naehe":1}}],
+          "say": "waermen"
+        },
+        {
+          "when": {
+            "all": [
+              {"all":[{"flag":"lir_rat"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]},
+              {"flag":"herd_warm"}
+            ]
+          },
+          "say": "warm"
+        },
+        {"say":"default"}
+      ]
+    }
+  },
+  "feuerherd": {"verbs":{}},
+  "flutpforte": {"verbs":{}},
+  "tangnest": {
+    "verbs": {
+      "look": [
+        {
+          "when": {"all":[{"not":{"flag":"fund_ausloeser"}},{"not":{"seen":"beat:fund_tuer"}}]},
+          "do": [{"set":"fund_ausloeser"}],
+          "say": "default"
+        },
+        {"say":"leer"}
+      ]
+    }
+  },
+  "pfandzeichen": {"verbs":{"look":[{"do":[{"set":"pfandzeichen_gesehen"}],"say":"default"}]}},
+  "pegelstab": {"verbs":{"look":[{"do":[{"set":"pegel_kerben"}],"say":"default"}]}},
+  "beschluss": {"verbs":{}},
+  "brunnen": {"verbs":{}},
+  "salzglas": {"verbs":{"look":[{"do":[{"learn":{"set":"flutworte","id":"jahr"}}],"say":"default"}]}},
+  "brutringe": {"verbs":{}},
+  "tang": {"verbs":{}},
+  "furtsteine": {"verbs":{}},
+  "kahn": {"verbs":{"use":[{"when":{"flag":"boot"},"say":"default"},{"say":"fremd"}]}},
+  "buecher": {
+    "verbs": {
+      "look": [{"when":{"flag":"buecher_verstanden"},"say":"klar"},{"do":[{"set":"buecher_gelesen"}],"say":"default"}]
+    }
+  },
+  "muehlrad": {"verbs":{}},
+  "becken_mauer": {"verbs":{"look":[{"do":[{"set":"salzlinie"}],"say":"default"}]}},
+  "ratstisch": {"verbs":{}},
+  "glocke": {
+    "verbs": {
+      "use": [
+        {"when":{"all":[{"chapter":"sturm"},{"meter":"tide","gte":7}]},"say":"spaet"},
+        {"when":{"all":[{"chapter":"sturm"},{"flag":"gewarnt"}]},"say":"schon"},
+        {"when":{"chapter":"sturm"},"do":[{"set":"gewarnt"}],"say":"laeuten"}
+      ]
+    }
+  },
+  "tafel": {
+    "verbs": {
+      "look": [
+        {
+          "when": {"all":[{"flag":"pfandzeichen_gesehen"},{"inSet":"flutworte","id":"kind"}]},
+          "do": [{"learn":{"set":"flutworte","id":"pfand"}},{"set":"pfandrecht"},{"journal":"beweis_pfand"}],
+          "say": "pfand"
+        },
+        {"say":"default"}
+      ]
+    }
+  },
+  "deichplan": {"verbs":{}},
+  "schuetz": {
+    "verbs": {"use":[{"when":{"meter":"tide","lte":5},"say":"noch"},{"do":[{"set":"siel_gerufen"}],"say":"jetzt"}]}
+  },
+  "keile": {"verbs":{}},
+  "lichter": {"verbs":{}},
+  "grab": {"verbs":{"look":[{"do":[{"set":"grab_datum"}],"say":"default"}]}},
+  "feuer": {"verbs":{}},
+  "karren": {"verbs":{}},
+  "scheiben": {
+    "verbs": {"look":[{"do":[{"learn":{"set":"flutworte","id":"eins"}},{"set":"schrein_gelesen"}],"say":"default"}]}
+  },
+  "warten": {"verbs":{"warten":[{"when":{"chapter":"sturm"},"say":"sturm"},{"say":"default"}]}},
+  "singen": {
+    "verbs": {
+      "singen": [
+        {
+          "when": {
+            "all": [{"at":"klippe"},{"inSet":"flutworte","id":"licht"},{"not":{"inSet":"flutworte","id":"heim"}}]
+          },
+          "do": [{"learn":{"set":"flutworte","id":"heim"}}],
+          "say": "klippe"
+        },
+        {"when":{"all":[{"at":"klippe"},{"inSet":"flutworte","id":"licht"}]},"say":"klippe_wieder"},
+        {
+          "when": {
+            "all": [
+              {"inSet":"flutworte","id":"licht"},
+              {"not":{"flag":"gesungen"}},
+              {
+                "any": [
+                  {"all":[{"at":"schwellenhaus"},{"all":[{"seen":"beat:fund"},{"not":{"record":"lir"}}]}]},
+                  {
+                    "all": [
+                      {"at":"tam"},
+                      {
+                        "all": [{"flag":"lir_verstecken"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]
+                      }
+                    ]
+                  },
+                  {
+                    "all": [
+                      {"at":"rathalle"},
+                      {"all":[{"flag":"lir_rat"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]}
+                    ]
+                  },
+                  {
+                    "all": [
+                      {"at":"lager"},
+                      {
+                        "all": [{"flag":"lir_hochweide"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]
+                      }
+                    ]
+                  },
+                  {"all":[{"at":"siel"},{"all":[{"chapter":"sturm"},{"not":{"flag":"lir_mit"}}]}]},
+                  {"all":[{"at":"schrein"},{"flag":"lir_mit"}]},
+                  {"all":[{"at":"grund"},{"flag":"lir_mit"}]}
+                ]
+              }
+            ]
+          },
+          "do": [{"set":"gesungen"},{"add":{"naehe":1}}],
+          "say": "lir"
+        },
+        {"when":{"inSet":"flutworte","id":"licht"},"say":"default"}
+      ]
+    }
+  }
+}

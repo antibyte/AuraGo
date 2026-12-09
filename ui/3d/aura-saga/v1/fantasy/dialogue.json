@@ -1,0 +1,191 @@
+{
+  "tam": {
+    "greet": [
+      {
+        "when": {"all":[{"flag":"lir_verstecken"},{"not":{"chapter":"sturm"}},{"not":{"flag":"lir_mit"}}]},
+        "say": "lir"
+      },
+      {"when":{"seen":"topic:tam.tabu"},"say":"wieder"},
+      {"say":"default"}
+    ],
+    "topics": [
+      {"id":"tabu","once":true,"lines":2},
+      {
+        "id": "eintrag",
+        "when": {"all":[{"flag":"eintrag_erkannt"},{"not":{"flag":"gestaendnis"}}]},
+        "once": true,
+        "lines": 3,
+        "do": [{"set":"gestaendnis"}]
+      },
+      {
+        "id": "gestaendnis",
+        "when": {"all":[{"flag":"lir_verstecken"},{"not":{"flag":"gestaendnis"}},{"not":{"flag":"lir_mit"}}]},
+        "once": true,
+        "lines": 3,
+        "do": [{"set":"gestaendnis"}]
+      }
+    ]
+  },
+  "lir": {
+    "topics": [
+      {"id":"lampe","when":{"has":"haken"},"once":true,"lines":0,"do":[{"beat":"lir_lampe"}]},
+      {"id":"zeichnung","once":true,"lines":0,"do":[{"beat":"lir_zeichnung"}]},
+      {"id":"zeichen","once":true,"lines":0,"do":[{"beat":"lir_zeichen"}]},
+      {"id":"meer","when":{"chapter":"sturm"},"once":true,"lines":0,"do":[{"beat":"lir_meer"}]},
+      {
+        "id": "mitkommen",
+        "when": {"all":[{"chapter":"sturm"},{"flag":"boot"},{"meter":"naehe","gte":1},{"not":{"flag":"lir_mit"}}]},
+        "once": true,
+        "lines": 0,
+        "do": [{"beat":"lir_mitkommen"}]
+      }
+    ]
+  },
+  "odalys": {
+    "greet": [
+      {"when":{"all":[{"chapter":"sturm"},{"flag":"sabotiert"}]},"say":"verraten"},
+      {"when":{"chapter":"sturm"},"say":"sturm"},
+      {"when":{"seen":"topic:odalys.deich"},"say":"wieder"},
+      {"say":"default"}
+    ],
+    "topics": [
+      {"id":"deich","when":{"not":{"chapter":"sturm"}},"once":true,"lines":2},
+      {"id":"lir","when":{"all":[{"flag":"lir_rat"},{"not":{"chapter":"sturm"}}]},"once":true,"lines":2},
+      {
+        "id": "rat",
+        "when": {"all":[{"seen":"beat:beschluss"},{"chapter":"deich"},{"not":{"seen":"beat:ebbe"}}]},
+        "lines": 1,
+        "do": [{"set":"ebbe_ruf"}]
+      },
+      {
+        "id": "beweise",
+        "when": {
+          "all": [
+            {"chapter":"sturm"},
+            {"not":{"flag":"sabotiert"}},
+            {"not":{"flag":"odalys_ueberzeugt"}},
+            {
+              "any": [
+                {"all":[{"flag":"buecher_verstanden"},{"flag":"beweis_frueh"},{"flag":"pfandrecht"}]},
+                {
+                  "all": [
+                    {"flag":"lir_rat"},
+                    {
+                      "any": [
+                        {"all":[{"flag":"buecher_verstanden"},{"flag":"beweis_frueh"}]},
+                        {"all":[{"flag":"buecher_verstanden"},{"flag":"pfandrecht"}]},
+                        {"all":[{"flag":"beweis_frueh"},{"flag":"pfandrecht"}]}
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "once": true,
+        "lines": 2,
+        "do": [{"set":"odalys_ueberzeugt"}]
+      },
+      {
+        "id": "beweise_duenn",
+        "when": {
+          "all": [
+            {"chapter":"sturm"},
+            {"not":{"flag":"sabotiert"}},
+            {"not":{"flag":"odalys_ueberzeugt"}},
+            {
+              "not": {
+                "any": [
+                  {"all":[{"flag":"buecher_verstanden"},{"flag":"beweis_frueh"},{"flag":"pfandrecht"}]},
+                  {
+                    "all": [
+                      {"flag":"lir_rat"},
+                      {
+                        "any": [
+                          {"all":[{"flag":"buecher_verstanden"},{"flag":"beweis_frueh"}]},
+                          {"all":[{"flag":"buecher_verstanden"},{"flag":"pfandrecht"}]},
+                          {"all":[{"flag":"beweis_frueh"},{"flag":"pfandrecht"}]}
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "once": true,
+        "lines": 2
+      },
+      {"id":"verrat","when":{"all":[{"chapter":"sturm"},{"flag":"sabotiert"}]},"once":true,"lines":2}
+    ]
+  },
+  "sela": {
+    "greet": [
+      {"when":{"chapter":"sturm"},"say":"sturm"},
+      {"when":{"seen":"topic:sela.lir"},"say":"wieder"},
+      {"say":"default"}
+    ],
+    "topics": [
+      {"id":"buecher","when":{"flag":"buecher_gelesen"},"once":true,"lines":2,"do":[{"set":"sela_buecher"}]},
+      {
+        "id": "lir",
+        "when": {"all":[{"any":[{"seen":"beat:fund"},{"seen":"beat:fund_tuer"}]},{"record":"lir"}]},
+        "once": true,
+        "lines": 2
+      },
+      {"id":"siel","when":{"seen":"topic:sela.lir"},"once":true,"lines":2,"do":[{"set":"sela_weiss"}]},
+      {"id":"nacht","when":{"chapter":"sturm"},"once":true,"lines":2}
+    ]
+  },
+  "brannoch": {
+    "greet": [{"when":{"chapter":"sturm"},"say":"sturm"},{"say":"default"}],
+    "topics": [
+      {"id":"steine","once":true,"lines":2},
+      {
+        "id": "kahn",
+        "when": {"all":[{"any":[{"seen":"beat:fund"},{"seen":"beat:fund_tuer"}]},{"not":{"flag":"boot"}}]},
+        "once": true,
+        "lines": 2,
+        "do": [{"set":"boot"}]
+      },
+      {"id":"naar","when":{"flag":"boot"},"once":true,"lines":2,"do":[{"set":"brannoch_bereit"}]},
+      {
+        "id": "verdacht",
+        "when": {"all":[{"chapter":"sturm"},{"flag":"brannoch_verdacht"}]},
+        "once": true,
+        "lines": 2
+      }
+    ]
+  },
+  "gwyll": {
+    "greet": [{"say":"default"}],
+    "topics": [
+      {"id":"paktlied","once":true,"lines":2},
+      {"id":"treck","once":true,"lines":2},
+      {"id":"lir","when":{"flag":"lir_hochweide"},"once":true,"lines":2},
+      {
+        "id": "warnen",
+        "when": {"all":[{"chapter":"sturm"},{"meter":"tide","lte":6},{"not":{"flag":"gewarnt"}}]},
+        "lines": 2,
+        "do": [{"set":"gewarnt"}]
+      },
+      {
+        "id": "zu_spaet",
+        "when": {"all":[{"chapter":"sturm"},{"meter":"tide","gte":7},{"not":{"flag":"gewarnt"}}]},
+        "once": true,
+        "lines": 2
+      }
+    ]
+  },
+  "wenna": {
+    "greet": [{"say":"default"}],
+    "topics": [
+      {"id":"gabe","once":true,"lines":2,"do":[{"give":"gabe"}]},
+      {"id":"bleiben","once":true,"lines":2,"do":[{"set":"wenna_gesprochen"}]},
+      {"id":"treck","once":true,"lines":2,"do":[{"set":"wenna_gesprochen"}]}
+    ]
+  },
+  "sprecherin": {"greet":[{"when":{"seen":"beat:sprecherin_2"},"say":"wieder"},{"say":"default"}],"topics":[]}
+}

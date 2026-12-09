@@ -1,0 +1,297 @@
+{
+  "prolog": {
+    "lines": 3,
+    "scene": {"image":"prolog","music":"schwellenlied"},
+    "do": [{"give":"haken"},{"cue":{"kind":"grade","id":"abend"}}]
+  },
+  "fund": {"lines":3,"do":[{"advance":"phase"},{"cue":{"kind":"grade","id":"nacht"}}]},
+  "fund_tuer": {
+    "lines": 3,
+    "do": [{"advance":"phase"},{"cue":{"kind":"grade","id":"nacht"}}],
+    "choices": [
+      {
+        "id": "verstecken",
+        "do": [{"record":{"entry":"lir","variant":"verstecken"}},{"set":"lir_verstecken"},{"move":"tam"}]
+      },
+      {
+        "id": "rat",
+        "do": [
+          {"record":{"entry":"lir","variant":"rat"}},
+          {"set":"lir_rat"},
+          {"set":"dorf_weiss"},
+          {"move":"rathalle"}
+        ]
+      },
+      {
+        "id": "hochweide",
+        "do": [
+          {"record":{"entry":"lir","variant":"hochweide"}},
+          {"set":"lir_hochweide"},
+          {"set":"trek_bereit"},
+          {"add":{"stunde":6}},
+          {"move":"lager"}
+        ]
+      }
+    ]
+  },
+  "wohin_lampe": {
+    "lines": 2,
+    "choices": [
+      {
+        "id": "verstecken",
+        "do": [{"record":{"entry":"lir","variant":"verstecken"}},{"set":"lir_verstecken"},{"move":"tam"}]
+      },
+      {
+        "id": "rat",
+        "do": [
+          {"record":{"entry":"lir","variant":"rat"}},
+          {"set":"lir_rat"},
+          {"set":"dorf_weiss"},
+          {"move":"rathalle"}
+        ]
+      },
+      {
+        "id": "hochweide",
+        "do": [
+          {"record":{"entry":"lir","variant":"hochweide"}},
+          {"set":"lir_hochweide"},
+          {"set":"trek_bereit"},
+          {"add":{"stunde":6}},
+          {"move":"lager"}
+        ]
+      }
+    ]
+  },
+  "wohin_wasser": {
+    "lines": 2,
+    "choices": [
+      {
+        "id": "verstecken",
+        "do": [{"record":{"entry":"lir","variant":"verstecken"}},{"set":"lir_verstecken"},{"move":"tam"}]
+      },
+      {
+        "id": "rat",
+        "do": [
+          {"record":{"entry":"lir","variant":"rat"}},
+          {"set":"lir_rat"},
+          {"set":"dorf_weiss"},
+          {"move":"rathalle"}
+        ]
+      },
+      {
+        "id": "hochweide",
+        "do": [
+          {"record":{"entry":"lir","variant":"hochweide"}},
+          {"set":"lir_hochweide"},
+          {"set":"trek_bereit"},
+          {"add":{"stunde":6}},
+          {"move":"lager"}
+        ]
+      }
+    ]
+  },
+  "lir_lampe": {"lines":2,"do":[{"learn":{"set":"flutworte","id":"licht"}}]},
+  "lir_zeichnung": {"lines":2,"do":[{"learn":{"set":"flutworte","id":"kind"}}]},
+  "lir_zeichen": {"lines":2,"do":[{"set":"pfandzeichen_gesehen"}]},
+  "lir_meer": {"lines":2,"do":[{"learn":{"set":"flutworte","id":"heim"}}]},
+  "lir_mitkommen": {"lines":2,"do":[{"set":"lir_mit"},{"move":"schrein"}]},
+  "beschluss": {
+    "lines": 2,
+    "do": [{"advance":"phase"},{"cue":{"kind":"music","id":"stillflut"}},{"cue":{"kind":"grade","id":"none"}}]
+  },
+  "ebbe": {
+    "lines": 3,
+    "scene": {"image":"siel"},
+    "do": [{"advance":"phase"}],
+    "choices": [
+      {
+        "id": "streiten",
+        "do": [{"record":{"entry":"deich","variant":"streiten"}},{"set":"rat_streit"},{"move":"rathalle"}]
+      },
+      {
+        "id": "sela",
+        "when": {"flag":"sela_weiss"},
+        "do": [
+          {"record":{"entry":"deich","variant":"sela"}},
+          {"set":"deich_offen"},
+          {"set":"sabotiert"},
+          {"set":"sela_verrat"},
+          {"move":"siel"}
+        ]
+      },
+      {
+        "id": "brannoch",
+        "when": {"flag":"brannoch_bereit"},
+        "do": [
+          {"record":{"entry":"deich","variant":"brannoch"}},
+          {"set":"deich_offen"},
+          {"set":"sabotiert"},
+          {"set":"brannoch_verdacht"},
+          {"move":"siel"}
+        ]
+      },
+      {
+        "id": "schrein",
+        "when": {"all":[{"flag":"boot"},{"inSet":"flutworte","id":"jahr"},{"meter":"naehe","gte":1}]},
+        "do": [
+          {"record":{"entry":"deich","variant":"schrein"}},
+          {"set":"deich_zu"},
+          {"set":"lir_mit"},
+          {"move":"schrein"}
+        ]
+      }
+    ]
+  },
+  "rat_offen": {"lines":2,"do":[{"set":"deich_offen"},{"set":"odalys_ueberzeugt"}]},
+  "rat_aufschub": {"lines":2,"do":[{"set":"deich_halb"}]},
+  "rat_zu": {"lines":2,"do":[{"set":"deich_zu"}]},
+  "sturm": {
+    "lines": 3,
+    "do": [
+      {"advance":"phase"},
+      {"cue":{"kind":"grade","id":"sturm"}},
+      {"cue":{"kind":"fx","id":"regen"}},
+      {"cue":{"kind":"music","id":"stillflut"}}
+    ]
+  },
+  "sturm_unten": {
+    "lines": 3,
+    "do": [
+      {"advance":"phase"},
+      {"cue":{"kind":"grade","id":"sturm"}},
+      {"cue":{"kind":"fx","id":"regen"}},
+      {"cue":{"kind":"music","id":"stillflut"}}
+    ]
+  },
+  "ruf": {"lines":1},
+  "sprecherin_1": {"lines":3,"choices":[{"id":"lauschen","do":[{"beat":"sprecherin_2"}]}]},
+  "sprecherin_2": {"lines":3,"do":[{"set":"sprecherin"},{"clear":"lir_mit"}]},
+  "siel_offen": {
+    "lines": 3,
+    "choices": [
+      {
+        "id": "pakt",
+        "do": [{"set":"ende"},{"set":"wahl_alter_pakt"},{"cue":{"kind":"music","id":"schwellenlied"}}]
+      },
+      {
+        "id": "halten",
+        "when": {"not":{"flag":"sabotiert"}},
+        "do": [{"set":"ende"},{"set":"wahl_ewiger_deich"},{"cue":{"kind":"music","id":"stillflut"}}]
+      },
+      {
+        "id": "pfand",
+        "when": {"all":[{"flag":"pfandrecht"},{"meter":"naehe","gte":2}]},
+        "do": [{"set":"ende"},{"set":"wahl_pfandkind"},{"cue":{"kind":"music","id":"gezeitengrund"}}]
+      },
+      {
+        "id": "tor",
+        "when": {
+          "all": [
+            {"flag":"odalys_ueberzeugt"},
+            {"flag":"sprecherin"},
+            {
+              "all": [
+                {"inSet":"flutworte","id":"licht"},
+                {"inSet":"flutworte","id":"kind"},
+                {"inSet":"flutworte","id":"schwelle"},
+                {"inSet":"flutworte","id":"jahr"},
+                {"inSet":"flutworte","id":"pfand"},
+                {"inSet":"flutworte","id":"heim"},
+                {"inSet":"flutworte","id":"eins"}
+              ]
+            }
+          ]
+        },
+        "do": [{"set":"ende"},{"set":"wahl_geteiltes_jahr"},{"cue":{"kind":"music","id":"gezeitengrund"}}]
+      }
+    ]
+  },
+  "siel_zu": {
+    "lines": 3,
+    "choices": [
+      {
+        "id": "halten",
+        "do": [{"set":"ende"},{"set":"wahl_ewiger_deich"},{"cue":{"kind":"music","id":"stillflut"}}]
+      },
+      {
+        "id": "oeffnen",
+        "when": {"any":[{"flag":"sela_weiss"},{"flag":"brannoch_bereit"},{"flag":"odalys_ueberzeugt"}]},
+        "do": [{"set":"ende"},{"set":"wahl_alter_pakt"},{"cue":{"kind":"music","id":"schwellenlied"}}]
+      },
+      {
+        "id": "pfand",
+        "when": {
+          "all": [
+            {"any":[{"flag":"sela_weiss"},{"flag":"brannoch_bereit"},{"flag":"odalys_ueberzeugt"}]},
+            {"flag":"pfandrecht"},
+            {"meter":"naehe","gte":2}
+          ]
+        },
+        "do": [{"set":"ende"},{"set":"wahl_pfandkind"},{"cue":{"kind":"music","id":"gezeitengrund"}}]
+      },
+      {
+        "id": "tor",
+        "when": {
+          "all": [
+            {"flag":"odalys_ueberzeugt"},
+            {"flag":"sprecherin"},
+            {
+              "all": [
+                {"inSet":"flutworte","id":"licht"},
+                {"inSet":"flutworte","id":"kind"},
+                {"inSet":"flutworte","id":"schwelle"},
+                {"inSet":"flutworte","id":"jahr"},
+                {"inSet":"flutworte","id":"pfand"},
+                {"inSet":"flutworte","id":"heim"},
+                {"inSet":"flutworte","id":"eins"}
+              ]
+            }
+          ]
+        },
+        "do": [{"set":"ende"},{"set":"wahl_geteiltes_jahr"},{"cue":{"kind":"music","id":"gezeitengrund"}}]
+      }
+    ]
+  },
+  "siel_halb": {
+    "lines": 3,
+    "choices": [
+      {
+        "id": "oeffnen",
+        "do": [{"set":"ende"},{"set":"wahl_alter_pakt"},{"cue":{"kind":"music","id":"schwellenlied"}}]
+      },
+      {
+        "id": "halten",
+        "do": [{"set":"ende"},{"set":"wahl_ewiger_deich"},{"cue":{"kind":"music","id":"stillflut"}}]
+      },
+      {
+        "id": "pfand",
+        "when": {"all":[{"flag":"pfandrecht"},{"meter":"naehe","gte":2}]},
+        "do": [{"set":"ende"},{"set":"wahl_pfandkind"},{"cue":{"kind":"music","id":"gezeitengrund"}}]
+      },
+      {
+        "id": "tor",
+        "when": {
+          "all": [
+            {"flag":"odalys_ueberzeugt"},
+            {"flag":"sprecherin"},
+            {
+              "all": [
+                {"inSet":"flutworte","id":"licht"},
+                {"inSet":"flutworte","id":"kind"},
+                {"inSet":"flutworte","id":"schwelle"},
+                {"inSet":"flutworte","id":"jahr"},
+                {"inSet":"flutworte","id":"pfand"},
+                {"inSet":"flutworte","id":"heim"},
+                {"inSet":"flutworte","id":"eins"}
+              ]
+            }
+          ]
+        },
+        "do": [{"set":"ende"},{"set":"wahl_geteiltes_jahr"},{"cue":{"kind":"music","id":"gezeitengrund"}}]
+      }
+    ]
+  },
+  "siel_lichter": {"lines":1},
+  "trek_gerettet": {"lines":3},
+  "trek_verloren": {"lines":3}
+}

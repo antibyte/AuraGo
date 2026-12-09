@@ -1,0 +1,99 @@
+{
+  "lir_zeichen": {
+    "trigger": "enter",
+    "at": ["tam","rathalle","lager"],
+    "when": {
+      "all": [
+        {"not":{"chapter":"sturm"}},
+        {"not":{"flag":"lir_mit"}},
+        {"not":{"flag":"naehe_fenster"}},
+        {
+          "any": [
+            {"all":[{"at":"tam"},{"flag":"lir_verstecken"}]},
+            {"all":[{"at":"rathalle"},{"flag":"lir_rat"}]},
+            {"all":[{"at":"lager"},{"flag":"lir_hochweide"}]}
+          ]
+        }
+      ]
+    },
+    "instances": 2,
+    "cooldown": 8,
+    "reads": ["record:lir","meter:naehe"],
+    "cast": ["lir"],
+    "images": [],
+    "sprites": ["lir","lir_singt"],
+    "bundles": {"zeichen":[{"add":{"naehe":1}},{"set":"naehe_fenster"}]},
+    "maxWords": 100,
+    "fallbacks": [
+      {"id":"a","lines":2,"options":[{"id":"antworten","bundle":"zeichen"},{"id":"zusehen"}]},
+      {"id":"b","lines":2,"options":[{"id":"antworten","bundle":"zeichen"},{"id":"zusehen"}]}
+    ]
+  },
+  "packen": {
+    "trigger": "enter",
+    "at": ["markt","brunnenplatz"],
+    "when": {"any":[{"chapter":"uebergabe"},{"chapter":"deich"}]},
+    "instances": 2,
+    "cooldown": 6,
+    "reads": ["meter:nachbarn","chapter"],
+    "cast": ["wenna"],
+    "images": ["markt","brunnenplatz"],
+    "sprites": ["wenna"],
+    "bundles": {"helfen":[{"add":{"nachbarn":1}}]},
+    "maxWords": 140,
+    "fallbacks": [
+      {"id":"a","lines":2,"options":[{"id":"tragen","bundle":"helfen"},{"id":"gehen"}]},
+      {"id":"b","lines":2,"options":[{"id":"tragen","bundle":"helfen"},{"id":"gehen"}]}
+    ]
+  },
+  "fund_wasser": {
+    "trigger": "enter",
+    "at": ["schwellenhaus","aecker","furt","lampengang","gasse","schuppen","markt","brunnenplatz"],
+    "when": {
+      "any": [
+        {"all":[{"at":"schwellenhaus"},{"meter":"tide","gte":3}]},
+        {"all":[{"at":"aecker"},{"meter":"tide","gte":3}]},
+        {"all":[{"at":"furt"},{"meter":"tide","gte":3}]},
+        {"all":[{"at":"lampengang"},{"meter":"tide","gte":4}]},
+        {"all":[{"at":"gasse"},{"meter":"tide","gte":4}]},
+        {"all":[{"at":"schuppen"},{"meter":"tide","gte":4}]},
+        {"all":[{"at":"markt"},{"meter":"tide","gte":5}]},
+        {"all":[{"at":"brunnenplatz"},{"meter":"tide","gte":5}]}
+      ]
+    },
+    "instances": 2,
+    "cooldown": 10,
+    "reads": ["chapter"],
+    "cast": [],
+    "images": [
+      "schwellenhaus_flut",
+      "aecker_flut",
+      "furt_flut",
+      "lampengang_flut",
+      "gasse_flut",
+      "schuppen_flut",
+      "markt_flut",
+      "brunnenplatz_flut"
+    ],
+    "sprites": ["fische","naar_umrisse"],
+    "bundles": {},
+    "maxWords": 120,
+    "fallbacks": [{"id":"a","lines":2},{"id":"b","lines":2}]
+  },
+  "treck": {
+    "trigger": "enter",
+    "at": ["treckpfad"],
+    "instances": 2,
+    "cooldown": 4,
+    "reads": ["meter:nachbarn","chapter"],
+    "cast": ["gwyll"],
+    "images": [],
+    "sprites": [],
+    "bundles": {"tragen":[{"add":{"nachbarn":1}}]},
+    "maxWords": 120,
+    "fallbacks": [
+      {"id":"a","lines":2,"options":[{"id":"helfen","bundle":"tragen"},{"id":"weitergehen"}]},
+      {"id":"b","lines":2,"options":[{"id":"helfen","bundle":"tragen"},{"id":"weitergehen"}]}
+    ]
+  }
+}

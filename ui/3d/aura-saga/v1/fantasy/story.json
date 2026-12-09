@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "id": "fantasy",
+  "sourceLocale": "de",
+  "start": {"place":"tam","beat":"prolog"},
+  "meters": {
+    "tide": {"min":0,"max":7,"start":0,"hud":"gauge"},
+    "stunde": {"min":0,"max":200,"start":0,"hud":"hidden"},
+    "sturmzeit": {"min":0,"max":60,"start":0,"hud":"hidden"},
+    "naehe": {"min":0,"max":3,"start":0,"hud":"hidden"},
+    "nachbarn": {"min":0,"max":3,"start":0,"hud":"hidden"}
+  },
+  "sets": {"flutworte":["licht","kind","schwelle","jahr","pfand","heim","eins"]},
+  "items": ["haken","gabe"],
+  "records": {"lir":["verstecken","rat","hochweide"],"deich":["streiten","sela","brannoch","schrein"]},
+  "chapters": [
+    {"id":"uebergabe","phases":["abend","nacht"]},
+    {"id":"deich","phases":["morgen","ebbe"]},
+    {"id":"sturm","phases":["sturmnacht","spitze"]}
+  ],
+  "verbs": {"warten":{"target":"none"},"singen":{"target":"none"}},
+  "endings": ["alter_pakt","ewiger_deich","geteiltes_jahr","pfandkind","wilde_flut"],
+  "look": {
+    "palette": {"ink":"#1f3a3d","paper":"#efe6d0","accent":"#c8873a","shade":"#3f6f6a","glow":"#8fe3d6"},
+    "type": "serif",
+    "ornament": "wave"
+  },
+  "grades": {
+    "abend": {"tint":"#e8a45c","mode":"multiply","amount":0.22,"vignette":0.3,"desat":0},
+    "nacht": {"tint":"#1d3345","mode":"multiply","amount":0.5,"vignette":0.4,"desat":0.2},
+    "sturm": {"tint":"#2b3a44","mode":"multiply","amount":0.55,"vignette":0.5,"desat":0.35},
+    "unterwasser": {"tint":"#2a6a74","mode":"multiply","amount":0.45,"vignette":0.45,"desat":0.15}
+  },
+  "effects": {
+    "dunst": {"type":"fog","density":0.3,"height":0.35,"speed":0.04,"layers":3,"color":"#c9d8d2"},
+    "regen": {"type":"rain","density":0.65,"angle":16,"speed":1.4,"length":0.6,"color":"#a9c4cc","alpha":0.4},
+    "funken": {"type":"embers","density":0.2,"rise":0.35,"originY":0.85,"color":"#ffb35a","glow":0.6},
+    "kerze": {"type":"candle","x":0.3,"y":0.6,"radius":0.4,"warmth":"#ffb060","flicker":0.4}
+  },
+  "ambiences": {"wasser":"water","wind":"wind","haus":"room"},
+  "synth": "calm",
+  "music": {
+    "schwellenlied": "audio/schwellenlied.ogg",
+    "stillflut": "audio/stillflut.ogg",
+    "gezeitengrund": "audio/gezeitengrund.ogg"
+  },
+  "sprites": {"lir_singt":{"sheet":"lir_singt","x":0.5,"y":0.88,"layer":1,"scale":1,"hit":{"kind":"person","id":"lir"}}}
+}

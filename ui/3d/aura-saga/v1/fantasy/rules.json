@@ -1,0 +1,389 @@
+[
+  {"id":"zeit","when":{"not":{"flag":"ende"}},"do":[{"add":{"stunde":1}}],"once":false},
+  {
+    "id": "sturmuhr",
+    "when": {"all":[{"chapter":"sturm"},{"not":{"flag":"ende"}}]},
+    "do": [{"add":{"sturmzeit":1}}],
+    "once": false
+  },
+  {
+    "id": "pegel1",
+    "when": {"all":[{"meter":"stunde","gte":14},{"meter":"tide","lte":0}]},
+    "do": [{"setMeter":{"tide":1}}]
+  },
+  {
+    "id": "pegel1_fund",
+    "when": {"all":[{"any":[{"seen":"beat:fund"},{"seen":"beat:fund_tuer"}]},{"meter":"tide","lte":0}]},
+    "do": [{"setMeter":{"tide":1}}]
+  },
+  {
+    "id": "pegel2",
+    "when": {"all":[{"meter":"stunde","gte":28},{"meter":"tide","lte":1}]},
+    "do": [{"setMeter":{"tide":2}}]
+  },
+  {
+    "id": "pegel3",
+    "when": {"all":[{"meter":"stunde","gte":42},{"meter":"tide","lte":2}]},
+    "do": [{"setMeter":{"tide":3}}]
+  },
+  {
+    "id": "beweis_becken",
+    "when": {
+      "all": [
+        {"flag":"buecher_gelesen"},
+        {"any":[{"flag":"salzlinie"},{"flag":"pegel_kerben"},{"flag":"sela_buecher"}]}
+      ]
+    },
+    "do": [{"set":"buecher_verstanden"},{"journal":"beweis_becken"}]
+  },
+  {
+    "id": "beweis_frueh",
+    "when": {"any":[{"flag":"gestaendnis"},{"all":[{"flag":"grab_datum"},{"flag":"buecher_verstanden"}]}]},
+    "do": [{"set":"beweis_frueh"},{"journal":"beweis_frueh"}]
+  },
+  {
+    "id": "fund",
+    "when": {"all":[{"flag":"fund_ausloeser"},{"not":{"seen":"beat:fund_tuer"}},{"not":{"flag":"ende"}}]},
+    "do": [{"beat":"fund"}]
+  },
+  {
+    "id": "fund_tuer",
+    "when": {
+      "all": [
+        {"not":{"flag":"fund_ausloeser"}},
+        {"meter":"stunde","gte":22},
+        {"not":{"seen":"beat:fund"}},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"fund_tuer"}]
+  },
+  {
+    "id": "wohin_lampe",
+    "when": {
+      "all": [{"seen":"beat:fund"},{"not":{"record":"lir"}},{"not":{"at":"schwellenhaus"}},{"not":{"flag":"ende"}}]
+    },
+    "do": [{"beat":"wohin_lampe"}]
+  },
+  {
+    "id": "wohin_wasser",
+    "when": {
+      "all": [
+        {"seen":"beat:fund"},
+        {"not":{"record":"lir"}},
+        {"at":"schwellenhaus"},
+        {"meter":"tide","gte":2},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"wohin_wasser"}]
+  },
+  {
+    "id": "beschluss",
+    "when": {"all":[{"record":"lir"},{"meter":"tide","gte":3},{"chapter":"uebergabe"},{"not":{"flag":"ende"}}]},
+    "do": [{"beat":"beschluss"}]
+  },
+  {
+    "id": "ebbe",
+    "when": {
+      "all": [
+        {"seen":"beat:beschluss"},
+        {"any":[{"flag":"ebbe_ruf"},{"meter":"stunde","gte":70}]},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"ebbe"}]
+  },
+  {
+    "id": "pegel4",
+    "when": {"all":[{"seen":"beat:ebbe"},{"meter":"tide","lte":3}]},
+    "do": [{"setMeter":{"tide":4}}]
+  },
+  {
+    "id": "rat_offen",
+    "when": {
+      "all": [
+        {"flag":"rat_streit"},
+        {"not":{"flag":"rat_fertig"}},
+        {"all":[{"flag":"buecher_verstanden"},{"flag":"beweis_frueh"},{"flag":"pfandrecht"}]},
+        {"not":{"flag":"lir_rat"}}
+      ]
+    },
+    "do": [{"set":"rat_fertig"},{"beat":"rat_offen"}]
+  },
+  {
+    "id": "rat_aufschub",
+    "when": {
+      "all": [
+        {"flag":"rat_streit"},
+        {"not":{"flag":"rat_fertig"}},
+        {
+          "any": [
+            {"all":[{"flag":"buecher_verstanden"},{"flag":"beweis_frueh"}]},
+            {"all":[{"flag":"buecher_verstanden"},{"flag":"pfandrecht"}]},
+            {"all":[{"flag":"beweis_frueh"},{"flag":"pfandrecht"}]}
+          ]
+        }
+      ]
+    },
+    "do": [{"set":"rat_fertig"},{"beat":"rat_aufschub"}]
+  },
+  {
+    "id": "rat_zu",
+    "when": {"all":[{"flag":"rat_streit"},{"not":{"flag":"rat_fertig"}}]},
+    "do": [{"set":"rat_fertig"},{"beat":"rat_zu"}]
+  },
+  {
+    "id": "sturm",
+    "when": {
+      "all": [
+        {"seen":"beat:ebbe"},
+        {"any":[{"flag":"deich_offen"},{"flag":"deich_halb"},{"flag":"deich_zu"}]},
+        {"not":{"flag":"lir_mit"}},
+        {"not":{"seen":"beat:sturm_unten"}},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"sturm"}]
+  },
+  {
+    "id": "sturm_unten",
+    "when": {
+      "all": [
+        {"seen":"beat:ebbe"},
+        {"any":[{"flag":"deich_offen"},{"flag":"deich_halb"},{"flag":"deich_zu"}]},
+        {"flag":"lir_mit"},
+        {"not":{"seen":"beat:sturm"}},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"sturm_unten"}]
+  },
+  {
+    "id": "pegel5",
+    "when": {"all":[{"any":[{"seen":"beat:sturm"},{"seen":"beat:sturm_unten"}]},{"meter":"tide","lte":4}]},
+    "do": [{"setMeter":{"tide":5}}]
+  },
+  {
+    "id": "pegel6",
+    "when": {"all":[{"chapter":"sturm"},{"meter":"sturmzeit","gte":15},{"meter":"tide","lte":5}]},
+    "do": [{"setMeter":{"tide":6}}]
+  },
+  {
+    "id": "ruf",
+    "when": {"all":[{"chapter":"sturm"},{"meter":"tide","gte":6},{"not":{"flag":"ende"}}]},
+    "do": [{"beat":"ruf"}]
+  },
+  {
+    "id": "pegel7",
+    "when": {
+      "all": [{"chapter":"sturm"},{"phase":"sturmnacht"},{"meter":"sturmzeit","gte":28},{"meter":"tide","lte":6}]
+    },
+    "do": [{"setMeter":{"tide":7}},{"advance":"phase"}]
+  },
+  {
+    "id": "sprecherin_start",
+    "when": {"all":[{"at":"grund"},{"flag":"lir_mit"},{"not":{"seen":"beat:sprecherin_1"}},{"not":{"flag":"ende"}}]},
+    "do": [{"beat":"sprecherin_1"}]
+  },
+  {
+    "id": "lir_voraus",
+    "when": {"all":[{"chapter":"sturm"},{"flag":"lir_mit"},{"at":"siel"}]},
+    "do": [{"clear":"lir_mit"}]
+  },
+  {
+    "id": "siel_lichter",
+    "when": {
+      "all": [
+        {"at":"siel"},
+        {"flag":"sprecherin"},
+        {"any":[{"flag":"siel_gerufen"},{"meter":"tide","gte":7}]},
+        {"seen":"beat:ruf"},
+        {"any":[{"flag":"deich_offen"},{"flag":"deich_halb"},{"flag":"deich_zu"}]},
+        {"not":{"seen":"beat:siel_lichter"}},
+        {"not":{"seen":"beat:siel_offen"}},
+        {"not":{"seen":"beat:siel_zu"}},
+        {"not":{"seen":"beat:siel_halb"}},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"siel_lichter"}]
+  },
+  {
+    "id": "siel_offen",
+    "when": {
+      "all": [
+        {"at":"siel"},
+        {"any":[{"flag":"siel_gerufen"},{"meter":"tide","gte":7}]},
+        {"seen":"beat:ruf"},
+        {"flag":"deich_offen"},
+        {"not":{"seen":"beat:siel_offen"}},
+        {"not":{"seen":"beat:siel_zu"}},
+        {"not":{"seen":"beat:siel_halb"}},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"siel_offen"}]
+  },
+  {
+    "id": "siel_zu",
+    "when": {
+      "all": [
+        {"at":"siel"},
+        {"any":[{"flag":"siel_gerufen"},{"meter":"tide","gte":7}]},
+        {"seen":"beat:ruf"},
+        {"flag":"deich_zu"},
+        {"not":{"seen":"beat:siel_offen"}},
+        {"not":{"seen":"beat:siel_zu"}},
+        {"not":{"seen":"beat:siel_halb"}},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"siel_zu"}]
+  },
+  {
+    "id": "siel_halb",
+    "when": {
+      "all": [
+        {"at":"siel"},
+        {"any":[{"flag":"siel_gerufen"},{"meter":"tide","gte":7}]},
+        {"seen":"beat:ruf"},
+        {"flag":"deich_halb"},
+        {"not":{"seen":"beat:siel_offen"}},
+        {"not":{"seen":"beat:siel_zu"}},
+        {"not":{"seen":"beat:siel_halb"}},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"beat":"siel_halb"}]
+  },
+  {
+    "id": "schrein_lied",
+    "when": {"any":[{"at":"schrein"},{"at":"grund"}]},
+    "do": [{"cue":{"kind":"music","id":"gezeitengrund"}}]
+  },
+  {
+    "id": "warn_treck",
+    "when": {"all":[{"chapter":"sturm"},{"flag":"trek_bereit"},{"not":{"flag":"gewarnt"}},{"not":{"flag":"ende"}}]},
+    "do": [{"set":"gewarnt"},{"journal":"warnung_treck"}]
+  },
+  {
+    "id": "warn_nachbarn",
+    "when": {
+      "all": [
+        {"chapter":"sturm"},
+        {"meter":"nachbarn","gte":2},
+        {"meter":"tide","lte":6},
+        {"not":{"flag":"gewarnt"}},
+        {"not":{"flag":"ende"}}
+      ]
+    },
+    "do": [{"set":"gewarnt"},{"journal":"warnung_nachbarn"}]
+  },
+  {
+    "id": "wilde_flut",
+    "when": {"all":[{"any":[{"meter":"sturmzeit","gte":40},{"meter":"stunde","gte":135}]},{"not":{"flag":"ende"}}]},
+    "do": [{"set":"ende"},{"set":"wahl_wilde_flut"},{"cue":{"kind":"music","id":"stillflut"}}]
+  },
+  {"id":"trek_gerettet","when":{"all":[{"flag":"ende"},{"flag":"gewarnt"}]},"do":[{"beat":"trek_gerettet"}]},
+  {
+    "id": "trek_verloren",
+    "when": {"all":[{"flag":"ende"},{"not":{"flag":"gewarnt"}}]},
+    "do": [{"beat":"trek_verloren"}]
+  },
+  {
+    "id": "epi_sela_verrat",
+    "when": {
+      "all": [
+        {"flag":"ende"},
+        {"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]},
+        {"flag":"sela_verrat"}
+      ]
+    },
+    "do": [{"journal":"epi_sela_verrat"}]
+  },
+  {
+    "id": "epi_brannoch_verdacht",
+    "when": {
+      "all": [
+        {"flag":"ende"},
+        {"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]},
+        {"flag":"brannoch_verdacht"}
+      ]
+    },
+    "do": [{"journal":"epi_brannoch_verdacht"}]
+  },
+  {
+    "id": "epi_dorf_weiss",
+    "when": {
+      "all": [
+        {"flag":"ende"},
+        {"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]},
+        {"flag":"dorf_weiss"}
+      ]
+    },
+    "do": [{"journal":"epi_dorf_weiss"}]
+  },
+  {
+    "id": "epi_gestaendnis",
+    "when": {
+      "all": [
+        {"flag":"ende"},
+        {"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]},
+        {"all":[{"flag":"gestaendnis"},{"flag":"odalys_ueberzeugt"}]}
+      ]
+    },
+    "do": [{"journal":"epi_gestaendnis"}]
+  },
+  {
+    "id": "epi_wenna_gewarnt",
+    "when": {
+      "all": [
+        {"flag":"ende"},
+        {"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]},
+        {"all":[{"flag":"wenna_gesprochen"},{"flag":"gewarnt"}]}
+      ]
+    },
+    "do": [{"journal":"epi_wenna_gewarnt"}]
+  },
+  {
+    "id": "epi_wenna_ungewarnt",
+    "when": {
+      "all": [
+        {"flag":"ende"},
+        {"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]},
+        {"all":[{"flag":"wenna_gesprochen"},{"not":{"flag":"gewarnt"}}]}
+      ]
+    },
+    "do": [{"journal":"epi_wenna_ungewarnt"}]
+  },
+  {
+    "id": "ende_alter_pakt",
+    "when": {"all":[{"flag":"wahl_alter_pakt"},{"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]}]},
+    "do": [{"ending":"alter_pakt"}]
+  },
+  {
+    "id": "ende_ewiger_deich",
+    "when": {
+      "all": [{"flag":"wahl_ewiger_deich"},{"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]}]
+    },
+    "do": [{"ending":"ewiger_deich"}]
+  },
+  {
+    "id": "ende_geteiltes_jahr",
+    "when": {
+      "all": [{"flag":"wahl_geteiltes_jahr"},{"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]}]
+    },
+    "do": [{"ending":"geteiltes_jahr"}]
+  },
+  {
+    "id": "ende_pfandkind",
+    "when": {"all":[{"flag":"wahl_pfandkind"},{"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]}]},
+    "do": [{"ending":"pfandkind"}]
+  },
+  {
+    "id": "ende_wilde_flut",
+    "when": {"all":[{"flag":"wahl_wilde_flut"},{"any":[{"seen":"beat:trek_gerettet"},{"seen":"beat:trek_verloren"}]}]},
+    "do": [{"ending":"wilde_flut"}]
+  }
+]

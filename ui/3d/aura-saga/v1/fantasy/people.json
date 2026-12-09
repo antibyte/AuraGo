@@ -1,0 +1,10 @@
+{
+  "tam": {"dialogue":"tam","ai":"tam","sheet":"tam"},
+  "lir": {"dialogue":"lir","sheet":"lir"},
+  "odalys": {"dialogue":"odalys","ai":"odalys","sheet":"odalys"},
+  "sela": {"dialogue":"sela","ai":"sela","sheet":"sela"},
+  "brannoch": {"dialogue":"brannoch","ai":"brannoch","sheet":"brannoch"},
+  "gwyll": {"dialogue":"gwyll","ai":"gwyll","sheet":"gwyll"},
+  "wenna": {"dialogue":"wenna","ai":"wenna","sheet":"wenna"},
+  "sprecherin": {"dialogue":"sprecherin","sheet":"sprecherin"}
+}
