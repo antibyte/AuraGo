@@ -176,8 +176,273 @@
 ;
 /* ui/js/desktop/apps/synth-studio-sid-regs.js */
 // SPDX-License-Identifier: MIT
-// placeholder, replaced by plan 3
-(function () {})();
+// SID Studio, plan 3: register view and master oscilloscope (spec 5.8; plan 0 section 3g).
+// One instance shows one SID chip:
+// - three voice cards: note, frequency, pulse width, waveform bits, ADSR and a gate LED;
+// - a filter card: cutoff, resonance, mode, routing and volume;
+// - one oscilloscope fed by the host's AnalyserNode (fftSize 2048).
+// Values come from the snapshot's regs (32 bytes per SID, SID 1 at offset 0; plan 0 3a). There are no
+// per-voice scopes (spec 15). editorTab(v) registers the editor's "regs" drawer tab; the Player
+// (plan 4) creates its own instance in [data-sd-pl-regs].
+(function (root) {
+  'use strict';
+
+  const NOTE_NAMES = ['C-', 'C#', 'D-', 'D#', 'E-', 'F-', 'F#', 'G-', 'G#', 'A-', 'A#', 'B-'];
+  const CLOCK_HZ = { 1: 985248, 2: 1022727 };   // PAL / NTSC (plan 0 3a, goat frame stepping)
+  const BITS = [['tri', 0x10, 'sd_reg_tri'], ['saw', 0x20, 'sd_reg_saw'], ['pulse', 0x40, 'sd_reg_pulse'], ['noise', 0x80, 'sd_reg_noise'],
+    ['test', 0x08, 'sd_reg_test'], ['ring', 0x04, 'sd_reg_ring'], ['sync', 0x02, 'sd_reg_sync'], ['gate', 0x01, 'sd_reg_gate']];
+  const MODES = [['lp', 0x10, 'sd_reg_lp'], ['bp', 0x20, 'sd_reg_bp'], ['hp', 0x40, 'sd_reg_hp'], ['v3off', 0x80, 'sd_reg_v3off']];
+  const IDLE_MS = 1500;
+  const PEAK_LEVEL = 0.01;
+  const hex = (n, width) => (n >>> 0).toString(16).toUpperCase().padStart(width, '0');
+  const escHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  // Note name of a frequency in Hz, GoatTracker style: 'C-0' is 16.35 Hz, as in the model's noteName.
+  function noteOf(hz) {
+    if (!(hz > 0)) return '';
+    const n = Math.round(69 + 12 * Math.log2(hz / 440));
+    if (n < 12 || n > 127) return '';
+    return NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1);
+  }
+
+  // Display values of one SID. regs is the snapshot's Uint8Array(96); sid is 0-based; clock is 1 (PAL) or 2 (NTSC).
+  // Voice v starts at 7v: freq lo, freq hi, pulse lo, pulse hi (low nibble), control, AD, SR. Filter: $15-$18.
+  function viewModel(regs, sid, clock) {
+    const base = (sid | 0) * 32, r = (i) => regs[base + i] | 0;
+    const clockHz = CLOCK_HZ[clock] || CLOCK_HZ[1];
+    const voices = [0, 1, 2].map((v) => {
+      const o = 7 * v, freq = r(o) | (r(o + 1) << 8), pw = r(o + 2) | ((r(o + 3) & 0x0f) << 8), ctl = r(o + 4);
+      const hz = freq * clockHz / 16777216;
+      return {
+        note: noteOf(hz), hz: hz.toFixed(1), freq: '$' + hex(freq, 4), pw: '$' + hex(pw, 3), pwPct: String(Math.round(pw * 100 / 4095)),
+        bits: BITS.filter((b) => ctl & b[1]).map((b) => b[0]), gate: !!(ctl & 1),
+        adsr: [r(o + 5) >> 4, r(o + 5) & 15, r(o + 6) >> 4, r(o + 6) & 15].map((n) => hex(n, 1)).join(' ')
+      };
+    });
+    const cutoff = (r(0x15) & 7) | (r(0x16) << 3), resFilt = r(0x17), modeVol = r(0x18);
+    return {
+      voices,
+      filter: {
+        cutoff: '$' + hex(cutoff, 3), res: hex(resFilt >> 4, 1), route: [1, 2, 4, 8].map((m) => !!(resFilt & m)),
+        modes: MODES.filter((m) => m[0] !== 'v3off' && (modeVol & m[1])).map((m) => m[0]), v3off: !!(modeVol & 0x80)
+      },
+      volume: hex(modeVol & 15, 1)
+    };
+  }
+
+  // The first rising zero crossing in the first half of the buffer, so the trace stands still.
+  function trigger(buf) {
+    const half = buf.length >> 1;
+    for (let i = 1; i < half; i++) if (buf[i - 1] < 0 && buf[i] >= 0) return i;
+    return 0;
+  }
+
+  function template(tr, esc, fmt) {
+    let sids = '';
+    for (let n = 0; n < 3; n++) {
+      sids += '<button type="button" class="ss-sd-ins-btn" data-sd-reg-sid="' + n + '" aria-pressed="' + (n === 0) + '">' + esc(fmt('sd_reg_sid', { n: n + 1 })) + '</button>';
+    }
+    const dd = (name, key) => '<dt>' + esc(tr(key)) + '</dt><dd data-sd-reg-v="' + name + '">-</dd>';
+    const bits = BITS.map((b) => '<span class="ss-sd-regs-bit" data-sd-reg-bit="' + b[0] + '">' + esc(tr(b[2])) + '</span>').join('');
+    let cards = '';
+    for (let v = 0; v < 3; v++) {
+      cards += '<section class="ss-sd-regs-card" data-sd-reg-voice="' + v + '">'
+        + '<h4><span class="ss-sd-regs-led" data-sd-reg-gate aria-hidden="true"></span>' + esc(fmt('sd_reg_voice', { n: v + 1 })) + '</h4><dl>'
+        + dd('note', 'sd_reg_note') + dd('freq', 'sd_reg_freq') + dd('pw', 'sd_reg_pw')
+        + '<dt>' + esc(tr('sd_reg_wave')) + '</dt><dd class="ss-sd-regs-bits">' + bits + '</dd>'
+        + dd('adsr', 'sd_reg_adsr') + '</dl></section>';
+    }
+    const modes = MODES.map((m) => '<span class="ss-sd-regs-bit" data-sd-reg-mode="' + m[0] + '">' + esc(tr(m[2])) + '</span>').join('');
+    const route = ['1', '2', '3', tr('sd_reg_ext')].map((label, i) => '<span class="ss-sd-regs-bit" data-sd-reg-route="' + i + '">' + esc(label) + '</span>').join('');
+    cards += '<section class="ss-sd-regs-card is-filter" data-sd-reg-filter><h4>' + esc(tr('sd_reg_filter')) + '</h4><dl>'
+      + dd('cutoff', 'sd_reg_cutoff') + dd('res', 'sd_reg_res')
+      + '<dt>' + esc(tr('sd_reg_mode')) + '</dt><dd class="ss-sd-regs-bits">' + modes + '</dd>'
+      + '<dt>' + esc(tr('sd_reg_route')) + '</dt><dd class="ss-sd-regs-bits">' + route + '</dd>'
+      + dd('volume', 'sd_reg_volume') + '</dl></section>';
+    return '<div class="ss-sd-regs-sids" role="group" aria-label="' + esc(tr('sd_reg_sids')) + '" data-sd-reg-sids hidden>' + sids + '</div>'
+      + '<div class="ss-sd-regs-grid">' + cards + '</div>'
+      + '<div class="ss-sd-regs-scopebox"><canvas class="ss-sd-regs-scope" data-sd-scope role="img" aria-label="' + esc(tr('sd_reg_scope')) + '"></canvas>'
+      + '<span class="ss-sd-regs-idle" data-sd-reg-idle>' + esc(tr('sd_reg_idle')) + '</span></div>';
+  }
+
+  // create(container, {tr, esc, analyser}) -> {update, setSid, setSidCount, setAnalyser, refresh, dispose}.
+  // analyser may be an AnalyserNode or a function returning one (or null).
+  function create(container, opts) {
+    const o = opts || {};
+    const tr = typeof o.tr === 'function' ? o.tr : (k) => k;
+    const esc = typeof o.esc === 'function' ? o.esc : escHtml;
+    const fmt = (key, vars) => String(tr(key)).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
+    const life = new AbortController();
+    const texts = new Map();
+    let source = o.analyser || null, regs = null, clock = 1, sid = 0, sidCount = 1;
+    let dirty = false, raf = 0, lastActive = 0, disposed = false, scopeBuf = null, scopeColor = '', ro = null;
+
+    const el = document.createElement('div');
+    el.className = 'ss-sd-regs';
+    el.setAttribute('data-sd-regs', '');
+    el.innerHTML = template(tr, esc, fmt);
+    container.appendChild(el);
+    const q = (sel) => el.querySelector(sel);
+    const scope = q('[data-sd-scope]'), idle = q('[data-sd-reg-idle]'), sidBox = q('[data-sd-reg-sids]');
+    const cards = [0, 1, 2].map((v) => {
+      const card = q('[data-sd-reg-voice="' + v + '"]'), bits = {};
+      for (const b of BITS) bits[b[0]] = card.querySelector('[data-sd-reg-bit="' + b[0] + '"]');
+      const val = (name) => card.querySelector('[data-sd-reg-v="' + name + '"]');
+      return { gate: card.querySelector('[data-sd-reg-gate]'), note: val('note'), freq: val('freq'), pw: val('pw'), adsr: val('adsr'), bits };
+    });
+    const filter = { cutoff: q('[data-sd-reg-v="cutoff"]'), res: q('[data-sd-reg-v="res"]'), volume: q('[data-sd-reg-v="volume"]'), modes: {}, route: [] };
+    for (const m of MODES) filter.modes[m[0]] = q('[data-sd-reg-mode="' + m[0] + '"]');
+    for (let i = 0; i < 4; i++) filter.route.push(q('[data-sd-reg-route="' + i + '"]'));
+    const put = (node, text) => { if (node && texts.get(node) !== text) { texts.set(node, text); node.textContent = text; } };
+    const lit = (node, on) => { if (node) node.classList.toggle('is-on', !!on); };
+
+    function paint() {
+      dirty = false;
+      if (!regs) return;
+      const m = viewModel(regs, sid, clock);
+      m.voices.forEach((vm, v) => {
+        const c = cards[v];
+        put(c.note, vm.note || '-');
+        put(c.freq, fmt('sd_reg_freq_value', { freq: vm.freq, hz: vm.hz }));
+        put(c.pw, fmt('sd_reg_pw_value', { pw: vm.pw, pct: vm.pwPct }));
+        put(c.adsr, vm.adsr);
+        lit(c.gate, vm.gate);
+        for (const b of BITS) lit(c.bits[b[0]], vm.bits.indexOf(b[0]) >= 0);
+      });
+      put(filter.cutoff, m.filter.cutoff);
+      put(filter.res, m.filter.res);
+      put(filter.volume, m.volume);
+      for (const mo of MODES) lit(filter.modes[mo[0]], mo[0] === 'v3off' ? m.filter.v3off : m.filter.modes.indexOf(mo[0]) >= 0);
+      m.filter.route.forEach((on, i) => lit(filter.route[i], on));
+    }
+
+    function analyserNode() {
+      try { return typeof source === 'function' ? source() : source; } catch (_) { return null; }
+    }
+    function drawScope(now) {
+      const w = Math.max(1, scope.clientWidth), h = Math.max(1, scope.clientHeight), dpr = root.devicePixelRatio || 1;
+      if (scope.width !== Math.round(w * dpr) || scope.height !== Math.round(h * dpr)) { scope.width = Math.round(w * dpr); scope.height = Math.round(h * dpr); }
+      const g = scope.getContext('2d');
+      if (!g) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      if (!scopeColor) scopeColor = root.getComputedStyle(scope).color || '#86f3df';
+      g.globalAlpha = 0.35;
+      g.fillStyle = scopeColor;
+      g.fillRect(0, Math.floor(h / 2), w, 1);
+      g.globalAlpha = 1;
+      const an = analyserNode();
+      if (!an || typeof an.getFloatTimeDomainData !== 'function') return;
+      const n = an.fftSize || 2048;
+      if (!scopeBuf || scopeBuf.length !== n) scopeBuf = new Float32Array(n);
+      an.getFloatTimeDomainData(scopeBuf);
+      const start = trigger(scopeBuf), span = Math.min(n - start, n >> 1);
+      let peak = 0;
+      g.strokeStyle = scopeColor;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      for (let x = 0; x < w; x++) {
+        const s = scopeBuf[start + Math.floor((x / w) * span)] || 0;
+        if (Math.abs(s) > peak) peak = Math.abs(s);
+        const y = h / 2 - s * (h / 2) * 0.9;
+        if (x) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.stroke();
+      if (peak > PEAK_LEVEL) lastActive = now;
+    }
+    function visible() { return el.isConnected && !el.closest('[hidden]'); }
+    // One animation frame paints the values and the scope. The loop runs while snapshots or sound arrive
+    // and stops when the view is hidden; update() and refresh() restart it.
+    function tick() {
+      raf = 0;
+      if (disposed || !visible()) return;
+      const now = root.performance.now();
+      if (dirty) paint();
+      drawScope(now);
+      if (now - lastActive < IDLE_MS) raf = root.requestAnimationFrame(tick);
+    }
+    function kick() { if (!raf && !disposed) raf = root.requestAnimationFrame(tick); }
+
+    function update(r, c) {
+      if (disposed || !r || r.length < 32) return;
+      regs = new Uint8Array(96);
+      for (let i = 0; i < 96 && i < r.length; i++) regs[i] = r[i];
+      clock = c === 2 ? 2 : 1;
+      dirty = true;
+      lastActive = root.performance.now();
+      idle.hidden = true;
+      kick();
+    }
+    function setSid(n) {
+      sid = Math.max(0, Math.min(sidCount - 1, Number(n) | 0));
+      for (const b of el.querySelectorAll('[data-sd-reg-sid]')) b.setAttribute('aria-pressed', String(Number(b.dataset.sdRegSid) === sid));
+      dirty = !!regs;
+      kick();
+    }
+    function setSidCount(n) {
+      sidCount = Math.max(1, Math.min(3, (Number(n) | 0) || 1));
+      sidBox.hidden = sidCount < 2;
+      for (const b of el.querySelectorAll('[data-sd-reg-sid]')) b.hidden = Number(b.dataset.sdRegSid) >= sidCount;
+      if (sid >= sidCount) setSid(0);
+    }
+    function refresh() { dirty = !!regs; kick(); }
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (raf) root.cancelAnimationFrame(raf);
+      raf = 0;
+      life.abort();
+      if (ro) ro.disconnect();
+      el.remove();
+    }
+
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-sd-reg-sid]');
+      if (b && !b.hidden) setSid(Number(b.dataset.sdRegSid));
+    }, { signal: life.signal });
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(() => kick());
+      ro.observe(scope);
+    }
+    kick();
+    return { update, setSid, setSidCount, setAnalyser(a) { source = a || null; kick(); }, refresh, dispose };
+  }
+
+  // The editor's "regs" drawer tab: order 20 (plan 0 3g). The panel calls this hook once.
+  function editorTab(v) {
+    let inst = null, last = null, disposed = false;
+    const offs = [];
+    const analyser = () => { const live = v.live ? v.live('editor') : null; return live && live.analyser ? live.analyser : null; };
+    v.drawer.addTab({
+      id: 'regs', label: v.tr('sd_reg_tab'), order: 20,
+      render(container) {
+        if (inst) inst.dispose();
+        inst = api.create(container, { tr: v.tr, esc: v.esc, analyser });
+        inst.setSidCount(1);
+        if (last) inst.update(last.regs, last.clock);
+      },
+      onShow() { if (inst && typeof inst.refresh === 'function') inst.refresh(); }
+    });
+    const off = v.on('snapshot', (snap, owner) => {
+      if (owner !== 'editor' || !snap || !snap.regs) return;
+      last = { regs: snap.regs, clock: snap.clock };
+      if (inst) inst.update(snap.regs, snap.clock);
+    });
+    if (typeof off === 'function') offs.push(off);
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const f of offs.splice(0)) { try { f(); } catch (_) { /* already removed */ } }
+      if (inst) inst.dispose();
+      inst = null;
+    }
+    if (v.signal) v.signal.addEventListener('abort', dispose, { once: true });
+    return { dispose };
+  }
+
+  const api = { create, editorTab, helpers: { noteOf, viewModel, trigger } };
+  root.SynthStudioSidRegs = api;
+})(typeof window !== 'undefined' ? window : globalThis);
 
 ;
 /* ui/js/desktop/apps/synth-studio-sid-keys.js */
@@ -1115,8 +1380,864 @@
 ;
 /* ui/js/desktop/apps/synth-studio-sid-instruments.js */
 // SPDX-License-Identifier: MIT
-// placeholder, replaced by plan 3
-(function () {})();
+// SID Studio, plan 3: instrument list and inspector (spec 5.5), the "tables" drawer tab (spec 5.6) and the
+// "commands" drawer tab (spec 5.9). GoatTracker 2.77 is the reference:
+// - ginstr.c: instrument editor;
+// - gtable.c: table editor, exectable, gettablelen;
+// - gplay.c: how the player reads the tables;
+// - gsong.c: .ins files;
+// - readme.txt sections 2.3.4, 2.3.5 and 3.2-3.4.
+// Song data and ops come from the model (plan 0 3e). Every edit is one v.apply, so one undo step. The panel
+// calls create(v, sideContainer) when this global exists (plan 0 3g).
+(function (root) {
+  'use strict';
+
+  const TABLES = ['wave', 'pulse', 'filter', 'speed'];   // INSTR.ptr[WTBL..STBL] (gcommon.h)
+  const TABLE_KEYS = ['sd_tbl_wave', 'sd_tbl_pulse', 'sd_tbl_filter', 'sd_tbl_speed'];
+  const FIELDS = ['ad', 'sr', 'wave', 'pulse', 'filter', 'speed', 'vibDelay', 'gateTimer', 'firstWave'];   // INSTR byte order
+  const FIELD_KEYS = {
+    ad: 'sd_ins_ad', sr: 'sd_ins_sr', wave: 'sd_ins_wave', pulse: 'sd_ins_pulse', filter: 'sd_ins_filter',
+    speed: 'sd_ins_speed', vibDelay: 'sd_ins_vibdelay', gateTimer: 'sd_ins_gatetimer', firstWave: 'sd_ins_firstwave'
+  };
+  const WAVE_BITS = [[0x80, 'sd_reg_noise'], [0x40, 'sd_reg_pulse'], [0x20, 'sd_reg_saw'], [0x10, 'sd_reg_tri'],
+    [0x08, 'sd_reg_test'], [0x04, 'sd_reg_ring'], [0x02, 'sd_reg_sync'], [0x01, 'sd_reg_gate']];
+  const TABLE_LEN = 255;          // MAX_TABLELEN (gcommon.h)
+  const TEST_KEY = 'ins:test';
+  const TEST_NOTE = 0x90;         // C-4 (0x60 = C-0); GoatTracker plays FIRSTNOTE + octave*12 (ginstr.c:133)
+  // SID data sheet envelope times in ms, per nibble value.
+  const ATTACK_MS = [2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
+  const DECAY_MS = [6, 24, 48, 72, 114, 168, 204, 240, 300, 750, 1500, 2400, 3000, 9000, 15000, 24000];
+  const FORMAT_CODES = new Set(['unsupported_format', 'truncated', 'bad_value']);
+  const GOTO_GLYPH = String.fromCodePoint(0x2192);
+
+  const hex2 = (n) => ((n | 0) & 0xff).toString(16).toUpperCase().padStart(2, '0');
+  const baseName = (name) => String(name || '').replace(/^.*[\\/]/, '');
+  const curSlot = (v) => { const n = Number(v.selection.get().instrument) | 0; return n >= 1 && n <= 63 ? n : 1; };
+  // selection.on passes the changed keys; accept an array, a Set or an object. A missing value means "all".
+  function changedHas(changed, key) {
+    if (!changed) return true;
+    if (typeof changed.has === 'function') return changed.has(key);
+    if (Array.isArray(changed)) return changed.indexOf(key) >= 0;
+    return Object.prototype.hasOwnProperty.call(changed, key);
+  }
+
+  // ---- pure helpers ---------------------------------------------------------------------------------
+  // "0F", "$a0" or " 7 " gives a number; anything outside 00..FF gives null.
+  function parseHex(text) {
+    const s = String(text == null ? '' : text).trim().replace(/^\$/, '');
+    return /^[0-9a-f]{1,2}$/i.test(s) ? parseInt(s, 16) : null;
+  }
+  // Instrument names are Latin-1, at most 15 characters (MAX_INSTRNAMELEN 16 with the NUL; ginstr.c:175).
+  function latinName(text) {
+    return Array.from(String(text == null ? '' : text)).map((ch) => {
+      const c = ch.codePointAt(0);
+      return c >= 0x20 && c <= 0xff && c !== 0x7f ? ch : '?';
+    }).join('').slice(0, 15);
+  }
+  // "$41 Pulse+Gate": waveform bit names as in readme 3.4.1.
+  function waveLabel(w, tr) {
+    const names = WAVE_BITS.filter((b) => w & b[0]).map((b) => tr(b[1]));
+    return '$' + hex2(w) + (names.length ? ' ' + names.join('+') : '');
+  }
+  // readme 3.3 "1stFrame Wave"; gplay.c:356-364 (00 leaves wave and gate, FE/FF set only the gate).
+  function fwText(fw, tr, fmt) {
+    if (fw === 0x00) return tr('sd_ins_fw_00');
+    if (fw === 0xfe) return tr('sd_ins_fw_fe');
+    if (fw === 0xff) return tr('sd_ins_fw_ff');
+    return fmt('sd_ins_fw_wave', { bits: waveLabel(fw, tr) });
+  }
+  function adsrTimes(ad, sr) {
+    return { attack: ATTACK_MS[(ad >> 4) & 15], decay: DECAY_MS[ad & 15], sustain: (sr >> 4) & 15, release: DECAY_MS[sr & 15] };
+  }
+  // Preview polyline [[ms, level 0..1]]: attack to 1, decay to the sustain level, a hold, then release to 0.
+  function adsrPoints(ad, sr) {
+    const t = adsrTimes(ad, sr), s = t.sustain / 15;
+    const a = t.attack, d = a + Math.round(t.decay * (1 - s)), rel = Math.round(t.release * s);
+    const hold = Math.max(100, Math.round((d + rel) * 0.25));
+    return [[0, 0], [a, 1], [d, s], [d + hold, s], [d + hold + rel, 0]];
+  }
+  function formatTime(ms, fmt) {
+    if (ms < 1000) return fmt('sd_ins_ms', { n: ms });
+    return fmt('sd_ins_s', { n: String(Math.round(ms / 100) / 10) });
+  }
+  // readme 3.3: the HR/gate timer "can be at most tempo-1"; gplay.c:333-335 stops the song when
+  // (gatetimer & 0x3f) > tick, and the tick reloads to tempo-1. Funktempo (tempo below 3) is not checked here.
+  function gateTooHigh(gateTimer, tempo) {
+    const t = (Number(tempo) | 0) & 0x7f;
+    if (t < 3) return false;
+    return (gateTimer & 0x3f) >= t;
+  }
+  // ginstr.c:205: a gate timer whose low 6 bits are 0 becomes 1; the flags $80 and $40 stay.
+  function fixGateTimer(v) { return (v & 0x3f) ? v & 0xff : (v | 1) & 0xff; }
+  // gsong.c savesong counts a slot as used when ad|sr|wave|pulse|filter|speed|vibDelay is non-zero; a name also counts here.
+  function isUsed(ins) { return !!(ins && ((ins.ad | ins.sr | ins.wave | ins.pulse | ins.filter | ins.speed | ins.vibDelay) || ins.name)); }
+  // gtable.c gettablelen() (line 760): the last row with left|right non-zero, plus 1.
+  function tableLen(tables, t) {
+    const L = tables[t].left, R = tables[t].right;
+    for (let i = TABLE_LEN - 1; i >= 0; i--) if (L[i] | R[i]) return i + 1;
+    return 0;
+  }
+  // Port of gtable.c exectable() (lines 1008-1045). ptr is 1-based; rows are 0-based indices.
+  // error 'jump': the pointer itself is on an FF row (gplay.c:369-395 stops the song there).
+  // error 'overflow': the program runs past row FF without a jump.
+  function walkTable(tables, t, ptr) {
+    const rows = [];
+    if (!ptr) return { rows, error: null };
+    const L = tables[t].left, R = tables[t].right;
+    if (t !== 3 && ptr <= TABLE_LEN && L[ptr - 1] === 0xff) return { rows, error: 'jump' };
+    const seen = new Set();
+    let p = ptr;
+    for (;;) {
+      if (!p) break;
+      if (t !== 3 && p > TABLE_LEN) return { rows, error: 'overflow' };
+      if (seen.has(p)) break;
+      seen.add(p);
+      rows.push(p - 1);
+      if (t === 3) break;
+      p = L[p - 1] === 0xff ? R[p - 1] : p + 1;
+    }
+    return { rows, error: null };
+  }
+  function instrumentWarnings(song, slot, tempo) {
+    const ins = song.instruments[slot], out = [];
+    for (let t = 0; t < 3; t++) {
+      const ptr = ins[TABLES[t]] | 0;
+      if (!ptr) continue;
+      const w = walkTable(song.tables, t, ptr);
+      if (w.error === 'jump') out.push({ key: 'sd_ins_warn_jump', table: t });
+      else if (w.error === 'overflow') out.push({ key: 'sd_ins_warn_overflow', table: t });
+    }
+    if (gateTooHigh(ins.gateTimer, tempo)) out.push({ key: 'sd_ins_warn_gate', gate: hex2(ins.gateTimer & 0x3f), tempo: hex2(tempo & 0x7f) });
+    return out;
+  }
+
+  // ---- .ins files -----------------------------------------------------------------------------------
+  // GoatTracker loadinstrument() (gsong.c:848-1228) runs as the model op importInstrument (plan 0 3e).
+  async function loadIns(v, slot) {
+    if (!v.editor() || v.readonly() || v.blocked()) return false;
+    let list;
+    try { list = await v.files.pickOpen({ multiple: false, extensions: ['ins'], filterLabel: v.tr('sd_ins_filter_label') }); }
+    catch (_) { v.notice(v.tr('sd_ins_err_open')); return false; }
+    const f = list && list[0];
+    if (!f) return false;
+    const file = baseName(f.name);
+    const bytes = ArrayBuffer.isView(f.bytes) ? f.bytes : new Uint8Array(f.bytes || 0);
+    try { v.model.parseInstrument(bytes); }
+    catch (err) { v.notice(FORMAT_CODES.has(err && err.code) ? v.fmt('sd_ins_err_format', { file }) : v.fmt('sd_ins_err_load', { file })); return false; }
+    let ok = false;
+    try { ok = v.apply({ type: 'importInstrument', slot, bytes }); }
+    catch (_err) { v.notice(v.fmt('sd_ins_err_load', { file })); return false; }
+    // A false return was already reported by the panel (plan 2b apply → report, e.g. sd_err_table_full).
+    if (ok) v.notice(v.fmt('sd_ins_loaded', { file, n: hex2(slot) }));
+    return !!ok;
+  }
+  // GoatTracker saveinstrument() (gsong.c:127-175) is the model's serializeInstrument (GTI5).
+  async function saveIns(v, slot) {
+    const ed = v.editor();
+    if (!ed) return false;
+    const ins = ed.song.instruments[slot];
+    const base = String(ins.name || '').replace(/[^\w.-]+/g, '_').replace(/^_+|_+$/g, '') || 'instrument-' + hex2(slot);
+    let bytes;
+    try { bytes = v.model.serializeInstrument(ed.song, slot); } catch (_) { v.notice(v.tr('sd_ins_err_save')); return false; }
+    try {
+      const target = await v.files.pickSave({ defaultName: base + '.ins', extension: 'ins' });
+      if (!target) return false;
+      await v.files.write(target, bytes);
+      v.notice(v.fmt('sd_ins_saved', { file: baseName(target) }));
+      return true;
+    } catch (_) {
+      v.notice(v.tr('sd_ins_err_save'));
+      return false;
+    }
+  }
+
+  // ---- instrument list and inspector (spec 5.5) -----------------------------------------------------
+  function createSide(v, side, hub) {
+    if (!side || typeof document === 'undefined') return null;
+    const { tr, esc, fmt } = v;
+    const offs = [];
+    const keep = (off) => { if (typeof off === 'function') offs.push(off); };
+    const life = new AbortController();
+    const ls = { signal: life.signal };
+    let listSig = '', warnHtml = '', testing = false, disposed = false, ro = null;
+
+    function template() {
+      let list = '';
+      for (let n = 1; n <= 63; n++) {
+        list += '<li><button type="button" class="ss-sd-ins-item" data-sd-instr="' + n + '" aria-pressed="false">'
+          + '<span class="ss-sd-ins-num">' + hex2(n) + '</span><span class="ss-sd-ins-name"></span></button></li>';
+      }
+      const hexField = (name) => '<div class="ss-sd-ins-f"><span>' + esc(tr(FIELD_KEYS[name])) + '</span>'
+        + '<input type="text" class="ss-sd-hex" maxlength="3" spellcheck="false" autocomplete="off" aria-label="' + esc(tr(FIELD_KEYS[name]))
+        + '" title="' + esc(tr('sd_ins_hex_hint')) + '" data-sd-ins-field="' + name + '">'
+        + (TABLES.indexOf(name) >= 0
+          ? '<button type="button" class="ss-sd-ins-goto" data-sd-ins-goto="' + name + '" title="' + esc(tr('sd_ins_goto')) + '" aria-label="' + esc(tr('sd_ins_goto')) + '">' + GOTO_GLYPH + '</button>'
+          : '<span></span>')
+        + '</div>';
+      return '<div class="ss-sd-ins-head"><strong>' + esc(tr('sd_ins_title')) + '</strong>'
+        + '<button type="button" class="ss-sd-ins-btn" data-sd-action="ins-load">' + esc(tr('sd_ins_load')) + '</button>'
+        + '<button type="button" class="ss-sd-ins-btn" data-sd-action="ins-save">' + esc(tr('sd_ins_save')) + '</button></div>'
+        + '<ol class="ss-sd-ins-list" aria-label="' + esc(tr('sd_ins_list')) + '">' + list + '</ol>'
+        + '<div class="ss-sd-ins-form" data-sd-ins-form>'
+        + '<p class="ss-sd-ins-empty" data-sd-ins-empty hidden>' + esc(tr('sd_ins_none')) + '</p>'
+        + '<div class="ss-sd-ins-title"><strong data-sd-ins-title></strong>'
+        + '<button type="button" class="ss-sd-ins-btn" data-sd-ins-test>' + esc(tr('sd_ins_test')) + '</button></div>'
+        + '<div class="ss-sd-ins-f is-name"><span>' + esc(tr('sd_ins_name')) + '</span>'
+        + '<input type="text" maxlength="15" spellcheck="false" autocomplete="off" aria-label="' + esc(tr('sd_ins_name')) + '" data-sd-ins-field="name"></div>'
+        + '<div class="ss-sd-ins-grid">' + FIELDS.map(hexField).join('') + '</div>'
+        + '<div class="ss-sd-ins-flags">'
+        + '<label><input type="checkbox" data-sd-ins-flag="hr"> ' + esc(tr('sd_ins_no_hr')) + '</label>'
+        + '<label><input type="checkbox" data-sd-ins-flag="gate"> ' + esc(tr('sd_ins_no_gateoff')) + '</label></div>'
+        + '<p class="ss-sd-ins-note" data-sd-ins-fw></p>'
+        + '<canvas class="ss-sd-adsr" data-sd-adsr role="img" aria-label="' + esc(tr('sd_ins_adsr')) + '"></canvas>'
+        + '<p class="ss-sd-ins-note" data-sd-adsr-times></p>'
+        + '<ul class="ss-sd-ins-warn" data-sd-ins-warn></ul>'
+        + '</div>';
+    }
+
+    const box = document.createElement('div');
+    box.className = 'ss-sd-ins';
+    box.setAttribute('data-sd-ins', '');
+    box.innerHTML = template();
+    side.appendChild(box);
+    const q = (sel) => box.querySelector(sel);
+    const field = (name) => q('[data-sd-ins-field="' + name + '"]');
+    const items = Array.from(box.querySelectorAll('[data-sd-instr]'));
+    const adsr = q('[data-sd-adsr]'), testBtn = q('[data-sd-ins-test]');
+    const song = () => { const ed = v.editor(); return ed ? ed.song : null; };
+    const slot = () => curSlot(v);
+    const current = () => { const s = song(); return s ? s.instruments[slot()] : null; };
+    const canEdit = () => !!song() && !v.readonly() && !v.blocked();
+
+    function refresh() {
+      if (disposed) return;
+      const s = song(), n = slot();
+      const sig = (s ? s.instruments.map((ins, i) => (i ? (isUsed(ins) ? '1' : '0') + ins.name : '')).join('|') : 'none') + '#' + n;
+      if (sig !== listSig) {
+        listSig = sig;
+        items.forEach((b, i) => {
+          const ins = s ? s.instruments[i + 1] : null;
+          b.querySelector('.ss-sd-ins-name').textContent = ins ? ins.name : '';
+          b.classList.toggle('is-empty', !isUsed(ins));
+          b.setAttribute('aria-pressed', String(i + 1 === n));
+          b.disabled = !s;
+        });
+      }
+      paintForm(s, n);
+    }
+    function paintForm(s, n) {
+      const ins = s ? s.instruments[n] : null, editable = canEdit();
+      const tempo = s ? v.model.startTempo(s, Number(v.selection.get().subtune) | 0) : 6;
+      q('[data-sd-ins-empty]').hidden = !!s;
+      q('[data-sd-ins-title]').textContent = fmt('sd_ins_slot', { n: hex2(n) });
+      for (const f of FIELDS) {
+        const el = field(f), text = ins ? hex2(ins[f]) : '';
+        el.disabled = !editable;
+        if (el !== document.activeElement && el.value !== text) el.value = text;
+      }
+      const nameEl = field('name'), name = ins ? ins.name : '';
+      nameEl.disabled = !editable;
+      if (nameEl !== document.activeElement && nameEl.value !== name) nameEl.value = name;
+      const gt = ins ? ins.gateTimer : 0, hr = q('[data-sd-ins-flag="hr"]'), gate = q('[data-sd-ins-flag="gate"]');
+      hr.checked = !!(gt & 0x80);
+      gate.checked = !!(gt & 0x40);
+      hr.disabled = !editable;
+      gate.disabled = !editable;
+      for (const b of box.querySelectorAll('[data-sd-ins-goto]')) b.disabled = !s;
+      testBtn.disabled = !s || v.blocked();
+      q('[data-sd-action="ins-load"]').disabled = !editable;
+      q('[data-sd-action="ins-save"]').disabled = !s;
+      q('[data-sd-ins-fw]').textContent = ins ? fwText(ins.firstWave, tr, fmt) : '';
+      const t = ins ? adsrTimes(ins.ad, ins.sr) : null;
+      q('[data-sd-adsr-times]').textContent = t
+        ? fmt('sd_ins_adsr_times', { a: formatTime(t.attack, fmt), d: formatTime(t.decay, fmt), s: t.sustain, r: formatTime(t.release, fmt) }) : '';
+      const warns = s && ins ? instrumentWarnings(s, n, tempo) : [];
+      const html = warns.map((w) => '<li>' + esc(w.key === 'sd_ins_warn_gate'
+        ? fmt(w.key, { gate: w.gate, tempo: w.tempo })
+        : fmt(w.key, { table: tr(TABLE_KEYS[w.table]) })) + '</li>').join('');
+      if (html !== warnHtml) { warnHtml = html; q('[data-sd-ins-warn]').innerHTML = html; }
+      drawAdsr(ins);
+    }
+    function drawAdsr(ins) {
+      const w = Math.max(1, adsr.clientWidth), h = Math.max(1, adsr.clientHeight), dpr = root.devicePixelRatio || 1;
+      if (adsr.width !== Math.round(w * dpr) || adsr.height !== Math.round(h * dpr)) { adsr.width = Math.round(w * dpr); adsr.height = Math.round(h * dpr); }
+      const g = adsr.getContext('2d');
+      if (!g) return;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, w, h);
+      if (!ins) return;
+      const pts = adsrPoints(ins.ad, ins.sr), total = Math.max(1, pts[pts.length - 1][0]);
+      const color = root.getComputedStyle(adsr).color || '#86f3df';
+      const pad = 4, x = (ms) => pad + (ms / total) * (w - 2 * pad), y = (lv) => h - pad - lv * (h - 2 * pad);
+      g.strokeStyle = color;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      pts.forEach((p, i) => { if (i) g.lineTo(x(p[0]), y(p[1])); else g.moveTo(x(p[0]), y(p[1])); });
+      g.stroke();
+      g.lineTo(x(total), y(0));
+      g.lineTo(x(0), y(0));
+      g.globalAlpha = 0.15;
+      g.fillStyle = color;
+      g.fill();
+      g.globalAlpha = 0.5;
+      g.fillRect(Math.round(x(pts[3][0])), pad, 1, h - 2 * pad);   // gate off
+      g.globalAlpha = 1;
+    }
+
+    function applyFields(fields) {
+      let ok = false;
+      try { ok = v.apply(Object.assign({ type: 'instrument', slot: slot() }, fields)); }
+      catch (_) { v.notice(tr('sd_ins_err_edit')); }
+      refresh();
+      if (ok && hub.tablesChanged) hub.tablesChanged();
+      return ok;
+    }
+    function onChange(e) {
+      const el = e.target, s = song();
+      if (!s || !el || !el.dataset) return;
+      const ins = s.instruments[slot()];
+      if (el.dataset.sdInsFlag) {
+        if (!canEdit()) { refresh(); return; }
+        const gt = (ins.gateTimer & 0x3f) | (q('[data-sd-ins-flag="hr"]').checked ? 0x80 : 0) | (q('[data-sd-ins-flag="gate"]').checked ? 0x40 : 0);
+        applyFields({ gateTimer: fixGateTimer(gt) });
+        return;
+      }
+      const f = el.dataset.sdInsField;
+      if (!f) return;
+      if (!canEdit()) { refresh(); return; }
+      if (f === 'name') {
+        const name = latinName(el.value);
+        el.value = name;
+        if (name !== ins.name) applyFields({ name });
+        return;
+      }
+      const val = parseHex(el.value);
+      if (val === null) { v.notice(tr('sd_ins_hex_hint')); el.value = hex2(ins[f]); return; }
+      const next = f === 'gateTimer' ? fixGateTimer(val) : val;
+      el.value = hex2(next);
+      if (next !== ins[f]) applyFields({ [f]: next });
+    }
+    // ginstr.c:139-167: Enter on a pointer goes to its table row. A zero pointer goes to the first free row,
+    // and Shift also sets the pointer to that row.
+    function gotoTable(t, shift) {
+      const s = song();
+      if (!s || t < 0) return;
+      const ptr = s.instruments[slot()][TABLES[t]] | 0;
+      let index;
+      if (ptr) index = ptr - 1;
+      else {
+        index = Math.min(tableLen(s.tables, t), TABLE_LEN - 1);
+        if (shift && canEdit()) applyFields({ [TABLES[t]]: index + 1 });
+      }
+      v.selection.set({ table: t, tableIndex: index });
+      const btn = v.root ? v.root.querySelector('[data-sd-tab-btn="tables"]') : null;
+      if (btn && btn.getAttribute('aria-selected') !== 'true') btn.click();
+      if (hub.revealTable) hub.revealTable(true);
+    }
+    function onClick(e) {
+      const item = e.target.closest('[data-sd-instr]');
+      if (item) { if (!item.disabled) v.selection.set({ instrument: Number(item.dataset.sdInstr) }); return; }
+      const go = e.target.closest('[data-sd-ins-goto]');
+      if (go) { if (!go.disabled) gotoTable(TABLES.indexOf(go.dataset.sdInsGoto), e.shiftKey); return; }
+      const act = e.target.closest('[data-sd-action]');
+      if (!act || act.disabled) return;
+      if (act.dataset.sdAction === 'ins-load') {
+        loadIns(v, slot()).then((ok) => { if (ok) { refresh(); if (hub.tablesChanged) hub.tablesChanged(); } }).catch((err) => console.error(err));
+      } else if (act.dataset.sdAction === 'ins-save') {
+        saveIns(v, slot()).catch((err) => console.error(err));
+      }
+    }
+    // Test note: held while the button is pressed; it plays on the voice last used in the pattern
+    // editor (readme 2.3.4), with the editor engine (owner 'editor', plan 0 3g).
+    async function startTest() {
+      if (!song() || testing || v.blocked()) return;
+      testing = true;
+      testBtn.classList.add('is-on');
+      try {
+        v.beforePlay();
+        const live = v.live('editor') || await v.ensureLive('goat', { owner: 'editor' });
+        if (!testing || disposed) return;
+        live.noteOn(TEST_KEY, (Number(v.selection.get().voice) | 0) % 3, TEST_NOTE, slot());
+      } catch (_) {
+        testing = false;
+        testBtn.classList.remove('is-on');
+        v.notice(tr('sd_ins_test_failed'));
+      }
+    }
+    function stopTest() {
+      if (!testing) return;
+      testing = false;
+      testBtn.classList.remove('is-on');
+      try { const live = v.live('editor'); if (live) live.noteOff(TEST_KEY); } catch (_) { /* engine gone */ }
+    }
+    function dispose() {
+      if (disposed) return;
+      stopTest();
+      disposed = true;
+      life.abort();
+      for (const off of offs.splice(0)) { try { off(); } catch (_) { /* already removed */ } }
+      if (ro) ro.disconnect();
+      if (hub.instrumentsChanged === refresh) hub.instrumentsChanged = null;
+      box.remove();
+    }
+
+    box.addEventListener('click', onClick, ls);
+    box.addEventListener('change', onChange, ls);
+    testBtn.addEventListener('pointerdown', (e) => { if (e.button === 0) startTest(); }, ls);
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) testBtn.addEventListener(ev, stopTest, ls);
+    testBtn.addEventListener('keydown', (e) => {
+      if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); e.stopPropagation(); startTest(); }
+    }, ls);
+    testBtn.addEventListener('keyup', (e) => {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); stopTest(); }
+    }, ls);
+    if (typeof ResizeObserver === 'function') {
+      ro = new ResizeObserver(() => drawAdsr(current()));
+      ro.observe(adsr);
+    }
+    keep(v.selection.on((sel, changed) => { if (changedHas(changed, 'instrument') || changedHas(changed, 'subtune')) refresh(); }));
+    keep(v.on('song', () => refresh()));
+    keep(v.on('view', () => stopTest()));
+    hub.instrumentsChanged = refresh;
+    refresh();
+    return { dispose };
+  }
+
+  // ---- tables tab (spec 5.6) and command reference tab (spec 5.9) -----------------------------------
+  const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End']);
+  const FLAG_GLYPH = { loop: String.fromCodePoint(0x21ba), jump: String.fromCodePoint(0x2192), stop: String.fromCodePoint(0x25a0) };
+  const PAGE_ROWS = 8;            // PGUPDNREPEAT (goattrk2.h:43)
+  const DOT = ' ' + String.fromCodePoint(0xb7) + ' ';
+  const TABLE_OPS = [['insert', 'sd_tbl_insert'], ['delete', 'sd_tbl_delete'], ['clear', 'sd_tbl_clear']];
+  const COMMAND_KEYS = ['sd_cmd_0', 'sd_cmd_1', 'sd_cmd_2', 'sd_cmd_3', 'sd_cmd_4', 'sd_cmd_5', 'sd_cmd_6', 'sd_cmd_7',
+    'sd_cmd_8', 'sd_cmd_9', 'sd_cmd_a', 'sd_cmd_b', 'sd_cmd_c', 'sd_cmd_d', 'sd_cmd_e', 'sd_cmd_f'];
+  const plus = (n) => (n >= 0 ? '+' : '') + n;
+  const sbyte = (b) => (b < 0x80 ? b : b - 0x100);
+
+  // FF rows (wave, pulse, filter): right = 1-based target, 00 = stop. A target at or before the row is a loop.
+  // readme 3.4: never jump onto another FF row.
+  function jumpRow(t, index, right, tables, ctx) {
+    if (!right) return { text: ctx.tr('sd_tbl_stop'), flag: 'stop', target: -1, warn: false };
+    const loop = right <= index + 1, warn = tables[t].left[right - 1] === 0xff;
+    let text = ctx.fmt(loop ? 'sd_tbl_loop' : 'sd_tbl_jump', { pos: hex2(right) });
+    if (warn) text += DOT + ctx.tr('sd_tbl_warn_jumpjump');
+    return { text, flag: loop ? 'loop' : 'jump', target: right - 1, warn };
+  }
+  // Wave table right side (readme 3.4.1; gplay.c:717-726): 00-5F up, 60-7F down (added and masked with
+  // 0x7F), 80 keeps the pitch, 81-DF are absolute notes C#0-B-7.
+  function notePart(right, ctx) {
+    if (right === 0x80) return ctx.tr('sd_tbl_n_keep');
+    if (right < 0x80) return ctx.fmt('sd_tbl_n_rel', { n: plus(right < 0x60 ? right : right - 0x80) });
+    return ctx.fmt('sd_tbl_n_abs', { note: ctx.noteName(0x60 + (right & 0x7f)) });
+  }
+  // One line per row: {text, flag: ''|'jump'|'loop'|'stop', target: row index or -1, warn}.
+  function describeRow(t, index, tables, ctx) {
+    const left = tables[t].left[index], right = tables[t].right[index];
+    const row = (text, warn) => ({ text, flag: '', target: -1, warn: !!warn });
+    if (t !== 3 && left === 0xff) return jumpRow(t, index, right, tables, ctx);
+    if (t === 0) {
+      // Wave table: readme 3.4.1; gplay.c:516-727.
+      if (left >= 0xf0) {
+        const cmd = (left & 0x0f).toString(16).toUpperCase();
+        if (left === 0xf0 || left === 0xf8 || left === 0xfe) return row(ctx.fmt('sd_tbl_w_badcmd', { cmd }), true);   // gplay.c:534-538
+        return row(ctx.fmt('sd_tbl_w_cmd', { cmd, param: hex2(right) }));   // a command row changes no note (gplay.c:714-715)
+      }
+      let first;
+      if (left === 0) first = ctx.tr('sd_tbl_w_keep');
+      else if (left < 0x10) first = ctx.fmt('sd_tbl_w_delay', { n: left });
+      else if (left < 0xe0) first = ctx.fmt('sd_tbl_w_wave', { bits: waveLabel(left, ctx.tr) });
+      else first = ctx.fmt('sd_tbl_w_silent', { bits: waveLabel(left & 0x0f, ctx.tr) });
+      return row(first + DOT + notePart(right, ctx));
+    }
+    if (t === 1) {
+      // Pulse table: readme 3.4.2; gplay.c:851-904. A left side of 00 never advances.
+      if (left >= 0x80) return row(ctx.fmt('sd_tbl_p_set', { value: '$' + (((left & 0x0f) << 8) | right).toString(16).toUpperCase().padStart(3, '0') }));
+      if (left === 0) return row(ctx.tr('sd_tbl_p_halt'), true);
+      return row(ctx.fmt('sd_tbl_p_mod', { time: left, speed: plus(sbyte(right)) }));
+    }
+    if (t === 2) {
+      // Filter table: readme 3.4.3; gplay.c:253-302 (type = left & 0x70, control = right).
+      if (left >= 0x80) {
+        const modes = [[0x10, 'sd_reg_lp'], [0x20, 'sd_reg_bp'], [0x40, 'sd_reg_hp']].filter((m) => left & m[0]).map((m) => ctx.tr(m[1]));
+        const voices = ['1', '2', '3', ctx.tr('sd_reg_ext')].filter((_, i) => right & (1 << i));
+        return row(ctx.fmt('sd_tbl_f_set', {
+          mode: modes.length ? modes.join('+') : ctx.tr('sd_tbl_f_nomode'),
+          res: (right >> 4).toString(16).toUpperCase(),
+          voices: voices.length ? voices.join('+') : '-'
+        }));
+      }
+      if (left === 0) return row(ctx.fmt('sd_tbl_f_cutoff', { value: '$' + hex2(right) }));
+      return row(ctx.fmt('sd_tbl_f_mod', { time: left, speed: plus(sbyte(right)) }));
+    }
+    // Speed table: readme 3.4.4. It is shared by vibrato, portamento and funktempo.
+    if (!left && !right) return row(ctx.tr('sd_tbl_s_empty'));
+    if (left & 0x80) return row(ctx.fmt('sd_tbl_s_ni', { vspeed: hex2(left & 0x7f), shift: right }));
+    return row(ctx.fmt('sd_tbl_s_desc', { vspeed: hex2(left), vdepth: hex2(right), porta: '$' + hex2(left) + hex2(right), fa: hex2(left), fb: hex2(right) }));
+  }
+  // gtable.c:510-530: columns 0-3 are left high, left low, right high and right low nibble.
+  function nibbleEdit(left, right, col, digit) {
+    const d = digit & 15;
+    if (col === 0) left = (left & 0x0f) | (d << 4);
+    else if (col === 1) left = (left & 0xf0) | d;
+    else if (col === 2) right = (right & 0x0f) | (d << 4);
+    else right = (right & 0xf0) | d;
+    return { left, right };
+  }
+  // gtable.c:99-147: left and right move by nibble and wrap into the neighbouring table; the other keys move rows.
+  function moveCursor(cur, key) {
+    let table = cur.table, index = cur.index, col = cur.col;
+    if (key === 'ArrowRight') { col++; if (col > 3) { col = 0; table = (table + 1) % 4; } }
+    else if (key === 'ArrowLeft') { col--; if (col < 0) { col = 3; table = (table + 3) % 4; } }
+    else if (key === 'ArrowUp') index--;
+    else if (key === 'ArrowDown') index++;
+    else if (key === 'PageUp') index -= PAGE_ROWS;
+    else if (key === 'PageDown') index += PAGE_ROWS;
+    else if (key === 'Home') index = 0;
+    else if (key === 'End') index = TABLE_LEN - 1;
+    return { table, index: Math.max(0, Math.min(TABLE_LEN - 1, index)), col };
+  }
+  // gtable.c:531-537: after a nibble, the next column; after the fourth, the next row.
+  function advance(cur) {
+    return cur.col < 3 ? { table: cur.table, index: cur.index, col: cur.col + 1 }
+      : { table: cur.table, index: Math.min(TABLE_LEN - 1, cur.index + 1), col: 0 };
+  }
+  // GoatState (plan 0 3a): per voice, wavePos and pulsePos; one filterPos. 1-based, 0 = inactive.
+  // Result: [wave, pulse, filter] Maps of row index -> label ("12" = voices 1 and 2, "F" = filter).
+  function playMarks(goat) {
+    const out = [new Map(), new Map(), new Map()];
+    if (!goat || !goat.voices) return out;
+    const add = (m, pos, label) => { if (pos >= 1 && pos <= TABLE_LEN) m.set(pos - 1, (m.get(pos - 1) || '') + label); };
+    goat.voices.forEach((vc, n) => {
+      if (!vc) return;
+      add(out[0], vc.wavePos | 0, String(n + 1));
+      add(out[1], vc.pulsePos | 0, String(n + 1));
+    });
+    add(out[2], goat.filterPos | 0, 'F');
+    return out;
+  }
+  function ensureVisible(scroller, row) {
+    const top = row.offsetTop, bottom = top + row.offsetHeight;
+    if (top < scroller.scrollTop) scroller.scrollTop = top;
+    else if (bottom > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = bottom - scroller.clientHeight;
+  }
+
+  function createTables(v, hub) {
+    const { tr, esc, fmt } = v;
+    const offs = [];
+    const keep = (off) => { if (typeof off === 'function') offs.push(off); };
+    const rowsOf = [[], [], [], []], tableEls = [], usedEls = [], descEls = [];
+    const last = [0, 1, 2, 3].map(() => ({ left: new Int16Array(TABLE_LEN), right: new Int16Array(TABLE_LEN) }));
+    let box = null, life = null, shown = false, disposed = false, raf = 0, pendingGoat = null;
+    let cur = { table: 0, index: 0, col: 0 }, cursorAt = null, targetAt = null;
+    let instrRows = [new Set(), new Set(), new Set(), new Set()], instrStart = [-1, -1, -1, -1];
+    let playMarked = [new Map(), new Map(), new Map()];
+    const song = () => { const ed = v.editor(); return ed ? ed.song : null; };
+    const canEdit = () => !!song() && !v.readonly() && !v.blocked();
+    const ctx = () => ({ tr, fmt, noteName: (b) => v.model.noteName(b) });
+    function fromSelection() {
+      const s = v.selection.get(), t = Number(s.table) | 0, i = Number(s.tableIndex) | 0;
+      return { table: t >= 0 && t <= 3 ? t : 0, index: i >= 0 && i < TABLE_LEN ? i : 0 };
+    }
+
+    function template() {
+      const ops = TABLE_OPS.map((o) => '<button type="button" class="ss-sd-ins-btn" data-sd-tbl-op="' + o[0] + '">' + esc(tr(o[1])) + '</button>').join('');
+      let cols = '';
+      for (let t = 0; t < 4; t++) {
+        let rows = '';
+        for (let i = 0; i < TABLE_LEN; i++) {
+          rows += '<div class="ss-sd-trow is-empty" data-sd-tline="' + i + '"><span class="ss-sd-tpos">' + hex2(i + 1) + '</span>'
+            + '<span class="ss-sd-tcell" data-sd-trow="' + i + '" data-side="left">00</span>'
+            + '<span class="ss-sd-tcell" data-sd-trow="' + i + '" data-side="right">00</span>'
+            + '<span class="ss-sd-tflag"></span></div>';
+        }
+        cols += '<section class="ss-sd-tbl-col">'
+          + '<header class="ss-sd-tbl-head"><strong>' + esc(tr(TABLE_KEYS[t])) + '</strong><span class="ss-sd-tbl-used" data-sd-tbl-used="' + t + '"></span></header>'
+          + '<div class="ss-sd-tbl-rows" data-sd-table="' + t + '" tabindex="0" role="grid" aria-label="' + esc(tr(TABLE_KEYS[t])) + '">' + rows + '</div>'
+          + '<p class="ss-sd-tbl-desc" data-sd-tbl-desc="' + t + '" aria-live="polite"></p></section>';
+      }
+      return '<div class="ss-sd-tbl"><div class="ss-sd-tbl-bar">' + ops + '<span class="ss-sd-tbl-help">' + esc(tr('sd_tbl_help')) + '</span></div>'
+        + '<div class="ss-sd-tbl-grid">' + cols + '</div></div>';
+    }
+    function render(container) {
+      if (life) life.abort();
+      life = new AbortController();
+      const rs = { signal: life.signal };
+      box = container;
+      box.innerHTML = template();
+      for (let t = 0; t < 4; t++) {
+        tableEls[t] = box.querySelector('[data-sd-table="' + t + '"]');
+        rowsOf[t] = Array.from(tableEls[t].querySelectorAll('[data-sd-tline]'));
+        usedEls[t] = box.querySelector('[data-sd-tbl-used="' + t + '"]');
+        descEls[t] = box.querySelector('[data-sd-tbl-desc="' + t + '"]');
+        last[t].left.fill(-1);
+        last[t].right.fill(-1);
+      }
+      instrRows = [new Set(), new Set(), new Set(), new Set()];
+      instrStart = [-1, -1, -1, -1];
+      playMarked = [new Map(), new Map(), new Map()];
+      cursorAt = null;
+      targetAt = null;
+      const sel = fromSelection();
+      cur = { table: sel.table, index: sel.index, col: 0 };
+      box.addEventListener('click', onClick, rs);
+      box.addEventListener('keydown', onKey, rs);
+      box.addEventListener('mouseover', onHover, rs);
+      shown = true;
+      refresh();
+      paintCursor(true);
+    }
+    function refresh() {
+      if (!box) return;
+      const s = song();
+      for (let t = 0; t < 4; t++) paintTable(t, s);
+      paintInstr(s);
+      paintCursor(false);
+      for (const b of box.querySelectorAll('[data-sd-tbl-op]')) b.disabled = !canEdit();
+    }
+    function paintTable(t, s) {
+      const L = s ? s.tables[t].left : null, R = s ? s.tables[t].right : null, lt = last[t], rows = rowsOf[t];
+      for (let i = 0; i < TABLE_LEN; i++) {
+        const l = L ? L[i] : 0, r = R ? R[i] : 0;
+        if (lt.left[i] === l && lt.right[i] === r) continue;
+        lt.left[i] = l;
+        lt.right[i] = r;
+        const row = rows[i], cells = row.children;
+        cells[1].textContent = hex2(l);
+        cells[2].textContent = hex2(r);
+        const flag = t !== 3 && l === 0xff ? (r === 0 ? 'stop' : r <= i + 1 ? 'loop' : 'jump') : '';
+        cells[3].textContent = flag ? FLAG_GLYPH[flag] : '';
+        if (flag) row.dataset.flag = flag; else delete row.dataset.flag;
+        row.classList.toggle('is-empty', !(l | r));
+      }
+      usedEls[t].textContent = fmt('sd_tbl_used', { n: s ? tableLen(s.tables, t) : 0 });
+    }
+    // Spec 5.6: highlight the rows the selected instrument's program reads (exectable walk).
+    function paintInstr(s) {
+      if (!box) return;
+      const ins = s ? s.instruments[curSlot(v)] : null;
+      for (let t = 0; t < 4; t++) {
+        const ptr = ins ? ins[TABLES[t]] | 0 : 0;
+        const list = !ptr ? [] : t === 3 ? [ptr - 1] : Array.from(walkTable(s.tables, t, ptr).rows);
+        const next = new Set(list), start = ptr ? ptr - 1 : -1, rows = rowsOf[t];
+        for (const i of instrRows[t]) if (!next.has(i)) rows[i].classList.remove('is-instr');
+        for (const i of next) rows[i].classList.add('is-instr');
+        if (instrStart[t] >= 0 && instrStart[t] !== start) rows[instrStart[t]].classList.remove('is-instr-start');
+        if (start >= 0) rows[start].classList.add('is-instr-start');
+        instrRows[t] = next;
+        instrStart[t] = start;
+      }
+    }
+    function paintCursor(reveal) {
+      if (!box) return;
+      if (cursorAt) {
+        const old = rowsOf[cursorAt.t][cursorAt.i];
+        old.classList.remove('is-cursor');
+        old.children[1].textContent = hex2(last[cursorAt.t].left[cursorAt.i]);
+        old.children[2].textContent = hex2(last[cursorAt.t].right[cursorAt.i]);
+      }
+      if (targetAt) rowsOf[targetAt.t][targetAt.i].classList.remove('is-target');
+      targetAt = null;
+      const t = cur.table, i = cur.index, row = rowsOf[t][i];
+      row.classList.add('is-cursor');
+      const cell = row.children[cur.col < 2 ? 1 : 2], text = cell.textContent;
+      cell.innerHTML = cur.col & 1
+        ? esc(text[0]) + '<b class="ss-sd-nib">' + esc(text[1]) + '</b>'
+        : '<b class="ss-sd-nib">' + esc(text[0]) + '</b>' + esc(text[1]);
+      cursorAt = { t, i };
+      for (let k = 0; k < 4; k++) tableEls[k].classList.toggle('is-active', k === t);
+      const s = song(), info = s ? describeRow(t, i, s.tables, ctx()) : null;
+      if (info && info.target >= 0) {
+        rowsOf[t][info.target].classList.add('is-target');
+        targetAt = { t, i: info.target };
+      }
+      for (let k = 0; k < 4; k++) descEls[k].textContent = k === t && info ? hex2(i + 1) + ': ' + info.text : '';
+      if (reveal) ensureVisible(tableEls[t], row);
+    }
+    // Spec 5.6: during playback each table shows the row each voice reads (the filter has one position).
+    function paintPlay(goat) {
+      if (!box) return;
+      const marks = playMarks(goat);
+      for (let t = 0; t < 3; t++) {
+        const prev = playMarked[t], next = marks[t], rows = rowsOf[t];
+        for (const i of prev.keys()) if (!next.has(i)) delete rows[i].dataset.play;
+        for (const [i, label] of next) if (prev.get(i) !== label) rows[i].dataset.play = label;
+        playMarked[t] = next;
+      }
+    }
+    function syncSelection() { v.selection.set({ table: cur.table, tableIndex: cur.index }); }
+    function safeApply(op) {
+      let ok = false;
+      try { ok = v.apply(op); }
+      catch (_err) { v.notice(tr('sd_tbl_err_edit')); return false; } // a false return was already reported by the panel
+      if (ok) {
+        refresh();
+        if (hub.instrumentsChanged) hub.instrumentsChanged();
+      }
+      return !!ok;
+    }
+    function enterNibble(d) {
+      const s = song();
+      if (!s || !canEdit()) return;
+      const L = s.tables[cur.table].left[cur.index], R = s.tables[cur.table].right[cur.index];
+      const n = nibbleEdit(L, R, cur.col, d);
+      if ((n.left !== L || n.right !== R) && !safeApply({ type: 'table', table: cur.table, entries: [{ index: cur.index, left: n.left, right: n.right }] })) return;
+      cur = advance(cur);
+      paintCursor(true);
+      syncSelection();
+    }
+    // Insert and Delete shift rows and fix jumps and instrument pointers, as gtable.c inserttable and
+    // deletetable do (lines 543-758). Clear zeroes the row.
+    function tableOp(kind) {
+      if (!canEdit()) return;
+      const at = { table: cur.table, index: cur.index };
+      const op = kind === 'insert' ? Object.assign({ type: 'insertTableRow' }, at)
+        : kind === 'delete' ? Object.assign({ type: 'deleteTableRow' }, at)
+          : { type: 'table', table: at.table, entries: [{ index: at.index, left: 0, right: 0 }] };
+      safeApply(op);
+    }
+    // Enter (gtable.c:394-491):
+    // - wave rows F1-F4 and FE go to their speed table row; F9 and FA go to the pulse and filter rows;
+    // - a jump row goes to its target (new in plan 3);
+    // - any other row goes back to the instrument's pointer field.
+    function follow() {
+      const s = song();
+      if (!s) return;
+      const L = s.tables[cur.table].left[cur.index], R = s.tables[cur.table].right[cur.index];
+      let to = -1;
+      if (cur.table === 0 && R) {
+        if (L === 0xf1 || L === 0xf2 || L === 0xf3 || L === 0xf4 || L === 0xfe) to = 3;
+        else if (L === 0xf9) to = 1;
+        else if (L === 0xfa) to = 2;
+      }
+      if (to < 0 && cur.table !== 3 && L === 0xff && R) to = cur.table;
+      if (to >= 0) {
+        cur = { table: to, index: R - 1, col: 0 };
+        paintCursor(true);
+        syncSelection();
+        tableEls[to].focus({ preventScroll: true });
+        return;
+      }
+      const input = v.root ? v.root.querySelector('[data-sd-ins-field="' + TABLES[cur.table] + '"]') : null;
+      if (input) input.focus();
+    }
+    function onKey(e) {
+      const tableEl = e.target && e.target.closest ? e.target.closest('[data-sd-table]') : null;
+      if (!tableEl || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = Number(tableEl.dataset.sdTable), key = e.key;
+      if (t !== cur.table) cur = { table: t, index: cur.index, col: 0 };
+      if (NAV_KEYS.has(key)) {
+        const from = cur.table;
+        cur = moveCursor(cur, key);
+        paintCursor(true);
+        syncSelection();
+        if (cur.table !== from) tableEls[cur.table].focus({ preventScroll: true });
+      } else if (/^[0-9a-f]$/i.test(key)) enterNibble(parseInt(key, 16));
+      else if (key === 'Insert') tableOp('insert');
+      else if (key === 'Delete') tableOp('delete');
+      else if (key === 'Backspace') tableOp('clear');
+      else if (key === 'Enter') follow();
+      else return;
+      e.preventDefault();
+      e.stopPropagation();   // hex letters must not jam notes in the panel's key handler
+    }
+    function onClick(e) {
+      const opBtn = e.target.closest('[data-sd-tbl-op]');
+      if (opBtn) { if (!opBtn.disabled) tableOp(opBtn.dataset.sdTblOp); return; }
+      const tableEl = e.target.closest('[data-sd-table]'), line = e.target.closest('[data-sd-tline]');
+      if (!tableEl || !line) return;
+      const cell = e.target.closest('[data-sd-trow]');
+      cur = { table: Number(tableEl.dataset.sdTable), index: Number(line.dataset.sdTline), col: cell ? (cell.dataset.side === 'right' ? 2 : 0) : cur.col };
+      paintCursor(false);
+      syncSelection();
+      tableEl.focus({ preventScroll: true });
+    }
+    function onHover(e) {
+      const line = e.target && e.target.closest ? e.target.closest('[data-sd-tline]') : null;
+      const tableEl = line ? line.closest('[data-sd-table]') : null, s = song();
+      if (!line || !tableEl || !s) return;
+      line.title = describeRow(Number(tableEl.dataset.sdTable), Number(line.dataset.sdTline), s.tables, ctx()).text;
+    }
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      if (raf && typeof root.cancelAnimationFrame === 'function') root.cancelAnimationFrame(raf);
+      raf = 0;
+      if (life) life.abort();
+      for (const off of offs.splice(0)) { try { off(); } catch (_) { /* already removed */ } }
+      hub.tablesChanged = null;
+      hub.revealTable = null;
+      box = null;
+    }
+
+    v.drawer.addTab({
+      id: 'tables', label: tr('sd_tbl_tab'), order: 10, render,
+      onShow: () => { shown = true; refresh(); paintCursor(true); },
+      onHide: () => { shown = false; }
+    });
+    keep(v.on('song', () => { if (box) refresh(); }));
+    keep(v.on('snapshot', (snap, owner) => {
+      if (owner !== 'editor' || !box || !shown) return;
+      pendingGoat = snap && snap.goat ? snap.goat : null;
+      if (!raf && typeof root.requestAnimationFrame === 'function') raf = root.requestAnimationFrame(() => { raf = 0; paintPlay(pendingGoat); });
+    }));
+    keep(v.selection.on((sel, changed) => {
+      if (!box) return;
+      if (changedHas(changed, 'instrument')) paintInstr(song());
+      if (changedHas(changed, 'table') || changedHas(changed, 'tableIndex')) {
+        const s = fromSelection();
+        if (s.table !== cur.table || s.index !== cur.index) {
+          cur = { table: s.table, index: s.index, col: 0 };
+          paintCursor(true);
+        }
+      }
+    }));
+    hub.tablesChanged = () => { if (box) refresh(); };
+    hub.revealTable = (focus) => {
+      if (!box) return;
+      const s = fromSelection();
+      cur = { table: s.table, index: s.index, col: 0 };
+      refresh();
+      paintCursor(true);
+      if (focus) tableEls[cur.table].focus({ preventScroll: true });
+    };
+    return { dispose };
+  }
+
+  // Spec 5.9: GoatTracker pattern commands 0-F with one line each (readme 3.2, lines 639-687).
+  function createCommands(v) {
+    const { tr, esc } = v;
+    v.drawer.addTab({
+      id: 'commands', label: tr('sd_cmd_tab'), order: 30,
+      render(container) {
+        container.innerHTML = '<div class="ss-sd-cmdref"><dl>'
+          + COMMAND_KEYS.map((key, n) => '<dt><code>' + n.toString(16).toUpperCase() + 'XY</code></dt><dd>' + esc(tr(key)) + '</dd>').join('')
+          + '</dl><p class="ss-sd-cmdref-note">' + esc(tr('sd_cmd_wave_note')) + '</p></div>';
+      }
+    });
+    return null;
+  }
+
+  // ---- create ----
+  function create(v, side) {
+    const hub = {};
+    const parts = [createSide(v, side, hub), createTables(v, hub), createCommands(v)];
+    let disposed = false;
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      for (const p of parts) {
+        if (!p) continue;
+        try { p.dispose(); } catch (err) { console.error(err); }
+      }
+    }
+    if (v.signal) v.signal.addEventListener('abort', dispose, { once: true });
+    return { dispose };
+  }
+
+  const helpers = { parseHex, latinName, waveLabel, fwText, adsrTimes, adsrPoints, formatTime, gateTooHigh, fixGateTimer, isUsed, tableLen, walkTable, instrumentWarnings, loadIns, saveIns,
+    describeRow, nibbleEdit, moveCursor, advance, playMarks };
+  root.SynthStudioSidInstruments = { create, helpers };
+})(typeof window !== 'undefined' ? window : globalThis);
 
 ;
 /* ui/js/desktop/apps/synth-studio-sid-library.js */
@@ -1772,6 +2893,7 @@
       if (window.SynthStudioSidEditor) modules.editor = window.SynthStudioSidEditor.create(viewCtx, q('[data-sd-viewhost="editor"]'));
       const side = q('[data-sd-side]');
       if (window.SynthStudioSidInstruments && side) instruments = window.SynthStudioSidInstruments.create(viewCtx, side);
+      if (window.SynthStudioSidRegs && typeof window.SynthStudioSidRegs.editorTab === 'function') window.SynthStudioSidRegs.editorTab(viewCtx);   // plan 3: the "regs" drawer tab (plan 0 3g)
       if (hasPlayer) modules.player = window.SynthStudioSidPlayer.create(viewCtx, q('[data-sd-viewhost="player"]'));
       files.onDrop(sd, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); });
       showDrawer(prefs.drawer);

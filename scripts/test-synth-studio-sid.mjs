@@ -1778,12 +1778,42 @@ async function p3I18n() {
   }
 }
 
+// The plan 3 parts are in the bundle in plan 0 order, the panel registers the regs tab, and the CSS section exists.
+async function p3Wiring() {
+  const { readFileSync } = await import('node:fs');
+  const assert = (await import('node:assert/strict')).default;
+  const BOM = new RegExp('^' + String.fromCodePoint(0xfeff));
+  const norm = (s) => s.replace(BOM, '').replace(/\r\n?/g, '\n').replace(/[ \t]+$/gm, '').trimEnd();
+  const read = (f) => readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+  const bundle = read('ui/js/desktop/bundles/synth-studio-sid.bundle.js');
+  const at = {};
+  for (const f of ['synth-studio-sid-regs.js', 'synth-studio-sid-editor.js', 'synth-studio-sid-instruments.js']) {
+    at[f] = bundle.indexOf('/* ui/js/desktop/apps/' + f + ' */\n' + norm(readFileSync('ui/js/desktop/apps/' + f, 'utf8')));
+    assert.ok(at[f] >= 0, f + ' is in the bundle (run npm run build:ui)');
+  }
+  assert.ok(at['synth-studio-sid-regs.js'] < at['synth-studio-sid-editor.js'] && at['synth-studio-sid-editor.js'] < at['synth-studio-sid-instruments.js'],
+    'bundle order files, regs, editor, instruments (plan 0 3g)');
+  const panel = read('ui/js/desktop/apps/synth-studio-sid.js');
+  assert.ok(panel.includes('SynthStudioSidRegs.editorTab(') || (panel.includes("'regs'") && panel.includes('SynthStudioSidRegs.create(')),
+    'the panel registers the regs tab (plan 0 3g)');
+  assert.ok(panel.includes('SynthStudioSidInstruments.create('), 'the panel creates the instruments module');
+  const css = read('ui/css/desktop-app-synth-studio-sid.css');
+  const a = css.indexOf('/* ---- plan 3: instruments, tables, registers ---- */'), b = css.indexOf('/* ---- plan 4: player ---- */');
+  assert.ok(a >= 0 && b > a, 'plan 3 CSS section markers');
+  const section = css.slice(a, b);
+  for (const sel of ['.ss-sd-ins-btn', '.ss-sd-ins-list', '.ss-sd-adsr', '.ss-sd-tbl-rows', '.ss-sd-trow', '.ss-sd-regs-card', '.ss-sd-regs-scope', '.ss-sd-cmdref']) {
+    assert.ok(section.includes(sel), 'plan 3 CSS has ' + sel);
+  }
+  assert.ok(!/\.cc-/.test(section), 'plan 3 CSS uses ss-sd-* only');
+}
+
 async function p3Instruments() {
   const sb = await p3Sandbox();
   await p3Regs(sb);
   await p3InstrumentsSide(sb);
   await p3Tables(sb);
   await p3I18n();
+  await p3Wiring();
   console.log('sid p3: instruments, tables, registers ok');
 }
 

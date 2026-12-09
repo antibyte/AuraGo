@@ -632,6 +632,7 @@
       if (window.SynthStudioSidEditor) modules.editor = window.SynthStudioSidEditor.create(viewCtx, q('[data-sd-viewhost="editor"]'));
       const side = q('[data-sd-side]');
       if (window.SynthStudioSidInstruments && side) instruments = window.SynthStudioSidInstruments.create(viewCtx, side);
+      if (window.SynthStudioSidRegs && typeof window.SynthStudioSidRegs.editorTab === 'function') window.SynthStudioSidRegs.editorTab(viewCtx);   // plan 3: the "regs" drawer tab (plan 0 3g)
       if (hasPlayer) modules.player = window.SynthStudioSidPlayer.create(viewCtx, q('[data-sd-viewhost="player"]'));
       files.onDrop(sd, list => { if (!disposed) openFrom(list).catch(err => console.error(err)); });
       showDrawer(prefs.drawer);
