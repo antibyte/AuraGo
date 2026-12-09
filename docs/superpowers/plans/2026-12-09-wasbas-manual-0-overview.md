@@ -870,4 +870,46 @@ the execution order M1-1 … M1-4, M2-1 … M2-4, M3-1 … M3-4, M4-1 … M4-4 (
 
 ## 19. Execution
 
-(filled in during execution)
+Executed on 2026-12-09 on the user's go, part by part with maker agents. Every File/Edit block was applied by the dry-run
+tool from the plan text, and every task was committed with commit-paths.
+
+| Part | Commits | Notes |
+|---|---|---|
+| M1 | M1-1 26ce696d9 · M1-2 7f06f8f95 · M1-3 e6b0859e3 · M1-4 235884056 | no HIGH; coverage partial 467/474 with the fixture |
+| M2 | M2-1 041571cb1 · M2-2 f1fef162d · M2-3 9a730ea42 · M2-4 c8962295e | no HIGH; `npm run test:wasbas` 303 cases, 1867 runs, 19 demos; browser smoke PASS |
+| M3 | M3-1 74fa93101 · M3-2 bbe461753 · M3-3 169a78d6f · M3-4 7c9a38aeb | HIGH on `runStages` was a name clash with the Go `compiler.runStages`; the JS function's only caller is the npm script |
+| M4 | M4-1…M4-3 109e01ff1 · M4-4 4fd62bfb4 | 43 examples; 50 pages, 1 848 112 bytes; folder 2 046 374 bytes; coverage 463/474 missing |
+| Review fixes | 5a0139ad8 | see below |
+
+**H-16 deviation (coordinator decision).** At M2 another session had `scripts/build-ui-bundles.js` and
+`ui/js/desktop/bundles/desktop-theme-fx.bundle.js` uncommitted (Orbit theme work, untouched since 6–8 December). That change only adds
+`orbit-recovery.js` to the theme-fx bundle; `desktopMainParts` was unchanged and every bundle checked fresh. M2 went
+ahead with `C:/disposable/wasbas/bundle-snapshot.mjs` around `npm run build:ui` (save, build, restore every output but
+`main.bundle.js`). The restore reported that nothing else had changed, and no foreign file was edited or committed.
+
+**Review.** One correctness review and one security review over 391336ae9..4fd62bfb4.
+- No Critical findings.
+- Correctness: 3 Important and 4 Minor.
+- Security: 5 Low, nothing higher.
+- Fixed in 5a0139ad8, which amends the contract for M5–M9:
+  - **CR-RV-1 (§6, §10.2):** `build.json` `pdf.inputHash`.
+    - It is the SHA-256 over the `sourceHash` line plus one `<path> <sha256>` line per text output, sorted, excluding `build.json` and the PDF.
+    - `--html-only` keeps the old `pdf` and warns.
+    - `--check` and `TestFresh` fail when the PDF is stale or a screenshot named in `examples.json` is missing.
+    - A content task therefore ends with the full build before its commit.
+  - **CR-RV-2 (§4.5):** a `[[target|text]]` cut by a table cell is a build error; inside a table write `\|`.
+  - **CR-RV-3 (§6):** the screenshot name also hashes `stdin`, `keys` and the files under
+    `documentation/wasbas-manual/assets/`.
+  - **CR-RV-4 (§8):** an unknown `wb-N` opens the compile-errors appendix. An unknown `rt-N` opens the runtime-errors appendix, or the compile-errors one while there is no runtime-errors appendix yet.
+  - **CR-RV-5 (§6, §8):** `search.json` docs gain `words`: the section's remaining unique words. The window matches them below title and text; `search.json` grew from 18 874 to 27 003 bytes.
+  - **CR-RV-6 (§4.4, §4.5):** a callout marker with text on its line, and a `{{…}}` directive inside running text, are build errors.
+  - **CR-RV-7 (§4.5):** an anchor longer than 128 characters is a build error.
+  - **CR-RV-8 (§9):** `cssString` escapes `<`, `>` and `&`.
+  - **CR-RV-9 (§4.5):** `{{names}}` entries must match `[A-Za-z][A-Za-z0-9$_.]*`. Write `{{names Print}}`, not `?`, and `LineInput`, not `Line Input`; aliases are registered through their main name.
+- Open for the M4 review (H-14 and the security Lows):
+  - `.pdf` is allowed for the whole `ui` root of `assets/web-assets.json`, not only for `wasbas-manual`.
+  - The build's Chrome uses a DevTools TCP port on 127.0.0.1.
+  - The local build server has no Host check.
+  - All three affect the build machine or packing only.
+
+**Stopped after M4 for the user's review (H-2).** M5–M9 are planned after it.
