@@ -143,7 +143,8 @@ func (l *lowerer) assignStmtIDs(f *ast.File) {
 			return true
 		}
 		switch s.(type) {
-		case *ast.ProcDecl, *ast.TypeDecl, *ast.LabelStmt, *ast.DataStmt, *ast.OptionStmt, *ast.ConstStmt, *ast.BadStmt, *ast.ImportStmt:
+		case *ast.ProcDecl, *ast.TypeDecl, *ast.LabelStmt, *ast.DataStmt, *ast.OptionStmt, *ast.ConstStmt, *ast.BadStmt, *ast.ImportStmt,
+			*ast.FieldDecl, *ast.ClassDecl, *ast.InterfaceDecl, *ast.EnumDecl, *ast.PropertyDecl:
 			return true
 		case *ast.ReadStmt, *ast.RestoreStmt:
 			l.usesData = true

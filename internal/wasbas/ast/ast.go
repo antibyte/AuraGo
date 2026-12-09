@@ -3,6 +3,7 @@ package ast
 
 import (
 	"strconv"
+	"strings"
 
 	"aurago/internal/wasbas/source"
 )
@@ -125,6 +126,7 @@ const (
 	BlockSub
 	BlockFunction
 	BlockSelect
+	BlockTry
 )
 
 var (
@@ -137,8 +139,12 @@ var (
 	assignBinary  = []BinaryOp{0, 0, BinAdd, BinSub, BinMul, BinDiv, BinIntDiv, BinPow, BinConcat}
 	caseNames     = []string{"", "value", "range", "is"}
 	doNames       = []string{"none", "pre", "post"}
-	blockNames    = []string{"", "for", "do", "while", "sub", "function", "select"}
-	blockTitles   = []string{"", "For", "Do", "While", "Sub", "Function", "Select"}
+	blockNames    = []string{"", "for", "do", "while", "sub", "function", "select", "try"}
+	blockTitles   = []string{"", "For", "Do", "While", "Sub", "Function", "Select", "Try"}
+	accessNames   = []string{"default", "public", "private", "protected"}
+	accessTitles  = []string{"", "Public", "Private", "Protected"}
+	castNames     = []string{"", "direct", "try", "ctype"}
+	castTitles    = []string{"", "DirectCast", "TryCast", "CType"}
 )
 
 func enumName(names []string, i int) string {
@@ -185,3 +191,74 @@ func (k BlockKind) String() string { return enumName(blockNames, int(k)) }
 
 // Title returns the keyword spelling used in messages ("For", "Function", ...).
 func (k BlockKind) Title() string { return enumName(blockTitles, int(k)) }
+
+// Access is a member or declaration access modifier (P4a-23). AccessDefault
+// means that no modifier was written; sema applies the defaults.
+type Access uint8
+
+const (
+	AccessDefault Access = iota
+	AccessPublic
+	AccessPrivate
+	AccessProtected
+)
+
+// String returns "default", "public", "private" or "protected".
+func (a Access) String() string { return enumName(accessNames, int(a)) }
+
+// Title returns the keyword spelling ("Public", "Private", "Protected"), or ""
+// for AccessDefault.
+func (a Access) Title() string {
+	if a == AccessDefault {
+		return ""
+	}
+	return enumName(accessTitles, int(a))
+}
+
+// Mods holds the modifier words in front of a Class, Interface or TYPE member.
+// Module-level declarations keep using their Public field.
+type Mods struct {
+	Access       Access
+	Shared       bool
+	Overridable  bool
+	Overrides    bool
+	MustOverride bool
+	ReadOnly     bool
+	Default      bool
+	Span         source.Span // the modifier words; empty when none
+}
+
+// String lists the set modifiers in canonical order (access, Shared,
+// Overridable, Overrides, MustOverride, Default, ReadOnly), separated by
+// spaces, or "" when none is set.
+func (m Mods) String() string {
+	var parts []string
+	add := func(on bool, word string) {
+		if on {
+			parts = append(parts, word)
+		}
+	}
+	add(m.Access != AccessDefault, m.Access.Title())
+	add(m.Shared, "Shared")
+	add(m.Overridable, "Overridable")
+	add(m.Overrides, "Overrides")
+	add(m.MustOverride, "MustOverride")
+	add(m.Default, "Default")
+	add(m.ReadOnly, "ReadOnly")
+	return strings.Join(parts, " ")
+}
+
+// CastKind is the form of a CastExpr.
+type CastKind uint8
+
+const (
+	CastDirect CastKind = iota + 1
+	CastTry
+	CastCType
+)
+
+// String returns "direct", "try" or "ctype".
+func (k CastKind) String() string { return enumName(castNames, int(k)) }
+
+// Title returns the keyword spelling ("DirectCast", "TryCast", "CType").
+func (k CastKind) Title() string { return enumName(castTitles, int(k)) }

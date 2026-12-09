@@ -2,11 +2,23 @@ package ast
 
 import "aurago/internal/wasbas/source"
 
-// TypeRef is "As <Name>".
+// TypeRef is a type after As or New: "Name", "Mod.Name", "Name(Of A, B)", a
+// function type (Func set, Name nil), and with Rank an array type "T()".
 type TypeRef struct {
 	Base
-	Qual *Ident // module qualifier of "Mod.Type"; nil otherwise
-	Name *Ident
+	Qual *Ident       // module of Mod.Name
+	Name *Ident       // nil for a function type
+	Args []*TypeRef   // (Of A, B)
+	Rank int          // trailing "()" = 1, "(,)" = 2 ...; 0 = not an array type
+	Func *FuncTypeRef // Function(...) As R / Sub(...)
+}
+
+// FuncTypeRef is "Function(T1, ...) As R" or "Sub(T1, ...)".
+type FuncTypeRef struct {
+	Base
+	Sub    bool
+	Params []*TypeRef
+	Result *TypeRef // nil for Sub
 }
 
 // ImportStmt is "Import A" or "Import Engine.Physics"; Path holds the segments.
@@ -53,6 +65,7 @@ type ConstStmt struct {
 	Base
 	Public bool
 	Items  []*ConstItem
+	Mods   Mods // class and TYPE member constants
 }
 
 // ConstItem is "Name [As T] = Value".
@@ -91,24 +104,31 @@ type OptionStmt struct {
 	On   bool
 }
 
-// TypeDecl is Type ... End Type.
+// TypeDecl is Type ... End Type: the fields in Fields; methods, constructors,
+// operators, properties and constants in Members (P4a-7).
 type TypeDecl struct {
 	Base
-	Public bool
-	Name   *Ident
-	Fields []*FieldDecl
+	Public  bool
+	Name    *Ident
+	Fields  []*FieldDecl
+	Members []Stmt // *ProcDecl, *PropertyDecl, *ConstStmt
 }
 
-// FieldDecl is one TYPE field, optionally a fixed array.
+// FieldDecl is one TYPE or Class field, optionally a fixed array. Init is
+// "= x", or the *NewExpr of "As New T(args)" (Type is nil then).
 type FieldDecl struct {
 	Base
+	Mods Mods
 	Name *Ident
 	Dims []*Bound
 	Type *TypeRef
+	Init Expr
 }
 
 // ProcDecl is a Sub or Function. Result is set for Functions only (nil gives
-// WB2009 for the function name).
+// WB2009 for the function name). Members of a Class, Interface or TYPE carry
+// Mods (module-level procedures use Public); a constructor is named "New"; an
+// Operator declaration has Function set and Operator equal to Name.Name.
 type ProcDecl struct {
 	Base
 	Public     bool
@@ -119,18 +139,24 @@ type ProcDecl struct {
 	Body       []Stmt
 	HeaderSpan source.Span
 	EndSpan    source.Span
+	Mods       Mods
+	TypeParams []*Ident
+	Operator   string // canonical spelling ("+", "Mod", "Not", ...); Name holds the same text
+	Abstract   bool   // no body: interface member or MustOverride
 }
 
-// Param is one procedure parameter; Array marks "a()" / "m(,)" with Rank.
+// Param is one procedure or lambda parameter; Array marks "a()" / "m(,)" with
+// Rank, ParamArray marks "ParamArray xs() As T".
 type Param struct {
 	Base
-	Mode     ParamMode
-	Optional bool
-	Name     *Ident
-	Array    bool
-	Rank     int
-	Type     *TypeRef
-	Default  Expr
+	Mode       ParamMode
+	Optional   bool
+	Name       *Ident
+	Array      bool
+	Rank       int
+	Type       *TypeRef
+	Default    Expr
+	ParamArray bool
 }
 
 // AssignStmt is [Let] Target Op Value.
@@ -373,3 +399,126 @@ func (*ReadStmt) stmtNode() {}
 func (*RestoreStmt) stmtNode() {}
 
 func (*BadStmt) stmtNode() {}
+
+// ClassDecl is [Public] [MustInherit|NotInheritable] Class ... End Class.
+type ClassDecl struct {
+	Base
+	Public                      bool
+	MustInherit, NotInheritable bool
+	Name                        *Ident
+	TypeParams                  []*Ident
+	Inherits                    *TypeRef
+	Implements                  []*TypeRef
+	Members                     []Stmt // *FieldDecl, *ProcDecl, *PropertyDecl, *ConstStmt
+	EndSpan                     source.Span
+}
+
+// InterfaceDecl is [Public] Interface ... End Interface.
+type InterfaceDecl struct {
+	Base
+	Public  bool
+	Name    *Ident
+	Members []Stmt // *ProcDecl and *PropertyDecl with Abstract set
+	EndSpan source.Span
+}
+
+// EnumDecl is [Public] Enum ... End Enum.
+type EnumDecl struct {
+	Base
+	Public  bool
+	Name    *Ident
+	Members []*EnumMember
+	EndSpan source.Span
+}
+
+// EnumMember is "Name [= Value]".
+type EnumMember struct {
+	Base
+	Name  *Ident
+	Value Expr // nil = previous + 1
+}
+
+// PropertyDecl is a property member. A full property has Get and/or Set and
+// ends with End Property; an auto-property has neither (Init is its "= x").
+type PropertyDecl struct {
+	Base
+	Mods     Mods
+	Name     *Ident
+	Params   []*Param
+	Type     *TypeRef
+	Init     Expr      // auto-property initializer
+	Get, Set *Accessor // both nil = auto-property (unless Abstract)
+	Abstract bool
+	EndSpan  source.Span
+}
+
+// Accessor is "Get ... End Get" or "Set(value As T) ... End Set".
+type Accessor struct {
+	Base
+	Param   *Param // Set(value As T); nil for Get
+	Body    []Stmt
+	EndSpan source.Span
+}
+
+// ForEachStmt is For Each Var [As Type] In In ... Next [NextVar].
+type ForEachStmt struct {
+	Base
+	Var     *Ident
+	Type    *TypeRef // "As T"; nil when absent
+	In      Expr
+	Body    []Stmt
+	NextVar *Ident
+}
+
+// TryStmt is Try ... [Catch ...] [Finally ...] End Try. FinallySpan covers the
+// Finally keyword and EndSpan "End Try".
+type TryStmt struct {
+	Base
+	Body        []Stmt
+	Catches     []*CatchClause
+	Finally     []Stmt
+	HasFinally  bool
+	FinallySpan source.Span
+	EndSpan     source.Span
+}
+
+// CatchClause is "Catch [Var [As Type]] [When When]" and its body.
+type CatchClause struct {
+	Base
+	Var  *Ident   // nil for a bare Catch
+	Type *TypeRef // nil = Exception
+	When Expr
+	Body []Stmt
+}
+
+// ThrowStmt is Throw [X].
+type ThrowStmt struct {
+	Base
+	X Expr // nil = rethrow
+}
+
+// ExprStmt is a call statement that is not a CallStmt shape: a call through a
+// longer member chain or of a function value, for example obj.M(1).N(2), Me.M,
+// a(i).M(1) or F(Of T)(1).
+type ExprStmt struct {
+	Base
+	X Expr // *CallExpr or *SelectorExpr
+}
+
+func (*FieldDecl) stmtNode() {}
+
+func (*ClassDecl) stmtNode() {}
+
+func (*InterfaceDecl) stmtNode() {}
+
+func (*EnumDecl) stmtNode() {}
+
+func (*PropertyDecl) stmtNode() {}
+
+func (*ForEachStmt) stmtNode() {}
+
+func (*TryStmt) stmtNode() {}
+
+func (*ThrowStmt) stmtNode() {}
+
+func (*ExprStmt) stmtNode() {}

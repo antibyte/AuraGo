@@ -17,7 +17,10 @@ import (
 //     character, enums are their String() name, floats use 'g' with -1 precision;
 //   - a child field is a line "<FieldName>:" with its children at depth+1. Nil
 //     children and empty lists are omitted; a nil entry inside a list prints "nil";
-//   - extra span fields (OpSpan, HeaderSpan, EndSpan) and File.Source are not printed.
+//   - a Mods field is one scalar mods="Public Shared" (Mods.String, quoted with
+//     %q), omitted when no modifier is set;
+//   - extra span fields (OpSpan, HeaderSpan, EndSpan, FinallySpan) and File.Source
+//     are not printed.
 func Fprint(w io.Writer, f *File) error {
 	var p printer
 	p.node(reflect.ValueOf(f), 0)
@@ -29,6 +32,7 @@ var (
 	baseType = reflect.TypeOf(Base{})
 	spanType = reflect.TypeOf(source.Span{})
 	fileType = reflect.TypeOf((*source.File)(nil))
+	modsType = reflect.TypeOf(Mods{})
 )
 
 type printer struct{ b strings.Builder }
@@ -60,6 +64,12 @@ func (p *printer) node(v reflect.Value, depth int) {
 			continue
 		}
 		fv := e.Field(i)
+		if sf.Type == modsType {
+			if m := fv.Interface().(Mods).String(); m != "" {
+				fmt.Fprintf(&head, " %s=%q", lowerFirst(sf.Name), m)
+			}
+			continue
+		}
 		if text, ok := scalarText(fv); ok {
 			if !fv.IsZero() {
 				fmt.Fprintf(&head, " %s=%s", lowerFirst(sf.Name), text)

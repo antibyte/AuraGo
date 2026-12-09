@@ -4,6 +4,8 @@ import "reflect"
 
 // Inspect visits n and its children depth-first in source order; f returning
 // false skips the children. Nil nodes (also typed nil pointers) are not visited.
+// It also descends into Class, Interface and TYPE members, accessors and lambda
+// bodies.
 func Inspect(n Node, f func(Node) bool) {
 	if isNil(n) || !f(n) {
 		return
@@ -27,6 +29,8 @@ func Inspect(n Node, f func(Node) bool) {
 	case *TypeRef:
 		Inspect(n.Qual, f)
 		Inspect(n.Name, f)
+		each(n.Args, f)
+		Inspect(n.Func, f)
 	case *ImportStmt:
 		each(n.Path, f)
 	case *Bound:
@@ -56,12 +60,15 @@ func Inspect(n Node, f func(Node) bool) {
 	case *TypeDecl:
 		Inspect(n.Name, f)
 		each(n.Fields, f)
+		each(n.Members, f)
 	case *FieldDecl:
 		Inspect(n.Name, f)
 		each(n.Dims, f)
 		Inspect(n.Type, f)
+		Inspect(n.Init, f)
 	case *ProcDecl:
 		Inspect(n.Name, f)
+		each(n.TypeParams, f)
 		each(n.Params, f)
 		Inspect(n.Result, f)
 		each(n.Body, f)
@@ -140,6 +147,86 @@ func inspectStmt(n Node, f func(Node) bool) {
 		each(n.Targets, f)
 	case *RestoreStmt:
 		Inspect(n.Label, f)
+	default:
+		inspectP4a(n, f)
+	}
+}
+
+// inspectP4a visits the children of the P4a nodes (Part 0 section 5).
+func inspectP4a(n Node, f func(Node) bool) {
+	switch n := n.(type) {
+	case *FuncTypeRef:
+		each(n.Params, f)
+		Inspect(n.Result, f)
+	case *ClassDecl:
+		Inspect(n.Name, f)
+		each(n.TypeParams, f)
+		Inspect(n.Inherits, f)
+		each(n.Implements, f)
+		each(n.Members, f)
+	case *InterfaceDecl:
+		Inspect(n.Name, f)
+		each(n.Members, f)
+	case *EnumDecl:
+		Inspect(n.Name, f)
+		each(n.Members, f)
+	case *EnumMember:
+		Inspect(n.Name, f)
+		Inspect(n.Value, f)
+	case *PropertyDecl:
+		Inspect(n.Name, f)
+		each(n.Params, f)
+		Inspect(n.Type, f)
+		Inspect(n.Init, f)
+		Inspect(n.Get, f)
+		Inspect(n.Set, f)
+	case *Accessor:
+		Inspect(n.Param, f)
+		each(n.Body, f)
+	case *ForEachStmt:
+		Inspect(n.Var, f)
+		Inspect(n.Type, f)
+		Inspect(n.In, f)
+		each(n.Body, f)
+		Inspect(n.NextVar, f)
+	case *TryStmt:
+		each(n.Body, f)
+		each(n.Catches, f)
+		each(n.Finally, f)
+	case *CatchClause:
+		Inspect(n.Var, f)
+		Inspect(n.Type, f)
+		Inspect(n.When, f)
+		each(n.Body, f)
+	case *ThrowStmt:
+		Inspect(n.X, f)
+	case *ExprStmt:
+		Inspect(n.X, f)
+	case *NewExpr:
+		Inspect(n.Type, f)
+		each(n.Args, f)
+	case *IsExpr:
+		Inspect(n.X, f)
+		Inspect(n.Y, f)
+	case *TypeOfExpr:
+		Inspect(n.X, f)
+		Inspect(n.Type, f)
+	case *CastExpr:
+		Inspect(n.X, f)
+		Inspect(n.Type, f)
+	case *LambdaExpr:
+		each(n.Params, f)
+		Inspect(n.Result, f)
+		Inspect(n.Expr, f)
+		each(n.Body, f)
+	case *ArrayLit:
+		each(n.Elems, f)
+	case *GenericExpr:
+		Inspect(n.X, f)
+		each(n.Args, f)
+	case *NamedArg:
+		Inspect(n.Name, f)
+		Inspect(n.Value, f)
 	}
 }
 
