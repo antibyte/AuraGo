@@ -4258,6 +4258,134 @@
       "words": ""
     },
     {
+      "id": "camera",
+      "chapter": "camera",
+      "kind": "chapter",
+      "title": "The camera",
+      "text": "Scroll a world larger than the screen with Camera and CameraOff, zoom and turn the view, and draw only what is visible.",
+      "words": ""
+    },
+    {
+      "id": "camera--the-camera",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "The camera",
+      "text": "Camera x, y shows the world point (x, y) at the center of the screen. Everything else in the world is placed relative to that point. The optional zoom sets the scale: 1 is normal, 2 makes everything twice as large, and 0.5 halves it. The default zoom is 1. The optional angle turns the view clockwis…",
+      "words": "clockwise degrees its must be a finite number above any other raises runtime error program stops position may numbers though value not has an effect described below cameraoff off so coordinates are pixels again call keeps cls ignores next scrolls posts past ship larger than follows ground stay where they only moves label corner drawn after does move with 6 units for every frame stays picture seem slide 60 360 reads set drawing until or usual begins draws labels"
+    },
+    {
+      "id": "camera--zoom-and-angle",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Zoom and angle",
+      "text": "The zoom and the angle change the view of the whole world at once. In the next example the camera looks at the center of a grid of lines, zoomed in by 2 and turned clockwise by 20 degrees. The lines reach beyond the screen, so only the middle part of the grid is visible: A zoom below 1 shows more o…",
+      "words": "above less it turns around does not move s point mapping same for every distance d from appears times"
+    },
+    {
+      "id": "camera--what-the-camera-changes",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "What the camera changes",
+      "text": "With the camera on, these commands draw in world coordinates: PSet, Line, Rect, Circle, Ellipse, Triangle, DrawText, DrawImage and DrawSprite. The zoom changes their size, and the angle turns them, so a shape drawn with the camera on takes its position, size and direction from the world. The line w…",
+      "words": "width text scale too linewidth of 2 3 gives lines 6 pixels wide cls ignores background is always whole screen setalpha setblend keep effect under because they are settings drawing not if has value that finite number such as or become infinite nothing until off program needs to stay should values within sensible range"
+    },
+    {
+      "id": "camera--scrolling-a-long-world",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Scrolling a long world",
+      "text": "A world can be far larger than the screen. Drawing every object in it, in every frame, wastes time on objects that the camera cannot see. The usual way is to work out which part of the world is visible and draw only that part. The next program has 1000 posts, spaced 120 units apart, and the camera…",
+      "words": "moves along them each draws seven could first post found by dividing ship s position spacing stepping back two so left are drawn as well test 0 keeps loop inside picture shows 60 with at x 1800 15 labels off label while changes its size zoom"
+    },
+    {
+      "id": "camera--common-mistakes",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "camera--a-zoom-of-zero",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "A zoom of zero",
+      "text": "A zoom must be greater than zero. A zoom of 0 would show no world at all, so the call raises runtime error 5 at the Camera line: Use a zoom of 1 for normal size, or a positive value such as 0.5 or 2 to change the view.",
+      "words": ""
+    },
+    {
+      "id": "camera--a-label-that-moves-with-the-world",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "A label that moves with the world",
+      "text": "A label that is drawn while the camera is on is a part of the world. It moves when the camera moves, and it is scaled by the zoom. The fix is to put the label after CameraOff, as the examples in this chapter and in text-graphics do. Labels that belong to the screen, such as a score, are always draw…",
+      "words": "off"
+    },
+    {
+      "id": "camera--summary",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Camera x, y [, zoom] [, angle] shows the world point (x, y) at the center of the screen. The zoom defaults to 1 and the angle to 0 degrees. The zoom must be a finite number above 0. Any other zoom raises runtime error 5. CameraOff returns to screen pixels. A Screen call keeps the camera, and Cls ig…",
+      "words": "ignores it pset shapes drawtext drawimage drawsprite follow line widths text sizes scale with draw labels that belong after scrolling draws only part is visible which large worlds fast"
+    },
+    {
+      "id": "camera--exercises",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Change the scrolling world so that the ship also moves up and down, with its world height given by 80 + 20 * Sin(frame / 5), and let the camera follow that height. Calculate, in a run without a display, where a world point at x 500 appears on the screen when the camera is at x 300 and the zoom is 2…",
+      "words": "print 320 pixels wide draw grid of example 0 whole visible turn little more each 3 degrees over 60 frames place center 1 star 520 290 same"
+    },
+    {
+      "id": "camera--solutions",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "camera--exercise-1",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The camera follows the ship's height as well as its position, so the ship stays at the center of the picture while it bobs:",
+      "words": ""
+    },
+    {
+      "id": "camera--exercise-2",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The screen x of a world point is the center of the screen plus the zoom times the distance from the camera point. Here the distance is 500 minus 300, which is 200, and the zoom of 2 makes it 400 pixels, so the point is at 160 plus 400: The point lies at x = 560, which is outside a 320-pixel screen,…",
+      "words": "not visible"
+    },
+    {
+      "id": "camera--exercise-3",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "A zoom of 0.5 halves the size of everything in the world. The lines of the grid now reach only 50 pixels from the center, so the whole grid fits on the screen:",
+      "words": ""
+    },
+    {
+      "id": "camera--exercise-4",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The camera is set again in every frame, with an angle that grows by 3 degrees each time: The picture shows frame 60, with the grid turned by 180 degrees.",
+      "words": ""
+    },
+    {
+      "id": "camera--exercise-5",
+      "chapter": "camera",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The camera point is at the center of the screen, so the ship is drawn at the center. The star lies 20 units to the right of the camera point and 10 units above it, so it appears 20 pixels to the right of the center and 10 pixels above it: </content>",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

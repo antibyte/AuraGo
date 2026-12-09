@@ -1,0 +1,238 @@
+<article class="wbm-chapter" data-chapter="camera" data-part="media">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 27</p><h1 id="camera">The camera</h1><p class="wbm-chapter-summary">Scroll a world larger than the screen with Camera and CameraOff, zoom and turn the view, and draw only what is visible.</p></header>
+<p>Many games take place in a world that is larger than the screen: a level that scrolls, a map, a road that goes on for miles. The
+graphics screen shows only 640 by 360 pixels, or whatever size you chose with <code>Screen</code>. The <em>camera</em> solves the problem. It
+decides which part of the world is visible and how it is shown, so that the program can draw the world in its own coordinates
+and let the screen show the part that matters.</p>
+<p>With the camera off, coordinates are screen pixels, as in the rest of this part of the book. With the camera on, each
+coordinate is a point of the <em>world</em>, and the camera maps it to a pixel. This chapter explains the mapping, the commands that
+follow the camera, and the usual way to scroll a long world.</p>
+<h2 id="camera--the-camera">The camera</h2>
+<pre class="wbm-syntax">Camera <var>x</var>, <var>y</var> <span class="wbm-opt">[, <var>zoom</var>]</span> <span class="wbm-opt">[, <var>angle</var>]</span>
+CameraOff</pre>
+<p><code>Camera x, y</code> shows the world point (<em>x</em>, <em>y</em>) at the center of the screen. Everything else in the world is placed relative to
+that point. The optional <em>zoom</em> sets the scale: 1 is normal, 2 makes everything twice as large, and 0.5 halves it. The default
+zoom is 1. The optional <em>angle</em> turns the view clockwise, in degrees, and its default is 0.</p>
+<p>The zoom must be a finite number above 0. Any other zoom raises runtime error 5, and the program stops. The position and the
+angle may be any finite numbers, though a value that is not finite has an effect described below.</p>
+<p><code>CameraOff</code> turns the camera off, so that coordinates are screen pixels again. A <code>Screen</code> call keeps the camera as it is, and
+<code>Cls</code> ignores it.</p>
+<p>The next program scrolls a world of posts past a ship. The world is larger than the screen, and the camera follows the ship. The
+posts and the ground stay where they are in the world, and only the view moves. The label in the corner is drawn after
+<code>CameraOff</code>, so it does not move with the world:</p>
+<figure class="wbm-example" data-example="camera-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A scrolling world</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The posts and the ground stay in place; the camera follows the ship</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> shipX <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> post <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    shipX <span class="hl-op">=</span> frame <span class="hl-op">*</span> <span class="hl-num">6</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+    <span class="hl-fn">Camera</span> shipX, <span class="hl-num">90</span>
+    <span class="hl-kw">For</span> post <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">19</span>
+        <span class="hl-fn">Rect</span> post <span class="hl-op">*</span> <span class="hl-num">120</span>, <span class="hl-num">120</span>, <span class="hl-num">8</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>)
+    <span class="hl-kw">Next</span>
+    <span class="hl-fn">Circle</span> shipX, <span class="hl-num">80</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">CameraOff</span>
+    <span class="hl-fn">DrawText</span> <span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-str">&quot;x &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(shipX), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-9a068ea78f5dcaaa.png" alt="Screenshot of A scrolling world" width="320" height="180">
+</figure>
+<p>The ship moves 6 world units for every frame, and the camera moves with it, so the ship stays in the center of the picture. The
+posts seem to slide past. The picture shows frame 60, where the ship is at x = 360 in the world, and the label reads <code>x 360</code>.</p>
+<p>A camera is set for the drawing that follows it, and it stays set until the next <code>Camera</code> or <code>CameraOff</code>. So the usual frame
+begins with <code>Cls</code>, sets the camera, draws the world, turns the camera off, and draws the screen labels.</p>
+<h2 id="camera--zoom-and-angle">Zoom and angle</h2>
+<p>The zoom and the angle change the view of the whole world at once. In the next example the camera looks at the center of a grid
+of lines, zoomed in by 2 and turned clockwise by 20 degrees. The lines reach beyond the screen, so only the middle part of the grid
+is visible:</p>
+<figure class="wbm-example" data-example="camera-2" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Zoom and turn</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The camera looks at the center of a grid, zoomed in and turned</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-fn">Camera</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">2</span>, <span class="hl-num">20</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">5</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-kw">Line</span> <span class="hl-op">-</span><span class="hl-num">100</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-num">100</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">120</span>, <span class="hl-num">180</span>)
+    <span class="hl-kw">Line</span> i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-op">-</span><span class="hl-num">100</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-num">100</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">120</span>, <span class="hl-num">180</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-fn">CameraOff</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-str">&quot;zoom 2, turned 20 degrees&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-ad134098e94b5208.png" alt="Screenshot of Zoom and turn" width="320" height="180">
+</figure>
+<p>A zoom below 1 shows more of the world, and a zoom above 1 shows less of it. The angle turns the world around the center of the
+screen, and it does not move the camera's point. The mapping is the same for every point: a point at a distance <em>d</em> from the
+camera point appears at <em>d</em> times the zoom from the center of the screen, turned by the angle.</p>
+<h2 id="camera--what-the-camera-changes">What the camera changes</h2>
+<p>With the camera on, these commands draw in world coordinates: <code>PSet</code>, <code>Line</code>, <code>Rect</code>, <code>Circle</code>, <code>Ellipse</code>, <code>Triangle</code>, <code>DrawText</code>,
+<code>DrawImage</code> and <code>DrawSprite</code>. The zoom changes their size, and the angle turns them, so a shape drawn with the camera on takes its
+position, size and direction from the world. The line width and the text size scale too: a <code>LineWidth</code> of 2 with a zoom of 3 gives
+lines 6 pixels wide.</p>
+<p><code>Cls</code> ignores the camera, so the background is always the whole screen. SetAlpha and SetBlend keep their effect under the
+camera, because they are settings of the drawing, not of the coordinates.</p>
+<p>If the camera has a value that is not a finite number, such as a position or angle that has become infinite, the drawing commands
+draw nothing until the camera changes or turns off. A program that needs the camera to stay on should keep its values within a
+sensible range.</p>
+<h2 id="camera--scrolling-a-long-world">Scrolling a long world</h2>
+<p>A world can be far larger than the screen. Drawing every object in it, in every frame, wastes time on objects that the camera cannot
+see. The usual way is to work out which part of the world is visible and draw only that part. The next program has 1000 posts,
+spaced 120 units apart, and the camera moves along them. Each frame draws only the seven posts that could be on the screen:</p>
+<figure class="wbm-example" data-example="camera-3" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Only the visible part of a long world</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The world has 1000 posts; each frame draws the 7 that the camera can see</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">120</span>
+<span class="hl-kw">Dim</span> shipX <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> post <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    shipX <span class="hl-op">=</span> frame <span class="hl-op">*</span> <span class="hl-num">30</span>
+    first <span class="hl-op">=</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Int</span>(shipX <span class="hl-op">/</span> <span class="hl-num">120</span>)) <span class="hl-op">-</span> <span class="hl-num">2</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+    <span class="hl-fn">Camera</span> shipX, <span class="hl-num">60</span>
+    <span class="hl-kw">For</span> post <span class="hl-op">=</span> first <span class="hl-kw">To</span> first <span class="hl-op">+</span> <span class="hl-num">6</span>
+        <span class="hl-kw">If</span> post <span class="hl-op">&gt;=</span> <span class="hl-num">0</span> <span class="hl-kw">And</span> post <span class="hl-op">&lt;</span> <span class="hl-num">1000</span> <span class="hl-kw">Then</span> <span class="hl-fn">Rect</span> post <span class="hl-op">*</span> <span class="hl-num">120</span>, <span class="hl-num">80</span>, <span class="hl-num">8</span>, <span class="hl-num">40</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>)
+    <span class="hl-kw">Next</span>
+    <span class="hl-fn">Circle</span> shipX, <span class="hl-num">50</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">CameraOff</span>
+    <span class="hl-fn">DrawText</span> <span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-str">&quot;post &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Int</span>(shipX <span class="hl-op">/</span> <span class="hl-num">120</span>)), <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-34dbf6d399070490.png" alt="Screenshot of Only the visible part of a long world" width="320" height="120">
+</figure>
+<p>The first post to draw is found by dividing the ship's position by the spacing and stepping back two posts, so that the first posts
+on the left are drawn as well. The test <code>post &gt;= 0 And post &lt; 1000</code> keeps the loop inside the world. The picture shows frame 60, with
+the ship at x = 1800, which is post 15.</p>
+<aside class="wbm-callout wbm-callout-tip">
+<p class="wbm-callout-title">Tip</p>
+<p>Draw the world with the camera on and the labels with the camera off. A label that is drawn while the camera is on moves with the
+world and changes its size with the zoom.</p>
+</aside>
+<h2 id="camera--common-mistakes">Common mistakes</h2>
+<h3 id="camera--a-zoom-of-zero">A zoom of zero</h3>
+<p>A zoom must be greater than zero. A zoom of 0 would show no world at all, so the call raises runtime error 5 at the <code>Camera</code> line:</p>
+<figure class="wbm-example" data-example="camera-4" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A zoom of zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the zoom must be greater than zero</span>
+<span class="hl-fn">Camera</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>Use a zoom of 1 for normal size, or a positive value such as 0.5 or 2 to change the view.</p>
+<h3 id="camera--a-label-that-moves-with-the-world">A label that moves with the world</h3>
+<p>A label that is drawn while the camera is on is a part of the world. It moves when the camera moves, and it is scaled by the zoom.
+The fix is to put the label after <code>CameraOff</code>, as the examples in this chapter and in <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a> do. Labels that belong to
+the screen, such as a score, are always drawn with the camera off.</p>
+<h2 id="camera--summary">Summary</h2>
+<ul>
+<li><code>Camera x, y [, zoom] [, angle]</code> shows the world point (<em>x</em>, <em>y</em>) at the center of the screen. The zoom defaults to 1 and the angle to 0 degrees.</li>
+<li>The zoom must be a finite number above 0. Any other zoom raises runtime error 5.</li>
+<li><code>CameraOff</code> returns to screen pixels. A <code>Screen</code> call keeps the camera, and <code>Cls</code> ignores it.</li>
+<li><code>PSet</code>, the shapes, <code>DrawText</code>, <code>DrawImage</code> and <code>DrawSprite</code> follow the camera. Line widths and text sizes scale with the zoom.</li>
+<li>Draw labels that belong to the screen after <code>CameraOff</code>.</li>
+<li>A scrolling world draws only the part that is visible, which keeps large worlds fast.</li>
+</ul>
+<h2 id="camera--exercises">Exercises</h2>
+<ol>
+<li>Change the scrolling world so that the ship also moves up and down, with its world height given by <code>80 + 20 * Sin(frame / 5)</code>, and let the camera follow that height.</li>
+<li>Calculate, in a run without a display, where a world point at x 500 appears on the screen when the camera is at x 300 and the zoom is 2, and print the screen x. The screen is 320 pixels wide.</li>
+<li>Draw the grid of the zoom example with a zoom of 0.5, so that the whole grid is visible.</li>
+<li>Turn the camera a little more in each frame, by 3 degrees, and draw the grid over 60 frames.</li>
+<li>Place a ship at the center of the screen, with the camera at the world point (500, 300) and a zoom of 1. Draw a star at the world point (520, 290) with the same camera.</li>
+</ol>
+<h2 id="camera--solutions">Solutions</h2>
+<h3 id="camera--exercise-1">Exercise 1</h3>
+<p>The camera follows the ship's height as well as its position, so the ship stays at the center of the picture while it bobs:</p>
+<figure class="wbm-example" data-example="camera-5" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a ship that bobs</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ship moves up and down; the camera follows it in both directions</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> shipX <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> shipY <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> post <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    shipX <span class="hl-op">=</span> frame <span class="hl-op">*</span> <span class="hl-num">6</span>
+    shipY <span class="hl-op">=</span> <span class="hl-num">80</span> <span class="hl-op">+</span> <span class="hl-num">20</span> <span class="hl-op">*</span> <span class="hl-fn">Sin</span>(frame <span class="hl-op">/</span> <span class="hl-num">5</span>)
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+    <span class="hl-fn">Camera</span> shipX, shipY
+    <span class="hl-kw">For</span> post <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">19</span>
+        <span class="hl-fn">Rect</span> post <span class="hl-op">*</span> <span class="hl-num">120</span>, <span class="hl-num">120</span>, <span class="hl-num">8</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>)
+    <span class="hl-kw">Next</span>
+    <span class="hl-fn">Circle</span> shipX, shipY, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">90</span>)
+    <span class="hl-fn">CameraOff</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-1e3a28c702ec4342.png" alt="Screenshot of Solution 1: a ship that bobs" width="320" height="180">
+</figure>
+<h3 id="camera--exercise-2">Exercise 2</h3>
+<p>The screen x of a world point is the center of the screen plus the zoom times the distance from the camera point. Here the
+distance is 500 minus 300, which is 200, and the zoom of 2 makes it 400 pixels, so the point is at 160 plus 400:</p>
+<figure class="wbm-example" data-example="camera-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: where a world point appears</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The screen x is the center plus the zoom times the distance from the camera</span>
+<span class="hl-kw">Dim</span> worldX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">500</span>
+<span class="hl-kw">Dim</span> cameraX <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">300</span>
+<span class="hl-kw">Dim</span> zoom <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;screen x: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">160</span> <span class="hl-op">+</span> zoom <span class="hl-op">*</span> (worldX <span class="hl-op">-</span> cameraX))</code></pre>
+<pre class="wbm-output">screen x: 560</pre>
+</figure>
+<p>The point lies at x = 560, which is outside a 320-pixel screen, so it is not visible.</p>
+<h3 id="camera--exercise-3">Exercise 3</h3>
+<p>A zoom of 0.5 halves the size of everything in the world. The lines of the grid now reach only 50 pixels from the center, so the
+whole grid fits on the screen:</p>
+<figure class="wbm-example" data-example="camera-7" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: the grid at half zoom</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The grid of the zoom example, zoomed out to half size</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-fn">Camera</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0.5</span>, <span class="hl-num">20</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">5</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-kw">Line</span> <span class="hl-op">-</span><span class="hl-num">100</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-num">100</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">120</span>, <span class="hl-num">180</span>)
+    <span class="hl-kw">Line</span> i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-op">-</span><span class="hl-num">100</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-num">100</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">120</span>, <span class="hl-num">180</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-fn">CameraOff</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">8</span>, <span class="hl-num">8</span>, <span class="hl-str">&quot;zoom 0.5, turned 20 degrees&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-7f72f94172a61021.png" alt="Screenshot of Solution 3: the grid at half zoom" width="320" height="180">
+</figure>
+<h3 id="camera--exercise-4">Exercise 4</h3>
+<p>The camera is set again in every frame, with an angle that grows by 3 degrees each time:</p>
+<figure class="wbm-example" data-example="camera-8" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a turning camera</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The grid turns a little more in each frame</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> frame <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">60</span>
+    <span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+    <span class="hl-fn">Camera</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">1</span>, frame <span class="hl-op">*</span> <span class="hl-num">3</span>
+    <span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">5</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+        <span class="hl-kw">Line</span> <span class="hl-op">-</span><span class="hl-num">200</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-num">200</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">120</span>, <span class="hl-num">180</span>)
+        <span class="hl-kw">Line</span> i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-op">-</span><span class="hl-num">200</span>, i <span class="hl-op">*</span> <span class="hl-num">20</span>, <span class="hl-num">200</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">120</span>, <span class="hl-num">180</span>)
+    <span class="hl-kw">Next</span>
+    <span class="hl-fn">CameraOff</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-67982d9bf38dac67.png" alt="Screenshot of Solution 4: a turning camera" width="320" height="180">
+</figure>
+<p>The picture shows frame 60, with the grid turned by 180 degrees.</p>
+<h3 id="camera--exercise-5">Exercise 5</h3>
+<p>The camera point is at the center of the screen, so the ship is drawn at the center. The star lies 20 units to the right of the
+camera point and 10 units above it, so it appears 20 pixels to the right of the center and 10 pixels above it:</p>
+<figure class="wbm-example" data-example="camera-9" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a ship and a star in the world</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The ship sits at the camera point; the star is 20 right and 10 up from it</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">12</span>, <span class="hl-num">16</span>, <span class="hl-num">28</span>)
+<span class="hl-fn">Camera</span> <span class="hl-num">500</span>, <span class="hl-num">300</span>
+<span class="hl-fn">Circle</span> <span class="hl-num">500</span>, <span class="hl-num">300</span>, <span class="hl-num">8</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">90</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">520</span>, <span class="hl-num">290</span>, <span class="hl-num">3</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">CameraOff</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-6097f9169fe5310d.png" alt="Screenshot of Solution 5: a ship and a star in the world" width="320" height="180">
+</figure>
+<p>&lt;/content&gt;</p>
+</article>

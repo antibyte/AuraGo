@@ -10325,6 +10325,204 @@
       "image": "img/ex-77db2840d6529a74.png"
     },
     {
+      "id": "camera-1",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 37,
+      "title": "A scrolling world",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The posts and the ground stay in place; the camera follows the ship\nScreen 320, 180\nDim shipX As Double\nDim post As Integer\nDim frame As Integer\nFor frame = 1 To 60\n    shipX = frame * 6\n    Cls RGB(16, 20, 40)\n    Camera shipX, 90\n    For post = 0 To 19\n        Rect post * 120, 120, 8, 60, RGB(120, 90, 60)\n    Next\n    Circle shipX, 80, 8, RGB(255, 220, 90)\n    CameraOff\n    DrawText 8, 8, \"x \" & CInt(shipX), RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-9a068ea78f5dcaaa.png"
+    },
+    {
+      "id": "camera-2",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 69,
+      "title": "Zoom and turn",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The camera looks at the center of a grid, zoomed in and turned\nScreen 320, 180\nCls RGB(12, 16, 28)\nDim i As Integer\nCamera 0, 0, 2, 20\nFor i = -5 To 5\n    Line -100, i * 20, 100, i * 20, RGB(90, 120, 180)\n    Line i * 20, -100, i * 20, 100, RGB(90, 120, 180)\nNext\nCameraOff\nDrawText 8, 8, \"zoom 2, turned 20 degrees\", RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-ad134098e94b5208.png"
+    },
+    {
+      "id": "camera-3",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 107,
+      "title": "Only the visible part of a long world",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The world has 1000 posts; each frame draws the 7 that the camera can see\nScreen 320, 120\nDim shipX As Double\nDim first As Integer\nDim post As Integer\nDim frame As Integer\nFor frame = 1 To 60\n    shipX = frame * 30\n    first = CInt(Int(shipX / 120)) - 2\n    Cls RGB(16, 20, 40)\n    Camera shipX, 60\n    For post = first To first + 6\n        If post >= 0 And post < 1000 Then Rect post * 120, 80, 8, 40, RGB(120, 90, 60)\n    Next\n    Circle shipX, 50, 8, RGB(255, 220, 90)\n    CameraOff\n    DrawText 8, 8, \"post \" & CInt(Int(shipX / 120)), RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-34dbf6d399070490.png"
+    },
+    {
+      "id": "camera-4",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 143,
+      "title": "A zoom of zero",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the zoom must be greater than zero\nCamera 0, 0, 0\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "camera-5",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 179,
+      "title": "Solution 1: a ship that bobs",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ship moves up and down; the camera follows it in both directions\nScreen 320, 180\nDim shipX As Double\nDim shipY As Double\nDim post As Integer\nDim frame As Integer\nFor frame = 1 To 60\n    shipX = frame * 6\n    shipY = 80 + 20 * Sin(frame / 5)\n    Cls RGB(16, 20, 40)\n    Camera shipX, shipY\n    For post = 0 To 19\n        Rect post * 120, 120, 8, 60, RGB(120, 90, 60)\n    Next\n    Circle shipX, shipY, 8, RGB(255, 220, 90)\n    CameraOff\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-1e3a28c702ec4342.png"
+    },
+    {
+      "id": "camera-6",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 205,
+      "title": "Solution 2: where a world point appears",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The screen x is the center plus the zoom times the distance from the camera\nDim worldX As Integer = 500\nDim cameraX As Integer = 300\nDim zoom As Integer = 2\nPrint \"screen x: \" & (160 + zoom * (worldX - cameraX))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "screen x: 560\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "camera-7",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 223,
+      "title": "Solution 3: the grid at half zoom",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The grid of the zoom example, zoomed out to half size\nScreen 320, 180\nCls RGB(12, 16, 28)\nDim i As Integer\nCamera 0, 0, 0.5, 20\nFor i = -5 To 5\n    Line -100, i * 20, 100, i * 20, RGB(90, 120, 180)\n    Line i * 20, -100, i * 20, 100, RGB(90, 120, 180)\nNext\nCameraOff\nDrawText 8, 8, \"zoom 0.5, turned 20 degrees\", RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-7f72f94172a61021.png"
+    },
+    {
+      "id": "camera-8",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 241,
+      "title": "Solution 4: a turning camera",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The grid turns a little more in each frame\nScreen 320, 180\nDim i As Integer\nDim frame As Integer\nFor frame = 1 To 60\n    Cls RGB(12, 16, 28)\n    Camera 0, 0, 1, frame * 3\n    For i = -5 To 5\n        Line -200, i * 20, 200, i * 20, RGB(90, 120, 180)\n        Line i * 20, -200, i * 20, 200, RGB(90, 120, 180)\n    Next\n    CameraOff\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-67982d9bf38dac67.png"
+    },
+    {
+      "id": "camera-9",
+      "chapter": "camera",
+      "source": "en/27-camera.md",
+      "line": 265,
+      "title": "Solution 5: a ship and a star in the world",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ship sits at the camera point; the star is 20 right and 10 up from it\nScreen 320, 180\nCls RGB(12, 16, 28)\nCamera 500, 300\nCircle 500, 300, 8, RGB(255, 220, 90)\nCircle 520, 290, 3, RGB(255, 255, 255)\nCameraOff\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-6097f9169fe5310d.png"
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

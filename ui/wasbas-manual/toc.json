@@ -2790,6 +2790,90 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "camera",
+          "label": "27",
+          "title": "The camera",
+          "summary": "Scroll a world larger than the screen with Camera and CameraOff, zoom and turn the view, and draw only what is visible.",
+          "file": "chapters/camera.html",
+          "sections": [
+            {
+              "id": "camera--the-camera",
+              "title": "The camera",
+              "level": 2
+            },
+            {
+              "id": "camera--zoom-and-angle",
+              "title": "Zoom and angle",
+              "level": 2
+            },
+            {
+              "id": "camera--what-the-camera-changes",
+              "title": "What the camera changes",
+              "level": 2
+            },
+            {
+              "id": "camera--scrolling-a-long-world",
+              "title": "Scrolling a long world",
+              "level": 2
+            },
+            {
+              "id": "camera--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "camera--a-zoom-of-zero",
+              "title": "A zoom of zero",
+              "level": 3
+            },
+            {
+              "id": "camera--a-label-that-moves-with-the-world",
+              "title": "A label that moves with the world",
+              "level": 3
+            },
+            {
+              "id": "camera--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "camera--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "camera--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "camera--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "camera--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "camera--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "camera--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "camera--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

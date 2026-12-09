@@ -2129,6 +2129,70 @@
       "chapter": "images",
       "title": "Exercise 5"
     },
+    "camera": {
+      "chapter": "camera",
+      "title": "The camera"
+    },
+    "camera--the-camera": {
+      "chapter": "camera",
+      "title": "The camera"
+    },
+    "camera--zoom-and-angle": {
+      "chapter": "camera",
+      "title": "Zoom and angle"
+    },
+    "camera--what-the-camera-changes": {
+      "chapter": "camera",
+      "title": "What the camera changes"
+    },
+    "camera--scrolling-a-long-world": {
+      "chapter": "camera",
+      "title": "Scrolling a long world"
+    },
+    "camera--common-mistakes": {
+      "chapter": "camera",
+      "title": "Common mistakes"
+    },
+    "camera--a-zoom-of-zero": {
+      "chapter": "camera",
+      "title": "A zoom of zero"
+    },
+    "camera--a-label-that-moves-with-the-world": {
+      "chapter": "camera",
+      "title": "A label that moves with the world"
+    },
+    "camera--summary": {
+      "chapter": "camera",
+      "title": "Summary"
+    },
+    "camera--exercises": {
+      "chapter": "camera",
+      "title": "Exercises"
+    },
+    "camera--solutions": {
+      "chapter": "camera",
+      "title": "Solutions"
+    },
+    "camera--exercise-1": {
+      "chapter": "camera",
+      "title": "Exercise 1"
+    },
+    "camera--exercise-2": {
+      "chapter": "camera",
+      "title": "Exercise 2"
+    },
+    "camera--exercise-3": {
+      "chapter": "camera",
+      "title": "Exercise 3"
+    },
+    "camera--exercise-4": {
+      "chapter": "camera",
+      "title": "Exercise 4"
+    },
+    "camera--exercise-5": {
+      "chapter": "camera",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"
