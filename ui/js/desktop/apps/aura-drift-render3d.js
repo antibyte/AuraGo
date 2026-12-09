@@ -137,7 +137,7 @@
         let baseSunPower = 3, baseEnv = 1, wxDim = 0, wxGlare = 0;
         const baseSunCol = new T.Color(0xffffff), baseFogCol = new T.Color(0xd9c8b4), flashCol = new T.Color('#bcd8ff');
         let actors = null, carLights = null, terrain = null, road = null, sky = null, props = null, envFx = null, fx = null, fallback = null;
-        let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, zombie = null, roadside = null, flora = null, shows = [];
+        let post = null, realPost = null, petDecor = null, landmarks = null, spider = null, zombie = null, roadside = null, flora = null, floraPack = null, shows = [];
         let shadowMode = '', discoCount = 0;
 
         AD.assets.acquire();
@@ -304,9 +304,9 @@
         /* ---- per-track objects ------------------------------------------- */
         function stop(mod) { if (mod && typeof mod.dispose === 'function') { try { mod.dispose(); } catch (_) { /* partial module */ } } }
         function disposeTrack() {
-            stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(landmarks); stop(spider); stop(zombie); stop(roadside); stop(flora);
+            stop(actors); stop(carLights); stop(terrain); stop(road); stop(sky); stop(props); stop(envFx); stop(fx); stop(fallback); stop(petDecor); stop(landmarks); stop(spider); stop(zombie); stop(roadside); stop(flora); stop(floraPack);
             for (const m of [terrain, road]) if (m && m.group) m.group.removeFromParent();
-            actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = landmarks = spider = zombie = roadside = flora = null;
+            actors = carLights = terrain = road = sky = props = envFx = fx = fallback = petDecor = landmarks = spider = zombie = roadside = flora = floraPack = null;
             wetness = 0; discoCount = 0;
         }
         function buildTrack() {
@@ -327,6 +327,7 @@
             if (typeof AD.createProps === 'function') props = AD.createProps(T, scene, track, id, glq, t || (k => k));
             if (typeof AD.createEnvFx === 'function') envFx = AD.createEnvFx(T, scene, track, look, glq, props && props.placements);
             if (typeof AD.createFlora === 'function') flora = AD.createFlora(T, scene, track, id, glq, t || (k => k), props && props.placements);
+            if (typeof AD.createFloraPack === 'function') floraPack = AD.createFloraPack(T, scene, track, glq, terrain && terrain.group);
             if (typeof AD.createPetDecor === 'function') petDecor = AD.createPetDecor(T, scene, track, glq, terrain && terrain.group);
             if (typeof AD.createLandmarks === 'function') landmarks = AD.createLandmarks(T, scene, track, glq, terrain && terrain.group);
             if (typeof AD.createSpider === 'function') spider = AD.createSpider(T, scene, track, glq, terrain && terrain.group);
@@ -585,6 +586,7 @@
                 if (props && props.setQuality) props.setQuality(glq);
                 if (envFx && envFx.setQuality) envFx.setQuality(glq);
                 if (flora && flora.setQuality) flora.setQuality(glq);
+                if (floraPack && floraPack.setQuality) floraPack.setQuality(glq);
                 if (petDecor) petDecor.setQuality(glq);
                 if (landmarks) landmarks.setQuality(glq);
                 if (spider) spider.setQuality(glq);
@@ -660,6 +662,7 @@
                 }
                 if (petDecor) petDecor.update(pose, r, dt, reduced);
                 if (landmarks) landmarks.update(pose, r, dt, reduced);
+                if (floraPack) floraPack.update(pose, r, dt, reduced);
                 if (spider) spider.update(pose, r, dt, reduced);
                 if (zombie) zombie.update(pose, r, dt, reduced);
                 if (roadside) roadside.update(pose.eye, reduced ? 0 : r.time);
@@ -737,6 +740,7 @@
                     wetness: wetness, chunks: ts ? ts.chunks || 0 : 0, projection: projection, tier: tier,
                     petDecor: petDecor ? petDecor.stats() : null,
                     flora: flora ? flora.stats() : null,
+                    floraPack: floraPack ? floraPack.stats() : null,
                     landmarks: landmarks ? landmarks.stats() : null, spider: spider ? spider.stats() : null, zombie: zombie ? zombie.stats() : null
                 };
             },

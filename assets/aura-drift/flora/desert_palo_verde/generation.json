@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "model": "desert_palo_verde",
+  "date": "2026-12-08",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "56c2280ed63dce20fdd40ed811adf535a8b69f29f25837bd67618637a551730e",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "9341773686d3035566be956fb11d3621d7aeead6e012d5ec165c1e59b4626c6d",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a25751-a01a-7031-9162-0678e1e5fda8",
+    "preparation": "prepare_reference.py cleaned the Codex output: alpha below 16 cleared, alpha 250 and above set to 255, the coloured edge fringe pulled into the tree colour, trimmed to alpha > 24 and centred on a transparent 1024 square with a 5 % margin",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a2575c-c26a-7ad0-9977-2d1fb3c8b845",
+    "upload_object_key": "creation/up/img/4485402/261208/01a2575b-eab6-70db-bfc5-c313e24f29b7/in.png",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply.",
+    "_note": "One image-to-3D task per plant, no silent re-runs. The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "model_id": "01a2575e-141d-7149-8fc4-9d7baa4090a6",
+    "raw_mesh_sha256": "c469166f57a5922d310eeec00eab678990cec95dfa6a322ae439746b5d9fff1b",
+    "raw_mesh_bytes": 1033912
+  },
+  "processing": {
+    "script": "assets/aura-drift/flora/build.py",
+    "roster": {
+      "kind": "tree",
+      "biomes": [
+        "desert"
+      ],
+      "size": [
+        "height",
+        8.0
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.88,
+      "metallic": 0.0
+    }
+  }
+}

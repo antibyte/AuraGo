@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "model": "desert_candelabra_cactus",
+  "date": "2026-12-08",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "aa34b061c7a766f43cd7783d44901794dbe25ea77059f478fe25dc591061d19f",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "b68b386ff81bd6ebebcfb7278b1b464042b95911f1e9ada036811e1b14be1c70",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a25756-a448-7ae3-93ed-89de78a6df12",
+    "preparation": "prepare_reference.py cleaned the Codex output: alpha below 16 cleared, alpha 250 and above set to 255, the coloured edge fringe pulled into the tree colour, trimmed to alpha > 24 and centred on a transparent 1024 square with a 5 % margin",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a2575c-f61a-7ac4-879a-e2b0795d219f",
+    "upload_object_key": "creation/up/img/4485402/261208/01a2575c-04ec-7c4d-a756-08089303ea04/in.png",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply.",
+    "_note": "One image-to-3D task per plant, no silent re-runs. The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "model_id": "01a2575e-a91e-785a-a8d6-7f206978d303",
+    "raw_mesh_sha256": "d8326f06b9ed7bffbbe2c6b331cfdd4b97214d6e6c31e0906ecc0dda7f696396",
+    "raw_mesh_bytes": 1140688
+  },
+  "processing": {
+    "script": "assets/aura-drift/flora/build.py",
+    "roster": {
+      "kind": "cactus",
+      "biomes": [
+        "desert"
+      ],
+      "size": [
+        "height",
+        4.6
+      ],
+      "triangles": 12000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.72,
+      "metallic": 0.0
+    }
+  }
+}

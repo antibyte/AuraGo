@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "model": "forest_oak",
+  "date": "2026-12-08",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "6859dfaf8332731be3ed4033a619e1c3752fd2d01ba89f3c149bd50e79f81abb",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "eabf32c7cd2e58c11a805842452594309adebab61543cf2394e1362e17e8eb07",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a25733-7352-75d0-99ae-a76a363c22ca",
+    "preparation": "prepare_reference.py cleaned the Codex output: alpha below 16 cleared, alpha 250 and above set to 255 (the generator left the tree body at 251..253), the coloured edge fringe pulled into the tree colour, trimmed to alpha > 24 and centred on a transparent 1024 square with a 5 % margin; 607436 fully transparent, 383381 solid and 57759 soft edge pixels",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a2573d-ff81-7b93-9cf1-391ca5d7810a",
+    "model_id": "01a25740-e1e0-7455-830f-3a2339aa8dd6",
+    "upload_object_key": "creation/up/img/4485402/261208/01a2573d-9097-7c42-8a2c-844f47aa9253/in.png",
+    "raw_mesh_sha256": "1c8831d307bdb9715e1d0ff76e14927b2bc2be15a061c6c24e597397c7c31062",
+    "raw_mesh_bytes": 1511672,
+    "_note": "One image-to-3D task per tree, no silent re-runs. The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/flora/build.py",
+    "roster": {
+      "kind": "tree",
+      "biomes": [
+        "forest"
+      ],
+      "size": [
+        "height",
+        12.0
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.85,
+      "metallic": 0.0
+    }
+  }
+}

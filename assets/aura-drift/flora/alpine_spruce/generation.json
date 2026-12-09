@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "model": "alpine_spruce",
+  "date": "2026-12-08",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "42a634cc6a8521368e64c9902b421d6f4ce9916a1533fcdcc1d7cfea4b323a70",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "69f2d669a53b73a0d6b64e7ed629d917a9d009339315311ec32176ec345250d9",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a2572f-8f45-7122-89c2-3b86bdf7441e",
+    "preparation": "prepare_reference.py cleaned the Codex output: alpha below 16 cleared, alpha 250 and above set to 255 (the generator left the tree body at 251..253), the coloured edge fringe pulled into the tree colour, trimmed to alpha > 24 and centred on a transparent 1024 square with a 5 % margin; 790537 fully transparent, 230030 solid and 28009 soft edge pixels",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a2573d-e6fc-7187-8ed3-ed8217110885",
+    "model_id": "01a25740-84ed-7c2c-965e-ad5e406fbe53",
+    "upload_object_key": "creation/up/img/4485402/261208/01a2573d-8f75-74e6-bec1-24b986d11236/in.png",
+    "raw_mesh_sha256": "3a5c3f538cd583ba006fd942bf1320ce86e6405bd0b39785513ca58f07b248ad",
+    "raw_mesh_bytes": 1398364,
+    "_note": "One image-to-3D task per tree, no silent re-runs. The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply."
+  },
+  "processing": {
+    "script": "assets/aura-drift/flora/build.py",
+    "roster": {
+      "kind": "tree",
+      "biomes": [
+        "alpine",
+        "glacier"
+      ],
+      "size": [
+        "height",
+        14.0
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.85,
+      "metallic": 0.0
+    }
+  }
+}

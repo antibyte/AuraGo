@@ -42,6 +42,7 @@ var auraDriftModules = []string{
 	"aura-drift-pet-decor.js",
 	"aura-drift-landmarks.js",
 	"aura-drift-flora.js",
+	"aura-drift-flora-pack.js",
 	"aura-drift-spider.js",
 	"aura-drift-zombie-view.js",
 	"aura-drift-weapon-meshes.js",

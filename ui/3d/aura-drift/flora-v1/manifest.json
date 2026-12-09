@@ -1,0 +1,221 @@
+{
+  "version": 1,
+  "generator": "assets/aura-drift/flora/build.py",
+  "totalBytes": 7353016,
+  "flora": {
+    "alpine_spruce": {
+      "file": "alpine_spruce.glb",
+      "bytes": 594380,
+      "sha256": "a2da07f89adf1f89a935375b0e3de7c6d6b32e8069cf3336ea1d97e645041d99",
+      "triangles": 14000,
+      "height": 13.966,
+      "footprint": [
+        9.214,
+        9.816
+      ],
+      "radius": 6.732,
+      "kind": "tree",
+      "biomes": [
+        "alpine",
+        "glacier"
+      ]
+    },
+    "forest_oak": {
+      "file": "forest_oak.glb",
+      "bytes": 673560,
+      "sha256": "0595185f8b1d69a62fc2ac18bcc369d7d5dec7b52e9045d332bfcc38ade0e5c9",
+      "triangles": 13999,
+      "height": 12.012,
+      "footprint": [
+        7.141,
+        13.189
+      ],
+      "radius": 7.499,
+      "kind": "tree",
+      "biomes": [
+        "forest"
+      ]
+    },
+    "desert_acacia": {
+      "file": "desert_acacia.glb",
+      "bytes": 848776,
+      "sha256": "b8328adf37e3a8b816890b7a223522ac58073b61a4ab93521979c745bcb0a96c",
+      "triangles": 14000,
+      "height": 8.878,
+      "footprint": [
+        4.216,
+        10.035
+      ],
+      "radius": 5.442,
+      "kind": "tree",
+      "biomes": [
+        "desert",
+        "salt"
+      ]
+    },
+    "alpine_larch": {
+      "file": "alpine_larch.glb",
+      "bytes": 818576,
+      "sha256": "ec6d34df9c5cf64414f987d4996151e08ee31a2e83249cc60508afac9a81d1bf",
+      "triangles": 13999,
+      "height": 13.009,
+      "footprint": [
+        5.658,
+        7.466
+      ],
+      "radius": 4.684,
+      "kind": "tree",
+      "biomes": [
+        "alpine",
+        "glacier"
+      ]
+    },
+    "forest_rowan": {
+      "file": "forest_rowan.glb",
+      "bytes": 817868,
+      "sha256": "d9f917d6aeaf9b66d69ee17fa2ff4a83553fbf89347b515447e46ea6214b6825",
+      "triangles": 13997,
+      "height": 8.972,
+      "footprint": [
+        2.862,
+        5.633
+      ],
+      "radius": 3.159,
+      "kind": "tree",
+      "biomes": [
+        "forest"
+      ]
+    },
+    "harbour_willow": {
+      "file": "harbour_willow.glb",
+      "bytes": 856776,
+      "sha256": "2c053ccfad52bb093784fef27c5434027f99a5e3833112295f8729ba64f67e62",
+      "triangles": 13996,
+      "height": 10.725,
+      "footprint": [
+        5.761,
+        11.897
+      ],
+      "radius": 6.609,
+      "kind": "tree",
+      "biomes": [
+        "harbour"
+      ]
+    },
+    "desert_palo_verde": {
+      "file": "desert_palo_verde.glb",
+      "bytes": 511692,
+      "sha256": "fe64c52c525f68098d81d4d42a7be064f64252216453e6be8291fa85a9167d46",
+      "triangles": 14000,
+      "height": 8.002,
+      "footprint": [
+        2.946,
+        8.198
+      ],
+      "radius": 4.356,
+      "kind": "tree",
+      "biomes": [
+        "desert"
+      ]
+    },
+    "industry_poplar": {
+      "file": "industry_poplar.glb",
+      "bytes": 532800,
+      "sha256": "fb76f690b55297fbc8facd6baf33911ffb15f85385efaff3e3a3f6240197d00e",
+      "triangles": 13998,
+      "height": 15.982,
+      "footprint": [
+        3.245,
+        4.146
+      ],
+      "radius": 2.632,
+      "kind": "tree",
+      "biomes": [
+        "industry"
+      ]
+    },
+    "metro_olive_topiary": {
+      "file": "metro_olive_topiary.glb",
+      "bytes": 312980,
+      "sha256": "6a43318eb049238143a72f155597437ee92682a342ce035648c9a409789ee267",
+      "triangles": 5999,
+      "height": 2.606,
+      "footprint": [
+        1.746,
+        2.304
+      ],
+      "radius": 1.445,
+      "kind": "shrub",
+      "biomes": [
+        "metro"
+      ]
+    },
+    "alpine_juniper": {
+      "file": "alpine_juniper.glb",
+      "bytes": 291676,
+      "sha256": "c911cfe5b6c3bdbf07a41a952c033262de729d087dc7cff47de9feb9aaaaf278",
+      "triangles": 6000,
+      "height": 1.597,
+      "footprint": [
+        0.731,
+        2.626
+      ],
+      "radius": 1.363,
+      "kind": "shrub",
+      "biomes": [
+        "alpine",
+        "glacier"
+      ]
+    },
+    "salt_saltbush": {
+      "file": "salt_saltbush.glb",
+      "bytes": 331668,
+      "sha256": "8853196949edf7b8f0495ec84519ddfde6b2e5cab89ff4a221763782d962490b",
+      "triangles": 5997,
+      "height": 1.287,
+      "footprint": [
+        0.915,
+        1.299
+      ],
+      "radius": 0.794,
+      "kind": "shrub",
+      "biomes": [
+        "salt",
+        "harbour"
+      ]
+    },
+    "desert_candelabra_cactus": {
+      "file": "desert_candelabra_cactus.glb",
+      "bytes": 443372,
+      "sha256": "3506be628e8b97316aaf8ebcf1242aef8c26ec194d7287f72f66e5d5bc6fcedd",
+      "triangles": 12000,
+      "height": 4.605,
+      "footprint": [
+        1.98,
+        3.506
+      ],
+      "radius": 2.013,
+      "kind": "cactus",
+      "biomes": [
+        "desert"
+      ]
+    },
+    "desert_barrel_cactus": {
+      "file": "desert_barrel_cactus.glb",
+      "bytes": 318892,
+      "sha256": "32909a3ff58d68668546752cfecf4f5f759dd743253ae61eea69a49a562ca9db",
+      "triangles": 8000,
+      "height": 1.201,
+      "footprint": [
+        1.347,
+        1.298
+      ],
+      "radius": 0.935,
+      "kind": "cactus",
+      "biomes": [
+        "desert",
+        "salt"
+      ]
+    }
+  }
+}

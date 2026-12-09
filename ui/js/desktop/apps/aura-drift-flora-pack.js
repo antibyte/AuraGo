@@ -1,0 +1,297 @@
+/* Aura Drift - the detailed flora pack: hero trees, shrubs and cacti.
+ *
+ * Pure part (node tested): AD.FLORA_PACK, AD.floraPackPlacements, AD.floraPackBudget, AD.floraPackRadius.
+ * Three part: AD.createFloraPack(T, scene, track, quality, ground) -> { ready, update(pose, race, dt, reduced), setQuality(q), stats(), dispose() }.
+ *
+ * The pack holds thirteen image-to-3D plants (eight trees, three shrubs, two cacti) with their own WebP
+ * texture. They stand beside the cheap scatter plants of the biome kits and read as the same game, but with
+ * real plant structure: visible branching, leaf and needle clusters instead of spheres. One model is loaded
+ * per id the track needs; a model that fails to load is left out and the rest still stand.
+ *
+ * The pack is optional: without it the track keeps its cheap scatter plants and the race runs unchanged.
+ */
+(function () {
+    'use strict';
+    const AD = window.AuraDriftCore;
+    const PACK = '/3d/aura-drift/flora-v1/';
+
+    /* The roster of the pack: kind, height in metres, footprint radius and triangle count. The numbers are
+       the ones the pack manifest carries, so the runtime and the pack never disagree. */
+    const PLANTS = {
+        alpine_spruce: { kind: 'tree', height: 14.0, radius: 6.7, triangles: 14000 },
+        alpine_larch: { kind: 'tree', height: 13.0, radius: 4.7, triangles: 14000 },
+        forest_oak: { kind: 'tree', height: 12.0, radius: 7.5, triangles: 14000 },
+        forest_rowan: { kind: 'tree', height: 9.0, radius: 3.2, triangles: 14000 },
+        desert_acacia: { kind: 'tree', height: 9.0, radius: 5.4, triangles: 14000 },
+        desert_palo_verde: { kind: 'tree', height: 8.0, radius: 4.4, triangles: 14000 },
+        harbour_willow: { kind: 'tree', height: 11.0, radius: 6.6, triangles: 14000 },
+        industry_poplar: { kind: 'tree', height: 16.0, radius: 2.6, triangles: 14000 },
+        metro_olive_topiary: { kind: 'shrub', height: 2.6, radius: 1.4, triangles: 6000 },
+        alpine_juniper: { kind: 'shrub', height: 1.6, radius: 1.4, triangles: 6000 },
+        salt_saltbush: { kind: 'shrub', height: 1.3, radius: 0.8, triangles: 6000 },
+        desert_candelabra_cactus: { kind: 'cactus', height: 4.6, radius: 2.0, triangles: 12000 },
+        desert_barrel_cactus: { kind: 'cactus', height: 1.2, radius: 0.9, triangles: 8000 }
+    };
+
+    /* Which plants stand on which track. The same assignment the roster of assets/aura-drift/flora/flora.json
+       makes: every biome gets at least one tree, the deserts get cacti, the city gets its topiary. */
+    const BIOMES = {
+        alpine: ['alpine_spruce', 'alpine_larch', 'alpine_juniper'],
+        glacier: ['alpine_spruce', 'alpine_larch', 'alpine_juniper'],
+        forest: ['forest_oak', 'forest_rowan'],
+        desert: ['desert_acacia', 'desert_palo_verde', 'desert_candelabra_cactus', 'desert_barrel_cactus'],
+        harbour: ['harbour_willow', 'salt_saltbush'],
+        industry: ['industry_poplar'],
+        metro: ['metro_olive_topiary'],
+        salt: ['desert_acacia', 'desert_barrel_cactus', 'salt_saltbush']
+    };
+    AD.FLORA_PACK = { pack: PACK, plants: PLANTS, biomes: BIOMES };
+
+    /* How far beyond the road edge a plant stands, by kind. The trees keep their distance from the asphalt,
+       the shrubs and the cacti hug the verge. This band is the near field the detailed plants own: the cheap
+       kit models wait far behind it, where nobody sees the difference any more. */
+    const BANDS = { tree: [8, 34], shrub: [5, 15], cactus: [6, 22] };
+    /* The slot spacing along the track, per biome: the forest is dense, the salt flats stay bare. */
+    const STEPS = { alpine: 34, glacier: 46, forest: 28, desert: 40, harbour: 38, industry: 40, metro: 34, salt: 46 };
+    const MAX_SLOTS = 128;
+
+    /* ---- the triangle budget and the draw radius ------------------------------------------------ */
+    /* The ground cover takes 15 % of the tier's triangles. The detailed plants are the expensive layer and
+       get a share of their own: a tree costs 14 000 triangles, so that is a handful of trees at high. The
+       cheap kit models that left the near field gave the room this share needed. */
+    AD.floraPackBudget = function (glq) {
+        const t = (glq && glq.triangles) || 250000;
+        return Math.max(6000, Math.floor(t * 0.13));
+    };
+    /* How far the plants are drawn: a share of the tier's prop radius, so the detail tiers see more. */
+    AD.floraPackRadius = function (glq) {
+        const r = (glq && glq.propRadius) || 320;
+        return Math.max(140, Math.min(420, Math.round(r * 0.7)));
+    };
+
+    /* ---- the ground a plant stands on ------------------------------------------------------------ */
+    /* The surface the player sees: the rendered terrain triangle, or the road shoulder where that lies above
+       the verge. */
+    function groundAt(track, biomeId, x, y) {
+        if (typeof AD.floraGround === 'function') return AD.floraGround(track, biomeId, x, y, 8);
+        if (typeof AD.groundHeight === 'function') return AD.groundHeight(track, biomeId, x, y);
+        return 0;
+    }
+
+    /* ---- the placements -------------------------------------------------------------------------- */
+    const placementCache = new WeakMap();
+    AD.floraPackForget = function (track) { placementCache.delete(track); };
+
+    AD.floraPackPlacements = function (track) {
+        if (!track) return [];
+        if (placementCache.has(track)) return placementCache.get(track);
+        const out = [];
+        placementCache.set(track, out);
+        const ids = BIOMES[track.biomeId];
+        if (!ids || !ids.length) return out;
+        const biomeId = track.biomeId, length = track.length;
+        const rng = AD.rng(AD.hashString(track.id + '/flora-pack/' + (track.seed === undefined ? 0 : track.seed)));
+
+        /* Everything the plants have to keep clear of: spectator stages, trackside furniture, mascots and
+           the landmarks. Bridges and the start gantry span the road, so they grow over. */
+        const reserved = [];
+        const reserve = (items, pad) => {
+            for (const o of items || []) {
+                if (!o || !isFinite(o.x) || !isFinite(o.y)) continue;
+                if (o.bridge || o.name === 'gantry') continue;
+                reserved.push({ x: o.x, y: o.y, r: Math.max(0, o.r || 0) + pad });
+            }
+        };
+        reserve(typeof AD.furnitureProps === 'function' ? AD.furnitureProps(track) : null, 2);
+        reserve(typeof AD.petDecorPlacements === 'function' ? AD.petDecorPlacements(track) : null, 2);
+        reserve(typeof AD.landmarkPlacements === 'function' ? AD.landmarkPlacements(track) : null, 3);
+        reserve(typeof AD.roadsideSites === 'function' ? AD.roadsideSites(track) : null, 3);
+        const spiderAt = typeof AD.spiderSpot === 'function' ? AD.spiderSpot(track) : null;
+
+        /* The slots cover the whole lap: a long track spreads them out instead of losing its far half. */
+        const step = STEPS[biomeId] || 46;
+        const slots = Math.min(MAX_SLOTS, Math.max(20, Math.round(length / step)));
+        const gap = length / slots;
+
+        for (let i = 0; i < slots; i++) {
+            const s = (i + 0.5) * gap;
+            /* The start line and the gantry keep their space. */
+            if (Math.min(s, length - s) < 45) continue;
+            const p = AD.pointAt(track, s);
+            for (const side of [1, -1]) {
+                const id = ids[Math.floor(rng() * ids.length) % ids.length];
+                const spec = PLANTS[id];
+                const band = BANDS[spec.kind];
+                const off = p.halfWidth + band[0] + rng() * (band[1] - band[0]);
+                const x = p.x + p.nx * side * off, y = p.y + p.ny * side * off;
+                /* The band counts from every part of the loop, not only from the stretch the plant
+                   was placed on: a track that passes twice must not grow a tree onto the asphalt of
+                   the other stretch. */
+                if (typeof AD.roadClearance === 'function' && AD.roadClearance(track, x, y) < band[0]) continue;
+                /* The harbour has water outside the loop: the plants stand on the quay only. */
+                if (biomeId === 'harbour' && typeof AD.propSide === 'function' && AD.propSide(track, biomeId, x, y) !== 'quay') continue;
+                /* No steep ground and no cliff edges. */
+                if (typeof AD.terrainSlopeAt === 'function') {
+                    const sl = AD.terrainSlopeAt(track, biomeId, x, y, 1.5);
+                    if (sl.slope > (spec.kind === 'tree' ? 0.6 : 0.8) || sl.span > 6) continue;
+                }
+                /* The spider sweeps the road and both verges around its spot. */
+                if (spiderAt !== null) {
+                    const d = Math.abs(s - spiderAt) % length;
+                    if (Math.min(d, length - d) < spec.radius + 30) continue;
+                }
+                /* Clear of stages, furniture, mascots and landmarks. */
+                let blocked = false;
+                for (const o of reserved) {
+                    if (Math.hypot(o.x - x, o.y - y) < o.r + spec.radius * 0.7) { blocked = true; break; }
+                }
+                if (blocked) continue;
+                /* And clear of the other plants: two crowns may not grow into each other. */
+                let crowded = false;
+                for (const o of out) {
+                    if (Math.hypot(o.x - x, o.y - y) < (o.r + spec.radius) * 0.8 + 2) { crowded = true; break; }
+                }
+                if (crowded) continue;
+                const z = groundAt(track, biomeId, x, y);
+                if (!isFinite(z)) continue;
+                /* The front of the plant looks at the road, so the driver sees the modelled side. */
+                const yaw = Math.atan2(-(p.y - y), p.x - x) + (rng() - 0.5) * 0.4;
+                const scale = 0.92 + rng() * 0.16;
+                out.push({ id, kind: spec.kind, x, y, z, s, side, r: spec.radius, h: spec.height, triangles: spec.triangles, yaw, scale, index: out.length });
+            }
+        }
+        return out;
+    };
+
+    /* ---- the three part --------------------------------------------------------------------------- */
+    function disposeTemplate(root) {
+        const geometries = new Set(), materials = new Set(), textures = new Set();
+        root.traverse(o => {
+            if (o.geometry) geometries.add(o.geometry);
+            for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) materials.add(m);
+        });
+        for (const m of materials) for (const value of Object.values(m)) if (value && value.isTexture) textures.add(value);
+        for (const g of geometries) g.dispose();
+        for (const m of materials) m.dispose();
+        for (const t of textures) { t.dispose(); if (t.image && typeof t.image.close === 'function') t.image.close(); }
+    }
+    const disposeGltf = root => (typeof AD.disposeGltfTemplate === 'function' ? AD.disposeGltfTemplate(root) : disposeTemplate(root));
+
+    AD.createFloraPack = function (T, scene, track, quality, ground) {
+        if (!T || !T.GLTFLoader || !AD.assets || !AD.assets.fetchBytes || !AD.assets.fetchJson) return null;
+        const placements = AD.floraPackPlacements(track);
+        const group = new T.Group();
+        group.name = 'flora-pack';
+        scene.add(group);
+        const templates = [], actors = [];
+        const groundRay = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0), 0, 20000);
+        let disposed = false, failed = 0, loaded = 0, visible = 0, triangles = 0, glq = quality;
+
+        const ring = (x, y, r) => [[x, y], [x + r, y], [x - r, y], [x, y + r], [x, y - r]];
+        function lowest(x, y, r) {
+            if (!ground) return null;
+            ground.updateWorldMatrix(true, true);
+            let low = Infinity;
+            for (const c of ring(x, y, r)) {
+                groundRay.ray.origin.set(c[0], 10000, c[1]);
+                const hit = groundRay.intersectObject(ground, true)[0];
+                if (hit) low = Math.min(low, hit.point.y);
+            }
+            return Number.isFinite(low) ? low : null;
+        }
+
+        async function loadModel(manifest, id) {
+            const entry = manifest.flora && manifest.flora[id];
+            if (!entry || typeof entry.file !== 'string' || !/^[a-z_]+\.glb$/.test(entry.file)) throw new Error('Missing manifest entry ' + id);
+            const bytes = await AD.assets.fetchBytes(PACK + entry.file);
+            if (disposed) return null;
+            const gltf = await new T.GLTFLoader().parseAsync(bytes, '');
+            const root = gltf.scene;
+            if (disposed) { disposeGltf(root); return null; }
+            const node = root.getObjectByName('flora-' + id);
+            if (!node) { disposeGltf(root); throw new Error('Missing node ' + id); }
+            return { root, node };
+        }
+
+        function addPlant(model, placement) {
+            const holder = new T.Group();
+            const body = model.node.clone(true);
+            body.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+            holder.name = 'flora-' + placement.id;
+            holder.userData = { flora: placement.id, kind: placement.kind, s: placement.s, index: placement.index };
+            /* The ray hits the rendered terrain, so the plant stands on the surface the player sees. */
+            const low = lowest(placement.x, placement.y, placement.r * 0.5);
+            holder.position.set(placement.x, low === null ? placement.z : low - 0.05, placement.y);
+            holder.rotation.y = placement.yaw;
+            holder.scale.setScalar(placement.scale);
+            holder.add(body);
+            group.add(holder);
+            actors.push({ holder, placement, base: placement.scale });
+        }
+
+        const ready = !placements.length ? Promise.resolve() : (async () => {
+            const wanted = [...new Set(placements.map(p => p.id))];
+            let manifest;
+            try {
+                manifest = await AD.assets.fetchJson(PACK + 'manifest.json');
+                if (!manifest || manifest.version !== 1) throw new Error('Invalid flora manifest');
+            } catch (_) { failed += wanted.length; return; }
+            if (disposed) return;
+            /* The pack may list only some models; an unlisted one is left out without counting as a failure. */
+            const ids = wanted.filter(id => manifest.flora && manifest.flora[id]);
+            await Promise.allSettled(ids.map(async id => {
+                try {
+                    const model = await loadModel(manifest, id);
+                    if (!model) return;
+                    templates.push(model.root);
+                    for (const p of placements) if (p.id === id) addPlant(model, p);
+                    loaded++;
+                } catch (_) { failed++; }
+            }));
+        })();
+
+        return {
+            ready,
+            update(pose, race, dt, reduced) {
+                if (disposed) return;
+                const eye = pose && pose.eye;
+                if (!eye) return;
+                const budget = AD.floraPackBudget(glq), radius = AD.floraPackRadius(glq);
+                const list = [];
+                for (const a of actors) {
+                    const d = Math.hypot(a.placement.x - eye[0], a.placement.y - eye[2]);
+                    if (d > radius) { a.holder.visible = false; continue; }
+                    list.push({ a, d });
+                }
+                /* Nearest first: the budget keeps the plants the driver is closest to. */
+                list.sort((p, q) => p.d - q.d);
+                let used = 0, shown = 0;
+                for (const item of list) {
+                    const a = item.a;
+                    /* The last twelve metres before the radius: the plant shrinks away, so nothing pops in. */
+                    const fade = item.d > radius - 12 ? Math.max(0, (radius - item.d) / 12) : 1;
+                    if (used + a.placement.triangles > budget || fade <= 0.02) { a.holder.visible = false; continue; }
+                    used += a.placement.triangles;
+                    a.holder.visible = true;
+                    a.holder.scale.setScalar(a.base * fade);
+                    shown++;
+                }
+                visible = shown; triangles = used;
+            },
+            setQuality(next) { glq = next; },
+            stats() {
+                return {
+                    loaded, failed, total: actors.length, visible, triangles,
+                    budget: AD.floraPackBudget(glq), radius: AD.floraPackRadius(glq),
+                    placements: placements.map(p => ({ id: p.id, x: p.x, y: p.y, z: p.z, s: p.s }))
+                };
+            },
+            dispose() {
+                if (disposed) return;
+                disposed = true;
+                for (const template of templates) disposeGltf(template);
+                actors.length = templates.length = 0; group.removeFromParent(); group.clear();
+            }
+        };
+    };
+})();

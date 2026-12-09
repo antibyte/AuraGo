@@ -82,14 +82,17 @@
     };
 
     function band(min, max, rate) { return { min: min, max: max, rate: rate }; }
+    /* The cheap plant models (pine_a, pine_b, oak, birch, cactus_a, cactus_b, snow_pine, palm_oasis) are not
+       scattered beside the road any more: the detailed flora pack draws the trees in that band. The cheap
+       models live on as far silhouettes in the BACKDROP below, where nobody sees the detail any more. */
     AD.SCATTER = {
-        alpine: { pine_a: band(10, 160, 3), pine_b: band(14, 180, 2), rock_a: band(8, 120, 1.2), rock_b: band(20, 200, 0.8), flower_meadow: band(8, 95, 1.4), chalet: band(40, 180, 0.08), hay_barn: band(28, 160, 0.09), cablecar_pylon: band(80, 260, 0.05), trail_marker: band(10, 70, 0.6), snow_gauge: band(14, 110, 0.35), summit_cross: band(24, 150, 0.05), alpine_campfire: band(14, 80, 0.07), alpine_signpost: band(8, 60, 0.3) },
-        desert: { cactus_a: band(8, 140, 1.6), cactus_b: band(12, 160, 1), boulder: band(9, 150, 0.9), mesa_rock: band(60, 400, 0.2), rock_arch: band(45, 320, 0.14), palm_oasis: band(26, 170, 0.1), water_tower: band(40, 200, 0.05), windmill_pump: band(30, 200, 0.08), sunshade: band(30, 160, 0.16), anemometer: band(16, 120, 0.22), adobe_house: band(30, 190, 0.07), desert_noria: band(26, 150, 0.07), desert_market_stall: band(16, 110, 0.18) },
+        alpine: { rock_a: band(8, 120, 1.2), rock_b: band(20, 200, 0.8), flower_meadow: band(8, 95, 1.4), chalet: band(40, 180, 0.08), hay_barn: band(28, 160, 0.09), cablecar_pylon: band(80, 260, 0.05), trail_marker: band(10, 70, 0.6), snow_gauge: band(14, 110, 0.35), summit_cross: band(24, 150, 0.05), alpine_campfire: band(14, 80, 0.07), alpine_signpost: band(8, 60, 0.3) },
+        desert: { boulder: band(9, 150, 0.9), mesa_rock: band(60, 400, 0.2), rock_arch: band(45, 320, 0.14), water_tower: band(40, 200, 0.05), windmill_pump: band(30, 200, 0.08), sunshade: band(30, 160, 0.16), anemometer: band(16, 120, 0.22), adobe_house: band(30, 190, 0.07), desert_noria: band(26, 150, 0.07), desert_market_stall: band(16, 110, 0.18) },
         harbour: { container_stack: band(12, 130, 0.95), crane: band(52, 220, 0.1), lighthouse: band(200, 300, 0.02), fishing_boat: band(42, 200, 0.16), tugboat: band(40, 190, 0.14), buoy_cluster: band(22, 140, 0.35), neon_sign: band(8, 52, 0.28), signal_mast: band(28, 180, 0.22), storm_lantern: band(9, 55, 0.45), harbour_tower: band(40, 200, 0.05), harbour_cargo_ship: band(46, 230, 0.045), harbour_crate_pile: band(9, 60, 0.5) },
         salt: { salt_crystal: band(8, 200, 1.2), geyser_pool: band(22, 160, 0.12), radar_dome: band(45, 240, 0.06), rover: band(30, 200, 0.03), flag: band(15, 100, 0.1), wind_turbine: band(45, 260, 0.07), salt_windpump: band(22, 150, 0.06), salt_bag_stack: band(9, 70, 0.25) },
-        forest: { oak: band(8, 120, 3), birch: band(10, 150, 2.5), fern_glade: band(7, 85, 1.6), mushroom_cluster: band(6, 40, 1), log_pile: band(10, 70, 0.2), hunting_hide: band(20, 80, 0.06), watermill: band(26, 130, 0.08), lookout_tower: band(24, 150, 0.07), forest_sawmill: band(24, 130, 0.14), forest_woodcart: band(9, 70, 0.22) },
+        forest: { fern_glade: band(7, 85, 1.6), mushroom_cluster: band(6, 40, 1), log_pile: band(10, 70, 0.2), hunting_hide: band(20, 80, 0.06), watermill: band(26, 130, 0.08), lookout_tower: band(24, 150, 0.07), forest_sawmill: band(24, 130, 0.14), forest_woodcart: band(9, 70, 0.22) },
         industry: { silo: band(20, 200, 0.2), smokestack: band(60, 300, 0.1), cooling_tower: band(55, 280, 0.09), chem_tank: band(18, 130, 0.16), pipes: band(10, 80, 0.4), forklift: band(12, 60, 0.1), pylon: band(40, 260, 0.1), gasometer: band(30, 190, 0.07), industry_mixer: band(22, 140, 0.07), industry_barrel_stack: band(9, 60, 0.3) },
-        glacier: { ice_block: band(8, 120, 1), ice_spire: band(12, 150, 0.85), ice_arch: band(30, 160, 0.1), snow_pine: band(10, 150, 1.8), igloo: band(20, 120, 0.06), snow_cat: band(16, 95, 0.12), research_station: band(80, 260, 0.06), snow_fence: band(12, 46, 0.5), radio_mast: band(40, 220, 0.06), glacier_hot_spring: band(18, 120, 0.17), flag_markers: band(8, 60, 0.45) },
+        glacier: { ice_block: band(8, 120, 1), ice_spire: band(12, 150, 0.85), ice_arch: band(30, 160, 0.1), igloo: band(20, 120, 0.06), snow_cat: band(16, 95, 0.12), research_station: band(80, 260, 0.06), snow_fence: band(12, 46, 0.5), radio_mast: band(40, 220, 0.06), glacier_hot_spring: band(18, 120, 0.17), flag_markers: band(8, 60, 0.45) },
         metro: {
             skyscraper_a: band(20, 95, 1.15), skyscraper_b: band(20, 95, 1.05), skyscraper_c: band(38, 170, 1.0), billboard: band(8, 30, 0.2),
             street_lamp: band(6.5, 7.5, 1), food_truck: band(9, 28, 0.12), taxi: band(8, 28, 0.2), metro_entrance: band(10, 38, 0.16), arcade_kiosk: band(9, 34, 0.18), holo_arrow: band(30, 90, 0.35),
@@ -105,9 +108,14 @@
         glacier: [{ name: 'glacier_hot_spring', min: 18, max: 120, want: 6 }]
     };
     /* Ground plants: expected count per 100 m of track and side; min and max are metres beyond the road
-       edge, as in SCATTER. `even` plants (planters, slabs) skip the patchiness. */
+       edge, as in SCATTER. `even` plants (planters, slabs) skip the patchiness.
+       The shrub-like models (dwarf pine, sagebrush, sapling, shrub, hedge, samphire, arctic willow,
+       planter palm) are the cheap stand-ins of the detailed flora pack and therefore wait far out: from
+       there on nobody sees the detail any more. A stand-in keeps that distance from the whole loop,
+       not only from the stretch it was placed on, so a track that passes twice cannot push a crude
+       shrub into the near field of the other stretch. */
     const PLANT_SEG = 100;
-    function plant(min, max, rate, even) { return { min: min, max: max, rate: rate, grove: !even }; }
+    function plant(min, max, rate, even, standIn) { return { min: min, max: max, rate: rate, grove: !even, standIn: !!standIn }; }
     /* Patchiness along the track: 0.35 to 1.65, smooth over about 240 m, different per plant and side. */
     function groveAt(k, side, name) {
         const x = k * PLANT_SEG / 240 + (side > 0 ? 17 : 0), seed = AD.hashString(name), i = Math.floor(x), f = x - i, u = f * f * (3 - 2 * f);
@@ -115,14 +123,31 @@
         return 0.35 + 1.3 * (h(i) + (h(i + 1) - h(i)) * u);
     }
     AD.SCATTER_PLANTS = {
-        alpine: { alpine_meadow_clump: plant(6.5, 60, 9), alpine_dwarf_pine: plant(8, 110, 3) },
-        desert: { desert_grass_tussock: plant(6.5, 80, 8), desert_sagebrush: plant(8, 120, 5) },
-        harbour: { harbour_reed_clump: plant(7, 55, 6), harbour_planter_palm: plant(8, 40, 1.6, true) },
-        salt: { salt_dry_tuft: plant(7, 70, 5.5), salt_samphire: plant(7, 60, 3.7) },
-        forest: { forest_berry_bush: plant(7, 100, 4.3), forest_sapling: plant(9, 120, 3.6) },
-        industry: { industry_weed_patch: plant(7, 60, 8.8, true), industry_shrub: plant(8, 100, 5.2) },
-        glacier: { glacier_snow_grass: plant(7, 60, 2.8), glacier_arctic_willow: plant(8, 80, 1.8) },
-        metro: { metro_planter_grass: plant(7, 34, 1.8, true), metro_hedge: plant(7.5, 26, 1, true) }
+        alpine: { alpine_meadow_clump: plant(6.5, 60, 9), alpine_dwarf_pine: plant(95, 180, 3, false, true) },
+        desert: { desert_grass_tussock: plant(6.5, 80, 8), desert_sagebrush: plant(95, 175, 5, false, true) },
+        harbour: { harbour_reed_clump: plant(7, 55, 6), harbour_planter_palm: plant(95, 150, 1.2, true, true) },
+        salt: { salt_dry_tuft: plant(7, 70, 5.5), salt_samphire: plant(95, 160, 3.7, false, true) },
+        forest: { forest_berry_bush: plant(95, 175, 4.3, false, true), forest_sapling: plant(95, 175, 3.6, false, true) },
+        industry: { industry_weed_patch: plant(7, 60, 8.8, true), industry_shrub: plant(95, 165, 5.2, false, true) },
+        glacier: { glacier_snow_grass: plant(7, 60, 2.8), glacier_arctic_willow: plant(95, 160, 1.8, false, true) },
+        metro: { metro_planter_grass: plant(7, 34, 1.8, true), metro_hedge: plant(95, 140, 1, true, true) }
+    };
+    /* The far silhouettes beyond the SCATTER bands: tall heroes on the horizon (drawn out to 1.8 x
+       propRadius). The cheap plant models live here and nowhere else: beside the road the detailed
+       flora pack draws the trees. A `far` band is a distance from the whole loop, not only from the
+       stretch the prop was placed on, so a track that passes twice keeps a crude tree out of the
+       near field of the other stretch. The heroes keep the plain band: they may stand near. */
+    function farBand(min, max, rate, scale) { return { min: min, max: max, rate: rate, scale: scale || 1, far: true }; }
+    function heroBand(min, max, rate, scale) { return { min: min, max: max, rate: rate, scale: scale || 1 }; }
+    AD.BACKDROP = {
+        alpine: { pine_a: farBand(170, 460, 2.0, 1.7), pine_b: farBand(190, 520, 1.4, 1.6), rock_b: heroBand(220, 520, 0.7, 2.6), hay_barn: heroBand(180, 420, 0.06, 1.5), cablecar_pylon: heroBand(300, 700, 0.05, 1.4), summit_cross: heroBand(180, 460, 0.08, 1.6) },
+        desert: { mesa_rock: heroBand(280, 900, 0.3, 2.4), rock_arch: heroBand(220, 760, 0.18, 2.1), palm_oasis: farBand(180, 460, 0.08, 1.6), cactus_a: farBand(190, 520, 0.5, 1.5), cactus_b: farBand(200, 520, 0.35, 1.4), windmill_pump: heroBand(160, 500, 0.03, 1.4), adobe_house: heroBand(160, 460, 0.06, 1.4) },
+        harbour: { crane: heroBand(220, 600, 0.1, 1.4), lighthouse: heroBand(300, 800, 0.02, 1.5), container_stack: heroBand(150, 420, 0.3, 1.6), tugboat: heroBand(160, 480, 0.08, 1.4), harbour_tower: heroBand(240, 620, 0.04, 1.5), harbour_cargo_ship: heroBand(210, 620, 0.05, 1.3) },
+        salt: { salt_crystal: heroBand(220, 700, 0.5, 3.0), radar_dome: heroBand(220, 680, 0.06, 1.8), flag: heroBand(150, 500, 0.04, 2.0), wind_turbine: heroBand(200, 700, 0.1, 1.7) },
+        forest: { oak: farBand(160, 380, 2.6, 1.6), birch: farBand(170, 400, 1.8, 1.5), watermill: heroBand(150, 340, 0.05, 1.5), lookout_tower: heroBand(150, 380, 0.08, 1.5) },
+        industry: { smokestack: heroBand(280, 800, 0.14, 1.5), cooling_tower: heroBand(240, 760, 0.12, 1.6), silo: heroBand(200, 520, 0.2, 1.6), pylon: heroBand(260, 800, 0.12, 1.5), gasometer: heroBand(260, 720, 0.08, 1.6) },
+        glacier: { ice_arch: heroBand(200, 520, 0.06, 2.2), ice_spire: heroBand(180, 520, 0.35, 2.0), snow_pine: farBand(165, 440, 1.6, 1.6), research_station: heroBand(320, 640, 0.02, 1.6), radio_mast: heroBand(260, 700, 0.06, 1.5) },
+        metro: { skyscraper_a: heroBand(150, 520, 1.3, 1.5), skyscraper_b: heroBand(150, 520, 1.1, 1.5), skyscraper_c: heroBand(170, 560, 1.1, 1.5), ferris_wheel: heroBand(200, 560, 0.04, 1.6) }
     };
     AD.scatterExtra = function (track, biomeId, out, tryPlace) {
         for (const e of AD.SCATTER_EXTRA[biomeId] || []) {
@@ -142,7 +167,7 @@
             const b = plants[name], count = Math.floor(b.rate * (b.grove ? groveAt(k, side, name) : 1) + prng());
             for (let i = 0; i < count; i++) {
                 const s = k * PLANT_SEG + prng() * PLANT_SEG, dist = b.min + (b.max - b.min) * Math.pow(prng(), 1.45), p = AD.pointAt(track, s), off = side * (p.halfWidth + dist);
-                tryPlace(name, s, side, dist, p.x + p.nx * off, p.y + p.ny * off, { minDist: b.min, yawR: prng(), scR: prng(), tint: prng() });
+                tryPlace(name, s, side, dist, p.x + p.nx * off, p.y + p.ny * off, { minDist: b.min, farMin: b.standIn ? b.min : 0, yawR: prng(), scR: prng(), tint: prng() });
             }
         }
         return out;

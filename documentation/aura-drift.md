@@ -422,7 +422,12 @@ weather motion are removed by reduced motion.
   tuft and samphire, a forest berry bush and sapling, an industrial weed patch and shrub, a
   glacier snow grass and arctic willow, and a metro planter grass and hedge. Each stays under 450
   triangles. `AD.SCATTER_PLANTS` in `aura-drift-look.js` places them in a second pass with a random
-  stream of its own, so every placement of the earlier rounds stays exactly where it was. Twelve
+  stream of its own, so every placement of the earlier rounds stays exactly where it was. The
+  shrub-like half of that round - the dwarf pine, sagebrush, sapling, berry bush, shrub, samphire,
+  arctic willow, hedge and planter palm - are the cheap stand-ins of the detailed flora pack, so they
+  wait 95 m out and keep that distance from the whole loop, not only from the stretch they were
+  placed on. The ground cover of the kits (grass tufts, flower meadows, ferns, mushrooms) stays near
+  the road: it is the ground, not a tree. Twelve
   grow in patches and take a random turn and a size between 0.8 and 1.5; the four planted ones (palm,
   weed patch, planter grass, hedge) are spaced evenly, scale between 0.94 and 1.16 and face the road.
 - Animated mascots: nine existing 3D pets decorate all eight environments, with six
@@ -497,6 +502,33 @@ weather motion are removed by reduced motion.
   | Big City | 2.6 to 30 | 0.8 / 0.15 | 45 % | grass 50 %, weed 35 %, flower 15 % |
 
   Salt flats and glacier stay sparse on purpose: bare ground is their identity.
+- Detailed flora: `ui/3d/aura-drift/flora-v1/` holds thirteen image-to-3D plants (eight trees, three
+  shrubs and two cacti) with their own WebP texture, `manifest.json` and `NOTICE.txt`; the pack is
+  about 7.01 MB. The models are Tripo meshes made from Codex CLI reference paintings, so they are
+  **not MIT**: `NOTICE.txt` states their terms. The sources, scripts and provenance are in
+  `assets/aura-drift/flora/`.
+  `aura-drift-flora-pack.js` places the plants beside the road through `AD.floraPackPlacements`
+  (pure and tested on all eight tracks) and loads the models of the track's biome from the pack.
+  Every biome gets its own set: spruce, larch and juniper in the alps and on the glacier, oak and
+  rowan in the forest, acacia, palo verde and two cacti in the desert, willow and saltbush in the
+  harbour, a poplar in the industrial zone, a clipped topiary in the city, acacia, barrel cactus and
+  saltbush on the salt flats. The plants stand 5 to 34 m beyond the road edge (trees 8 to 34 m,
+  shrubs 5 to 15 m, cacti 6 to 22 m), on the surface the
+  player sees, and keep clear of the asphalt, the water, the steep ground, the start line, the
+  spider corridor, the spectator stages, the trackside furniture, the mascots and the landmarks. Two
+  crowns never grow into each other and the slots cover the whole lap.
+  The near field belongs to the detailed pack alone: the cheap plant models of the biome kits
+  (pine, oak, birch, cactus, palm, snow pine) no longer stand beside the road, they are far scenery
+  in `AD.BACKDROP` (`aura-drift-look.js`) and keep 150 m or more from every stretch of the loop, so
+  a track that passes twice cannot push a crude tree into the near field of the other stretch.
+  The layer is expensive - a tree costs 14 000 triangles - so it takes 13 % of the tier's
+  triangle budget and is streamed: the plants nearest the car are drawn, the rest are skipped, and
+  the last twelve metres before the draw radius shrink away so nothing pops in. The pack is
+  optional: without it the race runs unchanged, but the near field stays empty - the cheap kit
+  plants are far scenery now, so only the pack draws trees beside the road.
+  Debug helper: `AuraDriftApp.debug.floraPack()`.
+  `scripts/test-aura-drift-flora-pack.mjs` pins the pack contract, `scripts/test-aura-drift-flora-pack-runtime.mjs`
+  the placement, the clearances and the streaming.
 - The 3D view needs WebGL2. Without it the game falls back to the Canvas 2D view.
 - On `auto`, a software GL renderer (the renderer string matches SwiftShader, llvmpipe or
   software) is rejected and the 2D view is used. An explicit graphics tier still accepts it.

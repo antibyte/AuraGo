@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "model": "harbour_willow",
+  "date": "2026-12-08",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "15dc7169e57b736176c865da28ed5133f6d61994047d9d81b0bf5851c2b3bdb1",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "7bf7e75e2568b58ea779c3db035763ae0916c0a53927d5a7fbc50bb4f6ecb1f6",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a25750-b47f-7591-9dbb-f1c65bb2a3ec",
+    "preparation": "prepare_reference.py cleaned the Codex output: alpha below 16 cleared, alpha 250 and above set to 255, the coloured edge fringe pulled into the tree colour, trimmed to alpha > 24 and centred on a transparent 1024 square with a 5 % margin",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a2575c-be5f-70e9-9118-6a2de3d5531a",
+    "upload_object_key": "creation/up/img/4485402/261208/01a2575b-e9a3-7a7b-94d1-b094309b880f/in.png",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply.",
+    "_note": "One image-to-3D task per plant, no silent re-runs. The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "model_id": "01a2575f-6bef-7c10-b9f1-98f01c5ab168",
+    "raw_mesh_sha256": "d0934411e0ddc45e2cb9dfba9c601d11fd435c754ce0478739821948503ddc82",
+    "raw_mesh_bytes": 1714904
+  },
+  "processing": {
+    "script": "assets/aura-drift/flora/build.py",
+    "roster": {
+      "kind": "tree",
+      "biomes": [
+        "harbour"
+      ],
+      "size": [
+        "height",
+        11.0
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.86,
+      "metallic": 0.0
+    }
+  }
+}

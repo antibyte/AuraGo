@@ -134,6 +134,34 @@ for (const track of all) {
 check('no scatter prop within the corridor plus margin (brute force)', corridor.length === 0, corridor.slice(0, 3).join(' | '));
 check('every placement is finite', nonFinite === 0);
 
+/* The cheap plants of the biome kits are far scenery and nothing else: beside the road the
+   detailed flora pack draws the trees. Their distance counts from the whole loop, not only from
+   the stretch they were placed on, so a track that passes twice cannot push a crude tree into the
+   near field of the other stretch. */
+const FAR_KIT = { pine_a: 150, pine_b: 150, oak: 150, birch: 150, cactus_a: 150, cactus_b: 150, snow_pine: 150, palm_oasis: 150 };
+const FAR_STANDIN = { alpine_dwarf_pine: 90, desert_sagebrush: 90, forest_sapling: 90, forest_berry_bush: 90, industry_shrub: 90, salt_samphire: 90, metro_hedge: 90, glacier_arctic_willow: 90, harbour_planter_palm: 90 };
+{
+    const tooClose = [], seen = new Set();
+    for (const track of all) {
+        for (const p of AD.scatterProps(track, track.biomeId, metaFor(track.biomeId))) {
+            const limit = FAR_KIT[p.name] || FAR_STANDIN[p.name];
+            if (!limit) continue;
+            seen.add(p.name);
+            let best = Infinity, hw = 0;
+            for (const s of track.samples) {
+                const d = Math.hypot(p.x - s.x, p.y - s.y);
+                if (d < best) { best = d; hw = s.halfWidth; }
+            }
+            const edge = best - hw;
+            if (edge < limit) tooClose.push(track.id + ':' + p.name + '@' + edge.toFixed(1) + '<' + limit);
+        }
+    }
+    check('the cheap plants stand far away from the road, from every stretch of the loop',
+        tooClose.length === 0, tooClose.slice(0, 3).join(' | '));
+    const uncovered = Object.keys(FAR_KIT).concat(Object.keys(FAR_STANDIN)).filter(n => !seen.has(n));
+    check('every cheap plant model is placed and covered by the far rule', uncovered.length === 0, uncovered.join(', '));
+}
+
 /* Furniture never stands on the road either, except the gantry, the arches and the bridges that span it. */
 let furnBad = [];
 for (const track of all) {

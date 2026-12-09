@@ -4776,6 +4776,12 @@ buttons and menu popovers remain excluded from those gestures.
   twelve polish and weather props; every new prop needs a manifest node, a validator entry and
   a placement rule, otherwise it is only dead weight in the GLB. `AD.scatterProps` can only
   reach the biome's own kit, so a prop in `shared.glb` must be placed as furniture.
+  The near field beside the road belongs to the detailed flora pack (`aura-drift-flora-pack.js`).
+  The cheap plant models of the biome kits are far scenery only: they live in `AD.BACKDROP`
+  (`aura-drift-look.js`) with a `far` band, and that band is a distance to the whole loop
+  (`AD.roadClearance`, `aura-drift-track.js`), not only to the stretch a prop was placed on. A
+  track that passes twice therefore keeps a crude tree out of the near field of the other
+  stretch. Guard: `node scripts/test-aura-drift-props.mjs`.
 - Harbour ground: props stand on the ground the player sees. `AD.groundHeight`
   (`aura-drift-terrain.js`) reads the same distance field as the rendered terrain, so quay
   props, cranes, masts and signs sit on the quay, while boats and buoys float on the single

@@ -1,0 +1,29 @@
+AuraGo Aura Drift flora (flora-v1)
+
+These models are NOT covered by the MIT license that applies to the Aura Drift model kit in
+ui/3d/aura-drift/v1/ (see ../v1/LICENSE.txt).
+
+Provenance
+
+- Reference art: one painting per plant, made with the Codex CLI built-in image generation. The
+  prompts are kept in assets/aura-drift/flora/<plant>/reference-prompt.txt, the prepared
+  1024x1024 references with a real alpha channel as
+  assets/aura-drift/flora/<plant>/reference.png. The style rules they follow are in
+  assets/aura-drift/flora/style-brief.md.
+- Models: each plant is an image-to-3D mesh with its own texture, generated with Tripo Studio on a
+  personal account (HD v3.5, triangles, 50 000 face target, 2K texture, no PBR, no delight). Task ID,
+  model ID, upload key, the options and the SHA-256 of the raw download are kept in
+  assets/aura-drift/flora/<plant>/generation.json.
+- Processing: assets/aura-drift/flora/build.py scales each mesh to its real height, decimates it to
+  its triangle budget (14 000 for trees, 12 000 for the candelabra cactus, 8 000 for the barrel
+  cactus, 6 000 for shrubs), shrinks the texture to 1024 px or 512 px WebP and sets roughness and
+  metallic. The raw downloads stay outside the repository.
+
+Terms
+
+No open-source license is granted for these files. The Tripo Studio terms of the generating account
+and the terms of the Codex CLI image generation under which the files were made apply. Check those
+terms before the models are distributed outside this repository.
+
+The GLBs and manifest.json are built by the script above. Do not edit the built files by hand; this
+notice is maintained by hand.

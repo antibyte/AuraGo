@@ -410,6 +410,22 @@
         };
     };
 
+    /* The distance to the closest point of the whole loop, measured at the road edge. sampleTrack
+       finds the nearest sample in its own cell neighbourhood, and that is not the nearest one when
+       the track passes twice: a placement that keeps its distance from the whole loop needs the
+       true distance, or a crude tree would stand in the near field of the other stretch.
+       With a limit the search stops as soon as a sample is closer than that: the caller only asks
+       whether the distance is enough, and the early exit keeps the scatter cheap. */
+    AD.roadClearance = function (track, x, y, limit) {
+        let best = Infinity, hw = 0;
+        for (const s of track.samples) {
+            const d = Math.hypot(x - s.x, y - s.y);
+            if (d < best) { best = d; hw = s.halfWidth; }
+            if (limit !== undefined && best - hw < limit) return best - hw;
+        }
+        return best - hw;
+    };
+
     AD.pointAt = function (track, s) {
         const target = ((s % track.length) + track.length) % track.length;
         let lo = 0, hi = track.samples.length - 1;

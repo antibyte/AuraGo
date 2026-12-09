@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "model": "forest_rowan",
+  "date": "2026-12-08",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "8427a13c649911fb48ceb3f9ca53574eb9e1a4845aefb964a432641fd2195635",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "306947e44adfd56f6f29a045a58de3ab54d813649d3824d4f23f1cc1eedd5475",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a2574f-ca09-72f3-aa7e-dc41a2ad02ec",
+    "preparation": "prepare_reference.py cleaned the Codex output: alpha below 16 cleared, alpha 250 and above set to 255, the coloured edge fringe pulled into the tree colour, trimmed to alpha > 24 and centred on a transparent 1024 square with a 5 % margin",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a2575c-b8a2-7763-80a9-712ba0edae11",
+    "upload_object_key": "creation/up/img/4485402/261208/01a2575b-e8a0-7699-8d71-5f6f12035e34/in.png",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply.",
+    "_note": "One image-to-3D task per plant, no silent re-runs. The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "model_id": "01a2575e-0918-7536-be34-c3ae0a94d1ad",
+    "raw_mesh_sha256": "c5a7f1e58ec0cbab907c91656bd49410ebece11045021c9ffe370eff04184e82",
+    "raw_mesh_bytes": 1617180
+  },
+  "processing": {
+    "script": "assets/aura-drift/flora/build.py",
+    "roster": {
+      "kind": "tree",
+      "biomes": [
+        "forest"
+      ],
+      "size": [
+        "height",
+        9.0
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.85,
+      "metallic": 0.0
+    }
+  }
+}

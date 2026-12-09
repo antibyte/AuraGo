@@ -113,6 +113,7 @@
                 '/js/desktop/apps/aura-drift-pet-decor.js',
                 '/js/desktop/apps/aura-drift-landmarks.js',
                 '/js/desktop/apps/aura-drift-flora.js',
+                '/js/desktop/apps/aura-drift-flora-pack.js',
                 '/js/desktop/apps/aura-drift-spider.js',
                 '/js/desktop/apps/aura-drift-zombie-view.js',
                 '/js/desktop/apps/aura-drift-weapon-meshes.js',

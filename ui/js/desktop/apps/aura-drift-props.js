@@ -13,6 +13,11 @@
     const CELL = 128;
     const DEF_META = { radius: 3, height: 6, tags: [] };
     const NATURAL = /^(pine|snow_pine|oak|birch|rock|cactus|salt_crystal|ice_block|ice_spire|mushroom|log_pile|mesa|flower_meadow|fern_glade|palm_oasis|geyser_pool)/;
+    /* The cheap kit plants are far scenery and nothing else: the detailed flora pack owns the near
+       field beside the road, so the crude sphere trees of the biome kits only stand on the horizon.
+       Their distance counts from the whole loop, not only from the stretch they were placed on, so a
+       track that passes twice cannot push a crude tree into the near field of the other stretch. */
+    const FAR_MIN = 150;
     const STRUCT_SET = new Set(['chalet', 'hay_barn', 'water_tower', 'windmill_pump', 'sunshade', 'container_stack', 'crane', 'radar_dome', 'rover', 'watermill', 'hunting_hide', 'silo', 'smokestack', 'cooling_tower', 'chem_tank', 'pipes', 'forklift', 'igloo', 'snow_cat', 'research_station', 'snow_fence', 'skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'food_truck', 'taxi', 'metro_entrance', 'arcade_kiosk', 'neon_sign', 'storm_lantern', 'signal_mast', 'holo_arrow', 'summit_cross', 'adobe_house', 'harbour_tower', 'wind_turbine', 'lookout_tower', 'gasometer', 'radio_mast', 'ferris_wheel', 'desert_noria', 'salt_windpump', 'industry_mixer']);
     const FULL_SEP = new Set(['mesa_rock', 'rock_arch', 'ice_arch', 'chalet', 'hay_barn', 'palm_oasis', 'water_tower', 'windmill_pump', 'container_stack', 'crane', 'silo', 'cooling_tower', 'smokestack', 'research_station', 'igloo', 'skyscraper_a', 'skyscraper_b', 'skyscraper_c', 'radar_dome', 'watermill', 'lighthouse', 'summit_cross', 'adobe_house', 'harbour_tower', 'wind_turbine', 'lookout_tower', 'gasometer', 'radio_mast', 'ferris_wheel', 'desert_noria', 'salt_windpump', 'forest_sawmill', 'industry_mixer', 'harbour_cargo_ship', 'glacier_hot_spring']);
     const HUG_SET = new Set(['flower_meadow', 'fern_glade', 'mushroom_cluster', 'log_pile', 'salt_crystal', 'rock_a', 'ice_block', 'geyser_pool']);
@@ -21,18 +26,6 @@
     /* Props whose features stand on the ground (pool water, fire pit, basin, wheels, pallet): the grounding rule sinks a prop to its lowest corner, so on a slope these would be buried. They only go where the sink stays small. */
     const SINK_LIMIT = { alpine_campfire: -0.3, glacier_hot_spring: -0.25, desert_noria: -0.5, desert_market_stall: -0.5, forest_woodcart: -0.45, industry_barrel_stack: -0.45 };
 
-    function band(min, max, rate, scale) { return { min: min, max: max, rate: rate, scale: scale || 1 }; }
-    /* Extra far silhouettes beyond the SCATTER bands: tall heroes on the horizon (drawn out to 1.8 x propRadius). */
-    const BACKDROP = {
-        alpine: { pine_a: band(170, 460, 1.4, 1.7), rock_b: band(220, 520, 0.7, 2.6), hay_barn: band(180, 420, 0.06, 1.5), cablecar_pylon: band(300, 700, 0.05, 1.4), summit_cross: band(180, 460, 0.08, 1.6) },
-        desert: { mesa_rock: band(280, 900, 0.3, 2.4), rock_arch: band(220, 760, 0.18, 2.1), palm_oasis: band(180, 460, 0.06, 1.6), windmill_pump: band(160, 500, 0.03, 1.4), adobe_house: band(160, 460, 0.06, 1.4) },
-        harbour: { crane: band(220, 600, 0.1, 1.4), lighthouse: band(300, 800, 0.02, 1.5), container_stack: band(150, 420, 0.3, 1.6), tugboat: band(160, 480, 0.08, 1.4), harbour_tower: band(240, 620, 0.04, 1.5), harbour_cargo_ship: band(210, 620, 0.05, 1.3) },
-        salt: { salt_crystal: band(220, 700, 0.5, 3.0), radar_dome: band(220, 680, 0.06, 1.8), flag: band(150, 500, 0.04, 2.0), wind_turbine: band(200, 700, 0.1, 1.7) },
-        forest: { oak: band(130, 300, 1.8, 1.6), birch: band(140, 320, 1.2, 1.5), watermill: band(150, 340, 0.05, 1.5), lookout_tower: band(150, 380, 0.08, 1.5) },
-        industry: { smokestack: band(280, 800, 0.14, 1.5), cooling_tower: band(240, 760, 0.12, 1.6), silo: band(200, 520, 0.2, 1.6), pylon: band(260, 800, 0.12, 1.5), gasometer: band(260, 720, 0.08, 1.6) },
-        glacier: { ice_arch: band(200, 520, 0.06, 2.2), ice_spire: band(180, 520, 0.35, 2.0), snow_pine: band(150, 420, 1.0, 1.6), research_station: band(320, 640, 0.02, 1.6), radio_mast: band(260, 700, 0.06, 1.5) },
-        metro: { skyscraper_a: band(150, 520, 1.3, 1.5), skyscraper_b: band(150, 520, 1.1, 1.5), skyscraper_c: band(170, 560, 1.1, 1.5), ferris_wheel: band(200, 560, 0.04, 1.6) }
-    };
     /* Glowing things the water and the salt mirror reflect as vertical streaks: name -> [colour, height above ground]. */
     const EMIT = {
         neon_sign: ['#ff4fa3', 9], crane: ['#ff6fb4', 19], lighthouse: ['#ffcf7a', 18], fishing_boat: ['#ffcf7a', 6], tugboat: ['#7af4ff', 6.5], buoy_cluster: ['#ffcf7a', 4.5],
@@ -100,8 +93,8 @@
         const rng = AD.rng(AD.hashString(track.id + '/props/' + track.seed));
         const entries = [];
         for (const name of Object.keys(table)) { const b = table[name]; entries.push({ name: name, min: b.min, max: b.max, rate: b.rate, scale: 1, back: false }); }
-        const back = BACKDROP[biomeId] || {};
-        for (const name of Object.keys(back)) { const b = back[name]; entries.push({ name: name, min: b.min, max: b.max, rate: b.rate, scale: b.scale, back: true }); }
+        const back = (AD.BACKDROP && AD.BACKDROP[biomeId]) || {};
+        for (const name of Object.keys(back)) { const b = back[name]; entries.push({ name: name, min: b.min, max: b.max, rate: b.rate, scale: b.scale, back: true, far: !!b.far }); }
         const furniture = AD.furnitureProps(track).concat(typeof AD.petDecorPlacements === 'function' ? AD.petDecorPlacements(track) : [],
             typeof AD.landmarkPlacements === 'function' ? AD.landmarkPlacements(track) : []);
         if (AD.roadsideSites) furniture.push(...AD.roadsideSites(track));
@@ -118,6 +111,11 @@
             const smp = AD.sampleTrack(track, x, y);
             const clear = clamp(o.minDist || (table[name] ? table[name].min : 8), 6, 8);
             const dRoad = Math.hypot(x - smp.x, y - smp.y);
+            /* The far models keep their distance from the whole loop, not only from the stretch they
+               were placed on: a track that passes twice must not push a crude tree into the near
+               field of the other stretch. */
+            const farMin = o.far ? Math.max(FAR_MIN, o.minDist || 0) : (o.farMin || 0);
+            if (farMin > 0 && AD.roadClearance(track, x, y, farMin) < farMin) return null;
             const natural = NATURAL.test(name) || (tags.indexOf('scatter') >= 0 && !backFlag && name !== 'street_lamp' && name !== 'road_sign');
             const sc = o.fixedScale || (natural ? (0.8 + (o.scR ?? 0.4) * 0.7) * sc0 : (0.94 + (o.scR ?? 0.3) * 0.22) * sc0);
             const rFinal = (m.radius || 3) * sc;
@@ -185,7 +183,7 @@
             const count = Math.floor(e.rate * (DENSITY[biomeId] || 1) * (natural ? grove : 1) + rng());
             for (let i = 0; i < count; i++) {
                 const s = k * SEG + rng() * SEG, dist = e.min + (e.max - e.min) * Math.pow(rng(), e.back ? 1 : 1.45), p = AD.pointAt(track, s), off = side * (p.halfWidth + dist);
-                tryPlace(e.name, s, side, dist, p.x + p.nx * off, p.y + p.ny * off, { scale: e.scale, back: e.back, minDist: e.min, yawR: rng(), scR: rng(), tint: rng() });
+                tryPlace(e.name, s, side, dist, p.x + p.nx * off, p.y + p.ny * off, { scale: e.scale, back: e.back, far: e.far, minDist: e.min, yawR: rng(), scR: rng(), tint: rng() });
             }
         }
         return AD.scatterExtra ? AD.scatterExtra(track, biomeId, out, tryPlace) : out;

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "model": "alpine_larch",
+  "date": "2026-12-08",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "be20c1330cc964bfe2850065023ac599959c33ded6356722d3a3d558b399b497",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "f887fa88364e839eaa36eecd541ea887032347e3dd334bcad820f0eee536eb7a",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a2574e-df3a-70d3-bee5-6472be48360b",
+    "preparation": "prepare_reference.py cleaned the Codex output: alpha below 16 cleared, alpha 250 and above set to 255, the coloured edge fringe pulled into the tree colour, trimmed to alpha > 24 and centred on a transparent 1024 square with a 5 % margin",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a2575c-b50e-77aa-b835-10631ad7a5aa",
+    "upload_object_key": "creation/up/img/4485402/261208/01a2575b-e78b-7040-a3a2-c72aabe44ed6/in.png",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply.",
+    "_note": "One image-to-3D task per plant, no silent re-runs. The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "model_id": "01a2575e-2bf3-779b-bfee-f212d2972d83",
+    "raw_mesh_sha256": "5144720e38681b72f8876641f761271fa220f6fec5bcaf2fcc5769873fccf21c",
+    "raw_mesh_bytes": 1680368
+  },
+  "processing": {
+    "script": "assets/aura-drift/flora/build.py",
+    "roster": {
+      "kind": "tree",
+      "biomes": [
+        "alpine",
+        "glacier"
+      ],
+      "size": [
+        "height",
+        13.0
+      ],
+      "triangles": 14000,
+      "base_px": 1024,
+      "normal_px": 512,
+      "roughness": 0.85,
+      "metallic": 0.0
+    }
+  }
+}

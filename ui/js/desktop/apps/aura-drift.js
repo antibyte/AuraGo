@@ -796,6 +796,12 @@
                 const rs = renderer && renderer.stats ? renderer.stats() : null;
                 return { placements: AD.landmarkPlacements(race.track), render: rs && rs.landmarks || null };
             },
+            /* The detailed flora pack: its placements plus the renderer's load state (null in 2D). */
+            floraPack() {
+                if (!race) return null;
+                const rs = renderer && renderer.stats ? renderer.stats() : null;
+                return { placements: AD.floraPackPlacements(race.track), render: rs && rs.floraPack || null };
+            },
             /* The simulated spider and the renderer's state for it. */
             spider() {
                 if (!race) return null;
@@ -1028,6 +1034,7 @@
             setCamera(mode) { const d = currentDebug(); if (d) d.setCamera(mode); },
             warp(fraction) { const d = currentDebug(); if (d) d.warp(fraction); },
             landmarks() { const d = currentDebug(); return d ? d.landmarks() : null; },
+            floraPack() { const d = currentDebug(); return d ? d.floraPack() : null; },
             spider() { const d = currentDebug(); return d ? d.spider() : null; },
             zombie() { const d = currentDebug(); return d ? d.zombie() : null; },
             warpToZombie(metresBefore, speed) { const d = currentDebug(); return d ? d.warpToZombie(metresBefore, speed) : false; },

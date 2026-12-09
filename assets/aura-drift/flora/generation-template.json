@@ -1,0 +1,41 @@
+{
+  "version": 2,
+  "_note": "Tripo image-to-3D template for the Aura Drift flora pack. Every plant of the roster uses this one template; only the input image and the roster values differ. One image-to-3D task per plant, no silent re-runs.",
+  "input": {
+    "source": "<id>/reference.png",
+    "_note": "The 1024x1024 transparent PNG prepared from the Codex reference image. It is uploaded to the Tripo image upload grant and passed as image_key.",
+    "content_type": "image/png",
+    "uploaded_file_sha256": "the sha256 of the uploaded PNG"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "_note": "hd v3.5 is triangles only. detailed geometry_quality keeps the real branch structure that the reference shows, face_limit 50000 is the raw budget and matches the landmark flow; texture_quality standard is 2K, the same 2048 px base colour the landmark pack ships. pbr and delight stay off: the game shades the props itself and the landmark pack ships a plain WebP base colour with roughness 0.85."
+  },
+  "processing": {
+    "tool": "Blender 5.2 (assets/aura-drift/flora/build.py)",
+    "turn_front_to": "+X",
+    "origin": "ground centre of the footprint",
+    "scale_to": "the height from flora.json",
+    "decimate_triangles": "the triangles value from flora.json",
+    "base_px": "the base_px value from flora.json: 1024 for the trees and the candelabra cactus, 512 for the shrubs and the barrel cactus",
+    "normal_px": "the normal_px value from flora.json: 512 for the trees and the candelabra cactus, 256 for the shrubs and the barrel cactus",
+    "roughness": "the roughness value from flora.json",
+    "metallic": "the metallic value from flora.json",
+    "node_name": "flora-<id>",
+    "export": "<id>.glb"
+  },
+  "budgets": {
+    "plant_glb": "1.3 MiB",
+    "pack": "12 MiB",
+    "triangles_per_plant": 16000
+  }
+}

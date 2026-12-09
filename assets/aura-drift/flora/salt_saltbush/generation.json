@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "model": "salt_saltbush",
+  "date": "2026-12-08",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "1aa02bd4154cf194db05aa4399e9a2c36d6af7e2526bb822daa4a1e336cda2b6",
+    "prompt_file": "reference-prompt.txt",
+    "prompt_sha256": "4298e6b861a2fe99c1564e5bb40df5f4a29a9f5c1737ec8c930d1b5a2b6a8e40",
+    "generator": "Codex CLI built-in image generation (one image per prompt)",
+    "codex_thread_id": "01a25755-b9fc-7ed2-8be7-a3d476af886e",
+    "preparation": "prepare_reference.py cleaned the Codex output: alpha below 16 cleared, alpha 250 and above set to 255, the coloured edge fringe pulled into the tree colour, trimmed to alpha > 24 and centred on a transparent 1024 square with a 5 % margin",
+    "prepared_by": "assets/aura-drift/flora/prepare_reference.py"
+  },
+  "tripo": {
+    "tool": "tripo_image_to_model",
+    "family": "hd",
+    "model_version": "v3.5-20261108",
+    "geometry_quality": "detailed",
+    "quad": false,
+    "face_limit": 50000,
+    "texture": true,
+    "texture_quality": "standard",
+    "pbr": false,
+    "delight": false,
+    "state": "success",
+    "task_id": "01a2575c-eff8-76cc-8864-0fda3a206555",
+    "upload_object_key": "creation/up/img/4485402/261208/01a2575c-03d0-71ff-a701-c15ce0e29dae/in.png",
+    "terms": "The mesh was generated on a personal Tripo Studio account. No open-source licence is granted by AuraGo for it; the Tripo Studio terms of that account apply.",
+    "_note": "One image-to-3D task per plant, no silent re-runs. The raw mesh is the signed Tripo download; it stays outside the repository.",
+    "model_id": "01a25760-09c6-718e-8efd-2db430063917",
+    "raw_mesh_sha256": "9f9a1f0e86df35a4e246081a365c1c6d8632af5efc7170dedd6d118061f0e454",
+    "raw_mesh_bytes": 1348116
+  },
+  "processing": {
+    "script": "assets/aura-drift/flora/build.py",
+    "roster": {
+      "kind": "shrub",
+      "biomes": [
+        "salt",
+        "harbour"
+      ],
+      "size": [
+        "height",
+        1.3
+      ],
+      "triangles": 6000,
+      "base_px": 512,
+      "normal_px": 256,
+      "roughness": 0.88,
+      "metallic": 0.0
+    }
+  }
+}
