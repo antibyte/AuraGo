@@ -1404,6 +1404,30 @@ function p2bBundle(h) {
   assert.ok(loader.includes("'/css/desktop-app-synth-studio-tracker.css', '/css/desktop-app-synth-studio-sid.css')"), 'module-loader loads the SID stylesheet');
 }
 
+function p2bShell(h) {
+  const { assert, rd } = h;
+  const ws = rd('ui/js/desktop/apps/synth-studio-workspace.js');
+  assert.ok(ws.includes("const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker', 'sid'];"), 'sid is the eighth workspace mode');
+  assert.ok(ws.includes("tracker: 'tracker', sid: 'sid' };"), 'the tab label key is mode_sid');
+  assert.ok(ws.includes("sid.className = 'ss-sd-workbench';") && ws.includes("sid.dataset.sidPanel = '';"), 'section.ss-sd-workbench[data-sid-panel]');
+  assert.ok(ws.includes('options.onSid(sdOn)') && ws.includes('isSid: () => sdActive,'), 'the workspace reports SID activation');
+  const app = rd('ui/js/desktop/apps/synth-studio.js');
+  for (const s of ["sid: 'shortcuts_sid'", "'7': 'tracker', '8': 'sid'", 'onSid: active => { if (active) ensureSid(); sid?.activate?.(active); }',
+    'function ensureSid()', 'if (workspace.isSid?.()) ensureSid()?.activate?.(true, { restored: true });', 'if (workspace.isSid?.()) return;',
+    'sid?.isModified?.()', 'if (sid?.guardClose && !(await sid.guardClose())) return false;', 'sid?.dispose?.();', 'sdRelease?.(); sdRelease = null;',
+    'let rbRelease = null, tkRelease = null, sdRelease = null;', 'sid: () => sid']) {
+    assert.ok(app.includes(s), 'synth-studio.js wires SID Studio: ' + s);
+  }
+  assert.ok((app.match(/sid\?\.stop\?\.\(\)/g) || []).length >= 5, 'Strudel, RB-338, Tracker, play and stop stop SID Studio');
+  assert.ok(/SynthStudioSid\.create\(workspace\.sid, \{\n[^\n]*windowId: sessionKey\(\)/.test(app), 'SID drafts are keyed by the window session');
+  const css = rd('ui/css/desktop-app-synth-studio-modern.css');
+  for (const s of ['.ss-app[data-mode=sid] :is(.ss-workspace, .ss-transport, .ss-master-panel, .ss-midi-panel) { display: none !important; }',
+    '.ss-app .ss-sd-workbench { display: none; }',
+    '.ss-app[data-mode=sid] .ss-sd-workbench:not([hidden]) { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }']) {
+    assert.ok(css.includes(s), 'modern skin rule: ' + s);
+  }
+}
+
 async function p2bWiring() {
   const h = await p2bHelpers();
   p2bKeys(h);
@@ -1411,6 +1435,7 @@ async function p2bWiring() {
   p2bPanel(h);
   p2bCss(h);
   p2bBundle(h);
+  p2bShell(h);
 }
 
 async function main() {

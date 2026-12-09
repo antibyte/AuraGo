@@ -1,7 +1,7 @@
 (function () {
     'use strict';
-    const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker'];
-    const MODE_NAME = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mix', strudel: 'strudel', rb338: 'rb338', tracker: 'tracker' };
+    const MODES = ['notes', 'sound', 'performance', 'mix', 'strudel', 'rb338', 'tracker', 'sid'];
+    const MODE_NAME = { notes: 'arrange', sound: 'sound', performance: 'perform', mix: 'mix', strudel: 'strudel', rb338: 'rb338', tracker: 'tracker', sid: 'sid' };
     const PERFORM_TABS = ['stage', 'compose'];
 
     function create(root, options) {
@@ -126,6 +126,12 @@
         tracker.hidden = true;
         root.insertBefore(tracker, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
         let tkActive = false;
+        const sid = document.createElement('section');
+        sid.className = 'ss-sd-workbench';
+        sid.dataset.sidPanel = '';
+        sid.hidden = true;
+        root.insertBefore(sid, root.querySelector('[data-midi-panel]') || root.querySelector('.ss-footer'));
+        let sdActive = false;
 
         const save = () => { try { localStorage.setItem(key, JSON.stringify(view)); } catch (_) { /* private mode */ } };
 
@@ -203,6 +209,12 @@
             if (tkOn !== tkActive) {
                 tkActive = tkOn;
                 if (started && typeof options.onTracker === 'function') options.onTracker(tkOn);
+            }
+            const sdOn = view.panel === 'sid';
+            sid.hidden = !sdOn;
+            if (sdOn !== sdActive) {
+                sdActive = sdOn;
+                if (started && typeof options.onSid === 'function') options.onSid(sdOn);
             }
             root.querySelectorAll('[data-action="library"]').forEach(b => b.setAttribute('aria-expanded', String(view.library)));
         }
@@ -331,9 +343,11 @@
             strudel,
             rb338,
             tracker,
+            sid,
             welcome,
             isRb338: () => rbActive,
             isTracker: () => tkActive,
+            isSid: () => sdActive,
             setClip(value) { const next = !!value; if (next !== hasClip) { hasClip = next; render(); } },
             toggleLibrary(force) { view.library = typeof force === 'boolean' ? force : !view.library; render(); save(); },
             toggleQuickStrip(force) { view.quickStrip = typeof force === 'boolean' ? force : !view.quickStrip; render(); save(); },
