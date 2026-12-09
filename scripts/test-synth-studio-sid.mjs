@@ -1758,11 +1758,32 @@ async function p3Tables(sb) {
   ac.abort();
 }
 
+// Every plan 3 key that the two modules use exists, non-empty, in all 16 languages, with the English placeholders.
+async function p3I18n() {
+  const { readFileSync } = await import('node:fs');
+  const assert = (await import('node:assert/strict')).default;
+  const src = ['synth-studio-sid-regs.js', 'synth-studio-sid-instruments.js'].map((f) => readFileSync('ui/js/desktop/apps/' + f, 'utf8')).join('\n');
+  const keys = new Set((src.match(/['"]sd_(?:ins|tbl|reg|cmd)_[a-z0-9_]+['"]/g) || []).map((s) => s.slice(1, -1)));
+  for (const c of '0123456789abcdef') keys.add('sd_cmd_' + c);
+  assert.ok(keys.size >= 100, 'plan 3 keys found: ' + keys.size);
+  const holes = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join(',');
+  const en = JSON.parse(readFileSync('ui/lang/desktop/en.json', 'utf8'));
+  for (const lang of ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh']) {
+    const dict = JSON.parse(readFileSync('ui/lang/desktop/' + lang + '.json', 'utf8'));
+    for (const k of keys) {
+      const val = dict['synthStudio.' + k];
+      assert.ok(typeof val === 'string' && val.trim(), lang + ' misses synthStudio.' + k);
+      assert.equal(holes(val), holes(en['synthStudio.' + k]), lang + ' placeholders of ' + k);
+    }
+  }
+}
+
 async function p3Instruments() {
   const sb = await p3Sandbox();
   await p3Regs(sb);
   await p3InstrumentsSide(sb);
   await p3Tables(sb);
+  await p3I18n();
   console.log('sid p3: instruments, tables, registers ok');
 }
 
