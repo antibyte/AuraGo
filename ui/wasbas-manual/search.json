@@ -1346,6 +1346,190 @@
       "words": ""
     },
     {
+      "id": "drawing",
+      "chapter": "drawing",
+      "kind": "chapter",
+      "title": "Drawing on the screen",
+      "text": "Open a graphics screen, choose colors with RGB, and draw points, lines, boxes and circles.",
+      "words": ""
+    },
+    {
+      "id": "drawing--the-graphics-screen",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "The graphics screen",
+      "text": "Drawing needs a graphics screen. The Screen statement opens one with a width and a height, both in pixels: Each side must be between 16 and 2048 pixels. A width or height outside that range stops the program with a runtime error, as the common mistakes section shows. If your program never calls Scr…",
+      "words": "first command of 640 by 360 calling again resizes clears it examples this chapter call 320 180 next example draws on"
+    },
+    {
+      "id": "drawing--coordinates",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Coordinates",
+      "text": "A pixel has two coordinates, x and y. The origin, the point 0, 0, is the top left corner. x grows to the right, and y grows down. On a screen of 320 by 180 pixels, the first pixel is at 0, 0 and the last at 319, 179. The cross above is centered at 160, 90: 160 + i moves along the row and 90 + i mov…",
+      "words": "column are numbers that may hold fraction pset paints whole number part each coordinate so 2 7 3 9 parts shape lie outside not drawn no error raised"
+    },
+    {
+      "id": "drawing--colors-with-rgb",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Colors with RGB",
+      "text": "Every drawing command takes a color. You build a color with RGB(red, green, blue), where each part is a number from 0 to 255. The function returns one whole number that holds all three parts. The next example prints four colors as numbers: The number that RGB returns is written in hexadecimal as &H…",
+      "words": "hrrggbb first two digits are and last pure hff0000 16711680 decimal never need type these yourself makes them readable your program statement chapter 3 sets of text 15 it has no effect on gives commands this does not reject value above keeps only lowest eight bits so 256 acts like 257 1 shows stop give may expect check values pass because mistake error message"
+    },
+    {
+      "id": "drawing--points-pset",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Points: PSet",
+      "text": "PSet paints one pixel: The first example in this chapter used PSet. Each call changes one pixel, so a single call is hard to see on a large screen. Shapes come from the commands below.",
+      "words": ""
+    },
+    {
+      "id": "drawing--lines-line",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Lines: Line",
+      "text": "Line draws a straight line from one point to another: The line starts at x1, y1 and ends at x2, y2. A line is one pixel wide. Chapter 24 shows how to make it thicker. The next example draws a fan of lines from the top left corner. The counter i moves the end point along the bottom edge:",
+      "words": ""
+    },
+    {
+      "id": "drawing--boxes-rect",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Boxes: Rect",
+      "text": "Rect draws a rectangle from its top left corner, its width and its height: filled decides whether the box is painted in its color or only outlined. It is True by default, which paints a filled box. Write False to draw only the outline. A width or height of 0 draws nothing, and no error is raised. T…",
+      "words": "next example adds with that first appears"
+    },
+    {
+      "id": "drawing--circles-circle",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Circles: Circle",
+      "text": "Circle draws a circle from its center and its radius: The point x, y is the center, not a corner. filled works as it does for Rect: True by default, and False for an outline. A radius of 0 draws nothing. Drawn circles stack, so a later circle covers the parts of an earlier one that it overlaps. The…",
+      "words": "next example target red disk white ring another dot last which leaves picture under visible"
+    },
+    {
+      "id": "drawing--a-picture-from-shapes",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "A picture from shapes",
+      "text": "A house and a sun use all four commands. The sun is a circle above the house, the walls and the door are boxes, and two lines make the roof. Each shape is one statement, and the statements follow the order in which the shapes are layered: Read the order of the statements as the order of the layers.…",
+      "words": "sky drawn first so every later lies on top it hides any covers that why comes after"
+    },
+    {
+      "id": "drawing--showing-the-picture-with-flip",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Showing the picture with Flip",
+      "text": "Flip shows the picture that the drawing commands have made so far, and then waits for the next frame. Until a program calls Flip for the first time, WasBas shows its drawings at once. After the first Flip, the screen changes only at the next Flip. Each example in this chapter ends with Flip, which…",
+      "words": "is habit builds on 9 uses loop one of an animation"
+    },
+    {
+      "id": "drawing--clearing-the-screen-with-cls",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Clearing the screen with Cls",
+      "text": "Cls clears the screen. The form depends on the argument: With a color, Cls fills the graphics screen with that color. Without one, it clears only the text screen, and the pictures on the graphics screen stay. The next example shows this with a box that remains after the Cls without a color: Picture…",
+      "words": "pile up until you clear them each rgb at start of frame gives clean background which chapter 9 relies when animates"
+    },
+    {
+      "id": "drawing--common-mistakes",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "drawing--a-screen-size-out-of-range",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "A screen size out of range",
+      "text": "Each side of a Screen must be between 16 and 2048 pixels. A smaller size stops the program with runtime error 5, \"Illegal function call\": The fix is a size between 16 and 2048, such as Screen 320, 180. Runtime errors are listed in the runtime-errors appendix.",
+      "words": ""
+    },
+    {
+      "id": "drawing--a-missing-color",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "A missing color",
+      "text": "PSet, Line, Rect and Circle each need a color as a required argument. Circle takes four required arguments, x, y, radius and color, and one optional fifth argument, filled. Three arguments are therefore too few: The compiler reports WB2010, \"'Circle' expects 4 to 5 argument(s) but got 3\". The fix i…",
+      "words": "is add 160 90 40 rgb 255 false after only when you want an outline"
+    },
+    {
+      "id": "drawing--colors-above-255",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Colors above 255",
+      "text": "Section \"Colors with RGB\" showed that RGB(256, 0, 0) is not an error. Check each value before you pass it, because a wrong value gives a wrong color and nothing else.",
+      "words": ""
+    },
+    {
+      "id": "drawing--summary",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Screen width, height opens a graphics screen of 16 to 2048 pixels on each side. Without it, the first drawing command opens a 640 by 360 screen. Coordinates start at the top left corner: x grows to the right and y grows down. RGB(red, green, blue) makes a color from three values from 0 to 255. The…",
+      "words": "statement works only text pset paints pixel line draws rect box its circle around center takes take an optional filled argument cls fills clears flip shows picture program that then calls finished reference entries list every parameter error commands ellipse triangle linewidth are covered in"
+    },
+    {
+      "id": "drawing--exercises",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Draw a traffic light: a dark box with three circles in red, yellow and green, one above the other. Draw a sky that fades from dark blue at the top to lighter blue at the bottom, with one Line for each row. Draw a ladder of five boxes, each box wider than the one above it. Print the number that RGB(…",
+      "words": "0 128 returns smiley face circle two black eyes mouth made"
+    },
+    {
+      "id": "drawing--solutions",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "drawing--exercise-1",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "Each light is a filled circle. The three circles share one x, and their y values step down the screen:",
+      "words": ""
+    },
+    {
+      "id": "drawing--exercise-2",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "The loop counts the rows from 0 to 179. Each row gets a blue value that grows with the row, from 40 to 219:",
+      "words": ""
+    },
+    {
+      "id": "drawing--exercise-3",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "Each box starts 30 pixels below the one before it, and each box is 40 pixels wider than the one before it:",
+      "words": ""
+    },
+    {
+      "id": "drawing--exercise-4",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The green part is 128, so the value is 128 * 256 = 32768:",
+      "words": ""
+    },
+    {
+      "id": "drawing--exercise-5",
+      "chapter": "drawing",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "The eyes and mouth are drawn after the face, so they lie on top of it:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

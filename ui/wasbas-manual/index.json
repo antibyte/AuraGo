@@ -673,6 +673,98 @@
       "chapter": "loops",
       "title": "Exercise 5"
     },
+    "drawing": {
+      "chapter": "drawing",
+      "title": "Drawing on the screen"
+    },
+    "drawing--the-graphics-screen": {
+      "chapter": "drawing",
+      "title": "The graphics screen"
+    },
+    "drawing--coordinates": {
+      "chapter": "drawing",
+      "title": "Coordinates"
+    },
+    "drawing--colors-with-rgb": {
+      "chapter": "drawing",
+      "title": "Colors with RGB"
+    },
+    "drawing--points-pset": {
+      "chapter": "drawing",
+      "title": "Points: PSet"
+    },
+    "drawing--lines-line": {
+      "chapter": "drawing",
+      "title": "Lines: Line"
+    },
+    "drawing--boxes-rect": {
+      "chapter": "drawing",
+      "title": "Boxes: Rect"
+    },
+    "drawing--circles-circle": {
+      "chapter": "drawing",
+      "title": "Circles: Circle"
+    },
+    "drawing--a-picture-from-shapes": {
+      "chapter": "drawing",
+      "title": "A picture from shapes"
+    },
+    "drawing--showing-the-picture-with-flip": {
+      "chapter": "drawing",
+      "title": "Showing the picture with Flip"
+    },
+    "drawing--clearing-the-screen-with-cls": {
+      "chapter": "drawing",
+      "title": "Clearing the screen with Cls"
+    },
+    "drawing--common-mistakes": {
+      "chapter": "drawing",
+      "title": "Common mistakes"
+    },
+    "drawing--a-screen-size-out-of-range": {
+      "chapter": "drawing",
+      "title": "A screen size out of range"
+    },
+    "drawing--a-missing-color": {
+      "chapter": "drawing",
+      "title": "A missing color"
+    },
+    "drawing--colors-above-255": {
+      "chapter": "drawing",
+      "title": "Colors above 255"
+    },
+    "drawing--summary": {
+      "chapter": "drawing",
+      "title": "Summary"
+    },
+    "drawing--exercises": {
+      "chapter": "drawing",
+      "title": "Exercises"
+    },
+    "drawing--solutions": {
+      "chapter": "drawing",
+      "title": "Solutions"
+    },
+    "drawing--exercise-1": {
+      "chapter": "drawing",
+      "title": "Exercise 1"
+    },
+    "drawing--exercise-2": {
+      "chapter": "drawing",
+      "title": "Exercise 2"
+    },
+    "drawing--exercise-3": {
+      "chapter": "drawing",
+      "title": "Exercise 3"
+    },
+    "drawing--exercise-4": {
+      "chapter": "drawing",
+      "title": "Exercise 4"
+    },
+    "drawing--exercise-5": {
+      "chapter": "drawing",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

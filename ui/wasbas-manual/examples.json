@@ -2818,6 +2818,358 @@
       "image": ""
     },
     {
+      "id": "drawing-1",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 27,
+      "title": "Pixels at the center",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mark the center of a 320 by 180 screen with a cross of pixels\nScreen 320, 180\nCls RGB(30, 30, 60)\nDim i As Integer\nFor i = -20 To 20\n    PSet 160 + i, 90, RGB(255, 200, 0)\n    PSet 160, 90 + i, RGB(255, 200, 0)\nNext\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-c95cd92c69644344.png"
+    },
+    {
+      "id": "drawing-2",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 55,
+      "title": "Colors as numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' RGB mixes a color from red, green and blue values from 0 to 255\nPrint \"red   \" & RGB(255, 0, 0)\nPrint \"green \" & RGB(0, 255, 0)\nPrint \"blue  \" & RGB(0, 0, 255)\nPrint \"white \" & RGB(255, 255, 255)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "red   16711680\ngreen 65280\nblue  255\nwhite 16777215\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "drawing-3",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 80,
+      "title": "Values outside 0 to 255",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' RGB keeps only the lowest eight bits of each value, so 256 acts like 0\nPrint RGB(256, 0, 0)\nPrint RGB(255, 0, 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n 16711680\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "drawing-4",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 117,
+      "title": "A fan of lines",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Eleven lines from the top left corner to points along the bottom edge\nScreen 320, 180\nCls RGB(20, 20, 40)\nDim i As Integer\nFor i = 0 To 10\n    Line 0, 0, i * 32, 179, RGB(255, 180, 60)\nNext\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-e0cf48b441bb1444.png"
+    },
+    {
+      "id": "drawing-5",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 139,
+      "title": "Filled and outlined boxes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The sixth argument decides between a filled box and an outline\nScreen 320, 180\nCls RGB(20, 20, 40)\nRect 20, 40, 120, 100, RGB(70, 140, 255)\nRect 180, 40, 120, 100, RGB(255, 140, 70), False\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-45821d08627eaf1b.png"
+    },
+    {
+      "id": "drawing-6",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 150,
+      "title": "A box with no width",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The second box has a width of 0, so it draws nothing\nScreen 320, 180\nCls RGB(20, 20, 40)\nRect 20, 40, 120, 100, RGB(70, 140, 255)\nRect 180, 40, 0, 100, RGB(255, 140, 70)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-a8afac7738e6d22c.png"
+    },
+    {
+      "id": "drawing-7",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 172,
+      "title": "A target",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Circles share a center; each later circle lies on top of the earlier ones\nScreen 320, 180\nCls RGB(20, 20, 40)\nCircle 160, 90, 80, RGB(230, 60, 60)\nCircle 160, 90, 60, RGB(255, 255, 255)\nCircle 160, 90, 40, RGB(230, 60, 60)\nCircle 160, 90, 20, RGB(255, 255, 255)\nCircle 160, 90, 84, RGB(255, 220, 90), False\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-f96df6302d816493.png"
+    },
+    {
+      "id": "drawing-8",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 189,
+      "title": "A house and a sun",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Draw the sky, the sun, the house and the door in that order\nScreen 320, 180\nCls RGB(135, 200, 255)\nCircle 270, 40, 22, RGB(255, 220, 60)\nRect 90, 90, 140, 80, RGB(200, 150, 100)\nRect 145, 120, 30, 50, RGB(90, 60, 40)\nLine 80, 90, 160, 40, RGB(120, 30, 30)\nLine 160, 40, 240, 90, RGB(120, 30, 30)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-168e72608c74b421.png"
+    },
+    {
+      "id": "drawing-9",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 223,
+      "title": "Cls without a color",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Cls with no color clears the text screen only, so the box stays\nScreen 320, 180\nRect 20, 20, 80, 40, RGB(255, 200, 0)\nCls\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-e78e89fcf4a9dca9.png"
+    },
+    {
+      "id": "drawing-10",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 241,
+      "title": "A screen that is too small",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: 10 is below the minimum of 16 pixels\nScreen 10, 10\nPrint \"never reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "drawing-11",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 255,
+      "title": "A Circle without a color",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the color argument is missing from the Circle call\nScreen 320, 180\nCircle 160, 90, 40\nFlip\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2010",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "drawing-12",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 298,
+      "title": "Solution 1: traffic light",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A dark box holds three lights, one above the other\nScreen 320, 180\nCls RGB(20, 20, 40)\nRect 130, 10, 60, 160, RGB(40, 40, 40)\nCircle 160, 40, 20, RGB(230, 60, 60)\nCircle 160, 90, 20, RGB(240, 200, 60)\nCircle 160, 140, 20, RGB(60, 200, 90)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-586132364859a35f.png"
+    },
+    {
+      "id": "drawing-13",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 313,
+      "title": "Solution 2: a fading sky",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One line per row; the blue part of the color grows from top to bottom\nScreen 320, 180\nCls RGB(0, 0, 0)\nDim row As Integer\nFor row = 0 To 179\n    Line 0, row, 319, row, RGB(0, 40, 40 + row)\nNext\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-e77b60d1d8982c52.png"
+    },
+    {
+      "id": "drawing-14",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 328,
+      "title": "Solution 3: a ladder of boxes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Box number i is i * 40 pixels wide and starts at y = i * 30 - 10\nScreen 320, 180\nCls RGB(20, 20, 40)\nDim i As Integer\nFor i = 1 To 5\n    Rect 40, i * 30 - 10, i * 40, 20, RGB(255, 200, 0)\nNext\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-a5910909c40d9be1.png"
+    },
+    {
+      "id": "drawing-15",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 343,
+      "title": "Solution 4: a color number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Green is the middle pair of digits, so 128 green is 128 * 256\nPrint \"green \" & RGB(0, 128, 0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "green 32768\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "drawing-16",
+      "chapter": "drawing",
+      "source": "en/08-drawing.md",
+      "line": 355,
+      "title": "Solution 5: a smiley",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The face is drawn first; the eyes and the mouth lie on top of it\nScreen 320, 180\nCls RGB(60, 110, 180)\nCircle 160, 90, 60, RGB(255, 220, 60)\nCircle 138, 70, 7, RGB(20, 20, 20)\nCircle 182, 70, 7, RGB(20, 20, 20)\nRect 125, 110, 70, 10, RGB(120, 30, 30)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-d657cc27b2abcf10.png"
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

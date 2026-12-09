@@ -878,6 +878,125 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "drawing",
+          "label": "8",
+          "title": "Drawing on the screen",
+          "summary": "Open a graphics screen, choose colors with RGB, and draw points, lines, boxes and circles.",
+          "file": "chapters/drawing.html",
+          "sections": [
+            {
+              "id": "drawing--the-graphics-screen",
+              "title": "The graphics screen",
+              "level": 2
+            },
+            {
+              "id": "drawing--coordinates",
+              "title": "Coordinates",
+              "level": 3
+            },
+            {
+              "id": "drawing--colors-with-rgb",
+              "title": "Colors with RGB",
+              "level": 2
+            },
+            {
+              "id": "drawing--points-pset",
+              "title": "Points: PSet",
+              "level": 2
+            },
+            {
+              "id": "drawing--lines-line",
+              "title": "Lines: Line",
+              "level": 2
+            },
+            {
+              "id": "drawing--boxes-rect",
+              "title": "Boxes: Rect",
+              "level": 2
+            },
+            {
+              "id": "drawing--circles-circle",
+              "title": "Circles: Circle",
+              "level": 2
+            },
+            {
+              "id": "drawing--a-picture-from-shapes",
+              "title": "A picture from shapes",
+              "level": 2
+            },
+            {
+              "id": "drawing--showing-the-picture-with-flip",
+              "title": "Showing the picture with Flip",
+              "level": 2
+            },
+            {
+              "id": "drawing--clearing-the-screen-with-cls",
+              "title": "Clearing the screen with Cls",
+              "level": 2
+            },
+            {
+              "id": "drawing--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "drawing--a-screen-size-out-of-range",
+              "title": "A screen size out of range",
+              "level": 3
+            },
+            {
+              "id": "drawing--a-missing-color",
+              "title": "A missing color",
+              "level": 3
+            },
+            {
+              "id": "drawing--colors-above-255",
+              "title": "Colors above 255",
+              "level": 3
+            },
+            {
+              "id": "drawing--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "drawing--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "drawing--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "drawing--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "drawing--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "drawing--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "drawing--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "drawing--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

@@ -1,0 +1,298 @@
+<article class="wbm-chapter" data-chapter="drawing" data-part="start">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 8</p><h1 id="drawing">Drawing on the screen</h1><p class="wbm-chapter-summary">Open a graphics screen, choose colors with RGB, and draw points, lines, boxes and circles.</p></header>
+<p>A picture on a screen is a grid of small dots called <em>pixels</em>. WasBas lets you set each pixel directly, but most
+pictures are built from a few shapes: lines, boxes and circles. This chapter opens a graphics screen, explains how
+coordinates locate a pixel, and shows the drawing commands <code>PSet</code>, <code>Line</code>, <code>Rect</code> and <code>Circle</code>. It also uses <code>Cls</code>
+to clear the screen and <code>Flip</code> to show the finished picture. Chapter 7 gave the loops that repeat a drawing, and
+this chapter uses them where a picture has many similar parts.</p>
+<h2 id="drawing--the-graphics-screen">The graphics screen</h2>
+<p>Drawing needs a graphics screen. The <code>Screen</code> statement opens one with a width and a height, both in pixels:</p>
+<pre class="wbm-syntax">Screen <var>width</var>, <var>height</var></pre>
+<p>Each side must be between 16 and 2048 pixels. A width or height outside that range stops the program with a runtime
+error, as the common mistakes section shows. If your program never calls <code>Screen</code>, the first drawing command opens a
+screen of 640 by 360 pixels. Calling <code>Screen</code> again resizes the screen and clears it.</p>
+<p>The examples in this chapter call <code>Screen 320, 180</code>. The next example draws the first pixels on that screen:</p>
+<figure class="wbm-example" data-example="drawing-1" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Pixels at the center</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mark the center of a 320 by 180 screen with a cross of pixels</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">30</span>, <span class="hl-num">30</span>, <span class="hl-num">60</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">20</span> <span class="hl-kw">To</span> <span class="hl-num">20</span>
+    <span class="hl-fn">PSet</span> <span class="hl-num">160</span> <span class="hl-op">+</span> i, <span class="hl-num">90</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+    <span class="hl-fn">PSet</span> <span class="hl-num">160</span>, <span class="hl-num">90</span> <span class="hl-op">+</span> i, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-c95cd92c69644344.png" alt="Screenshot of Pixels at the center" width="320" height="180">
+</figure>
+<h3 id="drawing--coordinates">Coordinates</h3>
+<p>A pixel has two coordinates, <code>x</code> and <code>y</code>. The origin, the point <code>0, 0</code>, is the top left corner. <code>x</code> grows to the right,
+and <code>y</code> grows down. On a screen of 320 by 180 pixels, the first pixel is at <code>0, 0</code> and the last at <code>319, 179</code>. The cross
+above is centered at <code>160, 90</code>: <code>160 + i</code> moves along the row and <code>90 + i</code> moves along the column.</p>
+<p>Coordinates are numbers that may hold a fraction. <code>PSet</code> paints the pixel at the whole-number part of each coordinate,
+so a point at <code>2.7, 3.9</code> paints the pixel at <code>2, 3</code>. Parts of a shape that lie outside the screen are not drawn, and
+no error is raised.</p>
+<h2 id="drawing--colors-with-rgb">Colors with RGB</h2>
+<p>Every drawing command takes a color. You build a color with <code>RGB(red, green, blue)</code>, where each part is a number from 0
+to 255. The function returns one whole number that holds all three parts. The next example prints four colors as
+numbers:</p>
+<figure class="wbm-example" data-example="drawing-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Colors as numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' RGB mixes a color from red, green and blue values from 0 to 255</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;red   &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;green &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">255</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;blue  &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">255</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;white &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)</code></pre>
+<pre class="wbm-output">red   16711680
+green 65280
+blue  255
+white 16777215</pre>
+</figure>
+<p>The number that <code>RGB</code> returns is written in hexadecimal as <code>&amp;HRRGGBB</code>: the first two digits are red, the next two green,
+and the last two blue. Pure red is <code>&amp;HFF0000</code>, and that is 16711680 in decimal. You never need to type these numbers
+yourself; <code>RGB</code> makes them readable in your program.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>The <code>Color</code> statement from chapter 3 sets the colors of text, with numbers from 0 to 15. It has no effect on the
+colors that <code>RGB</code> gives to the drawing commands in this chapter.</p>
+</aside>
+<p><code>RGB</code> does not reject a value above 255. It keeps only the lowest eight bits of each value, so 256 acts like 0 and 257
+acts like 1. The next example shows the effect:</p>
+<figure class="wbm-example" data-example="drawing-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Values outside 0 to 255</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' RGB keeps only the lowest eight bits of each value, so 256 acts like 0</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">RGB</span>(<span class="hl-num">256</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output"> 0
+ 16711680</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p><code>RGB(256, 0, 0)</code> does not stop the program, and it does not give the red you may expect. Check the values you pass
+to <code>RGB</code>, because the mistake gives no error message.</p>
+</aside>
+<h2 id="drawing--points-pset">Points: PSet</h2>
+<p><code>PSet</code> paints one pixel:</p>
+<pre class="wbm-syntax">PSet <var>x</var>, <var>y</var>, <var>color</var></pre>
+<p>The first example in this chapter used <code>PSet</code>. Each call changes one pixel, so a single call is hard to see on a
+large screen. Shapes come from the commands below.</p>
+<h2 id="drawing--lines-line">Lines: Line</h2>
+<p><code>Line</code> draws a straight line from one point to another:</p>
+<pre class="wbm-syntax">Line <var>x1</var>, <var>y1</var>, <var>x2</var>, <var>y2</var>, <var>color</var></pre>
+<p>The line starts at <code>x1, y1</code> and ends at <code>x2, y2</code>. A line is one pixel wide. Chapter 24 shows how to make it thicker.
+The next example draws a fan of lines from the top left corner. The counter <code>i</code> moves the end point along the bottom
+edge:</p>
+<figure class="wbm-example" data-example="drawing-4" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A fan of lines</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Eleven lines from the top left corner to points along the bottom edge</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">10</span>
+    <span class="hl-kw">Line</span> <span class="hl-num">0</span>, <span class="hl-num">0</span>, i <span class="hl-op">*</span> <span class="hl-num">32</span>, <span class="hl-num">179</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">180</span>, <span class="hl-num">60</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-e0cf48b441bb1444.png" alt="Screenshot of A fan of lines" width="320" height="180">
+</figure>
+<h2 id="drawing--boxes-rect">Boxes: Rect</h2>
+<p><code>Rect</code> draws a rectangle from its top left corner, its width and its height:</p>
+<pre class="wbm-syntax">Rect <var>x</var>, <var>y</var>, <var>width</var>, <var>height</var>, <var>color</var> <span class="wbm-opt">[, <var>filled</var>]</span></pre>
+<p><code>filled</code> decides whether the box is painted in its color or only outlined. It is <code>True</code> by default, which paints a
+filled box. Write <code>False</code> to draw only the outline. A width or height of 0 draws nothing, and no error is raised.</p>
+<figure class="wbm-example" data-example="drawing-5" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Filled and outlined boxes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The sixth argument decides between a filled box and an outline</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">20</span>, <span class="hl-num">40</span>, <span class="hl-num">120</span>, <span class="hl-num">100</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">70</span>, <span class="hl-num">140</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">180</span>, <span class="hl-num">40</span>, <span class="hl-num">120</span>, <span class="hl-num">100</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">140</span>, <span class="hl-num">70</span>), <span class="hl-kw">False</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-45821d08627eaf1b.png" alt="Screenshot of Filled and outlined boxes" width="320" height="180">
+</figure>
+<p>The next example adds a box with a width of 0 that draws nothing. Only the first box appears:</p>
+<figure class="wbm-example" data-example="drawing-6" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A box with no width</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The second box has a width of 0, so it draws nothing</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">20</span>, <span class="hl-num">40</span>, <span class="hl-num">120</span>, <span class="hl-num">100</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">70</span>, <span class="hl-num">140</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">180</span>, <span class="hl-num">40</span>, <span class="hl-num">0</span>, <span class="hl-num">100</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">140</span>, <span class="hl-num">70</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-a8afac7738e6d22c.png" alt="Screenshot of A box with no width" width="320" height="180">
+</figure>
+<h2 id="drawing--circles-circle">Circles: Circle</h2>
+<p><code>Circle</code> draws a circle from its center and its radius:</p>
+<pre class="wbm-syntax">Circle <var>x</var>, <var>y</var>, <var>radius</var>, <var>color</var> <span class="wbm-opt">[, <var>filled</var>]</span></pre>
+<p>The point <code>x, y</code> is the center, not a corner. <code>filled</code> works as it does for <code>Rect</code>: <code>True</code> by default, and <code>False</code> for an
+outline. A radius of 0 draws nothing. Drawn circles stack, so a later circle covers the parts of an earlier one that
+it overlaps. The next example draws a target: a red disk, a white ring, another red disk and a white dot. The last
+circle is an outline, which leaves the picture under it visible.</p>
+<figure class="wbm-example" data-example="drawing-7" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A target</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Circles share a center; each later circle lies on top of the earlier ones</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">80</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">230</span>, <span class="hl-num">60</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">40</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">230</span>, <span class="hl-num">60</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">84</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">90</span>), <span class="hl-kw">False</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-f96df6302d816493.png" alt="Screenshot of A target" width="320" height="180">
+</figure>
+<h2 id="drawing--a-picture-from-shapes">A picture from shapes</h2>
+<p>A house and a sun use all four commands. The sun is a circle above the house, the walls and the door are boxes, and two
+lines make the roof. Each shape is one statement, and the statements follow the order in which the shapes are layered:</p>
+<figure class="wbm-example" data-example="drawing-8" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A house and a sun</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Draw the sky, the sun, the house and the door in that order</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">135</span>, <span class="hl-num">200</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">270</span>, <span class="hl-num">40</span>, <span class="hl-num">22</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">90</span>, <span class="hl-num">90</span>, <span class="hl-num">140</span>, <span class="hl-num">80</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">150</span>, <span class="hl-num">100</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">145</span>, <span class="hl-num">120</span>, <span class="hl-num">30</span>, <span class="hl-num">50</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">90</span>, <span class="hl-num">60</span>, <span class="hl-num">40</span>)
+<span class="hl-kw">Line</span> <span class="hl-num">80</span>, <span class="hl-num">90</span>, <span class="hl-num">160</span>, <span class="hl-num">40</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">30</span>, <span class="hl-num">30</span>)
+<span class="hl-kw">Line</span> <span class="hl-num">160</span>, <span class="hl-num">40</span>, <span class="hl-num">240</span>, <span class="hl-num">90</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">30</span>, <span class="hl-num">30</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-168e72608c74b421.png" alt="Screenshot of A house and a sun" width="320" height="180">
+</figure>
+<p>Read the order of the statements as the order of the layers. The sky is drawn first, so every later shape lies on top of
+it. A shape drawn later hides any shape it covers, and that is why the door comes after the walls.</p>
+<h2 id="drawing--showing-the-picture-with-flip">Showing the picture with Flip</h2>
+<p><code>Flip</code> shows the picture that the drawing commands have made so far, and then waits for the next frame. Until a program
+calls <code>Flip</code> for the first time, WasBas shows its drawings at once. After the first <code>Flip</code>, the screen changes only at
+the next <code>Flip</code>. Each example in this chapter ends with <code>Flip</code>, which is the habit that the next chapter builds on.
+Chapter 9 uses <code>Flip</code> in a loop, one <code>Flip</code> for each frame of an animation.</p>
+<h2 id="drawing--clearing-the-screen-with-cls">Clearing the screen with Cls</h2>
+<p><code>Cls</code> clears the screen. The form depends on the argument:</p>
+<pre class="wbm-syntax">Cls <span class="wbm-opt">[<var>color</var>]</span></pre>
+<p>With a color, <code>Cls</code> fills the graphics screen with that color. Without one, it clears only the text screen, and the
+pictures on the graphics screen stay. The next example shows this with a box that remains after the <code>Cls</code> without a
+color:</p>
+<figure class="wbm-example" data-example="drawing-9" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Cls without a color</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Cls with no color clears the text screen only, so the box stays</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Rect</span> <span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">80</span>, <span class="hl-num">40</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">Cls</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-e78e89fcf4a9dca9.png" alt="Screenshot of Cls without a color" width="320" height="180">
+</figure>
+<p>Pictures pile up until you clear them. Each <code>Cls RGB(...)</code> at the start of a frame gives a clean background, which
+chapter 9 relies on when it animates a picture.</p>
+<h2 id="drawing--common-mistakes">Common mistakes</h2>
+<h3 id="drawing--a-screen-size-out-of-range">A screen size out of range</h3>
+<p>Each side of a <code>Screen</code> must be between 16 and 2048 pixels. A smaller size stops the program with runtime error 5,
+&quot;Illegal function call&quot;:</p>
+<figure class="wbm-example" data-example="drawing-10" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A screen that is too small</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: 10 is below the minimum of 16 pixels</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">10</span>, <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;never reached&quot;</span></code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<p>The fix is a size between 16 and 2048, such as <code>Screen 320, 180</code>. Runtime errors are listed in the runtime-errors
+appendix.</p>
+<h3 id="drawing--a-missing-color">A missing color</h3>
+<p><code>PSet</code>, <code>Line</code>, <code>Rect</code> and <code>Circle</code> each need a color as a required argument. <code>Circle</code> takes four required arguments,
+<code>x</code>, <code>y</code>, <code>radius</code> and <code>color</code>, and one optional fifth argument, <code>filled</code>. Three arguments are therefore too few:</p>
+<figure class="wbm-example" data-example="drawing-11" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A Circle without a color</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Mistake: the color argument is missing from the Circle call</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">40</span>
+<span class="hl-fn">Flip</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2010</code>.</p>
+</figure>
+<p>The compiler reports WB2010, &quot;'Circle' expects 4 to 5 argument(s) but got 3&quot;. The fix is to add the color:
+<code>Circle 160, 90, 40, RGB(255, 255, 255)</code>. Add <code>False</code> after the color only when you want an outline.</p>
+<h3 id="drawing--colors-above-255">Colors above 255</h3>
+<p>Section &quot;Colors with RGB&quot; showed that <code>RGB(256, 0, 0)</code> is not an error. Check each value before you pass it, because a
+wrong value gives a wrong color and nothing else.</p>
+<h2 id="drawing--summary">Summary</h2>
+<ul>
+<li><code>Screen width, height</code> opens a graphics screen of 16 to 2048 pixels on each side. Without it, the first drawing command
+opens a 640 by 360 screen.</li>
+<li>Coordinates start at the top left corner: <code>x</code> grows to the right and <code>y</code> grows down.</li>
+<li><code>RGB(red, green, blue)</code> makes a color from three values from 0 to 255. The <code>Color</code> statement works only on text.</li>
+<li><code>PSet</code> paints a pixel, <code>Line</code> draws a line, <code>Rect</code> draws a box from its top left corner, and <code>Circle</code> draws a circle
+around its center. Each takes a color, and <code>Rect</code> and <code>Circle</code> take an optional <code>filled</code> argument.</li>
+<li><code>Cls color</code> fills the graphics screen. <code>Cls</code> without a color clears only the text.</li>
+<li><code>Flip</code> shows the picture. A program that draws and then calls <code>Flip</code> shows the finished picture.</li>
+</ul>
+<p>The reference entries Screen, RGB, Circle and <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> list every parameter and error. The commands
+Ellipse, Triangle and LineWidth are covered in drawing-commands.</p>
+<h2 id="drawing--exercises">Exercises</h2>
+<ol>
+<li>Draw a traffic light: a dark box with three circles in red, yellow and green, one above the other.</li>
+<li>Draw a sky that fades from dark blue at the top to lighter blue at the bottom, with one <code>Line</code> for each row.</li>
+<li>Draw a ladder of five boxes, each box wider than the one above it.</li>
+<li>Print the number that <code>RGB(0, 128, 0)</code> returns.</li>
+<li>Draw a smiley face: a yellow circle, two black eyes and a mouth made from one box.</li>
+</ol>
+<h2 id="drawing--solutions">Solutions</h2>
+<h3 id="drawing--exercise-1">Exercise 1</h3>
+<p>Each light is a filled circle. The three circles share one <code>x</code>, and their <code>y</code> values step down the screen:</p>
+<figure class="wbm-example" data-example="drawing-12" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: traffic light</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A dark box holds three lights, one above the other</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">130</span>, <span class="hl-num">10</span>, <span class="hl-num">60</span>, <span class="hl-num">160</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">40</span>, <span class="hl-num">40</span>, <span class="hl-num">40</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">40</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">230</span>, <span class="hl-num">60</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">240</span>, <span class="hl-num">200</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">140</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">60</span>, <span class="hl-num">200</span>, <span class="hl-num">90</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-586132364859a35f.png" alt="Screenshot of Solution 1: traffic light" width="320" height="180">
+</figure>
+<h3 id="drawing--exercise-2">Exercise 2</h3>
+<p>The loop counts the rows from 0 to 179. Each row gets a blue value that grows with the row, from 40 to 219:</p>
+<figure class="wbm-example" data-example="drawing-13" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: a fading sky</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One line per row; the blue part of the color grows from top to bottom</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">0</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Dim</span> row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> row <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">179</span>
+    <span class="hl-kw">Line</span> <span class="hl-num">0</span>, row, <span class="hl-num">319</span>, row, <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">40</span>, <span class="hl-num">40</span> <span class="hl-op">+</span> row)
+<span class="hl-kw">Next</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-e77b60d1d8982c52.png" alt="Screenshot of Solution 2: a fading sky" width="320" height="180">
+</figure>
+<h3 id="drawing--exercise-3">Exercise 3</h3>
+<p>Each box starts 30 pixels below the one before it, and each box is 40 pixels wider than the one before it:</p>
+<figure class="wbm-example" data-example="drawing-14" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a ladder of boxes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Box number i is i * 40 pixels wide and starts at y = i * 30 - 10</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">40</span>)
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">5</span>
+    <span class="hl-fn">Rect</span> <span class="hl-num">40</span>, i <span class="hl-op">*</span> <span class="hl-num">30</span> <span class="hl-op">-</span> <span class="hl-num">10</span>, i <span class="hl-op">*</span> <span class="hl-num">40</span>, <span class="hl-num">20</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-kw">Next</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-a5910909c40d9be1.png" alt="Screenshot of Solution 3: a ladder of boxes" width="320" height="180">
+</figure>
+<h3 id="drawing--exercise-4">Exercise 4</h3>
+<p>The green part is 128, so the value is 128 * 256 = 32768:</p>
+<figure class="wbm-example" data-example="drawing-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a color number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Green is the middle pair of digits, so 128 green is 128 * 256</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;green &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RGB</span>(<span class="hl-num">0</span>, <span class="hl-num">128</span>, <span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">green 32768</pre>
+</figure>
+<h3 id="drawing--exercise-5">Exercise 5</h3>
+<p>The eyes and mouth are drawn after the face, so they lie on top of it:</p>
+<figure class="wbm-example" data-example="drawing-16" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: a smiley</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The face is drawn first; the eyes and the mouth lie on top of it</span>
+<span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">60</span>, <span class="hl-num">110</span>, <span class="hl-num">180</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">160</span>, <span class="hl-num">90</span>, <span class="hl-num">60</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">220</span>, <span class="hl-num">60</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">138</span>, <span class="hl-num">70</span>, <span class="hl-num">7</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">20</span>)
+<span class="hl-fn">Circle</span> <span class="hl-num">182</span>, <span class="hl-num">70</span>, <span class="hl-num">7</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">20</span>, <span class="hl-num">20</span>, <span class="hl-num">20</span>)
+<span class="hl-fn">Rect</span> <span class="hl-num">125</span>, <span class="hl-num">110</span>, <span class="hl-num">70</span>, <span class="hl-num">10</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">30</span>, <span class="hl-num">30</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-d657cc27b2abcf10.png" alt="Screenshot of Solution 5: a smiley" width="320" height="180">
+</figure>
+</article>
