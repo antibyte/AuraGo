@@ -249,6 +249,8 @@ check('runnerExitInfo maps exceptions like node-host and positions errors throug
   assert.deepEqual(X(new R.WasBasExit(3), TEST_MAP), { status: 'done', exitCode: 3, error: null, detail: '' });
   assert.deepEqual(X(new R.WasBasRuntimeError(9, 3), TEST_MAP), { status: 'error', exitCode: 0, error: { number: 9, message: 'Subscript out of range', line: 4, col: 1, file: 't.bas' }, detail: '' });
   assert.deepEqual(X(new R.WasBasRuntimeError(11, 99), TEST_MAP).error, { number: 11, message: 'Division by zero', line: 0, col: 0, file: '' });
+  assert.deepEqual(X(new R.WasBasRuntimeError(1000, 3, 'boom'), TEST_MAP).error, { number: 1000, message: 'Unhandled exception: boom', line: 4, col: 1, file: 't.bas', detail: 'boom' });
+  assert.equal(X(new R.WasBasRuntimeError(1000, 3, 'x'.repeat(2500)), TEST_MAP).error.detail.length, 2000);
   assert.deepEqual(X(new RangeError('Maximum call stack size exceeded'), TEST_MAP).error, { number: 28, message: 'Out of stack space', line: 0, col: 0, file: '' });
   const firefox = new Error('too much recursion');
   firefox.name = 'InternalError';

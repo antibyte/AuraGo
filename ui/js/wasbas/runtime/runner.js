@@ -116,9 +116,17 @@
     return text.slice(0, DETAIL_MAX);
   }
 
-  function runtimeError(number, stmt, debugMap) {
+  // runtimeError positions error number at stmt. An uncaught exception (error 1000) carries its message as
+  // detail: error.message becomes "Unhandled exception: <detail>" and error.detail holds it, clipped to
+  // DETAIL_MAX (P4a Part 0 section 9.2, Part E change request 8). Other errors keep their shape.
+  function runtimeError(number, stmt, debugMap, detail) {
     const pos = errorPosition(debugMap, stmt);
-    return { number: number, message: R.runtimeMessage(number), line: pos.line, col: pos.col, file: pos.file };
+    const error = { number: number, message: R.runtimeMessage(number), line: pos.line, col: pos.col, file: pos.file };
+    if (typeof detail === 'string' && detail) {
+      error.detail = detail.slice(0, DETAIL_MAX);
+      error.message += ': ' + error.detail;
+    }
+    return error;
   }
 
   // runnerExitInfo maps an exception out of wb_main / wb_resume to {status, exitCode, error, detail} like the
@@ -126,7 +134,7 @@
   // (RangeError; Firefox: InternalError "too much recursion") → error 28, anything else → trap.
   function runnerExitInfo(err, debugMap) {
     if (err instanceof R.WasBasExit) return { status: 'done', exitCode: err.code | 0, error: null, detail: '' };
-    if (err instanceof R.WasBasRuntimeError) return { status: 'error', exitCode: 0, error: runtimeError(err.number, err.stmt, debugMap), detail: '' };
+    if (err instanceof R.WasBasRuntimeError) return { status: 'error', exitCode: 0, error: runtimeError(err.number, err.stmt, debugMap, err.detail), detail: '' };
     if (err instanceof R.WasBasStop) return { status: 'stopped', exitCode: 0, error: null, detail: '' };
     if (err instanceof RangeError || (err && err.name === 'InternalError' && /recursion/i.test(String(err.message)))) {
       return { status: 'error', exitCode: 0, error: runtimeError(28, -1, debugMap), detail: '' };
