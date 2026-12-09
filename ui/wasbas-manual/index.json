@@ -993,6 +993,90 @@
       "chapter": "structure",
       "title": "Exercise 5"
     },
+    "types": {
+      "chapter": "types",
+      "title": "Types and values"
+    },
+    "types--the-built-in-types": {
+      "chapter": "types",
+      "title": "The built-in types"
+    },
+    "types--declaring-a-type": {
+      "chapter": "types",
+      "title": "Declaring a type"
+    },
+    "types--literals": {
+      "chapter": "types",
+      "title": "Literals"
+    },
+    "types--conversions": {
+      "chapter": "types",
+      "title": "Conversions"
+    },
+    "types--implicit-conversion": {
+      "chapter": "types",
+      "title": "Implicit conversion"
+    },
+    "types--explicit-conversion": {
+      "chapter": "types",
+      "title": "Explicit conversion"
+    },
+    "types--text-and-numbers": {
+      "chapter": "types",
+      "title": "Text and numbers"
+    },
+    "types--printing-numbers": {
+      "chapter": "types",
+      "title": "Printing numbers"
+    },
+    "types--single-and-double-precision": {
+      "chapter": "types",
+      "title": "Single and Double precision"
+    },
+    "types--overflow": {
+      "chapter": "types",
+      "title": "Overflow"
+    },
+    "types--strings": {
+      "chapter": "types",
+      "title": "Strings"
+    },
+    "types--common-mistakes": {
+      "chapter": "types",
+      "title": "Common mistakes"
+    },
+    "types--summary": {
+      "chapter": "types",
+      "title": "Summary"
+    },
+    "types--exercises": {
+      "chapter": "types",
+      "title": "Exercises"
+    },
+    "types--solutions": {
+      "chapter": "types",
+      "title": "Solutions"
+    },
+    "types--exercise-1": {
+      "chapter": "types",
+      "title": "Exercise 1"
+    },
+    "types--exercise-2": {
+      "chapter": "types",
+      "title": "Exercise 2"
+    },
+    "types--exercise-3": {
+      "chapter": "types",
+      "title": "Exercise 3"
+    },
+    "types--exercise-4": {
+      "chapter": "types",
+      "title": "Exercise 4"
+    },
+    "types--exercise-5": {
+      "chapter": "types",
+      "title": "Exercise 5"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

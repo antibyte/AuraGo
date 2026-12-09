@@ -1,0 +1,403 @@
+<article class="wbm-chapter" data-chapter="types" data-part="language">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 12</p><h1 id="types">Types and values</h1><p class="wbm-chapter-summary">Integer, Long, Single, Double, Boolean and String, their ranges, literals, suffixes, conversions and overflow.</p></header>
+<p>Every value in a WasBas program has a type. The type decides how much memory a value takes, which values it can hold,
+what happens when a result is too large, and how the value prints. This chapter covers the six built-in types, the
+literals that create values of each type, the rules for converting one type into another, and what happens when a
+number grows beyond its range. Arrays and user-defined types are covered in arrays and classes. The operators
+that combine these values are covered in operators.</p>
+<h2 id="types--the-built-in-types">The built-in types</h2>
+<p>WasBas has six built-in types. Their names are written as they appear in a <code>Dim</code> statement.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Type</th>
+<th>Stores</th>
+<th>Range or size</th>
+<th>Suffix</th>
+<th>Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Integer</code></td>
+<td>Whole number, 32 bits</td>
+<td>-2147483648 to 2147483647</td>
+<td><code>%</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>Long</code></td>
+<td>Whole number, 64 bits</td>
+<td>-9223372036854775808 to 9223372036854775807</td>
+<td><code>&amp;</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>Single</code></td>
+<td>Decimal number, 32-bit float</td>
+<td>About 7 significant digits</td>
+<td><code>!</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>Double</code></td>
+<td>Decimal number, 64-bit float</td>
+<td>About 15 significant digits</td>
+<td><code>#</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>Boolean</code></td>
+<td><code>True</code> or <code>False</code></td>
+<td>Two values</td>
+<td>none</td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td>Text</td>
+<td>Up to 16777216 UTF-16 code units</td>
+<td>none</td>
+<td>empty text</td>
+</tr>
+</tbody>
+</table></div>
+<p>Integer and Long hold whole numbers only. Single and Double hold fractions as well, but they store the nearest binary
+value, so some decimal fractions are not exact. The example in the section on Single and Double below shows the effect.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>WasBas has no <code>Byte</code>, <code>Short</code> or <code>UInteger</code> type in this build. A <code>Dim</code> statement that names one of them is reported as
+WB2006, &quot;Unknown type&quot;. Use <code>Integer</code> or <code>Long</code> for whole numbers instead.</p>
+</aside>
+<h2 id="types--declaring-a-type">Declaring a type</h2>
+<p>A variable gets its type from the <code>As</code> clause of its <code>Dim</code> statement:</p>
+<pre class="wbm-syntax">Dim name <span class="wbm-opt">[As type]</span> <span class="wbm-opt">[= value]</span></pre>
+<figure class="wbm-example" data-example="types-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Declaring one variable of each basic type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">5000000000</span>
+<span class="hl-kw">Dim</span> ratio <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.5</span>
+<span class="hl-kw">Dim</span> exact <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">0.1</span>
+<span class="hl-kw">Dim</span> label <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;items&quot;</span>
+<span class="hl-kw">Dim</span> flag <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> count
+<span class="hl-kw">Print</span> total
+<span class="hl-kw">Print</span> ratio
+<span class="hl-kw">Print</span> exact
+<span class="hl-kw">Print</span> label
+<span class="hl-kw">Print</span> flag</code></pre>
+<pre class="wbm-output"> 3
+ 5000000000
+ 0.5
+ 0.1
+items
+True</pre>
+</figure>
+<p>A <code>Dim</code> statement may name several variables that share one type. The type after <code>As</code> applies to every name in the
+list:</p>
+<figure class="wbm-example" data-example="types-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Several names with one type</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x, y, z <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+x <span class="hl-op">=</span> <span class="hl-num">1</span>: y <span class="hl-op">=</span> <span class="hl-num">2</span>: z <span class="hl-op">=</span> x <span class="hl-op">+</span> y
+<span class="hl-kw">Print</span> z</code></pre>
+<pre class="wbm-output"> 3</pre>
+</figure>
+<p>When a <code>Dim</code> has an initializer and no <code>As</code> clause, WasBas takes the type from the initializer. A <code>Dim</code> with neither an
+<code>As</code> clause nor an initializer is an error, WB2009. The compiler cannot tell which type the variable should have.</p>
+<figure class="wbm-example" data-example="types-3" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> x
+<span class="hl-kw">Print</span> x</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2009</code>.</p>
+</figure>
+<p>With <code>Option Explicit Off</code> a name that is not declared at all becomes a <code>Double</code> variable at its first use. The option
+is described in <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a>. The example below uses it only to show the type that such a name receives.</p>
+<figure class="wbm-example" data-example="types-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Undeclared names with Option Explicit Off</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Explicit Off
+x <span class="hl-op">=</span> <span class="hl-num">7</span> <span class="hl-op">/</span> <span class="hl-num">2</span>
+y <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> x
+<span class="hl-kw">Print</span> y</code></pre>
+<pre class="wbm-output"> 3.5
+ 5</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic uses suffixes such as <code>%</code> and <code>$</code> on names to give variables a type. WasBas applies the suffixes <code>%</code>, <code>&amp;</code>, <code>!</code>
+and <code>#</code> only to literals, as described below. A variable is given its type with <code>As</code>. The string functions also accept a <code>$</code> alias,
+such as <code>Str$</code>, described in the reference entry Str.</p>
+</aside>
+<h2 id="types--literals">Literals</h2>
+<p>A literal is a value that you write directly in the program. Its type comes from its form.</p>
+<ul>
+<li>A whole number without a suffix is an <code>Integer</code> if it fits in 32 bits, and a <code>Long</code> otherwise.</li>
+<li>A number with a decimal point or an exponent is a <code>Double</code>.</li>
+<li>The suffix <code>%</code> makes a whole number an <code>Integer</code>, and <code>&amp;</code> makes it a <code>Long</code>.</li>
+<li>The suffix <code>!</code> makes a number a <code>Single</code>, and <code>#</code> makes it a <code>Double</code>.</li>
+<li>The exponent may be written with <code>e</code> or with <code>d</code>, so <code>1.5e3</code> and <code>1.5d3</code> are the same <code>Double</code> value.</li>
+<li>Underscores may separate digits, as in <code>1_000_000</code>. An underscore must stand between two digits.</li>
+</ul>
+<p>Hexadecimal, octal and binary literals start with <code>&amp;H</code>, <code>&amp;O</code> and <code>&amp;B</code>. Their digits are read as unsigned bits, so
+<code>&amp;HFF</code> is 255 and <code>&amp;HFFFFFFFF</code> is the <code>Long</code> value 4294967295, not -1.</p>
+<figure class="wbm-example" data-example="types-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Literal forms and their types</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">2147483647</span>
+<span class="hl-kw">Print</span> <span class="hl-num">2147483648</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1_000_000</span>
+<span class="hl-kw">Print</span> <span class="hl-num">&amp;HFF</span>; <span class="hl-num">&amp;O17</span>; <span class="hl-num">&amp;B1010</span>
+<span class="hl-kw">Print</span> <span class="hl-num">3.0#</span>
+<span class="hl-kw">Print</span> <span class="hl-num">2.5!</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1.5e3</span></code></pre>
+<pre class="wbm-output"> 2147483647
+ 2147483648
+ 1000000
+ 255 15 10
+ 3
+ 2.5
+ 1500</pre>
+</figure>
+<p>A literal that is too large for its type is an error, WB2113. A literal may use the magnitude one past the largest
+value of its type only directly after a minus sign, so <code>-2147483648</code> and <code>-9223372036854775808</code> are accepted as the
+smallest values of their types. Without the minus sign the same magnitude is WB2113.</p>
+<figure class="wbm-example" data-example="types-6" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3000000000</span>
+<span class="hl-kw">Print</span> i</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2113</code>.</p>
+</figure>
+<h2 id="types--conversions">Conversions</h2>
+<p>WasBas converts values between types in two ways: implicitly, when a value is assigned, passed or used in an operation,
+and explicitly, with a conversion function.</p>
+<h3 id="types--implicit-conversion">Implicit conversion</h3>
+<p>A value converts implicitly to a wider type without any message. The order from narrow to wide is <code>Integer</code>, <code>Long</code>,
+<code>Single</code>, <code>Double</code>. A <code>Long</code> may be stored in a <code>Single</code> without a message, even though a large <code>Long</code> can lose its
+lowest digits in that step.</p>
+<p>A value converts to a narrower type only in these cases:</p>
+<ul>
+<li>A constant that fits in the narrower type. The compiler checks the value, and a constant that does not fit is WB2113.</li>
+<li>A <code>Double</code> or <code>Single</code> that is assigned to a whole-number type. The value is rounded to the nearest whole number, with
+halves going to the even neighbour. The compiler warns with WB3101, &quot;rounds to the nearest even integer&quot;.</li>
+<li>A <code>Long</code> assigned to an <code>Integer</code> is an error, WB2105, because the value may lose data. Use <code>CInt</code> to say that you
+accept the conversion.</li>
+</ul>
+<p>Text and numbers never convert implicitly. Assigning a number to a <code>String</code> is WB2104, a type mismatch.</p>
+<figure class="wbm-example" data-example="types-7" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Dim</span> small <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> big
+<span class="hl-kw">Print</span> small</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2105</code>.</p>
+</figure>
+<h3 id="types--explicit-conversion">Explicit conversion</h3>
+<p>The functions <code>CInt</code>, <code>CLng</code>, <code>CSng</code> and <code>CDbl</code> convert a value to the named type. <code>CInt</code> and <code>CLng</code> round to the nearest whole number, with halves going to the even neighbour. A value outside the range
+of the target type raises runtime error 6.</p>
+<figure class="wbm-example" data-example="types-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Explicit conversions with rounding</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">3.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-op">-</span><span class="hl-num">2.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-op">-</span><span class="hl-num">3.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.4999</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CLng</span>(<span class="hl-op">-</span><span class="hl-num">7.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-kw">True</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CSng</span>(<span class="hl-num">0.1</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CDbl</span>(<span class="hl-fn">CSng</span>(<span class="hl-num">0.1</span>)) <span class="hl-op">=</span> <span class="hl-num">0.1</span></code></pre>
+<pre class="wbm-output"> 2
+ 4
+-2
+-4
+ 2
+-8
+-1
+ 0.1
+False</pre>
+</figure>
+<p><code>True</code> converts to -1 and <code>False</code> to 0. To turn a number into a Boolean, compare it with a value, for example
+<code>n &lt;&gt; 0</code>. Comparisons are covered in operators.</p>
+<p>The conversion <code>CInt</code> raises error 6 for the value 2147483647.5, which is slightly above the largest <code>Integer</code>. A value of
+2147483647.25 is still valid and gives 2147483647.</p>
+<figure class="wbm-example" data-example="types-9" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> d <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-num">2147483647.5</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(d)</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<h3 id="types--text-and-numbers">Text and numbers</h3>
+<p>The functions <code>Str</code> and <code>Val</code> convert between numbers and text. <code>Str</code> returns the text of a number without a leading
+space, and <code>Val</code> reads the number at the start of a string, returning 0 when there is none. The <code>&amp;</code> operator also turns
+a number into text, without a leading space, so <code>&quot;Wasm&quot; &amp; 42</code> is <code>Wasm42</code>.</p>
+<h2 id="types--printing-numbers">Printing numbers</h2>
+<p><code>Print</code> formats values in a fixed way, which is worth knowing before you compare printed output with expected output.</p>
+<ul>
+<li>A non-negative number is printed with one leading space, which takes the place of the sign. A negative number has a
+minus sign and no space.</li>
+<li>A <code>String</code> and a <code>Boolean</code> are printed without a leading space.</li>
+<li>A <code>Double</code> or <code>Single</code> uses ordinary decimal notation while its decimal exponent is from -5 to 15. Outside that range it
+uses E-notation, such as <code>1E+16</code> or <code>1E-6</code>.</li>
+<li><code>Single</code> values print the shortest text that identifies the stored value, so <code>0.1</code> as a <code>Single</code> prints as <code>0.1</code>.</li>
+</ul>
+<figure class="wbm-example" data-example="types-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Where Print changes to E-notation</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-num">1e15</span>
+<span class="hl-kw">Print</span> <span class="hl-num">1e16</span>
+<span class="hl-kw">Print</span> <span class="hl-num">0.00001</span>
+<span class="hl-kw">Print</span> <span class="hl-num">0.000001</span>
+<span class="hl-kw">Print</span> <span class="hl-op">-</span><span class="hl-num">2.5e20</span></code></pre>
+<pre class="wbm-output"> 1000000000000000
+ 1E+16
+ 0.00001
+ 1E-6
+-2.5E+20</pre>
+</figure>
+<h2 id="types--single-and-double-precision">Single and Double precision</h2>
+<p>A <code>Single</code> keeps about seven significant digits, and a <code>Double</code> keeps about fifteen. The same sum gives different results
+in the two types. The example below adds the decimal fractions 0.1 and 0.2 in both precisions.</p>
+<figure class="wbm-example" data-example="types-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Single and Double side by side</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.1</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-type">Single</span> <span class="hl-op">=</span> <span class="hl-num">0.2</span>
+<span class="hl-kw">Print</span> a <span class="hl-op">+</span> b
+<span class="hl-kw">Print</span> <span class="hl-num">0.1</span> <span class="hl-op">+</span> <span class="hl-num">0.2</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CSng</span>(<span class="hl-num">16777217</span>)</code></pre>
+<pre class="wbm-output"> 0.3
+ 0.30000000000000004
+ 16777216</pre>
+</figure>
+<p>The sum of two <code>Single</code> values is a <code>Single</code>, and it prints as <code>0.3</code>. The sum of two literals is a <code>Double</code>, and it shows
+the rounding error of binary arithmetic. The value 16777217 cannot be stored exactly in a <code>Single</code>, so it becomes
+16777216. Use <code>Double</code> for money-like sums and for counts that may grow beyond a few million.</p>
+<h2 id="types--overflow">Overflow</h2>
+<p>Integer and Long arithmetic wraps around silently when the result leaves the range of the type. The default is
+<code>Option Checked Off</code>, which gives the wrapped value without any message.</p>
+<figure class="wbm-example" data-example="types-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Wrapping with Option Checked Off</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked Off
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+a <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> a
+<span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">9223372036854775807</span>
+<span class="hl-kw">Print</span> big <span class="hl-op">+</span> <span class="hl-num">1</span></code></pre>
+<pre class="wbm-output">-2147483648
+-9223372036854775808</pre>
+</figure>
+<p>With <code>Option Checked On</code> the same overflow stops the program with runtime error 6, &quot;Overflow&quot;. The error is raised at the
+operation that overflowed, so no later statement runs.</p>
+<figure class="wbm-example" data-example="types-13" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2147483647</span>
+a <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> a</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<p>A constant expression that overflows is found at compile time and reported as WB2113. Division by zero at run time raises
+error 11, and a string longer than 16777216 code units raises error 7, &quot;Out of memory&quot;.</p>
+<h2 id="types--strings">Strings</h2>
+<p>A <code>String</code> holds text as a sequence of UTF-16 code units. The function <code>Len</code> returns the number of code units, which is
+the number of characters for ordinary text. Strings are compared by code unit, so <code>&quot;abc&quot; &lt; &quot;abd&quot;</code> is <code>True</code>, and text
+joins with <code>&amp;</code>.</p>
+<figure class="wbm-example" data-example="types-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Length, joining and comparison</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> s <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Wasm&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(s)
+<span class="hl-kw">Print</span> s <span class="hl-op">&amp;</span> <span class="hl-num">42</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;abc&quot;</span> <span class="hl-op">&lt;</span> <span class="hl-str">&quot;abd&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(<span class="hl-str">&quot;&quot;</span>)</code></pre>
+<pre class="wbm-output"> 4
+Wasm42
+True
+ 0</pre>
+</figure>
+<h2 id="types--common-mistakes">Common mistakes</h2>
+<p>The most frequent type errors are a mismatch between a value and the variable it is stored in, and a literal that is
+too large for its type.</p>
+<figure class="wbm-example" data-example="types-15" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> label <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-num">5</span>
+<span class="hl-kw">Print</span> label</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2104</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="types-16" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> Byte <span class="hl-op">=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> b</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2006</code>.</p>
+</figure>
+<figure class="wbm-example" data-example="types-17" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
+<span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">2000000000</span>
+total <span class="hl-op">=</span> total <span class="hl-op">+</span> total
+<span class="hl-kw">Print</span> total</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+<h2 id="types--summary">Summary</h2>
+<ul>
+<li>WasBas has six built-in types: <code>Integer</code>, <code>Long</code>, <code>Single</code>, <code>Double</code>, <code>Boolean</code> and <code>String</code>.</li>
+<li><code>Dim</code> gives a variable its type with <code>As</code>, or takes it from the initializer. Without either, the declaration is WB2009.</li>
+<li>A whole number is an <code>Integer</code> when it fits in 32 bits, and a <code>Long</code> otherwise. A decimal point or an exponent makes a
+<code>Double</code>. The suffixes <code>%</code>, <code>&amp;</code>, <code>!</code> and <code>#</code> set the type of a literal.</li>
+<li>Widening conversions are implicit. Narrowing a non-constant <code>Long</code> to <code>Integer</code> is an error, and rounding a fraction to a
+whole number warns.</li>
+<li><code>CInt</code>, <code>CLng</code>, <code>CSng</code> and <code>CDbl</code> convert explicitly. <code>CInt</code> rounds half to even.</li>
+<li><code>Integer</code> and <code>Long</code> wrap on overflow unless <code>Option Checked On</code> is set, and then they raise error 6.</li>
+<li><code>Print</code> puts a leading space before a non-negative number, and <code>Double</code> values use E-notation outside a fixed range.</li>
+</ul>
+<h2 id="types--exercises">Exercises</h2>
+<ol>
+<li>Declare a <code>Long</code> variable with the value 4000000000 and print it. Then print the same value doubled.</li>
+<li>Print the result of <code>CInt(-0.5)</code>, <code>CInt(0.5)</code> and <code>CInt(1.5)</code>, and explain the three results.</li>
+<li>Find the error in <code>Dim i As Integer = 2147483648</code> and write a corrected declaration that keeps the same value.</li>
+<li>Write a program that prints the length of the string <code>&quot;Hello&quot;</code> and joins it with the number 2, without a space.</li>
+<li>Write a program with <code>Option Checked On</code> that overflows a <code>Long</code> and stops with error 6.</li>
+</ol>
+<h2 id="types--solutions">Solutions</h2>
+<h3 id="types--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="types-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A large Long</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> n <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">4000000000</span>
+<span class="hl-kw">Print</span> n
+<span class="hl-kw">Print</span> n <span class="hl-op">*</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output"> 4000000000
+ 8000000000</pre>
+</figure>
+<h3 id="types--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="types-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rounding halves to even</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-op">-</span><span class="hl-num">0.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">0.5</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">1.5</span>)</code></pre>
+<pre class="wbm-output"> 0
+ 0
+ 2</pre>
+</figure>
+<p>Halves go to the even neighbour, so 0.5 and -0.5 both round to 0, and 1.5 rounds to 2.</p>
+<h3 id="types--exercise-3">Exercise 3</h3>
+<p>The literal 2147483648 is one more than the largest <code>Integer</code>, so it is WB2113. Declaring the variable as <code>Long</code> keeps the
+value.</p>
+<figure class="wbm-example" data-example="types-20" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The corrected declaration</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">2147483648</span>
+<span class="hl-kw">Print</span> i</code></pre>
+<pre class="wbm-output"> 2147483648</pre>
+</figure>
+<h3 id="types--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="types-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Length and join</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> word <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;Hello&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Len</span>(word)
+<span class="hl-kw">Print</span> word <span class="hl-op">&amp;</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output"> 5
+Hello2</pre>
+</figure>
+<h3 id="types--exercise-5">Exercise 5</h3>
+<figure class="wbm-example" data-example="types-22" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 12.22</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Option</span> Checked <span class="hl-kw">On</span>
+<span class="hl-kw">Dim</span> big <span class="hl-kw">As</span> <span class="hl-type">Long</span> <span class="hl-op">=</span> <span class="hl-num">9223372036854775807</span>
+big <span class="hl-op">+=</span> <span class="hl-num">1</span>
+<span class="hl-kw">Print</span> big</code></pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 6: Overflow.</p>
+</figure>
+</article>

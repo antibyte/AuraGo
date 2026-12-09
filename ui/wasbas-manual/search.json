@@ -1986,6 +1986,174 @@
       "words": ""
     },
     {
+      "id": "types",
+      "chapter": "types",
+      "kind": "chapter",
+      "title": "Types and values",
+      "text": "Integer, Long, Single, Double, Boolean and String, their ranges, literals, suffixes, conversions and overflow.",
+      "words": ""
+    },
+    {
+      "id": "types--the-built-in-types",
+      "chapter": "types",
+      "kind": "section",
+      "title": "The built-in types",
+      "text": "WasBas has six built-in types. Their names are written as they appear in a Dim statement. Type Stores Range or size Suffix Default value Integer Whole number, 32 bits -2147483648 to 2147483647 % 0 Long Whole number, 64 bits -9223372036854775808 to 9223372036854775807 & 0 Single Decimal number, 32-b…",
+      "words": "bit float about 7 significant digits double 15 boolean true false two values none string text up 16777216 utf 16 code units empty and hold numbers only fractions well but store nearest binary so some not exact example section on below shows effect no byte short uinteger this build that one of them is reported wb2006 unknown use for instead"
+    },
+    {
+      "id": "types--declaring-a-type",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Declaring a type",
+      "text": "A variable gets its type from the As clause of its Dim statement: A Dim statement may name several variables that share one type. The type after As applies to every name in the list: When a Dim has an initializer and no As clause, WasBas takes the type from the initializer. A Dim with neither an As…",
+      "words": "nor is error wb2009 compiler cannot tell which should have option explicit off not declared at all becomes double first use described structure example below uses it only show such receives qbasic suffixes $ on names give literals given string functions also accept alias str$ reference entry str"
+    },
+    {
+      "id": "types--literals",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Literals",
+      "text": "A literal is a value that you write directly in the program. Its type comes from its form. A whole number without a suffix is an Integer if it fits in 32 bits, and a Long otherwise. A number with a decimal point or an exponent is a Double. The suffix % makes a whole number an Integer, and & makes i…",
+      "words": "single may be written e d so 1 5e3 5d3 are same underscores separate digits as 1_000_000 underscore must stand between two hexadecimal octal binary start h o b their read unsigned hff 255 hffffffff 4294967295 not too large for error wb2113 use magnitude one past largest of only after minus sign 2147483648 9223372036854775808 accepted smallest values types"
+    },
+    {
+      "id": "types--conversions",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Conversions",
+      "text": "WasBas converts values between types in two ways: implicitly, when a value is assigned, passed or used in an operation, and explicitly, with a conversion function.",
+      "words": ""
+    },
+    {
+      "id": "types--implicit-conversion",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Implicit conversion",
+      "text": "A value converts implicitly to a wider type without any message. The order from narrow to wide is Integer, Long, Single, Double. A Long may be stored in a Single without a message, even though a large Long can lose its lowest digits in that step. A value converts to a narrower type only in these ca…",
+      "words": "cases constant fits compiler checks and does not fit wb2113 or assigned whole number rounded nearest with halves going neighbour warns wb3101 rounds an error wb2105 because data use cint say you accept text numbers never convert assigning string wb2104 mismatch"
+    },
+    {
+      "id": "types--explicit-conversion",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Explicit conversion",
+      "text": "The functions CInt, CLng, CSng and CDbl convert a value to the named type. CInt and CLng round to the nearest whole number, with halves going to the even neighbour. A value outside the range of the target type raises runtime error 6. True converts to -1 and False to 0. To turn a number into a Boole…",
+      "words": "boolean compare it for example n comparisons are covered in operators 2147483647 5 which is slightly above largest integer 25 still valid gives"
+    },
+    {
+      "id": "types--text-and-numbers",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Text and numbers",
+      "text": "The functions Str and Val convert between numbers and text. Str returns the text of a number without a leading space, and Val reads the number at the start of a string, returning 0 when there is none. The & operator also turns a number into text, without a leading space, so \"Wasm\" & 42 is Wasm42.",
+      "words": ""
+    },
+    {
+      "id": "types--printing-numbers",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Printing numbers",
+      "text": "Print formats values in a fixed way, which is worth knowing before you compare printed output with expected output. A non-negative number is printed with one leading space, which takes the place of the sign. A negative number has a minus sign and no space. A String and a Boolean are printed without…",
+      "words": "double or single uses ordinary decimal notation while its exponent from 5 to 15 outside that range it e such as 1e 16 6 shortest text identifies stored value so 0 1 prints"
+    },
+    {
+      "id": "types--single-and-double-precision",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Single and Double precision",
+      "text": "A Single keeps about seven significant digits, and a Double keeps about fifteen. The same sum gives different results in the two types. The example below adds the decimal fractions 0.1 and 0.2 in both precisions. The sum of two Single values is a Single, and it prints as 0.3. The sum of two literal…",
+      "words": "literals shows rounding error binary arithmetic value 16777217 cannot be stored exactly so becomes 16777216 use for money like sums counts that may grow beyond few million"
+    },
+    {
+      "id": "types--overflow",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Overflow",
+      "text": "Integer and Long arithmetic wraps around silently when the result leaves the range of the type. The default is Option Checked Off, which gives the wrapped value without any message. With Option Checked On the same overflow stops the program with runtime error 6, \"Overflow\". The error is raised at t…",
+      "words": "operation that overflowed so no later statement runs a constant expression overflows found compile time reported as wb2113 division by zero run raises 11 string longer than 16777216 code units 7 out memory"
+    },
+    {
+      "id": "types--strings",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Strings",
+      "text": "A String holds text as a sequence of UTF-16 code units. The function Len returns the number of code units, which is the number of characters for ordinary text. Strings are compared by code unit, so \"abc\" < \"abd\" is True, and text joins with &.",
+      "words": ""
+    },
+    {
+      "id": "types--common-mistakes",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "The most frequent type errors are a mismatch between a value and the variable it is stored in, and a literal that is too large for its type.",
+      "words": ""
+    },
+    {
+      "id": "types--summary",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Summary",
+      "text": "WasBas has six built-in types: Integer, Long, Single, Double, Boolean and String. Dim gives a variable its type with As, or takes it from the initializer. Without either, the declaration is WB2009. A whole number is an Integer when it fits in 32 bits, and a Long otherwise. A decimal point or an exp…",
+      "words": "exponent makes suffixes set of literal widening conversions are implicit narrowing non constant to error rounding fraction warns cint clng csng cdbl convert explicitly rounds half even wrap on overflow unless option checked then they raise 6 print puts leading space before negative values use e notation outside fixed range"
+    },
+    {
+      "id": "types--exercises",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Declare a Long variable with the value 4000000000 and print it. Then print the same value doubled. Print the result of CInt(-0.5), CInt(0.5) and CInt(1.5), and explain the three results. Find the error in Dim i As Integer = 2147483648 and write a corrected declaration that keeps the same value. Wri…",
+      "words": "program prints length string hello joins number 2 without space option checked on overflows stops 6"
+    },
+    {
+      "id": "types--solutions",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "types--exercise-1",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "types--exercise-2",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "Halves go to the even neighbour, so 0.5 and -0.5 both round to 0, and 1.5 rounds to 2.",
+      "words": ""
+    },
+    {
+      "id": "types--exercise-3",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "The literal 2147483648 is one more than the largest Integer, so it is WB2113. Declaring the variable as Long keeps the value.",
+      "words": ""
+    },
+    {
+      "id": "types--exercise-4",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "types--exercise-5",
+      "chapter": "types",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",

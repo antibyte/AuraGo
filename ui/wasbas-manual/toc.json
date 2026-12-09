@@ -1302,6 +1302,115 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "types",
+          "label": "12",
+          "title": "Types and values",
+          "summary": "Integer, Long, Single, Double, Boolean and String, their ranges, literals, suffixes, conversions and overflow.",
+          "file": "chapters/types.html",
+          "sections": [
+            {
+              "id": "types--the-built-in-types",
+              "title": "The built-in types",
+              "level": 2
+            },
+            {
+              "id": "types--declaring-a-type",
+              "title": "Declaring a type",
+              "level": 2
+            },
+            {
+              "id": "types--literals",
+              "title": "Literals",
+              "level": 2
+            },
+            {
+              "id": "types--conversions",
+              "title": "Conversions",
+              "level": 2
+            },
+            {
+              "id": "types--implicit-conversion",
+              "title": "Implicit conversion",
+              "level": 3
+            },
+            {
+              "id": "types--explicit-conversion",
+              "title": "Explicit conversion",
+              "level": 3
+            },
+            {
+              "id": "types--text-and-numbers",
+              "title": "Text and numbers",
+              "level": 3
+            },
+            {
+              "id": "types--printing-numbers",
+              "title": "Printing numbers",
+              "level": 2
+            },
+            {
+              "id": "types--single-and-double-precision",
+              "title": "Single and Double precision",
+              "level": 2
+            },
+            {
+              "id": "types--overflow",
+              "title": "Overflow",
+              "level": 2
+            },
+            {
+              "id": "types--strings",
+              "title": "Strings",
+              "level": 2
+            },
+            {
+              "id": "types--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "types--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "types--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "types--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "types--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "types--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "types--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "types--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "types--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            }
+          ]
         }
       ]
     },

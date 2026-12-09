@@ -4161,6 +4161,490 @@
       "image": ""
     },
     {
+      "id": "types-1",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 41,
+      "title": "Declaring one variable of each basic type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim count As Integer = 3\nDim total As Long = 5000000000\nDim ratio As Single = 0.5\nDim exact As Double = 0.1\nDim label As String = \"items\"\nDim flag As Boolean = True\nPrint count\nPrint total\nPrint ratio\nPrint exact\nPrint label\nPrint flag\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\n 5000000000\n 0.5\n 0.1\nitems\nTrue\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-2",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 67,
+      "title": "Several names with one type",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x, y, z As Integer\nx = 1: y = 2: z = x + y\nPrint z\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-3",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 79,
+      "title": "Example 12.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim x\nPrint x\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2009",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-4",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 87,
+      "title": "Undeclared names with Option Explicit Off",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Explicit Off\nx = 7 / 2\ny = 5\nPrint x\nPrint y\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3.5\n 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-5",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 118,
+      "title": "Literal forms and their types",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 2147483647\nPrint 2147483648\nPrint 1_000_000\nPrint &HFF; &O17; &B1010\nPrint 3.0#\nPrint 2.5!\nPrint 1.5e3\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2147483647\n 2147483648\n 1000000\n 255 15 10\n 3\n 2.5\n 1500\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-6",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 141,
+      "title": "Example 12.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer = 3000000000\nPrint i\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2113",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-7",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 167,
+      "title": "Example 12.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim big As Long = 5\nDim small As Integer = big\nPrint small\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2105",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-8",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 178,
+      "title": "Explicit conversions with rounding",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print CInt(2.5)\nPrint CInt(3.5)\nPrint CInt(-2.5)\nPrint CInt(-3.5)\nPrint CInt(2.4999)\nPrint CLng(-7.5)\nPrint CInt(True)\nPrint CSng(0.1)\nPrint CDbl(CSng(0.1)) = 0.1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2\n 4\n-2\n-4\n 2\n-8\n-1\n 0.1\nFalse\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-9",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 207,
+      "title": "Example 12.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim d As Double = 2147483647.5\nPrint CInt(d)\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "types-10",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 229,
+      "title": "Where Print changes to E-notation",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print 1e15\nPrint 1e16\nPrint 0.00001\nPrint 0.000001\nPrint -2.5e20\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 1000000000000000\n 1E+16\n 0.00001\n 1E-6\n-2.5E+20\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-11",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 249,
+      "title": "Single and Double side by side",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim a As Single = 0.1\nDim b As Single = 0.2\nPrint a + b\nPrint 0.1 + 0.2\nPrint CSng(16777217)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0.3\n 0.30000000000000004\n 16777216\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-12",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 271,
+      "title": "Wrapping with Option Checked Off",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked Off\nDim a As Integer = 2147483647\na += 1\nPrint a\nDim big As Long = 9223372036854775807\nPrint big + 1\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "-2147483648\n-9223372036854775808\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-13",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 287,
+      "title": "Example 12.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked On\nDim a As Integer = 2147483647\na += 1\nPrint a\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "types-14",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 303,
+      "title": "Length, joining and comparison",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim s As String = \"Wasm\"\nPrint Len(s)\nPrint s & 42\nPrint \"abc\" < \"abd\"\nPrint Len(\"\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4\nWasm42\nTrue\n 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-15",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 322,
+      "title": "Example 12.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim label As String = 5\nPrint label\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2104",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-16",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 327,
+      "title": "Example 12.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim b As Byte = 1\nPrint b\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2006",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-17",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 332,
+      "title": "Example 12.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked On\nDim total As Integer = 2000000000\ntotal = total + total\nPrint total\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
+      "id": "types-18",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 363,
+      "title": "A large Long",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As Long = 4000000000\nPrint n\nPrint n * 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 4000000000\n 8000000000\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-19",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 375,
+      "title": "Rounding halves to even",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print CInt(-0.5)\nPrint CInt(0.5)\nPrint CInt(1.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 0\n 0\n 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-20",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 393,
+      "title": "The corrected declaration",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Long = 2147483648\nPrint i\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2147483648\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-21",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 403,
+      "title": "Length and join",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim word As String = \"Hello\"\nPrint Len(word)\nPrint word & 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 5\nHello2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "types-22",
+      "chapter": "types",
+      "source": "en/12-types.md",
+      "line": 415,
+      "title": "Example 12.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Option Checked On\nDim big As Long = 9223372036854775807\nbig += 1\nPrint big\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 6,
+      "image": ""
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",
