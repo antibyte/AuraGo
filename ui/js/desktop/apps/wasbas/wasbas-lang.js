@@ -4,7 +4,8 @@
 //   comments, '$ metacommands at the start of a line, /' ... '/ block comments, strings with "" escapes, &H/&O/&B and
 //   decimal numbers with their suffixes, labels; keyword, type and builtin names come from the reference document
 //   (§4.4) and match without regard to case;
-// - an indentation service and a fold service that follow the formatter's block rules (§4.3);
+// - an indentation service and a fold service that follow the formatter's block rules (§4.3), with the P4a blocks
+//   (Class, Interface, Enum, Property with Get/Set, Operator, Try/Catch/Finally, For Each, multi-line lambdas);
 // - the language data for toggleComment ("'"), closeBrackets and indentOnInput.
 // The tokenizer and the line scanner are plain functions over strings (WasBasIDE.lang.internal), so
 // scripts/wasbas/test-editor-unit.mjs runs them without CodeMirror. Classic script.
@@ -28,7 +29,7 @@
     // operator symbol is no identifier, so "operator" never marks one.
     const DEFINING = new Set(['sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'operator']);
     const NOT_DEFINING_AFTER = new Set(['end', 'exit', 'continue']);
-    const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|select|sub|function|type)|next|loop|wend|else|elseif|case)$/i;
+    const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|select|sub|function|type|class|interface|enum|property|get|set|operator|try)|next|loop|wend|else|elseif|case|catch|finally|get|set)$/i;
 
     function list(value) {
         return Array.isArray(value) ? value : [];
@@ -211,7 +212,7 @@
 
     // ---- line scanner (indentation and folding, Part 0 §4.3) ---------------------------------------------------------
 
-    const LEAD_RE = /^\s*([\p{L}_][\p{L}\p{Nd}_]*)[$%!#]?(?:\s+([\p{L}_][\p{L}\p{Nd}_]*))?/u;
+    const WORD_RE = /\s*([\p{L}_][\p{L}\p{Nd}_]*)([$%!#]?)/uy;
     const NAME_LABEL_RE = /^\s*([\p{L}_][\p{L}\p{Nd}_]*)\s*:\s*$/u;
     const NUMBER_LABEL_RE = /^\s*\d[\d_]*(?=[\s:]|$)/;
     const THEN_END_RE = /(?:^|[^\p{L}\p{Nd}_])then\s*$/iu;
@@ -219,7 +220,18 @@
     const CONT_TAIL_RE = /_\s*$/;
     const IDENT_CHAR_RE = /[\p{L}\p{Nd}_]/u;
     const REM_RE = /^rem(?![\p{L}\p{Nd}_])/iu;
-    const CLOSERS = new Set(['if', 'select', 'sub', 'function', 'type']);
+    const CLOSERS = new Set(['if', 'select', 'sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'get', 'set', 'operator', 'try']);
+    // MOD_WORDS are the formatter's modifier words (modWords and Shared). Like its skipMods, the scanner skips them
+    // only in front of one of DECL_WORDS.
+    const MOD_WORDS = new Set(['public', 'private', 'protected', 'shared', 'overridable', 'overrides', 'mustoverride', 'mustinherit',
+        'notinheritable', 'readonly', 'default', 'friend', 'shadows', 'overloads', 'writeonly', 'notoverridable']);
+    const DECL_WORDS = new Set(['sub', 'function', 'property', 'operator', 'class', 'interface', 'enum', 'type', 'const', 'dim']);
+    // A Get or Set accessor opens its Property block directly in a class or TYPE body.
+    const MEMBER_HOSTS = new Set(['class', 'type']);
+    const ACCESSOR_RE = /^\s*(?:get|set)/i;
+    const LAMBDA_RE = /(^|[^\p{L}\p{Nd}_.])(function|sub)\s*\(/giu;
+    const TYPE_CONTEXT_RE = /(?:^|[^\p{L}\p{Nd}_])(?:as|of)\s*$/iu;
+    const AS_START_RE = /^\s*as\s/i;
     const NOT_LABELS = new Set(['else', 'end', 'loop', 'next', 'wend', 'do', 'case', 'return', 'stop', 'print', 'input', 'exit', 'continue', 'restore', 'read', 'data']);
     const FOLD_SCAN_LIMIT = 20000;
     const INITIAL_SCAN = Object.freeze({ stack: Object.freeze([]), inBlock: false, paren: 0, pending: null });
@@ -286,8 +298,75 @@
         if (at >= 0) stack.length = at;
     }
 
+    // statementLead(part) -> {w1, w2, flat}: the first two words of a statement, in lower case. Modifier words are
+    // skipped only in front of a declaration keyword, like the formatter's skipMods, so a variable named Default
+    // stays a statement word; flat marks a MustOverride header, which has no body.
+    function statementLead(part) {
+        const words = [];
+        WORD_RE.lastIndex = 0;
+        let m;
+        while (words.length < 8 && (m = WORD_RE.exec(part))) words.push({ word: m[1].toLowerCase(), plain: !m[2] });
+        let i = 0;
+        while (i < words.length && words[i].plain && MOD_WORDS.has(words[i].word)) i++;
+        if (i === words.length || !DECL_WORDS.has(words[i].word)) i = 0;
+        const flat = words.slice(0, i).some(w => w.word === 'mustoverride');
+        return { w1: words[i] ? words[i].word : '', w2: words[i + 1] ? words[i + 1].word : '', flat };
+    }
+
+    // closingParen(code, open) -> index of the ")" that closes the "(" at open, or -1.
+    function closingParen(code, open) {
+        let depth = 0;
+        for (let i = open; i < code.length; i++) {
+            if (code[i] === '(') depth++;
+            else if (code[i] === ')' && --depth === 0) return i;
+        }
+        return -1;
+    }
+
+    // balanced(code) reports parentheses that close in order and all close.
+    function balanced(code) {
+        let depth = 0;
+        for (const ch of code) {
+            if (ch === '(') depth++;
+            else if (ch === ')' && --depth < 0) return false;
+        }
+        return depth === 0;
+    }
+
+    // isAccessor(part, word) reports a Get or Set accessor line: Get alone, or Set alone or with its parameter list.
+    function isAccessor(part, word) {
+        const rest = part.replace(ACCESSOR_RE, '');
+        if (!rest.trim()) return true;
+        if (word !== 'set' || !/^\s*\(/.test(rest)) return false;
+        const end = closingParen(rest, rest.indexOf('('));
+        return end >= 0 && !rest.slice(end + 1).trim();
+    }
+
+    // lambdaKind(part) -> 'function', 'sub' or '': the kind of a multi-line lambda whose header ends the statement, as
+    // in "Dim f As Function(Integer) As Integer = Function(x As Integer) As Integer" or "Return Sub()". Sub( and
+    // Function( after As or Of name a function type; a single-line lambda has its body after the ")".
+    function lambdaKind(part) {
+        LAMBDA_RE.lastIndex = 0;
+        let m;
+        while ((m = LAMBDA_RE.exec(part))) {
+            const at = m.index + m[1].length;
+            if (TYPE_CONTEXT_RE.test(part.slice(0, at))) continue;
+            const end = closingParen(part, LAMBDA_RE.lastIndex - 1);
+            if (end < 0) return '';
+            const kind = m[2].toLowerCase();
+            const rest = part.slice(end + 1);
+            if (!rest.trim()) return kind;
+            if (kind === 'function' && AS_START_RE.test(rest) && balanced(rest)) return kind;
+        }
+        return '';
+    }
+
     // analyze(code, stack) -> {indent, stack, min}: the indentation level of a logical line (from its first
-    // statement), the block stack after it and the smallest stack depth reached while it closed blocks.
+    // statement), the block stack after it and the smallest stack depth reached while it closed blocks. As in the
+    // formatter (internal/wasbas/format/layout.go), headers without a body open nothing: interface members,
+    // MustOverride members and auto-properties. A line scanner cannot see whether Get or Set follows a Property
+    // header, so the first accessor opens the Property block and its own block at once; the levels match the
+    // formatter, but the header line does not fold. Catch and Finally sit at the level of their Try.
     function analyze(code, stackIn) {
         const stack = stackIn.slice();
         let min = stack.length;
@@ -296,11 +375,12 @@
         for (let k = 0; k < parts.length; k++) {
             const part = parts[k];
             if (!part.trim()) continue;
-            const m = LEAD_RE.exec(part);
+            const s = statementLead(part);
             let lead = stack.length;
-            if (m) {
-                const w1 = m[1].toLowerCase();
-                const w2 = (m[2] || '').toLowerCase();
+            if (s.w1) {
+                const w1 = s.w1;
+                const w2 = s.w2;
+                const top = stack[stack.length - 1];
                 if (w1 === 'if') {
                     // A block If ends its line with Then; a single-line If owns the rest of the line.
                     if (THEN_END_RE.test(parts.slice(k).join(':'))) stack.push('if');
@@ -310,7 +390,11 @@
                 switch (w1) {
                     case 'elseif':
                     case 'else':
-                        if (stack[stack.length - 1] === 'if') lead = stack.length - 1;
+                        if (top === 'if') lead = stack.length - 1;
+                        break;
+                    case 'catch':
+                    case 'finally':
+                        if (top === 'try') lead = stack.length - 1;
                         break;
                     case 'select':
                         if (w2 === 'case') stack.push('select');
@@ -330,7 +414,8 @@
                         }
                         break;
                     case 'for':
-                        if (w2 !== 'each') stack.push('for');
+                        // For Each too: its Next closes it, not an enclosing For.
+                        stack.push('for');
                         break;
                     case 'next':
                         close(stack, 'for');
@@ -352,11 +437,32 @@
                         break;
                     case 'sub':
                     case 'function':
+                        // Interface members and MustOverride headers have no body.
+                        if (!s.flat && top !== 'interface') stack.push(w1);
+                        break;
                     case 'type':
+                    case 'class':
+                    case 'interface':
+                    case 'enum':
+                    case 'operator':
+                    case 'try':
                         stack.push(w1);
                         break;
-                    default:
+                    case 'get':
+                    case 'set':
+                        // The first accessor opens the Property block one level below the header.
+                        if (!isAccessor(part, w1)) break;
+                        if (MEMBER_HOSTS.has(top)) stack.push('property');
+                        if (stack[stack.length - 1] === 'property') {
+                            lead = stack.length;
+                            stack.push(w1);
+                        }
                         break;
+                    default: {
+                        const lambda = lambdaKind(part);
+                        if (lambda) stack.push(lambda);
+                        break;
+                    }
                 }
                 min = Math.min(min, lead, stack.length);
             }

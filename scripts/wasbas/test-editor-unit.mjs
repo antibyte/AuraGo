@@ -242,6 +242,87 @@ check('folding covers block pairs and case clauses', () => {
   assert.deepEqual(ends, { 0: 2, 3: 29, 4: 6, 5: -1, 6: 8, 8: 11, 12: 17, 13: 15, 15: 17, 18: -1, 19: 21, 22: 25 });
 });
 
+// The P4a blocks in the formatter's layout (internal/wasbas/format/p4a_test.go): header-only members open nothing, the
+// first Get or Set opens the Property block, Catch and Finally sit at the Try level, a For Each inside a For keeps its
+// own Next, and a multi-line lambda indents its body. The fold check uses 0-based line indexes.
+const P4A_PROGRAM = [
+  'Interface IShape',
+  'Function Area() As Double',
+  'ReadOnly Property Name As String',
+  'End Interface',
+  'Enum Colour',
+  'Red',
+  'Green = 5',
+  'End Enum',
+  'MustInherit Class Shape',
+  'Implements IShape',
+  'MustOverride Function Area() As Double',
+  'Public Property Name As String',
+  'End Class',
+  'Class Box',
+  'Inherits Shape',
+  'Public Property Count As Integer',
+  'Get',
+  'Return 0',
+  'End Get',
+  'Set(value As Integer)',
+  'Print value',
+  'End Set',
+  'End Property',
+  'Overrides Function Area() As Double',
+  'Return 1',
+  'End Function',
+  'Public Shared Operator +(a As Box, b As Box) As Box',
+  'Return a',
+  'End Operator',
+  'End Class',
+  'Public Sub Run(xs() As Integer)',
+  'For i = 1 To 2',
+  'For Each x As Integer In xs',
+  'Try',
+  'If x > 2 Then Throw New Oops(x)',
+  'Catch e As Oops When e.Code > 0',
+  'Print e.Code',
+  'Finally',
+  'Print "done"',
+  'End Try',
+  'Next',
+  'Print i',
+  'Next',
+  'End Sub',
+  'Dim twice As Function(Integer) As Integer = Function(v As Integer) As Integer',
+  'Return v * 2',
+  'End Function',
+  'Dim shout As Sub(String) = Sub(s) Print s',
+  'Dim later As Sub() = Sub()',
+  'Print "later"',
+  'End Sub',
+];
+const P4A_LEVELS = [
+  0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0,
+  0, 1, 1, 2, 3, 2, 2, 3, 2, 1, 1, 2, 1, 1, 2, 1, 0,
+  0, 1, 2, 3, 4, 3, 4, 3, 4, 3, 2, 2, 1, 0,
+  0, 1, 0, 0, 0, 1, 0,
+];
+
+check('indentation follows the P4a block rules', () => {
+  const source = L.arraySource(P4A_PROGRAM);
+  const cache = { states: [] };
+  assert.deepEqual(P4A_PROGRAM.map((_, i) => L.lineIndent(source, i, cache)), P4A_LEVELS);
+  const reindent = PARSER.languageData.indentOnInput;
+  for (const text of ['  End Try', 'Catch', 'Finally', '    Get', 'Set', 'End Property']) assert.ok(reindent.test(text), text);
+});
+
+check('folding covers the P4a blocks', () => {
+  const source = L.arraySource(P4A_PROGRAM);
+  const cache = { states: [] };
+  const ends = {};
+  for (const i of [0, 1, 4, 10, 11, 13, 15, 16, 19, 26, 31, 32, 33, 35, 37, 44, 47, 48]) ends[i] = L.foldEnd(source, i, cache);
+  // Interface members, MustOverride and auto-property headers do not fold; a Property folds at its Get and Set. The
+  // For Each (32) ends at its own Next (40), the enclosing For (31) at the second Next (42).
+  assert.deepEqual(ends, { 0: 3, 1: -1, 4: 7, 10: -1, 11: -1, 13: 29, 15: -1, 16: 18, 19: 21, 26: 28, 31: 42, 32: 40, 33: 35, 35: 37, 37: 39, 44: 46, 47: -1, 48: 50 });
+});
+
 check('createEditor shows the load error when the CodeMirror bundle cannot load', async () => {
   const element = (tag) => ({
     tagName: String(tag).toUpperCase(),
