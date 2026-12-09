@@ -101,6 +101,7 @@ var Catalog = []Entry{
 	entry("WB2218", Error, "A lambda cannot use the ByRef parameter '{name}'"),
 	entry("WB2219", Error, "'{name}' needs {expected} type argument(s) but got {got}"),
 	entry("WB2220", Error, "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'"),
+	entry("WB2221", Error, "'MyBase.{name}' is MustOverride and has no body to call"),
 	entry("WB2301", Error, "Error in {instance}: {message}"),
 	entry("WB2401", Error, "'{name}' does not inherit from Exception"),
 	entry("WB2402", Error, "'Throw' without a value is only allowed inside 'Catch'"),

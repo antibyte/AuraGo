@@ -45,9 +45,13 @@ func (p *parser) lambdaStmt() []ast.Stmt {
 		p.skipToEOS()
 		return nil
 	}
-	save := p.proc
-	p.proc = &ast.ProcDecl{}
-	defer func() { p.proc = save }()
+	save, open := p.proc, p.open
+	p.outerDepth += len(open)
+	p.proc, p.open = &ast.ProcDecl{}, nil
+	defer func() {
+		p.proc, p.open = save, open
+		p.outerDepth -= len(open)
+	}()
 	if s := p.parseStmt(); s != nil {
 		return []ast.Stmt{s}
 	}

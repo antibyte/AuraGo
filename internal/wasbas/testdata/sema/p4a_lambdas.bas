@@ -46,3 +46,8 @@ Class Clock
         Return Function() ticks + 1
     End Function
 End Class
+Try
+  Dim lx = Sub() Exit Try ' expect: WB1020 @50:18
+Catch e
+  Print 1
+End Try

@@ -395,6 +395,11 @@ func (c *checker) autoProperty(ms *memberScope, d *ast.PropertyDecl, m *types.Me
 		c.report("WB2216", d.Name.S, "name", d.Name.Name)
 	}
 	c.store(ms, m, sym, d.Init, nil)
+	if m.Virtual {
+		// A virtual auto-property needs accessor procedures for the dispatcher's
+		// signature; they get no body (lowering reads and writes the field).
+		c.accessors(ms, d, m)
+	}
 }
 
 // accessors creates the getter (a Function over the index parameters) and the
@@ -403,7 +408,7 @@ func (c *checker) autoProperty(ms *memberScope, d *ast.PropertyDecl, m *types.Me
 func (c *checker) accessors(ms *memberScope, d *ast.PropertyDecl, m *types.Member) {
 	info := c.prog.Members[m]
 	if m.HasGet {
-		gd := &ast.ProcDecl{Base: d.Base, Public: true, Function: true, Name: d.Name, Params: d.Params, Result: d.Type, Abstract: m.Abstract}
+		gd := &ast.ProcDecl{Base: d.Base, Public: true, Function: true, Name: d.Name, Params: d.Params, Result: d.Type, Abstract: m.Abstract || m.Auto}
 		if d.Get != nil {
 			gd.Body, gd.EndSpan = d.Get.Body, d.Get.EndSpan
 		}
@@ -412,7 +417,7 @@ func (c *checker) accessors(ms *memberScope, d *ast.PropertyDecl, m *types.Membe
 	}
 	if m.HasSet {
 		params := append(append([]*ast.Param{}, d.Params...), c.valueParam(d))
-		sd := &ast.ProcDecl{Base: d.Base, Public: true, Name: d.Name, Params: params, Abstract: m.Abstract}
+		sd := &ast.ProcDecl{Base: d.Base, Public: true, Name: d.Name, Params: params, Abstract: m.Abstract || m.Auto}
 		if d.Set != nil {
 			sd.Body, sd.EndSpan = d.Set.Body, d.Set.EndSpan
 		}
@@ -427,7 +432,7 @@ func (c *checker) accessors(ms *memberScope, d *ast.PropertyDecl, m *types.Membe
 		}
 	}
 	for _, p := range []*Proc{info.Get, info.Set} {
-		if p != nil && !m.Abstract {
+		if p != nil && !m.Abstract && !m.Auto {
 			c.prog.Procs = append(c.prog.Procs, p)
 		}
 	}

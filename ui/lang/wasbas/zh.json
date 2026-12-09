@@ -220,6 +220,7 @@
   "wasbas.diag.WB2218": "A lambda cannot use the ByRef parameter '{name}'",
   "wasbas.diag.WB2219": "'{name}' needs {expected} type argument(s) but got {got}",
   "wasbas.diag.WB2220": "Cannot infer type argument '{name}' of '{proc}'; add '(Of <type>)'",
+  "wasbas.diag.WB2221": "'MyBase.{name}' is MustOverride and has no body to call",
   "wasbas.diag.WB2301": "Error in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' does not inherit from Exception",
   "wasbas.diag.WB2402": "'Throw' without a value is only allowed inside 'Catch'",

@@ -105,7 +105,7 @@ func (c *checker) memberUse(x ast.Expr, sel *ast.Ident, r recvInfo, call *ast.Ca
 	switch {
 	case m.Kind == types.MemberMethod:
 		return c.methodUse(x, sel, r, ms, call, inExpr)
-	case m.Kind == types.MemberProperty && !m.Auto:
+	case m.Kind == types.MemberProperty && (!m.Auto || m.Virtual):
 		return c.propUse(x, sel, r, m, call)
 	case m.Kind == types.MemberConst:
 		if et, ok := m.Owner.(*types.EnumType); ok {
@@ -145,6 +145,9 @@ func (c *checker) methodUse(x ast.Expr, sel *ast.Ident, r recvInfo, ms []*types.
 	if res == nil {
 		return nil
 	}
+	if c.abstractBase(sel, res.Member, r) {
+		return nil
+	}
 	receiverOf(res, res.Member, r)
 	c.memberUses(sel, res.Member)
 	c.info.Calls[node] = res
@@ -170,6 +173,9 @@ func (c *checker) propUse(x ast.Expr, sel *ast.Ident, r recvInfo, m *types.Membe
 		if call != nil && !indexed {
 			c.exprs(call.Args)
 		}
+		return nil
+	}
+	if c.abstractBase(sel, m, r) {
 		return nil
 	}
 	receiverOf(res, m, r)
@@ -245,6 +251,16 @@ func (c *checker) accessible(m *types.Member) bool {
 		ct, oc := classOf(c.owner), classOf(m.Owner)
 		return ct != nil && oc != nil && (ct == oc || ct.DerivesFrom(oc))
 	}
+	return true
+}
+
+// abstractBase reports WB2221 when MyBase reaches the MustOverride member m,
+// which has no body to call.
+func (c *checker) abstractBase(sel *ast.Ident, m *types.Member, r recvInfo) bool {
+	if !r.base || !m.Abstract {
+		return false
+	}
+	c.report("WB2221", sel.S, "name", sel.Name)
 	return true
 }
 

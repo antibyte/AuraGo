@@ -220,6 +220,7 @@
   "wasbas.diag.WB2218": "Ein Lambda kann den ByRef-Parameter '{name}' nicht verwenden",
   "wasbas.diag.WB2219": "'{name}' braucht {expected} Typargument(e), erhielt aber {got}",
   "wasbas.diag.WB2220": "Das Typargument '{name}' von '{proc}' lässt sich nicht ableiten; ergänze '(Of <Typ>)'",
+  "wasbas.diag.WB2221": "'MyBase.{name}' ist MustOverride und hat keinen Rumpf zum Aufrufen",
   "wasbas.diag.WB2301": "Fehler in {instance}: {message}",
   "wasbas.diag.WB2401": "'{name}' erbt nicht von Exception",
   "wasbas.diag.WB2402": "'Throw' ohne Wert ist nur innerhalb von 'Catch' erlaubt",

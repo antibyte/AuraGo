@@ -67,3 +67,37 @@ Class Props
         End Set
     End Property
 End Class
+MustInherit Class AbsBase
+    Public MustOverride Function F() As Integer
+    Public MustOverride Property Q As Integer
+End Class
+Class AbsDerived
+    Inherits AbsBase
+    Public Overrides Function F() As Integer
+        Return MyBase.F() + 1 ' expect: WB2221 @77:23
+    End Function
+    Public Overrides Property Q As Integer
+        Get
+            Return MyBase.Q ' expect: WB2221 @81:27
+        End Get
+        Set(value As Integer)
+        End Set
+    End Property
+End Class
+Class RwBase
+    Public Overridable Property P As Integer
+        Get
+            Return 1
+        End Get
+        Set(value As Integer)
+        End Set
+    End Property
+End Class
+Class RoDerived
+    Inherits RwBase
+    Public Overrides ReadOnly Property P As Integer ' expect: WB2207 @98:40
+        Get
+            Return 3
+        End Get
+    End Property
+End Class

@@ -373,7 +373,7 @@ func (c *checker) overrides(ct *types.ClassType, m *types.Member) {
 		bm = baseMatch(ct.Base, m)
 	}
 	switch {
-	case m.Overrides && (bm == nil || !bm.Virtual || !types.Identical(bm.Type, m.Type)):
+	case m.Overrides && (bm == nil || !bm.Virtual || !types.Identical(bm.Type, m.Type) || !sameAccessors(bm, m)):
 		c.report("WB2207", m.Decl, "name", m.Name)
 		m.Slot = m
 	case m.Overrides:
@@ -386,6 +386,12 @@ func (c *checker) overrides(ct *types.ClassType, m *types.Member) {
 	case m.Virtual:
 		m.Slot = m
 	}
+}
+
+// sameAccessors reports whether an override has the same Get and Set accessors
+// as the base property (methods always match).
+func sameAccessors(bm, m *types.Member) bool {
+	return m.Kind != types.MemberProperty || (bm.HasGet == m.HasGet && bm.HasSet == m.HasSet)
 }
 
 // baseMatch finds the nearest base member of the same kind and name with the

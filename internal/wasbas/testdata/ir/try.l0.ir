@@ -15,27 +15,27 @@ global @$wb_errnum: i32
 global @$wb_errdesc: ref $str
 
 string #0 = ""
-string #1 = " "
-string #2 = "\n"
-string #3 = "end"
-string #4 = "Return without GoSub"
-string #5 = "Out of DATA"
-string #6 = "Illegal function call"
-string #7 = "Overflow"
-string #8 = "Out of memory"
-string #9 = "Subscript out of range"
-string #10 = "Division by zero"
-string #11 = "Type mismatch"
-string #12 = "Out of stack space"
-string #13 = "Bad file name or number"
-string #14 = "File not found"
-string #15 = "Input past end of file"
-string #16 = "Object variable not set"
-string #17 = "Unhandled exception"
-string #18 = "Runtime error "
-string #19 = "f"
-string #20 = "neg"
-string #21 = "Exception"
+string #1 = "Exception"
+string #2 = " "
+string #3 = "\n"
+string #4 = "end"
+string #5 = "Return without GoSub"
+string #6 = "Out of DATA"
+string #7 = "Illegal function call"
+string #8 = "Overflow"
+string #9 = "Out of memory"
+string #10 = "Subscript out of range"
+string #11 = "Division by zero"
+string #12 = "Type mismatch"
+string #13 = "Out of stack space"
+string #14 = "Bad file name or number"
+string #15 = "File not found"
+string #16 = "Input past end of file"
+string #17 = "Object variable not set"
+string #18 = "Unhandled exception"
+string #19 = "Runtime error "
+string #20 = "f"
+string #21 = "neg"
 
 stmt #0 = main.bas:3:5-7:12
 stmt #1 = main.bas:4:9-4:22
@@ -100,9 +100,9 @@ b2():
   unreachable
 b3():
   stmt #15
-  v5: ref $str = const.str #3
+  v5: ref $str = const.str #4
   call.host wb.print_str(v5)
-  v6: ref $str = const.str #2
+  v6: ref $str = const.str #3
   call.host wb.print_str(v6)
   jump b1()
 b4():
@@ -164,7 +164,7 @@ b14():
   v35: ref $str = call @$rt_str_i32(v34)
   v36: ref $str = call @$rt_str_print_num(v35)
   call.host wb.print_str(v36)
-  v37: ref $str = const.str #1
+  v37: ref $str = const.str #2
   call.host wb.print_str(v37)
   v38: i32 = test.null v18
   if v38 then b15() else b16()
@@ -181,7 +181,7 @@ b16():
   if v44 then b17() else b2()
 b17():
   call.host wb.print_str(v42)
-  v45: ref $str = const.str #2
+  v45: ref $str = const.str #3
   call.host wb.print_str(v45)
   stmt #10
   stmt #11
@@ -213,7 +213,7 @@ b22():
   stmt #12
   v57: ref $str = global.get @$wb_errdesc
   call.host wb.print_str(v57)
-  v58: ref $str = const.str #2
+  v58: ref $str = const.str #3
   call.host wb.print_str(v58)
   stmt #13
   jump b18()
@@ -240,13 +240,13 @@ b1(v4: ref $str):
   return v4
 b2():
   stmt #37
-  v5: ref $str = const.str #18
+  v5: ref $str = const.str #19
   v6: ref $str = call @$rt_str_i32(v0)
   v7: ref $str = call @$rt_str_concat(v5, v6)
   jump b1(v7)
 b3():
   stmt #23
-  v8: ref $str = const.str #4
+  v8: ref $str = const.str #5
   jump b1(v8)
 b4():
   v9: i32 = const.i32 4
@@ -255,7 +255,7 @@ b4():
   if v11 then b5() else b6()
 b5():
   stmt #24
-  v12: ref $str = const.str #5
+  v12: ref $str = const.str #6
   jump b1(v12)
 b6():
   v13: i32 = const.i32 5
@@ -264,7 +264,7 @@ b6():
   if v15 then b7() else b8()
 b7():
   stmt #25
-  v16: ref $str = const.str #6
+  v16: ref $str = const.str #7
   jump b1(v16)
 b8():
   v17: i32 = const.i32 6
@@ -273,7 +273,7 @@ b8():
   if v19 then b9() else b10()
 b9():
   stmt #26
-  v20: ref $str = const.str #7
+  v20: ref $str = const.str #8
   jump b1(v20)
 b10():
   v21: i32 = const.i32 7
@@ -282,7 +282,7 @@ b10():
   if v23 then b11() else b12()
 b11():
   stmt #27
-  v24: ref $str = const.str #8
+  v24: ref $str = const.str #9
   jump b1(v24)
 b12():
   v25: i32 = const.i32 9
@@ -291,7 +291,7 @@ b12():
   if v27 then b13() else b14()
 b13():
   stmt #28
-  v28: ref $str = const.str #9
+  v28: ref $str = const.str #10
   jump b1(v28)
 b14():
   v29: i32 = const.i32 11
@@ -300,7 +300,7 @@ b14():
   if v31 then b15() else b16()
 b15():
   stmt #29
-  v32: ref $str = const.str #10
+  v32: ref $str = const.str #11
   jump b1(v32)
 b16():
   v33: i32 = const.i32 13
@@ -309,7 +309,7 @@ b16():
   if v35 then b17() else b18()
 b17():
   stmt #30
-  v36: ref $str = const.str #11
+  v36: ref $str = const.str #12
   jump b1(v36)
 b18():
   v37: i32 = const.i32 28
@@ -318,7 +318,7 @@ b18():
   if v39 then b19() else b20()
 b19():
   stmt #31
-  v40: ref $str = const.str #12
+  v40: ref $str = const.str #13
   jump b1(v40)
 b20():
   v41: i32 = const.i32 52
@@ -327,7 +327,7 @@ b20():
   if v43 then b21() else b22()
 b21():
   stmt #32
-  v44: ref $str = const.str #13
+  v44: ref $str = const.str #14
   jump b1(v44)
 b22():
   v45: i32 = const.i32 53
@@ -336,7 +336,7 @@ b22():
   if v47 then b23() else b24()
 b23():
   stmt #33
-  v48: ref $str = const.str #14
+  v48: ref $str = const.str #15
   jump b1(v48)
 b24():
   v49: i32 = const.i32 62
@@ -345,7 +345,7 @@ b24():
   if v51 then b25() else b26()
 b25():
   stmt #34
-  v52: ref $str = const.str #15
+  v52: ref $str = const.str #16
   jump b1(v52)
 b26():
   v53: i32 = const.i32 91
@@ -354,7 +354,7 @@ b26():
   if v55 then b27() else b28()
 b27():
   stmt #35
-  v56: ref $str = const.str #16
+  v56: ref $str = const.str #17
   jump b1(v56)
 b28():
   v57: i32 = const.i32 1000
@@ -363,7 +363,7 @@ b28():
   if v59 then b29() else b30()
 b29():
   stmt #36
-  v60: ref $str = const.str #17
+  v60: ref $str = const.str #18
   jump b1(v60)
 b30():
   jump b2()
@@ -465,12 +465,12 @@ b4():
   jump b5(v8, v6, v1)
 b5(v9: i32, v10: ref $C_@exceptions.Exception, v11: i32):
   stmt #2
-  v12: ref $str = const.str #19
+  v12: ref $str = const.str #20
   call.host wb.print_str(v12)
   v13: ref $str = call @$rt_str_i32(v0)
   v14: ref $str = call @$rt_str_print_num(v13)
   call.host wb.print_str(v14)
-  v15: ref $str = const.str #2
+  v15: ref $str = const.str #3
   call.host wb.print_str(v15)
   switch v9 [b3(), b8(), b9()] default b3()
 b6():
@@ -507,7 +507,7 @@ b3():
   if v6 then b9() else b2()
 b4():
   stmt #4
-  v7: ref $str = const.str #20
+  v7: ref $str = const.str #21
   v8: ref $C_@exceptions.Exception = call @$new_C_@exceptions.Exception()
   call @@exceptions.Exception.New#2(v8, v7)
   v9: ref $C_@exceptions.Exception = global.get @$wb_exc
@@ -532,14 +532,14 @@ b9():
   v15: ref $str = call @$rt_str_i32(v4)
   v16: ref $str = call @$rt_str_print_num(v15)
   call.host wb.print_str(v16)
-  v17: ref $str = const.str #2
+  v17: ref $str = const.str #3
   call.host wb.print_str(v17)
   jump b1()
 
 func @@exceptions.Exception.New(ref $C_@exceptions.Exception) -> () kind=user
 b0(v0: ref $C_@exceptions.Exception):
   stmt #16
-  v1: ref $str = const.str #21
+  v1: ref $str = const.str #1
   struct.set $C_@exceptions.Exception.__msg v0, v1
   jump b1()
 b1():
@@ -608,8 +608,19 @@ b1():
   unreachable
 b2():
   v8: ref $str = call @@exceptions.__ErrText(v0)
-  v9: i32 = const.i32 1000
-  call.host wb.rt_exc(v9, v2, v8)
+  v9: ref $C_@exceptions.Exception = global.get @$wb_exc
+  v10: i32 = test.null v9
+  if v10 then b3() else b4()
+b3():
+  v11: i32 = const.i32 1000
+  call.host wb.rt_exc(v11, v2, v8)
+  unreachable
+b4():
+  v12: ref $C_@exceptions.Exception = const.null $C_@exceptions.Exception
+  global.set @$wb_exc, v12
+  v13: i32 = const.i32 1000
+  v14: ref $str = const.str #1
+  call.host wb.rt_exc(v13, v2, v14)
   unreachable
 
 func @$wb_rterr(i32, i32) -> () kind=gen
@@ -701,7 +712,7 @@ b3(v7: i32):
 b4():
   jump b6(v0)
 b5():
-  v10: ref $str = const.str #1
+  v10: ref $str = const.str #2
   v11: ref $str = call @$rt_str_concat(v10, v0)
   jump b6(v11)
 b6(v12: ref $str):

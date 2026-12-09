@@ -327,6 +327,17 @@ func (l *lowerer) uncaughtFunc() *ir.Func {
 		fs.b = nil
 		fs.start(other)
 		msg := fs.callFunc(l.funcs[x.errText], e)
+		// A Message override that throws leaves $wb_exc set: clear it and end
+		// with the fallback text instead of trapping on the missing message.
+		none := fs.v(ir.OpTestNull, ir.I32, fs.gget(x.global))
+		good, bad := fs.f.NewBlock(), fs.f.NewBlock()
+		fs.branch(none, good, bad)
+		fs.start(bad)
+		fs.gset(x.global, fs.null(x.exc))
+		fs.host("wb.rt_exc", fs.i32(1000), st, fs.strConst("Exception"))
+		fs.cur().SetUnreachable()
+		fs.b = nil
+		fs.start(good)
 		fs.host("wb.rt_exc", fs.i32(1000), st, msg)
 		fs.cur().SetUnreachable()
 		fs.b = nil
