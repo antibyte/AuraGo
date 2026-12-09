@@ -1557,9 +1557,124 @@ async function p3Regs(sb) {
   }
 }
 
+async function p3InstrumentsSide(sb) {
+  const assert = (await import('node:assert/strict')).default;
+  const I = sb.SynthStudioSidInstruments, M = sb.SynthStudioSidModel;
+  assert.ok(I && typeof I.create === 'function', 'SynthStudioSidInstruments global');
+  const H = I.helpers;
+  const tr = (k) => k, fmt = (k, vars) => k + (vars ? JSON.stringify(vars) : '');
+  // Hex fields: GoatTracker edits instrument bytes as two hex digits (ginstr.c:176-201).
+  assert.equal(H.parseHex('0f'), 15);
+  assert.equal(H.parseHex('$A0'), 160);
+  assert.equal(H.parseHex(' 7 '), 7);
+  assert.equal(H.parseHex('100'), null);
+  assert.equal(H.parseHex('g1'), null);
+  assert.equal(H.parseHex(''), null);
+  // Names: Latin-1, at most 15 characters (MAX_INSTRNAMELEN 16 includes the NUL).
+  const ae = String.fromCodePoint(0xe4), star = String.fromCodePoint(0x2605);
+  assert.equal(H.latinName('B' + ae + 'ss ' + star + ' lead long name!'), 'B' + ae + 'ss ? lead lon');
+  // Envelope times from the SID data sheet; readme 3.3 examples A/D 09 S/R 00 and A/D CC S/R AF.
+  const t1 = H.adsrTimes(0x09, 0x00), t2 = H.adsrTimes(0xcc, 0xaf);
+  assert.equal(JSON.stringify([t1.attack, t1.decay, t1.sustain, t1.release]), '[2,750,0,6]');
+  assert.equal(JSON.stringify([t2.attack, t2.decay, t2.sustain, t2.release]), '[1000,3000,10,24000]');
+  assert.equal(JSON.stringify(H.adsrPoints(0x09, 0x00)), '[[0,0],[2,1],[752,0],[940,0],[940,0]]');
+  const tf = (k, vars) => k + ':' + vars.n;
+  assert.equal(H.formatTime(750, tf), 'sd_ins_ms:750');
+  assert.equal(H.formatTime(1500, tf), 'sd_ins_s:1.5');
+  assert.equal(H.formatTime(24000, tf), 'sd_ins_s:24');
+  // First-frame wave (readme 3.3): 00, FE and FF are special values.
+  assert.equal(H.fwText(0x00, tr, fmt), 'sd_ins_fw_00');
+  assert.equal(H.fwText(0xfe, tr, fmt), 'sd_ins_fw_fe');
+  assert.equal(H.fwText(0x09, tr, fmt), 'sd_ins_fw_wave{"bits":"$09 sd_reg_test+sd_reg_gate"}');
+  // Gate timer: its low 6 bits must stay below the tempo (readme 3.3; gplay.c:333-335). A 0 becomes 1 (ginstr.c:205).
+  assert.equal(H.gateTooHigh(0x02, 6), false);
+  assert.equal(H.gateTooHigh(0x06, 6), true);
+  assert.equal(H.gateTooHigh(0x85, 0x86), false);
+  assert.equal(H.gateTooHigh(0x46, 0x86), true);
+  assert.equal(H.gateTooHigh(0x3f, 0), false);
+  assert.equal(H.fixGateTimer(0x80), 0x81);
+  assert.equal(H.fixGateTimer(0x40), 0x41);
+  assert.equal(H.fixGateTimer(0x02), 0x02);
+  // Table walk = gtable.c exectable(): it follows jumps, stops on a revisit, and flags jump-onto-jump and overflow.
+  const song = M.emptySong();
+  song.tables[0].left.set([0x41, 0x00, 0x00, 0xff]);
+  song.tables[0].right.set([0x00, 0x04, 0x07, 0x02]);
+  song.tables[1].left[254] = 0x88;
+  song.tables[3].left[4] = 0x03;
+  song.tables[3].right[4] = 0x40;
+  const w1 = H.walkTable(song.tables, 0, 1);
+  assert.equal(JSON.stringify([Array.from(w1.rows), w1.error]), '[[0,1,2,3],null]');
+  assert.equal(H.walkTable(song.tables, 0, 4).error, 'jump');
+  assert.equal(JSON.stringify(Array.from(H.walkTable(song.tables, 3, 5).rows)), '[4]');
+  const w4 = H.walkTable(song.tables, 1, 255);
+  assert.equal(JSON.stringify([Array.from(w4.rows), w4.error]), '[[254],"overflow"]');
+  assert.equal(H.tableLen(song.tables, 0), 4);
+  assert.equal(H.tableLen(song.tables, 1), 255);
+  assert.equal(H.tableLen(song.tables, 2), 0);
+  // Inspector warnings: the wave pointer is on a jump row, and the gate timer equals the start tempo.
+  Object.assign(song.instruments[2], { wave: 4, gateTimer: 0x06 });
+  assert.equal(JSON.stringify(H.instrumentWarnings(song, 2, 6).map((w) => w.key)), '["sd_ins_warn_jump","sd_ins_warn_gate"]');
+  assert.equal(H.isUsed(song.instruments[2]), true);
+  assert.equal(H.isUsed(song.instruments[9]), false);
+  // .ins save and load through the Files API and the importInstrument op (gsong.c saveinstrument/loadinstrument).
+  Object.assign(song.instruments[3], { ad: 0x09, sr: 0xa0, wave: 1, name: 'Lead' });
+  const calls = [], notices = [], applied = [];
+  let picked = null;
+  const v = {
+    tr, fmt, model: M, readonly: () => false, blocked: () => false, editor: () => ({ song }),
+    notice: (s) => notices.push(s), apply: (op) => { applied.push(op); return true; },
+    files: {
+      pickSave: async (o) => { calls.push(['pickSave', o.defaultName, o.extension]); return 'Documents/Synth Studio/' + o.defaultName; },
+      write: async (path, bytes) => { calls.push(['write', path]); picked = bytes; return { path, version: 1 }; },
+      pickOpen: async (o) => { calls.push(['pickOpen', JSON.stringify(o.extensions), o.multiple]); return [{ name: 'Lead.ins', path: 'x/Lead.ins', bytes: picked }]; }
+    }
+  };
+  assert.equal(await H.saveIns(v, 5), true);
+  assert.equal(calls[0][1], 'instrument-05.ins');
+  assert.equal(await H.saveIns(v, 3), true);
+  assert.equal(JSON.stringify(calls[2]), '["pickSave","Lead.ins","ins"]');
+  assert.equal(String.fromCharCode(...picked.slice(0, 4)), 'GTI5');
+  assert.equal(notices[notices.length - 1], 'sd_ins_saved{"file":"Lead.ins"}');
+  assert.equal(await H.loadIns(v, 7), true);
+  assert.equal(calls[4][0], 'pickOpen');
+  assert.equal(calls[4][1], '["ins"]');
+  assert.equal(calls[4][2], false);
+  assert.equal(applied.length, 1);
+  assert.equal(applied[0].type, 'importInstrument');
+  assert.equal(applied[0].slot, 7);
+  assert.equal(applied[0].bytes, picked);
+  assert.equal(notices[notices.length - 1], 'sd_ins_loaded{"file":"Lead.ins","n":"07"}');
+  // A file that is not GTI2-GTI5 is refused before any op.
+  v.files.pickOpen = async () => [{ name: 'bad.ins', bytes: new Uint8Array([1, 2, 3, 4, 5]) }];
+  assert.equal(await H.loadIns(v, 7), false);
+  assert.equal(applied.length, 1);
+  assert.ok(notices[notices.length - 1].startsWith('sd_ins_err_format'), notices[notices.length - 1]);
+  // A refused op (plan 2b's apply reports it, e.g. sd_err_table_full, and returns false) gives no second notice.
+  v.files.pickOpen = async () => [{ name: 'Lead.ins', bytes: picked }];
+  const noticesBefore = notices.length;
+  v.apply = () => false;
+  assert.equal(await H.loadIns(v, 7), false);
+  assert.equal(notices.length, noticesBefore, 'no second notice after a refused apply');
+  // A read-only document never opens the picker.
+  let opened = 0;
+  v.readonly = () => true;
+  v.files.pickOpen = async () => { opened++; return null; };
+  assert.equal(await H.loadIns(v, 7), false);
+  assert.equal(opened, 0);
+  // Without a side container, create() needs no DOM.
+  const ac = new AbortController();
+  const inst = I.create(Object.assign({}, v, {
+    signal: ac.signal, esc: (s) => String(s), drawer: { addTab() {} }, on: () => () => {},
+    selection: { get: () => ({ instrument: 1, table: 0, tableIndex: 0, voice: 0, subtune: 0 }), set() {}, on: () => () => {} }
+  }), null);
+  assert.equal(typeof inst.dispose, 'function');
+  ac.abort();
+}
+
 async function p3Instruments() {
   const sb = await p3Sandbox();
   await p3Regs(sb);
+  await p3InstrumentsSide(sb);
   console.log('sid p3: instruments, tables, registers ok');
 }
 
