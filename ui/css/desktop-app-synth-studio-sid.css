@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: MIT */
+/* Synth Studio SID Studio. One section per plan; each plan edits only its own section. Classes are ss-sd-* only. */
+
+/* ---- plan 2b: editor ---- */
+.ss-sd { --ss-sd-c64: #9a8cf0; position: relative; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; padding: 8px 10px 10px; color: var(--ss-ink); font-family: var(--ss-label-font); }
+.ss-sd [hidden] { display: none !important; }
+.ss-sd[data-sd-drop] { outline: 2px dashed var(--ss-phosphor); outline-offset: -4px; }
+.ss-sd-plate, .ss-sd-toolbar, .ss-sd-transport, .ss-sd-drawer { border-radius: 9px; background: var(--ss-screws), var(--ss-card); border: 1px solid var(--ss-card-border); box-shadow: var(--ss-edge); }
+.ss-sd-toolbar, .ss-sd-transport { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 7px 10px; }
+.ss-sd-banner { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 7px; font-size: 12px; border: 1px solid color-mix(in srgb, var(--ss-amber) 45%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--ss-amber) 22%, transparent), color-mix(in srgb, var(--ss-amber) 7%, transparent)); }
+.ss-sd-banner[data-sd-tone="error"] { border-color: color-mix(in srgb, var(--ss-red) 55%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--ss-red) 24%, transparent), color-mix(in srgb, var(--ss-red) 7%, transparent)); }
+.ss-sd-banner[data-sd-tone="loading"] > span::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 8px; border-radius: 50%; background: var(--ss-amber); animation: ss-blink 1s steps(2) infinite; }
+
+:is(.ss-sd-btn, .ss-sd-key, .ss-sd-mini, .ss-sd-seg > button, .ss-sd-drawer-tabs > button) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 28px; padding: 0 10px;
+  font: 600 11px/1 var(--ss-label-font); letter-spacing: .06em; text-transform: uppercase; color: var(--ss-ink);
+  border: 1px solid var(--ss-rim); border-radius: var(--ss-key-radius); background: var(--ss-key); box-shadow: var(--ss-key-shadow); cursor: pointer;
+}
+:is(.ss-sd-btn, .ss-sd-key, .ss-sd-mini, .ss-sd-seg > button, .ss-sd-drawer-tabs > button):hover:not(:disabled) { background: var(--ss-key-hover); }
+:is(.ss-sd-btn, .ss-sd-key, .ss-sd-mini, .ss-sd-seg > button, .ss-sd-drawer-tabs > button):active:not(:disabled) { background: var(--ss-key-pressed); box-shadow: none; }
+:is(.ss-sd-key, .ss-sd-mini, .ss-sd-seg > button)[aria-pressed="true"], .ss-sd-drawer-tabs > [aria-selected="true"] { background: var(--ss-key-sel); color: var(--ss-phosphor); }
+:is(.ss-sd-btn, .ss-sd-key, .ss-sd-mini, .ss-sd-oentry):disabled { opacity: .45; cursor: default; }
+.ss-sd :is(button, input, select, [tabindex]):focus-visible { outline: 2px solid var(--ss-phosphor); outline-offset: 2px; }
+.ss-sd-key.is-primary { background: var(--ss-primary-grad); box-shadow: var(--ss-primary-shadow); color: #04110e; }
+.ss-sd-mini { min-height: 22px; padding: 0 7px; font-size: 10px; }
+.ss-sd-led { width: 8px; height: 8px; border-radius: 50%; background: #3a1512; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
+.ss-sd-rec[aria-pressed="true"] > .ss-sd-led { background: var(--ss-red); box-shadow: 0 0 8px var(--ss-red); }
+.ss-sd-toggle > .ss-sd-led { background: #13301d; }
+.ss-sd-toggle[aria-pressed="true"] > .ss-sd-led { background: var(--ss-green); box-shadow: 0 0 8px var(--ss-green); }
+
+.ss-sd-actions { display: inline-flex; gap: 6px; }
+.ss-sd-doc { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; max-width: 30ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 12px var(--ss-mono-font); color: var(--ss-ink-soft); }
+.ss-sd-dirty { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ss-amber); box-shadow: 0 0 6px var(--ss-amber); }
+.ss-sd-seg { display: inline-flex; }
+.ss-sd-seg > button { border-radius: 0; }
+.ss-sd-seg > button:first-child { border-radius: var(--ss-key-radius) 0 0 var(--ss-key-radius); }
+.ss-sd-seg > button:last-child { border-radius: 0 var(--ss-key-radius) var(--ss-key-radius) 0; }
+
+.ss-sd-popover { position: absolute; z-index: 20; display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 8px; border: 1px solid var(--ss-card-border); background: var(--ss-card); box-shadow: 0 10px 28px rgba(0, 0, 0, .45); }
+.ss-sd-settings { width: min(380px, calc(100% - 20px)); max-height: 70vh; overflow: auto; }
+.ss-sd-fieldset { display: grid; gap: 6px; margin: 0; padding: 8px 10px; border: 1px solid var(--ss-cut); border-radius: 7px; }
+.ss-sd-fieldset > legend { padding: 0 4px; font: 600 10px/1 var(--ss-label-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ss-phosphor); }
+.ss-sd-fieldset .ss-sd-field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.ss-sd-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ss-ink-soft); cursor: pointer; }
+
+.ss-sd-views { display: flex; flex: 1; min-height: 0; }
+.ss-sd-view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.ss-sd-editor { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.ss-sd-group { display: inline-flex; align-items: center; gap: 6px; }
+.ss-sd-field { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.ss-sd-knob { flex-direction: column; gap: 2px; }
+.ss-sd-sil { font: 600 10px/1 var(--ss-label-font); letter-spacing: .12em; text-transform: uppercase; color: var(--ss-ink-soft); }
+.ss-sd-field :is(input[type=number], input[type=text], select) { min-width: 0; height: 26px; padding: 0 6px; border-radius: 5px; border: 1px solid var(--ss-cut); background: var(--ss-well-bg); color: var(--ss-phosphor); font: 13px var(--ss-mono-font); }
+.ss-sd-transport input[type=number] { width: 5.5ch; }
+.ss-sd-hex { width: 5ch; text-transform: uppercase; }
+.ss-sd-out { min-width: 2ch; text-align: center; font: 16px var(--ss-mono-font); color: var(--ss-phosphor); text-shadow: 0 0 6px var(--ss-phosphor-glow); }
+.ss-sd-lcd { display: inline-flex; gap: 10px; padding: 4px 10px; border-radius: 6px; background: var(--ss-screen); border: 1px solid var(--ss-cut); font: 11px/1.4 var(--ss-mono-font); color: var(--ss-phosphor-dim); }
+.ss-sd-lcd-v { display: inline-flex; align-items: baseline; gap: 5px; }
+.ss-sd-lcd-v > i { font-style: normal; color: var(--ss-sd-c64); }
+.ss-sd-lcd-v > b { font-weight: 400; font-size: 15px; color: var(--ss-phosphor); text-shadow: 0 0 6px var(--ss-phosphor-glow); }
+
+.ss-sd-body { display: grid; grid-template-columns: minmax(200px, 250px) minmax(0, 1fr) minmax(170px, 230px); gap: 8px; flex: 1; min-height: 260px; }
+.ss-sd-body:has(> .ss-sd-side:empty) { grid-template-columns: minmax(200px, 250px) minmax(0, 1fr); }
+.ss-sd-side { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+.ss-sd-side:empty { display: none; }
+.ss-sd-plate { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px 12px 12px; }
+.ss-sd-title { margin: 0; font: 600 11px/1 var(--ss-label-font); letter-spacing: .14em; text-transform: uppercase; color: var(--ss-phosphor); }
+.ss-sd-order-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+.ss-sd-order-edit { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.ss-sd-ocols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; flex: 1; min-height: 120px; }
+.ss-sd-ocol { display: flex; flex-direction: column; gap: 3px; min-height: 0; }
+.ss-sd-olist { display: flex; flex-direction: column; gap: 1px; flex: 1; min-height: 80px; margin: 0; padding: 2px; overflow: auto; list-style: none; border-radius: 6px; border: 1px solid var(--ss-cut); background: var(--ss-well-bg); }
+.ss-sd-oentry { display: flex; gap: 6px; width: 100%; padding: 2px 5px; border: 0; border-radius: 4px; background: transparent; color: var(--ss-ink-soft); font: 12px/1.3 var(--ss-mono-font); text-align: left; cursor: pointer; }
+.ss-sd-oentry:hover:not(:disabled) { background: rgba(255, 255, 255, .05); }
+.ss-sd-oentry.is-repeat { color: var(--ss-amber); }
+.ss-sd-oentry.is-transpose { color: var(--ss-sd-c64); }
+.ss-sd-oentry.is-loop { box-shadow: inset 2px 0 0 var(--ss-amber); }
+.ss-sd-oentry.is-play { background: color-mix(in srgb, var(--ss-amber) 20%, transparent); }
+.ss-sd-oentry.is-current { background: color-mix(in srgb, var(--ss-phosphor) 18%, transparent); color: var(--ss-phosphor); }
+.ss-sd-onum { color: var(--ss-ink-faint); }
+.ss-sd-oend { padding: 2px 5px; font: 11px var(--ss-mono-font); color: var(--ss-ink-faint); }
+
+.ss-sd-gridwrap { position: relative; min-width: 0; min-height: 0; overflow: auto; border-radius: 9px; border: 1px solid var(--ss-cut); background: var(--ss-well-bg); box-shadow: var(--ss-well-in); }
+.ss-sd-gridhead, .ss-sd-row { display: grid; grid-template-columns: 3.2ch repeat(3, minmax(14ch, 1fr)); column-gap: 1px; min-width: max-content; }
+.ss-sd-gridhead { position: sticky; top: 0; z-index: 2; padding: 4px 6px; border-bottom: 1px solid var(--ss-cut); background: color-mix(in srgb, var(--ss-well-bg) 70%, #000); }
+.ss-sd-vhead { display: flex; align-items: center; gap: 5px; padding: 0 4px; font: 11px var(--ss-mono-font); color: var(--ss-ink-soft); }
+.ss-sd-vhead.is-muted { opacity: .5; }
+.ss-sd-vnum { color: var(--ss-sd-c64); }
+.ss-sd-vpat { color: var(--ss-phosphor); }
+.ss-sd-gate { flex: none; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: #13301d; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .6); }
+.ss-sd-gate.is-on { background: var(--ss-green); box-shadow: 0 0 6px var(--ss-green); }
+.ss-sd-grid { padding: 2px 6px 6px; font: 13px/1.35 var(--ss-mono-font); color: var(--ss-ink); }
+.ss-sd .ss-sd-grid:focus-visible { outline: 2px solid var(--ss-phosphor-dim); outline-offset: -2px; }
+.ss-sd-row.is-beat { background: rgba(255, 255, 255, .03); }
+.ss-sd-row.is-bar { background: color-mix(in srgb, var(--ss-phosphor) 6%, transparent); }
+.ss-sd-row.is-cursor-row { background: rgba(255, 255, 255, .08); }
+.ss-sd-rownum { color: var(--ss-amber); opacity: .75; }
+.ss-sd-row.is-bar .ss-sd-rownum { opacity: 1; }
+.ss-sd-cell { display: flex; gap: .6ch; padding: 0 .5ch; border-left: 1px solid var(--ss-cut); white-space: pre; cursor: cell; }
+.ss-sd-cell.is-void { background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, .035) 4px 8px); cursor: default; }
+.ss-sd-cell.is-sel { background: color-mix(in srgb, var(--ss-phosphor) 20%, transparent); }
+.ss-sd-cell.is-play { background: color-mix(in srgb, var(--ss-amber) 22%, transparent); box-shadow: inset 2px 0 0 var(--ss-amber); }
+.ss-sd-f-note { min-width: 3ch; }
+.ss-sd-f-instr { min-width: 2ch; color: var(--ss-amber); }
+.ss-sd-f-cmd { min-width: 1ch; color: var(--ss-sd-c64); }
+.ss-sd-f-data { min-width: 2ch; color: var(--ss-phosphor); }
+.ss-sd-f.is-dim { color: var(--ss-ink-faint); }
+.ss-sd-f.is-cursor { --ss-sd-cur: rgba(255, 255, 255, .22); border-radius: 2px; background: var(--ss-sd-cur); }
+.ss-sd-editor.is-edit .ss-sd-f.is-cursor { --ss-sd-cur: color-mix(in srgb, var(--ss-red) 60%, transparent); }
+:is(.ss-sd-f-instr, .ss-sd-f-data).is-cursor[data-digit="0"] { background: linear-gradient(90deg, var(--ss-sd-cur) 50%, transparent 50%); }
+:is(.ss-sd-f-instr, .ss-sd-f-data).is-cursor[data-digit="1"] { background: linear-gradient(90deg, transparent 50%, var(--ss-sd-cur) 50%); }
+.ss-sd-editor.is-edit .ss-sd-gridwrap { border-color: color-mix(in srgb, var(--ss-red) 50%, var(--ss-cut)); }
+
+.ss-sd-drawer-tabs { display: flex; align-items: center; gap: 4px; padding: 5px 6px; }
+.ss-sd-drawer-toggle { margin-left: auto; }
+.ss-sd-drawer-body { min-height: 120px; max-height: 38vh; overflow: auto; padding: 8px 10px 10px; border-top: 1px solid var(--ss-cut); }
+
+@media (max-width: 980px) {
+  .ss-sd-body, .ss-sd-body:has(> .ss-sd-side:empty) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(240px, 1fr) auto; overflow: auto; }
+  .ss-sd-orders, .ss-sd-side { max-height: 240px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-sd-banner[data-sd-tone="loading"] > span::after { animation: none; }
+}
+
+/* ---- plan 3: instruments, tables, registers ---- */
+
+/* ---- plan 4: player ---- */
+
+/* ---- plan 6: menus ---- */

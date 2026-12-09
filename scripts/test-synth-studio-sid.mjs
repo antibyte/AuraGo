@@ -1366,11 +1366,24 @@ function p2bPanel(h) {
   assert.ok(src.includes('setTimeout(saveDraftNow, 1500)'), 'drafts are debounced by 1500 ms');
 }
 
+function p2bCss(h) {
+  const { assert, rd } = h;
+  const css = rd('ui/css/desktop-app-synth-studio-sid.css');
+  const heads = ['/* ---- plan 2b: editor ---- */', '/* ---- plan 3: instruments, tables, registers ---- */', '/* ---- plan 4: player ---- */', '/* ---- plan 6: menus ---- */'];
+  let last = -1;
+  for (const s of heads) { const i = css.indexOf(s); assert.ok(i > last, 'CSS section in order: ' + s); last = i; }
+  assert.ok(!/url\(|@import|https?:/i.test(css), 'the SID stylesheet loads nothing');
+  const selectors = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, '{}');
+  const classes = [...new Set(selectors.match(/\.[a-zA-Z][\w-]*/g) || [])];
+  assert.deepEqual(classes.filter(c => !/^\.(ss-sd(-[a-z0-9-]+)?|is-[a-z-]+)$/.test(c)), [], 'the SID stylesheet styles only ss-sd-* classes');
+}
+
 async function p2bWiring() {
   const h = await p2bHelpers();
   p2bKeys(h);
   p2bEditor(h);
   p2bPanel(h);
+  p2bCss(h);
 }
 
 async function main() {
