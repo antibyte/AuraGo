@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "anchors": {
+    "fixture": {
+      "chapter": "fixture",
+      "title": "Fixture"
+    },
+    "fixture--programs-that-run": {
+      "chapter": "fixture",
+      "title": "Programs that run"
+    },
+    "fixture--programs-that-stop-early": {
+      "chapter": "fixture",
+      "title": "Programs that stop early"
+    },
+    "fixture--callouts": {
+      "chapter": "fixture",
+      "title": "Callouts"
+    },
+    "fixture--syntax-and-plain-text": {
+      "chapter": "fixture",
+      "title": "Syntax and plain text"
+    },
+    "fixture-modes": {
+      "chapter": "fixture",
+      "title": "Modes at a glance"
+    },
+    "ref-len": {
+      "chapter": "fixture",
+      "title": "Len"
+    },
+    "ref-len--example": {
+      "chapter": "fixture",
+      "title": "Example"
+    },
+    "ref-input": {
+      "chapter": "fixture",
+      "title": "Input"
+    },
+    "ref-input--example": {
+      "chapter": "fixture",
+      "title": "Example"
+    },
+    "cls-list": {
+      "chapter": "fixture",
+      "title": "List"
+    },
+    "cls-list-add": {
+      "chapter": "fixture",
+      "title": "List.Add"
+    },
+    "wb-2207": {
+      "chapter": "fixture",
+      "title": "WB2207"
+    },
+    "rt-9": {
+      "chapter": "fixture",
+      "title": "9 · Subscript out of range"
+    },
+    "rt-9--cause": {
+      "chapter": "fixture",
+      "title": "Cause"
+    }
+  },
+  "names": {
+    "input": "ref-input",
+    "len": "ref-len",
+    "line input": "ref-input",
+    "lineinput": "ref-input",
+    "list": "cls-list",
+    "list.add": "cls-list-add",
+    "rt9": "rt-9",
+    "wb2207": "wb-2207"
+  }
+}

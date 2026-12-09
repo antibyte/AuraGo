@@ -71,7 +71,9 @@
     "build:pinball": "node scripts/build-pinball-assets.mjs && node scripts/build-pinball.mjs",
     "test:chess-figures": "node scripts/test-chess-figures.mjs",
     "test:pinball": "node scripts/test-pinball.mjs",
-    "test:wasbas": "node scripts/test-wasbas.mjs"
+    "test:wasbas": "node scripts/test-wasbas.mjs",
+    "build:wasbas-manual": "node scripts/wasbas-manual/build.mjs",
+    "test:wasbas-manual": "node --test \"scripts/wasbas-manual/*.test.mjs\""
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

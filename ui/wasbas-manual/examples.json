@@ -1,0 +1,198 @@
+{
+  "version": 1,
+  "examples": [
+    {
+      "id": "fixture-1",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 16,
+      "title": "Three circles",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim i As Integer\nScreen 320, 180\nCls RGB(16, 20, 40)\nFor i = 1 To 3\n    Circle 80 * i, 90, 24, RGB(255, 200, 60)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "frames": 3,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-8bec7b5998204df8.png"
+    },
+    {
+      "id": "fixture-2",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 28,
+      "title": "Reading keys",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim k As String\nk = InKey\nPrint \"[\"; k; \"]\"\nk = InKey\nPrint \"[\"; k; \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "ab",
+      "frames": 0,
+      "output": "[a]\n[b]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "fixture-3",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 42,
+      "title": "Example 90.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Import Greeter\nSayHello \"Ada\"\n"
+        },
+        {
+          "name": "greeter.bas",
+          "text": "Public Sub SayHello(who As String)\n    Print \"Hello, \" & who\nEnd Sub\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "Hello, Ada\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "fixture-4",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 59,
+      "title": "Example 90.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"Start\"\nExit For\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": null,
+      "error": "WB1020",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "fixture-5",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 66,
+      "title": "Example 90.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Do\n    Print \"Forever\"\nLoop\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "fixture-6",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 74,
+      "title": "Example 90.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "If score > 100 Then\n    Print \"High score\"\nEnd If\n"
+        }
+      ],
+      "mode": "fragment",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "fixture-7",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 127,
+      "title": "Measuring a word",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim word As String\nword = \"Hello\"\nPrint Len(word)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": " 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "fixture-8",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 146,
+      "title": "Example 90.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim n As String\nInput \"Name\"; n\nPrint \"Hi \"; n\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "Bob",
+      "keys": "",
+      "frames": 0,
+      "output": "Name? Bob\nHi Bob\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "fixture-9",
+      "chapter": "fixture",
+      "source": "en/90-fixture.md",
+      "line": 176,
+      "title": "Example 90.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim scores(2) As Integer\nPrint \"Before\"\nscores(5) = 1\nPrint \"After\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "frames": 0,
+      "output": "Before\n",
+      "error": "",
+      "runtimeError": 9,
+      "image": ""
+    }
+  ]
+}

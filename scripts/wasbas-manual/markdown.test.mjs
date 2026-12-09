@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { hashInput } from './hash.mjs';
 import { createHighlighter } from './highlight.mjs';
 import { createLookups, createMarkdown, namesForAnchor, namesForName, parseFrontMatter } from './markdown.mjs';
 
@@ -283,4 +284,16 @@ test('repeated headings get entry-scoped and numbered anchors', () => {
   assert.deepEqual(r.errors, []);
   assert.deepEqual(r.parsed.anchors.map((a) => a.id), ['dup--notes', 'dup--details', 'dup--details-2', 'ref-len', 'ref-len--example', 'ref-input', 'ref-input--example']);
   assert.ok(r.html.includes('<h4 id="ref-len--example">Example</h4>'));
+});
+
+// The same input and bytes are pinned in internal/wasbas/manual/fresh_test.go
+// (TestHashPin), so Node and Go hash identical streams (CR-M1-1).
+test('the source hash input matches the Go side byte for byte', () => {
+  const files = [
+    { path: 'documentation/wasbas-manual/b.png', data: Buffer.from([0x89, 0x0d, 0x0a]) },
+    { path: 'documentation/wasbas-manual/a.md', data: Buffer.from('x\r\ny\n', 'latin1') },
+  ];
+  const got = hashInput(files, Buffer.from('R'), Buffer.from('D'));
+  const want = Buffer.from('documentation/wasbas-manual/a.md\x00x\ny\n\x00documentation/wasbas-manual/b.png\x00\x89\r\n\x00reference\x00R\x00diagnostics\x00D\x00', 'latin1');
+  assert.ok(got.equals(want), `got ${JSON.stringify(got.toString('latin1'))}`);
 });

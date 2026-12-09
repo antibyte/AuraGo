@@ -137,3 +137,11 @@ ui/unkernel/** -text -whitespace
 scripts/unkernel/patches/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
 # WasBas test data is compared byte for byte.
 internal/wasbas/testdata/** text eol=lf
+
+# WasBas Handbook: sources are hashed into build.json; screenshots and the PDF are pinned by SHA-256.
+documentation/wasbas-manual/** text eol=lf
+documentation/wasbas-manual/assets/*.png binary
+documentation/wasbas-manual/assets/*.wav binary
+ui/wasbas-manual/** text eol=lf
+ui/wasbas-manual/img/*.png binary
+ui/wasbas-manual/*.pdf binary
