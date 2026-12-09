@@ -160,7 +160,7 @@ stays down for 20 frames.</p>
 </figure>
 <p>The left arrow is down for 20 passes of the loop, and each pass moves the paddle 2.5 pixels, so the paddle ends at
 <code>x = 110</code> and the screenshot shows it 50 pixels left of its start. Holding the key longer moves it farther, and the
-IDE reads the real keyboard in the same way. KeyHit is the companion function: it returns <code>True</code> once for each
+IDE reads the real keyboard in the same way. <a class="wbm-xref" href="#ref-keyhit" data-anchor="ref-keyhit">KeyHit</a> is the companion function: it returns <code>True</code> once for each
 press of a key, and a program uses it for actions that should happen once, such as firing a shot.</p>
 <h2 id="moving-pictures--typed-keys-inkey">Typed keys: InKey</h2>
 <p><code>InKey</code> reads the keys that the player has typed. Each call returns the next typed character, or <code>&quot;&quot;</code> when no key is
@@ -249,7 +249,7 @@ any display.</li>
 <li><code>KeyDown(KEY_…)</code> is <code>True</code> while a key is held. <code>KeyHit</code> reports each press once.</li>
 <li><code>InKey</code> returns the next typed character, or <code>&quot;&quot;</code>. The <code>keys</code> attribute of an example feeds characters to it.</li>
 </ul>
-<p>The reference entries <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>, DeltaTime, SetFPS and KeyDown list every rule. Chapter 10 builds a game
+<p>The reference entries <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>, <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a>, SetFPS and <a class="wbm-xref" href="#ref-keydown" data-anchor="ref-keydown">KeyDown</a> list every rule. Chapter 10 builds a game
 from these parts.</p>
 <h2 id="moving-pictures--exercises">Exercises</h2>
 <ol>

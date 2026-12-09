@@ -5353,6 +5353,66 @@
       "chapter": "reference-j",
       "title": "See also"
     },
+    "reference-k": {
+      "chapter": "reference-k",
+      "title": "KeyDown to KeyHit"
+    },
+    "ref-keydown": {
+      "chapter": "reference-k",
+      "title": "KeyDown"
+    },
+    "ref-keydown--parameters": {
+      "chapter": "reference-k",
+      "title": "Parameters"
+    },
+    "ref-keydown--returns": {
+      "chapter": "reference-k",
+      "title": "Returns"
+    },
+    "ref-keydown--errors": {
+      "chapter": "reference-k",
+      "title": "Errors"
+    },
+    "ref-keydown--remarks": {
+      "chapter": "reference-k",
+      "title": "Remarks"
+    },
+    "ref-keydown--example": {
+      "chapter": "reference-k",
+      "title": "Example"
+    },
+    "ref-keydown--see-also": {
+      "chapter": "reference-k",
+      "title": "See also"
+    },
+    "ref-keyhit": {
+      "chapter": "reference-k",
+      "title": "KeyHit"
+    },
+    "ref-keyhit--parameters": {
+      "chapter": "reference-k",
+      "title": "Parameters"
+    },
+    "ref-keyhit--returns": {
+      "chapter": "reference-k",
+      "title": "Returns"
+    },
+    "ref-keyhit--errors": {
+      "chapter": "reference-k",
+      "title": "Errors"
+    },
+    "ref-keyhit--remarks": {
+      "chapter": "reference-k",
+      "title": "Remarks"
+    },
+    "ref-keyhit--example": {
+      "chapter": "reference-k",
+      "title": "Example"
+    },
+    "ref-keyhit--see-also": {
+      "chapter": "reference-k",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -5478,6 +5538,8 @@
     "joyaxis": "ref-joyaxis",
     "joycount": "ref-joycount",
     "joydown": "ref-joydown",
+    "keydown": "ref-keydown",
+    "keyhit": "ref-keyhit",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

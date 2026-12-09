@@ -17944,6 +17944,90 @@
       "image": ""
     },
     {
+      "id": "reference-k-1",
+      "chapter": "reference-k",
+      "source": "en/ref/k.md",
+      "line": 40,
+      "title": "Example K.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' KeyDown is True for the held key and False for every other key code\nPrint \"left arrow: \" & KeyDown(KEY_LEFT)\nPrint \"space: \" & KeyDown(KEY_SPACE)\nPrint \"a code that is no key: \" & KeyDown(-5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "LEFT",
+          "hold": 3
+        }
+      ],
+      "frames": 0,
+      "output": "left arrow: True\nspace: False\na code that is no key: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-k-2",
+      "chapter": "reference-k",
+      "source": "en/ref/k.md",
+      "line": 55,
+      "title": "A box that moves while the left arrow is held",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' KeyDown is True while the left arrow is held; the hold attribute presses it from frame 2\nScreen 320, 180\nDim x As Double = 160\nDim frame As Integer\nFor frame = 1 To 30\n    If KeyDown(KEY_LEFT) Then x -= 2\n    Cls RGB(16, 24, 48)\n    Rect x - 20, 150, 40, 10, RGB(80, 200, 120)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 2,
+          "key": "LEFT",
+          "hold": 10
+        }
+      ],
+      "frames": 30,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-1d8319fe482d3e02.png"
+    },
+    {
+      "id": "reference-k-3",
+      "chapter": "reference-k",
+      "source": "en/ref/k.md",
+      "line": 99,
+      "title": "Example K.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One press of space: the first KeyHit reads it, the second finds it already used\nPrint \"space hit: \" & KeyHit(KEY_SPACE)\nPrint \"space hit again: \" & KeyHit(KEY_SPACE)\nPrint \"A hit: \" & KeyHit(KEY_A)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "SPACE",
+          "hold": 1
+        }
+      ],
+      "frames": 0,
+      "output": "space hit: True\nspace hit again: False\nA hit: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

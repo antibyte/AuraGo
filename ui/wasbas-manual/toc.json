@@ -4883,6 +4883,25 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-k",
+          "label": "Reference K",
+          "title": "KeyDown to KeyHit",
+          "summary": "The keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
+          "file": "chapters/reference-k.html",
+          "sections": [
+            {
+              "id": "ref-keydown",
+              "title": "KeyDown",
+              "level": 2
+            },
+            {
+              "id": "ref-keyhit",
+              "title": "KeyHit",
+              "level": 2
+            }
+          ]
         }
       ]
     },

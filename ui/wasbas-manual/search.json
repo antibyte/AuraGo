@@ -7434,6 +7434,30 @@
       "words": "are connected without it first read boolean false otherwise none outside or that not gives for as long so frame loop reads sees on every an action must happen once per press program remembers earlier reading and reacts only when value changes run such handbook examples keyboard equivalents keydown keyhit joyaxis joycount mousedown input devices"
     },
     {
+      "id": "reference-k",
+      "chapter": "reference-k",
+      "kind": "chapter",
+      "title": "KeyDown to KeyHit",
+      "text": "The keyboard builtins KeyDown and KeyHit, with their forms, key codes, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-keydown",
+      "chapter": "reference-k",
+      "kind": "ref",
+      "title": "KeyDown",
+      "text": "Returns True while a key is held down, and False as soon as the key is let go. key — the code of the key, such as KEY_LEFT or KEY_A. Each key has one constant that the keyboard table of keys-colors lists. A Boolean. None. A key that is not one of the key codes gives False. KeyDown reports the state…",
+      "words": "at moment call frame loop calls it once per so through several frames in them multiply movement by deltatime update fixedstep steps speed does depend on rate pressed released between two reported use keyhit for press must be missed reads only gamepads joydown typed characters are read with inkey which character order was hold attribute an example fence presses run left 0 3 holds arrow from see these exactly they real ones chapter moving pictures shows moves box 2 10 those mousedown flip"
+    },
+    {
+      "id": "ref-keyhit",
+      "chapter": "reference-k",
+      "kind": "ref",
+      "title": "KeyHit",
+      "text": "Returns True once for each press of a key. A call that returns True clears the presses of that key, so the next call returns True only after a new press. key — the code of the key, such as KEY_SPACE or KEY_ESCAPE. The codes are listed in keys-colors. A Boolean: True when the key was pressed since t…",
+      "words": "last false otherwise none is not one gives has its own count reading key_a does change held down counts holding it give more program wants second must release first counted on frame where starts kept until reads function actions happen per firing shot opening menu hold attribute n 0 effect before flip keydown reports while and choose matches action inkey mousehit joydown"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",
