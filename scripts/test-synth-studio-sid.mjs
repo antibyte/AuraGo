@@ -1232,9 +1232,111 @@ async function p2aRuntime() {
 }
 // ==== end p2aRuntime ====
 
+// ---- plan 2b: editor UI (p2bWiring) ----
+// Own helpers: modules load through new Function in this realm, with a sandbox as globalThis/window/self.
+async function p2bHelpers() {
+  const assert = (await import('node:assert/strict')).default;
+  const fs = await import('node:fs');
+  const base = new URL('../', import.meta.url);
+  const rd = p => fs.readFileSync(new URL(p, base), 'utf8').replace(/\r\n/g, '\n');
+  const exists = p => fs.existsSync(new URL(p, base));
+  const load = (p, sandbox) => {
+    new Function('globalThis', 'window', 'self', 'module', rd(p)).call(sandbox, sandbox, sandbox, sandbox, undefined);
+    return sandbox;
+  };
+  const plain = x => JSON.parse(JSON.stringify(x));
+  return { assert, fs, rd, exists, load, plain };
+}
+
+function p2bKeys(h) {
+  const { assert, plain } = h;
+  const g = {};
+  h.load('ui/js/desktop/apps/synth-studio-sid-model.js', g);
+  h.load('ui/js/desktop/apps/synth-studio-sid-keys.js', g);
+  const M = g.SynthStudioSidModel, K = g.SynthStudioSidKeys;
+  assert.ok(M && K, 'model and keys load');
+  for (const k of ['FIRST', 'LAST', 'REST', 'KEYOFF', 'KEYON']) assert.equal(K.NOTE[k], M.NOTE[k], 'NOTE.' + k + ' mirrors the model');
+  for (const k of ['REPEAT', 'TRANSDOWN', 'TRANSUP']) assert.equal(K.ORDER[k], M.ORDER[k], 'ORDER.' + k + ' mirrors the model');
+  assert.equal(K.MAX_ROWS, M.LIMITS.rows);
+  assert.equal(K.ORDER_MAX, M.LIMITS.orderEntries);
+  for (const code of K.NOTE_KEYS) assert.notEqual(M.noteForKey(code, 3), null, code + ' is a note key in the model');
+  // Cells.
+  assert.deepEqual(plain(K.cellText([0xBD, 0, 0, 0])), { note: M.noteName(0xBD), instr: '..', cmd: '.', data: '..' });
+  assert.deepEqual(plain(K.cellText([0x84, 1, 0xF, 6])), { note: M.noteName(0x84), instr: '01', cmd: 'F', data: '06' });
+  assert.deepEqual(K.writeNote([0xBD, 0, 3, 4], 0x84, 7), [0x84, 7, 3, 4], 'a real note takes the current instrument');
+  assert.deepEqual(K.writeNote([0x84, 7, 0, 0], 0xBE, 2), [0xBE, 7, 0, 0], 'key off keeps the instrument');
+  assert.deepEqual(K.writeHex([0x84, 0, 0, 0], 'instr', 0, 3), [0x84, 0x30, 0, 0]);
+  assert.deepEqual(K.writeHex([0x84, 0x30, 0, 0], 'instr', 1, 15), [0x84, 0x3F, 0, 0]);
+  assert.equal(K.writeHex([0x84, 0x3F, 0, 0], 'instr', 0, 4), null, 'instrument 4F does not exist');
+  assert.deepEqual(K.writeHex([0x84, 1, 0, 0x12], 'data', 1, 0xA), [0x84, 1, 0, 0x1A]);
+  assert.deepEqual(K.writeHex([0x84, 1, 0, 0], 'cmd', 0, 0xF), [0x84, 1, 0xF, 0]);
+  assert.deepEqual(K.clearField([0x84, 1, 0xF, 6], 'note'), [0xBD, 0, 0xF, 6]);
+  assert.deepEqual(K.clearField([0x84, 1, 0xF, 6], 'data'), [0x84, 1, 0, 0]);
+  assert.equal(K.transposeNote(0xBC, 1), 0xBC, 'G#7 cannot go higher');
+  assert.equal(K.transposeNote(0xBE, 1), 0xBE, 'key off is not transposed');
+  assert.deepEqual(plain(K.stepCursor('data', 1, 0, 1)), { field: 'note', digit: 0, voice: 1 });
+  assert.deepEqual(plain(K.stepCursor('note', 0, 0, -1)), { field: 'note', digit: 0, voice: 0 });
+  // Order lists.
+  for (const [b, label] of [[0x0A, '0A'], [0xD0, 'R1'], [0xDF, 'R0'], [0xF0, '+0'], [0xF2, '+2'], [0xEF, '-1'], [0xE0, '-10']]) {
+    assert.equal(K.orderLabel(b), label, 'label of ' + b);
+    assert.equal(K.parseOrderValue(label), b, 'parse of ' + label);
+  }
+  assert.equal(K.parseOrderValue('ff'), -1);
+  assert.equal(K.parseOrderValue('zz'), -1);
+  assert.equal(K.bumpOrder(0xCF, 1), 0xCF);
+  assert.equal(K.bumpOrder(0xDF, 1), 0xDF);
+  assert.equal(K.bumpOrder(0xE0, -1), 0xE0);
+  const ins = K.insertEntry(Uint8Array.from([1, 2, 3]), 1, 1, 9);
+  assert.deepEqual([...ins.list], [1, 9, 2, 3]);
+  assert.equal(ins.restart, 2, 'restart keeps pointing at its entry');
+  assert.equal(K.insertEntry(new Uint8Array(254), 0, 0, 1), null, 'order lists hold 254 entries');
+  const del = K.deleteEntry(Uint8Array.from([1, 9, 2, 3]), 3, 1);
+  assert.deepEqual([...del.list], [1, 2, 3]);
+  assert.equal(del.restart, 2);
+  assert.equal(K.deleteEntry(Uint8Array.from([5]), 0, 0), null, 'the last entry stays');
+  // Deviation (plan 2a model grammar): helpers never build a list the model rejects.
+  assert.equal(K.orderValid(Uint8Array.from([0xF2, 0xD3, 7, 0xE5, 8])), true);
+  assert.equal(K.orderValid(Uint8Array.from([7, 0xF2])), false, 'a list must not end on a bare prefix');
+  assert.equal(K.orderValid(Uint8Array.from([0xF2, 0xE5, 7])), false, 'two transposes in a row');
+  assert.equal(K.insertEntry(Uint8Array.from([0xF1, 3]), 0, 1, 0xF2), null, 'a second transpose before the pattern is invalid');
+  assert.equal(K.insertEntry(Uint8Array.from([3, 4]), 0, 2, 0xF2), null, 'a trailing bare prefix is invalid');
+  assert.deepEqual([...K.insertEntry(Uint8Array.from([3, 4]), 1, 1, 0xF2).list], [3, 0xF2, 4]);
+  assert.equal(K.deleteEntry(Uint8Array.from([3, 0xF2, 4]), 0, 2), null, 'deleting the pattern behind a prefix is invalid');
+  assert.deepEqual([...K.deleteEntry(Uint8Array.from([3, 0xF2, 4]), 0, 1).list], [3, 4]);
+  assert.equal(K.setEntry(Uint8Array.from([3, 4]), 1, 0xF2), null, 'a bare prefix at the end is invalid');
+  assert.deepEqual([...K.setEntry(Uint8Array.from([3, 4]), 1, 9)], [3, 9]);
+  // Keys.
+  const ka = (code, key, mods, field) => plain(K.keyAction(code, key, mods || {}, { field: field || 'note' }));
+  assert.deepEqual(ka('KeyZ', 'z'), { type: 'note', key: 'KeyZ' });
+  assert.deepEqual(ka('Enter', 'Enter'), { type: 'special', note: 0xBE });
+  assert.deepEqual(ka('Enter', 'Enter', { shift: true }), { type: 'special', note: 0xBF });
+  assert.deepEqual(ka('KeyA', 'a', {}, 'instr'), { type: 'hex', value: 10 });
+  assert.deepEqual(ka('KeyZ', 'z', { ctrl: true }), { type: 'undo' });
+  assert.equal(K.keyAction('Digit8', '8', { alt: true }, { field: 'note' }), null, 'Alt+digit belongs to Synth Studio');
+  assert.deepEqual(ka('End', 'End'), { type: 'row', row: -1, select: false });
+  // Blocks on an empty song.
+  const s = M.emptySong();
+  s.patterns[0].set([0x84, 1, 0, 0], 0);
+  s.patterns[1].set([0x90, 2, 0, 0], 0);
+  const clip = K.copyBlock(s, [0, 1, 2], { row0: 0, voice0: 0, row1: 0, voice1: 1 });
+  assert.deepEqual(plain(clip), { rows: 1, cols: 2, cells: [[0x84, 1, 0, 0], [0x90, 2, 0, 0]] });
+  assert.deepEqual(plain(K.pasteCells(s, clip, [0, 1, 2], 4, 1)), [
+    { pattern: 1, row: 4, note: 0x84, instr: 1, cmd: 0, data: 0 }, { pattern: 2, row: 4, note: 0x90, instr: 2, cmd: 0, data: 0 }]);
+  assert.deepEqual(plain(K.transposeCells(s, [0, 1, 2], { row0: 0, voice0: 0, row1: 0, voice1: 2 }, 12)), [
+    { pattern: 0, row: 0, note: 0x90 }, { pattern: 1, row: 0, note: 0x9C }]);
+  assert.equal(K.errorKey({ code: 'no_free_command' }), 'sd_err_no_free_command');
+  assert.equal(K.errorKey(new Error('x')), 'sd_err_edit');
+}
+
+async function p2bWiring() {
+  const h = await p2bHelpers();
+  p2bKeys(h);
+}
+
 async function main() {
     await p1Engines();
     await p2aRuntime();
+    await p2bWiring();
     if (p2aSkipped) console.log('synth-studio-sid: ' + p2aSkipped + ' section(s) skipped');
     console.log('synth-studio-sid: all checks passed');
 }
