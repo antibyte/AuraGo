@@ -6762,6 +6762,125 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "glossary",
+          "label": "Appendix F",
+          "title": "Glossary",
+          "summary": "The terms of the handbook, each with a short definition and the place that explains it.",
+          "file": "chapters/glossary.html",
+          "sections": [
+            {
+              "id": "glossary--a",
+              "title": "A",
+              "level": 2
+            },
+            {
+              "id": "glossary--b",
+              "title": "B",
+              "level": 2
+            },
+            {
+              "id": "glossary--c",
+              "title": "C",
+              "level": 2
+            },
+            {
+              "id": "glossary--d",
+              "title": "D",
+              "level": 2
+            },
+            {
+              "id": "glossary--e",
+              "title": "E",
+              "level": 2
+            },
+            {
+              "id": "glossary--f",
+              "title": "F",
+              "level": 2
+            },
+            {
+              "id": "glossary--g",
+              "title": "G",
+              "level": 2
+            },
+            {
+              "id": "glossary--h",
+              "title": "H",
+              "level": 2
+            },
+            {
+              "id": "glossary--i",
+              "title": "I",
+              "level": 2
+            },
+            {
+              "id": "glossary--k",
+              "title": "K",
+              "level": 2
+            },
+            {
+              "id": "glossary--l",
+              "title": "L",
+              "level": 2
+            },
+            {
+              "id": "glossary--m",
+              "title": "M",
+              "level": 2
+            },
+            {
+              "id": "glossary--n",
+              "title": "N",
+              "level": 2
+            },
+            {
+              "id": "glossary--o",
+              "title": "O",
+              "level": 2
+            },
+            {
+              "id": "glossary--p",
+              "title": "P",
+              "level": 2
+            },
+            {
+              "id": "glossary--r",
+              "title": "R",
+              "level": 2
+            },
+            {
+              "id": "glossary--s",
+              "title": "S",
+              "level": 2
+            },
+            {
+              "id": "glossary--t",
+              "title": "T",
+              "level": 2
+            },
+            {
+              "id": "glossary--u",
+              "title": "U",
+              "level": 2
+            },
+            {
+              "id": "glossary--v",
+              "title": "V",
+              "level": 2
+            },
+            {
+              "id": "glossary--w",
+              "title": "W",
+              "level": 2
+            },
+            {
+              "id": "glossary--z",
+              "title": "Z",
+              "level": 2
+            }
+          ]
         }
       ]
     }

@@ -10304,6 +10304,190 @@
       "title": "Not supported in this version",
       "text": "These features are read by the checker and reported with WB4001. The program stops at the compile error and does not run. Remove the feature or write its replacement from the list. Feature Diagnostic Use instead GoSub and Return to a line WB4001, GoSub A Sub or a Function On ... GoTo and On ... GoS…",
       "words": "statement select case an if block resume try catch type suffix declared name such as dim total of except $ string builtin variable s assigning whole array another assignment for loop that copies elements initial value fixed size initializer assign after $dialect qb dialect metacommand addressof handles event raiseevent withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access section errors describes other"
+    },
+    {
+      "id": "glossary",
+      "chapter": "glossary",
+      "kind": "chapter",
+      "title": "Glossary",
+      "text": "The terms of the handbook, each with a short definition and the place that explains it.",
+      "words": ""
+    },
+    {
+      "id": "glossary--a",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "A",
+      "text": "Access level. The setting of a class member that says where code may use it. The handbook describes the three levels in its chapter on classes. See classes. Accumulator. A variable that collects a result pass by pass, such as a running total. See loops. Alpha. The transparency of later drawing, whe…",
+      "words": "0 is fully transparent and 1 opaque commands setalpha argument value caller passes to procedure for one parameters an can be literal or expression procedures call arithmetic operators symbols calculate with numbers plus sign minus variables array numbered row values type each element number you write parentheses after name index arrays dim redim assignment statement stores equals does not compare two decisions let auto property like field so needs no get set"
+    },
+    {
+      "id": "glossary--b",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "B",
+      "text": "Banker's rounding. The rule that rounds a number lying exactly halfway between two whole numbers to the even one. It keeps the totals of many rounded values from drifting up or down. See math, CInt and CLng. Base class. The class that another class inherits from. See inheritance and Inherits. Body.…",
+      "words": "statements for next which run once in each pass loop loops boolean type whose are true false conditions tests give result types branch parts an if statement runs program continues after end decisions build profile setting chooses how is built profiles debug ide release choice changes not what prints performance"
+    },
+    {
+      "id": "glossary--c",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "C",
+      "text": "Callback. A function value that a procedure receives as a parameter and calls, so that the caller decides what happens. See lambdas. Callback slot. A field of a Sub type in a class. It holds a callback that the class calls when one is set, and the class does nothing while the field is Nothing. See…",
+      "words": "callout box beside text gives short note handbook has four kinds tip warning qbasic welcome camera part graphics maps point world to pixel screen lets be larger than captured variable local or lambda uses lives on for long refers its share cast conversion an object from base derived wasbas offers three casts ctype directcast trycast inheritance character code unit utf 16 encoding most characters take outside first 65 536 codes takes two strings asc chr plan objects describes fields each methods work them classes closure which was written keeps alive counts size string counted units types collection group values operations ships several collections prelude such list map queue stack comment explains program reader starts with apostrophe ide comparison sort items returns integer tells their order compile error compiler finds before form wb followed by digits wb1010 errors condition test true false branch runs you write comparisons combine conditions not decisions if constant named declared const cannot changed variables constructor new once every after exists counter numeric loop current loops cross reference name can look up link"
+    },
+    {
+      "id": "glossary--d",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "D",
+      "text": "Default property. A parameterized property that a class names as its default property. See classes and Property. Default value. The value that a new variable starts with. The default depends on the type of the variable. See variables and types. Derived class. A class that inherits from a base class…",
+      "words": "states only what it adds or changes inheritance diagnostic message checker about problem in program has severity code compile errors dialect version language own details wasbas is basic welcome dimension word gives statement dim name creates short for"
+    },
+    {
+      "id": "glossary--e",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "E",
+      "text": "Endless loop. A loop whose condition never changes, so the loop never ends. See loops, Do and While. Entry file. The file that starts a project, named in the project's settings file. See ide and modules. Entry module. The module whose statements run when the program starts. It is usually called mai…",
+      "words": "main bas enumeration set of values declared with enum such as low medium high can then write name instead bare number enums operators event something happens at one moment key press held state an input devices keyhit example short title box around code prints anything followed by output block welcome exception error object raises on purpose throw or runtime catches try errors exceptions expression combination variables wasbas works out to value"
+    },
+    {
+      "id": "glossary--f",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "F",
+      "text": "Field. A named part of a user-defined type or of a class, which holds data. See user-types, classes and Type. Fixed step. An update that runs at a fixed rate, so that a game plays at the same speed on every display. See complete-game and FixedStep. Frame. One pass of the game loop. In each frame th…",
+      "words": "program clears screen draws picture for moment moving pictures flip fuel check counter compiled code updates entry into recursive procedure when out stops with limit error performance function value it says how many parameters takes what returns is written as t1 t2 r sub lambdas"
+    },
+    {
+      "id": "glossary--g",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "G",
+      "text": "Game loop. The loop that runs one frame after another, and that keeps a game going. See moving-pictures. Generic. A class or procedure that states a job once and leaves the type open. The compiler gives the open type a real type when the code uses it. See generics. Graphics screen. The picture on w…",
+      "words": "which program draws whose size you choose with"
+    },
+    {
+      "id": "glossary--h",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "H",
+      "text": "Handle. An Integer that CreateImage and LoadImage return to name an image. See images. Hash. The computation of a number from a key, which a Map or a Set uses to find the place where the key is stored. See collections. Headers only. The form of the members of an interface. A member has a name and i…",
+      "words": "its parameters type but no code interfaces held function tells you whether button down right now such as keydown it returns true for every frame while stays input devices hit been pressed since last asked keyhit once each press"
+    },
+    {
+      "id": "glossary--i",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "I",
+      "text": "IDE. The window in which you write, check, run and save WasBas programs. IDE stands for integrated development environment. See ide. Image. A rectangle of pixels that lives in memory. You draw it on the graphics screen with DrawImage. See images. Implements. The promise that a class makes when it i…",
+      "words": "an interface to have every member interfaces inheritance way one takes over fields methods properties another inherits instance object make from classes new list members such as without any code says what can do item syntax box placeholder entry value data statement three dots after mean more items may follow welcome"
+    },
+    {
+      "id": "glossary--k",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "K",
+      "text": "Key code. An Integer that names one key. WasBas has one constant for each key on its key table, such as KEY_LEFT. See input-devices. Keyword. A word that WasBas gives a fixed meaning, such as Dim or Print. In a syntax box, the word keyword is a placeholder for such a word. See welcome.",
+      "words": ""
+    },
+    {
+      "id": "glossary--l",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "L",
+      "text": "Lambda. A function that has no name and is written where it is needed. A lambda is a value, so you can store it, pass it and return it. See lambdas. Literal. A value that you write directly in the program, such as 5 or a text in quotation marks. Its type comes from its form. See types. Loop. A grou…",
+      "words": "group of statements repeats wasbas loops for do while"
+    },
+    {
+      "id": "glossary--m",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "M",
+      "text": "Method. A procedure that belongs to a class and works on the data of its objects. See classes. Module. One file of a program. A program can be spread over several modules. See modules and Import. MustInherit. The marker of an abstract class. You cannot create an object from it, and each class that…",
+      "words": "inherits must supply members marked mustoverride inheritance"
+    },
+    {
+      "id": "glossary--n",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "N",
+      "text": "Names kept. The property of a compiled module that carries the names of procedures and variables, so that the debugger can show them. See performance. Nested loop. A loop inside the body of another loop. See loops. Number. In a DATA statement, a number literal with an optional plus or minus sign in…",
+      "words": "front"
+    },
+    {
+      "id": "glossary--o",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "O",
+      "text": "Off-by-one error. A mistake in which a loop runs one pass too many or one pass too few. See loops. Operator. A symbol that combines values, such as the plus sign. A class or a user-defined type can also get its own operators, which are procedures. See variables, operators and enums-operators. Outpu…",
+      "words": "output block box below an example shows exactly what program prints character for welcome override replacement of method base derived is marked overridable overrides inheritance"
+    },
+    {
+      "id": "glossary--p",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "P",
+      "text": "Pad. A gamepad. WasBas can read up to four pads, which are numbered 1 to 4, and each pad has buttons and sticks. See input-devices and JoyCount. Pass. One run through the body of a loop. See loops. Pixel. One of the small dots that a picture is made of. WasBas lets you set each pixel with SetPixel.…",
+      "words": "drawing precedence fixed order in operators an expression worked out variables prelude modules language provides without any file your own collections preview example opens only workspace runs but its changes cannot be saved ide print zone column block 14 columns wide comma between two items moves second item next first program procedure named statements call from several places sub does job returns nothing function gives back value procedures list computer carries welcome project folder files keeps every called prompt text quotation marks shows before it waits for answer optional property member looks like field outside code when or written full get accessor classes"
+    },
+    {
+      "id": "glossary--r",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "R",
+      "text": "Reference. The value that a variable of a class type holds. It refers to an object and is not the object itself, and a variable with no New refers to Nothing. See classes. Runner. The pane of the IDE that shows the text screen and the graphics screen of a running program. See ide. Runtime error. An…",
+      "words": "happens while runs stops at line where errors"
+    },
+    {
+      "id": "glossary--s",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "S",
+      "text": "Seed. The number that starts a random sequence. The same seed always gives the same sequence. See math and Randomize. Sentinel. A special value that means no more data, and that a loop reads to stop. See loops. Single-file project. A .bas file that is outside a WasBas project folder and opens on it…",
+      "words": "its own ide sound effect keeps in assets you load with loadsound play playsound sprite sheet an image whose cells are numbered from 0 drawsprite draws one of screen images stable sort order items compare as equal list collections state condition device at moment ask such key held down input devices statement instruction program most statements start word tells computer what do first string piece text prints exactly wrote strings surrogate pair two code units together make character 65 536 codes syntax box shows form not never run welcome"
+    },
+    {
+      "id": "glossary--t",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "T",
+      "text": "Target. The place where a lambda gets its types from, such as a variable declaration with a function type. See lambdas. Text screen. The screen on which the program prints text. It has 25 rows and 80 columns. See ide and Print. Tone. A sound that the program makes itself with Beep or Sound, at a gi…",
+      "words": "given pitch for time touch one finger touchcount returns number of fingers input devices kind value may hold amount memory needs variables parameter name generic class procedure writes after in form generics"
+    },
+    {
+      "id": "glossary--u",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "U",
+      "text": "User-defined type. A type that groups several fields under one name. You declare it with Type and End Type. See user-types.",
+      "words": ""
+    },
+    {
+      "id": "glossary--v",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "V",
+      "text": "Variable. A place in memory that a program can keep a value in and find again. A variable has a name, a type and a current value. See variables and Dim. Virtual clock. The clock of the program's time. It starts at 0, moves only when the program calls Sleep or Flip, and gives the same numbers on eve…",
+      "words": "every run"
+    },
+    {
+      "id": "glossary--w",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "W",
+      "text": "WebAssembly. The compact code format into which WasBas turns your program. See welcome. World. The coordinate space of a game. Each coordinate is a point of the world, and the camera maps it to a pixel. See camera.",
+      "words": ""
+    },
+    {
+      "id": "glossary--z",
+      "chapter": "glossary",
+      "kind": "section",
+      "title": "Z",
+      "text": "Zoom. The scale of the camera. 1 is normal, 2 makes everything twice as large, and 0.5 halves it. See camera and Camera.",
+      "words": ""
     }
   ]
 }

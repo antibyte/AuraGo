@@ -11460,6 +11460,98 @@
     "differences--not-supported-in-this-version": {
       "chapter": "differences",
       "title": "Not supported in this version"
+    },
+    "glossary": {
+      "chapter": "glossary",
+      "title": "Glossary"
+    },
+    "glossary--a": {
+      "chapter": "glossary",
+      "title": "A"
+    },
+    "glossary--b": {
+      "chapter": "glossary",
+      "title": "B"
+    },
+    "glossary--c": {
+      "chapter": "glossary",
+      "title": "C"
+    },
+    "glossary--d": {
+      "chapter": "glossary",
+      "title": "D"
+    },
+    "glossary--e": {
+      "chapter": "glossary",
+      "title": "E"
+    },
+    "glossary--f": {
+      "chapter": "glossary",
+      "title": "F"
+    },
+    "glossary--g": {
+      "chapter": "glossary",
+      "title": "G"
+    },
+    "glossary--h": {
+      "chapter": "glossary",
+      "title": "H"
+    },
+    "glossary--i": {
+      "chapter": "glossary",
+      "title": "I"
+    },
+    "glossary--k": {
+      "chapter": "glossary",
+      "title": "K"
+    },
+    "glossary--l": {
+      "chapter": "glossary",
+      "title": "L"
+    },
+    "glossary--m": {
+      "chapter": "glossary",
+      "title": "M"
+    },
+    "glossary--n": {
+      "chapter": "glossary",
+      "title": "N"
+    },
+    "glossary--o": {
+      "chapter": "glossary",
+      "title": "O"
+    },
+    "glossary--p": {
+      "chapter": "glossary",
+      "title": "P"
+    },
+    "glossary--r": {
+      "chapter": "glossary",
+      "title": "R"
+    },
+    "glossary--s": {
+      "chapter": "glossary",
+      "title": "S"
+    },
+    "glossary--t": {
+      "chapter": "glossary",
+      "title": "T"
+    },
+    "glossary--u": {
+      "chapter": "glossary",
+      "title": "U"
+    },
+    "glossary--v": {
+      "chapter": "glossary",
+      "title": "V"
+    },
+    "glossary--w": {
+      "chapter": "glossary",
+      "title": "W"
+    },
+    "glossary--z": {
+      "chapter": "glossary",
+      "title": "Z"
     }
   },
   "names": {
