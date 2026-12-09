@@ -8034,6 +8034,78 @@
       "words": "with red green and blue parts 255 0 draws for shape line rect draw call describes coordinate system flip"
     },
     {
+      "id": "reference-q",
+      "chapter": "reference-q",
+      "kind": "chapter",
+      "title": "Queue to QUOTE",
+      "text": "The Queue class with its members, and the QUOTE constant.",
+      "words": ""
+    },
+    {
+      "id": "cls-queue",
+      "chapter": "reference-q",
+      "kind": "cls",
+      "title": "Queue",
+      "text": "Type A Queue(Of T) is a first-in, first-out list of values of type T. It is a prelude class, so it needs no import. Items are added at the back with Queue.Enqueue and taken from the front with Queue.Dequeue. Queue.Peek reads the front item without taking it out. The chapter collections compares que…",
+      "words": "queues other collection classes generics explains parameter grows as its storage ring buffer that roughly doubles when full count number clear removes all them or on an empty raises runtime error 5 illegal function call check may be has default for each over compile wb2129 to visit take loop tests stack map new"
+    },
+    {
+      "id": "cls-queue-new",
+      "chapter": "reference-q",
+      "kind": "cls",
+      "title": "Queue.New",
+      "text": "Creates an empty queue. The constructor takes no arguments. None. The type T is given in the Of list of the declaration, as in New Queue(Of Integer). None. A new queue has no items, so Count is 0. Use Dim name As New Queue(Of T), which creates the queue at the declaration. A variable that is only d…",
+      "words": "declared holds nothing until it clear classes"
+    },
+    {
+      "id": "cls-queue-clear",
+      "chapter": "reference-q",
+      "kind": "cls",
+      "title": "Queue.Clear",
+      "text": "Removes every item from the queue. None. None. After Clear, Count is 0, and a Dequeue or a Peek raises runtime error 5 until an item is added again. The queue can be used again at once: Enqueue adds to the empty queue as usual. Queue · Queue.Count · Queue.Dequeue",
+      "words": ""
+    },
+    {
+      "id": "cls-queue-count",
+      "chapter": "reference-q",
+      "kind": "cls",
+      "title": "Queue.Count",
+      "text": "A read-only Integer property with the number of items in the queue. None. Count is a property, so write it without parentheses. None. Count goes up by one for each Enqueue, and down by one for each Dequeue. Count is 0 for an empty queue, so If q.Count > 0 Then guards a Dequeue. Queue · Queue.Clear…",
+      "words": "map"
+    },
+    {
+      "id": "cls-queue-dequeue",
+      "chapter": "reference-q",
+      "kind": "cls",
+      "title": "Queue.Dequeue",
+      "text": "Removes the front item of the queue and returns it. None. A value of type T: the item that was added first among the items still in the queue. Runtime error 5 (Illegal function call) when the queue is empty. Dequeue changes the queue: the item is gone, and the next item becomes the front. Queue · Q…",
+      "words": "enqueue peek errors"
+    },
+    {
+      "id": "cls-queue-enqueue",
+      "chapter": "reference-q",
+      "kind": "cls",
+      "title": "Queue.Enqueue",
+      "text": "Adds item at the back of the queue. item — the value to add, of type T. None. Enqueue is a Sub, so it has no result to use. An item may be added more than once. Each addition is a separate item. Queue · Queue.Dequeue · Queue.Peek",
+      "words": ""
+    },
+    {
+      "id": "cls-queue-peek",
+      "chapter": "reference-q",
+      "kind": "cls",
+      "title": "Queue.Peek",
+      "text": "Returns the front item of the queue without removing it. None. A value of type T: the item that the next Dequeue would return. Runtime error 5 (Illegal function call) when the queue is empty. Peek does not change the queue, so Count is the same before and after. Use Peek to look at the next item be…",
+      "words": "deciding whether take out errors"
+    },
+    {
+      "id": "ref-quote",
+      "chapter": "reference-q",
+      "kind": "ref",
+      "title": "QUOTE",
+      "text": "Constant A String constant that holds one double quote character (\"). It lets a program put a quote into a string without doubling it. QUOTE is a constant, so it cannot be assigned to. Inside a string literal, a double quote is written as two double quotes, as in \"say \"\"hi\"\"\". QUOTE is the easier f…",
+      "words": "form when joined with its length 1 len and code 34 other built text constants are lf for line feed tab horizontal strings lists them asc chr print"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

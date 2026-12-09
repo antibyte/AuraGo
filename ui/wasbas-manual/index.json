@@ -7061,6 +7061,194 @@
       "chapter": "reference-p",
       "title": "See also"
     },
+    "reference-q": {
+      "chapter": "reference-q",
+      "title": "Queue to QUOTE"
+    },
+    "cls-queue": {
+      "chapter": "reference-q",
+      "title": "Queue"
+    },
+    "cls-queue--remarks": {
+      "chapter": "reference-q",
+      "title": "Remarks"
+    },
+    "cls-queue--example": {
+      "chapter": "reference-q",
+      "title": "Example"
+    },
+    "cls-queue--see-also": {
+      "chapter": "reference-q",
+      "title": "See also"
+    },
+    "cls-queue-new": {
+      "chapter": "reference-q",
+      "title": "Queue.New"
+    },
+    "cls-queue-new--parameters": {
+      "chapter": "reference-q",
+      "title": "Parameters"
+    },
+    "cls-queue-new--errors": {
+      "chapter": "reference-q",
+      "title": "Errors"
+    },
+    "cls-queue-new--remarks": {
+      "chapter": "reference-q",
+      "title": "Remarks"
+    },
+    "cls-queue-new--example": {
+      "chapter": "reference-q",
+      "title": "Example"
+    },
+    "cls-queue-new--see-also": {
+      "chapter": "reference-q",
+      "title": "See also"
+    },
+    "cls-queue-clear": {
+      "chapter": "reference-q",
+      "title": "Queue.Clear"
+    },
+    "cls-queue-clear--parameters": {
+      "chapter": "reference-q",
+      "title": "Parameters"
+    },
+    "cls-queue-clear--errors": {
+      "chapter": "reference-q",
+      "title": "Errors"
+    },
+    "cls-queue-clear--remarks": {
+      "chapter": "reference-q",
+      "title": "Remarks"
+    },
+    "cls-queue-clear--example": {
+      "chapter": "reference-q",
+      "title": "Example"
+    },
+    "cls-queue-clear--see-also": {
+      "chapter": "reference-q",
+      "title": "See also"
+    },
+    "cls-queue-count": {
+      "chapter": "reference-q",
+      "title": "Queue.Count"
+    },
+    "cls-queue-count--parameters": {
+      "chapter": "reference-q",
+      "title": "Parameters"
+    },
+    "cls-queue-count--errors": {
+      "chapter": "reference-q",
+      "title": "Errors"
+    },
+    "cls-queue-count--remarks": {
+      "chapter": "reference-q",
+      "title": "Remarks"
+    },
+    "cls-queue-count--example": {
+      "chapter": "reference-q",
+      "title": "Example"
+    },
+    "cls-queue-count--see-also": {
+      "chapter": "reference-q",
+      "title": "See also"
+    },
+    "cls-queue-dequeue": {
+      "chapter": "reference-q",
+      "title": "Queue.Dequeue"
+    },
+    "cls-queue-dequeue--parameters": {
+      "chapter": "reference-q",
+      "title": "Parameters"
+    },
+    "cls-queue-dequeue--returns": {
+      "chapter": "reference-q",
+      "title": "Returns"
+    },
+    "cls-queue-dequeue--errors": {
+      "chapter": "reference-q",
+      "title": "Errors"
+    },
+    "cls-queue-dequeue--remarks": {
+      "chapter": "reference-q",
+      "title": "Remarks"
+    },
+    "cls-queue-dequeue--example": {
+      "chapter": "reference-q",
+      "title": "Example"
+    },
+    "cls-queue-dequeue--see-also": {
+      "chapter": "reference-q",
+      "title": "See also"
+    },
+    "cls-queue-enqueue": {
+      "chapter": "reference-q",
+      "title": "Queue.Enqueue"
+    },
+    "cls-queue-enqueue--parameters": {
+      "chapter": "reference-q",
+      "title": "Parameters"
+    },
+    "cls-queue-enqueue--errors": {
+      "chapter": "reference-q",
+      "title": "Errors"
+    },
+    "cls-queue-enqueue--remarks": {
+      "chapter": "reference-q",
+      "title": "Remarks"
+    },
+    "cls-queue-enqueue--example": {
+      "chapter": "reference-q",
+      "title": "Example"
+    },
+    "cls-queue-enqueue--see-also": {
+      "chapter": "reference-q",
+      "title": "See also"
+    },
+    "cls-queue-peek": {
+      "chapter": "reference-q",
+      "title": "Queue.Peek"
+    },
+    "cls-queue-peek--parameters": {
+      "chapter": "reference-q",
+      "title": "Parameters"
+    },
+    "cls-queue-peek--returns": {
+      "chapter": "reference-q",
+      "title": "Returns"
+    },
+    "cls-queue-peek--errors": {
+      "chapter": "reference-q",
+      "title": "Errors"
+    },
+    "cls-queue-peek--remarks": {
+      "chapter": "reference-q",
+      "title": "Remarks"
+    },
+    "cls-queue-peek--example": {
+      "chapter": "reference-q",
+      "title": "Example"
+    },
+    "cls-queue-peek--see-also": {
+      "chapter": "reference-q",
+      "title": "See also"
+    },
+    "ref-quote": {
+      "chapter": "reference-q",
+      "title": "QUOTE"
+    },
+    "ref-quote--remarks": {
+      "chapter": "reference-q",
+      "title": "Remarks"
+    },
+    "ref-quote--example": {
+      "chapter": "reference-q",
+      "title": "Example"
+    },
+    "ref-quote--see-also": {
+      "chapter": "reference-q",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -7261,6 +7449,14 @@
     "print": "ref-print",
     "property": "ref-property",
     "pset": "ref-pset",
+    "queue": "cls-queue",
+    "queue.clear": "cls-queue-clear",
+    "queue.count": "cls-queue-count",
+    "queue.dequeue": "cls-queue-dequeue",
+    "queue.enqueue": "cls-queue-enqueue",
+    "queue.new": "cls-queue-new",
+    "queue.peek": "cls-queue-peek",
+    "quote": "ref-quote",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

@@ -5282,6 +5282,55 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-q",
+          "label": "Reference Q",
+          "title": "Queue to QUOTE",
+          "summary": "The Queue class with its members, and the QUOTE constant.",
+          "file": "chapters/reference-q.html",
+          "sections": [
+            {
+              "id": "cls-queue",
+              "title": "Queue",
+              "level": 2
+            },
+            {
+              "id": "cls-queue-new",
+              "title": "Queue.New",
+              "level": 3
+            },
+            {
+              "id": "cls-queue-clear",
+              "title": "Queue.Clear",
+              "level": 3
+            },
+            {
+              "id": "cls-queue-count",
+              "title": "Queue.Count",
+              "level": 3
+            },
+            {
+              "id": "cls-queue-dequeue",
+              "title": "Queue.Dequeue",
+              "level": 3
+            },
+            {
+              "id": "cls-queue-enqueue",
+              "title": "Queue.Enqueue",
+              "level": 3
+            },
+            {
+              "id": "cls-queue-peek",
+              "title": "Queue.Peek",
+              "level": 3
+            },
+            {
+              "id": "ref-quote",
+              "title": "QUOTE",
+              "level": 2
+            }
+          ]
         }
       ]
     },

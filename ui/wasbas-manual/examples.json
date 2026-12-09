@@ -20030,6 +20030,226 @@
       "image": ""
     },
     {
+      "id": "reference-q-1",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 34,
+      "title": "Example Q.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Items come out in the order they went in\nDim jobs As New Queue(Of String)\njobs.Enqueue(\"print\")\njobs.Enqueue(\"scan\")\njobs.Enqueue(\"mail\")\nPrint \"waiting: \" & jobs.Count\nPrint \"next: \" & jobs.Peek()\nPrint \"took: \" & jobs.Dequeue()\nPrint \"took: \" & jobs.Dequeue()\nPrint \"waiting: \" & jobs.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "waiting: 3\nnext: print\ntook: print\ntook: scan\nwaiting: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-q-2",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 77,
+      "title": "Example Q.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A new queue is empty\nDim work As New Queue(Of Integer)\nPrint \"items at the start: \" & work.Count\nwork.Enqueue(9)\nPrint \"items after one add: \" & work.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "items at the start: 0\nitems after one add: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-q-3",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 111,
+      "title": "Example Q.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Clear removes the items, and the queue keeps working\nDim tasks As New Queue(Of String)\ntasks.Enqueue(\"a\")\ntasks.Enqueue(\"b\")\ntasks.Clear()\nPrint \"items: \" & tasks.Count\ntasks.Enqueue(\"c\")\nPrint \"first: \" & tasks.Dequeue()\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "items: 0\nfirst: c\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-q-4",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 148,
+      "title": "Example Q.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count goes up with Enqueue and down with Dequeue\nDim steps As New Queue(Of Integer)\nsteps.Enqueue(1)\nsteps.Enqueue(2)\nPrint \"count: \" & steps.Count\nPrint \"took: \" & steps.Dequeue()\nPrint \"count: \" & steps.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "count: 2\ntook: 1\ncount: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-q-5",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 187,
+      "title": "Example Q.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Dequeue returns the oldest item; an empty queue is an error\nDim letters As New Queue(Of String)\nletters.Enqueue(\"x\")\nletters.Enqueue(\"y\")\nPrint letters.Dequeue()\nPrint letters.Dequeue()\nPrint \"left: \" & letters.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x\ny\nleft: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-q-6",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 202,
+      "title": "Example Q.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Taking from an empty queue is runtime error 5\nDim none As New Queue(Of Integer)\nPrint none.Dequeue()\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-q-7",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 230,
+      "title": "Example Q.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Enqueue adds at the back, so the front item is still the first one added\nDim jobs As New Queue(Of String)\njobs.Enqueue(\"first\")\njobs.Enqueue(\"second\")\nPrint \"front: \" & jobs.Peek()\nPrint \"count: \" & jobs.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "front: first\ncount: 2\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-q-8",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 268,
+      "title": "Example Q.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Peek reads the front item; the count does not change\nDim ids As New Queue(Of Integer)\nids.Enqueue(42)\nPrint \"peek: \" & ids.Peek()\nPrint \"peek again: \" & ids.Peek()\nPrint \"count: \" & ids.Count\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "peek: 42\npeek again: 42\ncount: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-q-9",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 282,
+      "title": "Example Q.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Peek on an empty queue is runtime error 5\nDim none As New Queue(Of Integer)\nPrint none.Peek()\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-q-10",
+      "chapter": "reference-q",
+      "source": "en/ref/q.md",
+      "line": 310,
+      "title": "Example Q.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' QUOTE joins a quote character into a string\nPrint QUOTE & \"q\" & QUOTE\nPrint \"[\" & Len(QUOTE) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "\"q\"\n[1]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",
