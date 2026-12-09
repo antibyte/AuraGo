@@ -1107,7 +1107,47 @@ The after-batch checks of §14 are unchanged.
 
 ## 17. Dry run
 
-(filled in after the dry run)
+**Setup.**
+- Date and base: 2026-12-09, base 98768ff92.
+- Method: all 31 tasks were applied with the plan applier to a scratch worktree (`D:/dev-scratch/wasbas-p4-dry`), batch by batch.
+- The shell steps the applier skips were run as written:
+  - the two locale copy loops (B0, F3);
+  - E1's removal of `sema/pending_test.go`;
+  - the `-update` goldens: parse `p4a_class` and `p4a_expr_stmt` (A3, A4), IR `classes` (D3) and `try` (E3), and the Star Garden demo (F2).
+
+**Results at each batch end.** gofmt and `go vet` were clean, and every WasBas package passed.
+- **Batch 1:** `TestWasBasTranslations` passed.
+- **Batch 3:** 241 cases (203 old + 38 from D2–D4); Node stage 1,492 runs, 18 demos.
+- **Batch 4:** 263 cases. The corpus counts are `cls` 28, `fn` 16 and `gen` 16, as F1 expects. The checks of D's self-review held:
+  - `TestModulesCompile`, `TestInclusionScan`, `TestHashKeyType` and `TestPreludeIntrinsicsLowering` passed;
+  - the old programs and the 18 demos, including hanoi with its `stack` array, kept their goldens.
+- **Batch 5:** 282 cases, including 19 `exc_`. `TestUnwindPass` passed.
+- **Batch 6:**
+  - The corpus has 301 cases and `TestCorpusCounts` passed.
+  - `TestChaosAgainstL0` (4 programs), `TestTopics`, `TestTopicExamplesRun` and `TestCoverage` (empty pending set) passed.
+  - Node stage: 1,855 runs, 19 demos.
+  - The ui and agent tests named in F3 passed. Runner unit: 27 checks; editor unit: 23; desktop console: 5.
+  - `TestWasBasAppBrowser` and `TestWasBasGraphicsBrowser` passed.
+- **Star Garden:**
+  - L1 took 2,919,477 steps over 600 frames (limit 30 M).
+  - Every count that F2's review checklist derives (screen, flip, clear, pset, rect, key_hit, key_down, draw_text, millisecs) matches. The bounded counts are inside their bounds: circle 10,059, set_alpha 2,660, tone 19.
+
+**Plan fixes from the dry run:**
+1. B4 and B5: two doc comments with lists in `sema/casts.go` (B4) and `sema/foreach.go` (B5) were not gofmt-clean. The File blocks now hold the gofmt output.
+2. B2: after C3, `sema/members.go` reached 808 lines (Go rule: at most 800). The modifier bits, `allowedMods`, `checkMods` and `allowMods` move into a new file, `sema/modifiers.go` (78 lines), created in B2 and listed in its Files line and commit. `members.go` now ends at 736 lines.
+
+**Second full run.** It used the fixed plans on a fresh copy:
+- every generated golden is byte-identical to the first run;
+- the final suite is green.
+  - `go vet` passed, and so did every WasBas package.
+  - `go test ./ui -run (?i)(wasbas|budget)` passed.
+  - agent, server (both browser tests) and tools passed with `-run (?i)wasbas`.
+  - The Node units passed: editor 23, desktop console 5, runner 27 and runtime 46 checks.
+  - Node stage: 301 cases, 1,855 runs, 19 demos.
+
+**What the dry run does not prove:**
+- the red state before each task, because the applier checks only batch ends;
+- the GitNexus impact steps.
 
 ## 18. Execution
 
