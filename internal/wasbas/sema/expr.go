@@ -142,8 +142,10 @@ func minLiteral(lit *ast.IntLit) (types.Type, types.ConstValue, bool) {
 
 func bitwise(t types.Type) bool { return types.IsInteger(t) || t.Kind() == types.Boolean }
 
+// concatable reports the types that '&' and Print format: numbers, Booleans,
+// strings and enums (shown as their number, section 4.6).
 func concatable(t types.Type) bool {
-	return types.IsNumeric(t) || t.Kind() == types.Boolean || t.Kind() == types.String
+	return types.IsNumeric(t) || t.Kind() == types.Boolean || t.Kind() == types.String || t.Kind() == types.Enum
 }
 
 func intOf(t types.Type) types.Type {
@@ -243,6 +245,9 @@ func binaryTypes(op ast.BinaryOp, l, r types.Type) (opType, result types.Type, o
 			return types.Promote(l, r), types.TBoolean, true
 		}
 		if lk == rk && (lk == types.String || lk == types.Boolean) {
+			return l, types.TBoolean, true
+		}
+		if lk == types.Enum && types.Identical(l, r) {
 			return l, types.TBoolean, true
 		}
 	case ast.BinAnd, ast.BinOr, ast.BinXor, ast.BinEqv, ast.BinImp:

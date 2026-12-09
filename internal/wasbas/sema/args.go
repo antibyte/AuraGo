@@ -426,6 +426,45 @@ func (c *checker) candidates(ms []*types.Member) []candidate {
 	return out
 }
 
+// procCall binds a call of the module procedure sym (P4a-17 to P4a-19). A
+// single procedure called with plain positional arguments keeps the P1
+// userCall path. Overloads, named arguments, a ParamArray and target-typed
+// arguments go through bindCall. Info.Uses of the name ends up at the chosen
+// overload's symbol.
+func (c *checker) procCall(name *ast.Ident, sym *Symbol, args []ast.Expr) *Call {
+	procs := sym.Overloads
+	if len(procs) == 0 {
+		procs = []*Proc{sym.Proc}
+	}
+	if len(procs) == 1 && plainArgs(args) && !hasParamArray(procs[0].Sig) {
+		return c.userCall(name, procs[0], args)
+	}
+	cands := make([]candidate, len(procs))
+	for i, p := range procs {
+		cands[i] = candidate{proc: p, sig: p.Sig}
+	}
+	res := c.bindCall(name, cands, args)
+	if res != nil && res.Proc != nil && res.Proc.Sym != nil {
+		c.info.Uses[name] = res.Proc.Sym
+	}
+	return res
+}
+
+// plainArgs reports positional arguments without array literals or lambdas.
+func plainArgs(args []ast.Expr) bool {
+	for _, x := range args {
+		if _, named := x.(*ast.NamedArg); named || targetTyped(x) {
+			return false
+		}
+	}
+	return true
+}
+
+// hasParamArray reports a signature whose last parameter is a ParamArray.
+func hasParamArray(sig *types.Signature) bool {
+	return sig != nil && len(sig.Params) > 0 && sig.Params[len(sig.Params)-1].ParamArray
+}
+
 // methodCall binds a call of the methods ms (the accessible overloads of one
 // name) at name.
 func (c *checker) methodCall(name *ast.Ident, ms []*types.Member, args []ast.Expr) *Call {

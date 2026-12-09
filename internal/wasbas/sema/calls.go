@@ -196,7 +196,7 @@ func (c *checker) call(node ast.Node, name *ast.Ident, sym *Symbol, args []ast.E
 	var res *Call
 	switch {
 	case sym.Kind == SymProc:
-		res = c.userCall(name, sym.Proc, args)
+		res = c.procCall(name, sym, args)
 	case sym.Kind == SymBuiltin && (sym.Builtin.Kind == builtins.FuncKind || sym.Builtin.Kind == builtins.SubKind):
 		res = c.builtinCall(name, sym.Builtin, args)
 	default:
@@ -384,6 +384,9 @@ const (
 
 // builtinCall resolves a builtin overload and converts the arguments to it.
 func (c *checker) builtinCall(name *ast.Ident, b *builtins.Builtin, args []ast.Expr) *Call {
+	if c.namedBuiltinArgs(name, args) {
+		return nil
+	}
 	argTypes := make([]types.Type, len(args))
 	ok := true
 	for i, x := range args {
@@ -397,6 +400,7 @@ func (c *checker) builtinCall(name *ast.Ident, b *builtins.Builtin, args []ast.E
 	if !ok {
 		return nil
 	}
+	c.enumArgs(b, args, argTypes)
 	o, status := resolveOverload(b, args, argTypes)
 	switch status {
 	case overloadArity:
