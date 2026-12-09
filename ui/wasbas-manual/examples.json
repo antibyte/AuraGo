@@ -1102,6 +1102,424 @@
       "image": ""
     },
     {
+      "id": "input-1",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 33,
+      "title": "Asking for a name",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Input shows the prompt, then waits for the answer\nDim person As String\nInput \"Name\"; person\nPrint \"Hello, \" & person & \".\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "Ada",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Name? Ada\nHello, Ada.\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-2",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 56,
+      "title": "A prompt that ends with a comma",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' With a comma after the prompt, Input prints the prompt and no question mark\nDim age As Integer\nInput \"How old are you: \", age\nPrint \"Next year you will be \" & (age + 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "36",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "How old are you: 36\nNext year you will be 37\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-3",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 73,
+      "title": "Input without a prompt",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without a prompt, Input shows a question mark and waits\nDim weight As Double\nInput weight\nPrint \"Double the weight is \" & weight * 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "2.5",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "? 2.5\nDouble the weight is 5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-4",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 97,
+      "title": "Two numbers on one line",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' One line can hold several answers, separated by commas\nDim width As Integer\nDim height As Integer\nInput \"Width and height\"; width, height\nPrint \"Area: \" & width * height\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "3, 4",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Width and height? 3, 4\nArea: 12\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-5",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 115,
+      "title": "Quoted text keeps its commas",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Quotation marks keep the comma inside the name\nDim name As String\nDim age As Integer\nInput \"Name and age\"; name, age\nPrint name & \" is \" & age\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "\"Smith, John\", 36",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Name and age? \"Smith, John\", 36\nSmith, John is 36\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-6",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 133,
+      "title": "A missing field counts as zero",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The second number is missing from the line, so height becomes 0\nDim width As Integer\nDim height As Integer\nInput \"Width and height\"; width, height\nPrint \"Area: \" & width * height\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "7",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Width and height? 7\nArea: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-7",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 161,
+      "title": "Reading a whole line",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LineInput keeps the whole line, commas and all\nDim answer As String\nLineInput \"Tell me about yourself: \"; answer\nPrint \"You wrote: [\" & answer & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "Ada Lovelace, 1815",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Tell me about yourself: Ada Lovelace, 1815\nYou wrote: [Ada Lovelace, 1815]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-8",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 194,
+      "title": "Converting text with Val",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Val turns the text into a number; the text after the number is ignored\nDim reply As String\nDim count As Integer\nLineInput \"How many: \"; reply\ncount = CInt(Val(reply))\nPrint \"Twice that is \" & count * 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "12 apples",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "How many: 12 apples\nTwice that is 24\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-9",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 212,
+      "title": "Val reads as far as it can",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Val stops at the first character that cannot be part of a number\nPrint Val(\"12abc\")\nPrint Val(\"3.5 kg\")\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 12\n 3.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-10",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 231,
+      "title": "Rounding with CInt",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' CInt rounds to the nearest whole number; a half goes to the even number\nPrint CInt(2.5); CInt(3.5)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 2 4\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-11",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 248,
+      "title": "Temperature in Fahrenheit",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Convert a temperature from Celsius to Fahrenheit\nDim celsius As Integer\nInput \"Celsius\"; celsius\nPrint \"Fahrenheit: \" & (celsius * 9 / 5 + 32)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "100",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Celsius? 100\nFahrenheit: 212\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-12",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 273,
+      "title": "Text that is not a number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The text is not a number, so Input stores 0 and does not ask again\nDim age As Integer\nInput \"Age\"; age\nPrint \"Age is \" & age\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "forty",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Age? forty\nAge is 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-13",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 291,
+      "title": "LineInput into a number",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim age As Integer\nLineInput age\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2104",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-14",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 328,
+      "title": "Solution 1: a welcome",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Greet the user by the name that was typed\nDim name As String\nInput \"Name\"; name\nPrint \"Welcome, \" & name\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "Grace",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Name? Grace\nWelcome, Grace\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-15",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 341,
+      "title": "Solution 2: the sum of two numbers",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two numbers on one line give the sum\nDim first As Integer\nDim second As Integer\nInput \"Two numbers\"; first, second\nPrint \"Sum: \" & first + second\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "19, 23",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Two numbers? 19, 23\nSum: 42\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-16",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 355,
+      "title": "Solution 3: a place with a comma",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' LineInput keeps the comma, because it reads the whole line\nDim place As String\nLineInput \"Place: \"; place\nPrint \"Your place: \" & place\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "Paris, France",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Place: Paris, France\nYour place: Paris, France\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-17",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 368,
+      "title": "Solution 4: a price and a quantity",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two answers on one line; the prompt ends with a semicolon and gets a question mark\nDim price As Double\nDim quantity As Integer\nInput \"Price and quantity\"; price, quantity\nPrint \"Total: \" & price * quantity\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "2.5, 4",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Price and quantity? 2.5, 4\nTotal: 10\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-18",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 382,
+      "title": "Solution 5: half of a weight",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Val reads the 9 from the text, and the division gives half of it\nDim reply As String\nLineInput \"Weight: \"; reply\nPrint \"Half: \" & Val(reply) / 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "9 kg",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Weight: 9 kg\nHalf: 4.5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "input-19",
+      "chapter": "input",
+      "source": "en/05-input.md",
+      "line": 395,
+      "title": "Solution 6: pairs and apples",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' \\ counts the whole pairs, and Mod gives the apple that is left over\nDim apples As Integer\nInput \"Apples\"; apples\nPrint \"Pairs: \" & apples \\ 2\nPrint \"Left over: \" & apples Mod 2\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "13",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Apples? 13\nPairs: 6\nLeft over: 1\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "loops-1",
       "chapter": "loops",
       "source": "en/07-loops.md",

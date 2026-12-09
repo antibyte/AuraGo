@@ -722,6 +722,166 @@
       "words": ""
     },
     {
+      "id": "input",
+      "chapter": "input",
+      "kind": "chapter",
+      "title": "Asking the user",
+      "text": "Read text and numbers from the user with Input and LineInput, and convert text to numbers with Val and CInt.",
+      "words": ""
+    },
+    {
+      "id": "input--asking-with-input",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Asking with Input",
+      "text": "The statement Input shows a question, waits for the answer and stores the answer in a variable. Here is its form: The prompt is the question. It is a text in quotation marks, and it is optional. The character after the prompt decides how the question looks. A semicolon adds a question mark and a sp…",
+      "words": "space comma prints exactly as written program without only name of that goes into you may several variables separated by commas section answers on one line explains case first example asks greets user person types ada presses enter next uses print joins means which was explained chapter 4 string because declare type matches numbers need an integer long or double needs"
+    },
+    {
+      "id": "input--how-the-question-looks",
+      "chapter": "input",
+      "kind": "section",
+      "title": "How the question looks",
+      "text": "The character after the prompt decides how the question looks. Compare the next two programs. The first uses a comma, and the second uses a semicolon: The prompt How old are you: is printed exactly as it is written, with its colon and its space. The answer 36 follows directly after it on the same l…",
+      "words": "line print parentheses around age 1 so addition done chapter 4 explained without would join text to fail input shows mark nothing else program has no variable weight double 2 5 stored decimal number multiplying by gives writes point because whole or screen type output block both one appears where cursor waits of not time"
+    },
+    {
+      "id": "input--several-answers-on-one-line",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Several answers on one line",
+      "text": "A single Input statement can ask for several answers at once. Separate the variables with commas. The user then types the answers on one line, separated by commas as well: The first answer, 3, goes into width, and the second answer, 4, goes into height. The Print multiplies the two numbers and join…",
+      "words": "joins result to text operator does may contain too put whole in quotation marks comma inside belongs next program asks name an age field is smith john which contains around it are not part of number 36 when fewer than missing left empty becomes 0 example shows what happens again takes that has chapter 22 explains how check"
+    },
+    {
+      "id": "input--reading-a-whole-line-with-lineinput",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Reading a whole line with LineInput",
+      "text": "The statement LineInput reads the whole line that the user types, and it stores that line in a String variable. It does not split the line at commas. Use LineInput for text answers that may contain commas, such as an address, a sentence or a title. Its form is this: The prompt works as it does in I…",
+      "words": "input one difference prints exactly written never adds question mark next program appears answer follows including comma year goes into square brackets second show where begins ends so you can see any spaces target of must be number cannot hold when entry wb2104 shows error causes example section common mistakes below too word has spelling two words mean same handbook writes examples chapter 3 described rule capital letters wasbas care about them"
+    },
+    {
+      "id": "input--converting-text-to-numbers",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Converting text to numbers",
+      "text": "Often the user types a number, but the program receives the answer as text. A line that is read with LineInput is always text, even when it looks like a number. To calculate with it, convert the text into a number. Two functions do most of this work: Val and CInt. The function Val reads a number fr…",
+      "words": "from start far goes stops at first character does not belong begin gives 0 next converts calculates result 12 apples starts so words after are ignored decimal an integer multiplying by 2 24 only can go shows cases in case letters abc end returns second space 3 5 ends accepts point sign such"
+    },
+    {
+      "id": "input--rounding-with-cint",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Rounding with CInt",
+      "text": "The function CInt converts a number into an Integer. A decimal number is rounded to the nearest whole number. When the fraction is exactly one half, the result is the even whole number. The rule is the same as the rule that applies when you store a decimal number in an Integer, which Chapter 4 show…",
+      "words": "showed 2 5 between and 3 so use whenever want conversion be visible your program not hidden assignment"
+    },
+    {
+      "id": "input--a-complete-conversion",
+      "chapter": "input",
+      "kind": "section",
+      "title": "A complete conversion",
+      "text": "The next program asks for a temperature in degrees Celsius, and it prints the same temperature in degrees Fahrenheit. It asks with Input, because the answer is a number, and it calculates with the number that it receives: The formula multiplies the Celsius value by 9, divides it by 5 and adds 32. T…",
+      "words": "division gives decimal as chapter 4 explained so result double whole here without point"
+    },
+    {
+      "id": "input--common-mistakes",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "Input in WasBas is strict about the types of its variables, and it is forgiving about the text the user types. The following mistakes are the ones that readers meet most often.",
+      "words": ""
+    },
+    {
+      "id": "input--text-that-is-not-a-number",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Text that is not a number",
+      "text": "When the user types text that does not start with a number, and the variable is a number, Input does not report an error. It stores 0 and continues. The next program shows the result: The program has no way to tell that the answer was wrong. Read a text with LineInput, check it, and convert it with…",
+      "words": "val you need mistake chapter 22 how handle such answers"
+    },
+    {
+      "id": "input--lineinput-into-a-number",
+      "chapter": "input",
+      "kind": "section",
+      "title": "LineInput into a number",
+      "text": "LineInput stores text, so its target must be a String. A number as the target is an error: The error WB2104 says that the text cannot be assigned to an Integer. The fix is either to read the answer with Input, or to read it with LineInput into a String and convert it with Val.",
+      "words": ""
+    },
+    {
+      "id": "input--summary",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Summary",
+      "text": "Input asks a question and stores the answer in one or more variables. The character after the prompt decides how the question looks: a semicolon adds a question mark, a comma prints the prompt as it is, and no prompt gives a question mark alone. Several answers can be typed on one line, separated b…",
+      "words": "by commas text quotation marks keeps its missing becomes 0 empty lineinput reads whole into string with printed exactly written val number from start of returns when does not begin cint converts an integer rounds half to even target that receives gets for error wb2104"
+    },
+    {
+      "id": "input--exercises",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Ask the user for a name with Input, and print the greeting Welcome, followed by the name. Use &. Ask for two numbers on one line, separated by a comma, and print their sum. Use Input with two variables. Ask for a place with LineInput. The answer may contain a comma, such as Paris, France. Print the…",
+      "words": "text your in front of it price quantity prompt semicolon store double an integer total weight 9 kg convert val half number apples pairs left over using mod"
+    },
+    {
+      "id": "input--solutions",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input--exercise-1",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input--exercise-2",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input--exercise-3",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input--exercise-4",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input--exercise-5",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Exercise 5",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "input--exercise-6",
+      "chapter": "input",
+      "kind": "section",
+      "title": "Exercise 6",
+      "text": "",
+      "words": ""
+    },
+    {
       "id": "loops",
       "chapter": "loops",
       "kind": "chapter",

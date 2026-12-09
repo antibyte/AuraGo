@@ -1,0 +1,313 @@
+<article class="wbm-chapter" data-chapter="input" data-part="start">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 5</p><h1 id="input">Asking the user</h1><p class="wbm-chapter-summary">Read text and numbers from the user with Input and LineInput, and convert text to numbers with Val and CInt.</p></header>
+<p>Until now, every program has printed its own information. A useful program also asks the user for information. A
+calculator needs the numbers to add, a greeting needs a name, and a game needs the player's choice. WasBas asks the
+user with the statements <code>Input</code> and <code>LineInput</code>. Each of them waits until the user types a line of text and presses
+Enter, and then it stores what was typed in a variable.</p>
+<p>This chapter explains both statements and shows how the answer is stored. It also explains how to turn the text of an
+answer into a number, which the program can calculate with. The answers of the examples are typed for you, as the
+handbook runs them. Each answer appears in the Output block right after its question, the same way it appears on the
+screen when you type it yourself.</p>
+<h2 id="input--asking-with-input">Asking with Input</h2>
+<p>The statement <code>Input</code> shows a question, waits for the answer and stores the answer in a variable. Here is its form:</p>
+<pre class="wbm-syntax">Input <span class="wbm-opt">[<var>prompt</var> {; | ,}]</span> <var>variable</var> <span class="wbm-opt">[, <var>variable</var>]</span> ...</pre>
+<p>The <em>prompt</em> is the question. It is a text in quotation marks, and it is optional. The character after the prompt
+decides how the question looks. A semicolon adds a question mark and a space after the prompt. A comma prints the
+prompt exactly as it is written. A program without a prompt shows only a question mark and a space. The <em>variable</em> is
+the name of a variable that the answer goes into. You may name several variables, separated by commas. Section
+&quot;Several answers on one line&quot; explains that case.</p>
+<p>The first example asks for a name and greets the user with it:</p>
+<figure class="wbm-example" data-example="input-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Asking for a name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Input shows the prompt, then waits for the answer</span>
+<span class="hl-kw">Dim</span> person <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Name&quot;</span>; person
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Hello, &quot;</span> <span class="hl-op">&amp;</span> person <span class="hl-op">&amp;</span> <span class="hl-str">&quot;.&quot;</span></code></pre>
+<pre class="wbm-output">Name? Ada
+Hello, Ada.</pre>
+</figure>
+<p>The statement <code>Input &quot;Name&quot;; person</code> prints <code>Name</code>, adds the question mark and the space, and waits. The user types
+<code>Ada</code> and presses Enter. The answer goes into <code>person</code>, and the next line uses it. The <code>Print</code> line joins the text
+with the answer by means of <code>&amp;</code>, which was explained in Chapter 4.</p>
+<p>The variable <code>person</code> is a <code>String</code>, because a name is text. Declare a variable with the type that matches the
+answer. Numbers need an <code>Integer</code>, a <code>Long</code> or a <code>Double</code>, and text needs a <code>String</code>.</p>
+<h3 id="input--how-the-question-looks">How the question looks</h3>
+<p>The character after the prompt decides how the question looks. Compare the next two programs. The first uses a
+comma, and the second uses a semicolon:</p>
+<figure class="wbm-example" data-example="input-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A prompt that ends with a comma</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' With a comma after the prompt, Input prints the prompt and no question mark</span>
+<span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;How old are you: &quot;</span>, age
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Next year you will be &quot;</span> <span class="hl-op">&amp;</span> (age <span class="hl-op">+</span> <span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">How old are you: 36
+Next year you will be 37</pre>
+</figure>
+<p>The prompt <code>How old are you: </code> is printed exactly as it is written, with its colon and its space. The answer <code>36</code>
+follows directly after it on the same line. The <code>Print</code> uses parentheses around <code>age + 1</code>, so the addition is done
+first, as Chapter 4 explained. Without the parentheses, <code>&amp;</code> would join the text to <code>age</code> first, and <code>+ 1</code> would fail.</p>
+<p>Without a prompt, <code>Input</code> shows a question mark and a space, and nothing else. The next program has no prompt:</p>
+<figure class="wbm-example" data-example="input-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Input without a prompt</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a prompt, Input shows a question mark and waits</span>
+<span class="hl-kw">Dim</span> weight <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Input</span> weight
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Double the weight is &quot;</span> <span class="hl-op">&amp;</span> weight <span class="hl-op">*</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">? 2.5
+Double the weight is 5</pre>
+</figure>
+<p>The variable <code>weight</code> is a <code>Double</code>, so the answer 2.5 is stored as a decimal number. Multiplying it by 2 gives 5, and
+the <code>Print</code> writes it without a decimal point, because the number is whole.</p>
+<aside class="wbm-callout wbm-callout-note">
+<p class="wbm-callout-title">Note</p>
+<p>A question mark or a prompt is printed on the screen, and the answer you type is printed after it. The Output block
+shows both, on one line, because the answer appears where the cursor waits. The text of the answer is not printed a
+second time by the program.</p>
+</aside>
+<h2 id="input--several-answers-on-one-line">Several answers on one line</h2>
+<p>A single <code>Input</code> statement can ask for several answers at once. Separate the variables with commas. The user then
+types the answers on one line, separated by commas as well:</p>
+<figure class="wbm-example" data-example="input-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two numbers on one line</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' One line can hold several answers, separated by commas</span>
+<span class="hl-kw">Dim</span> <span class="hl-fn">width</span> <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> height <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Width and height&quot;</span>; <span class="hl-fn">width</span>, height
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Area: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">width</span> <span class="hl-op">*</span> height</code></pre>
+<pre class="wbm-output">Width and height? 3, 4
+Area: 12</pre>
+</figure>
+<p>The first answer, 3, goes into <code>width</code>, and the second answer, 4, goes into <code>height</code>. The <code>Print</code> multiplies the two
+numbers and joins the result to the text, as the <code>&amp;</code> operator does.</p>
+<p>A text answer may contain commas too. Put the whole text in quotation marks, and the comma inside the quotation marks
+belongs to the text. The next program asks for a name and an age on one line:</p>
+<figure class="wbm-example" data-example="input-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Quoted text keeps its commas</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Quotation marks keep the comma inside the name</span>
+<span class="hl-kw">Dim</span> name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Name and age&quot;</span>; name, age
+<span class="hl-kw">Print</span> name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is &quot;</span> <span class="hl-op">&amp;</span> age</code></pre>
+<pre class="wbm-output">Name and age? &quot;Smith, John&quot;, 36
+Smith, John is 36</pre>
+</figure>
+<p>The first field is the text <code>Smith, John</code>, which contains a comma. The quotation marks around it are not part of the
+name. The second field is the number 36.</p>
+<p>When the user types fewer answers than the program asks for, the missing answers are left empty. A missing number
+becomes 0, and a missing text becomes the empty text. The next example shows what happens to the second number:</p>
+<figure class="wbm-example" data-example="input-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A missing field counts as zero</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The second number is missing from the line, so height becomes 0</span>
+<span class="hl-kw">Dim</span> <span class="hl-fn">width</span> <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> height <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Width and height&quot;</span>; <span class="hl-fn">width</span>, height
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Area: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">width</span> <span class="hl-op">*</span> height</code></pre>
+<pre class="wbm-output">Width and height? 7
+Area: 0</pre>
+</figure>
+<p>The program does not ask again. It takes the answers that it has, and the missing number becomes 0. Chapter 22 explains
+how to check the answers that the user types.</p>
+<h2 id="input--reading-a-whole-line-with-lineinput">Reading a whole line with LineInput</h2>
+<p>The statement <code>LineInput</code> reads the whole line that the user types, and it stores that line in a <code>String</code> variable.
+It does not split the line at commas. Use <code>LineInput</code> for text answers that may contain commas, such as an address,
+a sentence or a title. Its form is this:</p>
+<pre class="wbm-syntax">LineInput <span class="wbm-opt">[<var>prompt</var> {; | ,}]</span> <var>variable</var></pre>
+<p>The prompt works as it does in <code>Input</code>, with one difference. <code>LineInput</code> prints the prompt exactly as it is written,
+and it never adds a question mark. The next program reads a whole line:</p>
+<figure class="wbm-example" data-example="input-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Reading a whole line</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LineInput keeps the whole line, commas and all</span>
+<span class="hl-kw">Dim</span> answer <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">LineInput</span> <span class="hl-str">&quot;Tell me about yourself: &quot;</span>; answer
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;You wrote: [&quot;</span> <span class="hl-op">&amp;</span> answer <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">Tell me about yourself: Ada Lovelace, 1815
+You wrote: [Ada Lovelace, 1815]</pre>
+</figure>
+<p>The prompt appears exactly as written, and the answer follows it. The whole line, including the comma and the year,
+goes into <code>answer</code>. The square brackets in the second line show where the text begins and ends, so that you can see
+any spaces at its ends.</p>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>The target of <code>LineInput</code> must be a <code>String</code>. A number cannot hold a line of text. Use <code>Input</code> when the answer is a
+number, and <code>LineInput</code> when the answer is text. The entry for WB2104 shows the error that a number target
+causes. The example in section &quot;Common mistakes&quot; below shows it too.</p>
+</aside>
+<p>The word <code>LineInput</code> has a second spelling. Two words, <code>Line Input</code>, mean the same statement, and the handbook writes
+the one-word form in its examples. Chapter 3 described the rule for capital letters: WasBas does not care about them.</p>
+<h2 id="input--converting-text-to-numbers">Converting text to numbers</h2>
+<p>Often the user types a number, but the program receives the answer as text. A line that is read with <code>LineInput</code> is
+always text, even when it looks like a number. To calculate with it, convert the text into a number. Two functions
+do most of this work: <code>Val</code> and <code>CInt</code>.</p>
+<p>The function <code>Val</code> reads a number from the start of a text. It reads as far as the number goes, and it stops at the
+first character that does not belong to a number. A text that does not begin with a number gives the number 0. The
+next program reads a text with <code>LineInput</code>, converts it with <code>Val</code>, and calculates with the result:</p>
+<figure class="wbm-example" data-example="input-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Converting text with Val</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Val turns the text into a number; the text after the number is ignored</span>
+<span class="hl-kw">Dim</span> reply <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">LineInput</span> <span class="hl-str">&quot;How many: &quot;</span>; reply
+count <span class="hl-op">=</span> <span class="hl-fn">CInt</span>(<span class="hl-fn">Val</span>(reply))
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Twice that is &quot;</span> <span class="hl-op">&amp;</span> count <span class="hl-op">*</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">How many: 12 apples
+Twice that is 24</pre>
+</figure>
+<p>The text <code>12 apples</code> starts with the number 12, so <code>Val</code> gives 12. The words after the number are ignored. The
+function <code>CInt</code> converts the decimal result of <code>Val</code> into an <code>Integer</code>. Multiplying it by 2 gives 24.</p>
+<p>Val reads only as far as a number can go. The next program shows two cases:</p>
+<figure class="wbm-example" data-example="input-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Val reads as far as it can</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Val stops at the first character that cannot be part of a number</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;12abc&quot;</span>)
+<span class="hl-kw">Print</span> <span class="hl-fn">Val</span>(<span class="hl-str">&quot;3.5 kg&quot;</span>)</code></pre>
+<pre class="wbm-output"> 12
+ 3.5</pre>
+</figure>
+<p>In the first case the letters <code>abc</code> end the number, and <code>Val</code> returns 12. In the second case the space after <code>3.5</code>
+ends the number, and <code>Val</code> returns 3.5. <code>Val</code> accepts a decimal point and a sign, such as <code>-3.5</code>.</p>
+<h3 id="input--rounding-with-cint">Rounding with CInt</h3>
+<p>The function <code>CInt</code> converts a number into an <code>Integer</code>. A decimal number is rounded to the nearest whole number.
+When the fraction is exactly one half, the result is the even whole number. The rule is the same as the rule that
+applies when you store a decimal number in an <code>Integer</code>, which Chapter 4 showed:</p>
+<figure class="wbm-example" data-example="input-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Rounding with CInt</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' CInt rounds to the nearest whole number; a half goes to the even number</span>
+<span class="hl-kw">Print</span> <span class="hl-fn">CInt</span>(<span class="hl-num">2.5</span>); <span class="hl-fn">CInt</span>(<span class="hl-num">3.5</span>)</code></pre>
+<pre class="wbm-output"> 2 4</pre>
+</figure>
+<p>The number 2.5 is exactly between 2 and 3. The even number is 2, so <code>CInt(2.5)</code> is 2. The number 3.5 is between 3 and 4,
+and the even number is 4. Use <code>CInt</code> whenever you want the conversion to be visible in your program, and not hidden
+in an assignment.</p>
+<h3 id="input--a-complete-conversion">A complete conversion</h3>
+<p>The next program asks for a temperature in degrees Celsius, and it prints the same temperature in degrees Fahrenheit.
+It asks with <code>Input</code>, because the answer is a number, and it calculates with the number that it receives:</p>
+<figure class="wbm-example" data-example="input-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Temperature in Fahrenheit</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Convert a temperature from Celsius to Fahrenheit</span>
+<span class="hl-kw">Dim</span> celsius <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Celsius&quot;</span>; celsius
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Fahrenheit: &quot;</span> <span class="hl-op">&amp;</span> (celsius <span class="hl-op">*</span> <span class="hl-num">9</span> <span class="hl-op">/</span> <span class="hl-num">5</span> <span class="hl-op">+</span> <span class="hl-num">32</span>)</code></pre>
+<pre class="wbm-output">Celsius? 100
+Fahrenheit: 212</pre>
+</figure>
+<p>The formula multiplies the Celsius value by 9, divides it by 5 and adds 32. The division <code>/</code> gives a decimal number, as
+Chapter 4 explained, so the result is a <code>Double</code>. The result is a whole number here, so it prints without a decimal
+point.</p>
+<h2 id="input--common-mistakes">Common mistakes</h2>
+<p>Input in WasBas is strict about the types of its variables, and it is forgiving about the text the user types. The
+following mistakes are the ones that readers meet most often.</p>
+<h3 id="input--text-that-is-not-a-number">Text that is not a number</h3>
+<p>When the user types text that does not start with a number, and the variable is a number, <code>Input</code> does not report an
+error. It stores 0 and continues. The next program shows the result:</p>
+<figure class="wbm-example" data-example="input-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Text that is not a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The text is not a number, so Input stores 0 and does not ask again</span>
+<span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Age&quot;</span>; age
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Age is &quot;</span> <span class="hl-op">&amp;</span> age</code></pre>
+<pre class="wbm-output">Age? forty
+Age is 0</pre>
+</figure>
+<p>The program has no way to tell that the answer was wrong. Read a text with <code>LineInput</code>, check it, and convert it with
+<code>Val</code> when you need to report the mistake to the user. Chapter 22 shows how to handle such answers.</p>
+<h3 id="input--lineinput-into-a-number">LineInput into a number</h3>
+<p><code>LineInput</code> stores text, so its target must be a <code>String</code>. A number as the target is an error:</p>
+<figure class="wbm-example" data-example="input-13" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">LineInput into a number</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> age <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">LineInput</span> age</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2104</code>.</p>
+</figure>
+<p>The error WB2104 says that the text cannot be assigned to an <code>Integer</code>. The fix is either to read the answer with
+<code>Input</code>, or to read it with <code>LineInput</code> into a <code>String</code> and convert it with <code>Val</code>.</p>
+<h2 id="input--summary">Summary</h2>
+<ul>
+<li><code>Input</code> asks a question and stores the answer in one or more variables. The character after the prompt decides how
+the question looks: a semicolon adds a question mark, a comma prints the prompt as it is, and no prompt gives a
+question mark alone.</li>
+<li>Several answers can be typed on one line, separated by commas. A text in quotation marks keeps its commas. A missing
+answer becomes 0 or the empty text.</li>
+<li><code>LineInput</code> reads a whole line into a <code>String</code>, with the prompt printed exactly as written.</li>
+<li><code>Val</code> reads a number from the start of a text, and it returns 0 when the text does not begin with a number.</li>
+<li><code>CInt</code> converts a number into an <code>Integer</code>, and it rounds a half to the even whole number.</li>
+<li>A number target that receives text from <code>Input</code> gets 0. A <code>String</code> target for a number gives the error WB2104 in
+<code>LineInput</code>.</li>
+</ul>
+<h2 id="input--exercises">Exercises</h2>
+<ol>
+<li>Ask the user for a name with <code>Input</code>, and print the greeting <code>Welcome, </code> followed by the name. Use <code>&amp;</code>.</li>
+<li>Ask for two numbers on one line, separated by a comma, and print their sum. Use <code>Input</code> with two variables.</li>
+<li>Ask for a place with <code>LineInput</code>. The answer may contain a comma, such as <code>Paris, France</code>. Print the place with
+the text <code>Your place: </code> in front of it.</li>
+<li>Ask for a price and a quantity on one line, with the prompt <code>Price and quantity</code> followed by a semicolon. Store
+the price in a <code>Double</code> and the quantity in an <code>Integer</code>. Print the total of the two.</li>
+<li>Ask for a weight with <code>LineInput</code>, such as <code>9 kg</code>. Convert the text with <code>Val</code>, and print half of the weight.</li>
+<li>Ask for a number of apples with <code>Input</code>. Print the number of pairs, and the number of apples left over, using <code>\</code>
+and <code>Mod</code>.</li>
+</ol>
+<h2 id="input--solutions">Solutions</h2>
+<h3 id="input--exercise-1">Exercise 1</h3>
+<figure class="wbm-example" data-example="input-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a welcome</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Greet the user by the name that was typed</span>
+<span class="hl-kw">Dim</span> name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Name&quot;</span>; name
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Welcome, &quot;</span> <span class="hl-op">&amp;</span> name</code></pre>
+<pre class="wbm-output">Name? Grace
+Welcome, Grace</pre>
+</figure>
+<h3 id="input--exercise-2">Exercise 2</h3>
+<figure class="wbm-example" data-example="input-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: the sum of two numbers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two numbers on one line give the sum</span>
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Dim</span> second <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Two numbers&quot;</span>; first, second
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Sum: &quot;</span> <span class="hl-op">&amp;</span> first <span class="hl-op">+</span> second</code></pre>
+<pre class="wbm-output">Two numbers? 19, 23
+Sum: 42</pre>
+</figure>
+<h3 id="input--exercise-3">Exercise 3</h3>
+<figure class="wbm-example" data-example="input-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a place with a comma</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' LineInput keeps the comma, because it reads the whole line</span>
+<span class="hl-kw">Dim</span> place <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">LineInput</span> <span class="hl-str">&quot;Place: &quot;</span>; place
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Your place: &quot;</span> <span class="hl-op">&amp;</span> place</code></pre>
+<pre class="wbm-output">Place: Paris, France
+Your place: Paris, France</pre>
+</figure>
+<h3 id="input--exercise-4">Exercise 4</h3>
+<figure class="wbm-example" data-example="input-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a price and a quantity</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Two answers on one line; the prompt ends with a semicolon and gets a question mark</span>
+<span class="hl-kw">Dim</span> price <span class="hl-kw">As</span> <span class="hl-type">Double</span>
+<span class="hl-kw">Dim</span> quantity <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Price and quantity&quot;</span>; price, quantity
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Total: &quot;</span> <span class="hl-op">&amp;</span> price <span class="hl-op">*</span> quantity</code></pre>
+<pre class="wbm-output">Price and quantity? 2.5, 4
+Total: 10</pre>
+</figure>
+<h3 id="input--exercise-5">Exercise 5</h3>
+<figure class="wbm-example" data-example="input-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 5: half of a weight</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Val reads the 9 from the text, and the division gives half of it</span>
+<span class="hl-kw">Dim</span> reply <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">LineInput</span> <span class="hl-str">&quot;Weight: &quot;</span>; reply
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Half: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Val</span>(reply) <span class="hl-op">/</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">Weight: 9 kg
+Half: 4.5</pre>
+</figure>
+<h3 id="input--exercise-6">Exercise 6</h3>
+<figure class="wbm-example" data-example="input-19" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 6: pairs and apples</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' \ counts the whole pairs, and Mod gives the apple that is left over</span>
+<span class="hl-kw">Dim</span> apples <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">Input</span> <span class="hl-str">&quot;Apples&quot;</span>; apples
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Pairs: &quot;</span> <span class="hl-op">&amp;</span> apples <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Left over: &quot;</span> <span class="hl-op">&amp;</span> apples <span class="hl-kw">Mod</span> <span class="hl-num">2</span></code></pre>
+<pre class="wbm-output">Apples? 13
+Pairs: 6
+Left over: 1</pre>
+</figure>
+</article>

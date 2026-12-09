@@ -478,6 +478,110 @@
           ]
         },
         {
+          "id": "input",
+          "label": "5",
+          "title": "Asking the user",
+          "summary": "Read text and numbers from the user with Input and LineInput, and convert text to numbers with Val and CInt.",
+          "file": "chapters/input.html",
+          "sections": [
+            {
+              "id": "input--asking-with-input",
+              "title": "Asking with Input",
+              "level": 2
+            },
+            {
+              "id": "input--how-the-question-looks",
+              "title": "How the question looks",
+              "level": 3
+            },
+            {
+              "id": "input--several-answers-on-one-line",
+              "title": "Several answers on one line",
+              "level": 2
+            },
+            {
+              "id": "input--reading-a-whole-line-with-lineinput",
+              "title": "Reading a whole line with LineInput",
+              "level": 2
+            },
+            {
+              "id": "input--converting-text-to-numbers",
+              "title": "Converting text to numbers",
+              "level": 2
+            },
+            {
+              "id": "input--rounding-with-cint",
+              "title": "Rounding with CInt",
+              "level": 3
+            },
+            {
+              "id": "input--a-complete-conversion",
+              "title": "A complete conversion",
+              "level": 3
+            },
+            {
+              "id": "input--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "input--text-that-is-not-a-number",
+              "title": "Text that is not a number",
+              "level": 3
+            },
+            {
+              "id": "input--lineinput-into-a-number",
+              "title": "LineInput into a number",
+              "level": 3
+            },
+            {
+              "id": "input--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "input--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "input--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "input--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "input--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "input--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "input--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            },
+            {
+              "id": "input--exercise-5",
+              "title": "Exercise 5",
+              "level": 3
+            },
+            {
+              "id": "input--exercise-6",
+              "title": "Exercise 6",
+              "level": 3
+            }
+          ]
+        },
+        {
           "id": "loops",
           "label": "7",
           "title": "Repeating things",

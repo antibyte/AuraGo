@@ -361,6 +361,86 @@
       "chapter": "variables",
       "title": "Exercise 6"
     },
+    "input": {
+      "chapter": "input",
+      "title": "Asking the user"
+    },
+    "input--asking-with-input": {
+      "chapter": "input",
+      "title": "Asking with Input"
+    },
+    "input--how-the-question-looks": {
+      "chapter": "input",
+      "title": "How the question looks"
+    },
+    "input--several-answers-on-one-line": {
+      "chapter": "input",
+      "title": "Several answers on one line"
+    },
+    "input--reading-a-whole-line-with-lineinput": {
+      "chapter": "input",
+      "title": "Reading a whole line with LineInput"
+    },
+    "input--converting-text-to-numbers": {
+      "chapter": "input",
+      "title": "Converting text to numbers"
+    },
+    "input--rounding-with-cint": {
+      "chapter": "input",
+      "title": "Rounding with CInt"
+    },
+    "input--a-complete-conversion": {
+      "chapter": "input",
+      "title": "A complete conversion"
+    },
+    "input--common-mistakes": {
+      "chapter": "input",
+      "title": "Common mistakes"
+    },
+    "input--text-that-is-not-a-number": {
+      "chapter": "input",
+      "title": "Text that is not a number"
+    },
+    "input--lineinput-into-a-number": {
+      "chapter": "input",
+      "title": "LineInput into a number"
+    },
+    "input--summary": {
+      "chapter": "input",
+      "title": "Summary"
+    },
+    "input--exercises": {
+      "chapter": "input",
+      "title": "Exercises"
+    },
+    "input--solutions": {
+      "chapter": "input",
+      "title": "Solutions"
+    },
+    "input--exercise-1": {
+      "chapter": "input",
+      "title": "Exercise 1"
+    },
+    "input--exercise-2": {
+      "chapter": "input",
+      "title": "Exercise 2"
+    },
+    "input--exercise-3": {
+      "chapter": "input",
+      "title": "Exercise 3"
+    },
+    "input--exercise-4": {
+      "chapter": "input",
+      "title": "Exercise 4"
+    },
+    "input--exercise-5": {
+      "chapter": "input",
+      "title": "Exercise 5"
+    },
+    "input--exercise-6": {
+      "chapter": "input",
+      "title": "Exercise 6"
+    },
     "loops": {
       "chapter": "loops",
       "title": "Repeating things"
