@@ -1428,6 +1428,24 @@ function p2bShell(h) {
   }
 }
 
+function p2bI18n(h) {
+  const { assert, rd } = h;
+  const LANGS = ['cs', 'da', 'de', 'el', 'en', 'es', 'fr', 'hi', 'it', 'ja', 'nl', 'no', 'pl', 'pt', 'sv', 'zh'];
+  const DASH = String.fromCodePoint(0x2013);
+  const used = new Set(['mode_sid', 'shortcuts_sid']);
+  for (const f of ['synth-studio-sid.js', 'synth-studio-sid-editor.js', 'synth-studio-sid-keys.js']) {
+    for (const m of rd('ui/js/desktop/apps/' + f).matchAll(/'(sd_[a-z0-9_]+)'/g)) used.add(m[1]);
+  }
+  for (const lang of LANGS) {
+    const dict = JSON.parse(rd('ui/lang/desktop/' + lang + '.json'));
+    for (const k of used) assert.ok(typeof dict['synthStudio.' + k] === 'string' && dict['synthStudio.' + k].trim(), lang + ' translates synthStudio.' + k);
+    for (const k of ['shortcuts_mix', 'shortcuts_perform', 'shortcuts_sound', 'shortcuts_strudel', 'shortcuts_tracker', 'shortcuts_sid']) {
+      assert.ok(dict['synthStudio.' + k].includes('Alt+1' + DASH + '8'), lang + ' ' + k + ' names Alt+1-8');
+    }
+    assert.ok(!Object.keys(dict).some(k => k.startsWith('synthStudio.') && dict[k].includes('Alt+1' + DASH + '7')), lang + ' has no Alt+1-7 left');
+  }
+}
+
 async function p2bWiring() {
   const h = await p2bHelpers();
   p2bKeys(h);
@@ -1436,6 +1454,7 @@ async function p2bWiring() {
   p2bCss(h);
   p2bBundle(h);
   p2bShell(h);
+  p2bI18n(h);
 }
 
 async function main() {
