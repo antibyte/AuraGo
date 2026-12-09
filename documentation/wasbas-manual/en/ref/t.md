@@ -1,0 +1,839 @@
+---
+id: reference-t
+title: TAB to TypeOf
+summary: The keywords, builtins and constants from TAB to TypeOf, with their forms, rules and examples.
+---
+
+This part of the reference covers every keyword and builtin whose name starts with T, from the `TAB` constant to the
+`TypeOf` operator. Each entry gives the form, the rules and an example. The statements `Try`, `Type` and `Throw` and
+the operators `TypeOf` and `TryCast` belong to the exception and class features of [[exceptions]] and [[classes]].
+
+## TAB {#ref-tab}
+
+{{signatures TAB}}
+
+The string that holds one horizontal tab character, the character with code 9. Use `TAB` in a string expression to put
+a tab character into text.
+
+#### Returns
+A `String` of exactly one character.
+
+#### Errors
+None.
+
+#### Remarks
+- `TAB` is a constant, not a function. Write `TAB`, without parentheses.
+- `Len(TAB)` is 1, and `Asc(TAB)` is 9.
+- `Trim` removes spaces only, so a tab at either end of a string stays. See [[Trim]].
+- The other string constants are [[CRLF]], [[LF]] and [[QUOTE]].
+
+> [!QBASIC]
+> QBasic's `TAB(n)` is a function that moves the print position to column *n* inside a `PRINT` statement. WasBas has
+> no such function; `TAB` is a constant string that holds the tab character.
+
+#### Example
+```basic
+' TAB is one character, the tab with code 9
+Print "TAB holds " & Len(TAB) & " character with code " & Asc(TAB)
+Print "Trim removes spaces but not TAB: " & Len(Trim(TAB & " x "))
+```
+```output
+TAB holds 1 character with code 9
+Trim removes spaces but not TAB: 3
+```
+
+#### See also
+[[CRLF]] · [[LF]] · [[QUOTE]] · [[Asc]] · [[Trim]]
+
+## Tan {#ref-tan}
+
+{{signatures Tan}}
+
+Returns the tangent of *x*, the ratio of the sine to the cosine of the angle *x*. The angle is given in radians, not
+degrees.
+
+#### Parameters
+- *x* — the angle in radians, as a `Double`.
+
+#### Returns
+A `Double`.
+
+#### Errors
+None. `Tan` raises no error for any value; near an angle of 90 degrees (Pi divided by 2) the result grows very large.
+
+#### Remarks
+- `Tan(0)` is 0.
+- WasBas has no `Pi` constant. `Atn(1) * 4` gives Pi, so `Atn(1) * 4 / 180` converts one degree to radians.
+- `Atn` is the inverse function: for an angle between minus and plus Pi divided by 2, `Atn(Tan(x))` gives back *x*.
+- The chapter [[math]] shows the other trigonometric functions with angles.
+
+#### Example
+```basic
+' Tan(0) is 0, and the tangent of 0.5 radians rounds down to 546 thousandths
+Print "Tan(0) = " & Tan(0)
+Print "Tan(0.5) * 1000 rounded down = " & Int(Tan(0.5) * 1000)
+```
+```output
+Tan(0) = 0
+Tan(0.5) * 1000 rounded down = 546
+```
+
+#### See also
+[[Atn]] · [[Sin]] · [[Cos]] · [[Sqr]] · [[math]]
+
+## TextSize {#ref-textsize}
+
+{{signatures TextSize}}
+
+Sets the size of the text that [[DrawText]] writes on the graphics screen, in pixels. Until a program calls `TextSize`,
+the size is 16 pixels.
+
+#### Parameters
+- *px* — the size of the text in pixels, from 6 to 128.
+
+#### Errors
+Runtime error [[rt5]] (Illegal function call) when *px* is below 6 or above 128. The program stops.
+
+#### Remarks
+- The size applies to every later `DrawText` call until the next `TextSize`.
+- `TextSize` changes only the text that `DrawText` draws. The text that `Print` writes to the console keeps its size.
+- The size is given in pixels of the graphics screen, so a size of 32 gives larger text than a size of 16.
+- `TextSize` takes effect when it runs. A `DrawText` call that comes before it keeps the size that was current then.
+- The chapter [[text-graphics]] explains how to place and colour text.
+
+#### Example
+```basic graphics title="Three text sizes"
+Screen 320, 150
+Cls RGB(16, 24, 48)
+TextSize 10
+DrawText 10, 10, "Ten pixels", RGB(255, 255, 255)
+TextSize 20
+DrawText 10, 40, "Twenty pixels", RGB(255, 200, 0)
+TextSize 32
+DrawText 10, 80, "Thirty-two", RGB(120, 220, 255)
+Flip
+```
+
+The picture shows three lines of text. Each line is drawn after the size that belongs to it was set.
+
+```basic runtime-error=5
+' A size of 4 is below the smallest size, so the program stops at TextSize
+Print "before the error"
+TextSize 4
+Print "this line never runs"
+```
+```output
+before the error
+```
+
+#### See also
+[[DrawText]] · [[Screen]] · [[Color]] · [[text-graphics]]
+
+## Then {#ref-then}
+
+*Keyword*
+
+```syntax
+If *condition* Then
+    *statements*
+[ElseIf *condition* Then
+    *statements*]
+[Else
+    *statements*]
+End If
+
+If *condition* Then *statements* [Else *statements*]
+```
+
+Ends the condition of an `If` statement and starts the code that runs when the condition is true. The block form
+puts the statements on the lines below `Then`. The single-line form puts them on the same line.
+
+#### Remarks
+- `Then` is required in every `If` and every `ElseIf`. A missing `Then` is compile error [[WB1010]] ("Expected 'Then'").
+- After `Then` at the end of a line, the statements of the block run on the following lines, up to the next `ElseIf`,
+  `Else` or `End If`.
+- In the single-line form, everything after `Then` on the line belongs to the `If`. A colon joins several statements, and
+  `Else` on the same line starts the other branch.
+- Write `Then` on the same line as the condition. A line break before `Then` is a missing `Then`.
+
+#### Example
+```basic
+' Then starts the code of both single-line and block Ifs
+Dim score As Integer = 72
+If score >= 50 Then Print "pass" Else Print "fail"
+If score >= 90 Then Print "excellent"
+If score >= 60 Then
+    Print "a good score"
+End If
+Print "score " & score
+```
+```output
+pass
+a good score
+score 72
+```
+
+#### See also
+[[If]] · [[ElseIf]] · [[Else]] · [[decisions]]
+
+## Throw {#ref-throw}
+
+*Statement*
+
+```syntax
+Throw [*exception*]
+```
+
+Raises an exception. The program then continues at the first `Catch` clause that matches, in this procedure or in the
+calling procedures, and runs the `Finally` clauses on the way out. Without a `Catch` clause, the program stops.
+
+#### Parameters
+- *exception* — an object of the class [[Exception]] or of a class that inherits from it, such as `New Exception("text")`.
+  Leave it out inside a `Catch` clause to raise again the exception that the clause caught.
+
+#### Errors
+- Compile error [[WB2402]] when `Throw` has no value and stands outside a `Catch` clause of its procedure.
+- Compile error [[WB2401]] when *exception* is not an `Exception` or a class derived from it.
+- Runtime error [[rt91]] (Object variable not set) when *exception* is `Nothing`.
+- An exception that no clause catches ends the program. A [[RuntimeError]] ends it with its own number. Any other
+  exception ends it with runtime error [[rt1000]] (Unhandled exception) and its message.
+
+#### Remarks
+- `Throw e` inside a `Catch` clause passes the same object on. An outer clause receives that very object, and `Is`
+  reports that the two are the same object.
+- A bare `Throw` in a `Catch` clause raises the caught exception again. Use it when the clause has printed a message or
+  done its own cleanup, and the error must still go on to an outer `Try`.
+- A class that inherits from `Exception` carries its own data. Its `Sub New` passes the message to the base class with
+  `MyBase.New(text)`, as the chapter [[exceptions]] shows.
+- `Throw` works in procedures too. When a procedure throws, it ends at once, and the caller's `Try` receives the
+  exception.
+- `Throw Nothing` is not a way to end a program. It raises runtime error 91 at the `Throw`.
+
+> [!QBASIC]
+> QBasic has no `Throw` statement and no exceptions; its errors go to an `ON ERROR` handler. `Throw` works as in Visual
+> Basic .NET.
+
+#### Example
+```basic
+' A function throws when the amount is too large; the caller catches it
+Function Withdraw(balance As Integer, amount As Integer) As Integer
+    If amount > balance Then Throw New Exception("not enough money")
+    Return balance - amount
+End Function
+
+Try
+    Print "left: " & Withdraw(50, 20)
+    Print "left: " & Withdraw(50, 80)
+Catch e As Exception
+    Print "error: " & e.Message
+End Try
+```
+```output
+left: 30
+error: not enough money
+```
+
+#### See also
+[[Try]] · [[Catch]] · [[Finally]] · [[Exception]] · [[RuntimeError]] · [[exceptions]]
+
+## Timer {#ref-timer}
+
+{{signatures Timer}}
+
+Returns the time as the number of seconds since midnight, with a fraction for the parts of a second.
+
+#### Returns
+A `Double`.
+
+#### Errors
+None.
+
+#### Remarks
+- In a browser `Timer` reads the clock of the computer, so the value depends on the time of day.
+- In a headless run, such as the handbook's checks, the clock is virtual. It starts at 0 and moves forward only when the
+  program waits with [[Sleep]]. A test can therefore check the value exactly.
+- To measure how long something takes, read `Timer` before and after it, and subtract the two values.
+- For the time of each frame of a game, use [[DeltaTime]] or [[Millisecs]] instead. They count frames, not the clock.
+- The chapter [[time]] explains the clock and the waiting functions.
+
+#### Example
+```basic
+' Timer tells the time in seconds; Sleep moves the clock forward
+Dim start As Double = Timer
+Sleep 500
+Print "waited " & (Timer - start) & " seconds"
+```
+```output
+waited 0.5 seconds
+```
+
+#### See also
+[[DeltaTime]] · [[Millisecs]] · [[Sleep]] · [[time]]
+
+## To {#ref-to}
+
+*Keyword*
+
+```syntax
+For *counter* = *start* To *end* [Step *step*]
+Dim *name*(*low* To *high*) [As *type*]
+ReDim [Preserve] *name*(*low* To *high*)
+Case *low* To *high*
+```
+
+Separates the two ends of a range. In a `For` loop, `To` sits between the start value and the end value. In an array
+bound, it sets the lowest and the highest index. In a `Select Case` clause, it gives a range of values.
+
+#### Remarks
+- In a `For` loop, the end value is included: `For n = 1 To 3` runs with 1, 2 and 3. The compiler reports a missing
+  `To` as compile error [[WB1010]].
+- In an array bound without `To`, the one number is the highest index, and the lowest index is 0. `Dim a(4)` has the
+  indexes 0 to 4. Chapter [[arrays]] describes arrays.
+- A `Case` range includes both of its ends. `Case 70 To 99` matches the values 70 and 99, and every value between them.
+
+#### Example
+```basic
+' To joins the two ends of a range: in an array bound, in a loop and in Case
+Dim days(1 To 3) As String
+days(1) = "Mon"
+days(2) = "Tue"
+days(3) = "Wed"
+Dim i As Integer
+For i = 1 To 3
+    Select Case i
+        Case 1 To 2
+            Print days(i) & " is early in the week"
+        Case Else
+            Print days(i) & " is later"
+    End Select
+Next
+```
+```output
+Mon is early in the week
+Tue is early in the week
+Wed is later
+```
+
+#### See also
+[[For]] · [[Dim]] · [[ReDim]] · [[Select]] · [[arrays]] · [[control-flow]]
+
+## TouchCount {#ref-touchcount}
+
+{{signatures TouchCount}}
+
+Returns the number of touches on the screen at the moment the program reads it. A touch is a finger or a pen that
+touches the screen of the browser.
+
+#### Returns
+An `Integer`.
+
+#### Errors
+None.
+
+#### Remarks
+- In a headless run, such as the handbook's checks, there is no touch. `TouchCount` is 0, and [[TouchX]] and [[TouchY]]
+  return 0.
+- In a browser, the touches are numbered in the order in which they started. Touch 1 is the one that started first and
+  is still on the screen.
+- The first touch also moves the pointer that [[MouseX]] and [[MouseY]] read, and it counts as the left mouse button for
+  [[MouseDown]].
+- Read `TouchCount` once per frame, and then read the positions of the touches with `TouchX` and `TouchY`.
+- The chapter [[input-devices]] shows the keyboard, mouse, gamepad and touch functions together.
+
+#### Example
+```basic
+' Report every touch on the screen; a headless run reports none
+Dim count As Integer = TouchCount
+Print "touches: " & count
+Dim i As Integer
+For i = 1 To count
+    Print "touch " & i & " at " & TouchX(i) & "," & TouchY(i)
+Next
+Print "touch 1 x without a touch: " & TouchX(1)
+```
+```output
+touches: 0
+touch 1 x without a touch: 0
+```
+
+#### See also
+[[TouchX]] · [[TouchY]] · [[MouseX]] · [[MouseDown]] · [[input-devices]]
+
+## TouchX {#ref-touchx}
+
+{{signatures TouchX}}
+
+Returns the horizontal position of touch *i* in pixels of the graphics screen. Touch 1 is the first touch that started.
+
+#### Parameters
+- *i* — the number of the touch, from 1 to [[TouchCount]].
+
+#### Returns
+An `Integer`.
+
+#### Errors
+None. A number of a touch that does not exist returns 0 rather than an error.
+
+#### Remarks
+- The result is 0 when no graphics screen is open, and when *i* is 0, negative or larger than `TouchCount`.
+- A position outside the screen is limited to the screen. A position left of the screen reads as 0, and a position right
+  of it reads as the last pixel column of the screen. A screen 320 pixels wide has the columns 0 to 319.
+- In a headless run there is no touch, so the result is always 0.
+- [[TouchY]] gives the vertical position of the same touch.
+
+#### Example
+```basic
+' Without a touch, and for a touch number that does not exist, the position is 0
+Print "x: " & TouchX(1) & ", y: " & TouchY(1)
+Print "touch 0 at: " & TouchX(0) & ", " & TouchY(0)
+```
+```output
+x: 0, y: 0
+touch 0 at: 0, 0
+```
+
+#### See also
+[[TouchY]] · [[TouchCount]] · [[Screen]] · [[input-devices]]
+
+## TouchY {#ref-touchy}
+
+{{signatures TouchY}}
+
+Returns the vertical position of touch *i* in pixels of the graphics screen. The number *i* counts the touches in the
+order in which they started, exactly as for [[TouchX]].
+
+#### Parameters
+- *i* — the number of the touch, from 1 to [[TouchCount]].
+
+#### Returns
+An `Integer`.
+
+#### Errors
+None. A number of a touch that does not exist returns 0.
+
+#### Remarks
+- The result is 0 when no graphics screen is open, and when *i* does not number an existing touch.
+- The value is limited to the screen. A position above the screen reads as 0, and one below it reads as the last pixel
+  row of the screen. A screen 180 pixels high has the rows 0 to 179.
+- Read `TouchX` and `TouchY` for the same *i* in the same frame, so that both values belong to the same touch.
+
+#### Example
+```basic
+' Make a point from the first touch, which reads 0, 0 in a headless run
+Dim px As Integer = TouchX(1)
+Dim py As Integer = TouchY(1)
+Print "the first touch is at (" & px & ", " & py & ")"
+```
+```output
+the first touch is at (0, 0)
+```
+
+#### See also
+[[TouchX]] · [[TouchCount]] · [[input-devices]]
+
+## Triangle {#ref-triangle}
+
+{{signatures Triangle}}
+
+Draws a triangle with the corners (*x1*, *y1*), (*x2*, *y2*) and (*x3*, *y3*). The triangle is filled with the colour, or
+drawn as an outline when *filled* is `False`.
+
+#### Parameters
+- *x1*, *y1* — the first corner, as `Double` values in pixels.
+- *x2*, *y2* — the second corner.
+- *x3*, *y3* — the third corner.
+- *color* — the colour, as an `Integer` such as `RGB(255, 200, 0)`.
+- *filled* — a `Boolean`. `True` fills the triangle and is the default. `False` draws only its outline.
+
+#### Errors
+None. A corner with a coordinate that is not a finite number is skipped, and the triangle is not drawn.
+
+#### Remarks
+- The three corners may be given in any order. The triangle is the same either way.
+- Like the other drawing commands, `Triangle` paints the frame that nobody sees yet. The triangle is shown by the next
+  [[Flip]].
+- When a [[Camera]] is on, the corners are world coordinates, as for every other drawing command.
+- [[SetAlpha]] and [[SetBlend]] change a triangle in the same way as every other later drawing.
+- The chapter [[drawing-commands]] lists the drawing commands together.
+
+#### Example
+```basic graphics title="A filled and an outlined triangle"
+Screen 320, 180
+Cls RGB(16, 24, 48)
+Triangle 160, 20, 60, 160, 260, 160, RGB(255, 200, 0)
+Triangle 160, 60, 110, 130, 210, 130, RGB(200, 60, 40), False
+Flip
+```
+
+The picture shows a large yellow triangle with a smaller red outline inside its top part.
+
+#### See also
+[[Rect]] · [[Circle]] · [[Line]] · [[Flip]] · [[drawing-commands]]
+
+## Trim {#ref-trim}
+
+{{signatures Trim}}
+
+Returns *s* without its leading and its trailing spaces. Spaces inside the text stay.
+
+#### Parameters
+- *s* — the string to trim.
+
+#### Returns
+A `String`. The result is a new string, and *s* keeps its value.
+
+#### Errors
+None.
+
+#### Remarks
+- Only the space character, with code 32, is removed. A tab, a line feed or any other character stays.
+- `Trim("  a b  ")` gives `"a b"`. The space between the letters stays.
+- A string that holds only spaces gives the empty string.
+- `Trim$` is an alias of `Trim`, with the same result.
+- To remove one side only, use [[LTrim]] for the leading spaces and [[RTrim]] for the trailing spaces.
+
+#### Example
+```basic
+' Trim removes the spaces at both ends; LTrim and RTrim remove one side
+Dim padded As String = "   Ada Lovelace   "
+Print "[" & Trim(padded) & "]"
+Print "[" & LTrim(padded) & "]"
+Print "[" & RTrim(padded) & "]"
+Print "[" & Trim("   ") & "]"
+Print "[" & Trim$(" q ") & LTrim$(" r") & RTrim$("s ") & "]"
+```
+```output
+[Ada Lovelace]
+[Ada Lovelace   ]
+[   Ada Lovelace]
+[]
+[qrs]
+```
+
+#### See also
+[[LTrim]] · [[RTrim]] · [[Len]] · [[strings]]
+
+## True {#ref-true}
+
+*Keyword*
+
+```syntax
+True
+```
+
+The `Boolean` value for "yes". A comparison that holds gives `True`, and `Not False` gives `True`.
+
+#### Remarks
+- As a number, `True` is -1. `CInt(True)` is -1.
+- `Print` and the `&` operator write `True` as the word True, without a leading space.
+- The operators `And`, `Or`, `Xor`, `Eqv` and `Imp` work on two `Boolean` values and give a `Boolean`.
+- Compare [[False]], the value for "no".
+
+> [!QBASIC]
+> QBasic has no `Boolean` type and no `True` keyword; its programs often declare `CONST TRUE = -1`. WasBas keeps the
+> QBasic numbers: converted to a number, `True` is -1.
+
+#### Example
+```basic
+' True is -1 as a number; Xor gives True when exactly one side is True
+Dim ready As Boolean = True
+Print "ready is " & ready
+Print "as a number: " & CInt(ready)
+Print "True And False is " & (True And False)
+Print "True Xor True is " & (True Xor True)
+```
+```output
+ready is True
+as a number: -1
+True And False is False
+True Xor True is False
+```
+
+#### See also
+[[False]] · [[Boolean]] · [[Not]] · [[Xor]] · [[CInt]]
+
+## Try … Catch … Finally … End Try {#ref-try}
+
+*Statement*
+
+```syntax
+Try
+    *statements*
+[Catch [*name*] [As *type*] [When *condition*]
+    *catch statements*]...
+[Finally
+    *final statements*]
+End Try
+```
+
+Runs *statements*. When one of them fails or throws an exception, the first `Catch` clause whose type matches, and whose
+`When` condition is true, handles the error. The `Finally` clause runs on every way out of the block.
+
+#### Parameters
+- *statements* — the code that may fail.
+- *name* — the variable that holds the exception inside the clause. It is a new local variable of the clause, so two
+  clauses may both name it `e`.
+- *type* — the class of the exceptions that the clause handles. It is `Exception` or a class derived from it. Without
+  `As`, a clause handles every exception.
+- *condition* — a `When` filter. The clause runs only when the condition is true. Otherwise the next clause is tried.
+- *catch statements* — the code that handles the error.
+- *final statements* — the code that runs in every case. See [[Finally]].
+
+#### Errors
+- Compile error [[WB1013]] when the block has neither a `Catch` nor a `Finally` clause ("'Try' is missing its 'Catch or
+  Finally'").
+- Compile error [[WB1031]] when a `Catch` clause follows the `Finally` clause.
+- Compile error [[WB2401]] when a `Catch` clause names a type that is not `Exception` or a class derived from it.
+- Compile error [[WB2403]] when a `GoTo` jumps into or out of a `Try`, `Catch` or `Finally` part.
+- Compile error [[WB2404]] when a `Finally` clause contains a `Return`, or an `Exit` or `Continue` that leaves it.
+
+#### Remarks
+- Runtime errors and thrown exceptions both reach the `Catch` clauses. A runtime error arrives as a [[RuntimeError]]
+  object with its `Number` and `Message`. For example, a division with `\` by zero is runtime error [[rt11]], and a
+  subscript outside an array is runtime error [[rt9]].
+- After a `Catch` clause has run, `Err.Number` holds the number of the caught error, and `Err.Description` holds its
+  message. For an exception that is not a `RuntimeError`, `Err.Number` is 1000. Both are 0 and the empty string before
+  any `Catch` has run. They keep their values after the `Try` block ends.
+- `Exit Try` in *statements* or in a `Catch` clause jumps to the `Finally` clause.
+- The `Finally` clause runs when a clause handles an error, when no clause does, and when `Exit`, `Continue` or `Return`
+  leaves the block early.
+- When no clause handles an error, the `Finally` clause runs first, and then the error goes on to the next `Try` block
+  outside. An error that nothing catches ends the program.
+- `End`, `Stop`, the limits of a run, stack overflow ([[rt28]]) and out of memory ([[rt7]]) cannot be caught.
+- A `Try` block may stand inside another. A clause that does not match passes the exception outward.
+- A `Try` may have a `Finally` clause and no `Catch` clause. The error then continues outward after the cleanup.
+- The chapter [[exceptions]] explains how to write your own exception classes.
+
+> [!QBASIC]
+> QBasic has no `Try` statement. Its errors are handled with `ON ERROR GOTO`. `Try`, `Catch` and `Finally` work as in
+> Visual Basic .NET.
+
+#### Example
+```basic
+' The first Catch whose type matches handles each error
+Function Half(n As Integer) As Integer
+    If n Mod 2 <> 0 Then Throw New Exception("odd number " & n)
+    Return n \ 2
+End Function
+
+Dim values() As Integer = {8, 7, 0}
+Dim i As Integer
+For i = 0 To UBound(values)
+    Try
+        Print "half of " & values(i) & " is " & Half(values(i))
+        Print "  zero check: " & (10 \ values(i))
+    Catch e As RuntimeError
+        Print "runtime error " & e.Number & ": " & e.Message
+    Catch e As Exception
+        Print "exception: " & e.Message
+    End Try
+Next
+```
+```output
+half of 8 is 4
+  zero check: 1
+exception: odd number 7
+half of 0 is 0
+runtime error 11: Division by zero
+```
+
+#### See also
+[[Catch]] · [[Finally]] · [[Throw]] · [[Exception]] · [[RuntimeError]] · [[exceptions]] · [[errors]]
+
+## TryCast {#ref-trycast}
+
+*Function*
+
+```syntax
+TryCast(*value*, *type*)
+```
+
+Converts *value* to the class or interface *type*, when *value* is an instance of it. When the conversion does not apply,
+the result is `Nothing` and no error is raised.
+
+#### Parameters
+- *value* — an object, such as a variable of a class type. `Nothing` is also allowed.
+- *type* — the class or interface to convert to.
+
+#### Returns
+A reference of type *type*, or `Nothing` when *value* is not an instance of *type*. `Nothing` stays `Nothing`.
+
+#### Errors
+- Compile error [[WB2132]] when the two types are unrelated classes, so that no object could be both, or when *value* is
+  not a class or interface value.
+- No runtime error. A mismatch gives `Nothing`.
+
+#### Remarks
+- To test the result, compare it with `Nothing`, as `If TryCast(pet, Dog) Is Nothing Then` does.
+- [[DirectCast]] does the same conversion, but a mismatch raises runtime error [[rt13]] (Type mismatch) instead.
+- [[CType]] is the general conversion. For a class value it works like `DirectCast`.
+- [[TypeOf]] answers the question without the conversion, and returns a `Boolean`.
+- `TryCast` also converts to an interface. The chapter [[interfaces]] shows the form.
+
+> [!QBASIC]
+> QBasic has no classes and no `TryCast`. Visual Basic .NET has the same operator, and it works in the same way.
+
+#### Example
+```basic
+' TryCast gives a Dog reference, or Nothing when the object is not a Dog
+Class Animal
+End Class
+Class Dog
+    Inherits Animal
+End Class
+
+Dim pet As Animal = New Dog()
+Dim asDog As Dog = TryCast(pet, Dog)
+Print "as Dog: " & (asDog Is Nothing)
+
+Dim other As Animal = New Animal()
+Dim asDog2 As Dog = TryCast(other, Dog)
+Print "other as Dog is Nothing: " & (asDog2 Is Nothing)
+```
+```output
+as Dog: False
+other as Dog is Nothing: True
+```
+
+#### See also
+[[DirectCast]] · [[CType]] · [[TypeOf]] · [[classes]] · [[interfaces]]
+
+## Type … End Type {#ref-type}
+
+*Statement*
+
+```syntax
+[Public] Type *name*
+    *field* [(*bounds*)] As *type*
+    ...
+    *member*
+    ...
+End Type
+```
+
+Declares a record type: a value that groups named fields. A `Type` can also hold methods, a constructor `Sub New`,
+properties, operators and constants. A variable of a `Type` holds the whole value, and assigning one variable to another
+copies every field.
+
+#### Parameters
+- *name* — the name of the type. Use it in `Dim` like any other type name.
+- *field* — the name of a field, followed by `As` and its type. A field can have a basic type, another `Type`, or a fixed
+  array, written with bounds such as `values(1 To 3) As Integer`.
+- *member* — a `Sub New`, `Sub`, `Function`, `Property`, `Operator` or `Const`. The chapters [[user-types]] and
+  [[enums-operators]] show them.
+
+#### Errors
+- Compile error [[WB1019]] when the `Type` stands inside a `Sub` or `Function`.
+- Compile error [[WB1029]] when a field has no `As` clause.
+- Compile error [[WB1010]] when a field is a dynamic array, written with `()`. A field needs fixed bounds.
+- Compile error [[WB1031]] when the `Type` has an `Inherits` clause. Only a `Class` can inherit.
+
+#### Remarks
+- `Dim p As Point` creates a record. It needs no `New`. Each field starts with the default value of its type.
+- Assigning one record variable to another copies every field, including nested records and array fields. The two
+  variables then stay independent.
+- A record passed `ByVal` to a procedure is a copy. A record passed `ByRef` lets the procedure change the caller's
+  variable.
+- A method changes the variable it is called on. A constructor is called with `T(args)`, which builds a new value.
+- `Public` in front of `Type` makes the type visible to the other modules of a program, as the prelude does for
+  [[Vec2]] and [[Vec3]].
+- A `Class` is a reference type: two variables may hold the same object. Two `Type` variables never share their values.
+  The chapter [[classes]] describes classes.
+
+> [!QBASIC]
+> QBasic has `TYPE … END TYPE` records with fields. A WasBas `Type` is the same idea and can also hold methods and
+> operators. Visual Basic .NET calls the same idea a `Structure`.
+
+#### Example
+```basic
+' A Type groups fields into one value; copying a Type copies every field
+Type Cell
+    row As Integer
+    column As Integer
+    label As String
+End Type
+
+Dim first As Cell
+first.row = 2
+first.column = 5
+first.label = "start"
+
+Dim second As Cell
+second = first
+second.label = "goal"
+
+Print first.label & " at " & first.row & "," & first.column
+Print second.label & " at " & second.row & "," & second.column
+```
+```output
+start at 2,5
+goal at 2,5
+```
+
+#### See also
+[[user-types]] · [[Class]] · [[Dim]] · [[Operator]] · [[Vec2]] · [[types]]
+
+## TypeOf … Is {#ref-typeof}
+
+*Operator*
+
+```syntax
+TypeOf *value* Is *type*
+TypeOf *value* IsNot *type*
+```
+
+Tests whether *value* is an instance of the class or interface *type*. The result is a `Boolean`. `TypeOf` looks at the
+class of the object, not at the type that the variable was declared with. It also finds instances of the classes that
+inherit from *type*, and of the classes that implement it when *type* is an interface.
+
+#### Parameters
+- *value* — an object reference, or `Nothing`.
+- *type* — the name of a class or interface.
+
+#### Returns
+A `Boolean`: `True` when *value* is an instance of *type*, otherwise `False`. With `IsNot` the result is the opposite.
+`Nothing` is of no type, so `TypeOf` gives `False` for it, and `TypeOf … IsNot` gives `True`.
+
+#### Errors
+- Compile error [[WB2131]] when *value* is not a class, an interface or `Nothing`.
+- Compile error [[WB2202]] when *type* is not a class or an interface.
+- Compile error [[WB1010]] when neither `Is` nor `IsNot` follows *value*.
+
+#### Remarks
+- `TypeOf` is an expression, so it works in an `If` condition, as in `If TypeOf item Is Car Then`. Put parentheses
+  around it when you print it, as in `(TypeOf item Is Car)`.
+- In a larger condition `TypeOf` binds tighter than `AndAlso`, so `TypeOf a Is Car AndAlso ready` tests the class first
+  and then the `Boolean`.
+- [[TryCast]] also tests the class, and gives back the object converted to the class when the test succeeds.
+- [[Is]] compares two references. `TypeOf` compares the class of a reference.
+- The chapter [[interfaces]] uses `TypeOf` with interfaces.
+
+> [!QBASIC]
+> QBasic has no classes, so it has no `TypeOf`. Visual Basic .NET has `TypeOf … Is` with the same meaning.
+
+#### Example
+```basic
+' TypeOf tests the class of an object, including the classes it inherits from
+Class Vehicle
+End Class
+Class Car
+    Inherits Vehicle
+End Class
+
+Dim v As Vehicle = New Car()
+Print "is a Car: " & (TypeOf v Is Car)
+Print "is a Vehicle: " & (TypeOf v Is Vehicle)
+Print "not a Car: " & (TypeOf v IsNot Car)
+
+Dim spare As Vehicle
+Print "Nothing is a Car: " & (TypeOf spare Is Car)
+```
+```output
+is a Car: True
+is a Vehicle: True
+not a Car: False
+Nothing is a Car: False
+```
+
+#### See also
+[[TryCast]] · [[Is]] · [[Nothing]] · [[classes]] · [[interfaces]]

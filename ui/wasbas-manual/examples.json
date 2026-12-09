@@ -21746,6 +21746,402 @@
       "image": ""
     },
     {
+      "id": "reference-t-1",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 35,
+      "title": "Example T.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' TAB is one character, the tab with code 9\nPrint \"TAB holds \" & Len(TAB) & \" character with code \" & Asc(TAB)\nPrint \"Trim removes spaces but not TAB: \" & Len(Trim(TAB & \" x \"))\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "TAB holds 1 character with code 9\nTrim removes spaces but not TAB: 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-2",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 71,
+      "title": "Example T.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Tan(0) is 0, and the tangent of 0.5 radians rounds down to 546 thousandths\nPrint \"Tan(0) = \" & Tan(0)\nPrint \"Tan(0.5) * 1000 rounded down = \" & Int(Tan(0.5) * 1000)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Tan(0) = 0\nTan(0.5) * 1000 rounded down = 546\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-3",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 105,
+      "title": "Three text sizes",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 320, 150\nCls RGB(16, 24, 48)\nTextSize 10\nDrawText 10, 10, \"Ten pixels\", RGB(255, 255, 255)\nTextSize 20\nDrawText 10, 40, \"Twenty pixels\", RGB(255, 200, 0)\nTextSize 32\nDrawText 10, 80, \"Thirty-two\", RGB(120, 220, 255)\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-ae99dd204be17605.png"
+    },
+    {
+      "id": "reference-t-4",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 119,
+      "title": "Example T.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A size of 4 is below the smallest size, so the program stops at TextSize\nPrint \"before the error\"\nTextSize 4\nPrint \"this line never runs\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "before the error\n",
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "reference-t-5",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 160,
+      "title": "Example T.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Then starts the code of both single-line and block Ifs\nDim score As Integer = 72\nIf score >= 50 Then Print \"pass\" Else Print \"fail\"\nIf score >= 90 Then Print \"excellent\"\nIf score >= 60 Then\n    Print \"a good score\"\nEnd If\nPrint \"score \" & score\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "pass\na good score\nscore 72\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-6",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 217,
+      "title": "Example T.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A function throws when the amount is too large; the caller catches it\nFunction Withdraw(balance As Integer, amount As Integer) As Integer\n    If amount > balance Then Throw New Exception(\"not enough money\")\n    Return balance - amount\nEnd Function\n\nTry\n    Print \"left: \" & Withdraw(50, 20)\n    Print \"left: \" & Withdraw(50, 80)\nCatch e As Exception\n    Print \"error: \" & e.Message\nEnd Try\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "left: 30\nerror: not enough money\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-7",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 260,
+      "title": "Example T.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Timer tells the time in seconds; Sleep moves the clock forward\nDim start As Double = Timer\nSleep 500\nPrint \"waited \" & (Timer - start) & \" seconds\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "waited 0.5 seconds\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-8",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 295,
+      "title": "Example T.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' To joins the two ends of a range: in an array bound, in a loop and in Case\nDim days(1 To 3) As String\ndays(1) = \"Mon\"\ndays(2) = \"Tue\"\ndays(3) = \"Wed\"\nDim i As Integer\nFor i = 1 To 3\n    Select Case i\n        Case 1 To 2\n            Print days(i) & \" is early in the week\"\n        Case Else\n            Print days(i) & \" is later\"\n    End Select\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "Mon is early in the week\nTue is early in the week\nWed is later\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-9",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 344,
+      "title": "Example T.9",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Report every touch on the screen; a headless run reports none\nDim count As Integer = TouchCount\nPrint \"touches: \" & count\nDim i As Integer\nFor i = 1 To count\n    Print \"touch \" & i & \" at \" & TouchX(i) & \",\" & TouchY(i)\nNext\nPrint \"touch 1 x without a touch: \" & TouchX(1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "touches: 0\ntouch 1 x without a touch: 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-10",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 385,
+      "title": "Example T.10",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Without a touch, and for a touch number that does not exist, the position is 0\nPrint \"x: \" & TouchX(1) & \", y: \" & TouchY(1)\nPrint \"touch 0 at: \" & TouchX(0) & \", \" & TouchY(0)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "x: 0, y: 0\ntouch 0 at: 0, 0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-11",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 421,
+      "title": "Example T.11",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Make a point from the first touch, which reads 0, 0 in a headless run\nDim px As Integer = TouchX(1)\nDim py As Integer = TouchY(1)\nPrint \"the first touch is at (\" & px & \", \" & py & \")\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "the first touch is at (0, 0)\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-12",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 460,
+      "title": "A filled and an outlined triangle",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 320, 180\nCls RGB(16, 24, 48)\nTriangle 160, 20, 60, 160, 260, 160, RGB(255, 200, 0)\nTriangle 160, 60, 110, 130, 210, 130, RGB(200, 60, 40), False\nFlip\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 1,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-785fa31b734ee519.png"
+    },
+    {
+      "id": "reference-t-13",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 496,
+      "title": "Example T.13",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Trim removes the spaces at both ends; LTrim and RTrim remove one side\nDim padded As String = \"   Ada Lovelace   \"\nPrint \"[\" & Trim(padded) & \"]\"\nPrint \"[\" & LTrim(padded) & \"]\"\nPrint \"[\" & RTrim(padded) & \"]\"\nPrint \"[\" & Trim(\"   \") & \"]\"\nPrint \"[\" & Trim$(\" q \") & LTrim$(\" r\") & RTrim$(\"s \") & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "[Ada Lovelace]\n[Ada Lovelace   ]\n[   Ada Lovelace]\n[]\n[qrs]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-14",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 537,
+      "title": "Example T.14",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' True is -1 as a number; Xor gives True when exactly one side is True\nDim ready As Boolean = True\nPrint \"ready is \" & ready\nPrint \"as a number: \" & CInt(ready)\nPrint \"True And False is \" & (True And False)\nPrint \"True Xor True is \" & (True Xor True)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "ready is True\nas a number: -1\nTrue And False is False\nTrue Xor True is False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-15",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 612,
+      "title": "Example T.15",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The first Catch whose type matches handles each error\nFunction Half(n As Integer) As Integer\n    If n Mod 2 <> 0 Then Throw New Exception(\"odd number \" & n)\n    Return n \\ 2\nEnd Function\n\nDim values() As Integer = {8, 7, 0}\nDim i As Integer\nFor i = 0 To UBound(values)\n    Try\n        Print \"half of \" & values(i) & \" is \" & Half(values(i))\n        Print \"  zero check: \" & (10 \\ values(i))\n    Catch e As RuntimeError\n        Print \"runtime error \" & e.Number & \": \" & e.Message\n    Catch e As Exception\n        Print \"exception: \" & e.Message\n    End Try\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "half of 8 is 4\n  zero check: 1\nexception: odd number 7\nhalf of 0 is 0\nruntime error 11: Division by zero\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-16",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 677,
+      "title": "Example T.16",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' TryCast gives a Dog reference, or Nothing when the object is not a Dog\nClass Animal\nEnd Class\nClass Dog\n    Inherits Animal\nEnd Class\n\nDim pet As Animal = New Dog()\nDim asDog As Dog = TryCast(pet, Dog)\nPrint \"as Dog: \" & (asDog Is Nothing)\n\nDim other As Animal = New Animal()\nDim asDog2 As Dog = TryCast(other, Dog)\nPrint \"other as Dog is Nothing: \" & (asDog2 Is Nothing)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "as Dog: False\nother as Dog is Nothing: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-17",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 748,
+      "title": "Example T.17",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A Type groups fields into one value; copying a Type copies every field\nType Cell\n    row As Integer\n    column As Integer\n    label As String\nEnd Type\n\nDim first As Cell\nfirst.row = 2\nfirst.column = 5\nfirst.label = \"start\"\n\nDim second As Cell\nsecond = first\nsecond.label = \"goal\"\n\nPrint first.label & \" at \" & first.row & \",\" & first.column\nPrint second.label & \" at \" & second.row & \",\" & second.column\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "start at 2,5\ngoal at 2,5\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-t-18",
+      "chapter": "reference-t",
+      "source": "en/ref/t.md",
+      "line": 815,
+      "title": "Example T.18",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' TypeOf tests the class of an object, including the classes it inherits from\nClass Vehicle\nEnd Class\nClass Car\n    Inherits Vehicle\nEnd Class\n\nDim v As Vehicle = New Car()\nPrint \"is a Car: \" & (TypeOf v Is Car)\nPrint \"is a Vehicle: \" & (TypeOf v Is Vehicle)\nPrint \"not a Car: \" & (TypeOf v IsNot Car)\n\nDim spare As Vehicle\nPrint \"Nothing is a Car: \" & (TypeOf spare Is Car)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "is a Car: True\nis a Vehicle: True\nnot a Car: False\nNothing is a Car: False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

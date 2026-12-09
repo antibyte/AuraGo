@@ -8669,6 +8669,418 @@
       "chapter": "reference-s",
       "title": "See also"
     },
+    "reference-t": {
+      "chapter": "reference-t",
+      "title": "TAB to TypeOf"
+    },
+    "ref-tab": {
+      "chapter": "reference-t",
+      "title": "TAB"
+    },
+    "ref-tab--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-tab--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-tab--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-tab--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-tab--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-tan": {
+      "chapter": "reference-t",
+      "title": "Tan"
+    },
+    "ref-tan--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-tan--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-tan--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-tan--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-tan--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-tan--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-textsize": {
+      "chapter": "reference-t",
+      "title": "TextSize"
+    },
+    "ref-textsize--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-textsize--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-textsize--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-textsize--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-textsize--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-then": {
+      "chapter": "reference-t",
+      "title": "Then"
+    },
+    "ref-then--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-then--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-then--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-throw": {
+      "chapter": "reference-t",
+      "title": "Throw"
+    },
+    "ref-throw--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-throw--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-throw--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-throw--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-throw--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-timer": {
+      "chapter": "reference-t",
+      "title": "Timer"
+    },
+    "ref-timer--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-timer--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-timer--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-timer--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-timer--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-to": {
+      "chapter": "reference-t",
+      "title": "To"
+    },
+    "ref-to--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-to--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-to--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-touchcount": {
+      "chapter": "reference-t",
+      "title": "TouchCount"
+    },
+    "ref-touchcount--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-touchcount--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-touchcount--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-touchcount--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-touchcount--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-touchx": {
+      "chapter": "reference-t",
+      "title": "TouchX"
+    },
+    "ref-touchx--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-touchx--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-touchx--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-touchx--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-touchx--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-touchx--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-touchy": {
+      "chapter": "reference-t",
+      "title": "TouchY"
+    },
+    "ref-touchy--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-touchy--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-touchy--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-touchy--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-touchy--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-touchy--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-triangle": {
+      "chapter": "reference-t",
+      "title": "Triangle"
+    },
+    "ref-triangle--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-triangle--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-triangle--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-triangle--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-triangle--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-trim": {
+      "chapter": "reference-t",
+      "title": "Trim"
+    },
+    "ref-trim--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-trim--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-trim--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-trim--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-trim--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-trim--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-true": {
+      "chapter": "reference-t",
+      "title": "True"
+    },
+    "ref-true--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-true--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-true--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-try": {
+      "chapter": "reference-t",
+      "title": "Try … Catch … Finally … End Try"
+    },
+    "ref-try--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-try--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-try--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-try--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-try--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-trycast": {
+      "chapter": "reference-t",
+      "title": "TryCast"
+    },
+    "ref-trycast--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-trycast--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-trycast--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-trycast--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-trycast--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-trycast--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-type": {
+      "chapter": "reference-t",
+      "title": "Type … End Type"
+    },
+    "ref-type--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-type--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-type--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-type--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-type--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
+    "ref-typeof": {
+      "chapter": "reference-t",
+      "title": "TypeOf … Is"
+    },
+    "ref-typeof--parameters": {
+      "chapter": "reference-t",
+      "title": "Parameters"
+    },
+    "ref-typeof--returns": {
+      "chapter": "reference-t",
+      "title": "Returns"
+    },
+    "ref-typeof--errors": {
+      "chapter": "reference-t",
+      "title": "Errors"
+    },
+    "ref-typeof--remarks": {
+      "chapter": "reference-t",
+      "title": "Remarks"
+    },
+    "ref-typeof--example": {
+      "chapter": "reference-t",
+      "title": "Example"
+    },
+    "ref-typeof--see-also": {
+      "chapter": "reference-t",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -8935,6 +9347,24 @@
     "string": "ref-string",
     "string$": "ref-string",
     "sub": "ref-sub",
+    "tab": "ref-tab",
+    "tan": "ref-tan",
+    "textsize": "ref-textsize",
+    "then": "ref-then",
+    "throw": "ref-throw",
+    "timer": "ref-timer",
+    "to": "ref-to",
+    "touchcount": "ref-touchcount",
+    "touchx": "ref-touchx",
+    "touchy": "ref-touchy",
+    "triangle": "ref-triangle",
+    "trim": "ref-trim",
+    "trim$": "ref-trim",
+    "true": "ref-true",
+    "try": "ref-try",
+    "trycast": "ref-trycast",
+    "type": "ref-type",
+    "typeof": "ref-typeof",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

@@ -233,7 +233,7 @@ Catch <span class="wbm-opt">[<var>name</var> <span class="wbm-opt">[As <var>type
 Finally
     <var>statements</var>
 End Try</pre>
-<p>Starts a clause of a Try block. The clause runs when an error or a Throw in the <em>statements</em> above it reaches
+<p>Starts a clause of a <a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a> block. The clause runs when an error or a <a class="wbm-xref" href="#ref-throw" data-anchor="ref-throw">Throw</a> in the <em>statements</em> above it reaches
 it, and when its type and its <code>When</code> condition fit the error. A <code>Try</code> block has any number of <code>Catch</code> clauses, and at
 most one <code>Finally</code> clause, which must come last.</p>
 <h4 id="ref-catch--parameters">Parameters</h4>
@@ -283,7 +283,7 @@ value 2 is 100
 index 3: error 9</pre>
 </figure>
 <h4 id="ref-catch--see-also">See also</h4>
-<p>Try · <a class="wbm-xref" href="#ref-finally" data-anchor="ref-finally">Finally</a> · Throw · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
+<p><a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a> · <a class="wbm-xref" href="#ref-finally" data-anchor="ref-finally">Finally</a> · <a class="wbm-xref" href="#ref-throw" data-anchor="ref-throw">Throw</a> · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-cdbl">
 <h2 id="ref-cdbl">CDbl</h2>
@@ -492,7 +492,7 @@ only at the next <code>Flip</code>.</li>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-b6913ba6fed4fe83.png" alt="Screenshot of Filled and outlined circles" width="320" height="180">
 </figure>
 <h4 id="ref-circle--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-ellipse" data-anchor="ref-ellipse">Ellipse</a> · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · Triangle · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+<p><a class="wbm-xref" href="#ref-ellipse" data-anchor="ref-ellipse">Ellipse</a> · <a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#ref-triangle" data-anchor="ref-triangle">Triangle</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-class">
 <h2 id="ref-class">Class</h2>
@@ -536,7 +536,7 @@ operators. <code>Shared</code> makes a member belong to the class instead of to 
 <li><code>Me</code> is the object that the code belongs to.</li>
 <li><code>Inherits</code> and <code>Implements</code> must come before every member. Writing them after a member is a compile error
 (WB1031).</li>
-<li>Assignment copies the reference, not the object. Use TYPE when a value must be copied as a whole.</li>
+<li>Assignment copies the reference, not the object. Use <a class="wbm-xref" href="#ref-type" data-anchor="ref-type">TYPE</a> when a value must be copied as a whole.</li>
 <li>The chapters <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>, <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> and <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> teach the class statement step by step.</li>
 </ul>
 <h4 id="ref-class--example">Example</h4>
@@ -751,7 +751,7 @@ used. Use a literal or another constant instead.</li>
 <ul>
 <li>A <code>Public</code> constant at the top level of a module can be used by other modules. A constant inside a procedure is local
 to it.</li>
-<li><code>True</code>, <code>False</code>, <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, TAB and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> are constants that WasBas supplies.</li>
+<li><code>True</code>, <code>False</code>, <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, <a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a> and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> are constants that WasBas supplies.</li>
 <li>The chapter <a class="wbm-xref" href="#variables" data-anchor="variables">variables</a> explains constants next to variables.</li>
 </ul>
 <h4 id="ref-const--example">Example</h4>
@@ -877,7 +877,7 @@ pi <span class="hl-op">=</span> <span class="hl-num">4</span> <span class="hl-op
 cos(pi) rounded = -1</pre>
 </figure>
 <h4 id="ref-cos--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a> · Tan · <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+<p><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a> · <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a> · <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-createimage">
 <h2 id="ref-createimage">CreateImage</h2>
@@ -955,7 +955,7 @@ formats use to end a line.</p>
 <ul>
 <li><code>Len(CRLF)</code> is 2. The first character has code 13, and the second, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, has code 10.</li>
 <li>Join it with text when a text file or a message needs the two-character line end: <code>&quot;first&quot; &amp; CRLF &amp; &quot;second&quot;</code>.</li>
-<li>The built-in constants TAB and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> are used in the same way.</li>
+<li>The built-in constants <a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a> and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> are used in the same way.</li>
 </ul>
 <h4 id="ref-crlf--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-28" data-mode="run">
@@ -967,7 +967,7 @@ formats use to end a line.</p>
 codes: 13 and 10</pre>
 </figure>
 <h4 id="ref-crlf--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a> · TAB · <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> · <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+<p><a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a> · <a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a> · <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> · <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-csng">
 <h2 id="ref-csng">CSng</h2>
@@ -1043,7 +1043,7 @@ is 4, and <code>CType(True, Integer)</code> is -1.</li>
 member, and the program does not check it.</li>
 <li><code>Nothing</code> stays <code>Nothing</code> when converted to a class.</li>
 <li><code>CType</code> can be followed by a member, as in <code>CType(shape, Circle).Radius</code>.</li>
-<li>TryCast gives <code>Nothing</code> instead of an error when the class does not match, and it does not convert numbers.</li>
+<li><a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a> gives <code>Nothing</code> instead of an error when the class does not match, and it does not convert numbers.</li>
 </ul>
 <h4 id="ref-ctype--example">Example</h4>
 <figure class="wbm-example" data-example="reference-c-30" data-mode="run">
@@ -1077,6 +1077,6 @@ CType(True, Integer) = -1</pre>
 comes from Visual Basic .NET, where it also converts to and from enum values and classes.</p>
 </aside>
 <h4 id="ref-ctype--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> · TryCast · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a></p>
+<p><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> · <a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a> · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a> · <a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a></p>
 </section>
 </article>

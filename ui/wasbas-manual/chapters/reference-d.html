@@ -223,8 +223,8 @@ is converted to <code>Apple</code>.</li>
 <ul>
 <li>Converting to a base class always works, because every subclass object is also an instance of its base class. Only a
 conversion to a subclass can fail.</li>
-<li>Use TryCast when a mismatch is expected and the program should continue. It gives <code>Nothing</code> in that case.</li>
-<li>Use TypeOf … <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> when the program only needs to know the class of an object.</li>
+<li>Use <a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a> when a mismatch is expected and the program should continue. It gives <code>Nothing</code> in that case.</li>
+<li>Use <a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a> … <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> when the program only needs to know the class of an object.</li>
 <li><a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> does the same check for classes, and also converts numbers and enum values.</li>
 <li>The chapter <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> shows the class hierarchy that these conversions follow.</li>
 </ul>
@@ -264,7 +264,7 @@ conversion to a subclass can fail.</li>
 <p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 13: Type mismatch.</p>
 </figure>
 <h4 id="ref-directcast--see-also">See also</h4>
-<p>TryCast · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> · TypeOf · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
+<p><a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a> · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> · <a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a> · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-do">
 <h2 id="ref-do">Do … Loop</h2>
@@ -515,7 +515,7 @@ tile <span class="hl-op">=</span> <span class="hl-fn">CreateImage</span>(<span c
 </tbody>
 </table>
 </div>
-<p>Draws the string <em>text</em> with its top left corner at <em>x</em>, <em>y</em>. The text is drawn at the size set by TextSize, which
+<p>Draws the string <em>text</em> with its top left corner at <em>x</em>, <em>y</em>. The text is drawn at the size set by <a class="wbm-xref" href="#ref-textsize" data-anchor="ref-textsize">TextSize</a>, which
 is 16 pixels when the program does not set it.</p>
 <h4 id="ref-drawtext--parameters">Parameters</h4>
 <ul>
@@ -544,6 +544,6 @@ is 16 pixels when the program does not set it.</p>
 <img class="wbm-shot" src="/wasbas-manual/img/ex-d2a60012c2d5e72a.png" alt="Screenshot of Text in two sizes" width="320" height="180">
 </figure>
 <h4 id="ref-drawtext--see-also">See also</h4>
-<p>TextSize · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
+<p><a class="wbm-xref" href="#ref-textsize" data-anchor="ref-textsize">TextSize</a> · <a class="wbm-xref" href="#ref-rgb" data-anchor="ref-rgb">RGB</a> · <a class="wbm-xref" href="#ref-print" data-anchor="ref-print">Print</a> · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
 </section>
 </article>

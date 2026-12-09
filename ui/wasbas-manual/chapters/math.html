@@ -63,7 +63,7 @@ functions take a <code>Double</code>, and any number you pass is converted to <c
 <td>the square root</td>
 </tr>
 <tr>
-<td><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> and Tan</td>
+<td><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> and <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a></td>
 <td><code>Double</code></td>
 <td>sine, cosine and tangent of an angle in radians</td>
 </tr>
@@ -238,7 +238,7 @@ when you need to know that two values match.</p>
 or of a negative number stop the program with runtime error 5. The next section rounds results for printing, and it
 uses <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a> and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> as well as the trigonometric functions.</p>
 <h2 id="math--trigonometry-and-rounding-for-printing">Trigonometry and rounding for printing</h2>
-<p><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> work with angles in radians. A full turn is 2 * pi radians, about 6.283185.
+<p><a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a> and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> work with angles in radians. A full turn is 2 * pi radians, about 6.283185.
 Printing these results shows many digits, so the next program rounds them to six decimal places with a function of its
 own. The function uses <a class="wbm-xref" href="#ref-int" data-anchor="ref-int">Int</a>, which rounds down, so it adds half a unit before it cuts the number:</p>
 <figure class="wbm-example" data-example="math-10" data-mode="run">
@@ -353,7 +353,7 @@ new number: True</pre>
 </figure>
 <aside class="wbm-callout wbm-callout-warning">
 <p class="wbm-callout-title">Warning</p>
-<p><a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> without an argument seeds the generator from Timer, so the numbers change from run to run. Use a
+<p><a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> without an argument seeds the generator from <a class="wbm-xref" href="#ref-timer" data-anchor="ref-timer">Timer</a>, so the numbers change from run to run. Use a
 fixed seed, such as <code>Randomize 42</code>, whenever the results must be repeatable, for tests and for examples in documents.</p>
 </aside>
 <h2 id="math--common-mistakes">Common mistakes</h2>
@@ -382,7 +382,7 @@ raises error 6.</li>
 <li><a class="wbm-xref" href="#ref-csng" data-anchor="ref-csng">CSng</a> and <a class="wbm-xref" href="#ref-cdbl" data-anchor="ref-cdbl">CDbl</a> convert between the floating-point types. A <code>Double</code> stored in a <code>Single</code>, or a <code>Long</code> stored in an
 <code>Integer</code>, needs an explicit conversion when the value is not a constant. A fraction stored in an <code>Integer</code> rounds with
 warning WB3101.</li>
-<li><a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a>, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a>, <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a>, <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> return <code>Double</code> values. <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> raise
+<li><a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a>, <a class="wbm-xref" href="#ref-exp" data-anchor="ref-exp">Exp</a>, <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a>, <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a>, <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a> and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> return <code>Double</code> values. <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> and <a class="wbm-xref" href="#ref-log" data-anchor="ref-log">Log</a> raise
 error 5 outside their domain.</li>
 <li><a class="wbm-xref" href="#ref-min" data-anchor="ref-min">Min</a> and <a class="wbm-xref" href="#ref-max" data-anchor="ref-max">Max</a> return the smaller or larger of two numbers of the same type.</li>
 <li><a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> returns a number from 0 up to, but not including, 1. <a class="wbm-xref" href="#ref-randomize" data-anchor="ref-randomize">Randomize</a> with a seed repeats a sequence.

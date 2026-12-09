@@ -5614,6 +5614,100 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-t",
+          "label": "Reference T",
+          "title": "TAB to TypeOf",
+          "summary": "The keywords, builtins and constants from TAB to TypeOf, with their forms, rules and examples.",
+          "file": "chapters/reference-t.html",
+          "sections": [
+            {
+              "id": "ref-tab",
+              "title": "TAB",
+              "level": 2
+            },
+            {
+              "id": "ref-tan",
+              "title": "Tan",
+              "level": 2
+            },
+            {
+              "id": "ref-textsize",
+              "title": "TextSize",
+              "level": 2
+            },
+            {
+              "id": "ref-then",
+              "title": "Then",
+              "level": 2
+            },
+            {
+              "id": "ref-throw",
+              "title": "Throw",
+              "level": 2
+            },
+            {
+              "id": "ref-timer",
+              "title": "Timer",
+              "level": 2
+            },
+            {
+              "id": "ref-to",
+              "title": "To",
+              "level": 2
+            },
+            {
+              "id": "ref-touchcount",
+              "title": "TouchCount",
+              "level": 2
+            },
+            {
+              "id": "ref-touchx",
+              "title": "TouchX",
+              "level": 2
+            },
+            {
+              "id": "ref-touchy",
+              "title": "TouchY",
+              "level": 2
+            },
+            {
+              "id": "ref-triangle",
+              "title": "Triangle",
+              "level": 2
+            },
+            {
+              "id": "ref-trim",
+              "title": "Trim",
+              "level": 2
+            },
+            {
+              "id": "ref-true",
+              "title": "True",
+              "level": 2
+            },
+            {
+              "id": "ref-try",
+              "title": "Try … Catch … Finally … End Try",
+              "level": 2
+            },
+            {
+              "id": "ref-trycast",
+              "title": "TryCast",
+              "level": 2
+            },
+            {
+              "id": "ref-type",
+              "title": "Type … End Type",
+              "level": 2
+            },
+            {
+              "id": "ref-typeof",
+              "title": "TypeOf … Is",
+              "level": 2
+            }
+          ]
         }
       ]
     },

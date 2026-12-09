@@ -28,7 +28,7 @@ name, and this book uses the plain names.</p>
 <td>the same text in capitals or in small letters</td>
 </tr>
 <tr>
-<td>Trim, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a></td>
+<td><a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a>, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a></td>
 <td><code>String</code></td>
 <td>the text without spaces at the ends</td>
 </tr>
@@ -112,7 +112,7 @@ languages use. Letters outside these ranges stay as they are:</p>
 </figure>
 <p>The sharp s, <code>ß</code>, has no capital of its own in this function, so it stays as it is.</p>
 <h2 id="strings--removing-spaces">Removing spaces</h2>
-<p>Trim removes the spaces at both ends of a string, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> only at the start and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> only at the end. Only
+<p><a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a> removes the spaces at both ends of a string, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> only at the start and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> only at the end. Only
 the space character counts. A tab is not a space, so it stays:</p>
 <figure class="wbm-example" data-example="strings-3" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Removing spaces from both ends</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
@@ -127,7 +127,7 @@ the space character counts. A tab is not a space, so it stays:</p>
 [   WasBas]
 tab kept: 2</pre>
 </figure>
-<p>The tab in the last line stays, because Trim removes only the trailing space. The text is then a tab and an <code>x</code>,
+<p>The tab in the last line stays, because <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a> removes only the trailing space. The text is then a tab and an <code>x</code>,
 two characters long.</p>
 <h2 id="strings--cutting-out-parts-of-a-text">Cutting out parts of a text</h2>
 <p><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a> returns the first characters of a string, <a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a> the last ones, and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> a part that starts at a
@@ -364,7 +364,7 @@ wide, the number 1000 gets two spaces in front of it.</p>
 <h2 id="strings--characters-and-codes">Characters and codes</h2>
 <p>Every character has a code, and <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> convert in both directions. <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> returns the code of the first
 character of a text, and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> returns the one-character text for a code from 0 to 65535. The constants <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>,
-<a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, TAB and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> give the characters that you need most often:</p>
+<a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, <a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a> and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> give the characters that you need most often:</p>
 <div class="wbm-table-wrap"><table class="wbm-table">
 <thead>
 <tr>
@@ -388,7 +388,7 @@ character of a text, and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-ch
 <td>a line break in a text</td>
 </tr>
 <tr>
-<td>TAB</td>
+<td><a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a></td>
 <td>tab</td>
 <td>9</td>
 <td>a separator between fields, such as the columns of a text that another program reads</td>
@@ -486,14 +486,14 @@ is listed as rt5 in the runtime error appendix.</p>
 <h2 id="strings--summary">Summary</h2>
 <ul>
 <li><a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> counts the code units of a string. UCase and <a class="wbm-xref" href="#ref-lcase" data-anchor="ref-lcase">LCase</a> change the case of ASCII and Latin-1 letters only.</li>
-<li>Trim, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> remove spaces only, never tabs.</li>
+<li><a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a>, <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> remove spaces only, never tabs.</li>
 <li><a class="wbm-xref" href="#ref-left" data-anchor="ref-left">Left</a>, <a class="wbm-xref" href="#ref-right" data-anchor="ref-right">Right</a> and <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a> cut out parts. A count below zero is error 5.</li>
 <li><a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> finds a text and returns its position, or 0. <a class="wbm-xref" href="#ref-replace" data-anchor="ref-replace">Replace</a> replaces every match from left to right.</li>
 <li><a class="wbm-xref" href="#ref-string" data-anchor="ref-string">String</a> repeats a character and <a class="wbm-xref" href="#ref-space" data-anchor="ref-space">Space</a> makes spaces.</li>
 <li><a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> converts a number or a Boolean value to text without a leading space. Val reads the number at the start of
 a text and returns 0 when there is none.</li>
 <li><code>Print</code> writes a space in front of a non-negative number. <code>&amp;</code> and <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> do not.</li>
-<li><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> convert between characters and codes. <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, TAB and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> are constants.</li>
+<li><a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> and <a class="wbm-xref" href="#ref-chr" data-anchor="ref-chr">Chr</a> convert between characters and codes. <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a>, <a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a> and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> are constants.</li>
 </ul>
 <p>The reference entries <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a>, <a class="wbm-xref" href="#ref-mid" data-anchor="ref-mid">Mid</a>, <a class="wbm-xref" href="#ref-instr" data-anchor="ref-instr">InStr</a> and <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a> list every parameter and error of these functions.</p>
 <h2 id="strings--exercises">Exercises</h2>

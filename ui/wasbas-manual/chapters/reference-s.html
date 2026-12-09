@@ -227,7 +227,7 @@ empty
 else: Mango</pre>
 </figure>
 <h4 id="ref-select--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-case" data-anchor="ref-case">Case</a> · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · To · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+<p><a class="wbm-xref" href="#ref-case" data-anchor="ref-case">Case</a> · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#ref-to" data-anchor="ref-to">To</a> · <a class="wbm-xref" href="#ref-exit" data-anchor="ref-exit">Exit</a> · <a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
 </section>
 <section class="wbm-entry" data-anchor="cls-set">
 <h2 id="cls-set">Set</h2>
@@ -846,7 +846,7 @@ Report</code></pre>
 <h4 id="ref-sin--remarks">Remarks</h4>
 <ul>
 <li>WasBas has no built-in constant for pi. Write one yourself, for example <code>Const Pi = 3.14159265358979</code>, and convert degrees with <code>deg * Pi / 180</code>.</li>
-<li>The other trigonometric functions are <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, Tan and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a>.</li>
+<li>The other trigonometric functions are <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a>, <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a> and <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a>.</li>
 </ul>
 <h4 id="ref-sin--example">Example</h4>
 <figure class="wbm-example" data-example="reference-s-27" data-mode="run">
@@ -858,7 +858,7 @@ Report</code></pre>
 True</pre>
 </figure>
 <h4 id="ref-sin--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> · Tan · <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+<p><a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> · <a class="wbm-xref" href="#ref-tan" data-anchor="ref-tan">Tan</a> · <a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-single">
 <h2 id="ref-single">Single</h2>
@@ -914,7 +914,7 @@ True</pre>
 <ul>
 <li>In a browser, a sleep waits in real time, and the rest of the program and the page keep running meanwhile. A sleep of 200 milliseconds or more shows the program as sleeping in the IDE.</li>
 <li>A key press ends a <code>Sleep</code> that waits for a key. The key is not used up, so <a class="wbm-xref" href="#ref-inkey" data-anchor="ref-inkey">InKey</a> can still read it.</li>
-<li>In a run without a display, such as the examples of this handbook, <code>Sleep</code> does not wait. It moves the clock that Timer reads forward by <em>ms</em>. A <code>Sleep</code> without a number returns at once there.</li>
+<li>In a run without a display, such as the examples of this handbook, <code>Sleep</code> does not wait. It moves the clock that <a class="wbm-xref" href="#ref-timer" data-anchor="ref-timer">Timer</a> reads forward by <em>ms</em>. A <code>Sleep</code> without a number returns at once there.</li>
 <li><code>Sleep</code> is not a frame timer. For animation, call <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> once per frame, and use <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> or <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a> (see <a class="wbm-xref" href="#time" data-anchor="time">time</a>).</li>
 </ul>
 <h4 id="ref-sleep--example">Example</h4>
@@ -943,7 +943,7 @@ after</pre>
 <p>QBasic's <code>SLEEP</code> counts seconds, not milliseconds. <code>SLEEP 1</code> waits one second in QBasic and one millisecond in WasBas.</p>
 </aside>
 <h4 id="ref-sleep--see-also">See also</h4>
-<p>Timer · <a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-inkey" data-anchor="ref-inkey">InKey</a> · <a class="wbm-xref" href="#time" data-anchor="time">time</a></p>
+<p><a class="wbm-xref" href="#ref-timer" data-anchor="ref-timer">Timer</a> · <a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#ref-inkey" data-anchor="ref-inkey">InKey</a> · <a class="wbm-xref" href="#time" data-anchor="time">time</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-sound">
 <h2 id="ref-sound">Sound</h2>
@@ -1385,7 +1385,7 @@ Next</pre>
  0 0.5 1</pre>
 </figure>
 <h4 id="ref-step--see-also">See also</h4>
-<p><a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · To · <a class="wbm-xref" href="#ref-next" data-anchor="ref-next">Next</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
+<p><a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-to" data-anchor="ref-to">To</a> · <a class="wbm-xref" href="#ref-next" data-anchor="ref-next">Next</a> · <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a></p>
 </section>
 <section class="wbm-entry" data-anchor="ref-stop">
 <h2 id="ref-stop">Stop</h2>
@@ -1583,14 +1583,14 @@ End Sub</pre>
 <ul>
 <li>WB2005 when the call of a Sub is used as a value.</li>
 <li>WB1019 when a Sub is declared inside another procedure or inside a block of statements.</li>
-<li>Runtime error 28 (Out of stack space) when calls nest too deeply, for example when a Sub calls itself without an end. A program cannot catch this error with Try. See rt28.</li>
+<li>Runtime error 28 (Out of stack space) when calls nest too deeply, for example when a Sub calls itself without an end. A program cannot catch this error with <a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a>. See rt28.</li>
 </ul>
 <h4 id="ref-sub--remarks">Remarks</h4>
 <ul>
 <li>A Sub can stand anywhere in the file. It runs only when it is called, and it may call itself.</li>
 <li><code>Exit Sub</code> ends the Sub early. A <a class="wbm-xref" href="#ref-return" data-anchor="ref-return">Return</a> with no value does the same.</li>
 <li>In a module other than the main file, <code>Public Sub</code> makes the Sub visible to the other files of the program.</li>
-<li>Inside a <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a> or a Type, a Sub is a method.</li>
+<li>Inside a <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a> or a <a class="wbm-xref" href="#ref-type" data-anchor="ref-type">Type</a>, a Sub is a method.</li>
 <li><code>Sub(...)</code> written inside an expression, with no name, is a lambda. Lambdas are taught in <a class="wbm-xref" href="#lambdas" data-anchor="lambdas">lambdas</a>.</li>
 <li>Procedures are taught in <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a>.</li>
 </ul>

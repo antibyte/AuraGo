@@ -1,0 +1,841 @@
+<article class="wbm-chapter" data-chapter="reference-t" data-part="reference">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Reference T</p><h1 id="reference-t">TAB to TypeOf</h1><p class="wbm-chapter-summary">The keywords, builtins and constants from TAB to TypeOf, with their forms, rules and examples.</p></header>
+<p>This part of the reference covers every keyword and builtin whose name starts with T, from the <code>TAB</code> constant to the
+<code>TypeOf</code> operator. Each entry gives the form, the rules and an example. The statements <code>Try</code>, <code>Type</code> and <code>Throw</code> and
+the operators <code>TypeOf</code> and <code>TryCast</code> belong to the exception and class features of <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> and <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>.</p>
+<section class="wbm-entry" data-anchor="ref-tab">
+<h2 id="ref-tab">TAB</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Constant · Constant</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>TAB As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>The string that holds one horizontal tab character, the character with code 9. Use <code>TAB</code> in a string expression to put
+a tab character into text.</p>
+<h4 id="ref-tab--returns">Returns</h4>
+<p>A <code>String</code> of exactly one character.</p>
+<h4 id="ref-tab--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-tab--remarks">Remarks</h4>
+<ul>
+<li><code>TAB</code> is a constant, not a function. Write <code>TAB</code>, without parentheses.</li>
+<li><code>Len(TAB)</code> is 1, and <code>Asc(TAB)</code> is 9.</li>
+<li><code>Trim</code> removes spaces only, so a tab at either end of a string stays. See <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a>.</li>
+<li>The other string constants are <a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a>, <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a> and <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a>.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic's <code>TAB(n)</code> is a function that moves the print position to column <em>n</em> inside a <code>PRINT</code> statement. WasBas has
+no such function; <code>TAB</code> is a constant string that holds the tab character.</p>
+</aside>
+<h4 id="ref-tab--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' TAB is one character, the tab with code 9</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;TAB holds &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">TAB</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; character with code &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Asc</span>(<span class="hl-fn">TAB</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Trim removes spaces but not TAB: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Len</span>(<span class="hl-fn">Trim</span>(<span class="hl-fn">TAB</span> <span class="hl-op">&amp;</span> <span class="hl-str">&quot; x &quot;</span>))</code></pre>
+<pre class="wbm-output">TAB holds 1 character with code 9
+Trim removes spaces but not TAB: 3</pre>
+</figure>
+<h4 id="ref-tab--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-crlf" data-anchor="ref-crlf">CRLF</a> · <a class="wbm-xref" href="#ref-lf" data-anchor="ref-lf">LF</a> · <a class="wbm-xref" href="#ref-quote" data-anchor="ref-quote">QUOTE</a> · <a class="wbm-xref" href="#ref-asc" data-anchor="ref-asc">Asc</a> · <a class="wbm-xref" href="#ref-trim" data-anchor="ref-trim">Trim</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-tan">
+<h2 id="ref-tan">Tan</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Math</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Tan(x As Double) As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the tangent of <em>x</em>, the ratio of the sine to the cosine of the angle <em>x</em>. The angle is given in radians, not
+degrees.</p>
+<h4 id="ref-tan--parameters">Parameters</h4>
+<ul>
+<li><em>x</em> — the angle in radians, as a <code>Double</code>.</li>
+</ul>
+<h4 id="ref-tan--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-tan--errors">Errors</h4>
+<p>None. <code>Tan</code> raises no error for any value; near an angle of 90 degrees (Pi divided by 2) the result grows very large.</p>
+<h4 id="ref-tan--remarks">Remarks</h4>
+<ul>
+<li><code>Tan(0)</code> is 0.</li>
+<li>WasBas has no <code>Pi</code> constant. <code>Atn(1) * 4</code> gives Pi, so <code>Atn(1) * 4 / 180</code> converts one degree to radians.</li>
+<li><code>Atn</code> is the inverse function: for an angle between minus and plus Pi divided by 2, <code>Atn(Tan(x))</code> gives back <em>x</em>.</li>
+<li>The chapter <a class="wbm-xref" href="#math" data-anchor="math">math</a> shows the other trigonometric functions with angles.</li>
+</ul>
+<h4 id="ref-tan--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Tan(0) is 0, and the tangent of 0.5 radians rounds down to 546 thousandths</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Tan(0) = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Tan</span>(<span class="hl-num">0</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Tan(0.5) * 1000 rounded down = &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Int</span>(<span class="hl-fn">Tan</span>(<span class="hl-num">0.5</span>) <span class="hl-op">*</span> <span class="hl-num">1000</span>)</code></pre>
+<pre class="wbm-output">Tan(0) = 0
+Tan(0.5) * 1000 rounded down = 546</pre>
+</figure>
+<h4 id="ref-tan--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-atn" data-anchor="ref-atn">Atn</a> · <a class="wbm-xref" href="#ref-sin" data-anchor="ref-sin">Sin</a> · <a class="wbm-xref" href="#ref-cos" data-anchor="ref-cos">Cos</a> · <a class="wbm-xref" href="#ref-sqr" data-anchor="ref-sqr">Sqr</a> · <a class="wbm-xref" href="#math" data-anchor="math">math</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-textsize">
+<h2 id="ref-textsize">TextSize</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>TextSize px As Integer</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Sets the size of the text that <a class="wbm-xref" href="#ref-drawtext" data-anchor="ref-drawtext">DrawText</a> writes on the graphics screen, in pixels. Until a program calls <code>TextSize</code>,
+the size is 16 pixels.</p>
+<h4 id="ref-textsize--parameters">Parameters</h4>
+<ul>
+<li><em>px</em> — the size of the text in pixels, from 6 to 128.</li>
+</ul>
+<h4 id="ref-textsize--errors">Errors</h4>
+<p>Runtime error rt5 (Illegal function call) when <em>px</em> is below 6 or above 128. The program stops.</p>
+<h4 id="ref-textsize--remarks">Remarks</h4>
+<ul>
+<li>The size applies to every later <code>DrawText</code> call until the next <code>TextSize</code>.</li>
+<li><code>TextSize</code> changes only the text that <code>DrawText</code> draws. The text that <code>Print</code> writes to the console keeps its size.</li>
+<li>The size is given in pixels of the graphics screen, so a size of 32 gives larger text than a size of 16.</li>
+<li><code>TextSize</code> takes effect when it runs. A <code>DrawText</code> call that comes before it keeps the size that was current then.</li>
+<li>The chapter <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a> explains how to place and colour text.</li>
+</ul>
+<h4 id="ref-textsize--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-3" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Three text sizes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">150</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">10</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">10</span>, <span class="hl-str">&quot;Ten pixels&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">255</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">20</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">40</span>, <span class="hl-str">&quot;Twenty pixels&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">TextSize</span> <span class="hl-num">32</span>
+<span class="hl-fn">DrawText</span> <span class="hl-num">10</span>, <span class="hl-num">80</span>, <span class="hl-str">&quot;Thirty-two&quot;</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">120</span>, <span class="hl-num">220</span>, <span class="hl-num">255</span>)
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-ae99dd204be17605.png" alt="Screenshot of Three text sizes" width="320" height="150">
+</figure>
+<p>The picture shows three lines of text. Each line is drawn after the size that belongs to it was set.</p>
+<figure class="wbm-example" data-example="reference-t-4" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A size of 4 is below the smallest size, so the program stops at TextSize</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;before the error&quot;</span>
+<span class="hl-fn">TextSize</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;this line never runs&quot;</span></code></pre>
+<pre class="wbm-output">before the error</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 5: Illegal function call.</p>
+</figure>
+<h4 id="ref-textsize--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-drawtext" data-anchor="ref-drawtext">DrawText</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#ref-color" data-anchor="ref-color">Color</a> · <a class="wbm-xref" href="#text-graphics" data-anchor="text-graphics">text-graphics</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-then">
+<h2 id="ref-then">Then</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">If <var>condition</var> Then
+    <var>statements</var>
+<span class="wbm-opt">[ElseIf <var>condition</var> Then
+    <var>statements</var>]</span>
+<span class="wbm-opt">[Else
+    <var>statements</var>]</span>
+End If
+
+If <var>condition</var> Then <var>statements</var> <span class="wbm-opt">[Else <var>statements</var>]</span></pre>
+<p>Ends the condition of an <code>If</code> statement and starts the code that runs when the condition is true. The block form
+puts the statements on the lines below <code>Then</code>. The single-line form puts them on the same line.</p>
+<h4 id="ref-then--remarks">Remarks</h4>
+<ul>
+<li><code>Then</code> is required in every <code>If</code> and every <code>ElseIf</code>. A missing <code>Then</code> is compile error WB1010 (&quot;Expected 'Then'&quot;).</li>
+<li>After <code>Then</code> at the end of a line, the statements of the block run on the following lines, up to the next <code>ElseIf</code>,
+<code>Else</code> or <code>End If</code>.</li>
+<li>In the single-line form, everything after <code>Then</code> on the line belongs to the <code>If</code>. A colon joins several statements, and
+<code>Else</code> on the same line starts the other branch.</li>
+<li>Write <code>Then</code> on the same line as the condition. A line break before <code>Then</code> is a missing <code>Then</code>.</li>
+</ul>
+<h4 id="ref-then--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.5</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Then starts the code of both single-line and block Ifs</span>
+<span class="hl-kw">Dim</span> score <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">72</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">50</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;pass&quot;</span> <span class="hl-kw">Else</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;fail&quot;</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">90</span> <span class="hl-kw">Then</span> <span class="hl-kw">Print</span> <span class="hl-str">&quot;excellent&quot;</span>
+<span class="hl-kw">If</span> score <span class="hl-op">&gt;=</span> <span class="hl-num">60</span> <span class="hl-kw">Then</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;a good score&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">If</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;score &quot;</span> <span class="hl-op">&amp;</span> score</code></pre>
+<pre class="wbm-output">pass
+a good score
+score 72</pre>
+</figure>
+<h4 id="ref-then--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-if" data-anchor="ref-if">If</a> · <a class="wbm-xref" href="#ref-elseif" data-anchor="ref-elseif">ElseIf</a> · <a class="wbm-xref" href="#ref-else" data-anchor="ref-else">Else</a> · <a class="wbm-xref" href="#decisions" data-anchor="decisions">decisions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-throw">
+<h2 id="ref-throw">Throw</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Throw <span class="wbm-opt">[<var>exception</var>]</span></pre>
+<p>Raises an exception. The program then continues at the first <code>Catch</code> clause that matches, in this procedure or in the
+calling procedures, and runs the <code>Finally</code> clauses on the way out. Without a <code>Catch</code> clause, the program stops.</p>
+<h4 id="ref-throw--parameters">Parameters</h4>
+<ul>
+<li><em>exception</em> — an object of the class <a class="wbm-xref" href="#cls-exception" data-anchor="cls-exception">Exception</a> or of a class that inherits from it, such as <code>New Exception(&quot;text&quot;)</code>.
+Leave it out inside a <code>Catch</code> clause to raise again the exception that the clause caught.</li>
+</ul>
+<h4 id="ref-throw--errors">Errors</h4>
+<ul>
+<li>Compile error WB2402 when <code>Throw</code> has no value and stands outside a <code>Catch</code> clause of its procedure.</li>
+<li>Compile error WB2401 when <em>exception</em> is not an <code>Exception</code> or a class derived from it.</li>
+<li>Runtime error rt91 (Object variable not set) when <em>exception</em> is <code>Nothing</code>.</li>
+<li>An exception that no clause catches ends the program. A <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> ends it with its own number. Any other
+exception ends it with runtime error rt1000 (Unhandled exception) and its message.</li>
+</ul>
+<h4 id="ref-throw--remarks">Remarks</h4>
+<ul>
+<li><code>Throw e</code> inside a <code>Catch</code> clause passes the same object on. An outer clause receives that very object, and <code>Is</code>
+reports that the two are the same object.</li>
+<li>A bare <code>Throw</code> in a <code>Catch</code> clause raises the caught exception again. Use it when the clause has printed a message or
+done its own cleanup, and the error must still go on to an outer <code>Try</code>.</li>
+<li>A class that inherits from <code>Exception</code> carries its own data. Its <code>Sub New</code> passes the message to the base class with
+<code>MyBase.New(text)</code>, as the chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> shows.</li>
+<li><code>Throw</code> works in procedures too. When a procedure throws, it ends at once, and the caller's <code>Try</code> receives the
+exception.</li>
+<li><code>Throw Nothing</code> is not a way to end a program. It raises runtime error 91 at the <code>Throw</code>.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no <code>Throw</code> statement and no exceptions; its errors go to an <code>ON ERROR</code> handler. <code>Throw</code> works as in Visual
+Basic .NET.</p>
+</aside>
+<h4 id="ref-throw--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.6</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A function throws when the amount is too large; the caller catches it</span>
+<span class="hl-kw">Function</span> Withdraw(balance <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> amount <span class="hl-op">&gt;</span> balance <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;not enough money&quot;</span>)
+    <span class="hl-kw">Return</span> balance <span class="hl-op">-</span> amount
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Try</span>
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;left: &quot;</span> <span class="hl-op">&amp;</span> Withdraw(<span class="hl-num">50</span>, <span class="hl-num">20</span>)
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;left: &quot;</span> <span class="hl-op">&amp;</span> Withdraw(<span class="hl-num">50</span>, <span class="hl-num">80</span>)
+<span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> Exception
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;error: &quot;</span> <span class="hl-op">&amp;</span> e.Message
+<span class="hl-kw">End</span> <span class="hl-kw">Try</span></code></pre>
+<pre class="wbm-output">left: 30
+error: not enough money</pre>
+</figure>
+<h4 id="ref-throw--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a> · <a class="wbm-xref" href="#ref-catch" data-anchor="ref-catch">Catch</a> · <a class="wbm-xref" href="#ref-finally" data-anchor="ref-finally">Finally</a> · <a class="wbm-xref" href="#cls-exception" data-anchor="cls-exception">Exception</a> · <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-timer">
+<h2 id="ref-timer">Timer</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Console</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Timer As Double</code></td><td><code>Double</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the time as the number of seconds since midnight, with a fraction for the parts of a second.</p>
+<h4 id="ref-timer--returns">Returns</h4>
+<p>A <code>Double</code>.</p>
+<h4 id="ref-timer--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-timer--remarks">Remarks</h4>
+<ul>
+<li>In a browser <code>Timer</code> reads the clock of the computer, so the value depends on the time of day.</li>
+<li>In a headless run, such as the handbook's checks, the clock is virtual. It starts at 0 and moves forward only when the
+program waits with <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a>. A test can therefore check the value exactly.</li>
+<li>To measure how long something takes, read <code>Timer</code> before and after it, and subtract the two values.</li>
+<li>For the time of each frame of a game, use <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> or <a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> instead. They count frames, not the clock.</li>
+<li>The chapter <a class="wbm-xref" href="#time" data-anchor="time">time</a> explains the clock and the waiting functions.</li>
+</ul>
+<h4 id="ref-timer--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.7</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Timer tells the time in seconds; Sleep moves the clock forward</span>
+<span class="hl-kw">Dim</span> start <span class="hl-kw">As</span> <span class="hl-type">Double</span> <span class="hl-op">=</span> <span class="hl-fn">Timer</span>
+<span class="hl-fn">Sleep</span> <span class="hl-num">500</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;waited &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-fn">Timer</span> <span class="hl-op">-</span> start) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; seconds&quot;</span></code></pre>
+<pre class="wbm-output">waited 0.5 seconds</pre>
+</figure>
+<h4 id="ref-timer--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> · <a class="wbm-xref" href="#ref-millisecs" data-anchor="ref-millisecs">Millisecs</a> · <a class="wbm-xref" href="#ref-sleep" data-anchor="ref-sleep">Sleep</a> · <a class="wbm-xref" href="#time" data-anchor="time">time</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-to">
+<h2 id="ref-to">To</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">For <var>counter</var> = <var>start</var> To <var>end</var> <span class="wbm-opt">[Step <var>step</var>]</span>
+Dim <var>name</var>(<var>low</var> To <var>high</var>) <span class="wbm-opt">[As <var>type</var>]</span>
+ReDim <span class="wbm-opt">[Preserve]</span> <var>name</var>(<var>low</var> To <var>high</var>)
+Case <var>low</var> To <var>high</var></pre>
+<p>Separates the two ends of a range. In a <code>For</code> loop, <code>To</code> sits between the start value and the end value. In an array
+bound, it sets the lowest and the highest index. In a <code>Select Case</code> clause, it gives a range of values.</p>
+<h4 id="ref-to--remarks">Remarks</h4>
+<ul>
+<li>In a <code>For</code> loop, the end value is included: <code>For n = 1 To 3</code> runs with 1, 2 and 3. The compiler reports a missing
+<code>To</code> as compile error WB1010.</li>
+<li>In an array bound without <code>To</code>, the one number is the highest index, and the lowest index is 0. <code>Dim a(4)</code> has the
+indexes 0 to 4. Chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> describes arrays.</li>
+<li>A <code>Case</code> range includes both of its ends. <code>Case 70 To 99</code> matches the values 70 and 99, and every value between them.</li>
+</ul>
+<h4 id="ref-to--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.8</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' To joins the two ends of a range: in an array bound, in a loop and in Case</span>
+<span class="hl-kw">Dim</span> days(<span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+days(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Mon&quot;</span>
+days(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Tue&quot;</span>
+days(<span class="hl-num">3</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Wed&quot;</span>
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">3</span>
+    <span class="hl-kw">Select</span> <span class="hl-kw">Case</span> i
+        <span class="hl-kw">Case</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> <span class="hl-num">2</span>
+            <span class="hl-kw">Print</span> days(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is early in the week&quot;</span>
+        <span class="hl-kw">Case</span> <span class="hl-kw">Else</span>
+            <span class="hl-kw">Print</span> days(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is later&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Select</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">Mon is early in the week
+Tue is early in the week
+Wed is later</pre>
+</figure>
+<h4 id="ref-to--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-for" data-anchor="ref-for">For</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#ref-redim" data-anchor="ref-redim">ReDim</a> · <a class="wbm-xref" href="#ref-select" data-anchor="ref-select">Select</a> · <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a> · <a class="wbm-xref" href="#control-flow" data-anchor="control-flow">control-flow</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-touchcount">
+<h2 id="ref-touchcount">TouchCount</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Input</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>TouchCount As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the number of touches on the screen at the moment the program reads it. A touch is a finger or a pen that
+touches the screen of the browser.</p>
+<h4 id="ref-touchcount--returns">Returns</h4>
+<p>An <code>Integer</code>.</p>
+<h4 id="ref-touchcount--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-touchcount--remarks">Remarks</h4>
+<ul>
+<li>In a headless run, such as the handbook's checks, there is no touch. <code>TouchCount</code> is 0, and <a class="wbm-xref" href="#ref-touchx" data-anchor="ref-touchx">TouchX</a> and <a class="wbm-xref" href="#ref-touchy" data-anchor="ref-touchy">TouchY</a>
+return 0.</li>
+<li>In a browser, the touches are numbered in the order in which they started. Touch 1 is the one that started first and
+is still on the screen.</li>
+<li>The first touch also moves the pointer that <a class="wbm-xref" href="#ref-mousex" data-anchor="ref-mousex">MouseX</a> and <a class="wbm-xref" href="#ref-mousey" data-anchor="ref-mousey">MouseY</a> read, and it counts as the left mouse button for
+<a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a>.</li>
+<li>Read <code>TouchCount</code> once per frame, and then read the positions of the touches with <code>TouchX</code> and <code>TouchY</code>.</li>
+<li>The chapter <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a> shows the keyboard, mouse, gamepad and touch functions together.</li>
+</ul>
+<h4 id="ref-touchcount--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.9</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Report every touch on the screen; a headless run reports none</span>
+<span class="hl-kw">Dim</span> count <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchCount</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;touches: &quot;</span> <span class="hl-op">&amp;</span> count
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">1</span> <span class="hl-kw">To</span> count
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;touch &quot;</span> <span class="hl-op">&amp;</span> i <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(i)
+<span class="hl-kw">Next</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;touch 1 x without a touch: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>)</code></pre>
+<pre class="wbm-output">touches: 0
+touch 1 x without a touch: 0</pre>
+</figure>
+<h4 id="ref-touchcount--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-touchx" data-anchor="ref-touchx">TouchX</a> · <a class="wbm-xref" href="#ref-touchy" data-anchor="ref-touchy">TouchY</a> · <a class="wbm-xref" href="#ref-mousex" data-anchor="ref-mousex">MouseX</a> · <a class="wbm-xref" href="#ref-mousedown" data-anchor="ref-mousedown">MouseDown</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-touchx">
+<h2 id="ref-touchx">TouchX</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Input</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>TouchX(i As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the horizontal position of touch <em>i</em> in pixels of the graphics screen. Touch 1 is the first touch that started.</p>
+<h4 id="ref-touchx--parameters">Parameters</h4>
+<ul>
+<li><em>i</em> — the number of the touch, from 1 to <a class="wbm-xref" href="#ref-touchcount" data-anchor="ref-touchcount">TouchCount</a>.</li>
+</ul>
+<h4 id="ref-touchx--returns">Returns</h4>
+<p>An <code>Integer</code>.</p>
+<h4 id="ref-touchx--errors">Errors</h4>
+<p>None. A number of a touch that does not exist returns 0 rather than an error.</p>
+<h4 id="ref-touchx--remarks">Remarks</h4>
+<ul>
+<li>The result is 0 when no graphics screen is open, and when <em>i</em> is 0, negative or larger than <code>TouchCount</code>.</li>
+<li>A position outside the screen is limited to the screen. A position left of the screen reads as 0, and a position right
+of it reads as the last pixel column of the screen. A screen 320 pixels wide has the columns 0 to 319.</li>
+<li>In a headless run there is no touch, so the result is always 0.</li>
+<li><a class="wbm-xref" href="#ref-touchy" data-anchor="ref-touchy">TouchY</a> gives the vertical position of the same touch.</li>
+</ul>
+<h4 id="ref-touchx--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.10</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Without a touch, and for a touch number that does not exist, the position is 0</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;x: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, y: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;touch 0 at: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">0</span>)</code></pre>
+<pre class="wbm-output">x: 0, y: 0
+touch 0 at: 0, 0</pre>
+</figure>
+<h4 id="ref-touchx--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-touchy" data-anchor="ref-touchy">TouchY</a> · <a class="wbm-xref" href="#ref-touchcount" data-anchor="ref-touchcount">TouchCount</a> · <a class="wbm-xref" href="#ref-screen" data-anchor="ref-screen">Screen</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-touchy">
+<h2 id="ref-touchy">TouchY</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · Input</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>TouchY(i As Integer) As Integer</code></td><td><code>Integer</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns the vertical position of touch <em>i</em> in pixels of the graphics screen. The number <em>i</em> counts the touches in the
+order in which they started, exactly as for <a class="wbm-xref" href="#ref-touchx" data-anchor="ref-touchx">TouchX</a>.</p>
+<h4 id="ref-touchy--parameters">Parameters</h4>
+<ul>
+<li><em>i</em> — the number of the touch, from 1 to <a class="wbm-xref" href="#ref-touchcount" data-anchor="ref-touchcount">TouchCount</a>.</li>
+</ul>
+<h4 id="ref-touchy--returns">Returns</h4>
+<p>An <code>Integer</code>.</p>
+<h4 id="ref-touchy--errors">Errors</h4>
+<p>None. A number of a touch that does not exist returns 0.</p>
+<h4 id="ref-touchy--remarks">Remarks</h4>
+<ul>
+<li>The result is 0 when no graphics screen is open, and when <em>i</em> does not number an existing touch.</li>
+<li>The value is limited to the screen. A position above the screen reads as 0, and one below it reads as the last pixel
+row of the screen. A screen 180 pixels high has the rows 0 to 179.</li>
+<li>Read <code>TouchX</code> and <code>TouchY</code> for the same <em>i</em> in the same frame, so that both values belong to the same touch.</li>
+</ul>
+<h4 id="ref-touchy--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.11</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Make a point from the first touch, which reads 0, 0 in a headless run</span>
+<span class="hl-kw">Dim</span> px <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchX</span>(<span class="hl-num">1</span>)
+<span class="hl-kw">Dim</span> py <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-fn">TouchY</span>(<span class="hl-num">1</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;the first touch is at (&quot;</span> <span class="hl-op">&amp;</span> px <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, &quot;</span> <span class="hl-op">&amp;</span> py <span class="hl-op">&amp;</span> <span class="hl-str">&quot;)&quot;</span></code></pre>
+<pre class="wbm-output">the first touch is at (0, 0)</pre>
+</figure>
+<h4 id="ref-touchy--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-touchx" data-anchor="ref-touchx">TouchX</a> · <a class="wbm-xref" href="#ref-touchcount" data-anchor="ref-touchcount">TouchCount</a> · <a class="wbm-xref" href="#input-devices" data-anchor="input-devices">input-devices</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-triangle">
+<h2 id="ref-triangle">Triangle</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Sub · Graphics</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Triangle x1 As Double, y1 As Double, x2 As Double, y2 As Double, x3 As Double, y3 As Double, color As Integer, filled As Boolean = True</code></td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p>Draws a triangle with the corners (<em>x1</em>, <em>y1</em>), (<em>x2</em>, <em>y2</em>) and (<em>x3</em>, <em>y3</em>). The triangle is filled with the colour, or
+drawn as an outline when <em>filled</em> is <code>False</code>.</p>
+<h4 id="ref-triangle--parameters">Parameters</h4>
+<ul>
+<li><em>x1</em>, <em>y1</em> — the first corner, as <code>Double</code> values in pixels.</li>
+<li><em>x2</em>, <em>y2</em> — the second corner.</li>
+<li><em>x3</em>, <em>y3</em> — the third corner.</li>
+<li><em>color</em> — the colour, as an <code>Integer</code> such as <code>RGB(255, 200, 0)</code>.</li>
+<li><em>filled</em> — a <code>Boolean</code>. <code>True</code> fills the triangle and is the default. <code>False</code> draws only its outline.</li>
+</ul>
+<h4 id="ref-triangle--errors">Errors</h4>
+<p>None. A corner with a coordinate that is not a finite number is skipped, and the triangle is not drawn.</p>
+<h4 id="ref-triangle--remarks">Remarks</h4>
+<ul>
+<li>The three corners may be given in any order. The triangle is the same either way.</li>
+<li>Like the other drawing commands, <code>Triangle</code> paints the frame that nobody sees yet. The triangle is shown by the next
+<a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>.</li>
+<li>When a <a class="wbm-xref" href="#ref-camera" data-anchor="ref-camera">Camera</a> is on, the corners are world coordinates, as for every other drawing command.</li>
+<li><a class="wbm-xref" href="#ref-setalpha" data-anchor="ref-setalpha">SetAlpha</a> and <a class="wbm-xref" href="#ref-setblend" data-anchor="ref-setblend">SetBlend</a> change a triangle in the same way as every other later drawing.</li>
+<li>The chapter <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a> lists the drawing commands together.</li>
+</ul>
+<h4 id="ref-triangle--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-12" data-mode="graphics">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A filled and an outlined triangle</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-fn">Cls</span> <span class="hl-fn">RGB</span>(<span class="hl-num">16</span>, <span class="hl-num">24</span>, <span class="hl-num">48</span>)
+<span class="hl-fn">Triangle</span> <span class="hl-num">160</span>, <span class="hl-num">20</span>, <span class="hl-num">60</span>, <span class="hl-num">160</span>, <span class="hl-num">260</span>, <span class="hl-num">160</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">255</span>, <span class="hl-num">200</span>, <span class="hl-num">0</span>)
+<span class="hl-fn">Triangle</span> <span class="hl-num">160</span>, <span class="hl-num">60</span>, <span class="hl-num">110</span>, <span class="hl-num">130</span>, <span class="hl-num">210</span>, <span class="hl-num">130</span>, <span class="hl-fn">RGB</span>(<span class="hl-num">200</span>, <span class="hl-num">60</span>, <span class="hl-num">40</span>), <span class="hl-kw">False</span>
+<span class="hl-fn">Flip</span></code></pre>
+<img class="wbm-shot" src="/wasbas-manual/img/ex-785fa31b734ee519.png" alt="Screenshot of A filled and an outlined triangle" width="320" height="180">
+</figure>
+<p>The picture shows a large yellow triangle with a smaller red outline inside its top part.</p>
+<h4 id="ref-triangle--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-rect" data-anchor="ref-rect">Rect</a> · <a class="wbm-xref" href="#ref-circle" data-anchor="ref-circle">Circle</a> · <a class="wbm-xref" href="#ref-line" data-anchor="ref-line">Line</a> · <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a> · <a class="wbm-xref" href="#drawing-commands" data-anchor="drawing-commands">drawing-commands</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-trim">
+<h2 id="ref-trim">Trim</h2>
+<div class="wbm-sig">
+<p class="wbm-kind">Function · String</p>
+<table class="wbm-sig-table">
+<thead><tr><th>Signature</th><th>Returns</th></tr></thead>
+<tbody>
+<tr><td><code>Trim(s As String) As String</code></td><td><code>String</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Returns <em>s</em> without its leading and its trailing spaces. Spaces inside the text stay.</p>
+<h4 id="ref-trim--parameters">Parameters</h4>
+<ul>
+<li><em>s</em> — the string to trim.</li>
+</ul>
+<h4 id="ref-trim--returns">Returns</h4>
+<p>A <code>String</code>. The result is a new string, and <em>s</em> keeps its value.</p>
+<h4 id="ref-trim--errors">Errors</h4>
+<p>None.</p>
+<h4 id="ref-trim--remarks">Remarks</h4>
+<ul>
+<li>Only the space character, with code 32, is removed. A tab, a line feed or any other character stays.</li>
+<li><code>Trim(&quot;  a b  &quot;)</code> gives <code>&quot;a b&quot;</code>. The space between the letters stays.</li>
+<li>A string that holds only spaces gives the empty string.</li>
+<li><code>Trim$</code> is an alias of <code>Trim</code>, with the same result.</li>
+<li>To remove one side only, use <a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> for the leading spaces and <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> for the trailing spaces.</li>
+</ul>
+<h4 id="ref-trim--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.13</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Trim removes the spaces at both ends; LTrim and RTrim remove one side</span>
+<span class="hl-kw">Dim</span> padded <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;   Ada Lovelace   &quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">LTrim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">RTrim</span>(padded) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim</span>(<span class="hl-str">&quot;   &quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;[&quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">Trim$</span>(<span class="hl-str">&quot; q &quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-fn">LTrim$</span>(<span class="hl-str">&quot; r&quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-fn">RTrim$</span>(<span class="hl-str">&quot;s &quot;</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">[Ada Lovelace]
+[Ada Lovelace   ]
+[   Ada Lovelace]
+[]
+[qrs]</pre>
+</figure>
+<h4 id="ref-trim--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-ltrim" data-anchor="ref-ltrim">LTrim</a> · <a class="wbm-xref" href="#ref-rtrim" data-anchor="ref-rtrim">RTrim</a> · <a class="wbm-xref" href="#ref-len" data-anchor="ref-len">Len</a> · <a class="wbm-xref" href="#strings" data-anchor="strings">strings</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-true">
+<h2 id="ref-true">True</h2>
+<p><em>Keyword</em></p>
+<pre class="wbm-syntax">True</pre>
+<p>The <code>Boolean</code> value for &quot;yes&quot;. A comparison that holds gives <code>True</code>, and <code>Not False</code> gives <code>True</code>.</p>
+<h4 id="ref-true--remarks">Remarks</h4>
+<ul>
+<li>As a number, <code>True</code> is -1. <code>CInt(True)</code> is -1.</li>
+<li><code>Print</code> and the <code>&amp;</code> operator write <code>True</code> as the word True, without a leading space.</li>
+<li>The operators <code>And</code>, <code>Or</code>, <code>Xor</code>, <code>Eqv</code> and <code>Imp</code> work on two <code>Boolean</code> values and give a <code>Boolean</code>.</li>
+<li>Compare <a class="wbm-xref" href="#ref-false" data-anchor="ref-false">False</a>, the value for &quot;no&quot;.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no <code>Boolean</code> type and no <code>True</code> keyword; its programs often declare <code>CONST TRUE = -1</code>. WasBas keeps the
+QBasic numbers: converted to a number, <code>True</code> is -1.</p>
+</aside>
+<h4 id="ref-true--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.14</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' True is -1 as a number; Xor gives True when exactly one side is True</span>
+<span class="hl-kw">Dim</span> ready <span class="hl-kw">As</span> <span class="hl-type">Boolean</span> <span class="hl-op">=</span> <span class="hl-kw">True</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;ready is &quot;</span> <span class="hl-op">&amp;</span> ready
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;as a number: &quot;</span> <span class="hl-op">&amp;</span> <span class="hl-fn">CInt</span>(ready)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;True And False is &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">True</span> <span class="hl-kw">And</span> <span class="hl-kw">False</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;True Xor True is &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">True</span> <span class="hl-kw">Xor</span> <span class="hl-kw">True</span>)</code></pre>
+<pre class="wbm-output">ready is True
+as a number: -1
+True And False is False
+True Xor True is False</pre>
+</figure>
+<h4 id="ref-true--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-false" data-anchor="ref-false">False</a> · <a class="wbm-xref" href="#ref-boolean" data-anchor="ref-boolean">Boolean</a> · <a class="wbm-xref" href="#ref-not" data-anchor="ref-not">Not</a> · Xor · <a class="wbm-xref" href="#ref-cint" data-anchor="ref-cint">CInt</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-try">
+<h2 id="ref-try">Try … Catch … Finally … End Try</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax">Try
+    <var>statements</var>
+<span class="wbm-opt">[Catch <span class="wbm-opt">[<var>name</var>]</span> <span class="wbm-opt">[As <var>type</var>]</span> <span class="wbm-opt">[When <var>condition</var>]</span>
+    <var>catch statements</var>]</span>...
+<span class="wbm-opt">[Finally
+    <var>final statements</var>]</span>
+End Try</pre>
+<p>Runs <em>statements</em>. When one of them fails or throws an exception, the first <code>Catch</code> clause whose type matches, and whose
+<code>When</code> condition is true, handles the error. The <code>Finally</code> clause runs on every way out of the block.</p>
+<h4 id="ref-try--parameters">Parameters</h4>
+<ul>
+<li><em>statements</em> — the code that may fail.</li>
+<li><em>name</em> — the variable that holds the exception inside the clause. It is a new local variable of the clause, so two
+clauses may both name it <code>e</code>.</li>
+<li><em>type</em> — the class of the exceptions that the clause handles. It is <code>Exception</code> or a class derived from it. Without
+<code>As</code>, a clause handles every exception.</li>
+<li><em>condition</em> — a <code>When</code> filter. The clause runs only when the condition is true. Otherwise the next clause is tried.</li>
+<li><em>catch statements</em> — the code that handles the error.</li>
+<li><em>final statements</em> — the code that runs in every case. See <a class="wbm-xref" href="#ref-finally" data-anchor="ref-finally">Finally</a>.</li>
+</ul>
+<h4 id="ref-try--errors">Errors</h4>
+<ul>
+<li>Compile error WB1013 when the block has neither a <code>Catch</code> nor a <code>Finally</code> clause (&quot;'Try' is missing its 'Catch or
+Finally'&quot;).</li>
+<li>Compile error WB1031 when a <code>Catch</code> clause follows the <code>Finally</code> clause.</li>
+<li>Compile error WB2401 when a <code>Catch</code> clause names a type that is not <code>Exception</code> or a class derived from it.</li>
+<li>Compile error WB2403 when a <code>GoTo</code> jumps into or out of a <code>Try</code>, <code>Catch</code> or <code>Finally</code> part.</li>
+<li>Compile error WB2404 when a <code>Finally</code> clause contains a <code>Return</code>, or an <code>Exit</code> or <code>Continue</code> that leaves it.</li>
+</ul>
+<h4 id="ref-try--remarks">Remarks</h4>
+<ul>
+<li>Runtime errors and thrown exceptions both reach the <code>Catch</code> clauses. A runtime error arrives as a <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a>
+object with its <code>Number</code> and <code>Message</code>. For example, a division with <code>\</code> by zero is runtime error rt11, and a
+subscript outside an array is runtime error rt9.</li>
+<li>After a <code>Catch</code> clause has run, <code>Err.Number</code> holds the number of the caught error, and <code>Err.Description</code> holds its
+message. For an exception that is not a <code>RuntimeError</code>, <code>Err.Number</code> is 1000. Both are 0 and the empty string before
+any <code>Catch</code> has run. They keep their values after the <code>Try</code> block ends.</li>
+<li><code>Exit Try</code> in <em>statements</em> or in a <code>Catch</code> clause jumps to the <code>Finally</code> clause.</li>
+<li>The <code>Finally</code> clause runs when a clause handles an error, when no clause does, and when <code>Exit</code>, <code>Continue</code> or <code>Return</code>
+leaves the block early.</li>
+<li>When no clause handles an error, the <code>Finally</code> clause runs first, and then the error goes on to the next <code>Try</code> block
+outside. An error that nothing catches ends the program.</li>
+<li><code>End</code>, <code>Stop</code>, the limits of a run, stack overflow (rt28) and out of memory (rt7) cannot be caught.</li>
+<li>A <code>Try</code> block may stand inside another. A clause that does not match passes the exception outward.</li>
+<li>A <code>Try</code> may have a <code>Finally</code> clause and no <code>Catch</code> clause. The error then continues outward after the cleanup.</li>
+<li>The chapter <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> explains how to write your own exception classes.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no <code>Try</code> statement. Its errors are handled with <code>ON ERROR GOTO</code>. <code>Try</code>, <code>Catch</code> and <code>Finally</code> work as in
+Visual Basic .NET.</p>
+</aside>
+<h4 id="ref-try--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.15</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The first Catch whose type matches handles each error</span>
+<span class="hl-kw">Function</span> Half(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">If</span> n <span class="hl-kw">Mod</span> <span class="hl-num">2</span> <span class="hl-op">&lt;&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> <span class="hl-kw">Throw</span> <span class="hl-kw">New</span> Exception(<span class="hl-str">&quot;odd number &quot;</span> <span class="hl-op">&amp;</span> n)
+    <span class="hl-kw">Return</span> n <span class="hl-op">\</span> <span class="hl-num">2</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+
+<span class="hl-kw">Dim</span> values() <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> {<span class="hl-num">8</span>, <span class="hl-num">7</span>, <span class="hl-num">0</span>}
+<span class="hl-kw">Dim</span> i <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">For</span> i <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-fn">UBound</span>(values)
+    <span class="hl-kw">Try</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;half of &quot;</span> <span class="hl-op">&amp;</span> values(i) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; is &quot;</span> <span class="hl-op">&amp;</span> Half(values(i))
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;  zero check: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-num">10</span> <span class="hl-op">\</span> values(i))
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> RuntimeError
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;runtime error &quot;</span> <span class="hl-op">&amp;</span> e.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot;: &quot;</span> <span class="hl-op">&amp;</span> e.Message
+    <span class="hl-kw">Catch</span> e <span class="hl-kw">As</span> Exception
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;exception: &quot;</span> <span class="hl-op">&amp;</span> e.Message
+    <span class="hl-kw">End</span> <span class="hl-kw">Try</span>
+<span class="hl-kw">Next</span></code></pre>
+<pre class="wbm-output">half of 8 is 4
+  zero check: 1
+exception: odd number 7
+half of 0 is 0
+runtime error 11: Division by zero</pre>
+</figure>
+<h4 id="ref-try--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-catch" data-anchor="ref-catch">Catch</a> · <a class="wbm-xref" href="#ref-finally" data-anchor="ref-finally">Finally</a> · <a class="wbm-xref" href="#ref-throw" data-anchor="ref-throw">Throw</a> · <a class="wbm-xref" href="#cls-exception" data-anchor="cls-exception">Exception</a> · <a class="wbm-xref" href="#cls-runtimeerror" data-anchor="cls-runtimeerror">RuntimeError</a> · <a class="wbm-xref" href="#exceptions" data-anchor="exceptions">exceptions</a> · <a class="wbm-xref" href="#errors" data-anchor="errors">errors</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-trycast">
+<h2 id="ref-trycast">TryCast</h2>
+<p><em>Function</em></p>
+<pre class="wbm-syntax">TryCast(<var>value</var>, <var>type</var>)</pre>
+<p>Converts <em>value</em> to the class or interface <em>type</em>, when <em>value</em> is an instance of it. When the conversion does not apply,
+the result is <code>Nothing</code> and no error is raised.</p>
+<h4 id="ref-trycast--parameters">Parameters</h4>
+<ul>
+<li><em>value</em> — an object, such as a variable of a class type. <code>Nothing</code> is also allowed.</li>
+<li><em>type</em> — the class or interface to convert to.</li>
+</ul>
+<h4 id="ref-trycast--returns">Returns</h4>
+<p>A reference of type <em>type</em>, or <code>Nothing</code> when <em>value</em> is not an instance of <em>type</em>. <code>Nothing</code> stays <code>Nothing</code>.</p>
+<h4 id="ref-trycast--errors">Errors</h4>
+<ul>
+<li>Compile error WB2132 when the two types are unrelated classes, so that no object could be both, or when <em>value</em> is
+not a class or interface value.</li>
+<li>No runtime error. A mismatch gives <code>Nothing</code>.</li>
+</ul>
+<h4 id="ref-trycast--remarks">Remarks</h4>
+<ul>
+<li>To test the result, compare it with <code>Nothing</code>, as <code>If TryCast(pet, Dog) Is Nothing Then</code> does.</li>
+<li><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> does the same conversion, but a mismatch raises runtime error rt13 (Type mismatch) instead.</li>
+<li><a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> is the general conversion. For a class value it works like <code>DirectCast</code>.</li>
+<li><a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a> answers the question without the conversion, and returns a <code>Boolean</code>.</li>
+<li><code>TryCast</code> also converts to an interface. The chapter <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> shows the form.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no classes and no <code>TryCast</code>. Visual Basic .NET has the same operator, and it works in the same way.</p>
+</aside>
+<h4 id="ref-trycast--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-16" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.16</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' TryCast gives a Dog reference, or Nothing when the object is not a Dog</span>
+<span class="hl-kw">Class</span> Animal
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> Dog
+    <span class="hl-kw">Inherits</span> Animal
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> pet <span class="hl-kw">As</span> Animal <span class="hl-op">=</span> <span class="hl-kw">New</span> Dog()
+<span class="hl-kw">Dim</span> asDog <span class="hl-kw">As</span> Dog <span class="hl-op">=</span> <span class="hl-kw">TryCast</span>(pet, Dog)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;as Dog: &quot;</span> <span class="hl-op">&amp;</span> (asDog <span class="hl-kw">Is</span> <span class="hl-kw">Nothing</span>)
+
+<span class="hl-kw">Dim</span> other <span class="hl-kw">As</span> Animal <span class="hl-op">=</span> <span class="hl-kw">New</span> Animal()
+<span class="hl-kw">Dim</span> asDog2 <span class="hl-kw">As</span> Dog <span class="hl-op">=</span> <span class="hl-kw">TryCast</span>(other, Dog)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;other as Dog is Nothing: &quot;</span> <span class="hl-op">&amp;</span> (asDog2 <span class="hl-kw">Is</span> <span class="hl-kw">Nothing</span>)</code></pre>
+<pre class="wbm-output">as Dog: False
+other as Dog is Nothing: True</pre>
+</figure>
+<h4 id="ref-trycast--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-directcast" data-anchor="ref-directcast">DirectCast</a> · <a class="wbm-xref" href="#ref-ctype" data-anchor="ref-ctype">CType</a> · <a class="wbm-xref" href="#ref-typeof" data-anchor="ref-typeof">TypeOf</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-type">
+<h2 id="ref-type">Type … End Type</h2>
+<p><em>Statement</em></p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Public]</span> Type <var>name</var>
+    <var>field</var> <span class="wbm-opt">[(<var>bounds</var>)]</span> As <var>type</var>
+    ...
+    <var>member</var>
+    ...
+End Type</pre>
+<p>Declares a record type: a value that groups named fields. A <code>Type</code> can also hold methods, a constructor <code>Sub New</code>,
+properties, operators and constants. A variable of a <code>Type</code> holds the whole value, and assigning one variable to another
+copies every field.</p>
+<h4 id="ref-type--parameters">Parameters</h4>
+<ul>
+<li><em>name</em> — the name of the type. Use it in <code>Dim</code> like any other type name.</li>
+<li><em>field</em> — the name of a field, followed by <code>As</code> and its type. A field can have a basic type, another <code>Type</code>, or a fixed
+array, written with bounds such as <code>values(1 To 3) As Integer</code>.</li>
+<li><em>member</em> — a <code>Sub New</code>, <code>Sub</code>, <code>Function</code>, <code>Property</code>, <code>Operator</code> or <code>Const</code>. The chapters <a class="wbm-xref" href="#user-types" data-anchor="user-types">user-types</a> and
+<a class="wbm-xref" href="#enums-operators" data-anchor="enums-operators">enums-operators</a> show them.</li>
+</ul>
+<h4 id="ref-type--errors">Errors</h4>
+<ul>
+<li>Compile error WB1019 when the <code>Type</code> stands inside a <code>Sub</code> or <code>Function</code>.</li>
+<li>Compile error WB1029 when a field has no <code>As</code> clause.</li>
+<li>Compile error WB1010 when a field is a dynamic array, written with <code>()</code>. A field needs fixed bounds.</li>
+<li>Compile error WB1031 when the <code>Type</code> has an <code>Inherits</code> clause. Only a <code>Class</code> can inherit.</li>
+</ul>
+<h4 id="ref-type--remarks">Remarks</h4>
+<ul>
+<li><code>Dim p As Point</code> creates a record. It needs no <code>New</code>. Each field starts with the default value of its type.</li>
+<li>Assigning one record variable to another copies every field, including nested records and array fields. The two
+variables then stay independent.</li>
+<li>A record passed <code>ByVal</code> to a procedure is a copy. A record passed <code>ByRef</code> lets the procedure change the caller's
+variable.</li>
+<li>A method changes the variable it is called on. A constructor is called with <code>T(args)</code>, which builds a new value.</li>
+<li><code>Public</code> in front of <code>Type</code> makes the type visible to the other modules of a program, as the prelude does for
+Vec2 and Vec3.</li>
+<li>A <code>Class</code> is a reference type: two variables may hold the same object. Two <code>Type</code> variables never share their values.
+The chapter <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> describes classes.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has <code>TYPE … END TYPE</code> records with fields. A WasBas <code>Type</code> is the same idea and can also hold methods and
+operators. Visual Basic .NET calls the same idea a <code>Structure</code>.</p>
+</aside>
+<h4 id="ref-type--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-17" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A Type groups fields into one value; copying a Type copies every field</span>
+<span class="hl-kw">Type</span> Cell
+    row <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    column <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    label <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Type</span>
+
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> Cell
+first.row <span class="hl-op">=</span> <span class="hl-num">2</span>
+first.column <span class="hl-op">=</span> <span class="hl-num">5</span>
+first.label <span class="hl-op">=</span> <span class="hl-str">&quot;start&quot;</span>
+
+<span class="hl-kw">Dim</span> second <span class="hl-kw">As</span> Cell
+second <span class="hl-op">=</span> first
+second.label <span class="hl-op">=</span> <span class="hl-str">&quot;goal&quot;</span>
+
+<span class="hl-kw">Print</span> first.label <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at &quot;</span> <span class="hl-op">&amp;</span> first.row <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> first.column
+<span class="hl-kw">Print</span> second.label <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at &quot;</span> <span class="hl-op">&amp;</span> second.row <span class="hl-op">&amp;</span> <span class="hl-str">&quot;,&quot;</span> <span class="hl-op">&amp;</span> second.column</code></pre>
+<pre class="wbm-output">start at 2,5
+goal at 2,5</pre>
+</figure>
+<h4 id="ref-type--see-also">See also</h4>
+<p><a class="wbm-xref" href="#user-types" data-anchor="user-types">user-types</a> · <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a> · <a class="wbm-xref" href="#ref-dim" data-anchor="ref-dim">Dim</a> · <a class="wbm-xref" href="#ref-operator" data-anchor="ref-operator">Operator</a> · Vec2 · <a class="wbm-xref" href="#types" data-anchor="types">types</a></p>
+</section>
+<section class="wbm-entry" data-anchor="ref-typeof">
+<h2 id="ref-typeof">TypeOf … Is</h2>
+<p><em>Operator</em></p>
+<pre class="wbm-syntax">TypeOf <var>value</var> Is <var>type</var>
+TypeOf <var>value</var> IsNot <var>type</var></pre>
+<p>Tests whether <em>value</em> is an instance of the class or interface <em>type</em>. The result is a <code>Boolean</code>. <code>TypeOf</code> looks at the
+class of the object, not at the type that the variable was declared with. It also finds instances of the classes that
+inherit from <em>type</em>, and of the classes that implement it when <em>type</em> is an interface.</p>
+<h4 id="ref-typeof--parameters">Parameters</h4>
+<ul>
+<li><em>value</em> — an object reference, or <code>Nothing</code>.</li>
+<li><em>type</em> — the name of a class or interface.</li>
+</ul>
+<h4 id="ref-typeof--returns">Returns</h4>
+<p>A <code>Boolean</code>: <code>True</code> when <em>value</em> is an instance of <em>type</em>, otherwise <code>False</code>. With <code>IsNot</code> the result is the opposite.
+<code>Nothing</code> is of no type, so <code>TypeOf</code> gives <code>False</code> for it, and <code>TypeOf … IsNot</code> gives <code>True</code>.</p>
+<h4 id="ref-typeof--errors">Errors</h4>
+<ul>
+<li>Compile error WB2131 when <em>value</em> is not a class, an interface or <code>Nothing</code>.</li>
+<li>Compile error WB2202 when <em>type</em> is not a class or an interface.</li>
+<li>Compile error WB1010 when neither <code>Is</code> nor <code>IsNot</code> follows <em>value</em>.</li>
+</ul>
+<h4 id="ref-typeof--remarks">Remarks</h4>
+<ul>
+<li><code>TypeOf</code> is an expression, so it works in an <code>If</code> condition, as in <code>If TypeOf item Is Car Then</code>. Put parentheses
+around it when you print it, as in <code>(TypeOf item Is Car)</code>.</li>
+<li>In a larger condition <code>TypeOf</code> binds tighter than <code>AndAlso</code>, so <code>TypeOf a Is Car AndAlso ready</code> tests the class first
+and then the <code>Boolean</code>.</li>
+<li><a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a> also tests the class, and gives back the object converted to the class when the test succeeds.</li>
+<li><a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> compares two references. <code>TypeOf</code> compares the class of a reference.</li>
+<li>The chapter <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> uses <code>TypeOf</code> with interfaces.</li>
+</ul>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no classes, so it has no <code>TypeOf</code>. Visual Basic .NET has <code>TypeOf … Is</code> with the same meaning.</p>
+</aside>
+<h4 id="ref-typeof--example">Example</h4>
+<figure class="wbm-example" data-example="reference-t-18" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example T.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' TypeOf tests the class of an object, including the classes it inherits from</span>
+<span class="hl-kw">Class</span> Vehicle
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">Class</span> Car
+    <span class="hl-kw">Inherits</span> Vehicle
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> v <span class="hl-kw">As</span> Vehicle <span class="hl-op">=</span> <span class="hl-kw">New</span> Car()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;is a Car: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">TypeOf</span> v <span class="hl-kw">Is</span> Car)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;is a Vehicle: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">TypeOf</span> v <span class="hl-kw">Is</span> Vehicle)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not a Car: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">TypeOf</span> v <span class="hl-kw">IsNot</span> Car)
+
+<span class="hl-kw">Dim</span> spare <span class="hl-kw">As</span> Vehicle
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;Nothing is a Car: &quot;</span> <span class="hl-op">&amp;</span> (<span class="hl-kw">TypeOf</span> spare <span class="hl-kw">Is</span> Car)</code></pre>
+<pre class="wbm-output">is a Car: True
+is a Vehicle: True
+not a Car: False
+Nothing is a Car: False</pre>
+</figure>
+<h4 id="ref-typeof--see-also">See also</h4>
+<p><a class="wbm-xref" href="#ref-trycast" data-anchor="ref-trycast">TryCast</a> · <a class="wbm-xref" href="#ref-is" data-anchor="ref-is">Is</a> · <a class="wbm-xref" href="#ref-nothing" data-anchor="ref-nothing">Nothing</a> · <a class="wbm-xref" href="#classes" data-anchor="classes">classes</a> · <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a></p>
+</section>
+</article>

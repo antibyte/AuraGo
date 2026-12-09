@@ -8546,6 +8546,150 @@
       "words": "stands at top level program parameter optional byval byref default are unless they marked an needs constant none has clause use function to return wb2005 when used wb1019 declared another or block runtime error 28 out stack space calls nest too deeply for example itself without end cannot catch this try see rt28 can stand anywhere file only called may exit ends early does same module other than main public makes visible files method written expression lambda lambdas procedures static"
     },
     {
+      "id": "reference-t",
+      "chapter": "reference-t",
+      "kind": "chapter",
+      "title": "TAB to TypeOf",
+      "text": "The keywords, builtins and constants from TAB to TypeOf, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-tab",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TAB",
+      "text": "The string that holds one horizontal tab character, the character with code 9. Use TAB in a string expression to put a tab character into text. A String of exactly one character. None. TAB is a constant, not a function. Write TAB, without parentheses. Len(TAB) is 1, and Asc(TAB) is 9. Trim removes…",
+      "words": "spaces only so at either end stays see other constants are crlf lf quote qbasic s n moves print position column inside statement wasbas has no such"
+    },
+    {
+      "id": "ref-tan",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Tan",
+      "text": "Returns the tangent of x, the ratio of the sine to the cosine of the angle x. The angle is given in radians, not degrees. x — the angle in radians, as a Double. A Double. None. Tan raises no error for any value; near an angle of 90 degrees (Pi divided by 2) the result grows very large. Tan(0) is 0.…",
+      "words": "wasbas has constant atn 1 4 gives so 180 converts one degree inverse function between minus and plus back chapter math shows other trigonometric functions with angles sin cos sqr"
+    },
+    {
+      "id": "ref-textsize",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TextSize",
+      "text": "Sets the size of the text that DrawText writes on the graphics screen, in pixels. Until a program calls TextSize, the size is 16 pixels. px — the size of the text in pixels, from 6 to 128. Runtime error rt5 (Illegal function call) when px is below 6 or above 128. The program stops. The size applies…",
+      "words": "every later next changes only draws print console keeps its given so 32 gives larger than takes effect it runs comes before was current then chapter explains how place and colour picture shows three lines each line drawn after belongs set color"
+    },
+    {
+      "id": "ref-then",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Then",
+      "text": "Keyword Ends the condition of an If statement and starts the code that runs when the condition is true. The block form puts the statements on the lines below Then. The single-line form puts them on the same line. Then is required in every If and every ElseIf. A missing Then is compile error WB1010…",
+      "words": "expected after at end run following up to next else or everything belongs colon joins several other branch write as break before decisions"
+    },
+    {
+      "id": "ref-throw",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Throw",
+      "text": "Statement Raises an exception. The program then continues at the first Catch clause that matches, in this procedure or in the calling procedures, and runs the Finally clauses on the way out. Without a Catch clause, the program stops. exception — an object of the class Exception or of a class that i…",
+      "words": "inherits from it such as new text leave inside to raise again caught compile error wb2402 when has no value stands outside its wb2401 is not derived runtime rt91 variable set nothing catches ends runtimeerror with own number any other rt1000 unhandled message e passes same outer receives very reports two are bare use printed done cleanup must still go try carries data sub base mybase chapter exceptions shows works too throws once caller s end 91 qbasic errors handler visual basic net"
+    },
+    {
+      "id": "ref-timer",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Timer",
+      "text": "Returns the time as the number of seconds since midnight, with a fraction for the parts of a second. A Double. None. In a browser Timer reads the clock of the computer, so the value depends on the time of day. In a headless run, such as the handbook's checks, the clock is virtual. It starts at 0 an…",
+      "words": "and moves forward only when program waits sleep test can therefore check exactly to measure how long something takes read before after subtract two values each frame game use deltatime or millisecs instead they count frames not chapter explains waiting functions"
+    },
+    {
+      "id": "ref-to",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "To",
+      "text": "Keyword Separates the two ends of a range. In a For loop, To sits between the start value and the end value. In an array bound, it sets the lowest and the highest index. In a Select Case clause, it gives a range of values. In a For loop, the end value is included: For n = 1 To 3 runs with 1, 2 and…",
+      "words": "compiler reports missing as compile error wb1010 without one number 0 dim 4 has indexes chapter arrays describes includes both its 70 99 matches every them redim control flow"
+    },
+    {
+      "id": "ref-touchcount",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TouchCount",
+      "text": "Returns the number of touches on the screen at the moment the program reads it. A touch is a finger or a pen that touches the screen of the browser. An Integer. None. In a headless run, such as the handbook's checks, there is no touch. TouchCount is 0, and TouchX and TouchY return 0. In a browser,…",
+      "words": "are numbered order which they started 1 one first still also moves pointer mousex mousey read counts left mouse button for mousedown once per frame then positions with chapter input devices shows keyboard gamepad functions together"
+    },
+    {
+      "id": "ref-touchx",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TouchX",
+      "text": "Returns the horizontal position of touch i in pixels of the graphics screen. Touch 1 is the first touch that started. i — the number of the touch, from 1 to TouchCount. An Integer. None. A number of a touch that does not exist returns 0 rather than an error. The result is 0 when no graphics screen…",
+      "words": "open and negative or larger outside limited left reads as right it last pixel column 320 wide has columns 319 headless run there so always touchy gives vertical same input devices"
+    },
+    {
+      "id": "ref-touchy",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TouchY",
+      "text": "Returns the vertical position of touch i in pixels of the graphics screen. The number i counts the touches in the order in which they started, exactly as for TouchX. i — the number of the touch, from 1 to TouchCount. An Integer. None. A number of a touch that does not exist returns 0. The result is…",
+      "words": "when no open and existing value limited above reads one below it last pixel row 180 high has rows 179 read same frame so both values belong input devices"
+    },
+    {
+      "id": "ref-triangle",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Triangle",
+      "text": "Draws a triangle with the corners (x1, y1), (x2, y2) and (x3, y3). The triangle is filled with the colour, or drawn as an outline when filled is False. x1, y1 — the first corner, as Double values in pixels. x2, y2 — the second corner. x3, y3 — the third corner. color — the colour, as an Integer suc…",
+      "words": "such rgb 255 200 0 boolean true fills default only its none coordinate that not finite number skipped three may be given any order same either way like other drawing commands paints frame nobody sees yet shown by next flip camera on are world coordinates for every command setalpha setblend change later chapter lists together picture shows large yellow smaller red inside top part rect circle line"
+    },
+    {
+      "id": "ref-trim",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Trim",
+      "text": "Returns s without its leading and its trailing spaces. Spaces inside the text stay. s — the string to trim. A String. The result is a new string, and s keeps its value. None. Only the space character, with code 32, is removed. A tab, a line feed or any other character stays. Trim(\" a b \") gives \"a…",
+      "words": "between letters that holds empty trim$ an alias of same remove one side use ltrim for rtrim len strings"
+    },
+    {
+      "id": "ref-true",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "True",
+      "text": "Keyword The Boolean value for \"yes\". A comparison that holds gives True, and Not False gives True. As a number, True is -1. CInt(True) is -1. Print and the & operator write True as the word True, without a leading space. The operators And, Or, Xor, Eqv and Imp work on two Boolean values and give a…",
+      "words": "compare no qbasic has type its programs often declare const wasbas keeps numbers converted to"
+    },
+    {
+      "id": "ref-try",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Try … Catch … Finally … End Try",
+      "text": "Statement Runs statements. When one of them fails or throws an exception, the first Catch clause whose type matches, and whose When condition is true, handles the error. The Finally clause runs on every way out of the block. statements — the code that may fail. name — the variable that holds the ex…",
+      "words": "inside it a new local so two clauses both e class exceptions derived from without as filter only otherwise next tried final in case see compile wb1013 has neither nor missing its wb1031 follows wb2401 names not wb2403 goto jumps into part wb2404 contains return exit continue leaves runtime errors thrown reach arrives runtimeerror object with number message for example division by zero rt11 subscript outside array rt9 after run err caught description 1000 are 0 empty string before any they keep their values ends to no does early then goes nothing catches program stop limits stack overflow rt28 memory rt7 cannot be stand another match passes outward have continues cleanup chapter explains how write your own classes qbasic handled work visual basic net throw"
+    },
+    {
+      "id": "ref-trycast",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TryCast",
+      "text": "Function Converts value to the class or interface type, when value is an instance of it. When the conversion does not apply, the result is Nothing and no error is raised. value — an object, such as a variable of a class type. Nothing is also allowed. type — the class or interface to convert to. A r…",
+      "words": "reference stays compile wb2132 two types are unrelated classes so that could be both runtime mismatch gives test compare with if pet dog then directcast same but raises rt13 instead ctype general for works like typeof answers question without returns boolean chapter interfaces shows form qbasic has visual basic net operator in way"
+    },
+    {
+      "id": "ref-type",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "Type … End Type",
+      "text": "Statement Declares a record type: a value that groups named fields. A Type can also hold methods, a constructor Sub New, properties, operators and constants. A variable of a Type holds the whole value, and assigning one variable to another copies every field. name — the name of the type. Use it in…",
+      "words": "dim like any other followed by as its have basic or fixed array written with bounds such values 1 3 integer member function property operator const chapters user types enums show them compile error wb1019 when stands inside wb1029 has no clause wb1010 is dynamic needs wb1031 an inherits only class inherit p point creates each starts default including nested records two variables then stay independent passed byval procedure copy byref lets change caller s method changes called on t args which builds public front makes visible modules program prelude does for vec2 vec3 reference may same object never share their chapter classes describes qbasic wasbas idea visual net calls structure"
+    },
+    {
+      "id": "ref-typeof",
+      "chapter": "reference-t",
+      "kind": "ref",
+      "title": "TypeOf … Is",
+      "text": "Operator Tests whether value is an instance of the class or interface type. The result is a Boolean. TypeOf looks at the class of the object, not at the type that the variable was declared with. It also finds instances of the classes that inherit from type, and of the classes that implement it when…",
+      "words": "reference nothing name true otherwise false isnot opposite no so gives for compile error wb2131 wb2202 wb1010 neither nor follows expression works in if condition as item car then put parentheses around you print larger binds tighter than andalso ready first trycast back converted to test succeeds compares two references chapter interfaces uses qbasic has visual basic net same meaning"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",
