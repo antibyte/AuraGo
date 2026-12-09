@@ -5180,6 +5180,35 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "reference-n",
+          "label": "Reference N",
+          "title": "New to Nothing",
+          "summary": "The keywords New, Next, Not and Nothing, with their forms, rules and examples.",
+          "file": "chapters/reference-n.html",
+          "sections": [
+            {
+              "id": "ref-new",
+              "title": "New",
+              "level": 2
+            },
+            {
+              "id": "ref-next",
+              "title": "Next",
+              "level": 2
+            },
+            {
+              "id": "ref-not",
+              "title": "Not",
+              "level": 2
+            },
+            {
+              "id": "ref-nothing",
+              "title": "Nothing",
+              "level": 2
+            }
+          ]
         }
       ]
     },

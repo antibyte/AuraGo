@@ -7890,6 +7890,46 @@
       "words": "wb2210 when not first statement wb2211 has no without parameters derived does wb2221 names mustoverride member body use pass that needs n must come before any other overridable replaces with overrides how replaced can still original result inheritance describes classes inherit from me current object"
     },
     {
+      "id": "reference-n",
+      "chapter": "reference-n",
+      "kind": "chapter",
+      "title": "New to Nothing",
+      "text": "The keywords New, Next, Not and Nothing, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-new",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "New",
+      "text": "Keyword Creates an object of a class and gives a reference to it. In a class, Sub New declares the constructor, which runs each time an object is created. Dim name As New creates the object at the declaration, so the variable never holds Nothing. ClassName — the class to create. The class must not…",
+      "words": "be mustinherit t type arguments generic such string integer map they are matched parameters any procedure call by position or every that receives refers same compile error wb2205 when can only base wb2010 wb2011 match no copy assigning one another makes both refer change through seen other example shows without has with until gets for from derived begins mybase me inside classes take their list queue show generics explains them describes constructors qbasic objects visual basic net way wasbas"
+    },
+    {
+      "id": "ref-next",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "Next",
+      "text": "Keyword Ends the body of a For or For Each loop. The statement goes back to the loop, which takes the next value or ends the loop when no value is left. The loop itself is described at For. counter, item — optional. The name of the loop's counter or element variable. When it is written, it must be…",
+      "words": "innermost compile error wb1015 after not col does match row wb1014 stands where open example end has matching every and needs exactly one closes that writing helps reader long compiler checks change by step added test runs again as used while do loops with their own closing words describes them"
+    },
+    {
+      "id": "ref-not",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "Not",
+      "text": "Operator Reverses a Boolean value, or flips every bit of a whole number. operand — a Boolean, an Integer or a Long. For a Boolean, the opposite value: Not True is False, and Not False is True. For an Integer or a Long, the bitwise complement of the same type. Each bit is flipped, so Not x is the sa…",
+      "words": "as 1 compile error wb2103 when double single string because defined it binds more loosely than comparisons 3 5 means write parentheses comparison to make order plain tightly xor b follows another put in text ready class can define its own with see operators gives precedence all"
+    },
+    {
+      "id": "ref-nothing",
+      "chapter": "reference-n",
+      "kind": "ref",
+      "title": "Nothing",
+      "text": "Keyword The empty reference. A variable of a class, interface or function type holds Nothing when it holds no object or function. A variable of a class type, an interface type or a function type starts as Nothing. Assign an object or a function to it to give it a value, and assign Nothing to drop t…",
+      "words": "compare with is if b then true using member such field method property raises runtime error 91 not set new creates so that has been given longer classes errors"
+    },
+    {
       "id": "compile-errors",
       "chapter": "compile-errors",
       "kind": "chapter",

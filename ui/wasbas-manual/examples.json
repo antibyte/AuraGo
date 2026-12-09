@@ -19370,6 +19370,182 @@
       "image": ""
     },
     {
+      "id": "reference-n-1",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 47,
+      "title": "Example N.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Two variables can refer to one object\nClass Robot\n    Public Name As String\n    Sub New(n As String)\n        Name = n\n    End Sub\nEnd Class\nDim first As New Robot(\"R2\")\nDim second As Robot = New Robot(\"C3P\")\nDim same As Robot = first\nsame.Name = \"R2-D2\"\nPrint first.Name & \" and \" & second.Name\nPrint \"same object: \" & (same Is first)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "R2-D2 and C3P\nsame object: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-2",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 67,
+      "title": "Example N.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A MustInherit class is only a base for other classes\nMustInherit Class Shape\n    MustOverride Function Area() As Double\nEnd Class\nDim s As New Shape\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2205",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-3",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 116,
+      "title": "Example N.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Next names the loop's counter, and the compiler checks the name\nDim row As Integer\nDim text As String\nFor row = 1 To 3\n    text = text & row\nNext row\nPrint text\nDim words() As String = {\"red\", \"green\"}\nDim word As String\nFor Each word In words\n    Print word & \"!\"\nNext word\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "123\nred!\ngreen!\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-4",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 136,
+      "title": "Example N.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The name after Next must be the name of the counter\nDim row As Integer\nDim col As Integer\nFor row = 1 To 3\n    Print row\nNext col\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1015",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-5",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 145,
+      "title": "Example N.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Next without a For in front of it\nDim n As Integer\nn = 5\nNext\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB1014",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-6",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 184,
+      "title": "Example N.6",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Not reverses a Boolean; on a whole number it flips every bit\nDim ready As Boolean = False\nPrint \"not ready: \" & (Not ready)\nPrint \"Not 3 > 5: \" & (Not 3 > 5)\nPrint \"Not 12 = \" & (Not 12)\nPrint \"-12 - 1 = \" & (-12 - 1)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "not ready: True\nNot 3 > 5: True\nNot 12 = -13\n-12 - 1 = -13\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-7",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 222,
+      "title": "Example N.7",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A reference starts as Nothing, holds an object, and is cleared again\nClass Box\n    Public Size As Integer\nEnd Class\nDim b As Box\nPrint \"starts as Nothing: \" & (b Is Nothing)\nb = New Box\nb.Size = 4\nPrint \"now Nothing: \" & (b Is Nothing) & \", size \" & b.Size\nb = Nothing\nPrint \"after Nothing: \" & (b Is Nothing)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "starts as Nothing: True\nnow Nothing: False, size 4\nafter Nothing: True\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-n-8",
+      "chapter": "reference-n",
+      "source": "en/ref/n.md",
+      "line": 241,
+      "title": "Example N.8",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' A member of Nothing raises runtime error 91\nClass Box\n    Public Size As Integer\nEnd Class\nDim b As Box\nPrint b.Size\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 91,
+      "image": ""
+    },
+    {
       "id": "compile-errors-1",
       "chapter": "compile-errors",
       "source": "en/appendix/a-compile-errors.md",

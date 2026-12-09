@@ -6693,6 +6693,106 @@
       "chapter": "reference-m",
       "title": "See also"
     },
+    "reference-n": {
+      "chapter": "reference-n",
+      "title": "New to Nothing"
+    },
+    "ref-new": {
+      "chapter": "reference-n",
+      "title": "New"
+    },
+    "ref-new--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-new--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-new--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-new--remarks": {
+      "chapter": "reference-n",
+      "title": "Remarks"
+    },
+    "ref-new--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-new--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-next": {
+      "chapter": "reference-n",
+      "title": "Next"
+    },
+    "ref-next--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-next--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-next--remarks": {
+      "chapter": "reference-n",
+      "title": "Remarks"
+    },
+    "ref-next--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-next--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-not": {
+      "chapter": "reference-n",
+      "title": "Not"
+    },
+    "ref-not--parameters": {
+      "chapter": "reference-n",
+      "title": "Parameters"
+    },
+    "ref-not--returns": {
+      "chapter": "reference-n",
+      "title": "Returns"
+    },
+    "ref-not--errors": {
+      "chapter": "reference-n",
+      "title": "Errors"
+    },
+    "ref-not--remarks": {
+      "chapter": "reference-n",
+      "title": "Remarks"
+    },
+    "ref-not--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-not--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
+    "ref-nothing": {
+      "chapter": "reference-n",
+      "title": "Nothing"
+    },
+    "ref-nothing--remarks": {
+      "chapter": "reference-n",
+      "title": "Remarks"
+    },
+    "ref-nothing--example": {
+      "chapter": "reference-n",
+      "title": "Example"
+    },
+    "ref-nothing--see-also": {
+      "chapter": "reference-n",
+      "title": "See also"
+    },
     "compile-errors": {
       "chapter": "compile-errors",
       "title": "Compile errors"
@@ -6877,6 +6977,10 @@
     "mousey": "ref-mousey",
     "mousez": "ref-mousez",
     "mybase": "ref-mybase",
+    "new": "ref-new",
+    "next": "ref-next",
+    "not": "ref-not",
+    "nothing": "ref-nothing",
     "wb1020": "wb-1020",
     "wb1021": "wb-1021"
   }

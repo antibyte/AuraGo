@@ -1,0 +1,637 @@
+<article class="wbm-chapter" data-chapter="classes" data-part="advanced">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Chapter 32</p><h1 id="classes">Classes and objects</h1><p class="wbm-chapter-summary">Declare a class with fields, constructors, methods, properties and shared members, and create objects with New.</p></header>
+<p>A <em>class</em> is a plan for objects. It describes the data that each object holds, which are its <em>fields</em>, and the
+procedures that work on that data, which are its <em>methods</em>. Each object that you make from a class is an <em>instance</em> of
+it. Every instance has its own fields, so two objects from one class can hold different values. This chapter shows how
+to declare a class, create objects with <code>New</code>, and give a class constructors, properties and shared members. Chapter
+<a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> extends classes, and chapter <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> describes what an object can do without saying what it is.</p>
+<h2 id="classes--why-classes">Why classes</h2>
+<p>Suppose a program needs two counters, one for red balls and one for blue balls. Without a class, you need two
+variables and two procedures that differ only in the variable they change. A class states the counter once, and each
+object gets its own copy of the data:</p>
+<figure class="wbm-example" data-example="classes-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two counters with a class</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Each Counter object keeps its own Count</span>
+<span class="hl-kw">Class</span> Counter
+    Public Count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> Hit()
+        Count <span class="hl-op">+=</span> <span class="hl-num">1</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> red <span class="hl-kw">As</span> <span class="hl-kw">New</span> Counter
+<span class="hl-kw">Dim</span> blue <span class="hl-kw">As</span> <span class="hl-kw">New</span> Counter
+red.Hit()
+red.Hit()
+blue.Hit()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;red &quot;</span> <span class="hl-op">&amp;</span> red.Count <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, blue &quot;</span> <span class="hl-op">&amp;</span> blue.Count</code></pre>
+<pre class="wbm-output">red 2, blue 1</pre>
+</figure>
+<p><code>Class Counter</code> declares the class. <code>Dim red As New Counter</code> creates an object from it and stores a reference to that
+object in <code>red</code>. The statement <code>red.Hit()</code> calls the method <code>Hit</code> on that one object, so only <code>red.Count</code> changes. The
+same method runs for <code>blue</code> on its own object.</p>
+<h2 id="classes--declaring-a-class">Declaring a class</h2>
+<p>A class declaration starts with <code>Class</code> and ends with <code>End Class</code>. Between them you write the members: fields,
+constants, constructors, methods, properties and operators. The general form is:</p>
+<pre class="wbm-syntax"><span class="wbm-opt">[Public | Private]</span> Class <var>name</var>
+    <span class="wbm-opt">[Inherits <var>base</var>]</span>
+    <span class="wbm-opt">[Implements <var>interface</var>, ...]</span>
+    <var>members</var>
+End Class</pre>
+<p><code>Inherits</code> and <code>Implements</code> must come before every other member. Chapters <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> and <a class="wbm-xref" href="#interfaces" data-anchor="interfaces">interfaces</a> explain
+them. A <code>Class</code> at the top of a module is private to that module unless you write <code>Public</code>. A class can stand only at
+the top level of a module, not inside a <code>Sub</code> or <code>Function</code>; the compiler reports that as WB1019.</p>
+<h2 id="classes--fields">Fields</h2>
+<p>A <em>field</em> is a variable that belongs to an object. You declare a field inside the class, with or without <code>Dim</code>. A
+field that has no initializer starts with the default value of its type: 0 for numbers, <code>&quot;&quot;</code> for strings, <code>False</code>
+for <code>Boolean</code> and <code>Nothing</code> for an object. An initializer, written after <code>=</code>, sets another starting value:</p>
+<figure class="wbm-example" data-example="classes-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Field defaults and initializers</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' A field without an initializer gets the default of its type</span>
+<span class="hl-kw">Class</span> Lamp
+    Public Watts <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">40</span>
+    Public Brand <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Public Lit <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> desk <span class="hl-kw">As</span> <span class="hl-kw">New</span> Lamp
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;watts &quot;</span> <span class="hl-op">&amp;</span> desk.Watts
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;brand [&quot;</span> <span class="hl-op">&amp;</span> desk.Brand <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lit &quot;</span> <span class="hl-op">&amp;</span> desk.Lit</code></pre>
+<pre class="wbm-output">watts 40
+brand []
+lit False</pre>
+</figure>
+<p>A field can also hold an object. <code>Name As New Type</code> creates a new object for the field each time an object of the
+class is created, so no two owners share one lamp:</p>
+<figure class="wbm-example" data-example="classes-3" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A field that creates its own object</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Lamp
+    Public Watts <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">40</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Class</span> Room
+    Public Light <span class="hl-kw">As</span> <span class="hl-kw">New</span> Lamp
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> kitchen <span class="hl-kw">As</span> <span class="hl-kw">New</span> Room
+<span class="hl-kw">Dim</span> hall <span class="hl-kw">As</span> <span class="hl-kw">New</span> Room
+kitchen.Light.Watts <span class="hl-op">=</span> <span class="hl-num">75</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;kitchen &quot;</span> <span class="hl-op">&amp;</span> kitchen.Light.Watts <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, hall &quot;</span> <span class="hl-op">&amp;</span> hall.Light.Watts</code></pre>
+<pre class="wbm-output">kitchen 75, hall 40</pre>
+</figure>
+<h2 id="classes--access-modifiers">Access modifiers</h2>
+<p>Each member has an <em>access level</em> that says where code may use it. There are three levels:</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Modifier</th>
+<th>Visible from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Public</code></td>
+<td>everywhere the class is visible</td>
+</tr>
+<tr>
+<td><code>Protected</code></td>
+<td>the class itself and the classes that inherit from it (<a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a>)</td>
+</tr>
+<tr>
+<td><code>Private</code></td>
+<td>the class itself only</td>
+</tr>
+</tbody>
+</table></div>
+<p>When you write no modifier, the default depends on the member. Fields declared with <code>Dim</code> or with no modifier are
+<code>Private</code>. Methods, properties, constructors, operators and constants are <code>Public</code>. Members of a <code>Type</code> are always
+<code>Public</code>. The fields of a class are therefore hidden by default, and you choose which parts of an object other code
+may use.</p>
+<p>A <code>Private</code> field is usually read and changed through methods. The class then decides what values are allowed:</p>
+<figure class="wbm-example" data-example="classes-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Keeping a field private</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' balance is private: only the methods of Account read or change it</span>
+<span class="hl-kw">Class</span> Account
+    Private balance <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> Deposit(amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        balance <span class="hl-op">+=</span> amount
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Function</span> Total() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> balance
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> acc <span class="hl-kw">As</span> <span class="hl-kw">New</span> Account
+acc.Deposit(<span class="hl-num">50</span>)
+acc.Deposit(<span class="hl-num">25</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;total &quot;</span> <span class="hl-op">&amp;</span> acc.Total()</code></pre>
+<pre class="wbm-output">total 75</pre>
+</figure>
+<p>Code outside the class cannot read <code>acc.balance</code>. The mistake is shown under &quot;Common mistakes&quot;.</p>
+<h2 id="classes--creating-objects-with-new">Creating objects with New</h2>
+<p><code>New</code> creates an object. You can write it in several places:</p>
+<figure class="wbm-example" data-example="classes-5" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">The forms of New</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Note
+    Public Text <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-kw">New</span> Note          <span class="hl-com">' the declaration creates the object</span>
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Note()        <span class="hl-com">' the same, with parentheses</span>
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> Note <span class="hl-op">=</span> <span class="hl-kw">New</span> Note() <span class="hl-com">' the object is created in the initializer</span>
+a.Text <span class="hl-op">=</span> <span class="hl-str">&quot;first&quot;</span>
+b.Text <span class="hl-op">=</span> <span class="hl-str">&quot;second&quot;</span>
+c.Text <span class="hl-op">=</span> <span class="hl-str">&quot;third&quot;</span>
+<span class="hl-kw">Print</span> a.Text <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> b.Text <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> c.Text</code></pre>
+<pre class="wbm-output">first second third</pre>
+</figure>
+<p>A variable of a class type holds a <em>reference</em> to an object, not the object itself. A declaration with no <code>New</code> gives
+a variable that refers to nothing, which is the value <code>Nothing</code>. When you assign one object variable to another, both
+variables refer to the same object:</p>
+<figure class="wbm-example" data-example="classes-6" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Two variables, one object</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Note
+    Public Text <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> first <span class="hl-kw">As</span> <span class="hl-kw">New</span> Note
+first.Text <span class="hl-op">=</span> <span class="hl-str">&quot;draft&quot;</span>
+<span class="hl-kw">Dim</span> second <span class="hl-kw">As</span> Note <span class="hl-op">=</span> first
+second.Text <span class="hl-op">=</span> <span class="hl-str">&quot;final&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;first sees &quot;</span> <span class="hl-op">&amp;</span> first.Text
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same object &quot;</span> <span class="hl-op">&amp;</span> (first <span class="hl-kw">Is</span> second)
+<span class="hl-kw">Dim</span> third <span class="hl-kw">As</span> <span class="hl-kw">New</span> Note
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;third is new &quot;</span> <span class="hl-op">&amp;</span> (third <span class="hl-kw">IsNot</span> first)</code></pre>
+<pre class="wbm-output">first sees final
+same object True
+third is new True</pre>
+</figure>
+<p>Use <code>Is</code> and <code>IsNot</code> to ask whether two references point to the same object. They compare references, not the values
+in the fields. Chapter <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> shows the same test for an object and a class type.</p>
+<h2 id="classes--constructors">Constructors</h2>
+<p>A <em>constructor</em> is a <code>Sub New</code> in the class. WasBas runs it once for every <code>New</code>, after the object exists. A constructor
+receives the arguments of the <code>New</code> statement and sets the object up:</p>
+<figure class="wbm-example" data-example="classes-7" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A constructor sets up the object</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Robot
+    Public Name <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Public Battery <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(who <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+        Name <span class="hl-op">=</span> who
+        Battery <span class="hl-op">-=</span> <span class="hl-num">10</span>
+        <span class="hl-kw">Print</span> <span class="hl-str">&quot;built &quot;</span> <span class="hl-op">&amp;</span> Name
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> r1 <span class="hl-kw">As</span> <span class="hl-kw">New</span> Robot(<span class="hl-str">&quot;Bolt&quot;</span>)
+<span class="hl-kw">Dim</span> r2 <span class="hl-kw">As</span> <span class="hl-kw">New</span> Robot(<span class="hl-str">&quot;Nut&quot;</span>)
+<span class="hl-kw">Print</span> r1.Name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r1.Battery <span class="hl-op">&amp;</span> <span class="hl-str">&quot; / &quot;</span> <span class="hl-op">&amp;</span> r2.Name <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> r2.Battery</code></pre>
+<pre class="wbm-output">built Bolt
+built Nut
+Bolt 90 / Nut 90</pre>
+</figure>
+<p>Inside a constructor, the field initializers have already run. The body then runs, and the new object is ready when
+<code>New</code> returns. A class with no <code>Sub New</code> gets a constructor with no parameters, so <code>New Note()</code> works for the <code>Note</code>
+class of the examples above.</p>
+<p>You can write several constructors with different parameters. WasBas chooses the one whose parameters match the
+arguments, as it does for any procedure. Two constructors with the same parameter types are a compile error, WB2125.
+An <code>Optional</code> parameter with a constant default lets a constructor take one argument less:</p>
+<figure class="wbm-example" data-example="classes-8" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Overloaded constructors and an optional argument</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Panel
+    Public W <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public H <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public Kind <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;rect&quot;</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(side <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        W <span class="hl-op">=</span> side
+        H <span class="hl-op">=</span> side
+        Kind <span class="hl-op">=</span> <span class="hl-str">&quot;square&quot;</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(w0 <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, h0 <span class="hl-kw">As</span> <span class="hl-type">Integer</span>, <span class="hl-kw">Optional</span> k <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;custom&quot;</span>)
+        W <span class="hl-op">=</span> w0
+        H <span class="hl-op">=</span> h0
+        Kind <span class="hl-op">=</span> k
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Function</span> Describe() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> Kind <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> W <span class="hl-op">&amp;</span> <span class="hl-str">&quot;x&quot;</span> <span class="hl-op">&amp;</span> H
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-kw">New</span> Panel(<span class="hl-num">4</span>)
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Panel(<span class="hl-num">2</span>, <span class="hl-num">5</span>)
+<span class="hl-kw">Dim</span> c <span class="hl-kw">As</span> Panel <span class="hl-op">=</span> <span class="hl-kw">New</span> Panel(<span class="hl-num">3</span>, <span class="hl-num">7</span>, <span class="hl-str">&quot;tall&quot;</span>)
+<span class="hl-kw">Print</span> a.Describe()
+<span class="hl-kw">Print</span> b.Describe()
+<span class="hl-kw">Print</span> c.Describe()</code></pre>
+<pre class="wbm-output">square 4x4
+custom 2x5
+tall 3x7</pre>
+</figure>
+<aside class="wbm-callout wbm-callout-warning">
+<p class="wbm-callout-title">Warning</p>
+<p>WasBas names are not case-sensitive, so a parameter called <code>size</code> hides a field called <code>Size</code>. An assignment such as
+<code>Size = size</code> then assigns the parameter to itself, and the field keeps its starting value:</p>
+</aside>
+<figure class="wbm-example" data-example="classes-9" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A parameter that hides a field</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Crate
+    Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        Size <span class="hl-op">=</span> size
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> k <span class="hl-kw">As</span> <span class="hl-kw">New</span> Crate(<span class="hl-num">7</span>)
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;size &quot;</span> <span class="hl-op">&amp;</span> k.Size</code></pre>
+<pre class="wbm-output">size 0</pre>
+</figure>
+<p>Give the parameter a different name, such as <code>amount</code>, so that <code>Size = amount</code> sets the field. The rule that a name
+matches a field in any letter case applies to every parameter and local variable.</p>
+<p>A constructor is not a function. It has no return type and cannot be called again on an existing object; use a method
+for that. Chapter <a class="wbm-xref" href="#inheritance" data-anchor="inheritance">inheritance</a> describes the constructor of a derived class, and it runs <code>MyBase.New</code> first.</p>
+<h2 id="classes--me">Me</h2>
+<p>Inside a method or a constructor, <code>Me</code> is the object that the method was called on. You need <code>Me</code> when a parameter or
+a local variable has the same name as a field, and when a method must pass its own object on. A name that is not a
+local variable or a parameter refers to a field or method of the current object, so <code>count</code> in the example below needs
+no <code>Me</code>.</p>
+<figure class="wbm-example" data-example="classes-10" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Returning Me for chained calls</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Basket
+    Private items <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Private count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Function</span> Add(item <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> Basket
+        <span class="hl-kw">If</span> count <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> items <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;, &quot;</span>
+        items <span class="hl-op">&amp;=</span> item
+        count <span class="hl-op">+=</span> <span class="hl-num">1</span>
+        <span class="hl-kw">Return</span> <span class="hl-kw">Me</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+    <span class="hl-kw">Function</span> Summary() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> count <span class="hl-op">&amp;</span> <span class="hl-str">&quot; item(s): &quot;</span> <span class="hl-op">&amp;</span> items
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> basket <span class="hl-kw">As</span> <span class="hl-kw">New</span> Basket
+<span class="hl-kw">Print</span> basket.Add(<span class="hl-str">&quot;tea&quot;</span>).Add(<span class="hl-str">&quot;cake&quot;</span>).Add(<span class="hl-str">&quot;jam&quot;</span>).Summary()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;same object &quot;</span> <span class="hl-op">&amp;</span> (basket.Add(<span class="hl-str">&quot;bread&quot;</span>) <span class="hl-kw">Is</span> basket)
+<span class="hl-kw">Print</span> basket.Summary()</code></pre>
+<pre class="wbm-output">3 item(s): tea, cake, jam
+same object True
+4 item(s): tea, cake, jam, bread</pre>
+</figure>
+<p><code>Add</code> returns <code>Me</code>, so the next call applies to the same object. The function result is typed <code>Order</code>, which lets the
+chain continue.</p>
+<h2 id="classes--methods">Methods</h2>
+<p>A method is a <code>Sub</code> or a <code>Function</code> inside the class. You call it with the object and a dot, as <code>red.Hit()</code>. A
+method reads and writes the fields of the object it was called on, and it may call other methods of the same object
+by name. A <code>Function</code> returns a value with <code>Return</code>, as <code>Total</code> does above.</p>
+<p>A call without arguments may leave out its parentheses, but this handbook always writes them, as in <code>acc.Total()</code>. A
+<code>Sub</code> is called as a statement, as in <code>acc.Deposit(50)</code>. A <code>Function</code> is called inside an expression, as in
+<code>Print &quot;total &quot; &amp; acc.Total()</code>.</p>
+<h2 id="classes--nothing">Nothing</h2>
+<p>Every variable of a class type starts as <code>Nothing</code>, which means that it refers to no object. <code>Nothing</code> is the default
+value of every type, but for classes it is the one that matters most. Test for it with <code>Is Nothing</code> or <code>IsNot Nothing</code>:</p>
+<figure class="wbm-example" data-example="classes-11" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Nothing and Is</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Token
+    Public Label <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> slot <span class="hl-kw">As</span> Token
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;empty &quot;</span> <span class="hl-op">&amp;</span> (slot <span class="hl-kw">Is</span> <span class="hl-kw">Nothing</span>)
+slot <span class="hl-op">=</span> <span class="hl-kw">New</span> Token()
+slot.Label <span class="hl-op">=</span> <span class="hl-str">&quot;key&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;filled &quot;</span> <span class="hl-op">&amp;</span> slot.Label
+slot <span class="hl-op">=</span> <span class="hl-kw">Nothing</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;cleared &quot;</span> <span class="hl-op">&amp;</span> (slot <span class="hl-kw">Is</span> <span class="hl-kw">Nothing</span>)</code></pre>
+<pre class="wbm-output">empty True
+filled key
+cleared True</pre>
+</figure>
+<p>Assigning <code>Nothing</code> to a variable releases the reference. When no variable refers to an object any more, the object is
+gone. A member access through a variable that holds <code>Nothing</code> is an error at run time, as the next section shows under
+&quot;Common mistakes&quot;.</p>
+<h2 id="classes--properties">Properties</h2>
+<p>A <em>property</em> looks like a field from outside and runs code when it is read or written. A <em>full</em> property has a <code>Get</code>
+accessor, which returns the value, and a <code>Set</code> accessor, which stores the new value in the parameter <code>value</code>. Use it
+when a value needs checking or calculation:</p>
+<figure class="wbm-example" data-example="classes-12" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A full property with a check</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Thermometer
+    Private degrees <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public <span class="hl-kw">Property</span> Celsius <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        Get
+            <span class="hl-kw">Return</span> degrees
+        <span class="hl-kw">End</span> Get
+        Set(value <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+            <span class="hl-kw">If</span> value <span class="hl-op">&lt;</span> <span class="hl-op">-</span><span class="hl-num">273</span> <span class="hl-kw">Then</span> value <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">273</span>
+            degrees <span class="hl-op">=</span> value
+        <span class="hl-kw">End</span> Set
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+    Public ReadOnly <span class="hl-kw">Property</span> Fahrenheit <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        Get
+            <span class="hl-kw">Return</span> degrees <span class="hl-op">*</span> <span class="hl-num">9</span> <span class="hl-op">\</span> <span class="hl-num">5</span> <span class="hl-op">+</span> <span class="hl-num">32</span>
+        <span class="hl-kw">End</span> Get
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-kw">New</span> Thermometer
+t.Celsius <span class="hl-op">=</span> <span class="hl-num">100</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;C &quot;</span> <span class="hl-op">&amp;</span> t.Celsius <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, F &quot;</span> <span class="hl-op">&amp;</span> t.Fahrenheit
+t.Celsius <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">500</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;clamped &quot;</span> <span class="hl-op">&amp;</span> t.Celsius
+t.Celsius <span class="hl-op">+=</span> <span class="hl-num">10</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after +10 &quot;</span> <span class="hl-op">&amp;</span> t.Celsius</code></pre>
+<pre class="wbm-output">C 100, F 212
+clamped -273
+after +10 -263</pre>
+</figure>
+<p><code>Celsius</code> has both accessors, so you can read it, write it and change it with <code>+=</code>. The compound assignment reads with
+<code>Get</code>, adds 10, and writes with <code>Set</code>. <code>Fahrenheit</code> is <code>ReadOnly</code>: it has a <code>Get</code> and no <code>Set</code>. Writing to it is an
+error, WB2003.</p>
+<p>An <em>auto-property</em> stores its value like a field, so it needs no accessors. Write it on one line with an optional
+initializer:</p>
+<figure class="wbm-example" data-example="classes-13" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Auto-properties</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Badge
+    Public <span class="hl-kw">Property</span> Owner <span class="hl-kw">As</span> <span class="hl-type">String</span> <span class="hl-op">=</span> <span class="hl-str">&quot;guest&quot;</span>
+    Public <span class="hl-kw">Property</span> Stock <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> badge <span class="hl-kw">As</span> <span class="hl-kw">New</span> Badge
+<span class="hl-kw">Print</span> badge.Owner <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> badge.Stock
+badge.Owner <span class="hl-op">=</span> <span class="hl-str">&quot;ann&quot;</span>
+badge.Stock <span class="hl-op">=</span> <span class="hl-num">4</span>
+<span class="hl-kw">Print</span> badge.Owner <span class="hl-op">&amp;</span> <span class="hl-str">&quot; &quot;</span> <span class="hl-op">&amp;</span> badge.Stock</code></pre>
+<pre class="wbm-output">guest 0
+ann 4</pre>
+</figure>
+<p>A <code>ReadOnly</code> field, declared with <code>Public ReadOnly Name As Type</code>, is a field that only a constructor of its class may
+assign. The common mistakes section below shows what happens when another method tries to assign one.</p>
+<h3 id="classes--default-properties">Default properties</h3>
+<p>A parameterized property, one that has parameters after its name, can be the class's <em>default property</em> with the word
+<code>Default</code>. The class then accepts an argument list directly, so <code>shelf(1)</code> means <code>shelf.Item(1)</code>. A class or <code>Type</code>
+may have one default property, and it must have parameters:</p>
+<figure class="wbm-example" data-example="classes-14" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A default property</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Bookcase
+    Private books(<span class="hl-num">3</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Public Default <span class="hl-kw">Property</span> Item(slot <span class="hl-kw">As</span> <span class="hl-type">Integer</span>) <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        Get
+            <span class="hl-kw">Return</span> books(slot)
+        <span class="hl-kw">End</span> Get
+        Set(value <span class="hl-kw">As</span> <span class="hl-type">String</span>)
+            books(slot) <span class="hl-op">=</span> value
+        <span class="hl-kw">End</span> Set
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> shelf <span class="hl-kw">As</span> <span class="hl-kw">New</span> Bookcase
+shelf(<span class="hl-num">1</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Dune&quot;</span>
+shelf.Item(<span class="hl-num">2</span>) <span class="hl-op">=</span> <span class="hl-str">&quot;Emma&quot;</span>
+shelf(<span class="hl-num">1</span>) <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;!&quot;</span>
+<span class="hl-kw">Print</span> shelf(<span class="hl-num">1</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; / &quot;</span> <span class="hl-op">&amp;</span> shelf.Item(<span class="hl-num">2</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot; / [&quot;</span> <span class="hl-op">&amp;</span> shelf(<span class="hl-num">0</span>) <span class="hl-op">&amp;</span> <span class="hl-str">&quot;]&quot;</span></code></pre>
+<pre class="wbm-output">Dune! / Emma / []</pre>
+</figure>
+<p>The <code>For Each</code> loop also walks a class that has an integer <code>Count</code> property and a default <code>Item</code> property. Chapter
+<a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> describes <code>For Each</code>, and chapter <a class="wbm-xref" href="#collections" data-anchor="collections">collections</a> shows the prelude classes that work this way.</p>
+<h2 id="classes--shared-members">Shared members</h2>
+<p>A <code>Shared</code> member belongs to the class, not to an object. There is one copy of it, and every object sees that copy. A
+<code>Shared</code> field is the place for a total that counts all objects. You reach a shared member through the class name, and
+you may also reach it through an object. A <code>Const</code> in a class is read the same way, through the class name, as the
+example below shows:</p>
+<figure class="wbm-example" data-example="classes-15" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Shared fields, a constant and a shared function</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Ticket
+    Public <span class="hl-kw">Shared</span> Issued <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">100</span>
+    Public <span class="hl-kw">Const</span> Limit <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">103</span>
+    Public Number <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>()
+        Issued <span class="hl-op">+=</span> <span class="hl-num">1</span>
+        Number <span class="hl-op">=</span> Issued
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    Public <span class="hl-kw">Shared</span> <span class="hl-kw">Function</span> Remaining() <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        <span class="hl-kw">Return</span> Limit <span class="hl-op">-</span> Issued
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> a <span class="hl-kw">As</span> <span class="hl-kw">New</span> Ticket
+<span class="hl-kw">Dim</span> b <span class="hl-kw">As</span> <span class="hl-kw">New</span> Ticket
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;a &quot;</span> <span class="hl-op">&amp;</span> a.Number <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, b &quot;</span> <span class="hl-op">&amp;</span> b.Number
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;issued &quot;</span> <span class="hl-op">&amp;</span> Ticket.Issued <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, left &quot;</span> <span class="hl-op">&amp;</span> Ticket.Remaining()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;limit &quot;</span> <span class="hl-op">&amp;</span> Ticket.Limit</code></pre>
+<pre class="wbm-output">a 101, b 102
+issued 102, left 1
+limit 103</pre>
+</figure>
+<p>Each <code>New Ticket</code> adds 1 to the shared <code>Issued</code>, so the first ticket gets 101 and the second gets 102. The shared
+function <code>Remaining</code> has no object, so it cannot use <code>Number</code>. Only shared members may be used there, and the compiler
+reports any other member as an error, WB2209.</p>
+<p>The <code>Shared</code> modifier is not allowed on a constructor. A class has no shared constructor, and the compiler reports the
+modifier as WB2214.</p>
+<h2 id="classes--common-mistakes">Common mistakes</h2>
+<h3 id="classes--reading-a-private-field-from-outside">Reading a private field from outside</h3>
+<p>A <code>Private</code> member is visible inside its class only. Code outside the class that names it gets WB2123:</p>
+<figure class="wbm-example" data-example="classes-16" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A private field read from outside</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Account
+    Private balance <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> acc <span class="hl-kw">As</span> <span class="hl-kw">New</span> Account
+<span class="hl-kw">Print</span> acc.balance</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2123</code>.</p>
+</figure>
+<p>Read the value through a method or a <code>Public</code> property instead, as the <code>Account</code> example above does with <code>Total</code>.</p>
+<h3 id="classes--changing-a-readonly-field-outside-its-constructor">Changing a ReadOnly field outside its constructor</h3>
+<p>A <code>ReadOnly</code> field can be set only in a constructor of its own class. A method that sets it is an error, WB2003:</p>
+<figure class="wbm-example" data-example="classes-17" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A ReadOnly field set by a method</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Ticket
+    Public ReadOnly Number <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        Number <span class="hl-op">=</span> n
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Sub</span> Renumber(n <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+        Number <span class="hl-op">=</span> n
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> t <span class="hl-kw">As</span> <span class="hl-kw">New</span> Ticket(<span class="hl-num">5</span>)
+t.Renumber(<span class="hl-num">6</span>)</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2003</code>.</p>
+</figure>
+<p>The fix is to pass the value to the constructor, or to make the field a normal <code>Public</code> field if it must change.</p>
+<h3 id="classes--calling-an-instance-member-through-the-class-name">Calling an instance member through the class name</h3>
+<p>The name of a class names the class, not an object. An instance method or field has no object to work on when you
+reach it through the class name, so the compiler reports WB2209:</p>
+<figure class="wbm-example" data-example="classes-18" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">An instance method through the class name</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Ticket
+    Public Number <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Function</span> Label() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;T&quot;</span> <span class="hl-op">&amp;</span> Number
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Print</span> Ticket.Label()</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB2209</code>.</p>
+</figure>
+<p>Create an object first, as in <code>Dim t As New Ticket</code> followed by <code>t.Label()</code>.</p>
+<h3 id="classes--using-an-object-that-is-nothing">Using an object that is Nothing</h3>
+<p>A member access through a variable that holds <code>Nothing</code> stops the program with runtime error 91, &quot;Object variable not
+set&quot;. The statements before it still run:</p>
+<figure class="wbm-example" data-example="classes-19" data-mode="runtime-error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A member of Nothing</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Class</span> Token
+    Public Label <span class="hl-kw">As</span> <span class="hl-type">String</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> slot <span class="hl-kw">As</span> <span class="hl-kw">New</span> Token
+slot.Label <span class="hl-op">=</span> <span class="hl-str">&quot;key&quot;</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;label &quot;</span> <span class="hl-op">&amp;</span> slot.Label
+slot <span class="hl-op">=</span> <span class="hl-kw">Nothing</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;reading&quot;</span>
+<span class="hl-kw">Print</span> slot.Label
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;not reached&quot;</span></code></pre>
+<pre class="wbm-output">label key
+reading</pre>
+<p class="wbm-error-note"><strong>Stops with a runtime error.</strong> Error 91: Object variable not set.</p>
+</figure>
+<p>Check that an object variable holds an object before you use it. A test such as <code>If slot IsNot Nothing Then</code> makes the
+program safe.</p>
+<h3 id="classes--declaring-a-class-inside-a-procedure">Declaring a class inside a procedure</h3>
+<p>A class belongs at the top level of a module. A <code>Class</code> inside a <code>Sub</code> is an error, WB1019:</p>
+<figure class="wbm-example" data-example="classes-20" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A class inside a Sub</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Build()
+    <span class="hl-kw">Class</span> Inner
+        Public Size <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+Build()</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <code>WB1019</code>.</p>
+</figure>
+<h2 id="classes--summary">Summary</h2>
+<ul>
+<li>A class describes objects. Each object made with <code>New</code> has its own fields.</li>
+<li>Fields without a modifier are <code>Private</code>. Methods, properties, constructors and operators are <code>Public</code> by default.</li>
+<li><code>Dim a As New C</code> and <code>Dim a As C = New C()</code> create an object. A variable that has no object holds <code>Nothing</code>.</li>
+<li>Two variables that are assigned from one another refer to the same object. Compare with <code>Is</code>.</li>
+<li><code>Sub New</code> is the constructor. The field initializers run before its body.</li>
+<li><code>Me</code> is the current object. A method can return <code>Me</code> so that calls can be chained.</li>
+<li>A <code>Property</code> with <code>Get</code> and <code>Set</code> looks like a field from outside. A <code>ReadOnly</code> property has no <code>Set</code>.</li>
+<li>A <code>Default</code> property lets you write <code>obj(i)</code> for <code>obj.Item(i)</code>.</li>
+<li><code>Shared</code> members belong to the class and are reached through the class name.</li>
+</ul>
+<p>The reference entry <a class="wbm-xref" href="#ref-class" data-anchor="ref-class">Class</a> collects every rule for the <code>Class</code> declaration, and <a class="wbm-xref" href="#ref-new" data-anchor="ref-new">New</a> covers object creation.</p>
+<h2 id="classes--exercises">Exercises</h2>
+<ol>
+<li>Write a class <code>Lamp</code> with a field <code>Public Watts As Integer = 60</code> and a <code>Public Lit As Boolean</code> field. Add the
+methods <code>TurnOn</code> and <code>TurnOff</code>. Create one lamp, turn it on, print its state, turn it off and print the state again.</li>
+<li>Write a class <code>Robot</code> with a <code>Shared</code> counter <code>Made</code>. Each constructor adds 1 to it and stores the new value in a
+field <code>Serial</code>. Create three robots and print how many were made and the serial of the last one.</li>
+<li>Write a class <code>Dimmer</code> with a private field and a full property <code>Level</code>. The <code>Set</code> accessor keeps the value between
+0 and 100. Set the level to 150, then to -5, then to 40, and print the level after each change.</li>
+<li>Write a class <code>Pizza</code> with a method <code>Add(topping As String) As Pizza</code> that returns <code>Me</code>, and a function <code>Describe</code>
+that returns a sentence with all toppings. Chain two calls of <code>Add</code> and print the description.</li>
+</ol>
+<h2 id="classes--solutions">Solutions</h2>
+<h3 id="classes--exercise-1">Exercise 1</h3>
+<p>Each method changes the field, and the program prints the state after each call:</p>
+<figure class="wbm-example" data-example="classes-21" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a lamp</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The methods change the state of one lamp</span>
+<span class="hl-kw">Class</span> Lamp
+    Public Watts <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">60</span>
+    Public Lit <span class="hl-kw">As</span> <span class="hl-type">Boolean</span>
+    <span class="hl-kw">Sub</span> TurnOn()
+        Lit <span class="hl-op">=</span> <span class="hl-kw">True</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+    <span class="hl-kw">Sub</span> TurnOff()
+        Lit <span class="hl-op">=</span> <span class="hl-kw">False</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> desk <span class="hl-kw">As</span> <span class="hl-kw">New</span> Lamp
+desk.TurnOn()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lit &quot;</span> <span class="hl-op">&amp;</span> desk.Lit <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at &quot;</span> <span class="hl-op">&amp;</span> desk.Watts <span class="hl-op">&amp;</span> <span class="hl-str">&quot; W&quot;</span>
+desk.TurnOff()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;lit &quot;</span> <span class="hl-op">&amp;</span> desk.Lit <span class="hl-op">&amp;</span> <span class="hl-str">&quot; at &quot;</span> <span class="hl-op">&amp;</span> desk.Watts <span class="hl-op">&amp;</span> <span class="hl-str">&quot; W&quot;</span></code></pre>
+<pre class="wbm-output">lit True at 60 W
+lit False at 60 W</pre>
+</figure>
+<h3 id="classes--exercise-2">Exercise 2</h3>
+<p>The constructor increases the shared counter first, so the first robot gets serial 1:</p>
+<figure class="wbm-example" data-example="classes-22" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: counting robots</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Made is shared: every robot adds 1 to the same counter</span>
+<span class="hl-kw">Class</span> Robot
+    Public <span class="hl-kw">Shared</span> Made <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public Serial <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Sub</span> <span class="hl-kw">New</span>()
+        Made <span class="hl-op">+=</span> <span class="hl-num">1</span>
+        Serial <span class="hl-op">=</span> Made
+    <span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> r1 <span class="hl-kw">As</span> <span class="hl-kw">New</span> Robot
+<span class="hl-kw">Dim</span> r2 <span class="hl-kw">As</span> <span class="hl-kw">New</span> Robot
+<span class="hl-kw">Dim</span> r3 <span class="hl-kw">As</span> <span class="hl-kw">New</span> Robot
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;made &quot;</span> <span class="hl-op">&amp;</span> Robot.Made <span class="hl-op">&amp;</span> <span class="hl-str">&quot;, last serial &quot;</span> <span class="hl-op">&amp;</span> r3.Serial</code></pre>
+<pre class="wbm-output">made 3, last serial 3</pre>
+</figure>
+<h3 id="classes--exercise-3">Exercise 3</h3>
+<p>The setter changes the value before it stores it, so the stored level never leaves the range:</p>
+<figure class="wbm-example" data-example="classes-23" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: a dimmer</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' The Set accessor keeps the level between 0 and 100</span>
+<span class="hl-kw">Class</span> Dimmer
+    Private amount <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    Public <span class="hl-kw">Property</span> Level <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+        Get
+            <span class="hl-kw">Return</span> amount
+        <span class="hl-kw">End</span> Get
+        Set(value <span class="hl-kw">As</span> <span class="hl-type">Integer</span>)
+            <span class="hl-kw">If</span> value <span class="hl-op">&lt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> value <span class="hl-op">=</span> <span class="hl-num">0</span>
+            <span class="hl-kw">If</span> value <span class="hl-op">&gt;</span> <span class="hl-num">100</span> <span class="hl-kw">Then</span> value <span class="hl-op">=</span> <span class="hl-num">100</span>
+            amount <span class="hl-op">=</span> value
+        <span class="hl-kw">End</span> Set
+    <span class="hl-kw">End</span> <span class="hl-kw">Property</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> lamp <span class="hl-kw">As</span> <span class="hl-kw">New</span> Dimmer
+lamp.Level <span class="hl-op">=</span> <span class="hl-num">150</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 150: &quot;</span> <span class="hl-op">&amp;</span> lamp.Level
+lamp.Level <span class="hl-op">=</span> <span class="hl-op">-</span><span class="hl-num">5</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after -5: &quot;</span> <span class="hl-op">&amp;</span> lamp.Level
+lamp.Level <span class="hl-op">=</span> <span class="hl-num">40</span>
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;after 40: &quot;</span> <span class="hl-op">&amp;</span> lamp.Level</code></pre>
+<pre class="wbm-output">after 150: 100
+after -5: 0
+after 40: 40</pre>
+</figure>
+<h3 id="classes--exercise-4">Exercise 4</h3>
+<p>Each <code>Add</code> returns <code>Me</code>, so the second call adds to the same object:</p>
+<figure class="wbm-example" data-example="classes-24" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 4: a pizza order</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-com">' Add returns Me, so the calls form a chain</span>
+<span class="hl-kw">Class</span> Pizza
+    Private toppings <span class="hl-kw">As</span> <span class="hl-type">String</span>
+    Private count <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
+    <span class="hl-kw">Function</span> Add(topping <span class="hl-kw">As</span> <span class="hl-type">String</span>) <span class="hl-kw">As</span> Pizza
+        <span class="hl-kw">If</span> count <span class="hl-op">&gt;</span> <span class="hl-num">0</span> <span class="hl-kw">Then</span> toppings <span class="hl-op">&amp;=</span> <span class="hl-str">&quot;, &quot;</span>
+        toppings <span class="hl-op">&amp;=</span> topping
+        count <span class="hl-op">+=</span> <span class="hl-num">1</span>
+        <span class="hl-kw">Return</span> <span class="hl-kw">Me</span>
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+    <span class="hl-kw">Function</span> Describe() <span class="hl-kw">As</span> <span class="hl-type">String</span>
+        <span class="hl-kw">Return</span> <span class="hl-str">&quot;pizza with &quot;</span> <span class="hl-op">&amp;</span> toppings
+    <span class="hl-kw">End</span> <span class="hl-kw">Function</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Class</span>
+
+<span class="hl-kw">Dim</span> order <span class="hl-kw">As</span> <span class="hl-kw">New</span> Pizza
+<span class="hl-kw">Print</span> order.Add(<span class="hl-str">&quot;ham&quot;</span>).Add(<span class="hl-str">&quot;olives&quot;</span>).Describe()</code></pre>
+<pre class="wbm-output">pizza with ham, olives</pre>
+</figure>
+</article>
