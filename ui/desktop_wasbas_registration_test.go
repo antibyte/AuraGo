@@ -444,7 +444,7 @@ func TestWasBasAppRootContract(t *testing.T) {
 // The WasBas Handbook (handbook Part 0 section 8) is registered like WasBas: the BuiltinApps row, the loader entry
 // (the mono font, the content and window stylesheets, the app root as the last script), the i18n section, the routing
 // branch with the WasBas context, the window presets, the reuse hooks (a handbook anchor, a WasBas source), the
-// session key anchor and the shipped directory and PDF extension. Every core marker must also be in main.bundle.js.
+// session key anchor, and the shipped directory without .pdf files (H-19). Every core marker must also be in main.bundle.js.
 func TestDesktopWasBasManualRegistration(t *testing.T) {
 	found := false
 	for _, app := range desktop.BuiltinApps() {
@@ -530,10 +530,10 @@ func TestDesktopWasBasManualRegistration(t *testing.T) {
 	shipped := false
 	for _, root := range pack.Roots {
 		if root.Source == "ui" {
-			shipped = has(root.Directories, "wasbas-manual") && has(root.Extensions, ".pdf")
+			shipped = has(root.Directories, "wasbas-manual") && !has(root.Extensions, ".pdf")
 		}
 	}
 	if !shipped {
-		t.Error("assets/web-assets.json: the ui root must ship the wasbas-manual directory and .pdf files (handbook Part 0 H-14)")
+		t.Error("assets/web-assets.json: the ui root must ship the wasbas-manual directory and no .pdf files; the handbook PDF opens from GitHub (handbook Part 0 H-19)")
 	}
 }

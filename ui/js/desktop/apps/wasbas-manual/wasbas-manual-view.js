@@ -8,7 +8,9 @@
     'use strict';
 
     const Parts = window.WasBasManualParts = window.WasBasManualParts || {};
-    const PDF_URL = '/wasbas-manual/wasbas-handbook.pdf';
+    // The PDF is not in the asset pack (handbook H-19): the toolbar link opens the committed book on GitHub in a new
+    // tab (target="_blank", rel="noopener" in shell below).
+    const PDF_URL = 'https://github.com/antibyte/AuraGo/raw/main/ui/wasbas-manual/wasbas-handbook.pdf';
     // 16 x 16 stroke glyphs; .wbm-glyph draws them with currentColor.
     const GLYPHS = {
         menu: '<path d="M2.5 4h11M2.5 8h11M2.5 12h11"/>',
