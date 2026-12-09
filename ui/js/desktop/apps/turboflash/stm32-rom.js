@@ -120,16 +120,33 @@
             for (;;) {
                 const [status, lo, mid, hi, state] = await getStatus();
                 if (status !== 0) throw new FlashError('refused');
-                if (state === 5) break;
+                if (state === 5) return;
                 if (state !== 3 && state !== 4) throw new FlashError('protocol');
                 const pause = Math.max(1, lo + mid * 256 + hi * 65536);
                 if (performance.now() + pause > deadline) throw new FlashError('timeout');
                 await delay(pause, job.signal);
             }
-            await abort();
         }
         async function address(op, start) {
             await download(0, [op, ...stmAddress(start).reverse()]);
+        }
+        async function manifest() {
+            // The zero-length DFU_DNLOAD ends the download and triggers
+            // manifestation; dfu-util sends the same completion packet.
+            await usb.controlOut(setup(1, 0), new Uint8Array());
+            const deadline = performance.now() + 30000;
+            for (;;) {
+                const [status, , , , state] = await getStatus();
+                if (state === 10) {
+                    await usb.controlOut(setup(4));
+                    throw new FlashError('refused');
+                }
+                if (status !== 0) throw new FlashError('refused');
+                if (state === 2 || state === 7 || state === 8) return;
+                if (state !== 3 && state !== 4 && state !== 5 && state !== 6) throw new FlashError('protocol');
+                if (performance.now() > deadline) throw new FlashError('timeout');
+                await delay(20, job.signal);
+            }
         }
         await idle();
         return {
@@ -137,6 +154,7 @@
                 const output = new Uint8Array(length);
                 for (let offset = 0; offset < length; offset += dfuBlockSize) {
                     await address(0x21, start + offset);
+                    await abort();
                     output.set(await usb.controlIn(setup(2, 2), Math.min(dfuBlockSize, length - offset)), offset);
                     await abort();
                 }
@@ -150,6 +168,7 @@
                     await download(2, data.subarray(offset, offset + dfuBlockSize));
                 }
             },
+            finish: manifest,
             manualReset: true
         };
     }

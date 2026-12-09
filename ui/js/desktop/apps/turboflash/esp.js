@@ -4,6 +4,15 @@
     const TF = globalThis.AuraTurboFlash;
     const { FlashError, bounded, mergeSegments } = TF;
     const esptoolURL = '/js/vendor/esptool-js/esptool-js.min.mjs';
+    const stubBaudrate = 460800;
+    const romBaudrate = 115200;
+    // Conservative compressed throughput at the stub baud rate; the timeout
+    // has to grow with the image instead of capping a 16 MiB profile at 4 min.
+    const writeBytesPerSecond = 40000;
+
+    function espWriteTimeout(bytes) {
+        return Math.max(120000, 60000 + Math.ceil(bytes / writeBytesPerSecond) * 1000);
+    }
 
     function checkESPImages(profile, segments) {
         for (const { address, bytes } of segments) {
@@ -47,7 +56,7 @@
             };
         }
         transport.setDeviceLostCallback(() => job.stop('disconnected'));
-        const loader = new esptool.ESPLoader({ transport, baudrate: 115200, romBaudrate: 115200 });
+        const loader = new esptool.ESPLoader({ transport, baudrate: stubBaudrate, romBaudrate });
         await bounded(() => loader.detectChip(), job.signal, 35000);
         const chip = String(loader.chip?.CHIP_NAME || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
         if (chip !== profile.espChip) throw new FlashError('wrong_chip');
@@ -70,6 +79,7 @@
             },
             async program(pages, progress) {
                 const files = mergeSegments(pages);
+                const bytes = files.reduce((total, file) => total + file.bytes.length, 0);
                 job.writing();
                 await bounded(() => loader.writeFlash({
                     fileArray: files.map(({ address, bytes }) => ({ address, data: bytes })),
@@ -79,7 +89,7 @@
                         const fraction = Math.min(1, written / Math.max(1, total));
                         progress(index + fraction, files.length);
                     }
-                }), job.signal, 240000);
+                }), job.signal, espWriteTimeout(bytes));
             },
             async verify(pages, progress) {
                 const files = mergeSegments(pages);
@@ -94,5 +104,5 @@
         };
     }
 
-    Object.assign(TF, { openESP, checkESPImages });
+    Object.assign(TF, { openESP, checkESPImages, espWriteTimeout });
 })();

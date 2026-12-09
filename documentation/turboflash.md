@@ -34,8 +34,9 @@ TurboFlash preserves the portions of affected flash pages outside the selected f
 ## Implementation references
 
 - The AVR serial profiles follow [Arduino AVR Boards 1.8.6](https://github.com/arduino/ArduinoCore-avr/tree/1.8.6). The USB programmer uses the [USBasp 2011-05-28 protocol](https://www.fischl.de/usbasp/). The ATtiny1616 profile follows the Microchip ATtiny DFP 3.0.138 definition and the [pymcuprog SerialUPDI model](https://github.com/microchip-pic-avr-tools/pymcuprog/blob/main/help.md).
-- ESP32 reuses the release-bundled [esptool-js v0.7.0](https://github.com/espressif/esptool-js/tree/v0.7.0) and its RAM stub. Raw BIN files can lack target metadata. Always choose the matching board and build offsets.
+- ESP32 reuses the release-bundled [esptool-js v0.7.0](https://github.com/espressif/esptool-js/tree/v0.7.0) and its RAM stub. After the stub starts, the link switches to 460800 baud and falls back to 115200 if the host or board rejects it; the write timeout scales with the image size. Raw BIN files can lack target metadata. Always choose the matching board and build offsets.
 - ST ROM transports follow [AN3155](https://www.st.com/resource/en/application_note/an3155-usart-protocol-used-in-the-stm32-bootloader-stmicroelectronics.pdf) and [AN3156](https://www.st.com/resource/en/application_note/an3156-usb-dfu-protocol-used-in-the-stm32-bootloader-stmicroelectronics.pdf). SWD uses the ST-LINK command definitions documented in [OpenOCD 0.12.0](https://github.com/openocd-org/openocd/blob/v0.12.0/src/jtag/drivers/stlink_usb.c) and the [CMSIS-DAP 2.1.1 wire protocol](https://arm-software.github.io/CMSIS_5/DAP/html/index.html). Both use the STM32F103 flash controller described by [ST PM0075](https://www.st.com/en/microcontrollers-microprocessors/stm32f103/documentation.html).
+- The DFU profile ends the download with the zero-length `DFU_DNLOAD` that triggers manifestation. The board still has to be returned to its normal boot mode and reset manually.
 
 ## Physical acceptance
 

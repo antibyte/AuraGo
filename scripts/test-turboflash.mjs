@@ -182,21 +182,31 @@ test('USBasp requires separate chip erase consent and verifies ISP flash', async
     assert.equal(device.closes, 1);
 });
 
-test('STM32 DFU checks the profile geometry, erases one sector and uploads data for verification', async () => {
+test('STM32 DFU checks the profile geometry, erases one sector, uploads data and manifests the download', async () => {
     const start = 0x08000000;
     const flash = new Uint8Array(16384).fill(37);
     let address = start;
     let state = 2;
     let erases = 0;
+    let manifested = 0;
     const alternate = {
         interfaceClass: 0xfe, interfaceSubclass: 1, interfaceProtocol: 2, alternateSetting: 0,
         interfaceName: '@Internal Flash /0x08000000/04*016Kg,01*064Kg,03*128Kg'
     };
     const device = usbDevice(0x0483, 0xdf11, alternate, ({ request, value }, data) => {
-        if (request === 3) return [0, 0, 0, 0, state, 0];
+        if (request === 3) {
+            if (state === 6) state = 7;
+            else if (state === 7) state = 8;
+            return [0, 0, 0, 0, state, 0];
+        }
         if (request === 2) { state = 9; return flash.slice(address - start, address - start + data); }
         if (request === 6) { state = 2; return []; }
         if (request !== 1) throw new Error('Unexpected DFU request');
+        if (value === 0 && data.length === 0) {
+            manifested++;
+            state = 6;
+            return [];
+        }
         state = 5;
         if (value === 2) flash.set(data, address - start);
         else {
@@ -210,10 +220,12 @@ test('STM32 DFU checks the profile geometry, erases one sector and uploads data 
     const result = await run('f411-dfu', device, [image(start + 3, [0xab])]);
     assert.equal(result.manualReset, true);
     assert.equal(erases, 1);
+    assert.equal(manifested, 1);
     assert.deepEqual([...flash.slice(2, 5)], [37, 0xab, 37]);
     alternate.interfaceName = '@Internal Flash /0x08000000/01*016Kg';
     await assert.rejects(run('f411-dfu', device, [image(start, [1])]), codes('layout'));
     assert.equal(erases, 1);
+    assert.equal(manifested, 1);
 });
 
 test('ESP adapter checks protection, preserves image parameters and verifies the device MD5', async () => {
@@ -222,6 +234,7 @@ test('ESP adapter checks protection, preserves image parameters and verifies the
     let corruption = false;
     let secure = false;
     let chip = 'ESP32-C3';
+    let loaderOptions;
     const cleanup = [];
     class Transport {
         connect() {}
@@ -234,6 +247,7 @@ test('ESP adapter checks protection, preserves image parameters and verifies the
         disconnect() {}
     }
     class ESPLoader {
+        constructor(options) { loaderOptions = options; }
         chip = { CHIP_NAME: chip };
         async detectChip() {}
         async getSecurityInfo() { return { flashCryptCnt: secure ? 1 : 0, parsedFlags: {} }; }
@@ -258,6 +272,10 @@ test('ESP adapter checks protection, preserves image parameters and verifies the
     const selected = profile('esp32-c3');
     const pages = [image(0x10000, new Uint8Array(4096).fill(17))];
     const adapter = await TF.openESP(selected, {}, job, load);
+    assert.equal(loaderOptions.baudrate, 460800);
+    assert.equal(loaderOptions.romBaudrate, 115200);
+    assert.ok(TF.espWriteTimeout(16 * 1024 * 1024) > 400000);
+    assert.ok(TF.espWriteTimeout(1024 * 1024) >= 120000);
     assert.equal(adapter.capacity, 4 * 1024 * 1024);
     await adapter.program(pages, () => {});
     await adapter.verify(pages, () => {});
