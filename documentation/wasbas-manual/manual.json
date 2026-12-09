@@ -7,7 +7,7 @@
   "parts": [
     {"id": "start", "numeral": "I", "title": "Getting started", "color": "#1D9E75", "chapters": ["01-welcome", "02-ide", "03-first-program", "04-variables", "05-input", "06-decisions", "07-loops", "08-drawing", "09-moving-pictures", "10-first-game"]},
     {"id": "language", "numeral": "II", "title": "The language", "color": "#2F6FDE", "chapters": ["11-structure", "12-types", "13-operators", "14-control-flow", "15-procedures", "16-arrays", "17-strings", "18-math", "19-user-types", "20-data", "21-modules", "22-errors"]},
-    {"id": "media", "numeral": "III", "title": "Graphics, sound and input", "color": "#D85A30", "chapters": ["23-screen", "24-drawing-commands", "25-text-graphics", "26-images", "27-camera", "28-sound", "29-input-devices", "30-time"]},
+    {"id": "media", "numeral": "III", "title": "Graphics, sound and input", "color": "#D85A30", "chapters": ["23-screen", "24-drawing-commands", "25-text-graphics", "26-images", "27-camera", "28-sound", "29-input-devices", "30-time", "31-complete-game"]},
     {"id": "advanced", "numeral": "IV", "title": "Advanced", "color": "#6D4FC4", "chapters": []},
     {"id": "reference", "numeral": "V", "title": "Reference A–Z", "color": "#5F6B7A", "chapters": ["ref/f"]},
     {"id": "appendix", "numeral": "", "title": "Appendices", "color": "#6B7280", "chapters": ["appendix/a-compile-errors"]}

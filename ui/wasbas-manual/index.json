@@ -2417,6 +2417,82 @@
       "chapter": "time",
       "title": "Exercise 4"
     },
+    "complete-game": {
+      "chapter": "complete-game",
+      "title": "Writing a complete game"
+    },
+    "complete-game--the-game-loop": {
+      "chapter": "complete-game",
+      "title": "The game loop"
+    },
+    "complete-game--step-1-the-ship": {
+      "chapter": "complete-game",
+      "title": "Step 1: the ship"
+    },
+    "complete-game--step-2-a-falling-star": {
+      "chapter": "complete-game",
+      "title": "Step 2: a falling star"
+    },
+    "complete-game--step-3-a-shot": {
+      "chapter": "complete-game",
+      "title": "Step 3: a shot"
+    },
+    "complete-game--step-4-a-hit-scores-a-point": {
+      "chapter": "complete-game",
+      "title": "Step 4: a hit scores a point"
+    },
+    "complete-game--step-5-lives-and-the-end-of-the-game": {
+      "chapter": "complete-game",
+      "title": "Step 5: lives and the end of the game"
+    },
+    "complete-game--step-6-the-complete-game": {
+      "chapter": "complete-game",
+      "title": "Step 6: the complete game"
+    },
+    "complete-game--common-mistakes": {
+      "chapter": "complete-game",
+      "title": "Common mistakes"
+    },
+    "complete-game--a-drawing-command-without-its-color": {
+      "chapter": "complete-game",
+      "title": "A drawing command without its color"
+    },
+    "complete-game--a-camera-with-zero-zoom": {
+      "chapter": "complete-game",
+      "title": "A camera with zero zoom"
+    },
+    "complete-game--clearing-after-drawing": {
+      "chapter": "complete-game",
+      "title": "Clearing after drawing"
+    },
+    "complete-game--summary": {
+      "chapter": "complete-game",
+      "title": "Summary"
+    },
+    "complete-game--exercises": {
+      "chapter": "complete-game",
+      "title": "Exercises"
+    },
+    "complete-game--solutions": {
+      "chapter": "complete-game",
+      "title": "Solutions"
+    },
+    "complete-game--exercise-1": {
+      "chapter": "complete-game",
+      "title": "Exercise 1"
+    },
+    "complete-game--exercise-2": {
+      "chapter": "complete-game",
+      "title": "Exercise 2"
+    },
+    "complete-game--exercise-3": {
+      "chapter": "complete-game",
+      "title": "Exercise 3"
+    },
+    "complete-game--exercise-4": {
+      "chapter": "complete-game",
+      "title": "Exercise 4"
+    },
     "reference-f": {
       "chapter": "reference-f",
       "title": "False to Function"

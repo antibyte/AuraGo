@@ -11504,6 +11504,326 @@
       "image": ""
     },
     {
+      "id": "complete-game-1",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 40,
+      "title": "Step 1: a ship that moves",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 1: a ship at the bottom that moves with the arrow keys\nScreen 320, 180\nDim shipX As Double = 160\nDim frame As Integer\nFor frame = 1 To 60\n    If KeyDown(KEY_LEFT) Then shipX -= 3\n    If KeyDown(KEY_RIGHT) Then shipX += 3\n    Cls RGB(12, 16, 28)\n    Rect shipX - 12, 160, 24, 8, RGB(120, 220, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "LEFT",
+          "hold": 20
+        },
+        {
+          "frame": 20,
+          "key": "RIGHT",
+          "hold": 10
+        }
+      ],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-8641942cf056f22a.png"
+    },
+    {
+      "id": "complete-game-2",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 64,
+      "title": "Step 2: a falling star",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 2: a star falls at 60 pixels a second and starts again at the top\nScreen 320, 180\nDim starX As Double = 100\nDim starY As Double\nDim frame As Integer\nFor frame = 1 To 200\n    starY += 60 * DeltaTime()\n    If starY > 180 Then\n        starY = 0\n        starX = (frame * 97) Mod 280 + 20\n    End If\n    Cls RGB(12, 16, 28)\n    Circle starX, starY, 5, RGB(255, 220, 90)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 200,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-c032d9a3d7f00858.png"
+    },
+    {
+      "id": "complete-game-3",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 91,
+      "title": "Step 3: a shot that rises",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 3: Space fires one shot that rises; the arrow keys move the ship\nScreen 320, 180\nDim shipX As Double = 160\nDim shotX As Double\nDim shotY As Double = -10\nDim frame As Integer\nFor frame = 1 To 30\n    If KeyDown(KEY_LEFT) Then shipX -= 3\n    If KeyDown(KEY_RIGHT) Then shipX += 3\n    If KeyHit(KEY_SPACE) And shotY < 0 Then\n        shotX = shipX\n        shotY = 160\n    End If\n    If shotY >= 0 Then shotY -= 120 * DeltaTime()\n    Cls RGB(12, 16, 28)\n    Rect shipX - 12, 160, 24, 8, RGB(120, 220, 255)\n    If shotY >= 0 Then Rect shotX - 1, shotY, 2, 8, RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "LEFT",
+          "hold": 5
+        },
+        {
+          "frame": 2,
+          "key": "SPACE",
+          "hold": 1
+        }
+      ],
+      "frames": 30,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-245cab2c02ed3ebb.png"
+    },
+    {
+      "id": "complete-game-4",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 124,
+      "title": "Step 4: scoring a hit",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 4: a shot that hits the star scores a point and sends the star back up\nScreen 320, 180\nDim starX As Double = 20\nDim starY As Double\nDim shotX As Double = 20\nDim shotY As Double = -10\nDim score As Integer\nDim frame As Integer\nFor frame = 1 To 60\n    If KeyHit(KEY_SPACE) And shotY < 0 Then shotY = 160\n    starY += 60 * DeltaTime()\n    If shotY >= 0 Then shotY -= 120 * DeltaTime()\n    If shotY >= 0 And Abs(shotX - starX) < 10 And Abs(shotY - starY) < 10 Then\n        score += 1\n        shotY = -10\n        starY = 0\n        starX = (score * 97) Mod 280 + 20\n        Sound 880, 60, 2\n    End If\n    Cls RGB(12, 16, 28)\n    Circle starX, starY, 5, RGB(255, 220, 90)\n    If shotY >= 0 Then Rect shotX - 1, shotY, 2, 8, RGB(255, 255, 255)\n    DrawText 8, 8, \"score \" & score, RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "SPACE",
+          "hold": 1
+        }
+      ],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-a1d85ab7d8cd470c.png"
+    },
+    {
+      "id": "complete-game-5",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 165,
+      "title": "Step 5: lives",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Step 5: a star that lands costs a life, and the lives show on the screen\nScreen 320, 180\nDim starX As Double = 20\nDim starY As Double\nDim lives As Integer = 3\nDim frame As Integer\nFor frame = 1 To 200\n    starY += 60 * DeltaTime()\n    If starY > 180 Then\n        lives -= 1\n        starY = 0\n        starX = (frame * 97) Mod 280 + 20\n        Sound 150, 220, 3\n    End If\n    Cls RGB(12, 16, 28)\n    Circle starX, starY, 5, RGB(255, 220, 90)\n    DrawText 8, 8, \"lives \" & lives, RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 200,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-ebbc85c1a1f98c61.png"
+    },
+    {
+      "id": "complete-game-6",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 198,
+      "title": "Star Guard, the complete game",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Star Guard: A and D move the ship, Space fires, and a star that lands costs a life\nScreen 320, 180\nDim ship As Integer\nDim x As Integer\nDim y As Integer\nship = CreateImage(16, 8)\nFor x = 0 To 15\n    For y = 0 To 7\n        If Abs(x - 8) <= y Then SetPixel ship, x, y, RGB(120, 220, 255)\n    Next\nNext\nDim shipX As Double = 160\nDim starX As Double = 100\nDim starY As Double\nDim shotX As Double\nDim shotY As Double = -10\nDim score As Integer\nDim lives As Integer = 3\nDim shake As Integer\nDim frame As Integer\nDim hit As Boolean\nFor frame = 1 To 300\n    If shake > 0 Then shake -= 1\n    Do While FixedStep(1 / 60) And lives > 0\n        If KeyDown(KEY_LEFT) Then shipX -= 3\n        If KeyDown(KEY_RIGHT) Then shipX += 3\n        If KeyHit(KEY_SPACE) And shotY < 0 Then\n            shotX = shipX\n            shotY = 160\n        End If\n        If shotY >= 0 Then shotY -= 2\n        starY += 1 + score \\ 4\n        hit = shotY >= 0 And Abs(shotX - starX) < 10 And Abs(shotY - starY) < 10\n        If hit Then\n            score += 1\n            shotY = -10\n            shake = 8\n            Sound 880, 60, 2\n        End If\n        If starY > 180 And Not hit Then\n            lives -= 1\n            Sound 150, 220, 3\n        End If\n        If hit Or starY > 180 Then\n            starY = 0\n            starX = (frame * 97) Mod 280 + 20\n        End If\n    Loop\n    Cls RGB(12, 16, 28)\n    Camera 160 + (shake Mod 2) * 4, 90\n    Circle starX, starY, 5, RGB(255, 220, 90)\n    DrawImage ship, shipX - 8, 160\n    If shotY >= 0 Then Rect shotX - 1, shotY, 2, 8, RGB(255, 255, 255)\n    CameraOff\n    DrawText 8, 8, \"score \" & score & \"  lives \" & lives, RGB(255, 255, 255)\n    If lives = 0 Then DrawText 120, 80, \"GAME OVER\", RGB(255, 120, 90)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 10,
+          "key": "SPACE",
+          "hold": 1
+        },
+        {
+          "frame": 20,
+          "key": "LEFT",
+          "hold": 30
+        },
+        {
+          "frame": 60,
+          "key": "RIGHT",
+          "hold": 30
+        }
+      ],
+      "frames": 300,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-0060606acea44abc.png"
+    },
+    {
+      "id": "complete-game-7",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 280,
+      "title": "A star without a color",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: Circle needs a color after its radius\nCircle 100, 0, 5\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB2010",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "complete-game-8",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 292,
+      "title": "A camera with zero zoom",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Mistake: the zoom of a camera must be greater than zero\nCamera 160, 90, 0\nPrint \"not reached\"\n"
+        }
+      ],
+      "mode": "runtime-error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 5,
+      "image": ""
+    },
+    {
+      "id": "complete-game-9",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 328,
+      "title": "Solution 1: frames until the landing",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Count the frames until the star falls past y = 180.5\nDim starY As Double\nDim frames As Integer\nDo While starY <= 180.5\n    starY += 60 * DeltaTime()\n    frames += 1\n    Flip\nLoop\nPrint \"landed after \" & frames & \" frames\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "landed after 181 frames\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "complete-game-10",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 348,
+      "title": "Solution 2: frames until game over",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each star lands after 181 frames; three landings end the game\nDim starY As Double\nDim lives As Integer = 3\nDim frames As Integer\nDo While lives > 0\n    starY += 60 * DeltaTime()\n    If starY > 180.5 Then\n        lives -= 1\n        starY = 0\n    End If\n    frames += 1\n    Flip\nLoop\nPrint \"game over after \" & frames & \" frames\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "game over after 543 frames\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "complete-game-11",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 373,
+      "title": "Solution 3: held movement",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' The ship moves while an arrow key is held\nScreen 320, 180\nDim shipX As Double = 160\nDim frame As Integer\nFor frame = 1 To 60\n    If KeyDown(KEY_LEFT) Then shipX -= 3\n    If KeyDown(KEY_RIGHT) Then shipX += 3\n    Cls RGB(12, 16, 28)\n    Rect shipX - 12, 160, 24, 8, RGB(120, 220, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "LEFT",
+          "hold": 10
+        }
+      ],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-e72b7ad0f39b5d9e.png"
+    },
+    {
+      "id": "complete-game-12",
+      "chapter": "complete-game",
+      "source": "en/31-complete-game.md",
+      "line": 393,
+      "title": "Solution 4: pause",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "' Each press of P toggles the pause; a paused star does not fall\nScreen 320, 180\nDim starY As Double\nDim paused As Boolean\nDim frame As Integer\nFor frame = 1 To 60\n    If KeyHit(KEY_P) Then paused = Not paused\n    If Not paused Then starY += 60 * DeltaTime()\n    Cls RGB(12, 16, 28)\n    Circle 100, starY, 5, RGB(255, 220, 90)\n    If paused Then DrawText 130, 80, \"PAUSED\", RGB(255, 255, 255)\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "graphics",
+      "stdin": "",
+      "keys": "",
+      "hold": [
+        {
+          "frame": 0,
+          "key": "P",
+          "hold": 1
+        }
+      ],
+      "frames": 60,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": "img/ex-7630c1bb3e655e96.png"
+    },
+    {
       "id": "reference-f-1",
       "chapter": "reference-f",
       "source": "en/ref/f.md",

@@ -3166,6 +3166,105 @@
               "level": 3
             }
           ]
+        },
+        {
+          "id": "complete-game",
+          "label": "31",
+          "title": "Writing a complete game",
+          "summary": "Build Star Guard step by step, a small shooting game that uses the screen, drawing, images, sound, input, time and the camera.",
+          "file": "chapters/complete-game.html",
+          "sections": [
+            {
+              "id": "complete-game--the-game-loop",
+              "title": "The game loop",
+              "level": 2
+            },
+            {
+              "id": "complete-game--step-1-the-ship",
+              "title": "Step 1: the ship",
+              "level": 2
+            },
+            {
+              "id": "complete-game--step-2-a-falling-star",
+              "title": "Step 2: a falling star",
+              "level": 2
+            },
+            {
+              "id": "complete-game--step-3-a-shot",
+              "title": "Step 3: a shot",
+              "level": 2
+            },
+            {
+              "id": "complete-game--step-4-a-hit-scores-a-point",
+              "title": "Step 4: a hit scores a point",
+              "level": 2
+            },
+            {
+              "id": "complete-game--step-5-lives-and-the-end-of-the-game",
+              "title": "Step 5: lives and the end of the game",
+              "level": 2
+            },
+            {
+              "id": "complete-game--step-6-the-complete-game",
+              "title": "Step 6: the complete game",
+              "level": 2
+            },
+            {
+              "id": "complete-game--common-mistakes",
+              "title": "Common mistakes",
+              "level": 2
+            },
+            {
+              "id": "complete-game--a-drawing-command-without-its-color",
+              "title": "A drawing command without its color",
+              "level": 3
+            },
+            {
+              "id": "complete-game--a-camera-with-zero-zoom",
+              "title": "A camera with zero zoom",
+              "level": 3
+            },
+            {
+              "id": "complete-game--clearing-after-drawing",
+              "title": "Clearing after drawing",
+              "level": 3
+            },
+            {
+              "id": "complete-game--summary",
+              "title": "Summary",
+              "level": 2
+            },
+            {
+              "id": "complete-game--exercises",
+              "title": "Exercises",
+              "level": 2
+            },
+            {
+              "id": "complete-game--solutions",
+              "title": "Solutions",
+              "level": 2
+            },
+            {
+              "id": "complete-game--exercise-1",
+              "title": "Exercise 1",
+              "level": 3
+            },
+            {
+              "id": "complete-game--exercise-2",
+              "title": "Exercise 2",
+              "level": 3
+            },
+            {
+              "id": "complete-game--exercise-3",
+              "title": "Exercise 3",
+              "level": 3
+            },
+            {
+              "id": "complete-game--exercise-4",
+              "title": "Exercise 4",
+              "level": 3
+            }
+          ]
         }
       ]
     },

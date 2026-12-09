@@ -4834,6 +4834,158 @@
       "words": ""
     },
     {
+      "id": "complete-game",
+      "chapter": "complete-game",
+      "kind": "chapter",
+      "title": "Writing a complete game",
+      "text": "Build Star Guard step by step, a small shooting game that uses the screen, drawing, images, sound, input, time and the camera.",
+      "words": ""
+    },
+    {
+      "id": "complete-game--the-game-loop",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "The game loop",
+      "text": "Every game of this chapter has the same shape. It runs a loop with one pass per frame, and each pass does four things in order: It reads the input, such as the keys that the player typed. It moves everything that moves, such as the ship, the shot and the star. It checks the rules, such as a hit, a…",
+      "words": "miss or end draws whole picture calls flip to show drawing comes last starts cls wipes out before so paints again shapes adds are drawn after sees complete at once keep steps stays simple change"
+    },
+    {
+      "id": "complete-game--step-1-the-ship",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Step 1: the ship",
+      "text": "The first step draws the ship as a rectangle at the bottom of the screen. The left and right arrow keys move it by 3 pixels in every frame in which the key is held down: The hold attribute holds the left arrow for the first 20 frames and the right arrow for the 10 frames from frame 20. The ship mov…",
+      "words": "moves 60 to then 30 back so picture shows x 130 after ide long you an"
+    },
+    {
+      "id": "complete-game--step-2-a-falling-star",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Step 2: a falling star",
+      "text": "The second step adds the target. The star falls at 60 pixels a second, which is the time that DeltaTime measures. When it passes the bottom edge, it starts again at the top, at a new x position. The new position comes from the frame number, so the star does not repeat its path exactly: The star tak…",
+      "words": "takes three seconds to fall 180 frames in run without display picture shows 200 has started near after"
+    },
+    {
+      "id": "complete-game--step-3-a-shot",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Step 3: a shot",
+      "text": "The player fires with the Space key. KeyHit is the right test for a fire button, because one press should send one shot. A shot starts at the height of the ship and rises at 120 pixels a second, and only one shot flies at a time. The variable shotY holds the height of the shot, and a negative heigh…",
+      "words": "means that no flying program when keeps x position moment firing so it straight up even moves on after flip in third frame 2 each 28 frames end 30 about y 104 comes while still used has to again gone"
+    },
+    {
+      "id": "complete-game--step-4-a-hit-scores-a-point",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Step 4: a hit scores a point",
+      "text": "Now the shot can hit the star. The check compares the distance between the shot and the star in both directions, and a distance of less than 10 pixels counts as a hit. In this step the shot is fired from x = 20, which is where the first star starts, so the first shot meets it. A hit adds one to the…",
+      "words": "score sends away again at top appears corner picture meet about frame 53 shows 1 end sound 880 60 2 line plays short sine tone condition single if with three tests joined by because must be flying close y shoty 0 comes on purpose negative height means that no without test near could count does not exist"
+    },
+    {
+      "id": "complete-game--step-5-lives-and-the-end-of-the-game",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Step 5: lives and the end of the game",
+      "text": "A star that passes the bottom edge costs a life. This step has no ship and no shots, so that the rule shows on its own. The game starts with three lives, and each landing takes one away: The first star lands at frame 181, so the picture shows lives 2 at frame 200. The sawtooth tone of wave 3 marks…",
+      "words": "miss it sounds different from sine hit"
+    },
+    {
+      "id": "complete-game--step-6-the-complete-game",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Step 6: the complete game",
+      "text": "The last step puts the parts together into one program. The ship becomes a picture: the program paints a small triangle into an image with SetPixel, and it draws the image with DrawImage. The movement is in fixed steps: FixedStep(1 / 60) runs the update 60 times a second, so the game plays at the s…",
+      "words": "same speed on every display arrow keys are read keydown each space key keyhit star shot move 2 pixels camera shakes world for few frames after hit score lives drawn cameraoff they do not shake stops when reach 0 text over appears final as list of first block next declares state pass frame loop lets fade then while press starts rises falls or miss checked sends back to top condition false rules stop still shows drawing comes off flip grows 4 adds pixel per four points integer division keeps whole number rule reads clearly qbasic games usually check time timer draw screen page wasbas uses jobs sound replaces"
+    },
+    {
+      "id": "complete-game--common-mistakes",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Common mistakes",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "complete-game--a-drawing-command-without-its-color",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "A drawing command without its color",
+      "text": "Each shape needs a color, and a call that leaves it out has the wrong number of arguments. The checker reports WB2010, as it does for PSet in drawing-commands: Add the color last, as in Circle 100, 0, 5, RGB(255, 220, 90).",
+      "words": ""
+    },
+    {
+      "id": "complete-game--a-camera-with-zero-zoom",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "A camera with zero zoom",
+      "text": "The camera shake of the complete game moves the camera by a few pixels, and it keeps the zoom at 1. A zoom of 0 is refused, and the program stops with runtime error 5 at the Camera line: Use a zoom of 1 for the normal view, as the shake does.",
+      "words": ""
+    },
+    {
+      "id": "complete-game--clearing-after-drawing",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Clearing after drawing",
+      "text": "No error shows this mistake, but the picture goes blank. A Cls that comes after the drawing paints over every shape, so the frame shows only the background. Put Cls at the start of the drawing, as the steps above do.",
+      "words": ""
+    },
+    {
+      "id": "complete-game--summary",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Summary",
+      "text": "A game loop reads the input, moves the objects, checks the rules and draws the frame before it calls Flip. A state, such as lives > 0, decides which rules run. When the state changes, the game changes its behavior. A collision is a test on the distance between two objects, and a hit adds to the sco…",
+      "words": "score sound marks each event for different wave miss deltatime in steps of time fixedstep runs at steady rate images camera drawtext complete picture stays off text"
+    },
+    {
+      "id": "complete-game--exercises",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Exercises",
+      "text": "Write a basic program that counts the frames until a star falls past y = 180.5, using DeltaTime and no graphics. Print the number of frames. Write a basic program that counts the frames until three stars have landed and the game is over, with one star that lands every 181 frames. Print the count. M…",
+      "words": "make ship move while an arrow key held keydown give example hold ten for left nothing picture shows add pause each press p stops text paused next starts it again test before first frame"
+    },
+    {
+      "id": "complete-game--solutions",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Solutions",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "complete-game--exercise-1",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Exercise 1",
+      "text": "The loop moves the star by 60 times DeltaTime() in each frame, which is exactly one pixel per frame. The threshold 180.5 lies between the positions 180 and 181, so the star is past it after 181 frames:",
+      "words": ""
+    },
+    {
+      "id": "complete-game--exercise-2",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Exercise 2",
+      "text": "Each star lands after 181 frames, and the game ends when the third landing takes the last life. The loop counts the frames until the lives reach 0:",
+      "words": ""
+    },
+    {
+      "id": "complete-game--exercise-3",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Exercise 3",
+      "text": "KeyDown reports a key that is held, so the ship moves in every frame for which the arrow key stays down. The left arrow is held for ten frames here, so the ship moves 30 pixels to the left and the picture shows it at x = 130:",
+      "words": ""
+    },
+    {
+      "id": "complete-game--exercise-4",
+      "chapter": "complete-game",
+      "kind": "section",
+      "title": "Exercise 4",
+      "text": "The variable paused changes with every press of P. The star moves only while the game is not paused, and the text appears while it is. KeyHit reports each press once. The example presses P before the first frame, so the game starts paused: the star stays where it started and the text shows:",
+      "words": ""
+    },
+    {
       "id": "reference-f",
       "chapter": "reference-f",
       "kind": "chapter",
