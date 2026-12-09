@@ -86,20 +86,29 @@ func (w *World) wreckTile(index int) Point {
 }
 
 // sharkWater reports whether the tile lies in the water the sharks of the wreck live in.
+// At low tide the sharks retreat one tile closer to the wreck.
 func (w *World) sharkWater(x, y int) bool {
 	if w.wreck == (Point{}) || w.At(x, y) != ShallowWater {
 		return false
 	}
-	return abs(x-w.wreck.X) <= SharkRange && abs(y-w.wreck.Y) <= SharkRange
+	r := SharkRange
+	if w.Tide() == TideLow {
+		r = SharkRange - 1
+	}
+	return abs(x-w.wreck.X) <= r && abs(y-w.wreck.Y) <= r
 }
 
 // sharkBite lets the sharks of the wreck take their share from the agent who swims in their water.
-// It reports whether they bit.
+// Carrying an axe reduces the bite damage by 30%. It reports whether they bit.
 func (w *World) sharkBite(minutes int) bool {
 	if !w.sharkWater(w.Agent.X, w.Agent.Y) {
 		return false
 	}
+	w.sharksSeen = true
 	damage := float64(SharkDamage) * float64(minutes) / float64(SharkDamageMinutes)
+	if w.holdsTool(TypeAxe) {
+		damage *= 0.7
+	}
 	w.harm(damage, DeathSharks)
 	w.react(ReactionSharks)
 	return true
@@ -114,6 +123,7 @@ func (w *World) sharksInSight() (Point, bool) {
 	if abs(w.Agent.X-w.wreck.X) > SharkRange || abs(w.Agent.Y-w.wreck.Y) > SharkRange {
 		return Point{}, false
 	}
+	w.sharksSeen = true
 	return w.wreck, true
 }
 

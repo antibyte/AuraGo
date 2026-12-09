@@ -189,6 +189,26 @@
                             pose('stand');
                         }
                     });
+                } else if (e.kind === 'forage') {
+                    steps.push({
+                        dur: SHORT_MS * 1.4,
+                        start: function () {
+                            pose('work');
+                        },
+                        progress: function () {
+                            if (!to) return;
+                            if (anim.particles.length < 24 && Math.random() < 0.35) {
+                                anim.particles.push({
+                                    x: to.x + (Math.random() - 0.5) * 0.5, y: to.y + (Math.random() - 0.5) * 0.25,
+                                    vx: (Math.random() - 0.5) * 1.1, vy: -0.7 - Math.random() * 0.8,
+                                    life: 0.4 + Math.random() * 0.3, alpha: 1, size: 0.06 + Math.random() * 0.05, color: '#6ea854'
+                                });
+                            }
+                        },
+                        end: function () {
+                            pose('stand');
+                        }
+                    });
                 } else if (e.kind === 'fire') {
                     steps.push({ dur: SHORT_MS * 1.6, start: function () { pose('stand', 'fire'); }, end: function () { pose('stand'); } });
                 } else if (e.kind === 'extinguish') {

@@ -95,13 +95,15 @@ func buildSystem(in PromptInput) string {
 	b.WriteString("- Use only object ids that are listed; ids are numbers. The id 0 stands for your lighter.\n")
 	b.WriteString("- You carry at most two objects. Your lighter and your shovel are always with you and cannot be dropped.\n")
 	b.WriteString("- Every tool takes time: hunger, thirst and energy fall.\n")
-	b.WriteString("- The weather changes every three hours: clear, cloudy, rain or storm, with wind from 0 to 3. Rain and storm soak you unless you stand in a shelter.\n")
-	b.WriteString("- You feel the temperature as a level from -5 (freezing) to +5 (burning). At night it can fall far below zero. Cold costs energy and health, heat costs thirst and health; the stronger the level, the more.\n")
-	b.WriteString("- A burning campfire within two tiles warms you by 10 degrees, a shelter within reach by 6 and keeps the rain off you. A campfire in the midday sun can make you overheat.\n")
-	b.WriteString("- A hut is four posts and a roof of boards; like a shelter it keeps the rain off you, but it burns down when a fire is lit within two tiles and the wind is 3 or more.\n")
+	b.WriteString("- The weather changes every three hours: clear, cloudy, fog, rain, storm or heatwave, with wind from 0 to 3. A forecast hints at the next slot. Rain and storm soak you (wading in shallow water also wets you) unless you stand in a shelter.\n")
+	b.WriteString("- Daylight passes through dawn, morning, midday, afternoon, dusk and night; tides cycle between low, mid and high (affecting shallow water speed, foraging and low-tide shark range). Visibility drops at night, in fog and in storms, and grows with a lit torch, campfire or from high rock/mountain ground.\n")
+	b.WriteString("- You feel the temperature as a level from -5 (freezing) to +5 (burning), shaped by time of day, weather, wind, biome microclimate (shade in jungle or under palms, hot midday sand, chilly mountains/water) and shelter tier. Cold costs energy and health; heat costs thirst and health.\n")
+	b.WriteString("- A burning campfire within two tiles warms you by 10 degrees and can be refueled with sticks, driftwood, planks or palm fronds. A lean-to shelter warms by 6, a rope-reinforced shelter by 8 (stormproof), and a wooden hut by 10 (stormproof); severe storms wear down unreinforced shelters outside the jungle. A stone cairn breaks wind and shields nearby campfires from sparks and rain.\n")
+	b.WriteString("- A hut is four posts and a roof of boards; it burns down if an unshielded fire is lit within two tiles when wind is 3 or more.\n")
+	b.WriteString("- Perishable food spoils over time (faster in heat); cooking fish, crab, or roasting mushrooms/roots/berries at a burning campfire extends freshness and removes poison/sickness. Crabs scuttle and flee when approached unless stunned; dug holes stop wildfire spread and collect rainwater.\n")
 	b.WriteString("- On one side of the island a shipwreck lies in the water. Its hold holds an axe, a hammer, planks, nails, a rope, cloth and a bottle of rum. Swim in, take what you need and get out again.\n")
-	fmt.Fprintf(&b, "- Sharks hunt in some of the water around the island and you do not know where: every ten minutes you swim where they hunt they take %d health off you. Look before you swim, do not stay in the water longer than you must and get out again.\n", SharkDamage)
-	b.WriteString("- An axe in your hand fells a palm (use the axe on the palm): the palm gives three palm fronds and a coconut.\n")
+	fmt.Fprintf(&b, "- Sharks hunt in some of the water around the island and you do not know where: every ten minutes you swim where they hunt they take %d health off you (less with an axe in hand). Look before you swim, do not stay in the water longer than you must and get out again.\n", SharkDamage)
+	b.WriteString("- An axe in your hand fells a palm (gives three fronds, two sticks and a coconut) or chops driftwood/planks into sticks. A shell can carry fresh water; cloth dries wet clothes; a hammer breaks rock for stones and repairs shelters.\n")
 	b.WriteString("- A bandage heals 10. The rum of the wreck is drunk, not eaten: it makes you drunk for two hours, you sleep deep in it, but you lose one health every hour while it lasts.\n")
 	b.WriteString("- Fresh water is at the spring (the * tile); an open coconut is food and water.\n")
 	b.WriteString("- On one side of the island a small mountain rises (the ^ tiles); it is slow to climb and its cliff (#) looks to the sea, and a cliff cannot be walked over.\n")
@@ -143,14 +145,28 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 		if o.Stunned {
 			note += " (stunned)"
 		}
+		if o.Cooked {
+			note += " (roasted)"
+		}
+		if o.Spoiled {
+			note += " (spoiled)"
+		} else if o.Freshness > 0 && o.Freshness < 50 {
+			note += fmt.Sprintf(" (freshness %d%%)", o.Freshness)
+		}
+		if o.Type == TypeTorch {
+			if o.Lit {
+				note += fmt.Sprintf(" (lit, %d min)", o.Fuel)
+			} else {
+				note += " (unlit)"
+			}
+		}
+		if o.Water > 0 {
+			note += fmt.Sprintf(" (water %d)", o.Water)
+		}
 		fmt.Fprintf(&b, "- %d %s at %d,%d%s\n", o.ID, o.Type, o.X, o.Y, note)
 	}
 	b.WriteString("\nState:\n")
-	phase := "day"
-	if w.Clock.IsNight() {
-		phase = "night"
-	}
-	fmt.Fprintf(&b, "- day %d, %02d:%02d (%s)\n", w.Clock.Day, w.Clock.Minutes/60, w.Clock.Minutes%60, phase)
+	fmt.Fprintf(&b, "- day %d, %02d:%02d (%s), tide %s, sight %d tiles\n", w.Clock.Day, w.Clock.Minutes/60, w.Clock.Minutes%60, w.Clock.DayPhase(), w.Tide(), w.sight())
 	fmt.Fprintf(&b, "- position %d,%d on %s\n", w.Agent.X, w.Agent.Y, w.At(w.Agent.X, w.Agent.Y).String())
 	if p, ok := w.sharksInSight(); ok {
 		fmt.Fprintf(&b, "- sharks: you see them in the water around the shipwreck at %d,%d, within %d tiles of it\n", p.X, p.Y, SharkRange)
@@ -158,7 +174,11 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 	v := w.Agent.Vitals
 	fmt.Fprintf(&b, "- vitals: hunger %.0f, thirst %.0f, energy %.0f, health %.0f\n", v.Hunger, v.Thirst, v.Energy, v.Health)
 	weather := w.Weather()
-	fmt.Fprintf(&b, "- weather: %s, wind %d, until %02d:%02d\n", weather.Kind, weather.Wind, weather.Until/60, weather.Until%60)
+	forecast := ""
+	if weather.NextKind != "" {
+		forecast = fmt.Sprintf(", next %s wind %d", weather.NextKind, weather.NextWind)
+	}
+	fmt.Fprintf(&b, "- weather: %s, wind %d, until %02d:%02d%s\n", weather.Kind, weather.Wind, weather.Until/60, weather.Until%60, forecast)
 	fmt.Fprintf(&b, "- temperature: %.1f degrees, felt level %+d (%d freezing to +%d burning)\n", w.Agent.Temp, w.Agent.Felt, MinFelt, MaxFelt)
 	if len(w.Agent.Status) > 0 {
 		conditions := make([]string, 0, len(w.Agent.Status))
@@ -209,7 +229,23 @@ func renderUser(in PromptInput, log []Entry, objects int) string {
 					state = fmt.Sprintf(" (empty, %d of %d minutes of rain)", s.Water, RainCatcherMinutes)
 				}
 			}
+			if s.Kind == StructureShelter || s.Kind == StructureHut {
+				if s.Reinforced && s.Kind == StructureShelter {
+					state = fmt.Sprintf(" (reinforced, durability %d%%)", s.Durability)
+				} else if s.Durability > 0 && s.Durability < 100 {
+					state = fmt.Sprintf(" (durability %d%%)", s.Durability)
+				}
+			}
+			if s.Kind == StructureCairn {
+				state = " (windbreak & fire shield)"
+			}
 			fmt.Fprintf(&b, "- %d %s at %d,%d%s\n", s.ID, s.Kind, s.X, s.Y, state)
+		}
+	}
+	if holes := w.waterHolePoints(); len(holes) > 0 {
+		b.WriteString("\nWater holes:\n")
+		for _, h := range holes {
+			fmt.Fprintf(&b, "- rainwater hole at %d,%d\n", h.X, h.Y)
 		}
 	}
 	if len(log) > 0 {

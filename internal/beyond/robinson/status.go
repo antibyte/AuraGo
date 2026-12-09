@@ -2,23 +2,28 @@ package robinson
 
 // Conditions of the agent.
 const (
-	StatusWet      = "wet"
-	StatusPoisoned = "poisoned"
-	StatusSick     = "sick"
-	StatusDrunk    = "drunk"
+	StatusWet       = "wet"
+	StatusPoisoned  = "poisoned"
+	StatusSick      = "sick"
+	StatusDrunk     = "drunk"
+	StatusExhausted = "exhausted"
 )
 
 // StatusKinds lists the conditions; the user interface shows a name for each of them.
-var StatusKinds = []string{StatusWet, StatusPoisoned, StatusSick, StatusDrunk}
+var StatusKinds = []string{StatusWet, StatusPoisoned, StatusSick, StatusDrunk, StatusExhausted}
 
 // How long a condition lasts and how fast it fades.
 const (
 	WetMinutes    = 120 // how long the agent stays wet after the rain has stopped
 	WetFireFactor = 3   // a burning campfire dries the agent this much faster
+	WetSunFactor  = 2   // midday sun dries the agent this much faster
 
 	DrunkMinutes       = 120 // how long the buzz of the rum lasts
 	DrunkRestFactor    = 1.5 // the agent rests deeper while it is drunk
 	DrunkHealthPerHour = 1   // what the hangover costs an hour
+
+	ExhaustedEnergyThreshold = 10 // energy at or below which exhaustion sets in
+	ExhaustedRecoverEnergy   = 25 // energy above which exhaustion clears
 )
 
 // Status is one condition of the agent and the minutes it still lasts.

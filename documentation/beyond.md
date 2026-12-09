@@ -160,7 +160,8 @@ fails, the run ends with the token-limit message.
 | `use` | `object_id`, `target_id` | Fixed recipes: lighter on a wood pile, coconut on stone or rock, sticks and palm fronds for a shelter, a poultice on the agent, the axe on a palm, a bandage on the agent | 5 min |
 | `throw` | `object_id`, `x`, `y` | Throws up to six tiles; a hit palm drops a coconut, a hit crab is stunned, deep water loses the object | 2 min |
 | `stack` | `object_id`, `target_id` | Puts any object on any other within reach: a stone on a frond, a frond on a stone, a tool on a plank. Three sticks or driftwood become a wood pile, three stones a cairn; a pile of mixed things stays a pile | 3 min |
-| `dig` | `x`, `y` | Digs with the shovel: root, water or nothing; the hole stays visible on the map | 20 min, energy −8 |
+| `dig` | `x`, `y` | Digs with the shovel: root, water or nothing; the hole stays visible on the map, acts as a firebreak and collects rainwater | 20 min, energy −8 |
+| `forage` | `x`, `y` (optional) | Searches your tile or a neighbour for biome resources (12h cooldown per tile); widens sight on mountains | 15 min, energy −5 |
 | `light_fire` | `target_id` | Lights a wood pile with the lighter | 5 min |
 | `extinguish` | `x`, `y` | Beats out the fire on a tile within reach; a palm frond in the hand or within reach makes it faster | 15 min, 5 min with a frond |
 | `craft` | `object_ids` | Combines the named objects into one new thing (see below) | 5–30 min |
@@ -204,21 +205,24 @@ several take health away in the same step, the vitals come first — thirst
 before hunger — then the rum, then the cold and the heat. A dead agent stays
 dead: the health does not recover at zero, so nothing heals him afterwards.
 
-### Weather and temperature
+### Weather, daylight phases, tides and temperature
 
-The weather changes every three hours and is the same for the same island at the
-same time: clear, cloudy, rain or storm, with a wind from 0 to 3. Rain and storm
-soak the agent unless it stands in a shelter; wet clothes cool it by 3 degrees
-until they dry, which a burning campfire speeds up.
+The weather changes every three hours and is deterministic per island: `clear`,
+`cloudy`, `fog`, `rain`, `storm` or `heatwave`, with wind 0–3 and a forecast
+for the next slot. Rain, storm and wading in shallow water soak the agent unless
+sheltered; drying is sped up by a campfire, midday sun or a `cloth`.
 
-The agent feels a temperature as a level from −5 (freezing) to +5 (burning). The
-air follows the time of day: the hottest hour is 14:00, the coldest 02:00, and
-every island has its own hot days and cold nights. A shelter within reach pulls
-the felt temperature 6 degrees towards 22 °C and keeps the rain off; a burning
-campfire within two tiles adds 10 degrees, which in the midday sun can overheat
-the agent. Cold costs energy and health, heat costs thirst and health — the
-stronger the level, the more. The HUD shows the level, and the log names every
-change.
+Daylight advances through six phases (`dawn`, `morning`, `midday`, `afternoon`,
+`dusk`, `night`), and coastal tides cycle every 12 hours (`low`, `mid`, `high`),
+affecting shallow-water speed, coastal foraging and low-tide shark range. Visibility
+narrows in darkness, fog and storms, and grows with a lit torch, campfire or
+mountain vantage point.
+
+The felt temperature (−5 freezing to +5 burning) reflects air temperature (peaking
+at 14:00, troughing at 02:00), weather, biome microclimate (shade in jungle or under
+palms, midday sand heat, mountain/water chill), cairn/terrain windbreaks, shelter
+tier (lean-to, rope-reinforced shelter, hut), campfires, lit torches, wetness and
+rum. Severe storms wear down unreinforced shelters outside the jungle.
 
 | Level | Cold: energy / health per hour | Level | Heat: thirst / health per hour |
 | --- | --- | --- | --- |

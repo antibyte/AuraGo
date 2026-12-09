@@ -59,11 +59,16 @@ func (w *World) makesSick(o *Object) bool {
 	return int(lattice(w.DerivedSeed^sickSeed, o.ID, 0)*100) < RawSickChance
 }
 
-// digest applies what a food does to the agent besides its hunger and thirst: poison or sickness.
-// The agent learns about it only through the reaction of the world.
+// digest applies what a food does to the agent besides its hunger and thirst: spoilage, poison or
+// sickness. Roasted or cooked food is safe unless it has spoiled.
 func (w *World) digest(o *Object) {
 	v := &w.Agent.Vitals
 	switch {
+	case o.Spoiled:
+		w.setStatus(StatusSick, SickMinutes)
+		w.react(ReactionSpoiled)
+	case o.Cooked:
+		return
 	case o.Poison:
 		w.setStatus(StatusPoisoned, PoisonMinutes)
 		w.harm(PoisonHealth, DeathPoison)

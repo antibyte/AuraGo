@@ -14,7 +14,7 @@ var ErrInvalidCall = errors.New("robinson: invalid tool call")
 // ToolNames lists the tools of the agent in the order of the tool list.
 var ToolNames = []string{
 	ToolLook, ToolWalkTo, ToolPickUp, ToolDrop, ToolCarryTo, ToolUse, ToolThrow, ToolStack,
-	ToolDig, ToolLightFire, ToolExtinguish, ToolCraft, ToolEat, ToolDrink, ToolRest, ToolWait,
+	ToolDig, ToolForage, ToolLightFire, ToolExtinguish, ToolCraft, ToolEat, ToolDrink, ToolRest, ToolWait,
 }
 
 // KnownTool reports whether the name is one of the agent's tools.
@@ -105,7 +105,7 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolWalkTo,
-			Description: "Walk to a tile along the cheapest path. Deep water and cliffs cannot be entered. Takes 3 minutes per tile, 6 on jungle, rock and shallow water.",
+			Description: "Walk to a tile along the safest, cheapest path. Deep water and cliffs cannot be entered. Shallow water speed varies with the tide; rope speeds mountain/rock climbing; storms and exhaustion slow movement.",
 			Parameters:  objectSchema(pointProps(), "x", "y"),
 		},
 		{
@@ -131,13 +131,14 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name: ToolUse,
-			Description: "Use one thing on another, 5 minutes. Recipes: the lighter (object_id 0) on a wood pile lights a campfire; " +
-				"a coconut with a stone or a rock tile opens it; sticks with palm fronds build a shelter from 3 fronds and 2 sticks within reach; " +
-				"a poultice on yourself ends poison and sickness and heals 25; a bandage on yourself heals 10; " +
-				"an axe on a palm fells it, and the palm gives 3 palm fronds and a coconut.",
+			Description: "Use one thing on another, 5 minutes. Includes: lighter (0) on wood pile or torch; lit torch on wood pile/campfire; " +
+				"wood/plank/frond on campfire to refuel, or on damaged shelter/hut to repair; rope on shelter to reinforce; " +
+				"coconut with stone/hammer/axe/shell/rock to open; sticks with fronds for shelter; poultice or bandage on yourself; " +
+				"axe on palm/driftwood/plank/crab; hammer on rock/mountain (no target) or damaged shelter; shell near water to fill; " +
+				"cloth (no target) to dry off; mushroom/root/berries on burning campfire to roast.",
 			Parameters: objectSchema(map[string]any{
 				"object_id": idProp("id of the object, or 0 for the lighter"),
-				"target_id": idProp("id of the other object or structure; optional for the coconut and the axe"),
+				"target_id": idProp("id of the other object or structure; optional for coconut, axe, hammer, shell, cloth or roasting"),
 			}, "object_id"),
 		},
 		{
@@ -157,8 +158,13 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolDig,
-			Description: fmt.Sprintf("Dig with the shovel on your tile or a neighbouring tile of sand, grass, jungle or rock, %d minutes and %d energy. You may find a root, fresh water, or nothing.", DigMinutes, DigEnergyCost),
+			Description: fmt.Sprintf("Dig with the shovel on your tile or a neighbouring tile of sand, grass, jungle or rock, %d minutes and %d energy. You may find a root, fresh water, or nothing. Dug holes act as firebreaks and collect rainwater.", DigMinutes, DigEnergyCost),
 			Parameters:  objectSchema(pointProps(), "x", "y"),
+		},
+		{
+			Name:        ToolForage,
+			Description: fmt.Sprintf("Search your tile or a neighbouring tile for biome resources (berries, mushrooms, roots, sticks, fronds, vines, shells, driftwood, fish or crabs; 12h cooldown per tile), %d minutes and %d energy. On a mountain it also surveys far around.", ForageMinutes, ForageEnergyCost),
+			Parameters:  objectSchema(pointProps()),
 		},
 		{
 			Name:        ToolLightFire,
@@ -197,9 +203,9 @@ func ToolSchemas() []ToolSchema {
 		},
 		{
 			Name:        ToolDrink,
-			Description: fmt.Sprintf("Drink at the spring (stand on or next to it), from a rain catcher that holds water within reach (%d thirst), or from an open coconut you carry or that lies within reach. A bottle of rum from the wreck is drunk with its object_id: it makes you drunk for two hours. Takes 5 minutes.", RainCatcherThirst),
+			Description: fmt.Sprintf("Drink at the spring, from a full rain catcher (%d thirst), a rainwater hole (%d thirst), a filled shell (%d thirst), an open coconut, or rum from the wreck (with object_id). Takes 5 minutes.", RainCatcherThirst, DugWaterThirst, ShellWaterThirst),
 			Parameters: objectSchema(map[string]any{
-				"object_id": idProp("id of the bottle of rum; optional"),
+				"object_id": idProp("id of the bottle of rum or filled shell; optional"),
 			}),
 		},
 		{

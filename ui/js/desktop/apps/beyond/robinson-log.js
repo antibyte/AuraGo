@@ -16,7 +16,7 @@
         stacked: 'stack', stack_full: 'stack', same_object: 'stack', bad_target: 'stack', no_target: 'stack',
         no_recipe: 'recipe', no_materials: 'recipe', not_wood_pile: 'recipe', no_water: 'recipe', not_edible: 'recipe',
         crab_alive: 'recipe', not_drinkable: 'recipe', no_tool: 'recipe',
-        already_dug: 'terrain', not_burning: 'fire', no_fire: 'fire'
+        already_dug: 'terrain', already_foraged: 'forage', not_burning: 'fire', no_fire: 'fire'
     });
 
     function errorText(T, code) {
@@ -32,6 +32,8 @@
         switch (f.kind) {
             case 'weather':
                 return T.t('desktop.beyond_fact_weather', { weather: T.pick('desktop.beyond_weather_', f.type), wind: n });
+            case 'phase':
+                return T.t('desktop.beyond_fact_phase', { phase: T.pick('desktop.beyond_phase_', f.type) });
             case 'temperature':
                 return T.t('desktop.beyond_fact_temperature', { level: (n > 0 ? '+' : '') + String(n) });
             case 'reaction':
@@ -106,10 +108,14 @@
 
         // The weather, the felt temperature and what the agent suffers from, as plain text chips.
         const conditions = el('div', 'by-hud-conditions');
+        const phaseChip = el('span', 'by-chip by-chip-phase');
         const weatherChip = el('span', 'by-chip by-chip-weather');
+        const forecastChip = el('span', 'by-chip by-chip-forecast');
         const tempChip = el('span', 'by-chip by-chip-temp');
         const statusChip = el('span', 'by-chip by-chip-status');
+        conditions.appendChild(phaseChip);
         conditions.appendChild(weatherChip);
+        conditions.appendChild(forecastChip);
         conditions.appendChild(tempChip);
         conditions.appendChild(statusChip);
         node.appendChild(conditions);
@@ -155,11 +161,21 @@
             day.textContent = T.t('desktop.beyond_robinson_day', { day: world.clock.day });
             time.textContent = core.clock(world.clock.minutes);
             night.hidden = !BY.robinsonWorld.isNight(world.clock);
+            const phaseName = T.pick('desktop.beyond_phase_', world.phase);
+            const tideName = T.pick('desktop.beyond_tide_', world.tide);
+            phaseChip.textContent = [phaseName, tideName].filter(Boolean).join(' · ');
+            phaseChip.hidden = phaseChip.textContent === '';
             const wx = world.weather || {};
             const wind = Number(wx.wind) || 0;
             const weatherName = T.pick('desktop.beyond_weather_', wx.kind);
             weatherChip.textContent = weatherName + (wind > 0 ? ' · ' + T.t('desktop.beyond_robinson_wind', { wind: wind }) : '');
             weatherChip.dataset.kind = wx.kind || 'clear';
+            if (wx.next_kind && wx.next_kind !== wx.kind) {
+                forecastChip.textContent = T.t('desktop.beyond_robinson_forecast', { weather: T.pick('desktop.beyond_weather_', wx.next_kind) });
+                forecastChip.hidden = false;
+            } else {
+                forecastChip.hidden = true;
+            }
             const felt = Number(world.agent.felt) || 0;
             tempChip.textContent = T.t('desktop.beyond_robinson_temp', { temp: Math.round(Number(world.agent.temp) || 0) }) +
                 (felt !== 0 ? ' · ' + T.t(felt < 0 ? 'desktop.beyond_robinson_cold' : 'desktop.beyond_robinson_heat', { level: Math.abs(felt) }) : '');

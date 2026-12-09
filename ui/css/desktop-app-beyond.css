@@ -228,8 +228,9 @@
     border-radius: 11px;
 }
 .by-app .by-chip-temp[data-level^="-"], .by-app .by-chip-weather[data-kind="rain"],
-.by-app .by-chip-weather[data-kind="storm"] { color: #7db9ea; }
-.by-app .by-chip-temp[data-level^="+"] { color: #f0914f; }
+.by-app .by-chip-weather[data-kind="storm"], .by-app .by-chip-weather[data-kind="fog"] { color: #7db9ea; }
+.by-app .by-chip-temp[data-level^="+"], .by-app .by-chip-weather[data-kind="heatwave"] { color: #f0914f; }
+.by-app .by-chip-phase, .by-app .by-chip-forecast { color: var(--vd-muted); }
 .by-app .by-canvas-wrap {
     position: relative;
     flex: 1 1 auto;

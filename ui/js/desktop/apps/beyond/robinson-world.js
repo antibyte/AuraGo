@@ -9,11 +9,14 @@
     // The terrain numbers of the server (internal/beyond/robinson/world.go).
     const TERRAIN = Object.freeze({ DEEP: 0, SHALLOW: 1, SAND: 2, GRASS: 3, JUNGLE: 4, ROCK: 5, CLIFF: 6, SPRING: 7, MOUNTAIN: 8 });
     // The kinds of weather and the range of the felt temperature of the server.
-    const WEATHER_KINDS = Object.freeze(['clear', 'cloudy', 'rain', 'storm']);
+    const WEATHER_KINDS = Object.freeze(['clear', 'cloudy', 'fog', 'rain', 'storm', 'heatwave']);
     const MIN_FELT = -5;
     const MAX_FELT = 5;
     const NIGHT_START = 20 * 60;
     const NIGHT_END = 6 * 60;
+    const DAWN_START = 5 * 60;
+    const DAWN_END = 7 * 60;
+    const DUSK_START = 18 * 60;
 
     function normalizeAgent(a) {
         const v = core.isObj(a) && core.isObj(a.vitals) ? a.vitals : {};
@@ -39,7 +42,9 @@
         return {
             kind: core.isObj(w) && WEATHER_KINDS.indexOf(w.kind) !== -1 ? w.kind : 'clear',
             wind: core.clamp(Math.round(Number(w && w.wind) || 0), 0, 3),
-            until: core.clamp(Math.round(Number(w && w.until) || 0), 0, 1440)
+            until: core.clamp(Math.round(Number(w && w.until) || 0), 0, 1440),
+            next_kind: core.isObj(w) && WEATHER_KINDS.indexOf(w.next_kind) !== -1 ? w.next_kind : '',
+            next_wind: core.clamp(Math.round(Number(w && w.next_wind) || 0), 0, 3)
         };
     }
 
@@ -71,15 +76,41 @@
         return m >= NIGHT_START || m < NIGHT_END;
     }
 
-    // 0 by day, 1 in the night, with a soft ramp in the evening and in the morning.
-    function nightFactor(clock) {
-        const m = clock.minutes % 1440;
-        if (m >= NIGHT_START || m < NIGHT_END) return 1;
-        const evening = NIGHT_START - 120;
-        if (m >= evening) return (m - evening) / 120;
-        const morning = NIGHT_END + 120;
-        if (m < morning) return 1 - (m - NIGHT_END) / 120;
-        return 0;
+    // Smooth daylight tint {r,g,b,a} across dawn, daytime, dusk and night.
+    function daylightTint(clock) {
+        const m = ((clock.minutes % 1440) + 1440) % 1440;
+        if (m >= NIGHT_START || m < DAWN_START) {
+            return { r: 6, g: 10, b: 34, a: 0.6 };
+        }
+        if (m < DAWN_END) {
+            const t = (m - DAWN_START) / (DAWN_END - DAWN_START);
+            if (t < 0.5) {
+                const k = t * 2;
+                return {
+                    r: Math.round(6 + (235 - 6) * k),
+                    g: Math.round(10 + (135 - 10) * k),
+                    b: Math.round(34 + (85 - 34) * k),
+                    a: 0.6 * (1 - k) + 0.18 * k
+                };
+            }
+            const k = (t - 0.5) * 2;
+            return { r: 235, g: 135, b: 85, a: 0.18 * (1 - k) };
+        }
+        if (m >= DUSK_START) {
+            const t = (m - DUSK_START) / (NIGHT_START - DUSK_START);
+            if (t < 0.5) {
+                const k = t * 2;
+                return { r: 225, g: 105, b: 68, a: 0.22 * k };
+            }
+            const k = (t - 0.5) * 2;
+            return {
+                r: Math.round(225 + (6 - 225) * k),
+                g: Math.round(105 + (10 - 105) * k),
+                b: Math.round(68 + (34 - 68) * k),
+                a: 0.22 * (1 - k) + 0.6 * k
+            };
+        }
+        return { r: 0, g: 0, b: 0, a: 0 };
     }
 
     // The decoration of the island: the server's palms and a seeded scatter that depends on the terrain.
@@ -126,9 +157,12 @@
             structures: new Map(),
             fires: normalizeFires(w.fires),
             dug: normalizeDug(w.dug),
+            water_holes: normalizeDug(w.water_holes),
             agent: normalizeAgent(w.agent),
             clock: normalizeClock(w.clock),
             weather: normalizeWeather(w.weather),
+            phase: typeof w.phase === 'string' ? w.phase : '',
+            tide: typeof w.tide === 'string' ? w.tide : '',
             steps: Number(w.steps) || 0,
             persona: core.isObj(snapshot) ? snapshot.persona : null,
             deco: []
@@ -149,6 +183,9 @@
         if (core.isObj(delta.agent)) world.agent = normalizeAgent(delta.agent);
         if (core.isObj(delta.clock)) world.clock = normalizeClock(delta.clock);
         if (core.isObj(delta.weather)) world.weather = normalizeWeather(delta.weather);
+        if (typeof delta.phase === 'string') world.phase = delta.phase;
+        if (typeof delta.tide === 'string') world.tide = delta.tide;
+        if (Array.isArray(delta.water_holes)) world.water_holes = normalizeDug(delta.water_holes);
         core.asArray(delta.objects).forEach(function (o) {
             if (core.isObj(o) && typeof o.id === 'number') world.objects.set(o.id, o);
         });
@@ -179,8 +216,19 @@
         }
     }
 
+    // 0 by day, 1 in the night, with a soft ramp in the evening and in the morning.
+    function nightFactor(clock) {
+        const m = clock.minutes % 1440;
+        if (m >= NIGHT_START || m < NIGHT_END) return 1;
+        const evening = NIGHT_START - 120;
+        if (m >= evening) return (m - evening) / 120;
+        const morning = NIGHT_END + 120;
+        if (m < morning) return 1 - (m - NIGHT_END) / 120;
+        return 0;
+    }
+
     BY.robinsonWorld = {
         WIDTH: WIDTH, HEIGHT: HEIGHT, TERRAIN: TERRAIN, WEATHER_KINDS: WEATHER_KINDS, MIN_FELT: MIN_FELT, MAX_FELT: MAX_FELT,
-        create: create, applyDelta: applyDelta, terrainAt: terrainAt, isNight: isNight, nightFactor: nightFactor
+        create: create, applyDelta: applyDelta, terrainAt: terrainAt, isNight: isNight, nightFactor: nightFactor, daylightTint: daylightTint
     };
 })(typeof window !== 'undefined' ? window : globalThis);

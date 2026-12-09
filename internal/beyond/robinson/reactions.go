@@ -5,24 +5,35 @@ package robinson
 // step that let the time pass.
 const (
 	FactWeather     = "weather"
+	FactPhase       = "phase"
 	FactTemperature = "temperature"
 	FactReaction    = "reaction"
 )
 
 // Kinds of reactions: what the world did to the agent or to the island.
 const (
-	ReactionWet        = "wet"
-	ReactionDried      = "dried"
-	ReactionPoisoned   = "poisoned"
-	ReactionSick       = "sick"
-	ReactionVomited    = "vomited"
-	ReactionFireSpread = "fire_spread"
-	ReactionBurned     = "burned"
-	ReactionDestroyed  = "destroyed"
-	ReactionFireOut    = "fire_out"
-	ReactionLightning  = "lightning"
-	ReactionSharks     = "sharks"
-	ReactionDrunk      = "drunk"
+	ReactionWet              = "wet"
+	ReactionDried            = "dried"
+	ReactionPoisoned         = "poisoned"
+	ReactionSick             = "sick"
+	ReactionVomited          = "vomited"
+	ReactionFireSpread       = "fire_spread"
+	ReactionBurned           = "burned"
+	ReactionDestroyed        = "destroyed"
+	ReactionFireOut          = "fire_out"
+	ReactionLightning        = "lightning"
+	ReactionSharks           = "sharks"
+	ReactionDrunk            = "drunk"
+	ReactionExhausted        = "exhausted"
+	ReactionBadRest          = "bad_rest"
+	ReactionShelterDamaged   = "shelter_damaged"
+	ReactionShelterCollapsed = "shelter_collapsed"
+	ReactionFlotsam          = "flotsam"
+	ReactionSpoiled          = "spoiled"
+	ReactionCrabFled         = "crab_fled"
+	ReactionTorchOut         = "torch_out"
+	ReactionPalmEmpty        = "palm_empty"
+	ReactionInterrupted      = "interrupted"
 )
 
 // ReactionKinds lists the kinds of reactions; the user interface shows a sentence for each of them.
@@ -30,6 +41,9 @@ var ReactionKinds = []string{
 	ReactionWet, ReactionDried, ReactionPoisoned, ReactionSick, ReactionVomited,
 	ReactionFireSpread, ReactionBurned, ReactionDestroyed, ReactionFireOut, ReactionLightning,
 	ReactionSharks, ReactionDrunk,
+	ReactionExhausted, ReactionBadRest, ReactionShelterDamaged, ReactionShelterCollapsed,
+	ReactionFlotsam, ReactionSpoiled, ReactionCrabFled, ReactionTorchOut,
+	ReactionPalmEmpty, ReactionInterrupted,
 }
 
 // feltUnknown is the level stored before the agent has felt a temperature for the first time.
@@ -66,11 +80,26 @@ func (w *World) takePendingFX() []Effect {
 // clothes wet while it rains and lets the poison and the sickness run.
 func (w *World) reactToEnvironment(minutes int) {
 	w.noteWeather()
+	w.notePhase()
 	w.refreshTemperature()
 	w.noteTemperature()
 	w.updateWet(minutes)
 	w.updatePoison(minutes)
 	w.updateDrunk(minutes)
+}
+
+// notePhase reports the daylight phase when it changes.
+func (w *World) notePhase() {
+	phase := w.Clock.DayPhase()
+	if w.lastPhase == "" {
+		w.lastPhase = phase
+		return
+	}
+	if phase == w.lastPhase {
+		return
+	}
+	w.lastPhase = phase
+	w.note(Fact{Kind: FactPhase, Type: phase})
 }
 
 // noteWeather reports the weather when it has changed since the last look.
@@ -100,9 +129,13 @@ func (w *World) noteTemperature() {
 	w.note(Fact{Kind: FactTemperature, N: w.Agent.Felt})
 }
 
-// updateWet keeps the agent wet while it rains outside a shelter and dries it otherwise.
+// updateWet keeps the agent wet while it rains outside a shelter or wades in shallow water, and
+// dries it otherwise (faster by a campfire or in the midday sun).
 func (w *World) updateWet(minutes int) {
-	if isWetWeather(w.Weather().Kind) && !w.sheltered() {
+	wx := w.Weather()
+	wetWeather := isWetWeather(wx.Kind) && !w.sheltered()
+	wading := w.At(w.Agent.X, w.Agent.Y) == ShallowWater
+	if wetWeather || wading {
 		if !w.hasStatus(StatusWet) {
 			w.react(ReactionWet)
 		}
@@ -115,6 +148,8 @@ func (w *World) updateWet(minutes int) {
 	drying := minutes
 	if w.warm() {
 		drying *= WetFireFactor
+	} else if (wx.Kind == WeatherClear || wx.Kind == WeatherHeatwave) && w.Clock.DayPhase() == PhaseMidday && !w.sheltered() {
+		drying *= WetSunFactor
 	}
 	if w.tickStatus(StatusWet, drying) {
 		w.react(ReactionDried)

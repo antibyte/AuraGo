@@ -54,6 +54,17 @@ const RainCatcherMinutes = 30
 // RainCatcherThirst is the thirst a full rain catcher restores.
 const RainCatcherThirst = 45
 
+// Ecosystem, item and structure limits.
+const (
+	TorchBurnMinutes = 240
+	ShellWaterThirst = 30
+	CrabStunMinutes  = 60
+	PalmMaxCoconuts  = 3
+	DugWaterMinutes  = 30
+	DugWaterThirst   = 25
+	CampfireMaxFuel  = 12 * 60
+)
+
 // sightRadius is how far the agent notices objects without looking around.
 const sightRadius = 5
 
@@ -99,16 +110,24 @@ var ObjectTypes = map[string]ObjectType{
 // Object is one thing on the island. A carried object is in the agent's hand; a stacked object
 // lies on top of the object named by Stack.
 type Object struct {
-	ID      int    `json:"id"`
-	Type    string `json:"type"`
-	X       int    `json:"x"`
-	Y       int    `json:"y"`
-	Carried bool   `json:"carried,omitempty"`
-	Stack   int    `json:"stack,omitempty"`
-	Stunned bool   `json:"stunned,omitempty"`
-	Removed bool   `json:"-"`
+	ID        int    `json:"id"`
+	Type      string `json:"type"`
+	X         int    `json:"x"`
+	Y         int    `json:"y"`
+	Carried   bool   `json:"carried,omitempty"`
+	Stack     int    `json:"stack,omitempty"`
+	Stunned   bool   `json:"stunned,omitempty"`
+	Cooked    bool   `json:"cooked,omitempty"`
+	Spoiled   bool   `json:"spoiled,omitempty"`
+	Freshness int    `json:"freshness,omitempty"`
+	Water     int    `json:"water,omitempty"`
+	Lit       bool   `json:"lit,omitempty"`
+	Fuel      int    `json:"fuel,omitempty"`
+	Removed   bool   `json:"-"`
 	// Poison is hidden from the agent and from the client: it shows only in what eating does.
-	Poison bool `json:"-"`
+	Poison   bool    `json:"-"`
+	StunLeft int     `json:"-"`
+	spoilAcc float64 `json:"-"`
 }
 
 // Structure is something the agent built.
@@ -124,13 +143,27 @@ type Structure struct {
 	Rain int `json:"rain,omitempty"`
 	// Water counts the minutes of rain a rain catcher has collected; drinking empties it.
 	Water int `json:"water,omitempty"`
-	// Removed marks a structure that burned down. It stays in the list so that its identifier is
-	// never handed out twice.
+	// Durability tracks storm wear for shelters and huts (0..100).
+	Durability int `json:"durability,omitempty"`
+	// Reinforced marks a shelter lashed with rope against heavy storms.
+	Reinforced bool `json:"reinforced,omitempty"`
+	// Removed marks a structure that burned down or collapsed. It stays in the list so that its
+	// identifier is never handed out twice.
 	Removed bool `json:"-"`
 }
 
 func (w *World) addObject(typ string, x, y int) *Object {
-	o := &Object{ID: w.nextID, Type: typ, X: x, Y: y}
+	o := &Object{
+		ID:        w.nextID,
+		Type:      typ,
+		X:         x,
+		Y:         y,
+		Freshness: initialFreshness(typ),
+	}
+	if typ == TypeTorch {
+		o.Lit = true
+		o.Fuel = TorchBurnMinutes
+	}
 	o.Poison = w.poisonous(o)
 	w.nextID++
 	w.Objects = append(w.Objects, o)
@@ -139,6 +172,9 @@ func (w *World) addObject(typ string, x, y int) *Object {
 
 func (w *World) addStructure(kind string, x, y int) *Structure {
 	s := &Structure{ID: w.nextID, Kind: kind, X: x, Y: y}
+	if kind == StructureShelter || kind == StructureHut {
+		s.Durability = 100
+	}
 	w.nextID++
 	w.Structures = append(w.Structures, s)
 	return s
@@ -231,6 +267,10 @@ func (w *World) spawnPalms(r *rng, reach []bool) {
 		}
 		if abs(p.X-centre.X) <= 3 && abs(p.Y-centre.Y) <= 3 && !w.hasPalm(p.X, p.Y) {
 			w.Palms = append(w.Palms, p)
+			if w.palmStock == nil {
+				w.palmStock = make(map[int]int)
+			}
+			w.palmStock[w.idx(p.X, p.Y)] = PalmMaxCoconuts
 		}
 	}
 	for _, p := range shuffled(land, r) {
@@ -239,6 +279,10 @@ func (w *World) spawnPalms(r *rng, reach []bool) {
 		}
 		if !w.hasPalm(p.X, p.Y) {
 			w.Palms = append(w.Palms, p)
+			if w.palmStock == nil {
+				w.palmStock = make(map[int]int)
+			}
+			w.palmStock[w.idx(p.X, p.Y)] = PalmMaxCoconuts
 		}
 	}
 }

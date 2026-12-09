@@ -69,13 +69,24 @@ func (w *World) oncePerChunk(key string) bool {
 }
 
 // ignite sets a tile alight and reports whether it caught fire. What stands on the tile burns.
+// Dug holes act as firebreaks and do not catch fire.
 func (w *World) ignite(x, y int) bool {
-	if !w.InBounds(x, y) || flammable(w.At(x, y)) == 0 || w.burning(x, y) {
+	if !w.InBounds(x, y) || flammable(w.At(x, y)) == 0 || w.burning(x, y) || w.dug[w.idx(x, y)] {
 		return false
 	}
 	w.Fires = append(w.Fires, Fire{X: x, Y: y, Minutes: FireTileMinutes})
 	w.destroyOn(x, y)
 	return true
+}
+
+// cairnNear reports whether a stone cairn stands within one tile to contain sparks and shield from rain.
+func (w *World) cairnNear(x, y int) bool {
+	for _, s := range w.Structures {
+		if !s.Removed && s.Kind == StructureCairn && abs(s.X-x) <= 1 && abs(s.Y-y) <= 1 {
+			return true
+		}
+	}
+	return false
 }
 
 // putOut ends the fire on a tile.
@@ -154,9 +165,9 @@ func (w *World) burnTiles(minutes int) {
 }
 
 // burnHutsNear burns down the wooden huts that stand too close to a fire that was just lit. Only a
-// strong wind carries the flame from the fire to the hut.
+// strong wind carries the flame from the fire to the hut, unless a cairn shields the fire.
 func (w *World) burnHutsNear(x, y int) {
-	if w.Weather().Wind < HutBurnWind {
+	if w.Weather().Wind < HutBurnWind || w.cairnNear(x, y) {
 		return
 	}
 	for _, s := range w.Structures {
@@ -179,6 +190,12 @@ func (w *World) burnHutsNear(x, y int) {
 func (w *World) igniteAround(x, y, wind, least int) bool {
 	chunk := w.Clock.absolute() / advanceChunkMinutes
 	chance := FireSpreadBase + FireSpreadWind*wind
+	switch w.Weather().Kind {
+	case WeatherFog:
+		chance /= 2
+	case WeatherHeatwave:
+		chance += 10
+	}
 	lit := false
 	for i, n := range neighbours(Point{X: x, Y: y}) {
 		how := flammable(w.At(n.X, n.Y))
@@ -211,7 +228,7 @@ func (w *World) campfireSparks() {
 		return
 	}
 	for _, s := range w.Structures {
-		if s.Removed || s.Kind != StructureCampfire || !s.Burning {
+		if s.Removed || s.Kind != StructureCampfire || !s.Burning || w.cairnNear(s.X, s.Y) {
 			continue
 		}
 		if w.igniteAround(s.X, s.Y, weather.Wind, 2) {
@@ -220,8 +237,8 @@ func (w *World) campfireSparks() {
 	}
 }
 
-// douseCampfires lets the rain put burning campfires out. The fuel stays, so that the fire can be
-// lit again.
+// douseCampfires lets the rain put burning campfires out. A stone cairn next to the fire shields
+// it twice as long. The fuel stays, so that the fire can be lit again.
 func (w *World) douseCampfires(minutes int) {
 	wet := isWetWeather(w.Weather().Kind)
 	for _, s := range w.Structures {
@@ -233,7 +250,11 @@ func (w *World) douseCampfires(minutes int) {
 			continue
 		}
 		s.Rain += minutes
-		if s.Rain < FireRainMinutes {
+		limit := FireRainMinutes
+		if w.cairnNear(s.X, s.Y) {
+			limit *= 2
+		}
+		if s.Rain < limit {
 			continue
 		}
 		s.Rain = 0
@@ -243,17 +264,23 @@ func (w *World) douseCampfires(minutes int) {
 	}
 }
 
-// fillRainCatchers lets the rain run into the rain catchers the agent built; a full catcher can be
-// drunk from. Rain that no catcher holds is lost.
+// fillRainCatchers lets the rain (and morning fog dew, slowly) run into the rain catchers the agent built.
 func (w *World) fillRainCatchers(minutes int) {
-	if !isWetWeather(w.Weather().Kind) {
+	kind := w.Weather().Kind
+	add := 0
+	switch {
+	case isWetWeather(kind):
+		add = minutes
+	case kind == WeatherFog:
+		add = max(1, minutes/5)
+	default:
 		return
 	}
 	for _, s := range w.Structures {
 		if s.Removed || s.Kind != StructureRainCatcher || s.Water >= RainCatcherMinutes {
 			continue
 		}
-		s.Water += minutes
+		s.Water += add
 		if s.Water > RainCatcherMinutes {
 			s.Water = RainCatcherMinutes
 		}

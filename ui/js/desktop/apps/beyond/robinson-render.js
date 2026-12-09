@@ -476,15 +476,38 @@
         }
 
         function drawObject(o, cx, by, size) {
+            if (o.spoiled) ctx.globalAlpha = 0.65;
             const sp = typeSprite(art.OBJECT, 'objects', o.type);
             if (!sp || !art.drawSprite(ctx, sp.id, sp.frame, cx, by, size)) {
                 placeholder(cx, by, size, OBJECT_COLOR[o.type] || '#888');
+            }
+            ctx.globalAlpha = 1;
+            if (o.cooked) {
+                ctx.fillStyle = '#ffbf5e';
+                ctx.beginPath();
+                ctx.arc(cx + size * 0.24, by - size * 0.68, Math.max(1.5, size * 0.08), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            if (o.type === 'torch' && o.lit) {
+                ctx.fillStyle = '#ff9a3c';
+                ctx.beginPath();
+                ctx.arc(cx, by - size * 0.78, Math.max(2, size * 0.12), 0, Math.PI * 2);
+                ctx.fill();
+            }
+            if (o.type === 'shell' && o.water > 0) {
+                ctx.fillStyle = '#56b7dc';
+                ctx.beginPath();
+                ctx.arc(cx + size * 0.2, by - size * 0.55, Math.max(1.5, size * 0.09), 0, Math.PI * 2);
+                ctx.fill();
             }
         }
 
         function drawStructure(s, cx, by, now) {
             const size = (BUILD_SIZE[s.kind] || 1) * r.tile;
             const sp = typeSprite(art.BUILD, 'builds', s.kind);
+            if (s.kind === 'shelter' && s.durability > 0 && s.durability < 60) {
+                ctx.globalAlpha = 0.8;
+            }
             if (!sp || !art.drawSprite(ctx, sp.id, sp.frame, cx, by, size)) {
                 // The cairn has no sprite: three stacked stones.
                 ctx.fillStyle = '#8f8f88';
@@ -497,6 +520,21 @@
                     ctx.lineWidth = Math.max(1, r.tile * 0.03);
                     ctx.stroke();
                 }
+            }
+            ctx.globalAlpha = 1;
+            if (s.kind === 'shelter' && s.reinforced) {
+                ctx.strokeStyle = '#d4b483';
+                ctx.lineWidth = Math.max(1.2, r.tile * 0.05);
+                ctx.beginPath();
+                ctx.moveTo(cx - size * 0.24, by - size * 0.35);
+                ctx.lineTo(cx + size * 0.24, by - size * 0.15);
+                ctx.stroke();
+            }
+            if (s.kind === 'rain_catcher' && s.water >= 30) {
+                ctx.fillStyle = '#56b7dc';
+                ctx.beginPath();
+                ctx.arc(cx, by - size * 0.52, Math.max(2, r.tile * 0.12), 0, Math.PI * 2);
+                ctx.fill();
             }
             if (s.kind === 'campfire' && s.burning) {
                 const f = Math.floor(now / FIRE_FRAME_MS) % art.FIRE_FRAMES;
@@ -571,10 +609,14 @@
             }
         }
 
-        // The holes the agent dug: a dark pit in the ground of the tile.
+        // The holes the agent dug: a dark pit in the ground of the tile, or filled with rainwater.
         function drawHoles() {
             const w = r.world;
             const dug = core.asArray(w.dug);
+            const filled = new Set();
+            core.asArray(w.water_holes).forEach(function (hp) {
+                if (core.isObj(hp)) filled.add((Number(hp.x) | 0) + ':' + (Number(hp.y) | 0));
+            });
             for (let i = 0; i < dug.length; i++) {
                 const p = dug[i];
                 if (!core.isObj(p)) continue;
@@ -591,6 +633,12 @@
                 ctx.beginPath();
                 ctx.ellipse(cx, cy + size * 0.02, size * 0.31, size * 0.23, 0, 0, Math.PI * 2);
                 ctx.fill();
+                if (filled.has((Number(p.x) | 0) + ':' + (Number(p.y) | 0))) {
+                    ctx.fillStyle = 'rgba(70,165,220,0.85)';
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy + size * 0.03, size * 0.24, size * 0.17, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
             }
         }
 
@@ -704,37 +752,77 @@
             drawSpray(t, still);
         }
 
-        // The spray at the shore: the foam breaks on the land and falls back, a little on every tile
-        // and never on all of them at once.
+        // The spray at the shore: the foam breaks on the land and falls back, modulated by tide.
         function drawSpray(t, still) {
             if (!r.shore.length) return;
             const frames = art.SPRAY_FRAMES;
+            const tide = r.world && r.world.tide;
+            const speed = tide === 'high' ? 0.28 : (tide === 'low' ? 0.16 : 0.22);
+            const alphaBoost = tide === 'high' ? 1.2 : (tide === 'low' ? 0.72 : 1);
             for (let i = 0; i < r.shore.length; i++) {
                 const tile = r.shore[i];
-                const ph = still ? 0 : (t * 0.22 + tile.p) % 1;
+                const ph = still ? 0 : (t * speed + tile.p) % 1;
                 if (ph > 0.62) continue;
                 const frame = Math.min(frames - 1, Math.floor((ph / 0.62) * frames));
                 // The foam lies on the edge of the water that looks to the land.
                 const len = Math.max(1, Math.sqrt(tile.dx * tile.dx + tile.dy * tile.dy));
                 const cx = px(tile.x) + (tile.dx / len) * r.tile * 0.28;
                 const cy = py(tile.y) - r.tile * 0.5 + (tile.dy / len) * r.tile * 0.28;
-                ctx.globalAlpha = 0.3 + 0.4 * Math.sin((ph / 0.62) * Math.PI);
+                ctx.globalAlpha = core.clamp((0.3 + 0.4 * Math.sin((ph / 0.62) * Math.PI)) * alphaBoost, 0, 0.9);
                 art.drawSprite(ctx, 'spray', frame, cx, cy, r.tile * 0.95);
             }
             ctx.globalAlpha = 1;
         }
 
-        // The weather over the island: clouds drift across it, rain falls in streaks, a storm darkens it.
+        // The weather over the island: clouds drift, fog hangs low, heatwaves shimmer, rain/storms pour.
         function drawWeather(now, still) {
             const wx = r.world.weather;
             if (!core.isObj(wx)) return;
             if (wx.kind === 'cloudy' || wx.kind === 'rain' || wx.kind === 'storm') drawClouds(now, still, wx.kind === 'cloudy');
+            if (wx.kind === 'fog') {
+                drawFog(now, still);
+                return;
+            }
+            if (wx.kind === 'heatwave') {
+                ctx.fillStyle = 'rgba(255,195,90,0.12)';
+                ctx.fillRect(0, 0, r.cw, r.ch);
+                return;
+            }
             if (wx.kind !== 'rain' && wx.kind !== 'storm') return;
             if (wx.kind === 'storm') {
                 ctx.fillStyle = 'rgba(8,12,26,0.22)';
                 ctx.fillRect(0, 0, r.cw, r.ch);
+                if (!still && Math.sin(now / 190) > 0.96 && (Math.floor(now / 900) % 7 === 0)) {
+                    ctx.fillStyle = 'rgba(225,240,255,0.16)';
+                    ctx.fillRect(0, 0, r.cw, r.ch);
+                }
             }
             drawRain(now, still, wx.kind === 'storm', Number(wx.wind) || 0);
+        }
+
+        // Soft drifting mist banks over the island during fog.
+        function drawFog(now, still) {
+            const t = still ? 0 : now / 1000;
+            ctx.fillStyle = 'rgba(210,224,235,0.18)';
+            ctx.fillRect(0, 0, r.cw, r.ch);
+            for (let i = 0; i < 6; i++) {
+                const h = core.hash3(i, 41, 7);
+                const h2 = core.hash3(i, 73, 3);
+                const w = r.cw * (0.45 + h * 0.35);
+                const hgt = r.ch * (0.28 + h2 * 0.16);
+                const span = r.cw + w * 2;
+                const x = ((h2 * span + t * (4 + h * 5)) % span) - w;
+                const y = h * r.ch;
+                ctx.save();
+                ctx.translate(x + w / 2, y + hgt / 2);
+                ctx.scale(1, hgt / w);
+                const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+                grad.addColorStop(0, 'rgba(225,236,244,0.28)');
+                grad.addColorStop(1, 'rgba(225,236,244,0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(-w / 2, -w / 2, w, w);
+                ctx.restore();
+            }
         }
 
         // Soft clouds that drift from left to right; white by day, dark under rain.
@@ -783,16 +871,20 @@
 
         function drawOverlays(now, still) {
             const w = r.world;
-            const night = world.nightFactor(w.clock);
-            if (night > 0.01) {
-                ctx.fillStyle = 'rgba(6,10,34,' + (0.6 * night).toFixed(3) + ')';
+            const tint = world.daylightTint(w.clock);
+            if (tint.a > 0.01) {
+                ctx.fillStyle = 'rgba(' + tint.r + ',' + tint.g + ',' + tint.b + ',' + tint.a.toFixed(3) + ')';
                 ctx.fillRect(0, 0, r.cw, r.ch);
             }
-            // The glow of every burning campfire and of the tiles that burn, drawn after the night tint so that it
-            // lights the dark. A tile fire glows less than a campfire, and the number of glows is capped.
+            // The glow of every burning campfire, lit torch and burning tile, drawn after the night tint.
             const fires = [];
             w.structures.forEach(function (s) {
                 if (s.kind === 'campfire' && s.burning) fires.push({ x: s.x, y: s.y, k: 1 });
+            });
+            w.objects.forEach(function (o) {
+                if (o.type !== 'torch' || !o.lit || fires.length >= MAX_GLOWS) return;
+                if (o.carried) fires.push({ x: w.agent.x, y: w.agent.y, k: 0.72 });
+                else fires.push({ x: o.x, y: o.y, k: 0.72 });
             });
             core.asArray(w.fires).forEach(function (f) {
                 if (fires.length < MAX_GLOWS) fires.push({ x: f.x, y: f.y, k: 0.6 });

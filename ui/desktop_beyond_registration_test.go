@@ -344,9 +344,15 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 	for typeName := range robinson.ObjectTypes {
 		dynamic("desktop.beyond_obj_" + typeName)
 	}
-	// The weather, the conditions of the agent and the facts the world produces on its own.
+	// The weather, the daylight phases, the tides, the conditions of the agent and the facts the world produces on its own.
 	for _, kind := range robinson.WeatherKinds {
 		dynamic("desktop.beyond_weather_" + kind)
+	}
+	for _, phase := range robinson.PhaseKinds {
+		dynamic("desktop.beyond_phase_" + phase)
+	}
+	for _, tide := range robinson.TideKinds {
+		dynamic("desktop.beyond_tide_" + tide)
 	}
 	for _, kind := range robinson.StatusKinds {
 		dynamic("desktop.beyond_status_" + kind)
@@ -401,7 +407,7 @@ func TestBeyondTextKeysComplete(t *testing.T) {
 		robinson.ErrAlreadyCarried, robinson.ErrStacked, robinson.ErrStackFull,
 		robinson.ErrBadTarget, robinson.ErrSameObject, robinson.ErrNoTarget, robinson.ErrNoRecipe,
 		robinson.ErrNoMaterials, robinson.ErrNoWater, robinson.ErrNotEdible, robinson.ErrCrabAlive,
-		robinson.ErrBadTerrain, robinson.ErrAlreadyDug, robinson.ErrNotWoodPile, robinson.ErrNotBurning,
+		robinson.ErrBadTerrain, robinson.ErrAlreadyDug, robinson.ErrAlreadyForaged, robinson.ErrNotWoodPile, robinson.ErrNotBurning,
 		robinson.ErrNoFire, robinson.ErrNotDrinkable, robinson.ErrNoTool,
 	}
 	for _, code := range codes {

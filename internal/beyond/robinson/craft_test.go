@@ -329,12 +329,12 @@ func TestTorchWarmsAndWidensTheSight(t *testing.T) {
 	w.Clock.Minutes = NightStart
 	w.refreshTemperature()
 	without := w.Agent.Temp
-	if !w.torchInReach() && w.sight() != sightRadius {
-		t.Fatalf("the sight is %d without a torch, want %d", w.sight(), sightRadius)
+	if !w.torchInReach() && w.sight() >= sightRadius {
+		t.Fatalf("the night sight without a torch is %d, want < %d", w.sight(), sightRadius)
 	}
 	carried(w, TypeTorch)
 	if !w.torchInReach() {
-		t.Fatal("a torch in the hand is not within reach")
+		t.Fatal("a lit torch in the hand is not within reach")
 	}
 	if got := w.sight(); got != sightRadius+TorchSight {
 		t.Fatalf("the sight is %d with a torch, want %d", got, sightRadius+TorchSight)

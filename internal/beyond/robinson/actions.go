@@ -13,6 +13,7 @@ const (
 	ToolThrow      = "throw"
 	ToolStack      = "stack"
 	ToolDig        = "dig"
+	ToolForage     = "forage"
 	ToolLightFire  = "light_fire"
 	ToolExtinguish = "extinguish"
 	ToolCraft      = "craft"
@@ -45,6 +46,7 @@ const (
 	ErrCrabAlive      = "crab_alive"
 	ErrBadTerrain     = "bad_terrain"
 	ErrAlreadyDug     = "already_dug"
+	ErrAlreadyForaged = "already_foraged"
 	ErrNotWoodPile    = "not_wood_pile"
 	ErrNotBurning     = "not_burning"
 	ErrNoFire         = "no_fire"
@@ -73,7 +75,13 @@ const (
 	FactCrabStunned  = "crab_stunned"
 	FactLost         = "lost"
 	FactDug          = "dug"
+	FactForaged      = "foraged"
 	FactFound        = "found"
+	FactFueled       = "fueled"
+	FactRepaired     = "repaired"
+	FactReinforced   = "reinforced"
+	FactWaterFilled  = "water_filled"
+	FactRoasted      = "roasted"
 	FactWater        = "water"
 	FactNothing      = "nothing"
 	FactAte          = "ate"
@@ -94,6 +102,7 @@ const (
 	FXStack      = "stack"
 	FXUse        = "use"
 	FXDig        = "dig"
+	FXForage     = "forage"
 	FXFire       = "fire"
 	FXExtinguish = "extinguish"
 	FXCraft      = "craft"
@@ -129,10 +138,14 @@ const (
 	LookMaxRadius  = 12
 	MaxLookFacts   = 40
 	MaxErrorsInRow = 3
-	DigMinutes     = 20
-	DigEnergyCost  = 8
-	DigWaterThirst = 30
-	SpringThirst   = 60
+	DigMinutes            = 20
+	DigEnergyCost         = 8
+	DigWaterThirst        = 30
+	ForageMinutes         = 15
+	ForageEnergyCost      = 5
+	ForageCooldownMinutes = 12 * 60
+	forageSeed            = 0x464F52414745
+	SpringThirst          = 60
 	ShelterFronds  = 3
 	ShelterSticks  = 2
 	StackSize      = 3
@@ -266,6 +279,8 @@ type WorldDelta struct {
 	Agent             Agent       `json:"agent"`
 	Clock             Clock       `json:"clock"`
 	Weather           Weather     `json:"weather"`
+	Phase             string      `json:"phase,omitempty"`
+	Tide              string      `json:"tide,omitempty"`
 	Objects           []Object    `json:"objects,omitempty"`
 	Structures        []Structure `json:"structures,omitempty"`
 	Removed           []int       `json:"removed,omitempty"`
@@ -273,6 +288,7 @@ type WorldDelta struct {
 	Palms             []Point     `json:"palms,omitempty"`
 	RemovedStructures []int       `json:"removed_structures,omitempty"`
 	Dug               []Point     `json:"dug,omitempty"`
+	WaterHoles        []Point     `json:"water_holes,omitempty"`
 }
 
 // Result is the outcome of one tool call.
@@ -389,7 +405,15 @@ func (c *changes) touchDug(p Point) {
 }
 
 func (c *changes) delta(w *World) WorldDelta {
-	d := WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather(), Fires: w.fires()}
+	d := WorldDelta{
+		Agent:      w.Agent,
+		Clock:      w.Clock,
+		Weather:    w.Weather(),
+		Phase:      w.Clock.DayPhase(),
+		Tide:       w.Tide(),
+		Fires:      w.fires(),
+		WaterHoles: w.waterHolePoints(),
+	}
 	for _, id := range w.sortedObjectIDs() {
 		if o, ok := c.objects[id]; ok {
 			d.Objects = append(d.Objects, *o)
@@ -476,7 +500,7 @@ func RejectCall(w *World) Result {
 	w.ErrorsInRow++
 	w.syncHand()
 	w.refreshTemperature()
-	return Result{Error: ErrBadArgs, Facts: []Fact{}, FX: []Effect{}, World: WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather(), Fires: w.fires()}}
+	return Result{Error: ErrBadArgs, Facts: []Fact{}, FX: []Effect{}, World: WorldDelta{Agent: w.Agent, Clock: w.Clock, Weather: w.Weather(), Phase: w.Clock.DayPhase(), Tide: w.Tide(), Fires: w.fires(), WaterHoles: w.waterHolePoints()}}
 }
 
 func dispatchTool(w *World, call Call, cs *changes) Result {
@@ -499,6 +523,8 @@ func dispatchTool(w *World, call Call, cs *changes) Result {
 		return stack(w, call, cs)
 	case ToolDig:
 		return dig(w, call, cs)
+	case ToolForage:
+		return forage(w, call, cs)
 	case ToolLightFire:
 		return lightFire(w, call.Args.TargetID, cs)
 	case ToolExtinguish:
@@ -650,10 +676,11 @@ func (w *World) freeTileNear(p Point, typ string) (Point, bool) {
 func look(w *World, call Call) Result {
 	radius := w.sight()
 	if call.Args.Radius != nil {
-		radius = *call.Args.Radius
-		if radius < LookMinRadius || radius > LookMaxRadius {
+		req := *call.Args.Radius
+		if req < LookMinRadius || req > LookMaxRadius {
 			return fail(ErrBadArgs)
 		}
+		radius = min(req, w.maxLookRadius())
 	}
 	w.revealAround(radius)
 	facts := w.sightFacts(radius)
@@ -703,21 +730,50 @@ func (w *World) sightFacts(radius int) []Fact {
 	return facts
 }
 
+// walkAlong steps the agent tile-by-tile along path so transit hazards (sharks, burning tiles,
+// shallow water wetness, object discovery, crab scatter) take effect at each tile.
+func (w *World) walkAlong(path []Point, to Point, skipCrabTile *Point) ([]Point, int, bool) {
+	walked := make([]Point, 0, len(path))
+	elapsed := 0
+	for _, p := range path {
+		dt := w.stepMoveMinutes(p.X, p.Y)
+		if dt <= 0 {
+			w.react(ReactionInterrupted)
+			return walked, elapsed, true
+		}
+		w.Agent.X, w.Agent.Y = p.X, p.Y
+		walked = append(walked, p)
+		elapsed += dt
+		w.advance(dt, false)
+		w.revealAround(w.sight())
+		if skipCrabTile == nil || *skipCrabTile != p {
+			w.scatterCrabsAt(p)
+		}
+		if w.Agent.Dead {
+			return walked, elapsed, true
+		}
+		if p != to && w.burning(p.X, p.Y) {
+			w.react(ReactionInterrupted)
+			return walked, elapsed, true
+		}
+	}
+	return walked, elapsed, false
+}
+
 func walkTo(w *World, call Call) Result {
 	to, ok := call.Args.point()
 	if !ok || !w.InBounds(to.X, to.Y) {
 		return fail(ErrBadArgs)
 	}
 	from := w.agentPoint()
-	path, minutes, ok := w.Path(from, to)
+	path, _, ok := w.Path(from, to)
 	if !ok {
 		return fail(ErrUnreachable)
 	}
-	w.Agent.X, w.Agent.Y = to.X, to.Y
-	w.advance(minutes, false)
-	w.revealAround(w.sight())
-	facts := []Fact{at(Fact{Kind: FactWalked, N: len(path)}, to)}
-	fx := []Effect{{Kind: FXWalk, From: &from, To: &to, Path: path}}
+	walked, minutes, _ := w.walkAlong(path, to, nil)
+	endP := w.agentPoint()
+	facts := []Fact{at(Fact{Kind: FactWalked, N: len(walked)}, endP)}
+	fx := []Effect{{Kind: FXWalk, From: &from, To: &endP, Path: walked}}
 	return okResult(minutes, facts, fx)
 }
 
@@ -793,8 +849,8 @@ func carryTo(w *World, call Call, cs *changes) Result {
 		return fail(ErrUnknownObject)
 	}
 	from := w.agentPoint()
-	var path []Point
-	minutes := DropMinutes
+	var walked []Point
+	minutes := 0
 	if !o.Carried {
 		if w.hasOnTop(o.ID) {
 			return fail(ErrStacked)
@@ -806,36 +862,58 @@ func carryTo(w *World, call Call, cs *changes) Result {
 			return fail(ErrHandFull)
 		}
 		atObject := Point{X: o.X, Y: o.Y}
-		first, firstMinutes, ok := w.Path(from, atObject)
+		first, _, ok := w.Path(from, atObject)
 		if !ok {
 			return fail(ErrUnreachable)
 		}
-		second, secondMinutes, ok := w.Path(atObject, to)
+		second, _, ok := w.Path(atObject, to)
 		if !ok {
 			return fail(ErrUnreachable)
 		}
-		path = append(append([]Point{}, first...), second...)
-		minutes = firstMinutes + PickUpMinutes + secondMinutes + DropMinutes
+		part1, mins1, stopped := w.walkAlong(first, atObject, &atObject)
+		walked = append(walked, part1...)
+		minutes += mins1
+		if stopped || w.Agent.Dead {
+			endP := w.agentPoint()
+			return okResult(minutes, []Fact{at(Fact{Kind: FactWalked, N: len(walked)}, endP)}, []Effect{{Kind: FXWalk, From: &from, To: &endP, Path: walked}})
+		}
+		o.Carried = true
+		o.Stack = 0
+		w.known[o.ID] = true
+		cs.touch(o)
+		w.advance(PickUpMinutes, false)
+		minutes += PickUpMinutes
+		if w.Agent.Dead {
+			endP := w.agentPoint()
+			return okResult(minutes, []Fact{at(Fact{Kind: FactWalked, N: len(walked)}, endP)}, []Effect{{Kind: FXWalk, Object: o.ID, Type: o.Type, From: &from, To: &endP, Path: walked}})
+		}
+		part2, mins2, _ := w.walkAlong(second, to, nil)
+		walked = append(walked, part2...)
+		minutes += mins2
 	} else {
-		second, secondMinutes, ok := w.Path(from, to)
+		second, _, ok := w.Path(from, to)
 		if !ok {
 			return fail(ErrUnreachable)
 		}
-		path = second
-		minutes = secondMinutes + DropMinutes
+		part2, mins2, _ := w.walkAlong(second, to, nil)
+		walked = append(walked, part2...)
+		minutes += mins2
 	}
-	w.Agent.X, w.Agent.Y = to.X, to.Y
+	endP := w.agentPoint()
 	o.Carried = false
 	o.Stack = 0
-	o.X, o.Y = to.X, to.Y
+	o.X, o.Y = endP.X, endP.Y
 	w.known[o.ID] = true
 	cs.touch(o)
-	w.advance(minutes, false)
+	if !w.Agent.Dead {
+		w.advance(DropMinutes, false)
+		minutes += DropMinutes
+	}
 	w.revealAround(w.sight())
-	facts := []Fact{at(Fact{Kind: FactCarried, Object: o.ID, Type: o.Type, N: minutes}, to)}
+	facts := []Fact{at(Fact{Kind: FactCarried, Object: o.ID, Type: o.Type, N: minutes}, endP)}
 	fx := []Effect{
-		{Kind: FXWalk, Object: o.ID, Type: o.Type, From: &from, To: &to, Path: path},
-		{Kind: FXDrop, Object: o.ID, Type: o.Type, To: &to},
+		{Kind: FXWalk, Object: o.ID, Type: o.Type, From: &from, To: &endP, Path: walked},
+		{Kind: FXDrop, Object: o.ID, Type: o.Type, To: &endP},
 	}
 	return okResult(minutes, facts, fx)
 }
@@ -846,6 +924,14 @@ func use(w *World, call Call, cs *changes) Result {
 		return fail(ErrBadArgs)
 	}
 	if id == LighterID {
+		if tid, ok := call.Args.target(); ok {
+			if t, found := w.ObjectByID(tid); found && t.Type == TypeTorch {
+				if !t.Carried && !w.inReach(t.X, t.Y) {
+					return fail(ErrTooFar)
+				}
+				return relightTorch(w, t, cs)
+			}
+		}
 		return lightFire(w, call.Args.TargetID, cs)
 	}
 	o, ok := w.ObjectByID(id)
@@ -865,8 +951,107 @@ func use(w *World, call Call, cs *changes) Result {
 		return applyPoultice(w, o, cs)
 	case o.Type == TypeBandage:
 		return applyBandage(w, o, cs)
+	case o.Type == TypeTorch:
+		return useTorch(w, o, call.Args.TargetID, cs)
+	case o.Type == TypeShell:
+		if tid, ok := call.Args.target(); ok {
+			t, found := w.ObjectByID(tid)
+			if !found {
+				return fail(ErrUnknownTarget)
+			}
+			if !t.Carried && !w.inReach(t.X, t.Y) {
+				return fail(ErrTooFar)
+			}
+			if t.Type == TypeCoconut {
+				return openCoconut(w, t, cs)
+			}
+			return fail(ErrNoRecipe)
+		}
+		return fillShellWater(w, o, cs)
+	case o.Type == TypeCloth:
+		if call.Args.TargetID != nil {
+			return fail(ErrNoRecipe)
+		}
+		if !w.hasStatus(StatusWet) {
+			return fail(ErrNoTarget)
+		}
+		return dryWithCloth(w, o)
+	case o.Type == TypeRope:
+		tid, ok := call.Args.target()
+		if !ok {
+			return fail(ErrNoTarget)
+		}
+		s, found := w.StructureByID(tid)
+		if !found {
+			return fail(ErrUnknownTarget)
+		}
+		if !w.inReach(s.X, s.Y) {
+			return fail(ErrTooFar)
+		}
+		if s.Kind != StructureShelter || s.Reinforced {
+			return fail(ErrNoRecipe)
+		}
+		return reinforceShelter(w, o, s, cs)
+	case o.Type == TypeHammer:
+		if tid, ok := call.Args.target(); ok {
+			if s, found := w.StructureByID(tid); found {
+				if !w.inReach(s.X, s.Y) {
+					return fail(ErrTooFar)
+				}
+				if (s.Kind == StructureShelter || s.Kind == StructureHut) && s.Durability < 100 {
+					return repairStructure(w, nil, s, cs)
+				}
+				return fail(ErrNoRecipe)
+			}
+			t, found := w.ObjectByID(tid)
+			if !found {
+				return fail(ErrUnknownTarget)
+			}
+			if !t.Carried && !w.inReach(t.X, t.Y) {
+				return fail(ErrTooFar)
+			}
+			if t.Type == TypeCoconut {
+				return openCoconut(w, t, cs)
+			}
+			return fail(ErrNoRecipe)
+		}
+		return breakRockWithHammer(w, o, cs)
 	case o.Type == TypeAxe:
+		if tid, ok := call.Args.target(); ok {
+			if t, found := w.ObjectByID(tid); found {
+				if !t.Carried && !w.inReach(t.X, t.Y) {
+					return fail(ErrTooFar)
+				}
+				if t.Type == TypeDriftwood || t.Type == TypePlank {
+					return chopWoodIntoSticks(w, o, t, cs)
+				}
+				if t.Type == TypeCrab && !t.Stunned {
+					return stunCrabWithTool(w, o, t, cs)
+				}
+				if t.Type == TypeCoconut {
+					return openCoconut(w, t, cs)
+				}
+			}
+		}
 		return fellPalm(w, o, call.Args.TargetID, cs)
+	case o.Type == TypeMushroom || o.Type == TypeRoot || o.Type == TypeBerries:
+		if tid, ok := call.Args.target(); ok {
+			s, found := w.StructureByID(tid)
+			if !found {
+				return fail(ErrUnknownTarget)
+			}
+			if !w.inReach(s.X, s.Y) {
+				return fail(ErrTooFar)
+			}
+			if s.Kind != StructureCampfire || !s.Burning {
+				return fail(ErrNoFire)
+			}
+			return roastFood(w, o, s, cs)
+		}
+		if !w.burningCampfireInReach() {
+			return fail(ErrNoFire)
+		}
+		return roastFood(w, o, nil, cs)
 	case o.Type == TypeStone:
 		tid, ok := call.Args.target()
 		if !ok {
@@ -876,15 +1061,30 @@ func use(w *World, call Call, cs *changes) Result {
 		if !ok {
 			return fail(ErrUnknownTarget)
 		}
-		if t.Type != TypeCoconut {
-			return fail(ErrNoRecipe)
-		}
 		if !t.Carried && !w.inReach(t.X, t.Y) {
 			return fail(ErrTooFar)
 		}
-		return openCoconut(w, t, cs)
-	case isWood(o.Type) || o.Type == TypePalmFrond:
+		if t.Type == TypeCoconut {
+			return openCoconut(w, t, cs)
+		}
+		if t.Type == TypeCrab && !t.Stunned {
+			return stunCrabWithTool(w, o, t, cs)
+		}
+		return fail(ErrNoRecipe)
+	case isWood(o.Type) || o.Type == TypePalmFrond || o.Type == TypePlank:
 		if tid, ok := call.Args.target(); ok {
+			if s, found := w.StructureByID(tid); found {
+				if !w.inReach(s.X, s.Y) {
+					return fail(ErrTooFar)
+				}
+				if s.Kind == StructureCampfire {
+					return refuelCampfire(w, o, s, cs)
+				}
+				if (s.Kind == StructureShelter || s.Kind == StructureHut) && s.Durability < 100 {
+					return repairStructure(w, o, s, cs)
+				}
+				return fail(ErrNoRecipe)
+			}
 			t, ok := w.ObjectByID(tid)
 			if !ok {
 				return fail(ErrUnknownTarget)
@@ -892,14 +1092,205 @@ func use(w *World, call Call, cs *changes) Result {
 			if !t.Carried && !w.inReach(t.X, t.Y) {
 				return fail(ErrTooFar)
 			}
-			if isWood(o.Type) == isWood(t.Type) {
+			if o.Type == TypeStick && t.Type == TypeCrab && !t.Stunned {
+				return stunCrabWithTool(w, o, t, cs)
+			}
+			if o.Type == TypePlank || isWood(o.Type) == isWood(t.Type) {
 				return fail(ErrNoRecipe)
 			}
+		}
+		if o.Type == TypePlank {
+			return fail(ErrNoTarget)
 		}
 		return buildShelter(w, cs)
 	default:
 		return fail(ErrNoRecipe)
 	}
+}
+
+func relightTorch(w *World, torch *Object, cs *changes) Result {
+	torch.Lit = true
+	torch.Fuel = TorchBurnMinutes
+	cs.touch(torch)
+	w.advance(LightFireMinutes, false)
+	p := Point{X: torch.X, Y: torch.Y}
+	if torch.Carried {
+		p = w.agentPoint()
+	}
+	facts := []Fact{at(Fact{Kind: FactFireLit, Object: torch.ID, Type: TypeTorch, N: torch.Fuel}, p)}
+	return okResult(LightFireMinutes, facts, []Effect{{Kind: FXFire, Object: torch.ID, Type: TypeTorch, To: &p}})
+}
+
+func useTorch(w *World, torch *Object, target *int, cs *changes) Result {
+	if target != nil {
+		s, found := w.StructureByID(*target)
+		if !found {
+			return fail(ErrUnknownTarget)
+		}
+		if !w.inReach(s.X, s.Y) {
+			return fail(ErrTooFar)
+		}
+		if s.Kind == StructureCampfire && s.Burning && !torch.Lit {
+			return relightTorch(w, torch, cs)
+		}
+		if torch.Lit && (s.Kind == StructureWoodPile || (s.Kind == StructureCampfire && s.Fuel > 0)) {
+			return lightFire(w, target, cs)
+		}
+		return fail(ErrNoRecipe)
+	}
+	if !torch.Lit && w.burningCampfireInReach() {
+		return relightTorch(w, torch, cs)
+	}
+	return fail(ErrNoTarget)
+}
+
+func fillShellWater(w *World, shell *Object, cs *changes) Result {
+	switch {
+	case w.springInReach():
+	case w.rainCatcherInReach() != nil:
+		s := w.rainCatcherInReach()
+		s.Water = 0
+		cs.touchStructure(s)
+	case w.waterHoleInReach() != nil:
+		p := w.waterHoleInReach()
+		w.holeWater[w.idx(p.X, p.Y)] = 0
+	default:
+		return fail(ErrNoWater)
+	}
+	shell.Water = ShellWaterThirst
+	cs.touch(shell)
+	w.advance(UseMinutes, false)
+	facts := []Fact{{Kind: FactWaterFilled, Object: shell.ID, Type: TypeShell, N: ShellWaterThirst}}
+	return okResult(UseMinutes, facts, []Effect{{Kind: FXUse, Object: shell.ID, Type: TypeShell}})
+}
+
+func dryWithCloth(w *World, cloth *Object) Result {
+	w.endStatus(StatusWet)
+	w.react(ReactionDried)
+	w.advance(UseMinutes, false)
+	facts := []Fact{{Kind: FactHealed, Object: cloth.ID, Type: TypeCloth}}
+	return okResult(UseMinutes, facts, []Effect{{Kind: FXUse, Object: cloth.ID, Type: TypeCloth}})
+}
+
+func reinforceShelter(w *World, rope *Object, s *Structure, cs *changes) Result {
+	w.removeObject(rope)
+	cs.remove(rope)
+	s.Reinforced = true
+	s.Durability = 100
+	cs.touchStructure(s)
+	w.advance(UseMinutes, false)
+	p := Point{X: s.X, Y: s.Y}
+	facts := []Fact{at(Fact{Kind: FactReinforced, Object: s.ID, Type: s.Kind}, p)}
+	return okResult(UseMinutes, facts, []Effect{{Kind: FXUse, Object: s.ID, Type: s.Kind, To: &p}})
+}
+
+func repairStructure(w *World, material *Object, s *Structure, cs *changes) Result {
+	if material != nil {
+		w.removeObject(material)
+		cs.remove(material)
+	}
+	s.Durability = 100
+	cs.touchStructure(s)
+	w.advance(UseMinutes, false)
+	p := Point{X: s.X, Y: s.Y}
+	facts := []Fact{at(Fact{Kind: FactRepaired, Object: s.ID, Type: s.Kind}, p)}
+	return okResult(UseMinutes, facts, []Effect{{Kind: FXUse, Object: s.ID, Type: s.Kind, To: &p}})
+}
+
+func breakRockWithHammer(w *World, hammer *Object, cs *changes) Result {
+	rockNear := false
+	ax, ay := w.Agent.X, w.Agent.Y
+	for dy := -1; dy <= 1 && !rockNear; dy++ {
+		for dx := -1; dx <= 1; dx++ {
+			t := w.At(ax+dx, ay+dy)
+			if t == Rock || t == Mountain {
+				rockNear = true
+				break
+			}
+		}
+	}
+	if !rockNear {
+		return fail(ErrNoTarget)
+	}
+	p := w.agentPoint()
+	stone := w.addObject(TypeStone, p.X, p.Y)
+	w.known[stone.ID] = true
+	cs.touch(stone)
+	w.advance(10, false)
+	w.Agent.Vitals.Energy = clampVital(w.Agent.Vitals.Energy - 5)
+	facts := []Fact{at(Fact{Kind: FactFound, Object: stone.ID, Type: TypeStone}, p)}
+	return okResult(10, facts, []Effect{{Kind: FXUse, Object: hammer.ID, Type: TypeHammer, To: &p}})
+}
+
+func chopWoodIntoSticks(w *World, axe, target *Object, cs *changes) Result {
+	p := w.agentPoint()
+	if !target.Carried {
+		p = Point{X: target.X, Y: target.Y}
+	}
+	w.removeObject(target)
+	cs.remove(target)
+	facts := make([]Fact, 0, 2)
+	for i := 0; i < 2; i++ {
+		s := w.addObject(TypeStick, p.X, p.Y)
+		w.known[s.ID] = true
+		cs.touch(s)
+		facts = append(facts, at(Fact{Kind: FactFound, Object: s.ID, Type: TypeStick}, p))
+	}
+	w.advance(UseMinutes, false)
+	return okResult(UseMinutes, facts, []Effect{{Kind: FXUse, Object: axe.ID, Type: TypeAxe, To: &p}})
+}
+
+func stunCrabWithTool(w *World, tool, crab *Object, cs *changes) Result {
+	crab.Stunned = true
+	crab.StunLeft = CrabStunMinutes
+	cs.touch(crab)
+	w.advance(UseMinutes, false)
+	p := Point{X: crab.X, Y: crab.Y}
+	facts := []Fact{at(Fact{Kind: FactCrabStunned, Object: crab.ID, Type: crab.Type}, p)}
+	return okResult(UseMinutes, facts, []Effect{{Kind: FXUse, Object: tool.ID, Type: tool.Type, To: &p}})
+}
+
+func roastFood(w *World, food *Object, fire *Structure, cs *changes) Result {
+	food.Cooked = true
+	food.Poison = false
+	food.Spoiled = false
+	food.Freshness = 100
+	food.spoilAcc = 0
+	cs.touch(food)
+	w.advance(CookMinutes, false)
+	p := w.agentPoint()
+	if fire != nil {
+		p = Point{X: fire.X, Y: fire.Y}
+	}
+	facts := []Fact{at(Fact{Kind: FactRoasted, Object: food.ID, Type: food.Type}, p)}
+	return okResult(CookMinutes, facts, []Effect{{Kind: FXUse, Object: food.ID, Type: food.Type, To: &p}})
+}
+
+func refuelCampfire(w *World, fuel *Object, fire *Structure, cs *changes) Result {
+	add := 0
+	switch fuel.Type {
+	case TypeStick:
+		add = 120
+	case TypeDriftwood:
+		add = 180
+	case TypePlank:
+		add = 240
+	case TypePalmFrond:
+		add = 45
+	default:
+		return fail(ErrNoRecipe)
+	}
+	w.removeObject(fuel)
+	cs.remove(fuel)
+	fire.Fuel += add
+	if fire.Fuel > CampfireMaxFuel {
+		fire.Fuel = CampfireMaxFuel
+	}
+	cs.touchStructure(fire)
+	w.advance(UseMinutes, false)
+	p := Point{X: fire.X, Y: fire.Y}
+	facts := []Fact{at(Fact{Kind: FactFueled, Object: fire.ID, Type: fire.Kind, N: fire.Fuel}, p)}
+	return okResult(UseMinutes, facts, []Effect{{Kind: FXUse, Object: fire.ID, Type: fire.Kind, To: &p}})
 }
 
 // applyBandage wraps a wound with a bandage: it restores some health. The bandage is used up.
@@ -939,13 +1330,22 @@ func fellPalm(w *World, axe *Object, target *int, cs *changes) Result {
 		return fail(ErrNoTarget)
 	}
 	w.Palms = append(w.Palms[:felled], w.Palms[felled+1:]...)
+	if w.palmStock != nil {
+		delete(w.palmStock, w.idx(p.X, p.Y))
+	}
 	w.env.touchPalms()
-	facts := make([]Fact, 0, PalmFrondsFromFall+1)
+	facts := make([]Fact, 0, PalmFrondsFromFall+3)
 	for i := 0; i < PalmFrondsFromFall; i++ {
 		o := w.addObject(TypePalmFrond, p.X, p.Y)
 		w.known[o.ID] = true
 		cs.touch(o)
 		facts = append(facts, at(Fact{Kind: FactFound, Object: o.ID, Type: TypePalmFrond}, p))
+	}
+	for i := 0; i < 2; i++ {
+		s := w.addObject(TypeStick, p.X, p.Y)
+		w.known[s.ID] = true
+		cs.touch(s)
+		facts = append(facts, at(Fact{Kind: FactFound, Object: s.ID, Type: TypeStick}, p))
 	}
 	c := w.addObject(TypeCoconut, p.X, p.Y)
 	w.known[c.ID] = true
@@ -956,14 +1356,16 @@ func fellPalm(w *World, axe *Object, target *int, cs *changes) Result {
 	return okResult(UseMinutes, facts, fx)
 }
 
-// stoneInReach reports whether a stone can be used as a tool right now: the given object, a stone
-// in the hand, a stone within reach, or a rock tile next to the agent.
+// stoneInReach reports whether a stone, hammer, axe, shell or rock tile can be used to crack a coconut.
 func (w *World) stoneInReach(target *int) bool {
+	isCracker := func(typ string) bool {
+		return typ == TypeStone || typ == TypeHammer || typ == TypeAxe || typ == TypeShell
+	}
 	if target != nil {
 		t, ok := w.ObjectByID(*target)
-		return ok && t.Type == TypeStone && (t.Carried || w.inReach(t.X, t.Y))
+		return ok && isCracker(t.Type) && (t.Carried || w.inReach(t.X, t.Y))
 	}
-	if len(w.materials(func(typ string) bool { return typ == TypeStone })) > 0 {
+	if len(w.materials(isCracker)) > 0 {
 		return true
 	}
 	ax, ay := w.Agent.X, w.Agent.Y
@@ -1028,7 +1430,17 @@ func throwObject(w *World, call Call, cs *changes) Result {
 	}
 	from := w.agentPoint()
 	dx, dy := to.X-from.X, to.Y-from.Y
-	if dx*dx+dy*dy > ThrowRange*ThrowRange {
+	maxRange := ThrowRange
+	if w.Weather().Wind >= 3 {
+		maxRange -= 2
+	}
+	if w.hasStatus(StatusExhausted) {
+		maxRange -= 2
+	}
+	if maxRange < 2 {
+		maxRange = 2
+	}
+	if dx*dx+dy*dy > maxRange*maxRange {
 		return fail(ErrTooFar)
 	}
 	facts := []Fact{}
@@ -1041,20 +1453,32 @@ func throwObject(w *World, call Call, cs *changes) Result {
 		w.advance(ThrowMinutes, false)
 		return okResult(ThrowMinutes, facts, fx)
 	}
+	hitCrab := false
 	for _, c := range w.objectsAt(to.X, to.Y) {
 		if c.Type == TypeCrab && !c.Stunned {
 			c.Stunned = true
+			c.StunLeft = CrabStunMinutes
 			cs.touch(c)
 			facts = append(facts, at(Fact{Kind: FactCrabStunned, Object: c.ID, Type: c.Type}, to))
+			hitCrab = true
 			break
 		}
 	}
+	if !hitCrab {
+		for _, n := range neighbours(to) {
+			w.scatterCrabsAt(n)
+		}
+	}
 	if w.hasPalm(to.X, to.Y) {
-		if spot, ok := w.freeTileNear(to, TypeCoconut); ok {
-			c := w.addObject(TypeCoconut, spot.X, spot.Y)
-			w.known[c.ID] = true
-			cs.touch(c)
-			facts = append(facts, at(Fact{Kind: FactCoconutFell, Object: c.ID, Type: TypeCoconut}, spot))
+		if w.takePalmCoconut(to) {
+			if spot, ok := w.freeTileNear(to, TypeCoconut); ok {
+				c := w.addObject(TypeCoconut, spot.X, spot.Y)
+				w.known[c.ID] = true
+				cs.touch(c)
+				facts = append(facts, at(Fact{Kind: FactCoconutFell, Object: c.ID, Type: TypeCoconut}, spot))
+			}
+		} else {
+			w.react(ReactionPalmEmpty)
 		}
 	}
 	o.Carried = false
@@ -1177,6 +1601,108 @@ func digOutcome(seed uint64, x, y int) string {
 	}
 }
 
+func forage(w *World, call Call, cs *changes) Result {
+	p := w.agentPoint()
+	if call.Args.X != nil || call.Args.Y != nil {
+		pt, ok := call.Args.point()
+		if !ok || !w.InBounds(pt.X, pt.Y) {
+			return fail(ErrBadArgs)
+		}
+		if !w.inReach(pt.X, pt.Y) {
+			return fail(ErrTooFar)
+		}
+		p = pt
+	}
+	t := w.At(p.X, p.Y)
+	switch t {
+	case Sand, Grass, Jungle, Rock, Mountain, ShallowWater:
+	default:
+		return fail(ErrBadTerrain)
+	}
+	if w.foraged == nil {
+		w.foraged = make(map[int]int)
+	}
+	idx := w.idx(p.X, p.Y)
+	now := w.Clock.absolute()
+	if last, ok := w.foraged[idx]; ok && now-last < ForageCooldownMinutes {
+		return fail(ErrAlreadyForaged)
+	}
+	w.foraged[idx] = now
+	roll := lattice(w.DerivedSeed^forageSeed, idx, w.Clock.Day*2+w.Clock.Hour()/12)
+	var foundType string
+	tide := w.Tide()
+	phase := w.Clock.DayPhase()
+	switch t {
+	case ShallowWater:
+		bonus := 0.0
+		if tide == TideLow || phase == PhaseDawn || phase == PhaseDusk {
+			bonus += 0.15
+		}
+		if w.holdsTool(TypeStick) || w.holdsTool(TypeRope) || w.holdsTool(TypeAxe) {
+			bonus += 0.15
+		}
+		switch {
+		case roll < 0.25+bonus*0.5:
+			foundType = TypeFish
+		case roll < 0.48+bonus:
+			foundType = TypeCrab
+		case roll < 0.70+bonus:
+			foundType = TypeShell
+		}
+	case Jungle:
+		switch {
+		case roll < 0.22:
+			foundType = TypeVine
+		case roll < 0.44:
+			foundType = TypeBerries
+		case roll < 0.64:
+			foundType = TypeMushroom
+		case roll < 0.82:
+			foundType = TypeStick
+		case roll < 0.94:
+			foundType = TypePalmFrond
+		}
+	case Grass:
+		switch {
+		case roll < 0.28:
+			foundType = TypeBerries
+		case roll < 0.56:
+			foundType = TypeStick
+		case roll < 0.76:
+			foundType = TypeRoot
+		}
+	case Sand:
+		stormOrLow := tide == TideLow || w.Weather().Kind == WeatherStorm
+		switch {
+		case roll < 0.30:
+			foundType = TypeShell
+		case roll < 0.52 || (stormOrLow && roll < 0.68):
+			foundType = TypeDriftwood
+		case roll < 0.72:
+			foundType = TypeStone
+		}
+	case Rock, Mountain:
+		if roll < 0.75 {
+			foundType = TypeStone
+		}
+	}
+	facts := []Fact{at(Fact{Kind: FactForaged, Type: t.String()}, p)}
+	if foundType != "" {
+		o := w.addObject(foundType, p.X, p.Y)
+		w.known[o.ID] = true
+		cs.touch(o)
+		facts = append(facts, at(Fact{Kind: FactFound, Object: o.ID, Type: foundType}, p))
+	} else {
+		facts = append(facts, Fact{Kind: FactNothing})
+	}
+	if t == Mountain {
+		w.revealAround(w.sight() + 4)
+	}
+	w.advance(ForageMinutes, false)
+	w.Agent.Vitals.Energy = clampVital(w.Agent.Vitals.Energy - ForageEnergyCost)
+	return okResult(ForageMinutes, facts, []Effect{{Kind: FXForage, To: &p}})
+}
+
 func lightFire(w *World, target *int, cs *changes) Result {
 	if target == nil {
 		return fail(ErrBadArgs)
@@ -1196,14 +1722,29 @@ func lightFire(w *World, target *int, cs *changes) Result {
 	default:
 		return fail(ErrNotWoodPile)
 	}
+	minutes := LightFireMinutes
+	energyCost := 0.0
+	if !w.sheltered() {
+		switch w.Weather().Kind {
+		case WeatherRain:
+			minutes = 2 * LightFireMinutes
+			energyCost = 3
+		case WeatherStorm:
+			minutes = 3 * LightFireMinutes
+			energyCost = 3
+		}
+	}
 	s.Burning = true
 	cs.touchStructure(s)
 	w.burnHutsNear(s.X, s.Y)
-	w.advance(LightFireMinutes, false)
+	w.advance(minutes, false)
+	if energyCost > 0 {
+		w.Agent.Vitals.Energy = clampVital(w.Agent.Vitals.Energy - energyCost)
+	}
 	p := Point{X: s.X, Y: s.Y}
 	facts := []Fact{at(Fact{Kind: FactFireLit, Object: s.ID, Type: StructureCampfire, N: s.Fuel}, p)}
 	fx := []Effect{{Kind: FXFire, Object: s.ID, Type: StructureCampfire, To: &p}}
-	return okResult(LightFireMinutes, facts, fx)
+	return okResult(minutes, facts, fx)
 }
 
 func eat(w *World, call Call, cs *changes) Result {
@@ -1232,31 +1773,48 @@ func eat(w *World, call Call, cs *changes) Result {
 	if o.Type == TypeCrab && !o.Stunned && !o.Carried {
 		return fail(ErrCrabAlive)
 	}
+	hunger := spec.Hunger
+	if o.Cooked {
+		hunger += 8
+	}
+	if o.Spoiled {
+		hunger /= 2
+	}
 	v := &w.Agent.Vitals
-	v.Hunger = clampVital(v.Hunger + spec.Hunger)
+	v.Hunger = clampVital(v.Hunger + hunger)
 	v.Thirst = clampVital(v.Thirst + spec.Thirst)
 	w.removeObject(o)
 	cs.remove(o)
 	w.digest(o)
 	w.advance(EatMinutes, false)
-	facts := []Fact{{Kind: FactAte, Object: o.ID, Type: o.Type, N: int(spec.Hunger)}}
+	facts := []Fact{{Kind: FactAte, Object: o.ID, Type: o.Type, N: int(hunger)}}
 	fx := []Effect{{Kind: FXEat, Object: o.ID, Type: o.Type}}
 	return okResult(EatMinutes, facts, fx)
 }
 
 func drink(w *World, call Call, cs *changes) Result {
 	v := &w.Agent.Vitals
-	// A bottle of rum from the wreck: the buzz and the long sleep that come with it.
+	// A bottle of rum from the wreck or a shell filled with fresh water.
 	if id, ok := call.Args.object(); ok {
 		o, found := w.ObjectByID(id)
 		if !found {
 			return fail(ErrUnknownObject)
 		}
-		if o.Type != TypeRum {
-			return fail(ErrNotDrinkable)
-		}
 		if !o.Carried && !w.inReach(o.X, o.Y) {
 			return fail(ErrTooFar)
+		}
+		if o.Type == TypeShell && o.Water > 0 {
+			thirst := o.Water
+			o.Water = 0
+			cs.touch(o)
+			v.Thirst = clampVital(v.Thirst + float64(thirst))
+			w.advance(DrinkMinutes, false)
+			facts := []Fact{{Kind: FactDrank, Object: o.ID, Type: TypeShell, N: thirst}}
+			fx := []Effect{{Kind: FXDrink, Object: o.ID, Type: TypeShell}}
+			return okResult(DrinkMinutes, facts, fx)
+		}
+		if o.Type != TypeRum {
+			return fail(ErrNotDrinkable)
 		}
 		w.removeObject(o)
 		cs.remove(o)
@@ -1284,6 +1842,29 @@ func drink(w *World, call Call, cs *changes) Result {
 		facts := []Fact{{Kind: FactDrank, Object: s.ID, Type: StructureRainCatcher, N: RainCatcherThirst}}
 		return okResult(DrinkMinutes, facts, []Effect{{Kind: FXDrink, Object: s.ID, Type: StructureRainCatcher}})
 	}
+	// A dug hole with collected rainwater.
+	if p := w.waterHoleInReach(); p != nil {
+		w.holeWater[w.idx(p.X, p.Y)] = 0
+		v.Thirst = clampVital(v.Thirst + DugWaterThirst)
+		w.advance(DrinkMinutes, false)
+		facts := []Fact{at(Fact{Kind: FactDrank, Type: "water_hole", N: DugWaterThirst}, *p)}
+		return okResult(DrinkMinutes, facts, []Effect{{Kind: FXDrink, Type: "water_hole", To: p}})
+	}
+	// A filled shell carried or within reach.
+	for _, o := range w.Objects {
+		if o.Removed || o.Type != TypeShell || o.Water <= 0 {
+			continue
+		}
+		if o.Carried || w.inReach(o.X, o.Y) {
+			thirst := o.Water
+			o.Water = 0
+			cs.touch(o)
+			v.Thirst = clampVital(v.Thirst + float64(thirst))
+			w.advance(DrinkMinutes, false)
+			facts := []Fact{{Kind: FactDrank, Object: o.ID, Type: TypeShell, N: thirst}}
+			return okResult(DrinkMinutes, facts, []Effect{{Kind: FXDrink, Object: o.ID, Type: TypeShell}})
+		}
+	}
 	var pick *Object
 	for _, o := range w.Objects {
 		if o.Removed || o.Type != TypeCoconutOpen {
@@ -1305,6 +1886,19 @@ func drink(w *World, call Call, cs *changes) Result {
 	facts := []Fact{{Kind: FactDrank, Object: pick.ID, Type: TypeCoconutOpen, N: thirst}}
 	fx := []Effect{{Kind: FXDrink, Object: pick.ID, Type: TypeCoconutOpen}}
 	return okResult(DrinkMinutes, facts, fx)
+}
+
+func (w *World) waterHoleInReach() *Point {
+	if len(w.holeWater) == 0 {
+		return nil
+	}
+	for _, p := range w.waterHolePoints() {
+		if w.inReach(p.X, p.Y) {
+			pt := p
+			return &pt
+		}
+	}
+	return nil
 }
 
 // rainCatcherInReach returns a rain catcher with water that stands on the agent's tile or next to it.

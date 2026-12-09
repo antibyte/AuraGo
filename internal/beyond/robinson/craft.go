@@ -197,11 +197,11 @@ func (w *World) carryLimit() int {
 	return MaxCarried
 }
 
-// torchInReach reports whether a torch is in the agent's hand or lies within reach; it lights the
-// night and warms like a small fire.
+// torchInReach reports whether a lit torch is in the agent's hand or lies within reach; it
+// lights the night and warms like a small fire.
 func (w *World) torchInReach() bool {
 	for _, o := range w.Objects {
-		if o.Removed || o.Type != TypeTorch {
+		if o.Removed || o.Type != TypeTorch || !o.Lit {
 			continue
 		}
 		if o.Carried || w.inReach(o.X, o.Y) {
@@ -211,13 +211,59 @@ func (w *World) torchInReach() bool {
 	return false
 }
 
-// sight is how far the agent notices objects without looking around; a torch within reach lets it
-// see further.
+// sight is how far the agent notices objects without looking around, accounting for daylight phase,
+// weather, light sources (torch or campfire) and elevation vantage points.
 func (w *World) sight() int {
-	if w.torchInReach() {
-		return sightRadius + TorchSight
+	s := sightRadius
+	phase := w.Clock.DayPhase()
+	wx := w.Weather().Kind
+	hasLight := w.torchInReach() || w.burningCampfireInReach()
+	switch phase {
+	case PhaseNight:
+		if !hasLight {
+			s -= 2
+		}
+	case PhaseDawn, PhaseDusk:
+		if !hasLight {
+			s -= 1
+		}
 	}
-	return sightRadius
+	switch wx {
+	case WeatherFog, WeatherStorm:
+		s -= 2
+	case WeatherRain:
+		s -= 1
+	}
+	if hasLight {
+		s += TorchSight
+	}
+	t := w.At(w.Agent.X, w.Agent.Y)
+	if (t == Mountain || t == Rock) && phase != PhaseNight && wx != WeatherFog && wx != WeatherStorm {
+		s += 2
+	}
+	if s < 2 {
+		s = 2
+	}
+	return s
+}
+
+// maxLookRadius returns the furthest the agent can intentionally peer with look under current
+// visibility conditions.
+func (w *World) maxLookRadius() int {
+	wx := w.Weather().Kind
+	phase := w.Clock.DayPhase()
+	hasLight := w.torchInReach() || w.burningCampfireInReach()
+	if wx == WeatherFog || (phase == PhaseNight && !hasLight) {
+		return sightRadius
+	}
+	if wx == WeatherStorm {
+		return sightRadius + 2
+	}
+	t := w.At(w.Agent.X, w.Agent.Y)
+	if t == Mountain && (wx == WeatherClear || wx == WeatherHeatwave) && phase != PhaseNight {
+		return LookMaxRadius + 2
+	}
+	return LookMaxRadius
 }
 
 // applyPoultice puts a poultice on the agent's wounds: it ends poison and sickness and restores

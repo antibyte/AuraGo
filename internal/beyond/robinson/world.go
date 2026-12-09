@@ -53,9 +53,11 @@ const (
 	hungerPerHour    = 4
 	thirstPerHour    = 6
 	energyPerHour    = 5
-	restPerHour      = 12
-	shelterRestBonus = 6
-	healthStarve     = 3
+	restPerHour           = 12
+	shelterRestBonus      = 6
+	reinforcedRestBonus   = 8
+	hutRestBonus          = 10
+	healthStarve          = 3
 	healthRecover    = 1
 	// advanceChunkMinutes is the step the world takes when time passes: short enough that the
 	// weather and the temperature are evaluated several times per hour.
@@ -125,9 +127,41 @@ type Clock struct {
 // Hour is the hour of the day.
 func (c Clock) Hour() int { return (c.Minutes / 60) % 24 }
 
+// Daylight phases of the island day.
+const (
+	PhaseDawn      = "dawn"      // 05:00 - 06:59
+	PhaseMorning   = "morning"   // 07:00 - 10:59
+	PhaseMidday    = "midday"    // 11:00 - 14:59
+	PhaseAfternoon = "afternoon" // 15:00 - 17:59
+	PhaseDusk      = "dusk"      // 18:00 - 19:59
+	PhaseNight     = "night"     // 20:00 - 04:59
+)
+
+// PhaseKinds lists the six daylight phases of the day.
+var PhaseKinds = []string{PhaseDawn, PhaseMorning, PhaseMidday, PhaseAfternoon, PhaseDusk, PhaseNight}
+
 // IsNight reports whether the clock is between 20:00 and 06:00.
 func (c Clock) IsNight() bool {
 	return c.Minutes >= NightStart || c.Minutes < NightEnd
+}
+
+// DayPhase returns the daylight phase for the current time of day.
+func (c Clock) DayPhase() string {
+	m := ((c.Minutes % (24 * 60)) + (24 * 60)) % (24 * 60)
+	switch {
+	case m >= 5*60 && m < 7*60:
+		return PhaseDawn
+	case m >= 7*60 && m < 11*60:
+		return PhaseMorning
+	case m >= 11*60 && m < 15*60:
+		return PhaseMidday
+	case m >= 15*60 && m < 18*60:
+		return PhaseAfternoon
+	case m >= 18*60 && m < 20*60:
+		return PhaseDusk
+	default:
+		return PhaseNight
+	}
 }
 
 // Advance returns the clock moved forward by the given minutes.
@@ -193,9 +227,12 @@ type World struct {
 	Steps       int
 	ErrorsInRow int
 
-	known  map[int]bool
-	dug    map[int]bool
-	nextID int
+	known     map[int]bool
+	dug       map[int]bool
+	palmStock map[int]int
+	holeWater map[int]int
+	foraged   map[int]int
+	nextID    int
 
 	// What the world noticed outside of a tool since the last step; Dispatch hands it to the agent.
 	pendingFacts []Fact
@@ -210,8 +247,11 @@ type World struct {
 	env *changes
 	// wreck is the tile the shipwreck lies on; it is empty when the island has no wreck.
 	wreck Point
-	// lastWeather and lastFelt are what the agent was last told about.
+	// sharksSeen records whether the agent has spotted the sharks or been bitten by them.
+	sharksSeen bool
+	// lastWeather, lastPhase and lastFelt are what the agent was last told about.
 	lastWeather string
+	lastPhase   string
 	lastFelt    int
 	// lastHarm names what took the last health off the agent; it is the cause of his death.
 	lastHarm string
@@ -240,6 +280,9 @@ func build(seed uint64) (*World, error) {
 		Tiles:       make([]Terrain, Width*Height),
 		known:       make(map[int]bool),
 		dug:         make(map[int]bool),
+		palmStock:   make(map[int]int),
+		holeWater:   make(map[int]int),
+		foraged:     make(map[int]int),
 		nextID:      1,
 		Clock:       Clock{Day: 1, Minutes: StartHour * 60},
 		lastFelt:    feltUnknown,
@@ -270,6 +313,7 @@ func build(seed uint64) (*World, error) {
 	w.derivePlaces()
 	w.revealAround(sightRadius)
 	w.lastWeather = w.Weather().Kind
+	w.lastPhase = w.Clock.DayPhase()
 	w.refreshTemperature()
 	w.lastFelt = w.Agent.Felt
 	return w, nil
@@ -574,11 +618,42 @@ func neighbours(p Point) []Point {
 	return []Point{{p.X + 1, p.Y}, {p.X - 1, p.Y}, {p.X, p.Y + 1}, {p.X, p.Y - 1}}
 }
 
+// stepMoveMinutes returns the actual minutes to step onto (x, y), accounting for tides,
+// rope-assisted climbing, storm winds and exhaustion. Returns 0 if impassable.
+func (w *World) stepMoveMinutes(x, y int) int {
+	t := w.At(x, y)
+	step := t.MoveMinutes()
+	if step == 0 {
+		return 0
+	}
+	switch t {
+	case ShallowWater:
+		switch w.Tide() {
+		case TideLow:
+			step = 4
+		case TideHigh:
+			step = 8
+		}
+	case Mountain, Rock:
+		if w.holdsTool(TypeRope) {
+			step = max(3, step-2)
+		}
+	}
+	if w.Weather().Kind == WeatherStorm {
+		step++
+	}
+	if w.hasStatus(StatusExhausted) {
+		step = (step*3 + 1) / 2
+	}
+	return step
+}
+
 // pathItem is one entry of the Dijkstra queue.
 type pathItem struct {
-	point Point
-	cost  int
-	prev  int
+	point   Point
+	cost    int
+	minutes int
+	prev    int
 }
 
 type pathQueue []pathItem
@@ -595,7 +670,8 @@ func (q *pathQueue) Pop() any {
 }
 
 // Path returns the tiles the agent walks through to reach the target, the minutes it takes and
-// whether the target is reachable at all. The path excludes the starting tile.
+// whether the target is reachable at all. The path excludes the starting tile. Burning tiles and
+// known shark water carry avoidance penalties unless they are the destination itself.
 func (w *World) Path(from, to Point) ([]Point, int, bool) {
 	if !w.InBounds(to.X, to.Y) || !w.At(to.X, to.Y).Passable() {
 		return nil, 0, false
@@ -604,6 +680,7 @@ func (w *World) Path(from, to Point) ([]Point, int, bool) {
 		return nil, 0, true
 	}
 	best := make([]int, Width*Height)
+	bestMin := make([]int, Width*Height)
 	prev := make([]int, Width*Height)
 	for i := range best {
 		best[i] = -1
@@ -611,7 +688,7 @@ func (w *World) Path(from, to Point) ([]Point, int, bool) {
 	}
 	start := w.idx(from.X, from.Y)
 	best[start] = 0
-	queue := &pathQueue{{point: from, cost: 0, prev: -1}}
+	queue := &pathQueue{{point: from, cost: 0, minutes: 0, prev: -1}}
 	heap.Init(queue)
 	target := w.idx(to.X, to.Y)
 	for queue.Len() > 0 {
@@ -627,17 +704,27 @@ func (w *World) Path(from, to Point) ([]Point, int, bool) {
 			if !w.InBounds(n.X, n.Y) {
 				continue
 			}
-			step := w.At(n.X, n.Y).MoveMinutes()
+			step := w.stepMoveMinutes(n.X, n.Y)
 			if step == 0 {
 				continue
 			}
-			cost := item.cost + step
+			penalty := 0
+			if n != to {
+				if w.burning(n.X, n.Y) {
+					penalty += 60
+				}
+				if w.sharksSeen && w.sharkWater(n.X, n.Y) {
+					penalty += 25
+				}
+			}
+			cost := item.cost + step + penalty
+			mins := item.minutes + step
 			ni := w.idx(n.X, n.Y)
 			if best[ni] >= 0 && best[ni] <= cost {
 				continue
 			}
-			best[ni], prev[ni] = cost, here
-			heap.Push(queue, pathItem{point: n, cost: cost, prev: here})
+			best[ni], bestMin[ni], prev[ni] = cost, mins, here
+			heap.Push(queue, pathItem{point: n, cost: cost, minutes: mins, prev: here})
 		}
 	}
 	if best[target] < 0 {
@@ -650,7 +737,7 @@ func (w *World) Path(from, to Point) ([]Point, int, bool) {
 	for i, j := 0, len(path)-1; i < j; i, j = i+1, j-1 {
 		path[i], path[j] = path[j], path[i]
 	}
-	return path, best[target], true
+	return path, bestMin[target], true
 }
 
 // derivePlaces computes the named places of the island from its terrain and objects.
@@ -817,16 +904,40 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 	v.Thirst = clampVital(v.Thirst - thirstPerHour*hours)
 	if resting {
 		gain := float64(restPerHour)
-		if w.sheltered() {
-			gain += shelterRestBonus
+		if kind, reinforced := w.shelterTier(); kind != "" {
+			if kind == StructureHut {
+				gain += hutRestBonus
+			} else if reinforced {
+				gain += reinforcedRestBonus
+			} else {
+				gain += shelterRestBonus
+			}
+		}
+		if w.Clock.IsNight() {
+			gain *= 1.25
+		} else if w.Clock.DayPhase() == PhaseMidday && !w.sheltered() {
+			gain *= 0.8
 		}
 		if w.hasStatus(StatusDrunk) {
 			// The buzz of the rum: the agent sleeps deep and wakes tired.
 			gain *= DrunkRestFactor
 		}
+		wx := w.Weather().Kind
+		if w.hasStatus(StatusWet) || (isWetWeather(wx) && !w.sheltered()) || w.Agent.Felt <= -3 || w.Agent.Felt >= 4 {
+			gain *= 0.5
+			w.react(ReactionBadRest)
+		}
 		v.Energy = clampVital(v.Energy + gain*hours)
 	} else {
 		v.Energy = clampVital(v.Energy - energyPerHour*hours)
+	}
+	if v.Energy <= ExhaustedEnergyThreshold {
+		if !w.hasStatus(StatusExhausted) {
+			w.react(ReactionExhausted)
+		}
+		w.setStatus(StatusExhausted, 60)
+	} else if v.Energy > ExhaustedRecoverEnergy {
+		w.endStatus(StatusExhausted)
 	}
 	health := 0.0
 	cause := DeathNone
@@ -882,6 +993,7 @@ func (w *World) advanceChunk(minutes int, resting bool) {
 	w.douseCampfires(minutes)
 	w.fillRainCatchers(minutes)
 	w.strikeLightning()
+	w.updateEcosystem(minutes)
 	w.Clock = w.Clock.Advance(minutes)
 }
 
@@ -957,9 +1069,13 @@ type Snapshot struct {
 	Agent      Agent       `json:"agent"`
 	Clock      Clock       `json:"clock"`
 	Weather    Weather     `json:"weather"`
+	Phase      string      `json:"phase,omitempty"`
+	Tide       string      `json:"tide,omitempty"`
 	Steps      int         `json:"steps"`
 	// Dug lists the tiles the agent dug; a client draws a hole on each of them.
 	Dug []Point `json:"dug,omitempty"`
+	// WaterHoles lists the dug holes that hold collected rainwater.
+	WaterHoles []Point `json:"water_holes,omitempty"`
 }
 
 // Snapshot returns the complete state of the island.
@@ -972,8 +1088,9 @@ func (w *World) Snapshot() Snapshot {
 		Palms:  append([]Point(nil), w.Palms...),
 		Places: append([]Place(nil), w.Places...),
 		Fires:  w.fires(),
-		Agent:  w.Agent, Clock: w.Clock, Weather: w.Weather(), Steps: w.Steps,
-		Dug: w.dugPoints(),
+		Agent:  w.Agent, Clock: w.Clock, Weather: w.Weather(), Phase: w.Clock.DayPhase(), Tide: w.Tide(), Steps: w.Steps,
+		Dug:        w.dugPoints(),
+		WaterHoles: w.waterHolePoints(),
 	}
 	for i, t := range w.Tiles {
 		snap.Tiles[i] = uint8(t)
