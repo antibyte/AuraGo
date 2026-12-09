@@ -11,6 +11,7 @@ import (
 // \ 11, * / 12, unary - + 13, ^ 14. All binary operators are left-associative.
 const (
 	precNotOperand   = 7
+	precCompare      = 7
 	precUnaryOperand = 14
 )
 
@@ -77,6 +78,12 @@ func (p *parser) parseBinary(minPrec int) ast.Expr {
 	x := p.parseUnary()
 	for {
 		t := p.cur()
+		if (t.Kind == lexer.IS || t.Kind == lexer.ISNOT) && minPrec <= precCompare {
+			p.next()
+			y := p.parseBinary(precCompare + 1)
+			x = &ast.IsExpr{Base: ast.Base{S: source.Span{Start: x.Span().Start, End: y.Span().End}}, X: x, Y: y, Not: t.Kind == lexer.ISNOT, OpSpan: t.Span}
+			continue
+		}
 		op, prec := binaryOp(t.Kind)
 		if prec == 0 || prec < minPrec {
 			return x
@@ -115,6 +122,9 @@ func (p *parser) parseUnary() ast.Expr {
 
 func (p *parser) parsePrimary() ast.Expr {
 	t := p.cur()
+	if x, ok := p.parseP4aPrimary(t); ok {
+		return x
+	}
 	switch t.Kind {
 	case lexer.INT:
 		p.next()
@@ -136,7 +146,7 @@ func (p *parser) parsePrimary() ast.Expr {
 		p.next()
 		x := p.parseExpr()
 		p.expect(lexer.RPAREN, "')'")
-		return &ast.ParenExpr{Base: ast.Base{S: p.span(t.Span.Start)}, X: x}
+		return p.postfixDot(&ast.ParenExpr{Base: ast.Base{S: p.span(t.Span.Start)}, X: x})
 	}
 	p.errorAt(t.Span, "WB1010", "expected", "expression", "found", describe(t))
 	return &ast.BadExpr{Base: ast.Base{S: source.Span{Start: t.Span.Start, End: t.Span.Start}}}
@@ -148,27 +158,67 @@ func (p *parser) ident() *ast.Ident {
 	return &ast.Ident{Base: ast.Base{S: t.Span}, Name: t.Text, Suffix: t.Suffix}
 }
 
-// parsePostfixName parses a name followed by any number of "(args)" and ".field".
-func (p *parser) parsePostfixName() ast.Expr {
-	var x ast.Expr = p.ident()
+// parsePostfixName parses a name followed by any number of "(args)",
+// ".member" and "(Of ...)" (postfix).
+func (p *parser) parsePostfixName() ast.Expr { return p.postfix(p.ident()) }
+
+// postfix parses "(args)", ".member" and "(Of T, ...)" after x. "(Of ...)"
+// follows only a name or a member (GenericExpr), and after "." the keyword New
+// is a member name. A call whose arguments put a positional argument after a
+// named one (WB1032) turns the whole chain into a BadExpr.
+func (p *parser) postfix(x ast.Expr) ast.Expr {
+	bad := false
+loop:
 	for {
 		switch p.kind() {
 		case lexer.LPAREN:
+			if p.ofAhead() && isGenericBase(x) {
+				args := p.parseTypeArgs()
+				x = &ast.GenericExpr{Base: ast.Base{S: p.span(x.Span().Start)}, X: x, Args: args}
+				continue
+			}
 			p.next()
 			args := p.parseArgList()
+			bad = bad || misplaced(args) != nil
 			x = &ast.CallExpr{Base: ast.Base{S: p.span(x.Span().Start)}, Fun: x, Args: args}
 		case lexer.DOT:
 			p.next()
-			if p.kind() != lexer.IDENT {
-				p.expect(lexer.IDENT, "field name")
-				return x
+			sel := p.memberName()
+			if sel == nil {
+				break loop
 			}
-			sel := p.ident()
 			x = &ast.SelectorExpr{Base: ast.Base{S: source.Span{Start: x.Span().Start, End: sel.S.End}}, X: x, Sel: sel}
 		default:
-			return x
+			break loop
 		}
 	}
+	if bad {
+		return &ast.BadExpr{Base: ast.Base{S: x.Span()}}
+	}
+	return x
+}
+
+// isGenericBase reports whether "(Of ...)" may follow x: a name or a member.
+func isGenericBase(x ast.Expr) bool {
+	switch x.(type) {
+	case *ast.Ident, *ast.SelectorExpr:
+		return true
+	}
+	return false
+}
+
+// memberName reads the name after "."; the keyword New counts as a name
+// (MyBase.New). nil after WB1010.
+func (p *parser) memberName() *ast.Ident {
+	if p.kind() == lexer.NEW {
+		t := p.next()
+		return &ast.Ident{Base: ast.Base{S: t.Span}, Name: "New"}
+	}
+	if p.kind() != lexer.IDENT {
+		p.expect(lexer.IDENT, "field name")
+		return nil
+	}
+	return p.ident()
 }
 
 // parseArgList parses arguments after "(" up to and including ")". Empty slots are nil.
@@ -181,12 +231,13 @@ func (p *parser) parseArgList() []ast.Expr {
 		if p.kind() == lexer.COMMA || p.kind() == lexer.RPAREN {
 			args = append(args, nil)
 		} else {
-			args = append(args, p.parseExpr())
+			args = append(args, p.parseArg())
 		}
 		if p.got(lexer.COMMA) {
 			continue
 		}
 		p.expect(lexer.RPAREN, "',' or ')'")
+		p.checkNamedOrder(args)
 		return args
 	}
 }

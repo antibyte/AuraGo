@@ -189,9 +189,7 @@ func (p *parser) parseCaseItems() []*ast.CaseItem {
 func parseFor(p *parser) ast.Stmt {
 	t := p.next()
 	if p.kind() == lexer.IDENT && strings.EqualFold(p.cur().Text, "each") && p.peekKind(1) == lexer.IDENT {
-		p.errorAt(t.Span, "WB4001", "feature", "For Each")
-		p.skipToEOS()
-		return p.bad(t)
+		return p.parseForEach(t)
 	}
 	s := &ast.ForStmt{}
 	if p.kind() == lexer.IDENT {

@@ -17,6 +17,7 @@ import (
 func Tokenize(f *source.File) ([]Token, []diag.Diagnostic) {
 	lx := &lexer{f: f, src: f.Text, lineStart: true}
 	lx.run()
+	lx.promote()
 	return lx.toks, lx.diags
 }
 
@@ -28,6 +29,7 @@ type lexer struct {
 	lineStart bool
 	toks      []Token
 	diags     []diag.Diagnostic
+	soft      []softBreak // line breaks inside brackets, for promote (softbreak.go)
 }
 
 func (lx *lexer) run() {
@@ -86,6 +88,8 @@ func (lx *lexer) newline() {
 	lx.lineStart = true
 	if lx.depth == 0 {
 		lx.emit(NEWLINE, start, lx.pos, lx.src[start:lx.pos], 0)
+	} else {
+		lx.soft = append(lx.soft, softBreak{at: len(lx.toks), start: start, end: lx.pos})
 	}
 }
 
@@ -133,6 +137,8 @@ func (lx *lexer) blockComment() {
 	lx.pos = end
 	if multi && lx.depth == 0 {
 		lx.emit(NEWLINE, end, end, "", 0)
+	} else if multi {
+		lx.soft = append(lx.soft, softBreak{at: len(lx.toks), start: end, end: end})
 	}
 	lx.lineStart = false
 }

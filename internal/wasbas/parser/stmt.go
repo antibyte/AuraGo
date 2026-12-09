@@ -25,7 +25,7 @@ func init() {
 	stmtParsers[lexer.OPTION] = parseOption
 	stmtParsers[lexer.LET] = parseLet
 	stmtParsers[lexer.CALL] = parseCall
-	for _, k := range []lexer.Kind{lexer.GOSUB, lexer.ON, lexer.TRY} {
+	for _, k := range []lexer.Kind{lexer.GOSUB, lexer.ON} {
 		stmtParsers[k] = parseUnsupported
 	}
 }
@@ -120,6 +120,8 @@ func (p *parser) strayCloser(name string) ast.Stmt {
 		p.errorAt(t.Span, "WB1014", "closer", "Else", "opener", name)
 	case lexer.ELSEIF:
 		p.errorAt(t.Span, "WB1014", "closer", "ElseIf", "opener", name)
+	case lexer.CATCH, lexer.FINALLY:
+		p.errorAt(t.Span, "WB1014", "closer", tokenWord(t), "opener", name)
 	default:
 		p.errorAt(t.Span, "WB1014", "closer", closerText(name), "opener", name)
 	}
@@ -183,6 +185,10 @@ func (p *parser) parseSimple() ast.Stmt {
 	_, isAssign := assignOp(p.peekKind(1))
 	if isAssign || p.peekKind(1) == lexer.LPAREN || p.peekKind(1) == lexer.DOT {
 		target := p.parsePostfixName()
+		if _, isBad := target.(*ast.BadExpr); isBad {
+			p.skipToEOS()
+			return p.bad(t)
+		}
 		if op, ok := assignOp(p.kind()); ok {
 			p.next()
 			value := p.parseExpr()
@@ -194,18 +200,23 @@ func (p *parser) parseSimple() ast.Stmt {
 			}
 		}
 		if cs, ok := p.qualifiedCall(target, t.Span.Start); ok {
+			if misplaced(cs.Args) != nil {
+				return p.bad(t)
+			}
 			return cs
 		}
-		p.errorAt(p.cur().Span, "WB1010", "expected", "'='", "found", describe(p.cur()))
-		p.skipToEOS()
-		return p.bad(t)
+		return p.exprStmt(t, target)
 	}
 	name := p.ident()
 	args := p.parseBareArgs()
+	if misplaced(args) != nil {
+		return p.bad(t)
+	}
 	return &ast.CallStmt{Base: ast.Base{S: p.span(t.Span.Start)}, Name: name, Args: args}
 }
 
-// parseBareArgs parses call arguments without parentheses ("Locate , 5").
+// parseBareArgs parses call arguments without parentheses ("Locate , 5",
+// "Move dx:=1"). A positional argument after a named one is WB1032.
 func (p *parser) parseBareArgs() []ast.Expr {
 	if p.isEOS() {
 		return nil
@@ -216,11 +227,14 @@ func (p *parser) parseBareArgs() []ast.Expr {
 		case p.kind() == lexer.COMMA:
 			args = append(args, nil)
 		case p.isEOS():
-			return append(args, nil)
+			args = append(args, nil)
+			p.checkNamedOrder(args)
+			return args
 		default:
-			args = append(args, p.parseExpr())
+			args = append(args, p.parseArg())
 		}
 		if !p.got(lexer.COMMA) {
+			p.checkNamedOrder(args)
 			return args
 		}
 	}
@@ -263,6 +277,9 @@ func parseCall(p *parser) ast.Stmt {
 		s.Args = p.parseBareArgs()
 	}
 	s.S = p.span(t.Span.Start)
+	if misplaced(s.Args) != nil {
+		return p.bad(t)
+	}
 	return s
 }
 
@@ -410,6 +427,8 @@ func exitKind(k lexer.Kind) (ast.BlockKind, bool) {
 		return ast.BlockFunction, true
 	case lexer.SELECT:
 		return ast.BlockSelect, true
+	case lexer.TRY:
+		return ast.BlockTry, true
 	}
 	return 0, false
 }
@@ -418,7 +437,7 @@ func parseExit(p *parser) ast.Stmt {
 	t := p.next()
 	kind, ok := exitKind(p.kind())
 	if !ok {
-		p.errorAt(p.cur().Span, "WB1010", "expected", "For, Do, While, Sub, Function or Select", "found", describe(p.cur()))
+		p.errorAt(p.cur().Span, "WB1010", "expected", "For, Do, While, Sub, Function, Select or Try", "found", describe(p.cur()))
 		p.skipToEOS()
 		return p.bad(t)
 	}
@@ -547,8 +566,6 @@ func parseUnsupported(p *parser) ast.Stmt {
 		feature = "GoSub"
 	case lexer.ON:
 		feature = "On ... GoTo"
-	case lexer.TRY:
-		feature = "Try"
 	}
 	p.errorAt(t.Span, "WB4001", "feature", feature)
 	p.skipToEOS()

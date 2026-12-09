@@ -88,9 +88,13 @@ func (p *parser) parseDimVar() *ast.DimVar {
 		v.Dims, v.Dynamic, v.Rank = p.parseDimList()
 	}
 	if p.got(lexer.AS) {
-		v.Type = p.parseTypeRef()
+		if p.kind() == lexer.NEW {
+			v.Init = p.parseNew()
+		} else {
+			v.Type = p.parseTypeRef()
+		}
 	}
-	if p.got(lexer.EQ) {
+	if v.Init == nil && p.got(lexer.EQ) {
 		v.Init = p.parseExpr()
 	}
 	v.S = p.span(name.S.Start)

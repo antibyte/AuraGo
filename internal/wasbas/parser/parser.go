@@ -236,6 +236,8 @@ func (p *parser) closer() string {
 			return "Property"
 		case lexer.OPERATOR:
 			return "Operator"
+		case lexer.TRY:
+			return "Try"
 		case lexer.IDENT:
 			if w := accessorWord(p.toks[p.pos+1]); w != "" && p.isOpen(w) {
 				return w
@@ -251,6 +253,8 @@ func (p *parser) closer() string {
 		return "If"
 	case lexer.CASE:
 		return "Select"
+	case lexer.CATCH, lexer.FINALLY:
+		return "Try"
 	}
 	return ""
 }

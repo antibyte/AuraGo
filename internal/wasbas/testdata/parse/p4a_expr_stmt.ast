@@ -1,0 +1,444 @@
+File @1:1-45:1
+  Body:
+    ClassDecl @2:1-9:10
+      Name:
+        Ident @2:7-2:11 name="Ball"
+      Inherits:
+        TypeRef @3:14-3:19
+          Name:
+            Ident @3:14-3:19 name="Shape"
+      Members:
+        FieldDecl @4:12-4:23 mods="Public"
+          Name:
+            Ident @4:12-4:13 name="R"
+          Type:
+            TypeRef @4:17-4:23
+              Name:
+                Ident @4:17-4:23 name="Double"
+        ProcDecl @5:5-8:12
+          Name:
+            Ident @5:9-5:12 name="New"
+          Params:
+            Param @5:13-5:24
+              Name:
+                Ident @5:13-5:14 name="r"
+              Type:
+                TypeRef @5:18-5:24
+                  Name:
+                    Ident @5:18-5:24 name="Double"
+          Body:
+            ExprStmt @6:9-6:22
+              X:
+                CallExpr @6:9-6:22
+                  Fun:
+                    SelectorExpr @6:9-6:19
+                      X:
+                        MyBaseExpr @6:9-6:15
+                      Sel:
+                        Ident @6:16-6:19 name="New"
+                  Args:
+                    Ident @6:20-6:21 name="r"
+            AssignStmt @7:9-7:17 op=assign
+              Target:
+                SelectorExpr @7:9-7:13
+                  X:
+                    MeExpr @7:9-7:11
+                  Sel:
+                    Ident @7:12-7:13 name="R"
+              Value:
+                Ident @7:16-7:17 name="r"
+    DimStmt @11:1-11:21
+      Vars:
+        DimVar @11:5-11:21
+          Name:
+            Ident @11:5-11:6 name="b"
+          Init:
+            NewExpr @11:10-11:21
+              Type:
+                TypeRef @11:14-11:18
+                  Name:
+                    Ident @11:14-11:18 name="Ball"
+              Args:
+                IntLit @11:19-11:20 value=2 text="2"
+    DimStmt @12:1-12:32
+      Vars:
+        DimVar @12:5-12:32 dynamic=true rank=1
+          Name:
+            Ident @12:5-12:7 name="xs"
+          Type:
+            TypeRef @12:13-12:20
+              Name:
+                Ident @12:13-12:20 name="Integer"
+          Init:
+            ArrayLit @12:23-12:32
+              Elems:
+                IntLit @12:24-12:25 value=3 text="3"
+                IntLit @12:27-12:28 value=1 text="1"
+                IntLit @12:30-12:31 value=2 text="2"
+    DimStmt @13:1-13:73
+      Vars:
+        DimVar @13:5-13:73
+          Name:
+            Ident @13:5-13:10 name="twice"
+          Type:
+            TypeRef @13:14-13:42
+              Func:
+                FuncTypeRef @13:14-13:42
+                  Params:
+                    TypeRef @13:23-13:30
+                      Name:
+                        Ident @13:23-13:30 name="Integer"
+                  Result:
+                    TypeRef @13:35-13:42
+                      Name:
+                        Ident @13:35-13:42 name="Integer"
+          Init:
+            LambdaExpr @13:45-13:73
+              Params:
+                Param @13:54-13:66
+                  Name:
+                    Ident @13:54-13:55 name="x"
+                  Type:
+                    TypeRef @13:59-13:66
+                      Name:
+                        Ident @13:59-13:66 name="Integer"
+              Expr:
+                BinaryExpr @13:68-13:73 op=mul
+                  X:
+                    Ident @13:68-13:69 name="x"
+                  Y:
+                    IntLit @13:72-13:73 value=2 text="2"
+    DimStmt @14:1-14:51
+      Vars:
+        DimVar @14:5-14:51
+          Name:
+            Ident @14:5-14:9 name="show"
+          Type:
+            TypeRef @14:13-14:24
+              Func:
+                FuncTypeRef @14:13-14:24 sub=true
+                  Params:
+                    TypeRef @14:17-14:23
+                      Name:
+                        Ident @14:17-14:23 name="String"
+          Init:
+            LambdaExpr @14:27-14:51 sub=true
+              Params:
+                Param @14:31-14:42
+                  Name:
+                    Ident @14:31-14:32 name="s"
+                  Type:
+                    TypeRef @14:36-14:42
+                      Name:
+                        Ident @14:36-14:42 name="String"
+              Body:
+                PrintStmt @14:44-14:51
+                  Items:
+                    PrintItem @14:50-14:51
+                      Value:
+                        Ident @14:50-14:51 name="s"
+    DimStmt @15:1-17:13
+      Vars:
+        DimVar @15:5-17:13
+          Name:
+            Ident @15:5-15:8 name="add"
+          Type:
+            TypeRef @15:12-15:49
+              Func:
+                FuncTypeRef @15:12-15:49
+                  Params:
+                    TypeRef @15:21-15:28
+                      Name:
+                        Ident @15:21-15:28 name="Integer"
+                    TypeRef @15:30-15:37
+                      Name:
+                        Ident @15:30-15:37 name="Integer"
+                  Result:
+                    TypeRef @15:42-15:49
+                      Name:
+                        Ident @15:42-15:49 name="Integer"
+          Init:
+            LambdaExpr @15:52-17:13 multi=true
+              Params:
+                Param @15:61-15:73
+                  Name:
+                    Ident @15:61-15:62 name="a"
+                  Type:
+                    TypeRef @15:66-15:73
+                      Name:
+                        Ident @15:66-15:73 name="Integer"
+                Param @15:75-15:87
+                  Name:
+                    Ident @15:75-15:76 name="c"
+                  Type:
+                    TypeRef @15:80-15:87
+                      Name:
+                        Ident @15:80-15:87 name="Integer"
+              Result:
+                TypeRef @15:92-15:99
+                  Name:
+                    Ident @15:92-15:99 name="Integer"
+              Body:
+                ReturnStmt @16:5-16:17
+                  Value:
+                    BinaryExpr @16:12-16:17 op=add
+                      X:
+                        Ident @16:12-16:13 name="a"
+                      Y:
+                        Ident @16:16-16:17 name="c"
+    IfStmt @18:1-18:62 singleLine=true
+      Cond:
+        BinaryExpr @18:4-18:44 op=andalso
+          X:
+            IsExpr @18:4-18:19 not=true
+              X:
+                Ident @18:4-18:5 name="b"
+              Y:
+                NothingLit @18:12-18:19
+          Y:
+            TypeOfExpr @18:28-18:44
+              X:
+                Ident @18:35-18:36 name="b"
+              Type:
+                TypeRef @18:40-18:44
+                  Name:
+                    Ident @18:40-18:44 name="Ball"
+      Then:
+        PrintStmt @18:50-18:62
+          Items:
+            PrintItem @18:56-18:62
+              Value:
+                StringLit @18:56-18:62 value="ball"
+    DimStmt @19:1-19:39
+      Vars:
+        DimVar @19:5-19:39
+          Name:
+            Ident @19:5-19:6 name="o"
+          Type:
+            TypeRef @19:10-19:16
+              Name:
+                Ident @19:10-19:16 name="Object"
+          Init:
+            CastExpr @19:19-19:39 kind=direct
+              X:
+                Ident @19:30-19:31 name="b"
+              Type:
+                TypeRef @19:33-19:38
+                  Name:
+                    Ident @19:33-19:38 name="Shape"
+    DimStmt @20:1-20:33
+      Vars:
+        DimVar @20:5-20:33
+          Name:
+            Ident @20:5-20:6 name="t"
+          Type:
+            TypeRef @20:10-20:14
+              Name:
+                Ident @20:10-20:14 name="Ball"
+          Init:
+            CastExpr @20:17-20:33 kind=try
+              X:
+                Ident @20:25-20:26 name="o"
+              Type:
+                TypeRef @20:28-20:32
+                  Name:
+                    Ident @20:28-20:32 name="Ball"
+    DimStmt @21:1-21:39
+      Vars:
+        DimVar @21:5-21:39
+          Name:
+            Ident @21:5-21:6 name="n"
+          Type:
+            TypeRef @21:10-21:17
+              Name:
+                Ident @21:10-21:17 name="Integer"
+          Init:
+            CastExpr @21:20-21:39 kind=ctype
+              X:
+                FloatLit @21:26-21:29 value=2.5 text="2.5"
+              Type:
+                TypeRef @21:31-21:38
+                  Name:
+                    Ident @21:31-21:38 name="Integer"
+    CallStmt @22:1-22:19
+      Name:
+        Ident @22:1-22:5 name="Move"
+      Args:
+        NamedArg @22:6-22:11
+          Name:
+            Ident @22:6-22:8 name="dx"
+          Value:
+            IntLit @22:10-22:11 value=1 text="1"
+        NamedArg @22:13-22:18
+          Name:
+            Ident @22:13-22:15 name="dy"
+          Value:
+            IntLit @22:17-22:18 value=2 text="2"
+    CallStmt @23:1-23:9
+      Qual:
+        Ident @23:1-23:2 name="s"
+      Name:
+        Ident @23:3-23:9 name="Update"
+      Args:
+        IntLit @23:10-23:11 value=1 text="1"
+        IntLit @23:13-23:14 value=2 text="2"
+    ExprStmt @24:1-24:19
+      X:
+        CallExpr @24:1-24:19
+          Fun:
+            SelectorExpr @24:1-24:16
+              X:
+                CallExpr @24:1-24:11
+                  Fun:
+                    SelectorExpr @24:1-24:8
+                      X:
+                        Ident @24:1-24:2 name="s"
+                      Sel:
+                        Ident @24:3-24:8 name="Parts"
+                  Args:
+                    IntLit @24:9-24:10 text="0"
+              Sel:
+                Ident @24:12-24:16 name="Draw"
+          Args:
+            IntLit @24:17-24:18 value=3 text="3"
+    CallStmt @25:1-25:5
+      Name:
+        Ident @25:1-25:2 name="f"
+      Args:
+        IntLit @25:3-25:4 value=1 text="1"
+    ExprStmt @26:1-26:23
+      X:
+        CallExpr @26:1-26:23
+          Fun:
+            GenericExpr @26:1-26:17
+              X:
+                Ident @26:1-26:5 name="Pick"
+              Args:
+                TypeRef @26:9-26:16
+                  Name:
+                    Ident @26:9-26:16 name="Integer"
+          Args:
+            IntLit @26:18-26:19 value=1 text="1"
+            IntLit @26:21-26:22 value=2 text="2"
+    CallStmt @27:1-29:14
+      Qual:
+        Ident @27:1-27:3 name="xs"
+      Name:
+        Ident @27:4-27:8 name="Sort"
+      Args:
+        LambdaExpr @27:9-29:13 multi=true
+          Params:
+            Param @27:18-27:30
+              Name:
+                Ident @27:18-27:19 name="p"
+              Type:
+                TypeRef @27:23-27:30
+                  Name:
+                    Ident @27:23-27:30 name="Integer"
+            Param @27:32-27:44
+              Name:
+                Ident @27:32-27:33 name="q"
+              Type:
+                TypeRef @27:37-27:44
+                  Name:
+                    Ident @27:37-27:44 name="Integer"
+          Result:
+            TypeRef @27:49-27:56
+              Name:
+                Ident @27:49-27:56 name="Integer"
+          Body:
+            ReturnStmt @28:5-28:17
+              Value:
+                BinaryExpr @28:12-28:17 op=sub
+                  X:
+                    Ident @28:12-28:13 name="p"
+                  Y:
+                    Ident @28:16-28:17 name="q"
+    ForEachStmt @30:1-32:7
+      Var:
+        Ident @30:10-30:11 name="v"
+      Type:
+        TypeRef @30:15-30:22
+          Name:
+            Ident @30:15-30:22 name="Integer"
+      In:
+        Ident @30:26-30:28 name="xs"
+      Body:
+        PrintStmt @31:5-31:12
+          Items:
+            PrintItem @31:11-31:12
+              Value:
+                Ident @31:11-31:12 name="v"
+      NextVar:
+        Ident @32:6-32:7 name="v"
+    TryStmt @33:1-41:8 hasFinally=true
+      Body:
+        ThrowStmt @34:5-34:22
+          X:
+            NewExpr @34:11-34:22
+              Type:
+                TypeRef @34:15-34:19
+                  Name:
+                    Ident @34:15-34:19 name="Oops"
+              Args:
+                IntLit @34:20-34:21 value=1 text="1"
+      Catches:
+        CatchClause @35:1-36:13
+          Var:
+            Ident @35:7-35:8 name="e"
+          Type:
+            TypeRef @35:12-35:16
+              Name:
+                Ident @35:12-35:16 name="Oops"
+          When:
+            BinaryExpr @35:22-35:32 op=eq
+              X:
+                SelectorExpr @35:22-35:28
+                  X:
+                    Ident @35:22-35:23 name="e"
+                  Sel:
+                    Ident @35:24-35:28 name="Code"
+              Y:
+                IntLit @35:31-35:32 value=1 text="1"
+          Body:
+            ExitStmt @36:5-36:13 kind=try
+        CatchClause @37:1-38:10
+          Body:
+            ThrowStmt @38:5-38:10
+      Finally:
+        PrintStmt @40:5-40:17
+          Items:
+            PrintItem @40:11-40:17
+              Value:
+                StringLit @40:11-40:17 value="done"
+    PrintStmt @42:1-42:22
+      Items:
+        PrintItem @42:7-42:22
+          Value:
+            SelectorExpr @42:7-42:22
+              X:
+                ParenExpr @42:7-42:20
+                  X:
+                    NewExpr @42:8-42:19
+                      Type:
+                        TypeRef @42:12-42:16
+                          Name:
+                            Ident @42:12-42:16 name="Ball"
+                      Args:
+                        IntLit @42:17-42:18 value=1 text="1"
+              Sel:
+                Ident @42:21-42:22 name="R"
+    AssignStmt @43:1-43:12 op=assign
+      Target:
+        Ident @43:1-43:2 name="b"
+      Value:
+        NothingLit @43:5-43:12
+    PrintStmt @44:1-44:19
+      Items:
+        PrintItem @44:7-44:19
+          Value:
+            IsExpr @44:7-44:19
+              X:
+                Ident @44:7-44:8 name="b"
+              Y:
+                NothingLit @44:12-44:19

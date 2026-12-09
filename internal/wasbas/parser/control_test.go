@@ -60,7 +60,11 @@ func TestControlErrors(t *testing.T) {
 		{"Select Case a\nCase 1", "WB1013@1:1"},
 		{"If a Then Exit Do", "WB1020@1:11"},
 		{"Do\n  If a Then Exit Do\nLoop", ""},
-		{"For Each x In a\nNext", "WB4001@1:1 WB1014@2:1"},
+		{"For Each x In a\nNext", ""},
+		{"Try\nEnd Try", "WB1013@1:1"},
+		{"Exit Try", "WB1020@1:1"},
+		{"Try\nFinally\nCatch\nEnd Try", "WB1031@3:1"},
+		{"Catch", "WB1014@1:1"},
 	}
 	for _, c := range cases {
 		_, ds := parse(c.src)
