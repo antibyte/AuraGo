@@ -1,0 +1,245 @@
+<article class="wbm-chapter" data-chapter="differences" data-part="appendix">
+<header class="wbm-chapter-head"><p class="wbm-chapter-label">Appendix E</p><h1 id="differences">Differences from QBasic and Visual Basic</h1><p class="wbm-chapter-summary">Where WasBas differs from QBasic and from Visual Basic .NET, grouped by topic, with the features this version does not support and the diagnostic each one gives.</p></header>
+<p>WasBas is a BASIC for new programs, and it borrows its words from QBasic and from Visual Basic .NET. Many programs
+from those languages run with small changes. This appendix lists the differences by topic. Each difference is marked
+with a QBasic note in the chapter or the reference entry where it is described, and the topics below repeat those
+notes in one place.</p>
+<p>Some features of QBasic and Visual Basic are not supported at all. For each of them, the table in the last section
+gives the diagnostic that the checker reports, and what to write in its place. The checker reports these features as
+the compile error WB4001, and the program does not run until they are removed. The error text names the feature.</p>
+<h2 id="differences--types-and-suffixes">Types and suffixes</h2>
+<p>QBasic gives a variable its type with a suffix on its name, such as <code>%</code> or <code>$</code>. WasBas does not. A variable gets its
+type with <code>As</code>, as in Visual Basic .NET. The suffixes <code>%</code>, <code>&amp;</code>, <code>!</code> and <code>#</code> remain on literals, where they set the type
+of a number, as <a class="wbm-xref" href="#types" data-anchor="types">types</a> describes.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic uses suffixes such as <code>%</code> and <code>$</code> on names to give variables a type. WasBas applies the suffixes <code>%</code>, <code>&amp;</code>, <code>!</code>
+and <code>#</code> only to literals. A variable is given its type with <code>As</code>. The string functions also accept a <code>$</code> alias,
+such as <code>Str$</code>, described in the reference entry <a class="wbm-xref" href="#ref-str" data-anchor="ref-str">Str</a>.</p>
+</aside>
+<p>A suffix on a declared name, such as <code>Dim total%</code>, gives WB4001. A suffix on the use of a name also gives WB4001, except
+the <code>$</code> of a string builtin such as <code>Str$</code>.</p>
+<figure class="wbm-example" data-example="differences-1" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.1</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total% <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> total%</code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+</figure>
+<p>Use <code>As</code> in place of the suffix:</p>
+<figure class="wbm-example" data-example="differences-2" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.2</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Dim</span> total <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">3</span>
+<span class="hl-kw">Print</span> total</code></pre>
+<pre class="wbm-output"> 3</pre>
+</figure>
+<p>QBasic has <code>DEFINT</code> and similar statements, which give a type to all names that start with a letter. WasBas has no
+<code>DEFINT</code> statement. Declare each variable with <code>As</code>, as <a class="wbm-xref" href="#structure" data-anchor="structure">structure</a> describes.</p>
+<p>Booleans are numbers in QBasic, and that is kept where a Boolean is converted to a number. A <code>Boolean</code> in WasBas
+has the values <code>True</code> and <code>False</code>. Converted to a number, <code>False</code> is 0 and <code>True</code> is -1, as in Visual Basic. QBasic
+programs that declare <code>CONST FALSE = 0</code> must remove that declaration, because <code>False</code> is a keyword in WasBas and cannot be a name.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no <code>Boolean</code> type and no <code>False</code> keyword; its programs often declare <code>CONST FALSE = 0</code>. WasBas keeps
+the QBasic numbers: converted to a number, <code>False</code> is 0 and <code>True</code> is -1, as in Visual Basic.</p>
+</aside>
+<h2 id="differences--operators">Operators</h2>
+<p>The precedence of the operators follows the table in <a class="wbm-xref" href="#operators" data-anchor="operators">operators</a>, and it matches QBasic for the arithmetic operators.
+One difference is common in older programs: QBasic's <code>AND</code> and <code>OR</code> always evaluate both sides. <code>AndAlso</code> and <code>OrElse</code>
+are the short-circuit forms from Visual Basic, and they skip the right side when the left one decides the result.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has <code>AND</code> but no short-circuit form. Its <code>AND</code> always evaluates both sides. <code>AndAlso</code> comes from Visual Basic
+and evaluates its right operand only when the left one does not decide the result.</p>
+</aside>
+<p>In QBasic, the power <code>^</code> comes before a minus sign in front of a number, so <code>-2 ^ 2</code> is -4 there too. WasBas gives the same
+result. Use parentheses when a program is read by people who expect the other order.</p>
+<p>Division by zero also differs. In WasBas, the integer division <code>\</code> and <code>Mod</code> stop the program with runtime error 11, and
+the <code>/</code> operator gives <code>Inf</code> or <code>NaN</code>, as <a class="wbm-xref" href="#rt-11" data-anchor="rt-11">rt11</a> describes.</p>
+<h2 id="differences--statements-that-differ">Statements that differ</h2>
+<h3 id="differences--branching-and-error-handling">Branching and error handling</h3>
+<p>WasBas has no <code>GoSub</code>, no <code>Return</code> to a line, and no <code>On ... GoTo</code>. A subroutine is a <code>Sub</code> or a <code>Function</code>, and a choice
+between branches is a <code>Select Case</code> statement or an <code>If</code> block. The <code>On Error</code> and <code>Resume</code> statements are not supported
+either. Errors are handled with <code>Try</code> and <code>Catch</code>.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has <code>ON ERROR GOTO</code> and <code>RESUME</code>, which run code at a label after an error. WasBas uses <code>Try</code>, <code>Catch</code> and
+<code>End Try</code> instead, and the handler is a block of statements, not a jump to a label. Code in the <code>Catch</code> block
+continues after <code>End Try</code>.</p>
+</aside>
+<p>A <code>GoSub</code> in a program gives WB4001, and the program does not run.</p>
+<figure class="wbm-example" data-example="differences-3" data-mode="error">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.3</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Gosub</span> Show
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span>
+<span class="hl-kw">End</span>
+Show:
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span>
+<span class="hl-kw">Return</span></code></pre>
+<p class="wbm-error-note"><strong>Does not compile.</strong> The checker reports <a class="wbm-xref" href="#wb-4001" data-anchor="wb-4001">WB4001</a>.</p>
+</figure>
+<p>Write the subroutine as a <code>Sub</code> and call it by name:</p>
+<figure class="wbm-example" data-example="differences-4" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example E.4</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-kw">Sub</span> Show()
+    <span class="hl-kw">Print</span> <span class="hl-str">&quot;shown&quot;</span>
+<span class="hl-kw">End</span> <span class="hl-kw">Sub</span>
+
+Show()
+<span class="hl-kw">Print</span> <span class="hl-str">&quot;done&quot;</span></code></pre>
+<pre class="wbm-output">shown
+done</pre>
+</figure>
+<h3 id="differences--stop-and-end">Stop and End</h3>
+<p><code>Stop</code> in QBasic halts the program and returns to the editor. In WasBas, the <code>Stop</code> statement compiles to nothing and does
+not halt the program. The stopped state comes only from the IDE's Stop button. A program that must halt uses <a class="wbm-xref" href="#ref-end" data-anchor="ref-end">End</a>.
+Check every <code>Stop</code> in a program that you port from QBasic.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>In QBasic, <code>STOP</code> halts the program and returns to the editor. In WasBas, <code>Stop</code> compiles to nothing, so a program that must halt uses <a class="wbm-xref" href="#ref-end" data-anchor="ref-end">End</a>.</p>
+</aside>
+<h3 id="differences--loops">Loops</h3>
+<p>QBasic's <code>NEXT j, i</code> closes two loops at once. WasBas needs one <code>Next</code> for each <code>For</code>, so write two <code>Next</code> lines.
+<code>Exit For</code> and <code>Exit Do</code> exist in both. <code>Continue</code> and <code>Exit While</code> exist only in WasBas and Visual Basic .NET.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has <code>EXIT FOR</code> and <code>EXIT DO</code>, but no <code>Exit While</code> and no <code>Continue</code>. Visual Basic .NET has all of them and
+WasBas has them too.</p>
+</aside>
+<p>Visual Basic .NET can declare the counter of a <code>For</code> loop in the loop itself, as in <code>For i As Integer = 1 To 10</code>. In
+WasBas, declare the counter before the loop, as <a class="wbm-xref" href="#loops" data-anchor="loops">loops</a> shows. As in QBasic, the end value and the step are evaluated
+only once, when the loop starts.</p>
+<h3 id="differences--procedures">Procedures</h3>
+<p>QBasic passes arguments by reference unless the parameter is marked <code>ByVal</code>. WasBas and Visual Basic .NET do the
+opposite: they pass by value unless the parameter is marked <code>ByRef</code>.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic passes arguments by reference unless the parameter is marked <code>ByVal</code>. WasBas and Visual Basic .NET do the
+opposite: they pass by value unless the parameter is marked <code>ByRef</code>.</p>
+</aside>
+<p>QBasic marks the result type of a <code>FUNCTION</code> with a suffix, as in <code>FUNCTION Half! (x!)</code>. WasBas uses <code>As</code> for it.
+QBasic has no <code>Return</code> with a value, and a function there assigns to its own name. WasBas accepts that form too, and it
+also accepts <code>Return</code> with a value, as in Visual Basic .NET.</p>
+<p>QBasic needs <code>DIM SHARED</code> at the top of the module so that a <code>Sub</code> can see a module variable. WasBas procedures see every
+top-level variable without it, as the first example of <a class="wbm-xref" href="#procedures" data-anchor="procedures">procedures</a> shows.</p>
+<p>The <code>STATIC</code> statement in QBasic takes no initial value. In WasBas, a <code>Static</code> variable takes a constant as its initial
+value.</p>
+<h3 id="differences--screen-sound-and-time">Screen, sound and time</h3>
+<p>QBasic chooses a screen mode with a number, as in <code>SCREEN 12</code>. WasBas has no numbered modes. <code>Screen</code> takes a size in pixels,
+as in <code>Screen 320, 180</code>, and <a class="wbm-xref" href="#screen" data-anchor="screen">screen</a> describes the sizes that are allowed.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic chooses a screen mode with a number, as in <code>SCREEN 12</code>. WasBas has no numbered modes. <code>Screen</code> takes a size in pixels,
+and <code>ScreenWidth</code> and <code>ScreenHeight</code> describe the graphics screen. The <code>Width</code> statement is different: it sets the number of
+columns of the text console, 40 or 80.</p>
+</aside>
+<p>QBasic has no <code>Flip</code>. Smooth animation there needs a second screen page and <code>PCOPY</code>. In WasBas, <code>Flip</code> shows the frame
+that has been drawn, as <a class="wbm-xref" href="#drawing" data-anchor="drawing">drawing</a> describes. QBasic games usually check the time with <code>TIMER</code> and draw on a second screen
+page. WasBas uses <code>FixedStep</code> and <code>Flip</code> for the same purpose.</p>
+<p>QBasic's <code>SLEEP</code> counts seconds, not milliseconds. <code>SLEEP 1</code> waits one second in QBasic and one millisecond in WasBas.</p>
+<p>QBasic's <code>SOUND</code> takes its length in clock ticks, not milliseconds, and it has no wave argument. WasBas's <code>Sound</code> takes
+milliseconds and an optional wave. QBasic has <code>SOUND freq, duration</code> and <code>BEEP</code>. WasBas has the same two ideas as <code>Sound</code>
+and <code>Beep</code>, but a tone is queued, and the program goes on at once. <code>LoadSound</code> and <code>PlaySound</code> have no QBasic counterpart.</p>
+<h3 id="differences--keyboard">Keyboard</h3>
+<p>QBasic reads the keyboard with <code>INKEY$</code>, which returns the character or the two-character code of an extended key. WasBas
+has <code>InKey</code> for this, and its codes match the QBasic codes of the arrow and function keys. QBasic has no <code>KeyDown</code>; WasBas
+adds it, and it reads the keys by the <code>KEY_</code> constants that <a class="wbm-xref" href="#keys-colors" data-anchor="keys-colors">keys-colors</a> lists.</p>
+<h3 id="differences--text">Text</h3>
+<p>QBasic's <code>STR$</code> puts a leading space before a positive number. WasBas's <code>Str</code> does not add one.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic's <code>STR$</code> puts a leading space before a positive number. WasBas's <code>Str</code> does not add one.</p>
+</aside>
+<p>QBasic's <code>TAB(n)</code> is a function that moves the print position to column <em>n</em> inside a <code>PRINT</code> statement. WasBas has no
+<code>TAB(n)</code> function. The reference entry <a class="wbm-xref" href="#ref-tab" data-anchor="ref-tab">TAB</a> describes what WasBas provides in its place.</p>
+<p><code>FIX</code> in QBasic and <code>Fix</code> in Visual Basic behave the same way, and WasBas has <code>Fix</code> with the same rule.</p>
+<h2 id="differences--classes-generics-and-collections">Classes, generics and collections</h2>
+<p>QBasic has no classes, no <code>New</code> for objects, no <code>Me</code>, and no operator overloading. The class features of WasBas are in
+<a class="wbm-xref" href="#classes" data-anchor="classes">classes</a>, and they follow Visual Basic .NET for the keywords <code>New</code>, <code>Me</code> and <code>Operator</code>.</p>
+<aside class="wbm-callout wbm-callout-qbasic">
+<p class="wbm-callout-title">QBasic and VB</p>
+<p>QBasic has no classes, so it has no <code>New</code> for objects. Visual Basic .NET creates objects with <code>New</code> in the same way as
+WasBas.</p>
+</aside>
+<p>QBasic has no generic procedures. Visual Basic .NET writes them with the same <code>(Of T)</code> syntax as WasBas, but it also lets
+you add constraints with <code>As</code>. WasBas has no constraints, as the section on limits in <a class="wbm-xref" href="#generics" data-anchor="generics">generics</a> explains.</p>
+<p>QBasic has no queues and no stacks in its language. Programs there keep an array and an index of their own, which WasBas
+allows too (chapter <a class="wbm-xref" href="#arrays" data-anchor="arrays">arrays</a>). The prelude classes do that work for you, and they check for an empty collection.</p>
+<p>QBasic has no <code>Throw</code> statement and no exceptions. <code>Throw</code> works as in Visual Basic .NET. The <code>CType</code> function comes from
+Visual Basic .NET, since QBasic has no <code>CType</code>. Its conversion functions are <code>CINT</code>, <code>CLNG</code>, <code>CSNG</code> and <code>CDBL</code>, which
+WasBas also has.</p>
+<h2 id="differences--not-supported-in-this-version">Not supported in this version</h2>
+<p>These features are read by the checker and reported with WB4001. The program stops at the compile error and does not
+run. Remove the feature or write its replacement from the list.</p>
+<div class="wbm-table-wrap"><table class="wbm-table">
+<thead>
+<tr>
+<th>Feature</th>
+<th>Diagnostic</th>
+<th>Use instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GoSub</code> and <code>Return</code> to a line</td>
+<td>WB4001, <code>GoSub</code></td>
+<td>A <code>Sub</code> or a <code>Function</code></td>
+</tr>
+<tr>
+<td><code>On ... GoTo</code> and <code>On ... GoSub</code></td>
+<td>WB4001, the <code>On</code> statement</td>
+<td><code>Select Case</code> or an <code>If</code> block</td>
+</tr>
+<tr>
+<td><code>On Error</code> and <code>Resume</code></td>
+<td>WB4001, the <code>On</code> statement</td>
+<td><code>Try</code> and <code>Catch</code></td>
+</tr>
+<tr>
+<td>Type suffix on a declared name, such as <code>Dim total%</code></td>
+<td>WB4001, <code>Type suffix '%'</code></td>
+<td><code>As</code> with a type</td>
+</tr>
+<tr>
+<td>Type suffix on a use of a name, except <code>$</code> on a string builtin</td>
+<td>WB4001, <code>Type suffix</code></td>
+<td>The variable's declared type</td>
+</tr>
+<tr>
+<td>Assigning a whole array to another array</td>
+<td>WB4001, <code>Array assignment</code></td>
+<td>A <code>For</code> loop that copies the elements</td>
+</tr>
+<tr>
+<td>An initial value for a fixed-size array in <code>Dim</code></td>
+<td>WB4001, <code>Array initializer</code></td>
+<td>Assign the elements after the <code>Dim</code></td>
+</tr>
+<tr>
+<td><code>$DIALECT QB</code></td>
+<td>WB4001, <code>QB dialect</code></td>
+<td>Remove the metacommand</td>
+</tr>
+<tr>
+<td><code>AddressOf</code>, <code>Handles</code>, <code>Event</code>, <code>RaiseEvent</code>, <code>WithEvents</code></td>
+<td>WB4001, the word</td>
+<td>Procedures and class members</td>
+</tr>
+<tr>
+<td><code>With</code>, <code>Using</code>, <code>SyncLock</code></td>
+<td>WB4001, the word</td>
+<td>Plain statements, or a variable for the object</td>
+</tr>
+<tr>
+<td><code>Module</code>, <code>Namespace</code>, <code>Structure</code></td>
+<td>WB4001, the word</td>
+<td>Top-level declarations, or a <code>Class</code> or a <code>Type</code></td>
+</tr>
+<tr>
+<td><code>Friend</code>, <code>Shadows</code>, <code>Overloads</code>, <code>NotOverridable</code>, <code>WriteOnly</code></td>
+<td>WB4001, the word</td>
+<td>The default access, or remove the word</td>
+</tr>
+</tbody>
+</table></div>
+<p>Section <a class="wbm-xref" href="#compile-errors" data-anchor="compile-errors">compile-errors</a> describes WB4001 and the other compile errors.</p>
+</article>

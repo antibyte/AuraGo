@@ -6693,6 +6693,75 @@
               "level": 2
             }
           ]
+        },
+        {
+          "id": "differences",
+          "label": "Appendix E",
+          "title": "Differences from QBasic and Visual Basic",
+          "summary": "Where WasBas differs from QBasic and from Visual Basic .NET, grouped by topic, with the features this version does not support and the diagnostic each one gives.",
+          "file": "chapters/differences.html",
+          "sections": [
+            {
+              "id": "differences--types-and-suffixes",
+              "title": "Types and suffixes",
+              "level": 2
+            },
+            {
+              "id": "differences--operators",
+              "title": "Operators",
+              "level": 2
+            },
+            {
+              "id": "differences--statements-that-differ",
+              "title": "Statements that differ",
+              "level": 2
+            },
+            {
+              "id": "differences--branching-and-error-handling",
+              "title": "Branching and error handling",
+              "level": 3
+            },
+            {
+              "id": "differences--stop-and-end",
+              "title": "Stop and End",
+              "level": 3
+            },
+            {
+              "id": "differences--loops",
+              "title": "Loops",
+              "level": 3
+            },
+            {
+              "id": "differences--procedures",
+              "title": "Procedures",
+              "level": 3
+            },
+            {
+              "id": "differences--screen-sound-and-time",
+              "title": "Screen, sound and time",
+              "level": 3
+            },
+            {
+              "id": "differences--keyboard",
+              "title": "Keyboard",
+              "level": 3
+            },
+            {
+              "id": "differences--text",
+              "title": "Text",
+              "level": 3
+            },
+            {
+              "id": "differences--classes-generics-and-collections",
+              "title": "Classes, generics and collections",
+              "level": 2
+            },
+            {
+              "id": "differences--not-supported-in-this-version",
+              "title": "Not supported in this version",
+              "level": 2
+            }
+          ]
         }
       ]
     }

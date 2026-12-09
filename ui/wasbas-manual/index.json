@@ -11408,6 +11408,58 @@
     "keys-colors--screen-sizes": {
       "chapter": "keys-colors",
       "title": "Screen sizes"
+    },
+    "differences": {
+      "chapter": "differences",
+      "title": "Differences from QBasic and Visual Basic"
+    },
+    "differences--types-and-suffixes": {
+      "chapter": "differences",
+      "title": "Types and suffixes"
+    },
+    "differences--operators": {
+      "chapter": "differences",
+      "title": "Operators"
+    },
+    "differences--statements-that-differ": {
+      "chapter": "differences",
+      "title": "Statements that differ"
+    },
+    "differences--branching-and-error-handling": {
+      "chapter": "differences",
+      "title": "Branching and error handling"
+    },
+    "differences--stop-and-end": {
+      "chapter": "differences",
+      "title": "Stop and End"
+    },
+    "differences--loops": {
+      "chapter": "differences",
+      "title": "Loops"
+    },
+    "differences--procedures": {
+      "chapter": "differences",
+      "title": "Procedures"
+    },
+    "differences--screen-sound-and-time": {
+      "chapter": "differences",
+      "title": "Screen, sound and time"
+    },
+    "differences--keyboard": {
+      "chapter": "differences",
+      "title": "Keyboard"
+    },
+    "differences--text": {
+      "chapter": "differences",
+      "title": "Text"
+    },
+    "differences--classes-generics-and-collections": {
+      "chapter": "differences",
+      "title": "Classes, generics and collections"
+    },
+    "differences--not-supported-in-this-version": {
+      "chapter": "differences",
+      "title": "Not supported in this version"
     }
   },
   "names": {

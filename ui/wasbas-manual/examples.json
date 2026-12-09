@@ -28526,6 +28526,94 @@
       "error": "",
       "runtimeError": 0,
       "image": ""
+    },
+    {
+      "id": "differences-1",
+      "chapter": "differences",
+      "source": "en/appendix/e-differences.md",
+      "line": 30,
+      "title": "Example E.1",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total% = 3\nPrint total%\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "differences-2",
+      "chapter": "differences",
+      "source": "en/appendix/e-differences.md",
+      "line": 37,
+      "title": "Example E.2",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim total As Integer = 3\nPrint total\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": " 3\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "differences-3",
+      "chapter": "differences",
+      "source": "en/appendix/e-differences.md",
+      "line": 87,
+      "title": "Example E.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Gosub Show\nPrint \"done\"\nEnd\nShow:\nPrint \"shown\"\nReturn\n"
+        }
+      ],
+      "mode": "error",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "WB4001",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "differences-4",
+      "chapter": "differences",
+      "source": "en/appendix/e-differences.md",
+      "line": 98,
+      "title": "Example E.4",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Sub Show()\n    Print \"shown\"\nEnd Sub\n\nShow()\nPrint \"done\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "shown\ndone\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
     }
   ]
 }

@@ -10200,6 +10200,110 @@
       "title": "Screen sizes",
       "text": "Two screens exist, and the program uses them for different things. Screen Opened by Size Default Text Print, Input and the text statements 40 or 80 columns, and 25, 43 or 50 rows 80 columns and 25 rows, cleared Graphics Screen and the drawing commands Width and height from 16 to 2048 pixels 640 by…",
       "words": "360 opens a second call resizes it clears side outside range raises runtime error rt5 screenwidth screenheight return current statement sets with first its argument may be 1 which keeps number of that has other values raise does not change color colors cls take is an rgb as chapter describes"
+    },
+    {
+      "id": "differences",
+      "chapter": "differences",
+      "kind": "chapter",
+      "title": "Differences from QBasic and Visual Basic",
+      "text": "Where WasBas differs from QBasic and from Visual Basic .NET, grouped by topic, with the features this version does not support and the diagnostic each one gives.",
+      "words": ""
+    },
+    {
+      "id": "differences--types-and-suffixes",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Types and suffixes",
+      "text": "QBasic gives a variable its type with a suffix on its name, such as % or $. WasBas does not. A variable gets its type with As, as in Visual Basic .NET. The suffixes %, &, ! and # remain on literals, where they set the type of a number, as types describes. QBasic uses suffixes such as % and $ on nam…",
+      "words": "names to give variables applies only is given string functions also accept alias str$ described reference entry str declared dim total wb4001 use except builtin place has defint similar statements which all that start letter no statement declare each structure booleans are numbers kept boolean converted values true false 0 1 programs const must remove declaration because keyword cannot be often keeps"
+    },
+    {
+      "id": "differences--operators",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Operators",
+      "text": "The precedence of the operators follows the table in operators, and it matches QBasic for the arithmetic operators. One difference is common in older programs: QBasic's AND and OR always evaluate both sides. AndAlso and OrElse are the short-circuit forms from Visual Basic, and they skip the right s…",
+      "words": "side when left decides result has but no form its evaluates comes operand only does not decide power before a minus sign front number so 2 4 there too wasbas gives same use parentheses program read by people who expect other order division zero also differs integer mod stop with runtime error 11 operator inf nan as rt11 describes"
+    },
+    {
+      "id": "differences--statements-that-differ",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Statements that differ",
+      "text": "",
+      "words": ""
+    },
+    {
+      "id": "differences--branching-and-error-handling",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Branching and error handling",
+      "text": "WasBas has no GoSub, no Return to a line, and no On ... GoTo. A subroutine is a Sub or a Function, and a choice between branches is a Select Case statement or an If block. The On Error and Resume statements are not supported either. Errors are handled with Try and Catch. QBasic has ON ERROR GOTO an…",
+      "words": "which run code at label after uses end instead handler of jump in continues program gives wb4001 does write as call it by name"
+    },
+    {
+      "id": "differences--stop-and-end",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Stop and End",
+      "text": "Stop in QBasic halts the program and returns to the editor. In WasBas, the Stop statement compiles to nothing and does not halt the program. The stopped state comes only from the IDE's Stop button. A program that must halt uses End. Check every Stop in a program that you port from QBasic. In QBasic…",
+      "words": "so"
+    },
+    {
+      "id": "differences--loops",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Loops",
+      "text": "QBasic's NEXT j, i closes two loops at once. WasBas needs one Next for each For, so write two Next lines. Exit For and Exit Do exist in both. Continue and Exit While exist only in WasBas and Visual Basic .NET. QBasic has EXIT FOR and EXIT DO, but no Exit While and no Continue. Visual Basic .NET has…",
+      "words": "all of them too can declare the counter a loop itself as integer 1 to 10 before shows end value step are evaluated when starts"
+    },
+    {
+      "id": "differences--procedures",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Procedures",
+      "text": "QBasic passes arguments by reference unless the parameter is marked ByVal. WasBas and Visual Basic .NET do the opposite: they pass by value unless the parameter is marked ByRef. QBasic passes arguments by reference unless the parameter is marked ByVal. WasBas and Visual Basic .NET do the opposite:…",
+      "words": "marks result type of a function with suffix as in half x uses for it has no return there assigns to its own name accepts that form too also needs dim shared at top module so sub can see variable every level without first example shows static statement takes initial constant"
+    },
+    {
+      "id": "differences--screen-sound-and-time",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Screen, sound and time",
+      "text": "QBasic chooses a screen mode with a number, as in SCREEN 12. WasBas has no numbered modes. Screen takes a size in pixels, as in Screen 320, 180, and screen describes the sizes that are allowed. QBasic chooses a screen mode with a number, as in SCREEN 12. WasBas has no numbered modes. Screen takes a…",
+      "words": "screenwidth screenheight describe graphics width statement is different it sets of columns text console 40 or 80 flip smooth animation there needs second page pcopy shows frame been drawn drawing games usually check timer draw on uses fixedstep for same purpose s sleep counts seconds not milliseconds 1 waits one millisecond its length clock ticks wave argument an optional freq duration beep two ideas but tone queued program goes at once loadsound playsound have counterpart"
+    },
+    {
+      "id": "differences--keyboard",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Keyboard",
+      "text": "QBasic reads the keyboard with INKEY$, which returns the character or the two-character code of an extended key. WasBas has InKey for this, and its codes match the QBasic codes of the arrow and function keys. QBasic has no KeyDown; WasBas adds it, and it reads the keys by the KEY_ constants that ke…",
+      "words": "colors lists"
+    },
+    {
+      "id": "differences--text",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Text",
+      "text": "QBasic's STR$ puts a leading space before a positive number. WasBas's Str does not add one. QBasic's STR$ puts a leading space before a positive number. WasBas's Str does not add one. QBasic's TAB(n) is a function that moves the print position to column n inside a PRINT statement. WasBas has no TAB…",
+      "words": "reference entry describes what provides in its place fix and visual basic behave same way with rule"
+    },
+    {
+      "id": "differences--classes-generics-and-collections",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Classes, generics and collections",
+      "text": "QBasic has no classes, no New for objects, no Me, and no operator overloading. The class features of WasBas are in classes, and they follow Visual Basic .NET for the keywords New, Me and Operator. QBasic has no classes, so it has no New for objects. Visual Basic .NET creates objects with New in the…",
+      "words": "same way as generic procedures writes them t syntax but also lets you add constraints section on limits explains queues stacks its language programs there keep an array index their own which allows too chapter arrays prelude do that work check empty collection throw statement exceptions works ctype function comes from since conversion functions cint clng csng cdbl"
+    },
+    {
+      "id": "differences--not-supported-in-this-version",
+      "chapter": "differences",
+      "kind": "section",
+      "title": "Not supported in this version",
+      "text": "These features are read by the checker and reported with WB4001. The program stops at the compile error and does not run. Remove the feature or write its replacement from the list. Feature Diagnostic Use instead GoSub and Return to a line WB4001, GoSub A Sub or a Function On ... GoTo and On ... GoS…",
+      "words": "statement select case an if block resume try catch type suffix declared name such as dim total of except $ string builtin variable s assigning whole array another assignment for loop that copies elements initial value fixed size initializer assign after $dialect qb dialect metacommand addressof handles event raiseevent withevents word procedures class members using synclock plain statements object module namespace structure top level declarations friend shadows overloads notoverridable writeonly default access section errors describes other"
     }
   ]
 }
