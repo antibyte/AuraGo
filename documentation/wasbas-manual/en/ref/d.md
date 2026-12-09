@@ -1,0 +1,544 @@
+---
+id: reference-d
+title: Data to DrawText
+summary: The keywords and builtins from Data to DrawText, with their forms, rules and examples.
+---
+
+This part of the reference covers every keyword and builtin whose name starts with D. Each entry gives the form, the
+rules and an example.
+
+## Data {#ref-data}
+
+*Statement*
+
+```syntax
+Data *item* [, *item* ...]
+```
+
+Lists constant numbers and strings for [[Read]]. The items of all `Data` statements form one list, in the order in
+which the statements stand in the program.
+
+#### Parameters
+- *item* — a number, with an optional `+` or `-` sign, or a string in double quotes, as in `"apple"`. Every other item
+  is a compile error.
+
+#### Errors
+- Compile error [[WB1010]] when an item is neither a number nor a string, for example a name or an expression such as
+  `1 + 2`.
+- Runtime error [[rt4]] (Out of DATA) when [[Read]] needs an item after the last one in the list.
+- Runtime error [[rt13]] (Type mismatch) when [[Read]] takes a string item into a numeric variable.
+
+#### Remarks
+- A `Data` statement can stand anywhere in the module, before or after the code that reads it.
+- [[Read]] takes the items in order, and each `Read` continues after the last item it took. [[Restore]] moves back to
+  the first item, or to the first item after a label.
+- A number is stored as a `Double` and converted when it is read. Reading it into an `Integer` variable converts it;
+  reading it into a `String` variable gives the text as it was written in the `Data` statement.
+- Only constants can be listed. To keep values that a program computes, store them in an array.
+- The chapter [[data]] teaches `Data`, `Read` and `Restore` in context.
+
+#### Example
+```basic
+' Read takes the DATA items in order and adds up the prices
+Dim fruit As String
+Dim price As Double
+Dim total As Double
+Dim i As Integer
+For i = 1 To 3
+    Read fruit, price
+    Print fruit & ": " & price
+    total += price
+Next
+Print "total: " & total
+Data "apple", 0.5, "pear", 0.75, "plum", 1.25
+```
+```output
+apple: 0.5
+pear: 0.75
+plum: 1.25
+total: 2.5
+```
+
+```basic runtime-error=4
+' Read past the last DATA item raises error 4
+Dim n As Integer
+Read n
+Print "first: " & n
+Read n
+Data 7
+```
+```output
+first: 7
+```
+
+#### See also
+[[Read]] · [[Restore]] · [[Dim]] · [[data]]
+
+## DeltaTime {#ref-deltatime}
+
+{{signatures DeltaTime}}
+
+Returns the time in seconds that the last frame took. A frame ends at each [[Flip]], so `DeltaTime` is the time between
+the last two `Flip` calls. Multiply a speed in units per second by it to move an object the right distance in each
+frame.
+
+#### Parameters
+None.
+
+#### Returns
+A `Double` in seconds.
+
+#### Errors
+None.
+
+#### Remarks
+- Before the first `Flip`, `DeltaTime` is 1/60 second, about 0.0167.
+- A frame that takes longer than a quarter of a second counts as a quarter of a second. A long pause, such as a hidden
+  browser tab, therefore does not make the next frame jump far.
+- A run without a display, such as the handbook's checks, counts every frame as exactly 1/60 second.
+- [[FixedStep]] is the better tool for physics that must update in fixed steps, because it does not depend on the
+  frame rate.
+- [[Millisecs]] gives the time since the program started, when the program needs a clock instead of a frame time.
+
+#### Example
+```basic
+' DeltaTime before the first Flip is one frame, 1/60 second
+Print "frame time in ms: " & Int(DeltaTime() * 1000 + 0.5)
+```
+```output
+frame time in ms: 17
+```
+
+```basic graphics frames=60 title="A ball moving at 120 pixels a second"
+' The ball moves 120 pixels in each second, however many frames pass
+Screen 320, 180
+Dim x As Double = 20
+Dim frame As Integer
+For frame = 1 To 60
+    x += 120 * DeltaTime()
+    Cls RGB(16, 24, 48)
+    Circle x, 90, 8, RGB(255, 200, 0)
+    Flip
+Next
+```
+
+#### See also
+[[Flip]] · [[FixedStep]] · [[SetFPS]] · [[Millisecs]] · [[moving-pictures]]
+
+## Dim {#ref-dim}
+
+*Statement*
+
+```syntax
+Dim [Shared] *name* [(*bounds*)] [As *type* [= *value*]] [, ...]
+Dim *name* = *value*
+Static *name* [(*bounds*)] [As *type* [= *value*]]
+```
+
+Declares variables and arrays. A variable is declared before its first use, as [[Option]] `Explicit` requires by
+default. `Static` declares a local variable that keeps its value between calls.
+
+#### Parameters
+- *name* — the name of the variable or array. Names are not case-sensitive.
+- *bounds* — the size of an array: `(10)` gives the indexes 0 to 10, `(1 To 3)` gives 1 to 3, and `(2, 3)` gives two
+  dimensions. An empty pair `()` declares a dynamic array with no elements yet, which [[ReDim]] sets.
+- *type* — the type of the variable. `As New` followed by a class name and arguments creates an object at once.
+- *value* — the starting value. Without `As`, the type comes from the value. A `Static` value must be a constant.
+
+#### Errors
+- Compile error [[WB2009]] when a name has neither `As` nor an initializer, because WasBas cannot tell its type.
+- Compile error [[WB2002]] when a name is declared twice in the same scope.
+- Compile error [[WB2016]] when `Static` stands outside a `Sub` or `Function`.
+- Compile error [[WB2001]] when a program uses a name that was never declared.
+
+#### Remarks
+- `Dim a, b As Integer` gives both names the type `Integer`. A name without `As` takes the type of the next `As` in the
+  same statement.
+- A new variable starts as 0, as `False`, as the empty string, or as [[Nothing]] for a class. An array's elements start
+  the same way.
+- A `Dim` at the top level of a module declares a global. Every `Sub` and `Function` can use it. [[Shared]] makes the same
+  thing explicit.
+- A `Dim` inside a `Sub`, a `Function` or a block such as `If` or `For` declares a local. The local starts fresh each
+  time the `Dim` runs. A local may hide a global, but a second local of the same name in the same scope is an error.
+- `Static` inside a procedure gives the local a value that is kept from one call to the next. The first call starts it,
+  and later calls continue from the last value.
+- The chapter [[variables]] teaches `Dim` with examples, and [[arrays]] covers the array forms.
+
+#### Example
+```basic
+' Dim declares variables, with or without a type and a start value
+Dim count As Integer
+Dim a, b As Integer
+Dim ratio As Double = 0.5
+Dim label = "items"
+Dim names(2) As String
+count = 3
+a = 4
+b = a * count
+names(0) = "Ada"
+Print label & ": " & count & ", " & b & ", " & ratio
+Print "names(0) = " & names(0) & ", names(2) empty: " & (names(2) = "")
+```
+```output
+items: 3, 12, 0.5
+names(0) = Ada, names(2) empty: True
+```
+
+```basic
+' Static keeps its value between calls; a plain Dim starts again each time
+Sub Tick()
+    Static calls As Integer
+    Dim fresh As Integer
+    calls += 1
+    fresh += 1
+    Print "calls: " & calls & ", fresh: " & fresh
+End Sub
+Tick
+Tick
+```
+```output
+calls: 1, fresh: 1
+calls: 2, fresh: 1
+```
+
+```basic error=WB2009
+' A Dim needs a type or a start value
+Dim total
+Print total
+```
+
+#### See also
+[[ReDim]] · [[Erase]] · [[Const]] · [[Static]] · [[Shared]] · [[variables]]
+
+## DirectCast {#ref-directcast}
+
+*Keyword*
+
+```syntax
+DirectCast(*expression*, *type*)
+```
+
+Converts a value to *type* and checks at run time that the object really is of that class or interface. `DirectCast`
+keeps the object and gives it the type, so that its members can be used.
+
+#### Parameters
+- *expression* — the object to convert. `Nothing` is also accepted and stays `Nothing`. An `Integer` can be converted to
+  an enum type.
+- *type* — the class, the interface or the enum type to convert to.
+
+#### Returns
+The object as a value of *type*.
+
+#### Errors
+- Compile error [[WB2132]] when the conversion can never succeed, for example between two classes that are not related
+  by inheritance, or to a numeric type from a different type.
+- Runtime error [[rt13]] (Type mismatch) when the object is not an instance of *type*, for example when a `Pear` object
+  is converted to `Apple`.
+
+#### Remarks
+- Converting to a base class always works, because every subclass object is also an instance of its base class. Only a
+  conversion to a subclass can fail.
+- Use [[TryCast]] when a mismatch is expected and the program should continue. It gives `Nothing` in that case.
+- Use [[TypeOf]] … [[Is]] when the program only needs to know the class of an object.
+- [[CType]] does the same check for classes, and also converts numbers and enum values.
+- The chapter [[inheritance]] shows the class hierarchy that these conversions follow.
+
+#### Example
+```basic
+' DirectCast gives an Apple reference back its real class
+Class Fruit
+End Class
+Class Apple
+    Inherits Fruit
+End Class
+Class Pear
+    Inherits Fruit
+End Class
+Dim basket As Fruit = New Apple()
+Dim crate As Apple = DirectCast(basket, Apple)
+Print "crate holds an apple: " & (crate Is basket)
+```
+```output
+crate holds an apple: True
+```
+
+```basic runtime-error=13
+' A Pear is a Fruit, but it is not an Apple, so the conversion stops the program
+Class Fruit
+End Class
+Class Apple
+    Inherits Fruit
+End Class
+Class Pear
+    Inherits Fruit
+End Class
+Dim basket As Fruit = New Pear()
+Print "converting"
+Dim crate As Apple = DirectCast(basket, Apple)
+Print "not reached"
+```
+```output
+converting
+```
+
+#### See also
+[[TryCast]] · [[CType]] · [[TypeOf]] · [[Is]] · [[inheritance]] · [[interfaces]]
+
+## Do … Loop {#ref-do}
+
+*Statement*
+
+```syntax
+Do [{While | Until} *condition*]
+    *statements*
+Loop
+
+Do
+    *statements*
+Loop [{While | Until} *condition*]
+```
+
+Repeats *statements* until the loop is left. A condition can stand after `Do`, which tests it before each pass, or after
+`Loop`, which tests it after each pass. Without a condition, the loop repeats until an [[Exit]] `Do` or an [[End]]
+statement, or a jump, leaves it.
+
+#### Parameters
+- *condition* — a `Boolean` or numeric expression. `While` repeats the body while the condition is true, and `Until`
+  repeats it until the condition becomes true.
+
+#### Errors
+- Compile error [[WB1016]] when a condition stands both after `Do` and after `Loop`.
+- Compile error [[WB1013]] when a `Do` has no matching `Loop`.
+- Compile error [[WB1020]] when `Exit Do` stands outside a `Do` loop.
+- Compile error [[WB1021]] when `Continue Do` stands outside a `Do` loop.
+
+#### Remarks
+- A condition after `Do` can be tested before the first pass, so the body may not run at all. A condition after `Loop`
+  is tested after each pass, so the body runs at least once.
+- `Do While` and `Do Until` are the same loop with the test reversed. `Do While x` runs while `x` is true, and
+  `Do Until x` runs until `x` is true.
+- A `Do` loop without a condition is an endless loop. It ends when `Exit Do` runs, and the chapter [[loops]] shows the
+  usual pattern.
+- [[Continue]] `Do` skips the rest of the body and tests the condition again.
+- `While … Wend` is the older loop with a condition before each pass. [[While]] describes it.
+- The chapter [[loops]] compares the forms, with the table of the right loop for each job.
+
+#### Example
+```basic
+' Do While tests before each pass; Loop Until tests after it
+Dim n As Integer = 1
+Do While n < 4
+    Print n;
+    n += 1
+Loop
+Print
+Dim tries As Integer
+Do
+    tries += 1
+Loop Until tries >= 3
+Print "tries: " & tries
+Dim square As Integer
+Do
+    square += 1
+    If square * square > 50 Then Exit Do
+Loop
+Print "first square above 50 is " & square * square
+```
+```output
+ 1 2 3
+tries: 3
+first square above 50 is 64
+```
+
+#### See also
+[[Exit]] · [[Continue]] · [[While]] · [[Until]] · [[Loop]] · [[loops]]
+
+## Double {#ref-double}
+
+*Type*
+
+```syntax
+Double
+```
+
+The type of a 64-bit floating-point number. It is the default type of a number with a decimal point, and it holds
+fractions, such as 0.5 or 3.14159.
+
+#### Remarks
+- A literal with a decimal point, such as 2.5, is a `Double`. A whole number literal is an `Integer`, or a `Long` when it
+  is too large for an `Integer`.
+- `/` always gives a `Double`, or a `Single` when both sides are `Single`. `^` gives a `Double` too.
+- Arithmetic uses the wider of the two types: an `Integer` with a `Double` gives a `Double`.
+- A `Double` converts to a whole number with [[CInt]] or [[CLng]], which round. [[Int]] rounds down and [[Fix]] cuts off
+  the fraction.
+- A `Double` holds about 15 to 16 significant digits. Values such as 0.1 have no exact binary form, so a sum of them can
+  differ from the expected value by a tiny amount.
+- A new `Double` variable starts as 0.
+
+> [!QBASIC]
+> QBasic marks a double-precision variable with the suffix `#`, as in `price# = 2.5`. WasBas writes `As Double` instead,
+> as Visual Basic .NET does.
+
+#### Example
+```basic
+' Double stores fractions; / always gives a Double, and \ cuts off the fraction
+Dim price As Double = 2.5
+Dim share As Double
+share = 7 / 2
+Print "price: " & price
+Print "7 / 2 = " & share
+Print "7 \ 2 = " & 7 \ 2
+```
+```output
+price: 2.5
+7 / 2 = 3.5
+7 \ 2 = 3
+```
+
+#### See also
+[[Single]] · [[Integer]] · [[CDbl]] · [[CInt]] · [[types]]
+
+## DrawImage {#ref-drawimage}
+
+{{signatures DrawImage}}
+
+Draws the whole image *img* with its top left corner at *x*, *y*. The image keeps its transparent pixels, so the
+background shows through them.
+
+#### Parameters
+- *img* — the handle of the image, from [[CreateImage]] or [[LoadImage]].
+- *x*, *y* — the top left corner in pixels, as `Double` values. They are world units while a [[Camera]] is on.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *img* is not the handle of a live image.
+
+#### Remarks
+- `DrawImage` always draws the whole image. To draw one frame of a sheet of frames, use [[DrawSprite]].
+- Like every drawing command, `DrawImage` paints the frame that is being drawn. The picture reaches the screen with
+  the next [[Flip]], as described there.
+- To turn or scale an image, use [[DrawSprite]], which takes an angle and a scale.
+- The chapter [[images]] covers images, and [[drawing-commands]] lists the other drawing commands.
+
+#### Example
+```basic graphics title="DrawImage draws a whole image"
+' A small checked image, drawn at the top left of the screen
+Screen 320, 180
+Cls RGB(16, 32, 64)
+Dim tile As Integer
+Dim x As Integer
+Dim y As Integer
+tile = CreateImage(8, 8)
+For x = 0 To 7
+    For y = 0 To 7
+        If (x + y) Mod 2 = 0 Then
+            SetPixel tile, x, y, RGB(255, 200, 0)
+        Else
+            SetPixel tile, x, y, RGB(200, 60, 200)
+        End If
+    Next
+Next
+DrawImage tile, 20, 20
+Flip
+```
+
+```basic runtime-error=5
+' DrawImage needs the handle of an image that is still in use
+DrawImage 99, 0, 0
+Print "not reached"
+```
+
+#### See also
+[[DrawSprite]] · [[CreateImage]] · [[LoadImage]] · [[SetPixel]] · [[images]]
+
+## DrawSprite {#ref-drawsprite}
+
+{{signatures DrawSprite}}
+
+Draws one frame of the image *img*, centred on *x*, *y*. The frame can be turned by *angle* degrees and scaled by
+*scale*. An image with no frames set by [[SetFrames]] has one frame, numbered 0.
+
+#### Parameters
+- *img* — the handle of the image, from [[CreateImage]] or [[LoadImage]].
+- *x*, *y* — the centre of the frame, as `Double` values.
+- *angle* — the turn in degrees, a `Double` that defaults to 0. Positive angles turn the frame clockwise.
+- *scale* — the size factor, a `Double` that defaults to 1. A scale of 2 makes the frame twice as large.
+- *frame* — the number of the frame, an `Integer` that defaults to 0. The frames are numbered from 0, row by row.
+
+#### Errors
+- Runtime error [[rt5]] (Illegal function call) when *img* is not the handle of a live image, or when *frame* is below 0
+  or not less than the number of frames.
+
+#### Remarks
+- [[SetFrames]] cuts an image into frames of the same size. `DrawSprite` then draws one of them, which is how a sheet of
+  animation frames is used.
+- The centre of the frame is at *x*, *y*, so the frame is drawn half its width to the left and half its height above.
+- [[DrawImage]] draws the whole image at a corner, without a turn or a scale.
+- The chapter [[images]] shows sprite sheets and frames.
+
+#### Example
+```basic graphics title="DrawSprite turns and scales a tile"
+' The same checked tile drawn once plain and once turned and scaled
+Screen 320, 180
+Cls RGB(16, 32, 64)
+Dim tile As Integer
+Dim x As Integer
+Dim y As Integer
+tile = CreateImage(8, 8)
+For x = 0 To 7
+    For y = 0 To 7
+        If (x + y) Mod 2 = 0 Then
+            SetPixel tile, x, y, RGB(255, 200, 0)
+        Else
+            SetPixel tile, x, y, RGB(200, 60, 200)
+        End If
+    Next
+Next
+DrawSprite tile, 60, 90
+DrawSprite tile, 200, 90, 45, 4
+Flip
+```
+
+```basic runtime-error=5
+' An image without SetFrames has only frame 0
+Dim tile As Integer
+tile = CreateImage(8, 8)
+DrawSprite tile, 20, 20, 0, 1, 1
+Print "not reached"
+```
+
+#### See also
+[[DrawImage]] · [[SetFrames]] · [[CreateImage]] · [[LoadImage]] · [[images]]
+
+## DrawText {#ref-drawtext}
+
+{{signatures DrawText}}
+
+Draws the string *text* with its top left corner at *x*, *y*. The text is drawn at the size set by [[TextSize]], which
+is 16 pixels when the program does not set it.
+
+#### Parameters
+- *x*, *y* — the top left corner in pixels, as `Double` values.
+- *text* — the string to draw. It can be any text, including the result of `&`.
+- *color* — the colour of the letters, an `Integer` that defaults to 16777215, which is white (`&HFFFFFF`).
+
+#### Errors
+None.
+
+#### Remarks
+- Build the colour with [[RGB]], as for the shapes.
+- To write numbers, join them to text with `&`, as in `DrawText 4, 4, "Score " & score`.
+- The chapter [[text-graphics]] covers text on the graphics screen.
+
+#### Example
+```basic graphics title="Text in two sizes"
+' Two lines of text, the second one drawn larger
+Screen 320, 180
+Cls RGB(20, 20, 30)
+DrawText 20, 20, "Hello, WasBas", RGB(255, 255, 255)
+TextSize 32
+DrawText 20, 60, "Bigger", RGB(255, 200, 0)
+Flip
+```
+
+#### See also
+[[TextSize]] · [[RGB]] · [[Print]] · [[text-graphics]]
