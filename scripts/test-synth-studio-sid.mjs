@@ -935,6 +935,96 @@ function p2aWorklet() {
     gt.send({ type: 'close' }); assert.ok(gt.calls.includes('destroy'));
 }
 
+async function p2aHost() {
+    const M = p2aM(), A = p2aAbi();
+    if (!A) { p2aSkip('host (synth-studio-sid-abi.js missing; plan 1)'); return; }
+    const fetched = [], posted = [];
+    let node = null;
+    const files = { '/js/vendor/sid/goat.wasm': p2aWasm('goat') || new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]) };
+    class FakeNode { constructor(ctx, name, opts) { assert.equal(name, 'aurago-sid'); assert.deepEqual(opts.outputChannelCount, [2]); node = this;
+        this.port = { postMessage: (m) => posted.push(m), onmessage: null }; } connect() {} disconnect() {} }
+    const audioParam = { value: 1 };
+    const ctx = { createGain: () => ({ gain: audioParam, connect() {}, disconnect() {} }), createAnalyser: () => ({ fftSize: 0, connect() {}, disconnect() {} }),
+        destination: {}, audioWorklet: { addModule: async (u) => { fetched.push('module ' + u); } },
+        createBuffer: (ch, len, rate) => { const d = [new Float32Array(len), new Float32Array(len)]; return { length: len, sampleRate: rate, getChannelData: (i) => d[i] }; } };
+    const wposted = [];
+    class FakeWorker { constructor(u) { this.url = u; }
+        postMessage(m) { wposted.push(m); setImmediate(() => { const r = (d) => this.onmessage && this.onmessage({ data: d });
+            if (m.type === 'init') r({ type: 'ready' }); else if (m.type === 'engine') r({ type: 'engineReady', engine: m.engine });
+            else if (m.type === 'render') r({ type: 'rendered', id: m.id, wav: new ArrayBuffer(44), frames: 0, rate: 44100, info: {} }); }); }
+        terminate() {} }
+    const saved = {};
+    const g = { Worker: FakeWorker, AuraLazyAssets: { versionedURL: (u) => u + '?v=t' }, AudioWorkletNode: FakeNode, SynthStudioSidAbi: A, SynthStudioSidModel: M,
+        fetch: async (u) => { const path = u.replace(/\?v=t$/, ''); fetched.push(path);
+            if (path.endsWith('index.json')) return { ok: false, status: 404 };
+            if (path.endsWith('demos.json')) return { ok: true, json: async () => [{ id: 'jingle' }] };
+            const b = files[path]; return b ? { ok: true, arrayBuffer: async () => b.slice().buffer } : { ok: false, status: 404 }; } };
+    for (const k of Object.keys(g)) { saved[k] = Object.getOwnPropertyDescriptor(globalThis, k); globalThis[k] = g[k]; }
+    try {
+        const H = loadUmd('ui/js/desktop/apps/synth-studio-sid-host.js');
+        assert.equal(H.RATE, 44100); assert.equal(H.ASSETS.engines.goatexport, '/js/vendor/sid/goatexport.wasm');
+        assert.equal(H.versioned('/a.js'), '/a.js?v=t');
+        assert.equal(await H.hvscIndex(), null); assert.deepEqual(await H.demos(), [{ id: 'jingle' }]);
+        assert.deepEqual(Array.from(await H.fetchBytes('/js/vendor/sid/goat.wasm')).slice(0, 4), [0, 97, 115, 109]);
+        if (!p2aWasm('goat')) { p2aSkip('host live engine (goat.wasm missing)'); return; }
+        const errors = [];
+        const live = H.live(ctx, { engine: 'goat', onError: (c) => errors.push(c) });
+        const loadP = live.load(M.serialize(M.emptySong()), { play: false, subtune: 0 });
+        await new Promise((r) => setTimeout(r, 50));
+        assert.ok(node, 'worklet node created');
+        assert.deepEqual(fetched.filter((f) => f.startsWith('module')), ['module /js/desktop/apps/synth-studio-sid-abi.js?v=t', 'module /js/desktop/apps/synth-studio-sid-worklet.js?v=t']);
+        assert.equal(posted[0].type, 'init'); assert.equal(posted[0].engine, 'goat'); assert.equal(posted[0].roms, null);
+        assert.ok(!fetched.some((f) => f.includes('goatexport')), 'goatexport is not fetched for a live engine');
+        assert.equal(posted[1].type, 'load');
+        node.port.onmessage({ data: { type: 'ready', engine: 'goat', abi: 1 } });
+        await live.ready;
+        node.port.onmessage({ data: { type: 'loaded', id: posted[1].id, ok: true, info: { subtunes: 1 } } });
+        assert.deepEqual(await loadP, { subtunes: 1 });
+        node.port.onmessage({ data: { type: 'snap', playing: true, subtune: 0, goat: { voices: [{ order: 2, row: 7 }, {}, {}] } } });
+        const ed = M.createEditor(M.emptySong());
+        posted.length = 0;
+        live.applySync(ed.apply({ type: 'cells', cells: [{ pattern: 0, row: 1, note: 0x90 }] })[0], ed);
+        assert.equal(posted[0].type, 'cells'); assert.ok(posted[0].list instanceof Uint8Array);
+        const reloadP = live.applySync({ type: 'reload' }, ed);
+        assert.deepEqual([posted[1].type, posted[1].subtune, posted[1].position.order, posted[1].position.row, posted[1].play], ['load', 0, 2, 7, true]);
+        node.port.onmessage({ data: { type: 'loaded', id: posted[1].id, ok: false, code: 30, engineCode: -3, message: 'bad' } });
+        await assert.rejects(reloadP, (e) => e.code === 30 && e.engineCode === -3);
+        const saveP = live.saveSong();
+        node.port.onmessage({ data: { type: 'saved', id: posted[posted.length - 1].id, bytes: Uint8Array.of(7).buffer } });
+        assert.deepEqual(Array.from(await saveP), [7]);
+        live.noteOn('kb:KeyZ', 0, 0x90, 1); live.noteOff('kb:KeyZ'); live.mute(0, 1, true); live.setLoop(true); live.setVolume(2);
+        assert.deepEqual(posted.slice(-4).map((m) => m.type), ['noteOn', 'noteOff', 'mute', 'loop']); assert.equal(audioParam.value, 1);
+        // Deviation: the host normalises GoatTracker songs (legacy GTS2-4/GTS!) to GTS5 before they reach the engine.
+        posted.length = 0;
+        const legacyP = live.load(p2aGts2(), { play: false });
+        assert.equal(posted.length, 1); assert.equal(posted[0].type, 'load');
+        assert.equal(String.fromCharCode(...new Uint8Array(posted[0].bytes, 0, 4)), 'GTS5');
+        node.port.onmessage({ data: { type: 'loaded', id: posted[0].id, ok: true, info: { subtunes: 1 } } });
+        await legacyP;
+        posted.length = 0;
+        await assert.rejects(live.load(p2aBytes('GTS4', [1, 2, 3]), { play: false }), (e) => e && e.name === 'SidModelError');
+        assert.equal(posted.length, 0, 'nothing is posted for a rejected song');
+        live.close(); await assert.rejects(live.info());
+
+        const rend = H.renderer();
+        await rend.render({ engine: 'goat', bytes: p2aGts1(), lengthMs: 100 });
+        const rmsg = wposted.find((m) => m.type === 'render');
+        assert.equal(String.fromCharCode(...new Uint8Array(rmsg.bytes, 0, 4)), 'GTS5');
+        wposted.length = 0;
+        await assert.rejects(rend.render({ engine: 'goat', bytes: p2aBytes('GTS3', [9]), lengthMs: 100 }), (e) => e && e.name === 'SidModelError');
+        await assert.rejects(rend.songLength({ bytes: p2aBytes('GTS5', [9]), subtune: 0, settings: {} }), (e) => e && e.name === 'SidModelError');
+        assert.deepEqual(wposted.filter((m) => m.type !== 'engine'), [], 'nothing is posted for a rejected song');
+        rend.close();
+
+        const wav = new Uint8Array(44 + 8); const dv = new DataView(wav.buffer);
+        dv.setUint32(24, 44100, true); dv.setInt16(44, 16384, true); dv.setInt16(46, -32768, true);
+        const buf = H.wavToBuffer(ctx, wav);
+        assert.equal(buf.length, 2); assert.equal(buf.getChannelData(0)[0], 0.5); assert.equal(buf.getChannelData(1)[0], -1);
+    } finally {
+        for (const k of Object.keys(g)) { if (saved[k]) Object.defineProperty(globalThis, k, saved[k]); else delete globalThis[k]; }
+    }
+}
+
 async function p2aRuntime() {
     p2aModelCore();
     p2aModelExtras();
@@ -942,6 +1032,7 @@ async function p2aRuntime() {
     p2aOracle();
     p2aWorker();
     p2aWorklet();
+    await p2aHost();
     // p2aRuntime: end of calls
 }
 // ==== end p2aRuntime ====
