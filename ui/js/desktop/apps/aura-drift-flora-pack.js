@@ -197,6 +197,7 @@
         group.name = 'flora-pack';
         scene.add(group);
         const templates = [], actors = [];
+        const textures = new Set();
         const groundRay = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0), 0, 20000);
         let disposed = false, failed = 0, loaded = 0, visible = 0, triangles = 0, glq = quality;
         let cutDistance = 0, ghosts = 0, rampNow = 0;
@@ -246,7 +247,12 @@
                     return copy;
                 });
                 o.material = Array.isArray(o.material) ? copies : copies[0];
-                for (const c of copies) materials.push(c);
+                for (const c of copies) {
+                    materials.push(c);
+                    /* The copy shares the texture of the model: the set keeps every texture of the
+                       pack, so that they can go to the GPU before the first plant stands there. */
+                    for (const value of Object.values(c)) if (value && value.isTexture) textures.add(value);
+                }
             });
             holder.name = 'flora-' + placement.id;
             holder.userData = { flora: placement.id, kind: placement.kind, s: placement.s, index: placement.index };
@@ -326,6 +332,15 @@
                 visible = shown; triangles = tris; cutDistance = cut; ghosts = fading; rampNow = ramp;
             },
             setQuality(next) { glq = next; },
+            /* Puts the textures of the pack on the GPU before the driver sees a plant: the upload
+               of a 1024 square texture costs a frame, and it would land in the frame where the
+               plant materialises in front of the camera. */
+            warmTextures(gl) {
+                if (!gl || typeof gl.initTexture !== 'function') return;
+                for (const t of textures) {
+                    try { gl.initTexture(t); } catch (_) { /* the frame loop uploads it instead */ }
+                }
+            },
             stats() {
                 return {
                     loaded, failed, total: actors.length, visible, triangles, fading: ghosts,
@@ -340,7 +355,7 @@
                 for (const template of templates) disposeGltf(template);
                 /* The copies of the materials belong to the plants and are not part of a template. */
                 for (const a of actors) for (const m of a.materials) m.dispose();
-                actors.length = templates.length = 0; group.removeFromParent(); group.clear();
+                actors.length = templates.length = 0; textures.clear(); group.removeFromParent(); group.clear();
             }
         };
     };

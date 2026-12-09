@@ -4788,6 +4788,16 @@ buttons and menu popovers remain excluded from those gestures.
   way to the car - it must never appear at full size out of nothing. The fade is an alpha hash on
   a copy of the material per plant, so the plant keeps the depth of the scene. Guard:
   `node scripts/test-aura-drift-flora-pack-runtime.mjs`.
+- Race start: the intro swing must not stutter. The first picture of a new scene compiles the
+  programs of its materials and uploads their textures (a second on a slow GPU), and the flora
+  pack adds two more uploads. Paid in the first race frame, that work lands in the three-second
+  swing and the swing becomes a slideshow. The scene is therefore drawn before the race starts
+  (`render3d.warmScene(race, pose, reduced)`), the pack waits for its models
+  (`render3d.sceneReady()`, deadline `WARM_DEADLINE_MS`) and puts its textures on the GPU
+  (`floraPack.warmTextures(renderer)`) before the first plant stands there. The race waits behind
+  the loading screen until that is done; the countdown starts with the swing, and a quit or a new
+  start during the wait cancels it (`startToken`). Guard: the swing frames must stay at the
+  baseline frame time.
 - Harbour ground: props stand on the ground the player sees. `AD.groundHeight`
   (`aura-drift-terrain.js`) reads the same distance field as the rendered terrain, so quay
   props, cranes, masts and signs sit on the quay, while boats and buoys float on the single

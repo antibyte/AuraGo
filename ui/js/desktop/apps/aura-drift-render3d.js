@@ -603,6 +603,26 @@
                 buildTrack();
                 applySun();
             },
+            /* The scene of the race, drawn before the race starts. The first picture of a new
+               scene compiles the programs of its materials and uploads their textures - on a
+               slow GPU that is a full second, and in the first race frame it would freeze the
+               picture right in the middle of the intro swing. */
+            warmScene(r, pose, reduced) {
+                if (lost || disposed) return;
+                race = r;
+                lastPose = pose;
+                inShowcase = false;
+                /* The textures of the detailed plants go to the GPU now, not in the frame where a
+                   plant materialises in front of the driver. */
+                if (floraPack && typeof floraPack.warmTextures === 'function') floraPack.warmTextures(renderer);
+                try { api.render(r, pose, 0, !!reduced); } catch (_) { /* the first race frame draws the same view */ }
+            },
+            /* Resolves when the models of the scene have arrived. The detailed plants are fetched
+               in the background; until they are there the roadside stands empty. */
+            sceneReady() {
+                if (!floraPack || !floraPack.ready) return null;
+                return floraPack.ready;
+            },
             setShowcase(cfg) {
                 showCfg = Object.assign({}, showCfg, cfg || {});
                 if (show) {

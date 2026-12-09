@@ -123,10 +123,14 @@ function stubThree() {
         set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
     }
     /* The material of the stub: the runtime copies it per plant, so every plant can fade on its
-       own, and the copy fades by alpha hash. */
+       own, and the copy fades by alpha hash. The copy shares the texture of the model. */
+    class Tex {
+        constructor(id) { this.id = id; this.isTexture = true; this.disposed = false; }
+        dispose() { this.disposed = true; }
+    }
     class Mat {
-        constructor() { this.alphaHash = false; this.transparent = false; this.opacity = 1; this.depthWrite = true; this.disposed = false; }
-        clone() { const m = new Mat(); m.alphaHash = this.alphaHash; m.opacity = this.opacity; return m; }
+        constructor(map = null) { this.alphaHash = false; this.transparent = false; this.opacity = 1; this.depthWrite = true; this.disposed = false; this.map = map; }
+        clone() { const m = new Mat(this.map); m.alphaHash = this.alphaHash; m.opacity = this.opacity; return m; }
         dispose() { this.disposed = true; }
     }
     class Obj {
@@ -168,7 +172,7 @@ function stubThree() {
             const node = new Obj();
             node.name = 'flora-' + id;
             node.isMesh = true;
-            node.material = new Mat();
+            node.material = new Mat(new Tex('tex-' + id));
             root.add(node);
             return { scene: root };
         }
@@ -198,6 +202,17 @@ function stubScene() {
     check('the pack asks for the manifest and the GLBs of its own folder',
         asked.includes('/3d/aura-drift/flora-v1/manifest.json') && asked.filter(p => p.endsWith('.glb')).length === ids.length, asked.join(','));
     check('every plant stands in the scene', scene.children.length === 1 && scene.children[0].children.length === placements.length);
+
+    /* The textures of the pack go to the GPU before the first plant stands there: the upload of a
+       1024 square texture would otherwise stall the frame in which the plant materialises. */
+    const uploaded = [];
+    pack.warmTextures({ initTexture: t => uploaded.push(t) });
+    check('the pack puts the texture of every model on the GPU',
+        uploaded.length === ids.length && uploaded.every(t => t && t.isTexture),
+        uploaded.length + ' of ' + ids.length + ' textures');
+    check('the pack survives a renderer that cannot upload textures', (() => {
+        try { pack.warmTextures(null); pack.warmTextures({}); return true; } catch (e) { return false; }
+    })());
 
     /* The budget and the draw radius decide what is drawn. */
     const view = placements[0];

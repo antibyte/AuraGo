@@ -76,6 +76,9 @@
     }
 
     const LOAD_DEADLINE_MS = 12000;
+    /* The detailed plants of a track are fetched in the background. The race waits for them, so
+       that no tree materialises in front of the driver with a hitch. */
+    const WARM_DEADLINE_MS = 6000;
 
     function dispose(id) {
         const entry = instances.get(id);
@@ -374,7 +377,7 @@
             return Math.max(min, Math.min(5, count));
         }
 
-        function beginRace(track, config, opts) {
+        function beginRace(track, config, opts, token) {
             rawSteer = 0;
             ui.trackCamera?.reset();
             const best = bests[track.id];
@@ -419,14 +422,69 @@
             post.setBiome(track.biomeId);
             scheduler.reset();
             camera.reset();
-            if (opts.intro && !reducedMotion) camera.script('intro');
-            view = 'play';
             paused = false;
             pendingResults = null;
             resultsShown = false;
+            /* The scene of the race is drawn behind the loading screen before the race starts:
+               the first picture compiles the programs of the new materials and uploads their
+               textures, and in the first race frame that work would freeze the picture right in
+               the middle of the intro swing. */
+            const canWarm = renderer.kind === 'three' && typeof renderer.warmScene === 'function';
+            if (canWarm) {
+                const wasLoading = view === 'loading';
+                view = 'prepare';
+                if (!wasLoading && typeof ui.showLoading === 'function') {
+                    ui.showLoading();
+                    /* Nothing is left to fetch in this path: the bar stands full. */
+                    if (typeof ui.progress === 'function') ui.progress(1);
+                }
+            }
+            let warm = null;
+            if (canWarm) {
+                try { warm = prepareScene(); } catch (_) { warm = null; }
+            }
+            if (!warm) { enterRace(opts); return Promise.resolve(true); }
+            const finish = () => {
+                /* A quit or a new start in the meantime ends this one: the scene it prepared is
+                   not the scene the player sees. */
+                if (token !== startToken || instances.get(id) !== entry) return false;
+                enterRace(opts);
+                return true;
+            };
+            return warm.then(finish, finish);
+        }
+
+        /* The race begins: the intro swing starts and the loading screen goes away. */
+        function enterRace(opts) {
+            view = 'play';
+            if (opts.intro && !reducedMotion) camera.script('intro');
             ui.hide();
             setPaused(false);
             audio.resume();
+        }
+
+        /* Prepares the scene of the race behind the loading screen. The first picture of a new
+           scene compiles the programs of its materials and uploads their textures - on a slow
+           GPU that is a full second. The detailed plants are fetched in the background: the race
+           waits for them, so that no tree materialises in front of the driver with a hitch. */
+        function prepareScene() {
+            const prepared = race;
+            /* The pose of the grid: the camera sits behind the car, before the swing begins. */
+            lastPose = camera.update(race, 0, { reduced: reducedMotion, paused: true, lowZoom: !!quality.lowZoom });
+            const warm = () => {
+                if (race !== prepared || !lastPose) return;
+                try { renderer.warmScene(race, lastPose, reducedMotion); } catch (_) { /* the frame loop draws it anyway */ }
+            };
+            warm();
+            const ready = typeof renderer.sceneReady === 'function' ? renderer.sceneReady() : null;
+            if (!ready) return Promise.resolve();
+            let timer = 0;
+            const deadline = new Promise(resolve => { timer = setTimeout(resolve, WARM_DEADLINE_MS); });
+            return Promise.race([Promise.resolve(ready).then(() => null, () => null), deadline])
+                .then(result => { clearTimeout(timer); return result; })
+                /* The models are in the scene now: this picture uploads their textures, so that no
+                   plant stands in front of the driver with a hitch later in the race. */
+                .then(warm);
         }
 
         /* Resolves once the race exists. Optional asset loading shows the loading view first. */
@@ -445,8 +503,12 @@
                 } catch (_) { /* stand-ins and synth cover missing assets */ }
             }
             if (!preload.length) {
-                beginRace(track, config, opts);
-                return Promise.resolve(true);
+                try {
+                    return Promise.resolve(beginRace(track, config, opts, token)).then(() => true, error => { startFailed(error); return true; });
+                } catch (error) {
+                    startFailed(error);
+                    return Promise.resolve(true);
+                }
             }
             view = 'loading';
             race = null;
@@ -469,7 +531,12 @@
                     if (done) return;
                     done = true;
                     if (token === startToken && instances.get(id) === entry) {
-                        try { beginRace(track, config, opts); } catch (error) { startFailed(error); }
+                        try {
+                            /* The promise waits for the prepared scene: the race is live when it
+                               resolves, not when the assets landed. */
+                            Promise.resolve(beginRace(track, config, opts, token)).then(() => resolve(true), error => { startFailed(error); resolve(true); });
+                        } catch (error) { startFailed(error); resolve(true); }
+                        return;
                     }
                     resolve(true);
                 }
@@ -711,6 +778,14 @@
                 clearHud();
                 return;
             }
+            /* The scene of the race is on the screen while it is prepared. The picture stays the
+               race, so the loading screen does not cover a scene that keeps changing behind it,
+               and the race itself waits: the countdown does not run before the start. */
+            if (view === 'prepare') {
+                if (lastPose) renderer.render(race, lastPose, 0, reducedMotion);
+                clearHud();
+                return;
+            }
             const simDt = paused ? 0 : timeWarp.scale(dt);
             if (!paused && !frozen) {
                 scheduler.advance(simDt, stepOnce);
@@ -940,7 +1015,7 @@
             },
             onKeyDown(event) {
                 if (!isActive()) return;
-                if (view === 'loading') {
+                if (view === 'loading' || view === 'prepare') {
                     if (event.code === 'Escape') { event.preventDefault(); showMenu(); }
                     return;
                 }

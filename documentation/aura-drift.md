@@ -379,6 +379,10 @@ car on screen the same way. Holding `Q` or `B` flips to the rear-view look-back 
 pill on the HUD). The 2D fallback rotates the world to match. Shake, speed lines and
 weather motion are removed by reduced motion.
 
+A race opens with a three-second swing: the camera starts high in front of the car and swings
+round into the chase seat. The swing begins only after the scene is ready (see **Rendering**),
+so the move does not stutter. It is skipped under reduced motion.
+
 ## Rendering
 
 ### 3D view (default)
@@ -527,7 +531,10 @@ weather motion are removed by reduced motion.
   trees materialise out of the haze instead of standing in the middle of the road out of nothing.
   The fade runs over the last 38 m before the cut and dissolves the plant by alpha hash: the
   fragments drop out one by one, the plant keeps the depth of the scene and no plant ever pops in.
-  The pack is
+  The models of the track's biome are fetched before the race starts (the race waits for them
+  behind the loading screen, with `WARM_DEADLINE_MS` as the fallback), and their textures go to
+  the GPU before the first plant stands there - otherwise the upload of a 1024 square texture
+  would stall the frame in which the plant materialises. The pack is
   optional: without it the race runs unchanged, but the near field stays empty - the cheap kit
   plants are far scenery now, so only the pack draws trees beside the road.
   Debug helper: `AuraDriftApp.debug.floraPack()`.
@@ -556,6 +563,22 @@ weather motion are removed by reduced motion.
   picture instead of for the whole rebuild - a drifting car is what makes the governor
   change the tier in the first place, so the black play field showed up exactly while
   steering.
+- **The race starts behind the loading screen.** The first picture of a new scene compiles the
+  programs of its materials and uploads their textures - on a slow GPU that is a full second, and
+  the detailed plants of the flora pack add two more. Paid in the first race frame, that work
+  lands exactly in the three-second intro swing, and the swing turns into a slideshow: the
+  picture stands still three times while the scene is built. The scene is therefore drawn once
+  before the race starts (`renderer.warmScene`), the flora pack waits for its models
+  (`renderer.sceneReady`, deadline `WARM_DEADLINE_MS`) and puts its textures on the GPU
+  (`floraPack.warmTextures`) before the first plant stands there. The race waits behind the
+  loading screen until that is done, so the countdown and the swing begin on a scene that is
+  ready. Measured in the harness with software GL (SwiftShader, high tier, 640x360; the baseline
+  frame costs ~1010 ms there, so only the structure is transferable): on the alpine track before
+  the change, the swing carried three blocks above that baseline (1840 / 1137 / 1087 ms); after
+  it, every swing frame sits at the baseline and the blocks (1801 / 1095 ms) are in the loading
+  phase. The forest track behaves the same (2408 / 1376 ms in the loading phase), and a plant that
+  appears later on the lap costs no extra frame time, because its texture was uploaded before the
+  start.
 - **The dev server must deliver the files on disk.** A dev build carries no version, so its
   service worker cache key (`?v=dev`) never rotates: a cache-first worker pins the scripts of
   the first visit, and every later edit stays invisible in the browser - the old code keeps

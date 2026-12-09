@@ -8,9 +8,10 @@ import (
 )
 
 // TestDesktopAuraDriftFloraPackBrowser drives the live race renderer through the detailed flora pack:
-// the models of the pack load (not stand-ins), every plant stands beside the road and not on it, the
-// triangle budget holds and the layer is drawn around the car. Software GL reports no useful frame
-// rates, so nothing here asserts one.
+// the models of the pack load (not stand-ins), the race waits for them behind the loading screen
+// before the countdown starts, every plant stands beside the road and not on it, the triangle budget
+// holds and the layer is drawn around the car. Software GL reports no useful frame rates, so nothing
+// here asserts one.
 func TestDesktopAuraDriftFloraPackBrowser(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
 	page := auraDriftFixture(t).CancelTimeout().Timeout(8 * time.Minute)
@@ -37,6 +38,13 @@ func TestDesktopAuraDriftFloraPackBrowser(t *testing.T) {
         if(!info||!s)return 'no flora pack stats: '+JSON.stringify(AuraDriftApp.stats()[0].renderer);
         if(info.placements.length<20)return 'placements: '+info.placements.length;
         if(s.failed!==0||s.loaded<1||s.total<info.placements.length)return 'load state '+JSON.stringify(s);
+        /* The race waits for the models behind the loading screen, so the roadside is not empty
+           when the countdown starts. */
+        const ids=[...new Set(info.placements.map(p=>p.id))];
+        if(s.loaded!==ids.length)return 'the race started before the models arrived: '+JSON.stringify(s)+' wants '+ids.length;
+        /* The scene of the race is drawn before the countdown starts: the cut of the budget is
+           only known after a draw of the pack. */
+        if(!(s.cut>0))return 'the race scene was not drawn before the countdown: '+JSON.stringify(s);
         if(s.visible<1)return 'nothing is drawn: '+JSON.stringify(s);
         if(s.triangles>s.budget)return 'over the triangle budget: '+JSON.stringify(s);
         /* Every plant stands beside the road: never on the asphalt, never in the water. */
@@ -75,7 +83,7 @@ func TestDesktopAuraDriftFloraPackBrowser(t *testing.T) {
 
 	auraDriftNoErrors(t, page)
 	if artifacts != "" {
-		if err := os.WriteFile(filepath.Join(artifacts, "checks.txt"), []byte("Live race integration; the flora pack models load; the plants stand beside the road; the triangle budget holds; the layer streams along the lap.\n"), 0644); err != nil {
+		if err := os.WriteFile(filepath.Join(artifacts, "checks.txt"), []byte("Live race integration; the flora pack models load and the race waits for them; the plants stand beside the road; the triangle budget holds; the layer streams along the lap.\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
 		t.Log("Flora pack artifacts: ", artifacts)
